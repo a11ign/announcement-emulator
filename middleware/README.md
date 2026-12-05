@@ -184,10 +184,12 @@ files attached) and the measured agreement into the release commit, the package 
 **Before the first publish, a person sets up npm's side:** the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/announcement-emulator`
 (the repository's name until it is renamed, and the entry names it too), workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.
 
-## Licence
+## Licence and credit
 
 **The package is Apache-2.0** (`LICENSE`, with a `NOTICE`; `license` in `package.json`). It holds no file of the runtime: the tarball is `dist`, `pins.json`, `supported-versions.json`, the changelog, this README, `LICENSE` and `NOTICE`, and a test (`src/package-files.test.ts`) fails if a file of the runtime gets into it. The package starts the runtime as a separate program and exchanges JSON lines with it over a pipe; it copies nothing out of the runtime and rewrites nothing in it.
 
 **The runtime is GPL-3.0-or-later.** It is a separate download (`npx foresay install`), never part of the npm package, and it is a combined work with NVDA's code (GPL-2.0-or-later). Its bundle carries the GPL text (`LICENSE`), NVDA's licence file (`nvda-src/copying.txt`), and `NOTICES`: the offer of the corresponding source and the notices of the other components (Chromium's mapping tables, the CLDR names, Python and its packages). `bundle.json` says `"license": "GPL-3.0-or-later"`. Its source is this repository (`../LICENSE`), at the commit `bundle.json` names.
+
+**Credit.** The runtime runs NVDA's own source, at the pinned `release-2026.1.1`: the credit for it belongs to NV Access and to the people named in NVDA's `contributors.txt`. The NV Access logo and the NVDA logo are both ® registered trade marks of NV Access Limited; neither is used. Foresay is independent of NV Access, is not affiliated with or endorsed by it, and its predicted speech is advisory and never evidence (ADR 0047, Decision 2).
 
 The name, the licence and the NV Access requirement were decided by the chairman on 2026-10-27: see `../docs/release-decisions.md`, "Decisions".

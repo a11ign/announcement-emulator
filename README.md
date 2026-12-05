@@ -36,8 +36,10 @@ These are downloaded or built locally by `setup.sh` into `$EMU_DOWNLOADS` (defau
 
 The fleet's captures of the real pages are not here either (third-party pages): only what was derived from them, the agreement tables and each miss's two strings with its address.
 
-## Licence
+## Licence and credit
 
 **This repository's `LICENSE` is GPL-3.0, and the runtime is `GPL-3.0-or-later`**: the emulator, its tables and the Python in `middleware/runtime/` are a combined work with NVDA's code, which is GPL-2.0-or-later, taken under version 3 here. The runtime bundle (a separate download, built by `middleware/bundle/build.sh`) ships this `LICENSE`, NVDA's `copying.txt` and a `NOTICES` file. Chromium's mapping logic that the tables are derived from is BSD-3-Clause.
 
 **The npm package in `middleware/` is Apache-2.0** (`middleware/LICENSE`, `middleware/NOTICE`). It holds none of the runtime and starts it as a separate program. See `docs/release-decisions.md`, "Decisions".
+
+**Credit.** The emulator runs NVDA's own Python, at the pinned `release-2026.1.1` of `pins.env`: the credit for it belongs to NV Access and to the people named in NVDA's `contributors.txt`. The NV Access logo and the NVDA logo are both ® registered trade marks of NV Access Limited; neither is used here. This project is independent of NV Access, is not affiliated with or endorsed by it, and every prediction it makes is advisory and never evidence (ADR 0047, Decision 2).
