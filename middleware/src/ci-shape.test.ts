@@ -13,9 +13,9 @@ import { parse } from "yaml";
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
 const WORKFLOWS = join(REPOSITORY, ".github", "workflows");
 
-type Trigger = { paths?: string[]; types?: string[] } | null;
-type Step = { id?: string; if?: string; uses?: string; run?: string; with?: { name?: string } };
-type Job = { if?: string; needs?: string | string[]; uses?: string; "runs-on"?: string; steps?: Step[]; strategy?: { matrix?: string } };
+type Trigger = { paths?: string[]; types?: string[]; branches?: string[] } | null;
+type Step = { id?: string; if?: string; uses?: string; run?: string; with?: { name?: string; identity?: string } };
+type Job = { if?: string; needs?: string | string[]; uses?: string; "runs-on"?: string; permissions?: Record<string, string>; concurrency?: Concurrency; steps?: Step[]; strategy?: { matrix?: string } };
 type Concurrency = { group?: string; "cancel-in-progress"?: boolean | string };
 type Workflow = { on?: Record<string, Trigger>; concurrency?: Concurrency; jobs?: Record<string, Job> };
 type Row = Record<string, string | boolean>;
@@ -29,6 +29,7 @@ const stepsOf = (job: Job): Step[] => job.steps ?? [];
 const DRAFT = "github.event_name != 'pull_request' || !github.event.pull_request.draft";
 const SPIKE = "middleware-spike.yml";
 const RELEASE = "release.yml";
+const AUTO_ARM = "auto-arm.yml";
 /** The workflows that a fleet capture window starts by committing a stamp file (A11-229, A11-230, A11-234). */
 const MEASUREMENTS = names.filter((name) => workflow(name).on?.push?.paths?.some((path) => path.startsWith("middleware/results/")));
 
@@ -80,7 +81,8 @@ const macosRows = (event: string): Row[] =>
 // ---- 1: a new push cancels the run it supersedes ---------------------------------------------------------------------------------------------------------------------------------
 
 test("every workflow with a pull_request trigger has a concurrency group of the pull request that cancels on pull_request", () => {
-  const withPullRequest = names.filter((name) => "pull_request" in (workflow(name).on ?? {}));
+  // auto-arm.yml (A11-536) is the one exception: its `pull_request` run only starts `relay`, which holds its own per-pull-request group on the JOB (pinned in section 7).
+  const withPullRequest = names.filter((name) => name !== AUTO_ARM && "pull_request" in (workflow(name).on ?? {}));
   assert.ok(withPullRequest.includes("ci.yml") && withPullRequest.includes(SPIKE) && withPullRequest.includes("release-dry-run.yml"), withPullRequest.join(", "));
   for (const name of withPullRequest) {
     const concurrency = workflow(name).concurrency ?? assert.fail(`${name} has no concurrency`);
@@ -93,7 +95,8 @@ test("every workflow with a pull_request trigger has a concurrency group of the 
 test("A11-342: ci.yml starts on a push and not on an edit of the pull request, so a push and the edit of its body that follows it start one run of a head and not two, one of them cancelled", () => {
   const types = workflow("ci.yml").on?.pull_request?.types ?? assert.fail("ci.yml has no pull_request types");
   assert.deepEqual([...types].sort(), ["opened", "reopened", "synchronize"]);
-  for (const name of names) assert.ok(!(workflow(name).on?.pull_request?.types ?? []).includes("edited"), `${name} starts on an edit`);
+  // auto-arm.yml starts on an edit of a pull request's BASE only (its `relay`'s `if:`, pinned in section 7); it is no CI run.
+  for (const name of names.filter((file) => file !== AUTO_ARM)) assert.ok(!(workflow(name).on?.pull_request?.types ?? []).includes("edited"), `${name} starts on an edit`);
 });
 
 test("a nightly, a dispatch and a release run of the spike and of the dry run are never cancelled", () => {
@@ -289,4 +292,233 @@ test("gate accepts success only, so a heavy job added to its needs later that a 
   const script = stepsOf(workflow("ci.yml").jobs!.gate!)[0]!.run!;
   assert.match(script, /!= "success"/);
   assert.equal(workflow("ci.yml").jobs!.gate!.if, "always() && !cancelled()");
+});
+
+// ---- 7: auto-arm.yml arms through main's copy, and no workflow rides pull_request_target (A11-536) -------------------------------------------------------------------------
+//
+// Since 2026-12-04 18:29Z GitHub refuses to start `pull_request_target` on a public repository unless an Actions policy allows it (https://gh.io/securely-using-pull_request_target): every run ends
+// `startup_failure` with no job. The chairman left that default on (2026-12-05), so `auto-arm.yml` follows a11ign/agent-org#2162: a pull-request event runs the BRANCH'S copy of the file and so reaches only
+// `relay`, which mints nothing and dispatches `main`'s copy; the jobs that mint run on `push` and `workflow_dispatch` on `main`, and the Octo STS policy admits only those.
+
+const POLICY_FILE = join(REPOSITORY, ".github", "chainguard", "auto-arm.sts.yaml");
+type Policy = { subject_pattern: string; claim_pattern: Record<string, string>; permissions: Record<string, string> };
+type Claims = { sub: string; job_workflow_ref: string; event_name: string };
+const policy = parse(readFileSync(POLICY_FILE, "utf8")) as Policy;
+const REPOSITORY_SUB = "repo:a11ign@320310787/announcement-emulator@1423581964";
+const ARM_WORKFLOW = "a11ign/announcement-emulator/.github/workflows/auto-arm.yml";
+/** Octo STS matches every pattern against the WHOLE claim (v0.11.2): a policy mints only when the subject and every claim it names match. */
+const fullMatch = (pattern: string, value: string): boolean => new RegExp(`^(?:${pattern})$`).test(value);
+const mintsFor = (candidate: Policy, claims: Claims): boolean =>
+  fullMatch(candidate.subject_pattern, claims.sub) && Object.entries(candidate.claim_pattern).every(([claim, pattern]) => fullMatch(pattern, claims[claim as keyof Claims] ?? ""));
+const mints = (claims: Claims): boolean => mintsFor(policy, claims);
+
+/**
+ * Evaluates the one shape of Actions expression these `if:`s use: `github.<path>` operands, single-quoted strings, `null`/`false`, `==`, `!=`, `&&`, `||`, parentheses and `startsWith`. A missing path is
+ * `null` and `==` coerces as Actions does (null, '' and false are all 0), which is why `github.event.inputs.pr == ''` is true on an event that has no inputs.
+ */
+function evaluate(expression: string, github: Record<string, unknown>): boolean {
+  const operand = String.raw`(?:github(?:\.[A-Za-z_]+)+|'[^']*'|false|null)`;
+  const pathOf = (name: string) => name.split(".").slice(1).reduce<unknown>((value, key) => (value as Record<string, unknown> | null | undefined)?.[key], github) ?? null;
+  const js = expression
+    .replace(/\s+/g, " ")
+    .replace(new RegExp(`(${operand}) (==|!=) (${operand})`, "g"), (_whole, left: string, op: string, right: string) => `${op === "!=" ? "!" : ""}eq(${left}, ${right})`)
+    .replace(/github(?:\.[A-Za-z_]+)+/g, (name) => `path(${JSON.stringify(name)})`);
+  const coerce = (value: unknown) => (typeof value === "string" ? (value === "" ? 0 : Number(value)) : value === null ? 0 : Number(value));
+  const eq = (a: unknown, b: unknown) => (typeof a === "string" && typeof b === "string" ? a.toLowerCase() === b.toLowerCase() : coerce(a) === coerce(b));
+  const startsWith = (value: unknown, prefix: string) => typeof value === "string" && value.toLowerCase().startsWith(prefix.toLowerCase());
+  return Boolean(new Function("path", "eq", "startsWith", `return (${js});`)(pathOf, eq, startsWith));
+}
+
+const SELF = "a11ign/announcement-emulator";
+const pullRequestEvent = (over: { action?: string; draft?: boolean; head?: string; labelName?: string; baseChanged?: boolean } = {}) => ({
+  event_name: "pull_request",
+  repository: SELF,
+  event: {
+    action: over.action ?? "opened",
+    pull_request: { draft: over.draft ?? false, base: { ref: "main" }, head: { repo: { full_name: over.head ?? SELF } }, number: 56 },
+    ...(over.labelName === undefined ? {} : { label: { name: over.labelName } }),
+    ...(over.baseChanged ? { changes: { base: { ref: { from: "agent/x" } } } } : {}),
+  },
+});
+const reviewEvent = (over: { state?: string; base?: string; head?: string; draft?: boolean } = {}) => ({
+  event_name: "pull_request_review",
+  repository: SELF,
+  event: {
+    action: "submitted",
+    review: { state: over.state ?? "approved" },
+    pull_request: { draft: over.draft ?? false, base: { ref: over.base ?? "main" }, head: { repo: { full_name: over.head ?? SELF } }, number: 56 },
+  },
+});
+const dispatchEvent = (pr: string | null, ref = "refs/heads/main") => ({ event_name: "workflow_dispatch", repository: SELF, ref, event: { inputs: pr === null ? {} : { pr } } });
+const pushEvent = () => ({ event_name: "push", repository: SELF, ref: "refs/heads/main", event: {} });
+const armJob = (name: string): Job => workflow(AUTO_ARM).jobs![name] ?? assert.fail(`auto-arm.yml has no job ${name}`);
+const armRuns = (name: string, github: Record<string, unknown>): boolean => evaluate(armJob(name).if ?? assert.fail(`${name} has no if:`), github);
+const MINTING_JOBS = ["arm", "arm-approved"];
+
+test("A11-536 POSITIVE CONTROL for the expression evaluator: it says yes and no, and reads Actions' null coercion", () => {
+  assert.equal(evaluate("github.event_name == 'push' || github.event.inputs.pr == ''", pushEvent()), true);
+  assert.equal(evaluate("github.event_name == 'x' && github.event.inputs.pr == ''", pushEvent()), false);
+  assert.equal(evaluate("github.event.inputs.pr == ''", pullRequestEvent()), true, "an absent input is null, which equals ''");
+  assert.equal(evaluate("github.event.changes.base != null", pullRequestEvent()), false);
+  assert.equal(evaluate("github.event.changes.base != null", pullRequestEvent({ baseChanged: true })), true);
+  assert.equal(evaluate("startsWith(github.event.label.name, 'hold:')", pullRequestEvent({ labelName: "hold:ceo" })), true);
+  assert.equal(evaluate("startsWith(github.event.label.name, 'hold:')", pullRequestEvent({ labelName: "bug" })), false);
+});
+
+test("A11-536: auto-arm.yml no longer triggers on pull_request_target; its pull_request trigger is for relay and carries the base filter, and push and dispatch stay", () => {
+  const on = workflow(AUTO_ARM).on ?? {};
+  assert.ok(!("pull_request_target" in on), "GitHub never starts pull_request_target on a public repository");
+  assert.deepEqual(on.pull_request?.branches, ["main"]);
+  assert.deepEqual(on.pull_request?.types, ["opened", "ready_for_review", "reopened", "synchronize", "edited", "unlabeled"]);
+  assert.deepEqual(on.pull_request_review?.types, ["submitted"]);
+  assert.ok("push" in on && "workflow_dispatch" in on, "push (the sweep) and workflow_dispatch (arm-approved, and the sweep's manual kick) stay");
+});
+
+test("A11-536: the minting jobs never run on a pull-request event or a review, which run the branch's copy of the file", () => {
+  const branchsCopy = [pullRequestEvent(), pullRequestEvent({ action: "synchronize" }), pullRequestEvent({ draft: true }), reviewEvent(), reviewEvent({ state: "commented" })];
+  for (const name of MINTING_JOBS) {
+    for (const event of branchsCopy) assert.equal(armRuns(name, event), false, `${name} must not run on ${event.event_name}: that is the branch's copy`);
+  }
+});
+
+test("A11-536: arm (the sweep) runs on a push to main and on a dispatch that names no pull request, and on nothing else", () => {
+  assert.equal(armRuns("arm", pushEvent()), true);
+  assert.equal(armRuns("arm", dispatchEvent("")), true, "a dispatch with an empty pr input is the manual kick");
+  assert.equal(armRuns("arm", dispatchEvent(null)), true, "and so is one with no input at all");
+  assert.equal(armRuns("arm", dispatchEvent("56")), false, "a dispatch that names a pull request is arm-approved's");
+  assert.equal(armRuns("arm", pullRequestEvent()), false, "the sweep mints, and a pull request's event is the branch's copy");
+  assert.equal(armRuns("arm", reviewEvent()), false);
+});
+
+test("A11-536: arm-approved runs only as a dispatch on main that names a pull request", () => {
+  assert.equal(armRuns("arm-approved", dispatchEvent("56")), true);
+  assert.equal(armRuns("arm-approved", dispatchEvent("")), false, "a dispatch that names no pull request is the sweep's");
+  assert.equal(armRuns("arm-approved", dispatchEvent("56", "refs/heads/agent/x")), false, "the policy pins main, and the job must say so before it fails a mint");
+  assert.equal(armRuns("arm-approved", pushEvent()), false);
+});
+
+test("A11-536: relay hands over an approving review and a ready pull request, and does nothing for a draft, a fork, or an edit that is not a base change", () => {
+  const yes = [
+    ["an approving review", reviewEvent()],
+    ["an approving review of a draft", reviewEvent({ draft: true })],
+    ["opened", pullRequestEvent()],
+    ["ready_for_review", pullRequestEvent({ action: "ready_for_review" })],
+    ["reopened", pullRequestEvent({ action: "reopened" })],
+    ["synchronize", pullRequestEvent({ action: "synchronize" })],
+    ["edited with a base change", pullRequestEvent({ action: "edited", baseChanged: true })],
+    ["unlabeled for a hold: label", pullRequestEvent({ action: "unlabeled", labelName: "hold:ceo" })],
+  ] as const;
+  for (const [label, event] of yes) assert.equal(armRuns("relay", event), true, `relay must run on ${label}`);
+  const no = [
+    ["a CHANGES_REQUESTED review", reviewEvent({ state: "changes_requested" })],
+    ["a COMMENTED review", reviewEvent({ state: "commented" })],
+    ["an approving review of a pull request whose base is not main", reviewEvent({ base: "agent/x" })],
+    ["an approving review of a fork's head", reviewEvent({ head: "someone/announcement-emulator" })],
+    ["a draft", pullRequestEvent({ draft: true })],
+    ["a fork's pull request", pullRequestEvent({ head: "someone/announcement-emulator" })],
+    ["edited without a base change (a retitle)", pullRequestEvent({ action: "edited" })],
+    ["unlabeled for a label that is not a hold", pullRequestEvent({ action: "unlabeled", labelName: "bug" })],
+    ["a push", pushEvent()],
+    ["a workflow_dispatch", dispatchEvent("56")],
+  ] as const;
+  for (const [label, event] of no) assert.equal(armRuns("relay", event), false, `relay must NOT run on ${label}`);
+});
+
+test("A11-536: relay holds one concurrency group per pull request, newest wins, and mints nothing", () => {
+  const relay = armJob("relay");
+  assert.equal(relay.concurrency?.group, "auto-arm-relay-${{ github.event.pull_request.number }}");
+  assert.equal(relay.concurrency?.["cancel-in-progress"], true);
+  assert.deepEqual(relay.permissions, { actions: "write" }, "relay runs the branch's copy of the file: no id-token, and no write beyond dispatching");
+  assert.ok(!(relay.steps ?? []).some((step) => step.uses?.startsWith("octo-sts/action@")), "relay must not mint: it runs on the branch's merge ref");
+  const handOff = (relay.steps ?? []).map((step) => step.run ?? "").join("\n");
+  assert.match(handOff, /gh workflow run auto-arm\.yml .*--ref main/, "the hand-off must name main's copy");
+});
+
+test("A11-536: each minting job mints for the auto-arm identity with a pinned action, holds id-token and no other write", () => {
+  for (const name of MINTING_JOBS) {
+    const job = armJob(name);
+    const mint = (job.steps ?? []).find((step) => step.uses?.startsWith("octo-sts/action@")) ?? assert.fail(`${name} must mint with octo-sts/action`);
+    assert.equal(mint.with?.identity, "auto-arm", name);
+    assert.match(mint.uses!, /^octo-sts\/action@[0-9a-f]{40}$/, `${name}: pin the commit, not the movable tag`);
+    const grant = job.permissions ?? assert.fail(`${name} has no permissions`);
+    assert.equal(grant["id-token"], "write", name);
+    assert.deepEqual(Object.keys(grant).filter((permission) => permission !== "id-token" && grant[permission] !== "read"), [], `${name}: the writes come from the minted token`);
+  }
+});
+
+test("A11-536: the policy admits main's copy on push and workflow_dispatch and refuses pull_request_target, the branch's copy and every other workflow", () => {
+  assert.deepEqual(policy.permissions, { pull_requests: "write", contents: "write", workflows: "write" });
+  assert.deepEqual(Object.keys(policy.claim_pattern).sort(), ["event_name", "job_workflow_ref"], "a deleted claim is a widened policy");
+  assert.equal(policy.claim_pattern.event_name, "push|workflow_dispatch");
+  assert.equal(policy.subject_pattern, `${REPOSITORY_SUB}:ref:refs/heads/main`, "the subject is main's own, with no pull_request alternative");
+  const sub = (tail: string) => `${REPOSITORY_SUB}:${tail}`;
+  const mainsCopy = { sub: sub("ref:refs/heads/main"), job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/main` };
+  for (const event_name of ["push", "workflow_dispatch"]) assert.ok(mints({ ...mainsCopy, event_name }), `${event_name} on main must mint`);
+  const refusedClaims: [string, Claims][] = [
+    ["pull_request_target, main's copy (no longer admitted)", { sub: sub("pull_request"), job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/main`, event_name: "pull_request_target" }],
+    ["pull_request_target presenting main's ref", { ...mainsCopy, event_name: "pull_request_target" }],
+    ["pull_request, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${ARM_WORKFLOW}@refs/pull/12/merge`, event_name: "pull_request" }],
+    ["pull_request_review, the branch's copy", { sub: sub("pull_request"), job_workflow_ref: `${ARM_WORKFLOW}@refs/pull/12/merge`, event_name: "pull_request_review" }],
+    ["a dispatch on another branch", { sub: sub("ref:refs/heads/agent/x"), job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/agent/x`, event_name: "workflow_dispatch" }],
+    ["another workflow of this repository", { sub: mainsCopy.sub, job_workflow_ref: "a11ign/announcement-emulator/.github/workflows/ci.yml@refs/heads/main", event_name: "push" }],
+    ["main's copy on a schedule", { ...mainsCopy, event_name: "schedule" }],
+    ["main's copy on a workflow_run", { ...mainsCopy, event_name: "workflow_run" }],
+    ["another repository's id", { ...mainsCopy, sub: "repo:a11ign@320310787/other@1:ref:refs/heads/main", event_name: "push" }],
+    ["a workflow file whose dot is any character (the dots are escaped)", { ...mainsCopy, job_workflow_ref: "a11ign/announcement-emulator/xgithub/workflows/auto-arm.yml@refs/heads/main", event_name: "push" }],
+  ];
+  for (const [label, claims] of refusedClaims) assert.ok(!mints(claims), `${label} must NOT mint`);
+});
+
+test("A11-536 POSITIVE CONTROL for the policy matcher: a policy widened to any subject mints for what the real one refuses", () => {
+  const claims = { sub: "repo:evil@1/evil@2:pull_request", job_workflow_ref: `${ARM_WORKFLOW}@refs/heads/main`, event_name: "push" };
+  assert.ok(mintsFor({ ...policy, subject_pattern: ".*" }, claims), "the matcher must be able to say yes");
+  assert.ok(!mints(claims), "and the real policy says no");
+});
+
+/**
+ * THE GUARD: NO WORKFLOW HERE MAY TRIGGER ON `pull_request_target`, AND A NEW ONE IS RED IN THE PULL REQUEST THAT ADDS IT.
+ *
+ * What counts is a workflow whose PARSED `on` carries a `pull_request_target` key, in any of the three shapes GitHub accepts (a string, a list or a map): a parse and not a grep, so a comment, a string or an
+ * `if:` expression that names the trigger is a mention. THE ONE EXEMPTION is `dependabot-auto.yml` while it still carries the GENERATED header: `dependabot-config --check` pins it to the generator, which emits
+ * no `pull_request_target` since toolchain #72, and this repository's copy changes when it is regenerated, which is A11-534's work. A hand-written `dependabot-auto.yml` has no header, so the exemption does not
+ * reach it. REMOVE the exemption in `refused` once A11-534 has regenerated this repository's copy.
+ */
+/** A floor, not a count: an `offenders` list of `[]` over an empty or wrong directory would pass for the wrong reason. */
+const MIN_WORKFLOWS = 10;
+const TARGET = "pull_request_target";
+const GENERATED_FILE = "dependabot-auto.yml";
+const GENERATED_HEADER = "# GENERATED by `dependabot-config --write` (@a11ign/toolchain). DO NOT EDIT BY HAND";
+
+/** The trigger names a workflow's `on` declares, whichever of the three forms it is written in. A file that does not parse throws: it is never "no triggers". */
+function triggersOf(text: string): string[] {
+  const on = (parse(text) as { on?: unknown } | null)?.on;
+  if (typeof on === "string") return [on];
+  if (Array.isArray(on)) return on.map(String);
+  if (on !== null && typeof on === "object") return Object.keys(on);
+  return [];
+}
+const declaresTarget = (text: string): boolean => triggersOf(text).includes(TARGET);
+const refused = (name: string, text: string): boolean => declaresTarget(text) && !(name === GENERATED_FILE && text.startsWith(GENERATED_HEADER));
+
+test("A11-536 POSITIVE CONTROL: the detector sees the trigger in each of the three forms GitHub accepts, and not in a comment, a string or an expression", () => {
+  assert.ok(declaresTarget("on:\n  pull_request_target:\n    types: [opened]\njobs: {}\n"), "the map form");
+  assert.ok(declaresTarget("on: [push, pull_request_target]\njobs: {}\n"), "the list form");
+  assert.ok(declaresTarget("on: pull_request_target\njobs: {}\n"), "the string form");
+  assert.ok(!declaresTarget("# pull_request_target: gone\non:\n  pull_request:\njobs:\n  a:\n    if: github.event_name != 'pull_request_target'\n    steps:\n      - run: echo pull_request_target\n"), "a comment, an `if:` and a string are mentions");
+  assert.ok(!declaresTarget("on:\n  workflow_run:\n    workflows: [pull_request_target]\njobs: {}\n"), "a value under another trigger is not a trigger");
+});
+
+test("A11-536 POSITIVE CONTROL: only the generated dependabot-auto.yml is exempt, by name and by its header", () => {
+  const withTrigger = "on:\n  pull_request_target:\njobs: {}\n";
+  assert.ok(refused(AUTO_ARM, withTrigger), "any other file is refused");
+  assert.ok(refused(AUTO_ARM, `${GENERATED_HEADER}\n${withTrigger}`), "the header does not exempt another file");
+  assert.ok(refused(GENERATED_FILE, withTrigger), "a dependabot-auto.yml with no GENERATED header is hand-written and refused");
+  assert.ok(!refused(GENERATED_FILE, `${GENERATED_HEADER}\n${withTrigger}`), "the generated file is exempt until A11-534 regenerates it");
+  assert.ok(!refused(GENERATED_FILE, `${GENERATED_HEADER}\non:\n  workflow_run:\njobs: {}\n`), "and a regenerated one declares none");
+});
+
+test("A11-536: no workflow declares pull_request_target, and the guard reads this repository's workflows and not an empty directory", () => {
+  assert.ok(names.length >= MIN_WORKFLOWS && names.includes(AUTO_ARM), `expected the repository's workflows, read ${names.join(", ")}`);
+  const offenders = names.filter((name) => refused(name, readFileSync(join(WORKFLOWS, name), "utf8")));
+  assert.deepEqual(offenders, [], `GitHub never starts pull_request_target on a public repository, so these never run: ${offenders.join(", ")}. Relay it through \`pull_request\` and a dispatch of main's copy (auto-arm.yml), or use workflow_run of ci (dependabot-auto.yml).`);
 });
