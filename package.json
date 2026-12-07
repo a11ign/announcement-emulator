@@ -4,6 +4,6 @@
   "description": "The root of the repository, for releases only (A11-232): it holds @changesets/cli and names the one package it releases, middleware/. The emulator itself is Python and has no package here.",
   "packageManager": "pnpm@10.34.5",
   "devDependencies": {
-    "@changesets/cli": "3.0.3"
+    "@changesets/cli": "3.1.0"
   }
 }
