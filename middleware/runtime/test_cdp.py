@@ -36,11 +36,12 @@ class BrowserBuild(unittest.TestCase):
 
 # A document that holds one link, for the page script: `element(tag, attributes, children)`, then a `focusin` on the link. What the script tells the runtime is printed.
 FOCUS_A_LINK = r"""
+const xhtml = process.argv[3] === 'xhtml';      // an XHTML document gives tag names as they are written, an HTML one in capitals
 const element = (tag, attributes, children = []) => ({
-  nodeType: 1, tagName: tag.toUpperCase(), childNodes: children, id: attributes.id || '', alt: attributes.alt || '', labels: null,
+  nodeType: 1, tagName: xhtml ? tag : tag.toUpperCase(), localName: tag, childNodes: children, id: attributes.id || '', alt: attributes.alt || '', labels: null,
   get textContent() { return children.map(c => c.nodeType === 3 ? c.data : c.textContent).join(''); },
   getAttribute: name => name in attributes ? attributes[name] : null, closest: () => null,
-  querySelector(wanted) { return children.find(c => c.nodeType === 1 && (c.tagName === wanted.toUpperCase() || c.querySelector(wanted))) || null; },
+  querySelector(wanted) { return children.find(c => c.nodeType === 1 && (c.localName === wanted || c.querySelector(wanted))) || null; },
 });
 const text = data => ({nodeType: 3, data});
 const handlers = {};
@@ -58,9 +59,9 @@ console.log(JSON.stringify(told.find(note => note.e === 'focusin')));
 """
 
 
-def focusin_of_a_link(children):
+def focusin_of_a_link(children, document='html'):
     """What the page script tells of a `focusin` on a link with these children: a text is a string, an element is [tag, attributes, children]."""
-    out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children)], capture_output=True, text=True, timeout=60)
+    out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children), document], capture_output=True, text=True, timeout=60)
     if out.returncode: raise RuntimeError(out.stderr[-2000:])
     return json.loads(out.stdout)
 
@@ -76,8 +77,13 @@ class TheNamesOfAFocusedElement(unittest.TestCase):
         links = [{'ix': ix, 'uid': ix, 'role': 'link', 'htmlTag': 'a', 'name': name, 'state': {}} for ix, name in enumerate(('', 'Wikipedia The Free Encyclopedia'))]
         self.assertEqual(predict.match_focus({'nodes': links, 'focusIx': -1}, event)['name'], 'Wikipedia The Free Encyclopedia')
 
-    def test_a_picture_hidden_from_the_tree_adds_nothing_and_a_link_with_no_picture_has_the_names_it_had(self):
-        self.assertEqual(focusin_of_a_link([['img', {'alt': 'Decoration', 'aria-hidden': 'true'}], 'Home'])['names'], ['Home'])
+    def test_the_pictures_of_an_xhtml_page_are_read_too(self):
+        self.assertIn('Wikipedia The Free Encyclopedia', focusin_of_a_link(self.LOGO, document='xhtml')['names'])
+
+    def test_a_picture_marked_aria_hidden_adds_nothing(self):
+        self.assertEqual(set(focusin_of_a_link([['img', {'alt': 'Decoration', 'aria-hidden': 'true'}], 'Home'])['names']), {'Home'})
+
+    def test_a_link_with_no_picture_has_the_names_it_had(self):
         self.assertEqual(focusin_of_a_link(['Home'])['names'], ['Home'])
 
 

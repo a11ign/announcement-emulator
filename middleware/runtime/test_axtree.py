@@ -345,11 +345,6 @@ class Values(unittest.TestCase):
         self.assertTrue(find(tree, 'link', 'Plain link')['state']['linked'])
 
 
-
-
-# ------------------------------------------------------------------------------------------------ a list of nodes brought up to date (A11-229, step 2)
-# `Converter.patch` makes again the nodes that can have changed and takes the rest of the list as it was; the list it gives is the one `convert` gives of the page as it is now.
-
 class TablePageUnits(unittest.TestCase):
     """The shapes of the units A11-229's structure measurement (step 2) lost on table pages, on a page written for them (sample-suite/pages/fields/table-pages.html, fixtures/structure/devtools-table-pages, A11-574). The
     extension was removed before the page was written, so what is expected is what the fleet's NVDA said of the same shapes on the measured pages: the header words with a cell, and no "clickable" on a label."""
@@ -401,6 +396,9 @@ class TablePageUnits(unittest.TestCase):
         nodes = self.inside('search', 'Find a record') + self.inside('region', 'Filter by category')
         self.assertEqual([(n['role'], n.get('name', '')) for n in nodes if n['defaultActionVerb'] == 'click'], [])
 
+
+# ------------------------------------------------------------------------------------------------ a list of nodes brought up to date (A11-229, step 2)
+# `Converter.patch` makes again the nodes that can have changed and takes the rest of the list as it was; the list it gives is the one `convert` gives of the page as it is now.
 
 class Patching(unittest.TestCase):
     def setUp(self):
