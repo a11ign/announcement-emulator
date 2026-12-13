@@ -38,18 +38,7 @@
   },
   "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history": {
    "status": "comparable",
-   "unstable": [
-    {
-     "channel": "field",
-     "fleet": true,
-     "passive": false
-    },
-    {
-     "channel": "typed",
-     "fleet": true,
-     "passive": false
-    }
-   ]
+   "unstable": []
   },
   "https://en.wikipedia.org/wiki/Beaufort_scale": {
    "status": "comparable",
@@ -62,24 +51,24 @@
     {
      "channel": "landmarks",
      "fleet": false,
-     "passive": false
+     "passive": true
     },
     {
      "channel": "formFields",
      "fleet": false,
-     "passive": false
+     "passive": true
     },
     {
      "channel": "graphics",
      "fleet": false,
-     "passive": false
+     "passive": true
     }
    ]
   }
  },
  "units": {
   "field": [
-   1,
+   2,
    3
   ],
   "formFields": [
@@ -107,7 +96,7 @@
    28
   ],
   "stops": [
-   281,
+   282,
    310
   ],
   "title": [
@@ -115,30 +104,11 @@
    4
   ],
   "typed": [
-   6,
+   12,
    18
   ]
  },
  "misses": [
-  {
-   "address": "https://www.legislation.gov.uk/changes/affected/ukpga/1998/42",
-   "channel": "stops",
-   "i": 0,
-   "expected": "Skip to navigation, link, focused, linked, same page",
-   "predicted": "Skip to main content, link, focused, linked",
-   "measureClass": "unexplained",
-   "cause": "conversion: name",
-   "reason": "DevTools predicted another string; no second tree source says which of the tree and the emulator is at fault",
-   "read": false,
-   "shape": [
-    "NAME",
-    "ROLE",
-    "STATE",
-    "STATE",
-    "STATE"
-   ],
-   "stable": true
-  },
   {
    "address": "https://www.legislation.gov.uk/changes/affected/ukpga/1998/42",
    "channel": "stops",
@@ -189,25 +159,6 @@
     "NAME",
     "ROLE",
     "NAME",
-    "STATE",
-    "STATE"
-   ],
-   "stable": true
-  },
-  {
-   "address": "https://www.legislation.gov.uk/changes/affected/ukpga/1998/42",
-   "channel": "stops",
-   "i": 19,
-   "expected": "Modify search, link, focused, linked, same page",
-   "predicted": "Modify search, link, focused, linked",
-   "measureClass": "unexplained",
-   "cause": "conversion: name",
-   "reason": "DevTools predicted another string; no second tree source says which of the tree and the emulator is at fault",
-   "read": false,
-   "shape": [
-    "NAME",
-    "ROLE",
-    "STATE",
     "STATE",
     "STATE"
    ],
@@ -491,6 +442,25 @@
    "stable": true
   },
   {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000086/filing-history",
+   "channel": "stops",
+   "i": 3,
+   "expected": "Skip to main content, link, focused, linked, same page",
+   "predicted": "Skip to main content, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "emulator",
+   "reason": "the extension, in an earlier window (step 1 or 2), predicted this same string for the unit and missed it too",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
    "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
    "channel": "stops",
    "i": 2,
@@ -654,114 +624,6 @@
     "STATE"
    ],
    "stable": true
-  },
-  {
-   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
-   "channel": "field",
-   "i": 0,
-   "expected": "Search for a company or officer, edit, focused, blank",
-   "predicted": null,
-   "measureClass": "no counterpart",
-   "cause": "events: focus",
-   "reason": "nothing was predicted for the unit",
-   "read": false,
-   "shape": [
-    "NAME",
-    "ROLE",
-    "STATE",
-    "NAME"
-   ],
-   "stable": false
-  },
-  {
-   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
-   "channel": "typed",
-   "i": 0,
-   "expected": "1",
-   "predicted": null,
-   "measureClass": "no counterpart",
-   "cause": "events: typed",
-   "reason": "nothing was predicted for the unit",
-   "read": false,
-   "shape": [
-    "NAME"
-   ],
-   "stable": false
-  },
-  {
-   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
-   "channel": "typed",
-   "i": 1,
-   "expected": "2",
-   "predicted": null,
-   "measureClass": "no counterpart",
-   "cause": "events: typed",
-   "reason": "nothing was predicted for the unit",
-   "read": false,
-   "shape": [
-    "NAME"
-   ],
-   "stable": false
-  },
-  {
-   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
-   "channel": "typed",
-   "i": 2,
-   "expected": "3",
-   "predicted": null,
-   "measureClass": "no counterpart",
-   "cause": "events: typed",
-   "reason": "nothing was predicted for the unit",
-   "read": false,
-   "shape": [
-    "NAME"
-   ],
-   "stable": false
-  },
-  {
-   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
-   "channel": "typed",
-   "i": 3,
-   "expected": "4",
-   "predicted": null,
-   "measureClass": "no counterpart",
-   "cause": "events: typed",
-   "reason": "nothing was predicted for the unit",
-   "read": false,
-   "shape": [
-    "NAME"
-   ],
-   "stable": false
-  },
-  {
-   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
-   "channel": "typed",
-   "i": 4,
-   "expected": "5",
-   "predicted": null,
-   "measureClass": "no counterpart",
-   "cause": "events: typed",
-   "reason": "nothing was predicted for the unit",
-   "read": false,
-   "shape": [
-    "NAME"
-   ],
-   "stable": false
-  },
-  {
-   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
-   "channel": "typed",
-   "i": 5,
-   "expected": "6",
-   "predicted": null,
-   "measureClass": "no counterpart",
-   "cause": "events: typed",
-   "reason": "nothing was predicted for the unit",
-   "read": false,
-   "shape": [
-    "NAME"
-   ],
-   "stable": false
   },
   {
    "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",

@@ -1,0 +1,78 @@
+tree source: devtools, second fleet capture against second run
+pages 8: no fleet reading 4, comparable 4
+  no fleet reading: https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/ 
+  no fleet reading: https://en.wikipedia.org/wiki/Outline_of_computer_science 
+  unstable channels on https://www.legislation.gov.uk/changes/affected/ukpga/1998/42: stops
+  no fleet reading: https://www.legislation.gov.uk/ukpga/1998/42/contents 
+  unstable channels on https://find-and-update.company-information.service.gov.uk/company/00000086/filing-history: stops, links, lists
+  no fleet reading: https://design-system.service.gov.uk/components/table/ 
+  unstable channels on https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history: stops
+  unstable channels on https://en.wikipedia.org/wiki/Beaufort_scale: stops, landmarks, formFields, graphics, links
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      4 / 4     100.0% |     4 / 4     100.0% |     4 / 4     100.0%  title
+      2 / 3      66.7% |     3 / 3     100.0% |     2 / 2     100.0%  field
+     12 / 18     66.7% |    18 / 18    100.0% |    12 / 12    100.0%  typed
+     23 / 23    100.0% |    23 / 23    100.0% |    23 / 23    100.0%  headings
+     19 / 19    100.0% |    19 / 19    100.0% |    19 / 19    100.0%  landmarks
+     46 / 46    100.0% |    46 / 46    100.0% |    46 / 46    100.0%  formFields
+      4 / 4     100.0% |     4 / 4     100.0% |     4 / 4     100.0%  graphics
+    180 / 182    98.9% |   182 / 182   100.0% |   251 / 251   100.0%  links
+     23 / 25     92.0% |    25 / 25    100.0% |    25 / 25    100.0%  lists
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     65 / 65    100.0% |    65 / 65    100.0% |    74 / 74    100.0%  NAME + ROLE
+     51 / 51    100.0% |    51 / 51    100.0% |    90 / 90    100.0%  NAME + NAME + NAME + ROLE
+     47 / 47    100.0% |    47 / 47    100.0% |    69 / 69    100.0%  NAME + NAME + NAME + NAME + ROLE
+     16 / 22     72.7% |    22 / 22    100.0% |    16 / 16    100.0%  NAME
+     16 / 16    100.0% |    16 / 16    100.0% |    16 / 16    100.0%  NAME + ROLE + STATE
+     10 / 10    100.0% |    10 / 10    100.0% |    10 / 10    100.0%  NAME + ROLE + LEVEL
+      8 / 9      88.9% |     9 / 9     100.0% |     8 / 8     100.0%  ROLE + COUNT + NAME + ROLE
+      9 / 9     100.0% |     9 / 9     100.0% |     9 / 9     100.0%  NAME + ROLE + NAME + ROLE + LEVEL
+      5 / 6      83.3% |     6 / 6     100.0% |     5 / 5     100.0%  NAME + STATE + ROLE
+      5 / 5     100.0% |     5 / 5     100.0% |     5 / 5     100.0%  ROLE + NAME + ROLE
+
+all channels: 313 of 324 units agreed = 96.6%
+the 10 commonest shapes: 232 of 240 = 96.7%
+
+misses by cause (all channels): no counterpart 7, history 3, unexplained 1
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 8: no fleet reading 4, comparable 4
+  no fleet reading: https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/ 
+  no fleet reading: https://en.wikipedia.org/wiki/Outline_of_computer_science 
+  unstable channels on https://www.legislation.gov.uk/changes/affected/ukpga/1998/42: stops
+  no fleet reading: https://www.legislation.gov.uk/ukpga/1998/42/contents 
+  unstable channels on https://find-and-update.company-information.service.gov.uk/company/00000086/filing-history: stops, links, lists
+  no fleet reading: https://design-system.service.gov.uk/components/table/ 
+  unstable channels on https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history: stops
+  unstable channels on https://en.wikipedia.org/wiki/Beaufort_scale: stops, landmarks, formFields, graphics, links
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      4 / 4     100.0% |     4 / 4     100.0% |     4 / 4     100.0%  title
+    305 / 341    89.4% |   299 / 341    87.7% |   408 / 431    94.7%  stops
+      2 / 3      66.7% |     3 / 3     100.0% |     2 / 2     100.0%  field
+     12 / 18     66.7% |    18 / 18    100.0% |    12 / 12    100.0%  typed
+     23 / 23    100.0% |    23 / 23    100.0% |    23 / 23    100.0%  headings
+     36 / 36    100.0% |    36 / 36    100.0% |    36 / 36    100.0%  landmarks
+     52 / 52    100.0% |    52 / 52    100.0% |    52 / 52    100.0%  formFields
+     11 / 32     34.4% |    32 / 32    100.0% |    12 / 12    100.0%  graphics
+    369 / 373    98.9% |   371 / 373    99.5% |   557 / 559    99.6%  links
+     25 / 28     89.3% |    27 / 28     96.4% |    28 / 28    100.0%  lists
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    250 / 266    94.0% |   243 / 266    91.4% |   272 / 273    99.6%  NAME + ROLE + STATE + STATE
+    154 / 154   100.0% |   154 / 154   100.0% |   178 / 179    99.4%  NAME + ROLE
+     71 / 79     89.9% |    79 / 79    100.0% |    93 / 93    100.0%  NAME + NAME + NAME + NAME + ROLE
+     52 / 52    100.0% |    52 / 52    100.0% |   111 / 111   100.0%  NAME + NAME + NAME + ROLE
+     28 / 28    100.0% |    28 / 28    100.0% |    55 / 56     98.2%  NAME + ROLE + NAME
+     27 / 27    100.0% |    27 / 27    100.0% |    27 / 27    100.0%  NAME + ROLE + STATE
+     16 / 22     72.7% |    22 / 22    100.0% |    16 / 16    100.0%  NAME
+     15 / 16     93.8% |    16 / 16    100.0% |    15 / 15    100.0%  ROLE + COUNT + NAME + ROLE
+      6 / 15     40.0% |     9 / 15     60.0% |     9 / 28     32.1%  NAME + ROLE + STATE + STATE + STATE
+     12 / 14     85.7% |    13 / 14     92.9% |    27 / 27    100.0%  NAME + STATE + ROLE
+
+all channels: 839 of 910 units agreed = 92.2%
+the 10 commonest shapes: 631 of 673 = 93.8%
+
+misses by cause (all channels): no counterpart 22, prompt 21, unexplained 16, history 12
