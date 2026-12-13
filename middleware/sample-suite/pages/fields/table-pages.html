@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Table pages - field reference</title>
+<style>.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a block label with a drawn box, as the measured filter list styled its own: the pseudo-elements keep the label a node of the accessibility tree */
+.block-label { display: block; position: relative; }
+.block-label::before, .block-label::after { content: ""; position: absolute; left: 0; width: 1em; height: 1em; }</style></head>
+<body>
+<!-- A11-574: the shapes of the table pages where the structure measurement (A11-229, step 2) found the DevTools tree behind: header words spoken with a cell, and labels that are not "clickable". Written from
+     scratch, with no third-party page's content, and small enough to be recorded as a fixture (middleware/runtime/fixtures/structure). -->
+<main>
+<h1>Table pages</h1>
+
+<form role="search" aria-label="Find a record">
+  <label class="visually-hidden" for="search">Search for a record</label>
+  <input type="text" id="search" name="q">
+  <button type="button">Search</button>
+</form>
+
+<!-- the checkbox is inside its label, as the filter list of the measured pages had it: a label taken for clickable says so in front of its box -->
+<section aria-label="Filter by category">
+  <fieldset>
+    <legend>Kinds of filing</legend>
+    <label class="block-label" for="filing-type"><input type="checkbox" id="filing-type"> <strong>Show filing type</strong></label>
+  </fieldset>
+</section>
+
+<p><input type="checkbox" id="listened"><label for="listened" id="listened-label">Show notes</label></p>
+
+<h2>A header row, and a link in each row</h2>
+<table id="documents">
+  <caption>Filed documents</caption>
+  <thead><tr><th scope="col">Date filed</th><th scope="col">What was filed</th><th scope="col">View / Download</th></tr></thead>
+  <tbody>
+    <tr><td>19 September</td><td>Annual statement</td><td><a href="#annual">View PDF of the annual statement</a></td></tr>
+    <tr><td>3 May</td><td><ul><li>Adoption of articles</li><li>Change of name</li></ul></td><td><ul><li><a href="#resolution">View PDF of the resolution</a></li><li><a href="#articles">View PDF of the articles</a></li></ul></td></tr>
+  </tbody>
+</table>
+
+<h2>Two header rows</h2>
+<table id="changes">
+  <thead>
+    <tr><th scope="col" colspan="2">Made by</th><th scope="col" rowspan="2">Status</th></tr>
+    <tr><th scope="col"><a href="#by-provision">Affecting Provision</a></th><th scope="col"><a href="#by-year">Year and number</a></th></tr>
+  </thead>
+  <tbody>
+    <tr><td><a href="#art-1">art. 1</a></td><td><a href="#no-1">No. 1</a></td><td>Applied</td></tr>
+  </tbody>
+</table>
+
+<h2>No header section</h2>
+<table id="scale">
+  <tr><th>Force</th><th>Description</th><th>Sea state</th></tr>
+  <tr><th>0</th><td>Calm</td><td><a href="#flat">Flat</a></td></tr>
+  <tr><th>1</th><td>Light air</td><td><a href="#ripples">Ripples</a></td></tr>
+</table>
+</main>
+<script>document.getElementById("listened-label").addEventListener("click", () => {});</script>
+</body></html>

@@ -345,11 +345,62 @@ class Values(unittest.TestCase):
         self.assertTrue(find(tree, 'link', 'Plain link')['state']['linked'])
 
 
-if __name__ == '__main__': unittest.main()
 
 
 # ------------------------------------------------------------------------------------------------ a list of nodes brought up to date (A11-229, step 2)
 # `Converter.patch` makes again the nodes that can have changed and takes the rest of the list as it was; the list it gives is the one `convert` gives of the page as it is now.
+
+class TablePageUnits(unittest.TestCase):
+    """The shapes of the units A11-229's structure measurement (step 2) lost on table pages, on a page written for them (sample-suite/pages/fields/table-pages.html, fixtures/structure/devtools-table-pages, A11-574). The
+    extension was removed before the page was written, so what is expected is what the fleet's NVDA said of the same shapes on the measured pages: the header words with a cell, and no "clickable" on a label."""
+    @classmethod
+    def setUpClass(cls): cls.tree = devtools_tree('table-pages')
+
+    def headers(self, cell, field='tableCellColumnHeadersIx'): return [self.tree['nodes'][i]['name'] for i in cell.get(field, [])]
+
+    def labelled(self, box): return self.tree['nodes'][find(self.tree, 'checkBox', box)['labelledByIx'][0]]
+
+    def inside(self, role, name):
+        """The node and everything below it."""
+        top = find(self.tree, role, name); out = [top]
+        for node in self.tree['nodes'][top['ix'] + 1:]:
+            if node['depth'] <= top['depth']: return out
+            out.append(node)
+        return out
+
+    def test_a_cell_with_a_link_in_it_names_the_header_of_its_column(self):
+        """Units 7 and 8 (links, Companies House 00000086 and 00000006): the fleet said `row 2, View slash Download (...), column 3`."""
+        self.assertEqual(self.headers(find(self.tree, 'cell', 'View PDF of the annual statement')), ['View / Download'])
+
+    def test_a_cell_with_a_list_in_it_names_the_header_of_its_column(self):
+        """Units 9 and 10 (lists, Companies House 00000006): `row 14, Description (...), column 2, list` and `View slash Download (...), column 3, list`."""
+        self.assertEqual(self.headers(find(self.tree, 'cell', 'Adoption of articles Change of name')), ['What was filed'])
+        self.assertEqual(self.headers(find(self.tree, 'cell', 'View PDF of the resolution View PDF of the articles')), ['View / Download'])
+
+    def test_a_cell_under_two_header_rows_names_both_headers_the_upper_first(self):
+        """The words missing from the legislation changes table: `Made by Affecting Provision, column 7` was said as `column 7`."""
+        self.assertEqual(self.headers(find(self.tree, 'cell', 'art. 1')), ['Made by', 'Affecting Provision'])
+        self.assertEqual(self.headers(find(self.tree, 'cell', 'Applied')), ['Status'])
+
+    def test_a_cell_of_a_table_with_no_header_section_names_its_row_and_its_column(self):
+        """The words missing from the Beaufort scale: `row 13, Interpretation, column 2` was said as `row 13, column 2`."""
+        flat = find(self.tree, 'cell', 'Flat')
+        self.assertEqual((self.headers(flat, 'tableCellRowHeadersIx'), self.headers(flat)), (['0'], ['Sea state']))
+
+    def test_the_hidden_label_of_a_search_field_and_the_label_around_a_checkbox_are_not_clickable(self):
+        """Units 1 to 6 (landmarks and formFields, both Companies House pages): `search landmark, clickable, ...` and `clickable, Show filing type, ...`. The browser acts on a click on a label, and the page listens for none."""
+        search = self.tree['nodes'][find(self.tree, 'textField', 'Search for a record')['labelledByIx'][0]]
+        self.assertEqual((search['defaultActionVerb'], self.labelled('Show filing type')['defaultActionVerb']), ('clickAncestor', 'clickAncestor'))
+
+    def test_a_label_the_page_listens_to_is_clickable(self):
+        """The control for the units above: the page's own listener still counts."""
+        self.assertEqual(self.labelled('Show notes')['defaultActionVerb'], 'click')
+
+    def test_nothing_in_the_search_landmark_or_the_group_of_the_checkbox_is_clickable(self):
+        """Units 1 to 6 as NVDA meets them: "clickable" is said for a `click` on the node or above it."""
+        nodes = self.inside('search', 'Find a record') + self.inside('region', 'Filter by category')
+        self.assertEqual([(n['role'], n.get('name', '')) for n in nodes if n['defaultActionVerb'] == 'click'], [])
+
 
 class Patching(unittest.TestCase):
     def setUp(self):
@@ -454,3 +505,6 @@ class MarkingText(unittest.TestCase):
         for i in range(axtree.MARKED_LIMIT // 1000 + 5): axtree.word_bounds(f'{i} ' + 'x' * 998)
         self.assertLessEqual(axtree.MARKED[0], axtree.MARKED_LIMIT)
         self.assertEqual(axtree.MARKED[0], sum(len(key[1]) for key in axtree.MARKS))
+
+
+if __name__ == '__main__': unittest.main()

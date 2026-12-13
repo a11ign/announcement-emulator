@@ -18,6 +18,16 @@ AE_RAW=devtools-tables.jsonl npx playwright test --project=fields -g "tables is 
 
 The extension recordings (`<page>.jsonl.gz`) were made in step 1 (e4724d4) with the extension as the tree source (`ANNOUNCEMENT_EMULATOR_TREE=extension AE_RECORD=tables.jsonl`, the same command), before the extension was removed.
 
+## `devtools-table-pages.json.gz` (A11-574)
+
+A fourth page, `table-pages.html`, holds the shapes of the units the structure measurement lost on table pages: a data table with a link and a list in its cells, a table with two header rows, a table with no header section, the
+visually hidden label of a search field, a checkbox inside its label, and, as the control, a label the page listens to. It was recorded in the same Chromium, after the extension was removed, so it has no extension recording:
+`test_axtree.py` (`TablePageUnits`) states the expected header words and verbs, and `test_replay.py` (`SpeechOfTheTablePage`) converts it and has NVDA say its lists.
+
+```sh
+AE_RAW=devtools-table-pages.jsonl npx playwright test --project=fields -g "table shapes" --workers=1   # the last line is the fixture
+```
+
 ## What the DevTools tree does not give (the fixtures leave these out of the pages)
 
 Seen when the two trees of the same pages were compared, and not forced (`axtree.py`, its docstring): ICU's word and sentence starts; the names of the parts inside a date or time field; a colour field's value and the file field's
