@@ -79,7 +79,7 @@ All of these are on the large pages or are intermittent.
   * the legislation `Atom` / `CSV` list is read as one line; the fleet reads `Atom` alone;
   * one graphic on Beaufort, `Use, region, icon, graphic, link`, is not matched. The fleet's graphic before it is one the passive page did not have, so the words differ by the `main landmark` said on entering.
 * `same page` is sometimes missing from the repeated focus (legislation's skip links and `Modify search`, and 00000086's third stop). It differs from run to run, and a single-page run and its replay say it. Not reproduced.
-* The focus on a text field and its typed keys are sometimes not heard at all: on 00000006, in 1 of the 8 runs of this ticket (7 units, on an intermediate runtime). The cause is not established.
+* The focus on a text field and its typed keys are sometimes not heard at all: on 00000006, in 1 of the 8 runs read (7 units, on an intermediate runtime). The cause is not established.
 
 ## Tests
 
