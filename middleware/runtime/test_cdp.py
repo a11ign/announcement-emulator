@@ -1,8 +1,9 @@
 """The part of cdp.py that routes answers: commands sent together are answered in the order they were sent, and what waits for a page that is closed is told so and does not wait for the timeout (A11-208:
 a tree read of a page the test had just closed held the reading of every page after it for twenty seconds)."""
-import json, threading, time, unittest
+import json, shutil, subprocess, threading, time, unittest
 
 import cdp
+import predict
 
 
 class FakeSocket:
@@ -31,6 +32,53 @@ class BrowserBuild(unittest.TestCase):
         c = reader(); c.browser = '156.0.8078.4'; told = []; c.on_attach = lambda target, browser: told.append((target, browser)); c.installed = set(); c.on_tree = lambda snap: None
         c._install('s', 't')
         self.assertEqual(told, [('t', '156.0.8078.4')])
+
+
+# A document that holds one link, for the page script: `element(tag, attributes, children)`, then a `focusin` on the link. What the script tells the runtime is printed.
+FOCUS_A_LINK = r"""
+const element = (tag, attributes, children = []) => ({
+  nodeType: 1, tagName: tag.toUpperCase(), childNodes: children, id: attributes.id || '', alt: attributes.alt || '', labels: null,
+  get textContent() { return children.map(c => c.nodeType === 3 ? c.data : c.textContent).join(''); },
+  getAttribute: name => name in attributes ? attributes[name] : null, closest: () => null,
+  querySelector(wanted) { return children.find(c => c.nodeType === 1 && (c.tagName === wanted.toUpperCase() || c.querySelector(wanted))) || null; },
+});
+const text = data => ({nodeType: 3, data});
+const handlers = {};
+globalThis.window = globalThis;
+globalThis.location = {href: 'http://example.test/'};
+globalThis.addEventListener = (type, handler) => { (handlers[type] ||= []).push(handler); };
+globalThis.MutationObserver = class { observe() {} takeRecords() { return []; } };
+globalThis.document = {activeElement: null, querySelectorAll: () => [], getElementById: () => null};
+const told = [];
+globalThis.__ae = message => told.push(JSON.parse(message));
+eval(process.argv[1]);
+const link = element('a', {}, JSON.parse(process.argv[2]).map(function build(n) { return typeof n === 'string' ? text(n) : element(n[0], n[1], (n[2] || []).map(build)); }));
+for (const handler of handlers.focusin) handler({isTrusted: true, target: link});
+console.log(JSON.stringify(told.find(note => note.e === 'focusin')));
+"""
+
+
+def focusin_of_a_link(children):
+    """What the page script tells of a `focusin` on a link with these children: a text is a string, an element is [tag, attributes, children]."""
+    out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children)], capture_output=True, text=True, timeout=60)
+    if out.returncode: raise RuntimeError(out.stderr[-2000:])
+    return json.loads(out.stdout)
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class TheNamesOfAFocusedElement(unittest.TestCase):
+    """What the page script gives the runtime to guess the focused node by, when the browser did not answer which node it is (A11-574)."""
+    # a logo link as Wikipedia writes it: a hidden mark, then the wordmark and the line under it, each a picture, and only white space between them
+    LOGO = ['\n  ', ['img', {'alt': '', 'aria-hidden': 'true'}], '\n  ', ['span', {}, ['\n    ', ['img', {'alt': 'Wikipedia'}], '\n    ', ['img', {'alt': 'The Free Encyclopedia'}], '\n  ']], '\n']
+
+    def test_a_link_of_pictures_is_guessed_as_its_own_node_and_not_as_the_first_link_with_no_name(self):
+        event = focusin_of_a_link(self.LOGO)
+        links = [{'ix': ix, 'uid': ix, 'role': 'link', 'htmlTag': 'a', 'name': name, 'state': {}} for ix, name in enumerate(('', 'Wikipedia The Free Encyclopedia'))]
+        self.assertEqual(predict.match_focus({'nodes': links, 'focusIx': -1}, event)['name'], 'Wikipedia The Free Encyclopedia')
+
+    def test_a_picture_hidden_from_the_tree_adds_nothing_and_a_link_with_no_picture_has_the_names_it_had(self):
+        self.assertEqual(focusin_of_a_link([['img', {'alt': 'Decoration', 'aria-hidden': 'true'}], 'Home'])['names'], ['Home'])
+        self.assertEqual(focusin_of_a_link(['Home'])['names'], ['Home'])
 
 
 class TheListener(unittest.TestCase):

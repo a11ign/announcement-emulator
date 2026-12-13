@@ -12,10 +12,14 @@ LISTENER = r"""(() => {
   if (window.__aeKeys) return; window.__aeKeys = true;
   const words = x => (x || '').replace(/\s+/g, ' ').trim();
   const visible = el => !el.checkVisibility || el.checkVisibility({visibilityProperty: true});
+  // The element's text with the `alt` of its pictures, in order, what is hidden from the tree left out: a link of pictures (a logo) has no `textContent`, and with no name at all the runtime takes the first element that has none
+  const pictured = el => [...el.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true' ? '' : n.tagName === 'IMG' ? n.alt : pictured(n)).join(' ');
   const names = el => {      // what the element's accessible name may be made of; the runtime matches one of them to the tree's node
     const out = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('alt'), el.getAttribute('placeholder'), el.value && /^(button|submit|reset)$/.test(el.type) ? el.value : null, words(el.textContent).slice(0, 200)];
     for (const l of (el.labels || [])) out.push(words(l.textContent));
     for (const id of words(el.getAttribute('aria-labelledby')).split(' ')) { const r = id && document.getElementById(id); if (r) out.push(words(r.textContent)); }
+    const seen = el.querySelector('img') ? words(pictured(el)).slice(0, 200) : '';
+    if (!out.includes(seen)) out.push(seen);
     return out.map(words).filter(Boolean);
   };
   const where = () => { const a = document.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
