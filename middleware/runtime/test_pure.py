@@ -97,6 +97,11 @@ class FocusByNode(unittest.TestCase):
         tree = predict.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', 'Save', htmlTag='button')], focus=0))
         self.assertEqual(predict.match_focus(tree, {'tag': 'button', 'id': None, 'names': ['Save'], 'backendNodeId': 9}, last_resort=False)['ix'], 1)
 
+    def test_pictures_that_name_no_node_leave_the_guess_of_the_node_with_no_name(self):
+        """A picture that is not in the tree's name (hidden by a style) must not lose the element that has none (A11-574)."""
+        tree = predict.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'link', '', htmlTag='a')], focus=0))
+        self.assertEqual(predict.match_focus(tree, {'tag': 'a', 'id': None, 'names': [], 'pictured': 'Decoration'})['ix'], 1)
+
     def test_a_name_that_fits_exactly_is_preferred_to_one_that_fits_once_the_spaces_are_left_out(self):
         tree = predict.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'link', 'Save as', htmlTag='a'), node(2, 'link', 'Saveas', htmlTag='a')], focus=0))
         self.assertEqual(predict.match_focus(tree, {'tag': 'a', 'id': None, 'names': ['Saveas']})['ix'], 2)

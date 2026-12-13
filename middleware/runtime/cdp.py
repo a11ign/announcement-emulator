@@ -12,13 +12,14 @@ LISTENER = r"""(() => {
   if (window.__aeKeys) return; window.__aeKeys = true;
   const words = x => (x || '').replace(/\s+/g, ' ').trim();
   const visible = el => !el.checkVisibility || el.checkVisibility({visibilityProperty: true});
-  // The element's text with the `alt` of its pictures, in order, but not of what is `aria-hidden`. A link of pictures (a logo) has no `textContent`, and with no name at all the runtime takes the first element that has none.
-  const pictured = el => [...el.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true' ? '' : n.localName === 'img' ? n.alt : pictured(n)).join(' ');      // `localName` is in lower case in HTML and XHTML alike
+  // The element's text with the `alt` of its pictures, in order, but not of what is `aria-hidden`. A link of pictures (a logo) has no other name to guess it by. Sent with a `focusin` only, and apart from `names`:
+  // a dialog or an error is reported again when its names change, and a picture that comes into one is no news. `localName` is in lower case in HTML and XHTML alike.
+  const pictureText = el => [...el.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true' ? '' : n.localName === 'img' ? n.alt : pictureText(n)).join(' ');
+  const pictured = el => el.querySelector('img') ? words(pictureText(el)).slice(0, 200) : '';
   const names = el => {      // what the element's accessible name may be made of; the runtime matches one of them to the tree's node
     const out = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('alt'), el.getAttribute('placeholder'), el.value && /^(button|submit|reset)$/.test(el.type) ? el.value : null, words(el.textContent).slice(0, 200)];
     for (const l of (el.labels || [])) out.push(words(l.textContent));
     for (const id of words(el.getAttribute('aria-labelledby')).split(' ')) { const r = id && document.getElementById(id); if (r) out.push(words(r.textContent)); }
-    if (el.querySelector('img')) out.push(words(pictured(el)).slice(0, 200));
     return out.map(words).filter(Boolean);
   };
   const where = () => { const a = document.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
@@ -35,7 +36,7 @@ LISTENER = r"""(() => {
     const el = e.target;
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
     focused.set(++focusSeq, el); if (focused.size > 64) focused.delete(focused.keys().next().value);
-    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), inDialog: !!el.closest('dialog, [role="dialog"], [role="alertdialog"]')});
+    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), inDialog: !!el.closest('dialog, [role="dialog"], [role="alertdialog"]')});
   }, true);
 
   // Live regions. The tree is read some tens of milliseconds after the page changes, and a test that ends on the change closes the page first; the page's own change does not wait.

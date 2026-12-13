@@ -34,7 +34,7 @@ class BrowserBuild(unittest.TestCase):
         self.assertEqual(told, [('t', '156.0.8078.4')])
 
 
-# A document that holds one link, for the page script: `element(tag, attributes, children)`, then a `focusin` on the link. What the script tells the runtime is printed.
+# A document that holds one link, for the page script: `element(tag, attributes, children)`, then a `focusin` on the link, and a `load` at which the same link is the open dialog. What the script tells of each is printed.
 FOCUS_A_LINK = r"""
 const xhtml = process.argv[3] === 'xhtml';      // an XHTML document gives tag names as they are written, an HTML one in capitals
 const element = (tag, attributes, children = []) => ({
@@ -55,12 +55,14 @@ globalThis.__ae = message => told.push(JSON.parse(message));
 eval(process.argv[1]);
 const link = element('a', {}, JSON.parse(process.argv[2]).map(function build(n) { return typeof n === 'string' ? text(n) : element(n[0], n[1], (n[2] || []).map(build)); }));
 for (const handler of handlers.focusin) handler({isTrusted: true, target: link});
-console.log(JSON.stringify(told.find(note => note.e === 'focusin')));
+document.querySelectorAll = selector => selector.startsWith('dialog') ? [link] : [];
+for (const handler of handlers.load) handler();
+console.log(JSON.stringify({focus: told.find(note => note.e === 'focusin'), dialog: told.find(note => note.e === 'observe').dialogs[0]}));
 """
 
 
-def focusin_of_a_link(children, document='html'):
-    """What the page script tells of a `focusin` on a link with these children: a text is a string, an element is [tag, attributes, children]."""
+def reports_of_a_link(children, document='html'):
+    """What the page script tells of a link with these children, as the focus and as a dialog: a text is a string, an element is [tag, attributes, children]."""
     out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children), document], capture_output=True, text=True, timeout=60)
     if out.returncode: raise RuntimeError(out.stderr[-2000:])
     return json.loads(out.stdout)
@@ -72,19 +74,25 @@ class TheNamesOfAFocusedElement(unittest.TestCase):
     # a logo link as Wikipedia writes it: a hidden mark, then the wordmark and the line under it, each a picture, and only white space between them
     LOGO = ['\n  ', ['img', {'alt': '', 'aria-hidden': 'true'}], '\n  ', ['span', {}, ['\n    ', ['img', {'alt': 'Wikipedia'}], '\n    ', ['img', {'alt': 'The Free Encyclopedia'}], '\n  ']], '\n']
 
+    def guessed(self, children, *tree_names):
+        """The name of the node taken for a focused link with these children, among links with these names and no focus."""
+        links = [{'ix': ix, 'uid': ix, 'role': 'link', 'htmlTag': 'a', 'name': name, 'state': {}} for ix, name in enumerate(tree_names)]
+        return predict.match_focus({'nodes': links, 'focusIx': -1}, reports_of_a_link(children)['focus'])['name']
+
     def test_a_link_of_pictures_is_guessed_as_its_own_node_and_not_as_the_first_link_with_no_name(self):
-        event = focusin_of_a_link(self.LOGO)
-        links = [{'ix': ix, 'uid': ix, 'role': 'link', 'htmlTag': 'a', 'name': name, 'state': {}} for ix, name in enumerate(('', 'Wikipedia The Free Encyclopedia'))]
-        self.assertEqual(predict.match_focus({'nodes': links, 'focusIx': -1}, event)['name'], 'Wikipedia The Free Encyclopedia')
+        self.assertEqual(self.guessed(self.LOGO, '', 'Wikipedia The Free Encyclopedia'), 'Wikipedia The Free Encyclopedia')
 
     def test_the_pictures_of_an_xhtml_page_are_read_too(self):
-        self.assertIn('Wikipedia The Free Encyclopedia', focusin_of_a_link(self.LOGO, document='xhtml')['names'])
+        self.assertEqual(reports_of_a_link(self.LOGO, document='xhtml')['focus']['pictured'], 'Wikipedia The Free Encyclopedia')
 
     def test_a_picture_marked_aria_hidden_adds_nothing(self):
-        self.assertEqual(set(focusin_of_a_link([['img', {'alt': 'Decoration', 'aria-hidden': 'true'}], 'Home'])['names']), {'Home'})
+        self.assertEqual(reports_of_a_link([['img', {'alt': 'Decoration', 'aria-hidden': 'true'}]])['focus']['pictured'], '')
 
-    def test_a_link_with_no_picture_has_the_names_it_had(self):
-        self.assertEqual(focusin_of_a_link(['Home'])['names'], ['Home'])
+    def test_a_link_that_has_a_name_of_its_own_is_guessed_by_it_and_not_by_its_picture(self):
+        self.assertEqual(self.guessed([['img', {'alt': 'Menu'}], 'Settings'], 'Menu Settings', 'Settings'), 'Settings')
+
+    def test_the_pictures_are_not_among_the_names_so_a_dialog_is_reported_as_before(self):
+        self.assertEqual(reports_of_a_link(self.LOGO)['dialog']['names'], [])
 
 
 class TheListener(unittest.TestCase):
