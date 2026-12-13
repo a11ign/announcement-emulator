@@ -1,8 +1,9 @@
 """The part of cdp.py that routes answers: commands sent together are answered in the order they were sent, and what waits for a page that is closed is told so and does not wait for the timeout (A11-208:
 a tree read of a page the test had just closed held the reading of every page after it for twenty seconds)."""
-import json, threading, time, unittest
+import json, shutil, subprocess, threading, time, unittest
 
 import cdp
+import predict
 
 
 class FakeSocket:
@@ -31,6 +32,67 @@ class BrowserBuild(unittest.TestCase):
         c = reader(); c.browser = '156.0.8078.4'; told = []; c.on_attach = lambda target, browser: told.append((target, browser)); c.installed = set(); c.on_tree = lambda snap: None
         c._install('s', 't')
         self.assertEqual(told, [('t', '156.0.8078.4')])
+
+
+# A document that holds one link, for the page script: `element(tag, attributes, children)`, then a `focusin` on the link, and a `load` at which the same link is the open dialog. What the script tells of each is printed.
+FOCUS_A_LINK = r"""
+const xhtml = process.argv[3] === 'xhtml';      // an XHTML document gives tag names as they are written, an HTML one in capitals
+const element = (tag, attributes, children = []) => ({
+  nodeType: 1, tagName: xhtml ? tag : tag.toUpperCase(), localName: tag, childNodes: children, id: attributes.id || '', alt: attributes.alt || '', labels: null,
+  get textContent() { return children.map(c => c.nodeType === 3 ? c.data : c.textContent).join(''); },
+  getAttribute: name => name in attributes ? attributes[name] : null, closest: () => null,
+  querySelector(wanted) { return children.find(c => c.nodeType === 1 && (c.localName === wanted || c.querySelector(wanted))) || null; },
+});
+const text = data => ({nodeType: 3, data});
+const handlers = {};
+globalThis.window = globalThis;
+globalThis.location = {href: 'http://example.test/'};
+globalThis.addEventListener = (type, handler) => { (handlers[type] ||= []).push(handler); };
+globalThis.MutationObserver = class { observe() {} takeRecords() { return []; } };
+globalThis.document = {activeElement: null, querySelectorAll: () => [], getElementById: () => null};
+const told = [];
+globalThis.__ae = message => told.push(JSON.parse(message));
+eval(process.argv[1]);
+const link = element('a', {}, JSON.parse(process.argv[2]).map(function build(n) { return typeof n === 'string' ? text(n) : element(n[0], n[1], (n[2] || []).map(build)); }));
+for (const handler of handlers.focusin) handler({isTrusted: true, target: link});
+document.querySelectorAll = selector => selector.startsWith('dialog') ? [link] : [];
+for (const handler of handlers.load) handler();
+console.log(JSON.stringify({focus: told.find(note => note.e === 'focusin'), dialog: told.find(note => note.e === 'observe').dialogs[0]}));
+"""
+
+
+def reports_of_a_link(children, document='html'):
+    """What the page script tells of a link with these children, as the focus and as a dialog: a text is a string, an element is [tag, attributes, children]."""
+    out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children), document], capture_output=True, text=True, timeout=60)
+    if out.returncode: raise RuntimeError(out.stderr[-2000:])
+    return json.loads(out.stdout)
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class TheNamesOfAFocusedElement(unittest.TestCase):
+    """What the page script gives the runtime to guess the focused node by, when the browser did not answer which node it is (A11-574)."""
+    # a logo link as Wikipedia writes it: a hidden mark, then the wordmark and the line under it, each a picture, and only white space between them
+    LOGO = ['\n  ', ['img', {'alt': '', 'aria-hidden': 'true'}], '\n  ', ['span', {}, ['\n    ', ['img', {'alt': 'Wikipedia'}], '\n    ', ['img', {'alt': 'The Free Encyclopedia'}], '\n  ']], '\n']
+
+    def guessed(self, children, *tree_names):
+        """The name of the node taken for a focused link with these children, among links with these names and no focus."""
+        links = [{'ix': ix, 'uid': ix, 'role': 'link', 'htmlTag': 'a', 'name': name, 'state': {}} for ix, name in enumerate(tree_names)]
+        return predict.match_focus({'nodes': links, 'focusIx': -1}, reports_of_a_link(children)['focus'])['name']
+
+    def test_a_link_of_pictures_is_guessed_as_its_own_node_and_not_as_the_first_link_with_no_name(self):
+        self.assertEqual(self.guessed(self.LOGO, '', 'Wikipedia The Free Encyclopedia'), 'Wikipedia The Free Encyclopedia')
+
+    def test_the_pictures_of_an_xhtml_page_are_read_too(self):
+        self.assertEqual(reports_of_a_link(self.LOGO, document='xhtml')['focus']['pictured'], 'Wikipedia The Free Encyclopedia')
+
+    def test_a_picture_marked_aria_hidden_adds_nothing(self):
+        self.assertEqual(reports_of_a_link([['img', {'alt': 'Decoration', 'aria-hidden': 'true'}]])['focus']['pictured'], '')
+
+    def test_a_link_that_has_a_name_of_its_own_is_guessed_by_it_and_not_by_its_picture(self):
+        self.assertEqual(self.guessed([['img', {'alt': 'Menu'}], 'Settings'], 'Menu Settings', 'Settings'), 'Settings')
+
+    def test_the_pictures_are_not_among_the_names_so_a_dialog_is_reported_as_before(self):
+        self.assertEqual(reports_of_a_link(self.LOGO)['dialog']['names'], [])
 
 
 class TheListener(unittest.TestCase):

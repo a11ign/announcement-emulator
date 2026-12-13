@@ -1,0 +1,77 @@
+tree source: devtools, second fleet capture against second run
+pages 8: no fleet reading 4, not comparable 1, comparable 3
+  no fleet reading: https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/ 
+  no fleet reading: https://en.wikipedia.org/wiki/Outline_of_computer_science 
+  not comparable: https://www.legislation.gov.uk/changes/affected/ukpga/1998/42 {'title': ['microsoft 365 copilot', 'changes to legislation']}
+  no fleet reading: https://www.legislation.gov.uk/ukpga/1998/42/contents 
+  unstable channels on https://find-and-update.company-information.service.gov.uk/company/00000086/filing-history: stops, links, lists
+  no fleet reading: https://design-system.service.gov.uk/components/table/ 
+  unstable channels on https://en.wikipedia.org/wiki/Beaufort_scale: stops, landmarks, formFields, graphics
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      3 / 3     100.0% |     3 / 3     100.0% |     3 / 3     100.0%  title
+     63 / 71     88.7% |    71 / 71    100.0% |    67 / 67    100.0%  stops
+      2 / 2     100.0% |     2 / 2     100.0% |     2 / 2     100.0%  field
+     12 / 12    100.0% |    12 / 12    100.0% |    12 / 12    100.0%  typed
+     17 / 17    100.0% |    17 / 17    100.0% |    17 / 17    100.0%  headings
+     18 / 18    100.0% |    18 / 18    100.0% |    18 / 18    100.0%  landmarks
+     38 / 38    100.0% |    38 / 38    100.0% |    38 / 38    100.0%  formFields
+      2 / 2     100.0% |     2 / 2     100.0% |     2 / 2     100.0%  graphics
+    186 / 188    98.9% |   188 / 188   100.0% |   305 / 305   100.0%  links
+     18 / 19     94.7% |    19 / 19    100.0% |    19 / 19    100.0%  lists
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    100 / 100   100.0% |   100 / 100   100.0% |   115 / 115   100.0%  NAME + ROLE
+     50 / 51     98.0% |    51 / 51    100.0% |    54 / 54    100.0%  NAME + ROLE + STATE + STATE
+     27 / 27    100.0% |    27 / 27    100.0% |    56 / 56    100.0%  NAME + ROLE + NAME
+     21 / 21    100.0% |    21 / 21    100.0% |    21 / 21    100.0%  NAME + ROLE + STATE
+     20 / 20    100.0% |    20 / 20    100.0% |    20 / 20    100.0%  NAME + NAME + NAME + NAME + ROLE
+     15 / 15    100.0% |    15 / 15    100.0% |    15 / 15    100.0%  NAME
+      9 / 9     100.0% |     9 / 9     100.0% |     9 / 9     100.0%  NAME + ROLE + NAME + ROLE + LEVEL
+      7 / 8      87.5% |     8 / 8     100.0% |    22 / 22    100.0%  NAME + STATE + ROLE
+      8 / 8     100.0% |     8 / 8     100.0% |     8 / 8     100.0%  ROLE + COUNT + NAME + ROLE
+      6 / 6     100.0% |     6 / 6     100.0% |     6 / 6     100.0%  NAME + ROLE + LEVEL
+
+all channels: 359 of 370 units agreed = 97.0%
+the 10 commonest shapes: 263 of 265 = 99.2%
+
+misses by cause (all channels): history 6, no counterpart 4, unexplained 1
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 8: no fleet reading 4, not comparable 1, comparable 3
+  no fleet reading: https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/ 
+  no fleet reading: https://en.wikipedia.org/wiki/Outline_of_computer_science 
+  not comparable: https://www.legislation.gov.uk/changes/affected/ukpga/1998/42 {'title': ['microsoft 365 copilot', 'changes to legislation']}
+  no fleet reading: https://www.legislation.gov.uk/ukpga/1998/42/contents 
+  unstable channels on https://find-and-update.company-information.service.gov.uk/company/00000086/filing-history: stops, links, lists
+  no fleet reading: https://design-system.service.gov.uk/components/table/ 
+  unstable channels on https://en.wikipedia.org/wiki/Beaufort_scale: stops, landmarks, formFields, graphics
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      3 / 3     100.0% |     3 / 3     100.0% |     3 / 3     100.0%  title
+    162 / 191    84.8% |   149 / 191    78.0% |   289 / 290    99.7%  stops
+      2 / 2     100.0% |     2 / 2     100.0% |     2 / 2     100.0%  field
+     12 / 12    100.0% |    12 / 12    100.0% |    12 / 12    100.0%  typed
+     17 / 17    100.0% |    17 / 17    100.0% |    17 / 17    100.0%  headings
+     35 / 35    100.0% |    35 / 35    100.0% |    35 / 35    100.0%  landmarks
+     44 / 44    100.0% |    44 / 44    100.0% |    44 / 44    100.0%  formFields
+      9 / 30     30.0% |    30 / 30    100.0% |    10 / 10    100.0%  graphics
+    239 / 243    98.4% |   241 / 243    99.2% |   360 / 360   100.0%  links
+     20 / 22     90.9% |    21 / 22     95.5% |    22 / 22    100.0%  lists
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    121 / 133    91.0% |   110 / 133    82.7% |   158 / 159    99.4%  NAME + ROLE + STATE + STATE
+    121 / 121   100.0% |   121 / 121   100.0% |   137 / 137   100.0%  NAME + ROLE
+     44 / 52     84.6% |    52 / 52    100.0% |    44 / 44    100.0%  NAME + NAME + NAME + NAME + ROLE
+     27 / 27    100.0% |    27 / 27    100.0% |    56 / 56    100.0%  NAME + ROLE + NAME
+     26 / 26    100.0% |    26 / 26    100.0% |    26 / 26    100.0%  NAME + ROLE + STATE
+     15 / 15    100.0% |    15 / 15    100.0% |    15 / 15    100.0%  NAME
+      0 / 11      0.0% |     5 / 11     45.5% |     9 / 9     100.0%  NAME + ROLE + STATE + STATE + STATE
+     11 / 11    100.0% |    11 / 11    100.0% |    11 / 11    100.0%  NAME + ROLE + NAME + ROLE + NAME
+      8 / 10     80.0% |     9 / 10     90.0% |    23 / 23    100.0%  NAME + STATE + ROLE
+      9 / 9     100.0% |     9 / 9     100.0% |     9 / 9     100.0%  NAME + ROLE + NAME + ROLE + LEVEL
+
+all channels: 543 of 599 units agreed = 90.7%
+the 10 commonest shapes: 382 of 415 = 92.0%
+
+misses by cause (all channels): prompt 21, unexplained 18, history 12, no counterpart 5

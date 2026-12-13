@@ -1,25 +1,28 @@
 """Recorded sessions of the sample suite (fixtures/*.jsonl.gz: what the extension and the page told the runtime during one test), run through the predictor with NVDA and without a browser.
 
 Needs the emulator's virtualenv and NVDA's source (`setup.sh`, or the bundle) in $EMU_DOWNLOADS; skipped without them. Each recording is of a test in middleware/sample-suite/tests/fixtures."""
-import json, os, pathlib, subprocess, sys, tempfile, unittest
+import gzip, json, os, pathlib, subprocess, sys, tempfile, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT / 'emu'))
 from paths import DOWNLOADS
+import axtree
 
 PYTHON = next((p for p in (DOWNLOADS / 'q2' / 'venv' / 'bin' / 'python', DOWNLOADS / 'python' / 'bin' / 'python3') if p.exists()), None)
 HAVE = PYTHON is not None and (DOWNLOADS / 'nvda-src' / 'source').is_dir()
 _cache = {}
 
 
+def replay_file(path, *flags):
+    out = subprocess.run([str(PYTHON), '-I', str(HERE / 'replay.py'), str(path), *flags], capture_output=True, text=True, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)}, timeout=300)
+    if out.returncode: raise RuntimeError(out.stderr[-2000:])
+    return json.loads(out.stdout)
+
+
 def replay(name, *flags):
     key = (name, flags)
-    if key not in _cache:
-        out = subprocess.run([str(PYTHON), '-I', str(HERE / 'replay.py'), str(HERE / 'fixtures' / f'{name}.jsonl.gz'), *flags], capture_output=True, text=True, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)}, timeout=300)
-        if out.returncode: raise RuntimeError(out.stderr[-2000:])
-        d = json.loads(out.stdout)
-        _cache[key] = d
+    if key not in _cache: _cache[key] = replay_file(HERE / 'fixtures' / f'{name}.jsonl.gz', *flags)
     return _cache[key]
 
 
@@ -79,7 +82,6 @@ class Replay(unittest.TestCase):
 
     def test_a_state_is_swept_over_the_last_tree_it_had_and_not_the_first(self):
         """A page's iframes and its late content are in the tree some time after it has loaded; a sweep over the first tree would not see them."""
-        import gzip
         with gzip.open(HERE / 'fixtures' / 'basket-live.jsonl.gz', 'rt') as f: snaps = [json.loads(l)['body'] for l in f if json.loads(l)['k'] == 'snap']
         sweep = next(r for r in replay('basket-live')['records'] if r['kind'] == 'sweep')
         self.assertEqual(sweep['treeAt'], max(s['t'] for s in snaps))
@@ -87,7 +89,6 @@ class Replay(unittest.TestCase):
 
     def test_a_browser_launched_again_is_heard_as_the_first_was(self):
         """Playwright replaces a worker after a timeout; the new browser's extension numbers its snapshots and its pages from the start. Two sessions run one after the other must give twice one session's speech."""
-        import gzip
         with gzip.open(HERE / 'fixtures' / 'basket-live.jsonl.gz', 'rt') as f: rows = f.read().splitlines()
         with tempfile.TemporaryDirectory() as d:
             path = pathlib.Path(d) / 'two.jsonl.gz'
@@ -159,9 +160,38 @@ class ReplayDevtools(unittest.TestCase):
         self.assertEqual(flagged('devtools-tab-order'), [])
 
 
+@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
+class SpeechOfTheTablePage(unittest.TestCase):
+    """NVDA's lists of the page of table shapes (fixtures/structure/devtools-table-pages, A11-574). The tree is converted here from what the DevTools port answered, not replayed from a recorded list of nodes: the words
+    are those the converter's fields make."""
+    @classmethod
+    def setUpClass(cls):
+        with gzip.open(HERE / 'fixtures' / 'structure' / 'devtools-table-pages.json.gz', 'rt') as f: tree = axtree.Converter().convert(json.load(f))
+        snap = {'k': 'snap', 'arrived': 0, 'body': {'kind': 'snap', 'seq': 1, 't': 0, 'page': 0, 'why': ['installed'], **tree}}
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / 'table-pages.jsonl'
+            path.write_text(json.dumps(snap) + '\n')
+            [cls.lists] = [r['lists'] for r in replay_file(path)['records'] if r['kind'] == 'sweep']
+
+    def test_the_landmarks_and_the_form_fields_say_clickable_of_no_label(self):
+        self.assertIn('Find a record, search landmark, Search for a record', self.lists['landmarks'])
+        self.assertIn('Filter by category, region, Kinds of filing, grouping, Show filing type, check box, not checked', self.lists['formFields'])
+        self.assertEqual([s for s in self.lists['landmarks'] + self.lists['formFields'] if 'clickable' in s], [])
+
+    def test_a_link_and_a_list_in_a_cell_are_said_with_the_header_of_its_column(self):
+        self.assertIn('Filed documents, table, with 3 rows and 3 columns, row 2, View slash Download, column 3, View PDF of the annual statement, same page, link', self.lists['links'])
+        self.assertEqual(self.lists['lists'], ['Filed documents, table, with 3 rows and 3 columns, row 3, What was filed, column 2, list, with 2 items, bullet Adoption of articles',
+                                               'View slash Download, column 3, list, with 2 items, bullet, View PDF of the resolution'])
+
+    def test_a_cell_under_two_header_rows_is_said_with_both_headers(self):
+        self.assertIn('row 3, Made by Affecting Provision, column 1, art. 1, same page, link', self.lists['links'])
+
+    def test_a_cell_with_a_row_header_and_no_header_section_is_said_with_both(self):
+        self.assertIn('table, with 3 rows and 3 columns, 0, row 2, Sea state, column 3, Flat, same page, link', self.lists['links'])
+
+
 def page_events(name):
     """What the page told the runtime in a recording, whichever tree source was reading: the live-region changes, the dialogs and error messages it reported, and the focus moves, without the times and the numbers the browser gave an element."""
-    import gzip
     keep = ('e', 'tag', 'id', 'role', 'names', 'inDialog', 'politeness', 'text', 'dialogs', 'errors')
     with gzip.open(HERE / 'fixtures' / f'{name}.jsonl.gz', 'rt') as f: return [{k: row['body'][k] for k in keep if k in row['body']} for row in map(json.loads, f) if row['k'] == 'page']
 

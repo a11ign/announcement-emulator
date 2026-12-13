@@ -1,0 +1,1111 @@
+{
+ "status": {
+  "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/": {
+   "status": "no fleet reading"
+  },
+  "https://en.wikipedia.org/wiki/Outline_of_computer_science": {
+   "status": "no fleet reading"
+  },
+  "https://www.legislation.gov.uk/changes/affected/ukpga/1998/42": {
+   "status": "not comparable",
+   "problems": {
+    "title": [
+     "microsoft 365 copilot",
+     "changes to legislation"
+    ]
+   }
+  },
+  "https://www.legislation.gov.uk/ukpga/1998/42/contents": {
+   "status": "no fleet reading"
+  },
+  "https://find-and-update.company-information.service.gov.uk/company/00000086/filing-history": {
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "stops",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "links",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "lists",
+     "fleet": false,
+     "passive": true
+    }
+   ]
+  },
+  "https://design-system.service.gov.uk/components/table/": {
+   "status": "no fleet reading"
+  },
+  "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history": {
+   "status": "comparable",
+   "unstable": []
+  },
+  "https://en.wikipedia.org/wiki/Beaufort_scale": {
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "stops",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "landmarks",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "formFields",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "graphics",
+     "fleet": false,
+     "passive": true
+    }
+   ]
+  }
+ },
+ "units": {
+  "field": [
+   2,
+   2
+  ],
+  "formFields": [
+   44,
+   54
+  ],
+  "graphics": [
+   9,
+   31
+  ],
+  "headings": [
+   17,
+   17
+  ],
+  "landmarks": [
+   35,
+   36
+  ],
+  "links": [
+   241,
+   243
+  ],
+  "lists": [
+   21,
+   22
+  ],
+  "stops": [
+   143,
+   160
+  ],
+  "title": [
+   3,
+   3
+  ],
+  "typed": [
+   12,
+   12
+  ]
+ },
+ "misses": [
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000086/filing-history",
+   "channel": "stops",
+   "i": 3,
+   "expected": "Skip to main content, link, focused, linked, same page",
+   "predicted": "Skip to main content, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "emulator",
+   "reason": "the extension, in an earlier window (step 1 or 2), predicted this same string for the unit and missed it too",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "stops",
+   "i": 2,
+   "expected": "View cookies, link, focused, visited, linked",
+   "predicted": "View cookies, link, focused, linked",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "stops",
+   "i": 3,
+   "expected": "Skip to main content, link, focused, linked, same page",
+   "predicted": "Skip to main content, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "emulator",
+   "reason": "the extension, in an earlier window (step 1 or 2), predicted this same string for the unit and missed it too",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "stops",
+   "i": 34,
+   "expected": "View PDF Registered office address changed from , C slash O Cms Cameron Mckenna Llp, Cms Cameron Mckenna Llp Cannon Place, 78 Cannon St Cannon Place, 78 Cannon Street, London, EC 4N 6AF, United Kingdom to Cms Cameron Mckenna Llp Cannon Place 78 Cannon Street London EC 4N 6AF on 28 June 2016 - link opens in a new window - 1 page, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "emulator",
+   "reason": "the extension, in an earlier window (step 1 or 2), predicted this same string for the unit and missed it too",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "stops",
+   "i": 35,
+   "expected": "View PDF Registered office address changed from , C slash O Cms Cameron Mckenna Llp, Mitre House Aldersgate Street, London, EC 1A 4DD, England to C slash O Cms Cameron Mckenna Llp Cms Cameron Mckenna Llp Cannon Place, 78 Cannon St Cannon Place 78 Cannon Street London EC 4N 6AF on 1 July 2015 - link opens in a new window - 1 page, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "emulator",
+   "reason": "the extension, in an earlier window (step 1 or 2), predicted this same string for the unit and missed it too",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "stops",
+   "i": 36,
+   "expected": "View PDF Resolutions Resolution of adoption of Articles of Association The proposal 01 slash 05 slash 2015 - link opens in a new window - 19 pages, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "emulator",
+   "reason": "the extension, in an earlier window (step 1 or 2), predicted this same string for the unit and missed it too",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "stops",
+   "i": 38,
+   "expected": "View PDF Registered office address changed from , Mgm House Heene Road, Worthing, West Sussex, BN 11 3AT to C slash O Cms Cameron Mckenna Llp Mitre House Aldersgate Street London EC 1A 4DD on 2 June 2015 - link opens in a new window - 1 page, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "emulator",
+   "reason": "the extension, in an earlier window (step 1 or 2), predicted this same string for the unit and missed it too",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "stops",
+   "i": 62,
+   "expected": "Cookies, link, focused, visited, linked",
+   "predicted": "Cookies, link, focused, linked",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "stops",
+   "i": 70,
+   "expected": "View cookies, link, focused, visited, linked",
+   "predicted": "View cookies, link, focused, linked",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "links",
+   "i": 1,
+   "expected": "Cookies on Companies House services, region, View cookies, visited, link",
+   "predicted": "Cookies on Companies House services, region, View cookies, link",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "links",
+   "i": 46,
+   "expected": "Cookies, visited, link",
+   "predicted": "Cookies, link",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://find-and-update.company-information.service.gov.uk/company/00000006/filing-history",
+   "channel": "lists",
+   "i": 4,
+   "expected": "content info landmark, list, with 5 items, Policies Link opens in new tab, link, Cookies, visited, link, Contact us Link opens in new tab, link, Accessibility statement, link, Developers",
+   "predicted": "content info landmark, list, with 5 items, Policies Link opens in new tab, link, Cookies, link, Contact us Link opens in new tab, link, Accessibility statement, link, Developers",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "STATE",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "stops",
+   "i": 7,
+   "expected": "Close, button, focused",
+   "predicted": "Toggle the table of contents, menu button, focused, sub Menu",
+   "measureClass": "unexplained",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "stops",
+   "i": 8,
+   "expected": "£3.25, button, focused",
+   "predicted": "72 languages, menu button, focused, sub Menu, Go to an article in another language. Available in 72 languages",
+   "measureClass": "unexplained",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "stops",
+   "i": 9,
+   "expected": "£15, button, focused",
+   "predicted": "Article, link, focused, linked, View the content page alt-c, Alt plus, c",
+   "measureClass": "unexplained",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "stops",
+   "i": 10,
+   "expected": "heart with ribbon £25, button, focused",
+   "predicted": "Talk, link, focused, linked, Discuss improvements to the content page alt-t, Alt plus, t",
+   "measureClass": "unexplained",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "stops",
+   "i": 11,
+   "expected": "£50, button, focused",
+   "predicted": "Read, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "stops",
+   "i": 12,
+   "expected": "£100, button, focused",
+   "predicted": "Edit, link, focused, linked, Edit the source code of this page alt-e, Alt plus, e",
+   "measureClass": "unexplained",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "stops",
+   "i": 13,
+   "expected": "£250, button, focused",
+   "predicted": "View history, link, focused, linked, Past revisions of this page alt-h, Alt plus, h",
+   "measureClass": "unexplained",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "stops",
+   "i": 14,
+   "expected": "£500, button, focused",
+   "predicted": "Save, link, focused, linked, Add this page to your saved items",
+   "measureClass": "unexplained",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "landmarks",
+   "i": 11,
+   "expected": "fundraising banner, region, Close, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 4,
+   "expected": "fundraising banner, region, Maybe later, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 5,
+   "expected": "Other, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 6,
+   "expected": "£500, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 7,
+   "expected": "£250, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 8,
+   "expected": "£100, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 9,
+   "expected": "£50, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 10,
+   "expected": "heart with ribbon £25, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 11,
+   "expected": "£15, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 12,
+   "expected": "£3.25, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "formFields",
+   "i": 13,
+   "expected": "Close, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 0,
+   "expected": "figure, 250px-Beaufort wind scale utm ..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 1,
+   "expected": "History, region, figure, 250px-Francis Beaufort utm sour..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 2,
+   "expected": "figure, To get missing image descriptions, open the context menu., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 3,
+   "expected": "fundraising banner, region, Wikimedia Foundation, graphic",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page moved",
+   "reason": "the second fleet capture does not have this unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 6,
+   "expected": "Beaufort scale 8 9 10 11 hide, table, with 14 rows and 8 columns, 0, row 2, Sea conditions (photo), column 7, 120px-Beaufort scale 0 utm sou..., Unlabelled graphic, link",
+   "predicted": "main landmark, Use, region, icon, graphic, link",
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 7,
+   "expected": "1, row 3, 120px-Beaufort scale 1 utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 8,
+   "expected": "2, row 4, 120px-Beaufort scale 2 utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 9,
+   "expected": "3, row 5, 120px-Beaufort scale 3 utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 10,
+   "expected": "4, row 6, 120px-Beaufort scale 4 utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 11,
+   "expected": "5, row 7, 120px-Beaufort scale 5 utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 12,
+   "expected": "6, row 8, 120px-Beaufort scale 6 utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 13,
+   "expected": "Associated warning flag, column 8, 120px-Gale pennant dot svg utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 14,
+   "expected": "7, row 9, Sea conditions (photo), column 7, 120px-Beaufort scale 7 utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 15,
+   "expected": "8, row 10, Sea conditions (photo), column 7, 120px-Beaufort scale 8 utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 16,
+   "expected": "120px-Gale pennant dot svg utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 17,
+   "expected": "9, row 11, Sea conditions (photo), column 7, 120px-Beaufort scale 9 utm sou..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 18,
+   "expected": "10, row 12, Sea conditions (photo), column 7, 120px-Beaufort scale 10 utm so..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 19,
+   "expected": "Associated warning flag, column 8, 120px-Storm warning dot svg utm so..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 20,
+   "expected": "11, row 13, Sea conditions (photo), column 7, 120px-Beaufort scale 11 utm so..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 21,
+   "expected": "12, row 14, Sea conditions (photo), column 7, 120px-Beaufort scale 12 utm so..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 22,
+   "expected": "120px-Storm warning dot svg utm so..., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "channel": "graphics",
+   "i": 23,
+   "expected": "Use, region, icon, graphic, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "conversion: node",
+   "reason": "the DevTools tree has no node for the unit",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "ROLE",
+    "ROLE"
+   ],
+   "stable": false
+  }
+ ]
+}

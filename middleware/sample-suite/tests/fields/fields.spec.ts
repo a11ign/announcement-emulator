@@ -23,3 +23,11 @@ test("a page of elements with and without click handlers is opened", async ({ pa
   await expect(page.getByRole("heading", { name: "Click handlers" })).toBeVisible();
   await page.waitForTimeout(500);
 });
+
+// A11-574: the shapes of the pages where the DevTools tree was behind on tables. Eleven stops take the focus through the search form, the checkboxes and the links in the cells.
+test("a page of table shapes is opened and tabbed through", async ({ page }) => {
+  await page.goto("/fields/table-pages.html");
+  await expect(page.getByRole("heading", { name: "Table pages" })).toBeVisible();
+  for (let i = 0; i < 11; i += 1) await page.keyboard.press("Tab");
+  await page.waitForTimeout(500);
+});

@@ -116,6 +116,9 @@ def match_focus(snap, event, last_resort=True):
         if not last_resort: return None      # the browser has named it and this tree does not have it yet: the next tree may
     elif backend is not None and not last_resort and any('backendId' in n for n in snap['nodes']): return None      # the browser has named its node and this tree does not have it yet
     names = {normal(n) for n in event.get('names', [])}
+    if not names and event.get('pictured'):      # an element of pictures only (a logo link) is named by their `alt` words; where no node has them, it is guessed as one with no name
+        drawn = [n for n in fits if squashed(n.get('name')) == squashed(event['pictured'])]
+        if drawn: return focused_of(snap, drawn)
     guessed = [n for n in fits if normal(n.get('name')) in names or (not names and not normal(n.get('name')))]
     if not guessed:      # the tree puts a space where Chromium broke a line between two elements (a hidden span, a block), and the element's own text has none
         squashed_names = {squashed(n) for n in names}
