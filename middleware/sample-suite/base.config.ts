@@ -1,4 +1,5 @@
 import type { PlaywrightTestConfig } from "@playwright/test";
+import { STATE } from "./tests/banner/state.ts";
 
 // The suite's configuration as a team has it. Nothing here mentions a screen reader.
 export const config: PlaywrightTestConfig = {
@@ -16,6 +17,9 @@ export const config: PlaywrightTestConfig = {
     { name: "misses", testDir: "./tests/misses" },
     // the window the fleet's Edge reports (innerWidth x innerHeight, as emu/session.mjs sets it), so that what is on the screen when a stop is read is what was on its screen
     { name: "corpus", testDir: "./tests/corpus", timeout: 180_000, use: { viewport: { width: 1008, height: 729 } } },
+    // the corpus walk with each page's consent banner dismissed first, as a team's own suite would (A11-583): the setup dismisses and keeps the browser's memory of it, the walk loads the page with it
+    { name: "banner-setup", testDir: "./tests/banner", testMatch: "dismiss.setup.ts", timeout: 180_000 },
+    { name: "banner", testDir: "./tests/banner", testMatch: "banner-held.spec.ts", dependencies: ["banner-setup"], timeout: 180_000, use: { viewport: { width: 1008, height: 729 }, storageState: STATE } },
     // the same walk on table- and list-heavy pages (A11-229, step 2: results/tree-source-structure/rule.md)
     { name: "structure", testDir: "./tests/structure", timeout: 180_000, use: { viewport: { width: 1008, height: 729 } } },
     // the structure project's pages at the pace of a test that waits for the page: the cost of reading the tree is measured with it (A11-229, step 2: results/devtools-source/cost)

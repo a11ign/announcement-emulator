@@ -135,6 +135,11 @@ class Tables(unittest.TestCase):
         dev = cs.Reading('devtools-linux', {'status': {}, 'rows': [row(0, 'a', 'a'), row(1, 'b', 'c'), row(0, 'd', 'd', address=B)]})
         self.assertEqual(cd.agreed_by(dev, {A: 'step 1', B: 'large'}), {'step 1': {'agreed': 1, 'units': 2}, 'large': {'agreed': 1, 'units': 1}})
 
+    def test_a_page_the_banner_rule_set_aside_is_refused_and_not_counted_as_recovered(self):
+        self.write('work/devtools-linux/agreement.json', {'status': {A: {'status': 'other page state'}}, 'rows': []})
+        with self.assertRaisesRegex(SystemExit, 'would count its units as recovered'):
+            cd.main(['--work', os.path.join(self.dir.name, 'work'), '--pages', self.write('pages.json', {'sample': self.pages}), '--out', os.path.join(self.dir.name, 'out')])
+
     def test_end_to_end_writes_the_comparison_and_a_figure_with_every_miss_attributed(self):
         agreement = {'status': {A: {'status': 'comparable'}}, 'rows': [row(0, 'a, link', 'a, link'), row(1, 'b, link', 'b, button'), row(0, 'a, link', 'a, link', kind='fleet-vs-fleet')]}
         self.write('work/devtools-linux/agreement.json', agreement); self.write('work/devtools-linux-second/agreement.json', agreement)

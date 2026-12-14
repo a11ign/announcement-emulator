@@ -11,6 +11,7 @@ import argparse, collections, json, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import banner_state                 # noqa: E402
 import compare_sources as cs
 import fields_after_the_figure as fa
 
@@ -272,7 +273,10 @@ def main(argv):
     def load(name):
         path = os.path.join(a.work, name, 'agreement.json')
         if not os.path.exists(path): return None
-        return cs.Reading(name, load_json(path))
+        agreement = load_json(path)
+        aside = [address for address, page in agreement['status'].items() if page['status'] == banner_state.OTHER_PAGE_STATE]
+        if aside: sys.exit(f'compare_devtools.py: {name}: the cookie banner rule set aside {", ".join(aside)} (agreement/banner_state.py), and this comparison with earlier runs would count its units as recovered')
+        return cs.Reading(name, agreement)
     readings = {n: r for n in READINGS if (r := load(n))}
     second = {n: r for n in READINGS if (r := load(f'{n}-second'))}
     if 'devtools-linux' not in readings: sys.exit('compare_devtools.py: needs devtools-linux in --work')

@@ -550,6 +550,33 @@ The walk presses Tab and stops at 150; the fleet's capture takes up to 600 steps
 
 **Recommendation by the numbers: DevTools is the only tree source, as the chairman decided.** Linux and macOS agree to within 1.6 points (67.3% and 68.9% of the 19 pages, 80.1% and 83.3% of the 14); it needs no extension, no persistent context and no desktop tree; the fields that made the extension's lead on the table pages are filled (header words 179 units, `clickable` 12) and the table pages read 92.0%. What stays below the bar, handed to A11-234 with its attributed misses: the large pages (42.9%; 633 `conversion: node` misses), the list pages (69.3%; 238 link units the extension also missed in an earlier window), the description words (58 units), the typed channel (24 of 42), and the emulator's per-event rebuild, where the large pages' time goes. **The chairman reads this.**
 
+## The cookie banner: what each side meets, and the rule (A11-583)
+
+In round one of the agreement (`middleware/results/agreement-round-1/`), nine in ten of the extension's held-out misses were on two pages where the passive browser's first stop was a cookie banner's button and the fleet's
+was the page's own first control. Nothing in the data said what state the banner was in, and the closed list of causes had no name for it, so those misses read `emulator`.
+
+**What the fleet does** (read in `screenreader-worker` at `f2cd0ae`: `src/browsers.ts`, `src/browser-profile.ts`, `src/capture-probes.ts`). Each worker launches Edge with a persistent `--user-data-dir`, kept so that Edge's first-run
+page does not appear. The prune at boot drops caches and stored form data, not cookies. A capture of a public page clears no cookie and handles no consent banner; its Escape probe presses Escape after the sweeps and the
+Tab walk. So a box keeps whatever consent it has for a site, and a capture does not record how it came by it. **The state is not one setting of the fleet:** it has differed by page and by day. In round one the fleet's walk of
+`caselaw.nationalarchives.gov.uk` had no banner; on 2026-12-14 the fleet read that page with the banner open on both boxes, while the same job read Sheffield's with it dismissed. So the state is read from each reading, and never assumed.
+
+**The rule.**
+
+1. **Foresay is passive.** It predicts what the test's browser shows. It presses nothing and never fakes a dismissal.
+2. **A first visit meets the banner open.** That is what a real NVDA user meets on a fresh visit. Most Playwright suites accept or reject the banner themselves, and then what is predicted is the page after that. Both are true
+   readings of a page; they are readings of different pages.
+3. **So a comparison holds the banner state equal on both sides.** A unit of a page whose two readings differ in it is neither agreed nor missed: `measure.py` calls the page `other page state` and leaves its units out of the figure,
+   and `round.py` lists each one that differs under the cause `page state` ("the page was in another state on each side"), never under `emulator`. It counts as the oracle's side, so it makes no shape low confidence.
+   The cause says that the states differed, not that the banner made that unit differ: only a second reading with the state held equal can tell, and the re-score took one.
+4. **Every reading records its state**, `open`, `dismissed` or `none`, with how it was told (the fleet's speech, the predicted tree, or the test's own dismissal) and the words that told it
+   (`middleware/agreement/banner_state.py`). `round.py` refuses a measurement in which a reading of a compared page, first or second, records none, such as a walk the runtime recorded nothing of. A banner whose buttons say only "Accept" or "Got it" is not told.
+
+The reason is that a banner changes what is on the screen: its controls come first in the Tab order and are in the lists, and a modal one hides the page. Scoring one state against the other measures the difference between
+two pages, and reports it as the emulator's fault. A dismissal that makes the two equal belongs to the test (`middleware/sample-suite/tests/banner/`), as it does in a team's suite.
+
+**What it showed on the two pages** (re-scored 2026-12-14, not held out; `middleware/results/banner-state/`): the banner is real and small. A banner open on one side only cost a net 1 to 9 units on each of caselaw and Sheffield;
+on Sheffield, where it is a modal that keeps the passive walk inside it, no Tab stop agreed until it was dismissed. Most of what is missed on the two pages is missed either way, much of it because the fleet's capture had itself left a menu or a filter panel open before its walk.
+
 ## What a real version needs, and the recommendation
 
 **Go for building it properly, as an advisory tool with its measured rate printed first, if the chairman wants the product; the spike answers "can it be done the Playwright way" with yes and "how well" with "about four in five stops and lists, on a small sample, on one platform".** The decision is the chairman's.

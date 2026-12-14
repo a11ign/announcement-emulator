@@ -1,0 +1,66 @@
+tree source: devtools, second fleet capture against second run
+pages 2: other page state 1, comparable 1
+  other page state: https://sheffield.ac.uk/postgraduate/taught/courses/2027: the banner was dismissed for the fleet and open for the passive browser: 231 units not compared
+  unstable channels on https://caselaw.nationalarchives.gov.uk/search?query=: field
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      1 / 1     100.0% |     1 / 1     100.0% |     1 / 1     100.0%  title
+     43 / 150    28.7% |   150 / 150   100.0% |    51 / 51    100.0%  stops
+      6 / 6     100.0% |     6 / 6     100.0% |     6 / 6     100.0%  typed
+      8 / 8     100.0% |     8 / 8     100.0% |     8 / 8     100.0%  headings
+      8 / 8     100.0% |     8 / 8     100.0% |     8 / 8     100.0%  landmarks
+      8 / 72     11.1% |    72 / 72    100.0% |     9 / 9     100.0%  formFields
+      1 / 1     100.0% |     1 / 1     100.0% |     1 / 1     100.0%  graphics
+     44 / 48     91.7% |    48 / 48    100.0% |    44 / 44    100.0%  links
+      6 / 6     100.0% |     6 / 6     100.0% |     6 / 6     100.0%  lists
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     37 / 123    30.1% |   123 / 123   100.0% |    41 / 41    100.0%  NAME + ROLE + STATE + STATE
+      4 / 60      6.7% |    60 / 60    100.0% |     6 / 6     100.0%  NAME + ROLE + STATE
+     22 / 29     75.9% |    29 / 29    100.0% |    22 / 22    100.0%  NAME + ROLE
+      0 / 10      0.0% |    10 / 10    100.0% |     0 / 0        n/a  NAME + ROLE + STATE + STATE + STATE
+     10 / 10    100.0% |    10 / 10    100.0% |    10 / 10    100.0%  NAME + NAME + ROLE
+      1 / 8      12.5% |     8 / 8     100.0% |     1 / 1     100.0%  NAME + ROLE + STATE + NAME
+      7 / 7     100.0% |     7 / 7     100.0% |     7 / 7     100.0%  NAME
+      3 / 7      42.9% |     7 / 7     100.0% |     3 / 3     100.0%  NAME + ROLE + NAME + ROLE
+      6 / 6     100.0% |     6 / 6     100.0% |     6 / 6     100.0%  ROLE + COUNT + NAME + ROLE
+      4 / 4     100.0% |     4 / 4     100.0% |     4 / 4     100.0%  NAME + ROLE + LEVEL
+
+all channels: 125 of 300 units agreed = 41.7%
+the 10 commonest shapes: 94 of 264 = 35.6%
+
+misses by cause (all channels): no counterpart 166, unexplained 9
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 2: other page state 1, comparable 1
+  other page state: https://sheffield.ac.uk/postgraduate/taught/courses/2027: the banner was dismissed for the fleet and open for the passive browser: 314 units not compared
+  unstable channels on https://caselaw.nationalarchives.gov.uk/search?query=: field
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      1 / 1     100.0% |     1 / 1     100.0% |     1 / 1     100.0%  title
+     43 / 150    28.7% |   150 / 150   100.0% |    51 / 51    100.0%  stops
+      1 / 1     100.0% |     1 / 1     100.0% |     0 / 1       0.0%  field
+      6 / 6     100.0% |     6 / 6     100.0% |     6 / 6     100.0%  typed
+      8 / 8     100.0% |     8 / 8     100.0% |     8 / 8     100.0%  headings
+      8 / 8     100.0% |     8 / 8     100.0% |     8 / 8     100.0%  landmarks
+      8 / 72     11.1% |    72 / 72    100.0% |     9 / 9     100.0%  formFields
+      1 / 1     100.0% |     1 / 1     100.0% |     1 / 1     100.0%  graphics
+     44 / 48     91.7% |    48 / 48    100.0% |    44 / 44    100.0%  links
+      6 / 6     100.0% |     6 / 6     100.0% |     6 / 6     100.0%  lists
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     37 / 123    30.1% |   123 / 123   100.0% |    41 / 41    100.0%  NAME + ROLE + STATE + STATE
+      4 / 60      6.7% |    60 / 60    100.0% |     6 / 6     100.0%  NAME + ROLE + STATE
+     22 / 29     75.9% |    29 / 29    100.0% |    22 / 22    100.0%  NAME + ROLE
+      0 / 10      0.0% |    10 / 10    100.0% |     0 / 0        n/a  NAME + ROLE + STATE + STATE + STATE
+     10 / 10    100.0% |    10 / 10    100.0% |    10 / 10    100.0%  NAME + NAME + ROLE
+      1 / 8      12.5% |     8 / 8     100.0% |     1 / 1     100.0%  NAME + ROLE + STATE + NAME
+      7 / 7     100.0% |     7 / 7     100.0% |     7 / 7     100.0%  NAME
+      3 / 7      42.9% |     7 / 7     100.0% |     3 / 3     100.0%  NAME + ROLE + NAME + ROLE
+      6 / 6     100.0% |     6 / 6     100.0% |     6 / 6     100.0%  ROLE + COUNT + NAME + ROLE
+      4 / 4     100.0% |     4 / 4     100.0% |     4 / 4     100.0%  NAME + ROLE + LEVEL
+
+all channels: 126 of 301 units agreed = 41.9%
+the 10 commonest shapes: 94 of 264 = 35.6%
+
+misses by cause (all channels): no counterpart 166, unexplained 9
