@@ -60,6 +60,18 @@
   {"url": "https://hn.algolia.com/", "category": "app-like", "why": "a story search app: a search field and results that change as you type"},
   {"url": "https://www.nationalrail.co.uk/", "category": "app-like", "why": "a journey planner: a form with station fields and live departure blocks"},
   {"url": "https://regex101.com/", "category": "app-like", "why": "an expression tester: editors, live results and side panels"},
-  {"url": "https://www.rome2rio.com/", "category": "app-like", "why": "a route planner: origin and destination combo boxes"}
+  {"url": "https://www.rome2rio.com/", "category": "app-like", "why": "a route planner: origin and destination combo boxes"},
+  {"url": "https://www.abebooks.co.uk/", "category": "commerce", "why": "a second-hand bookshop: a search form with several fields"},
+  {"url": "https://www.nationalexpress.com/en", "category": "commerce", "why": "coach booking: a journey form and dialogs"},
+  {"url": "https://www.thetrainline.com/", "category": "commerce", "why": "rail and coach booking: a journey form with combo boxes"},
+  {"url": "https://www.bhphotovideo.com/c/search?q=tripod", "category": "commerce", "why": "a camera shop search result: filters and a product list"},
+  {"url": "https://www.kayak.co.uk/", "category": "commerce", "why": "travel search: a journey form and dialogs"},
+  {"url": "https://www.ryanair.com/gb/en", "category": "commerce", "why": "flight booking: a journey form and a consent dialog"},
+  {"url": "https://www.pbs.org/newshour/", "category": "news", "why": "a public broadcaster news front page: article lists and a search"},
+  {"url": "https://www.thejournal.ie/", "category": "news", "why": "a news front page: article list and a search field"},
+  {"url": "https://www.swissinfo.ch/eng/", "category": "news", "why": "a public news front page: article lists and a consent notice"},
+  {"url": "https://www.voanews.com/", "category": "news", "why": "a public broadcaster news front page: article lists and a search"},
+  {"url": "https://www.upi.com/", "category": "news", "why": "a wire service front page: article lists and a search field"},
+  {"url": "https://globalnews.ca/", "category": "news", "why": "a broadcaster news front page: article lists and live blocks"}
  ]
 }
