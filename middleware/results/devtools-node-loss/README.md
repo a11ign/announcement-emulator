@@ -85,7 +85,7 @@ A tree already walked, or waiting to be, for a dialog alone is now owed to the l
 records and the second says `ms: 0`. If anything a walk reads differs, the state's tree is walked for itself: a state or a heading level, which speech reads and the check for "the same tree" does not, or a position on screen, which decides what
 NVDA reads as one line.
 
-**The cost.** In the ten runs after the fix, the load was walked again in 8: the cookie banner was still moving into place when the dialog was reported (in the two recordings compared node by node, only the positions
+**The cost.** In the ten runs after the fix, the load was walked again in 8: the cookie banner was still moving into place when the dialog was reported (in the three recordings compared node by node, only the positions
 of 11 nodes differed). The second walk took 8 to 11 s on this page. Those counts are from replaying each run's recording with the fixed runtime.
 
 `runtime/test_node_loss.py` holds it, with a recorded session of a small local page in `runtime/fixtures/node-loss/`. No capture of a third party's page is committed: this repository is public.
