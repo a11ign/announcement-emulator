@@ -1,0 +1,72 @@
+# The cookie banner: what each side met, and caselaw and Sheffield re-scored with its state held equal (A11-583)
+
+**Not held out.** Both pages are in `agreement/not-held-out.json`: their misses were read before this was measured. Read the numbers as an account of two pages, not as Foresay's agreement.
+
+The rule measured by is in `docs/playwright-middleware-spike.md` ("The cookie banner"): a page is compared only when the banner's state is the same on both sides; otherwise it is left out of the figure and the units that differ are listed as `page state`.
+
+## What was read, on 2026-12-14
+
+Round one's fleet records were never committed and are not on the agents host, so both sides were read again.
+
+- **Fleet:** job `fj-20261214T185227Z-1fbced`, the five pages of round one that have cookie controls, two captures each, probes `typing,dialog`, 600 steps; `a11y-worker-8`, `-9`, `-10` and `-12`, Windows 26300.9711, Edge 156.0.4314.42, NVDA 2026.1.1.
+- **Passive:** Chromium 156.0.8078.4 (Playwright 1.64.1) and 153.0.8010.12 (Playwright 1.63.0), Linux x64, the DevTools tree (the extension was removed by A11-229, so there is no extension figure), the runtime at `140b46e` (A11-582's fix in).
+- **Two passive walks:** `open` is the corpus walk as it was; `held` is the same walk after a setup test has dismissed the banner and kept the browser's memory of it (`sample-suite/tests/banner/`).
+- The re-score's walks are of the two pages alone, two runs each.
+
+## What the fleet does with a banner
+
+Each worker launches Edge with a persistent profile, and a capture neither clears cookies nor touches a banner, so a box meets whatever it last kept (`screenreader-worker` `src/browsers.ts`, `src/browser-profile.ts`). The state differs by page and by day:
+
+| page | fleet, both captures | passive, `open` | passive, `held` |
+|---|---|---|---|
+| caselaw.nationalarchives.gov.uk/search?query= | **open** (round one: no banner in its walk) | open | dismissed |
+| sheffield.ac.uk/postgraduate/taught/courses/2027 | **dismissed** | open, a modal | dismissed |
+| www.mygov.scot/scottish-child-payment | open | open | dismissed |
+| tfl.gov.uk/plan-a-journey/ | open | open | dismissed |
+| www.nidirect.gov.uk/…/mot-and-vehicle-testing | capture 1 is not of the page; capture 2 open | see below | dismissed |
+
+So neither walk alone matches the fleet on both pages: caselaw is compared by the `open` walk and Sheffield by the `held` one, and each other walk is `other page state`.
+
+## The re-score
+
+Every unit of the first fleet capture against the first passive run, and in brackets the units of the channels that were the same in both captures and both runs (round one's headline rule).
+
+| page | build | banner held equal | banner differing (not a figure: these units are `page state` or set aside) |
+|---|---|---|---|
+| Sheffield | 156 | 225 / 318 (177 / 182) | 224 / 318 (223 / 231) |
+| Sheffield | 153 | 231 / 318 (211 / 217) | 224 / 318 (223 / 231) |
+| caselaw | 156 | 121 / 301 (118 / 229) | 118 / 301 (77 / 151) |
+| caselaw | 153 | 125 / 301 (125 / 300) | 116 / 301 (76 / 150) |
+
+The bracketed counts are not comparable across a row: a channel that differs between two readings leaves them, and Sheffield's Tab stops, where the banner shows most, differ between the two fleet captures (86 and 83 stops).
+
+`<build>/<open|held>/agreement.txt` and `agreement-second.txt` are `measure.py`'s tables. `<build>/misses.json` lists the first reading's misses: those of the walk whose state is equal, with `measure.py`'s cause, and those of the other walk, as `page state`. A `page state` entry says the two sides' states differed, **not** that the banner caused that unit: `agreedWithStateEqual` is true where the walk with the state equal agrees on the unit, which is the most the banner can be given.
+
+### What the banner cost
+
+The same units, walk against walk. Some are agreed only with the state held equal and some only with it differing (two walks of a page also differ from run to run), so the banner's cost is the difference:
+
+| page | build | agreed only with the state equal | agreed only with it differing | net | net Tab stops |
+|---|---|---|---|---|---|
+| Sheffield | 156 | 10 | 9 | 1 | 8 |
+| Sheffield | 153 | 9 | 2 | 7 | 8 |
+| caselaw | 156 | 10 | 7 | 3 | 2 |
+| caselaw | 153 | 12 | 3 | 9 | 3 |
+
+On Sheffield the open banner is a modal: the passive walk goes round inside it and agrees with 0 of the fleet's 86 stops; dismissed, it agrees with 8, the first ones among them. On Sheffield 156 the units lost the other way are 7 graphics and 2 form fields. On both pages the banner's effect is real and it is **small**: round one put nine in ten of the extension's held-out misses on these two pages and suspected the banner. Most of what is missed there is missed whichever state the banner is in.
+
+### What is still missed is largely a page the capture changed
+
+The fleet's state-change probe presses collapsed buttons before the Tab walk, and some stay open: caselaw's "Apply filters" (the walk reads "Hide filters, button, expanded") and Sheffield's "About" menu ("About, button, focused, expanded", followed by its links). A passive walk never shows either. On caselaw, a throwaway walk that opened the filter panel first agreed on 95 of the 150 stops against 43; its form fields did not move, being read as the page loads. Round one's committed misses show both patterns. This is not a banner state, the rule here does not cover it, and those misses keep `measure.py`'s cause; it is left for a ticket of its own (A11-583's found-on-path list).
+
+## Does the emulator mispredict the banner itself?
+
+No change to `runtime/`. Where both sides had the banner open, the units naming cookies or consent agreed: caselaw 12 of 13, mygov 17 of 18, TfL 10 of 14 at 156 and 12 of 12 at 153 (the five-page walks, first run). The misses seen were a stop the fleet calls "off screen" on its second time round, a stop past the end of the passive walk, and TfL lists that differ in order or length; none is a wrong name or role for a banner control.
+
+## Also seen
+
+- **caselaw answers first with an empty document** (a bot check, HTTP 202) and loads itself again. `measure.py` took that first load for the page and called it not comparable; it now passes over a blank one.
+- **nidirect is not comparable:** an Edge Copilot window took over the fleet's captures. Its banner also differs between passive walks: walked alone, Tab reaches "Accept cookies" and "Reject cookies"; in the five-page runs the browser's own Tab passed them by and met only "Cookie settings", as a collapsed banner would.
+- **TfL's corpus test does not finish with the banner dismissed either:** its first text field that counts as visible is off screen. Round one's reading that the cookie dialog blocked it was not the whole of it.
+- **The runtime can lose the end of a test's events, or all of them.** In the second two-page `held` run at each build, Sheffield has 62 and 71 Tab stops where the first run has 150, and nothing typed (at 156 the runtime received 62 key events against 158). In three of four five-page `held` runs caselaw recorded nothing at all, though its test passed. The first run of each pair, which the figures above are of, is whole; the `held` `agreement-second.txt` is of the runs that are not. The cause is not established.
+- **macOS and Windows runners were not read,** and no page outside round one.

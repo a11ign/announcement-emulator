@@ -16,8 +16,11 @@ def row(address, channel, i, expected, predicted, kind='fleet-vs-passive', shape
             'class': 'agree' if ok else klass or ('no counterpart' if predicted is None else 'unexplained')}
 
 
+NO_BANNER = {'fleet': [{'state': 'none', 'how': 'speech', 'evidence': ''}], 'passive': [{'state': 'none', 'how': 'tree', 'evidence': ''}]}
+
+
 def agreement(rows, pages=(GOV,)):
-    return {'status': {a: {'status': 'comparable', 'unstable': []} for a in pages}, 'rows': rows}
+    return {'status': {a: {'status': 'comparable', 'unstable': [], 'bannerState': NO_BANNER} for a in pages}, 'rows': rows}
 
 
 def reading(rows, pages=(GOV,)): return cs.Reading('r', agreement(rows, pages))
@@ -210,6 +213,47 @@ class Refusals(unittest.TestCase):
     def test_a_ceiling_over_other_units_than_the_figure_is_said_in_the_text(self):
         r = rnd.rates_of(reading([row(GOV, 'stops', 0, 'a', 'a'), row(GOV, 'stops', 1, 'b', 'b'), row(GOV, 'stops', 0, 'a', 'a', 'fleet-vs-fleet')]), [], True)
         self.assertIn('NOTE the ceiling is over 1 units and the figure over 2', rnd.render_reading('extension-linux', r, None))
+
+
+class PageState(unittest.TestCase):
+    """A11-583: a page whose two sides had the cookie banner in different states is not in the figure, and what differs on it is a miss of `page state`, never of the emulator."""
+
+    def build(self, root, state=True):
+        d = f'{root}/held-out/156.0.8078.4'
+        kept = [row(GOV, 'stops', 0, 'a', 'a'), row(GOV, 'stops', 1, 'b', 'c', klass='unexplained'), row(GOV, 'stops', 0, 'a', 'a', 'fleet-vs-fleet'), row(GOV, 'stops', 1, 'b', 'b', 'fleet-vs-fleet')]
+        aside = [row(TFL, 'stops', 0, 'd', 'Accept cookies, button', 'page-state'), row(TFL, 'stops', 1, 'e', 'e', 'page-state')]
+        for name in ('ext-linux', 'devtools-linux'):
+            for directory in (name, name + '-second'):
+                write(d, directory, kept + aside, pages=(GOV, TFL))
+                path = f'{d}/{directory}/agreement.json'
+                with open(path) as f: agreement_ = json.load(f)
+                agreement_['status'][TFL] = {'status': 'other page state', 'unstable': [], 'reason': 'the banner was dismissed for the fleet and open for the passive browser', **({'bannerState': NO_BANNER} if state else {})}
+                with open(path, 'w') as f: json.dump(agreement_, f)
+            with open(f'{d}/{name}/blocked.json', 'w') as f: json.dump([], f)
+
+    def test_the_units_are_out_of_the_figure_and_the_ones_that_differ_are_page_state_misses(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work')
+            text, all_rates = rnd.report(root + '/work', root + '/out')
+            r = all_rates['held-out']['156.0.8078.4']['extension-linux']
+            self.assertEqual(r['headline'], {'agreed': 1, 'units': 2})
+            self.assertEqual(r['pages'], 1)
+            self.assertEqual(r['otherPageState'], {'units': 2, 'pages': 1})
+            self.assertEqual(r['causes'], {'emulator': 1, 'page state': 1})
+            with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/misses.json') as f: misses = json.load(f)['misses']
+            aside = [m for m in misses if m['address'] == TFL]
+            self.assertEqual([(m['cause'], m['reason'], m['expected']) for m in aside], [('page state', 'the banner was dismissed for the fleet and open for the passive browser', 'd')])
+            self.assertIn('not in the figure: 2 units of 1 pages', text)
+
+    def test_a_page_that_records_no_banner_state_is_refused(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work', state=False)
+            with self.assertRaisesRegex(ValueError, 'records no banner state'): rnd.report(root + '/work', root + '/out')
+
+    def test_page_state_is_in_the_closed_list_and_is_the_oracles_side(self):
+        self.assertTrue(rnd.is_closed('page state'))
+        self.assertIn('page state', rnd.ORACLE_CAUSES)
+        self.assertFalse(rnd.low_confidence(40, 80, 0.8, ['page state'] * 40))
 
 
 class Previous(unittest.TestCase):

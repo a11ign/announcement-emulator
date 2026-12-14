@@ -14,6 +14,8 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
               title     the document's title as spoken at the load (`documentReady`) against the first utterance of the predicted load;
               headings, landmarks, formFields, graphics, links, lists, frames
                         the lists of the fleet's structure sweep (`structure`) against the lists of the first sweep the middleware ran, over the tree at the load.
+  banner    each reading records whether a cookie-consent banner was open, dismissed or none, and how that was told (banner_state.py, A11-583). A page whose fleet reading and passive reading differ
+            in that is `other page state`: none of its units is agreed or missed, and its rows are kept under the kind `page-state`, which round.py lists as misses of that cause.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
   exact     byte-equal strings. (`title` is compared after the normal form q3/measure.py uses: the fleet's title is what NVDA spoke, "GOV dot UK", and the page's is "GOV.UK".)
   agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality (difflib, autojunk off), as q3/measure.py counts: one missing or extra
@@ -27,7 +29,8 @@ import argparse, base64, collections, difflib, hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-sys.path.insert(0, os.path.join(ROOT, 'q3'))
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'q3'))
+import banner_state      # noqa: E402
 from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source from $EMU_DOWNLOADS)
 
 LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
@@ -62,22 +65,41 @@ def fleet_census(record):
     return None
 
 
+def blank_load(utterances):
+    """Whether a load announced an empty document ("document, blank"). A page can answer with one first and load itself again (caselaw.nationalarchives.gov.uk's bot check, HTTP 202, A11-583): the page that was
+    walked, and that the fleet's capture read, is the one after it."""
+    return utterances[:2] == ['document', 'blank']
+
+
 def passive_channels(prediction):
     """The predicted lists from a test's `predicted-nvda-speech.json`, and the census of the tree it swept."""
     speech = prediction['predictedSpeech']
-    loads = [s for s in speech if s['cause'] == 'load']
+    every_load = [s for s in speech if s['cause'] == 'load']
+    loads = [s for s in every_load if not blank_load(s['utterances'])] or every_load      # a page that only ever was empty keeps what it said, and is not comparable
     first_typed = next((i for i, s in enumerate(speech) if s['cause'] == 'typed'), None)
     focus = [s for i, s in enumerate(speech) if s['cause'] == 'focus' and (first_typed is None or i < first_typed)]
     field = focus.pop() if first_typed is not None and focus else None      # the click that put the focus in the text field is the last move before the typing, and is not a stop of the walk
-    sweep = next((s for s in prediction['sweeps'] if s['trigger'] == 'load'), None)
+    swept = [s for s in prediction['sweeps'] if s['trigger'] == 'load']
+    counted = [s for s in swept if any((s.get('census') or {}).values())]      # an empty document's sweep counts nothing
+    sweep = (counted or swept or [None])[0]
     out = {'title': [re.sub(r',? document$', '', loads[0]['utterances'][0])] if loads else [], 'stops': [s.get('repeatFocus', s['text']) for s in focus],
            'field': [field.get('repeatFocus', field['text'])] if field else [], 'typed': [s['text'] for s in speech if s['cause'] == 'typed']}
     out.update({ch: list(((sweep or {}).get('lists') or {}).get(ch, [])) for ch in LISTS})
     return out, ((sweep or {}).get('census') or None)
 
 
+def attached(attachment): return json.loads(base64.b64decode(attachment['body']))
+
+
+def prediction_of(attachments):
+    """A walk's prediction from its test's attachments, with `bannerDismissed` where the walk says it dismissed a banner first."""
+    prediction = attached(attachments['predicted-nvda-speech.json'])
+    if 'banner-dismissed.json' in attachments: prediction['bannerDismissed'] = attached(attachments['banner-dismissed.json'])['button']
+    return prediction
+
+
 def passive_predictions(report):
-    """{address: prediction} for the corpus tests of a Playwright JSON report."""
+    """{address: prediction} for the corpus tests of a Playwright JSON report. A walk that dismissed a consent banner first (sample-suite/tests/banner) says so in `bannerDismissed`, the button it pressed."""
     found = {}
     def walk(suite):
         for s in suite.get('suites', []): walk(s)
@@ -86,7 +108,11 @@ def passive_predictions(report):
             if not m: continue
             for t in spec['tests']:
                 att = {a['name']: a for a in t['results'][-1]['attachments']}
-                if 'predicted-nvda-speech.json' in att: found[m.group(1)] = json.loads(base64.b64decode(att['predicted-nvda-speech.json']['body']))
+                if 'predicted-nvda-speech.json' not in att: continue
+                address, prediction = m.group(1), prediction_of(att)
+                if address in found and ('bannerDismissed' in prediction) != ('bannerDismissed' in found[address]):
+                    raise ValueError(f'{address} is walked both with its banner dismissed and without: measure the report of one project')
+                found[address] = prediction
     walk({'suites': report['suites']})
     return found
 
@@ -147,6 +173,14 @@ def second_reading(fleet, runs):
     return {k: v[::-1] for k, v in fleet.items()}, runs[::-1]
 
 
+def compared_status(banner):
+    """The status of a page whose two readings can be set beside each other: `comparable`, or `other page state`, saying both states, when the banner was open on one side only."""
+    status = {'status': 'comparable', 'unstable': [], 'bannerState': banner}
+    fleet, passive = banner['fleet'][0], banner['passive'][0]
+    if banner_state.differ(fleet, passive): status.update(status=banner_state.OTHER_PAGE_STATE, reason=f"the banner was {fleet['state']} for the fleet and {passive['state']} for the passive browser")
+    return status
+
+
 def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False):
     """rows, per-page status. `fleet[slug] = [f1, f2]` records; `passive_runs = [{address: prediction}, {address: prediction}]`."""
     rows, status = [], {}
@@ -155,15 +189,18 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         f1, f2 = (fleet.get(key) or [None, None])[:2]
         c1, c2 = fleet_channels(f1), fleet_channels(f2)
         preds = [run.get(address) for run in passive_runs]
-        if c1 is None: status[address] = {'status': 'no fleet reading'}; continue
-        if preds[0] is None: status[address] = {'status': 'no passive reading'}; continue
-        p1, census1 = passive_channels(preds[0])
-        if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree'}; continue
-        p2 = passive_channels(preds[1])[0] if len(preds) > 1 and preds[1] else None
+        passive = [passive_channels(run) if run else (None, None) for run in preds]
+        p1, census1 = passive[0]
+        p2 = passive[1][0] if len(passive) > 1 else None
+        banner = banner_state.of_page(address, (c1, c2), [channels for channels, _ in passive], [(run or {}).get('bannerDismissed') for run in preds])      # recorded for every reading there is, compared or not
+        if c1 is None: status[address] = {'status': 'no fleet reading', 'bannerState': banner}; continue
+        if p1 is None: status[address] = {'status': 'no passive reading', 'bannerState': banner}; continue
+        if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree', 'bannerState': banner}; continue
         problems = comparable(f1, c1, p1, census1)
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
-        if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}}; continue
-        status[address] = {'status': 'comparable', 'unstable': []}
+        if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
+        status[address] = compared_status(banner)
+        other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
         for ch in CHANNELS:
             stable_fleet = c2 is None or c1[ch] == c2[ch]
             stable_passive = p2 is None or p1[ch] == p2[ch]
@@ -171,7 +208,8 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             if not stable:
                 status[address]['unstable'].append({'channel': ch, 'fleet': stable_fleet, 'passive': stable_passive})
                 if not include_unstable: continue
-            for r in compare(ch, c1[ch], p1[ch]): rows.append({'address': address, 'kind': 'fleet-vs-passive', 'stable': stable, **r})
+            for r in compare(ch, c1[ch], p1[ch]): rows.append({'address': address, 'kind': 'page-state' if other else 'fleet-vs-passive', 'stable': stable, **r})
+            if other: continue
             if c2 is not None:
                 for r in compare(ch, c1[ch], c2[ch]): rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:
@@ -199,7 +237,8 @@ def report(rows, status, top=10, stable_only=True):
     kinds = ('fleet-vs-passive', 'fleet-vs-fleet', 'passive-vs-passive')
     out(f"pages {len(status)}: " + ', '.join(f'{k} {v}' for k, v in collections.Counter(s['status'] for s in status.values()).items()))
     for a, s in status.items():
-        if s['status'] != 'comparable': out(f"  {s['status']}: {a} {s.get('problems', '')}")
+        if s['status'] == banner_state.OTHER_PAGE_STATE: out(f"  {s['status']}: {a}: {s['reason']}: {sum(r['kind'] == 'page-state' and r['address'] == a for r in rows)} units not compared")
+        elif s['status'] != 'comparable': out(f"  {s['status']}: {a} {s.get('problems', '')}")
         elif s['unstable']: out(f"  unstable channels on {a}: {', '.join(u['channel'] for u in s['unstable'])}")
     main = [r for r in rows if r['kind'] == 'fleet-vs-passive']
     ranked = collections.Counter(' + '.join(r['shape']) for r in main).most_common()

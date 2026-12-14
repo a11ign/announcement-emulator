@@ -6,13 +6,17 @@ figures fill (middleware/results/agreement-round-1/rule.md).
 
 `<dir>/<held-out|fitted>/<build>/<reading>/agreement.json` is what `measure.py --include-unstable --tolerate-census --out` wrote for the reading (`ext-linux`, `devtools-linux`, `devtools-macos`, the control
 `devtools-ubuntu-ci`), `<reading>-second/` the same with `--second` (agreement/measure_round.sh makes both), and `<reading>/blocked.json` the pages whose corpus test did not finish in the reading's first run
-(`round.py blocked`). The attribution is compare_builds.py's, which is compare_sources.py's with `chromium build` added, and two causes are added to its closed list here: `test blocked` and `offscreen frame`.
+(`round.py blocked`). The attribution is compare_builds.py's, which is compare_sources.py's with `chromium build` added, and three causes are added to its closed list here: `test blocked`, `offscreen frame` and `page state`
+(A11-583: the cookie banner was open for one side and not for the other, so the page's units are not agreed or missed, and each one that differs is listed under that cause; agreement/banner_state.py). An
+`agreement.json` in which a compared page records no banner state is refused.
+A `page state` entry is not among the units a `misses.json` counts: its page is out of the figure.
 `report` writes, under `--out`, `<set>/<build>/<source>-<os>/{agreement.txt,misses.json,rates.json}` for every reading, `round.txt` and `round.json`; with `--list` it also writes the held-out figures into the
 supported-versions list, which this and compare_builds.py are the only things that fill. Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
 import argparse, collections, json, math, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import banner_state                 # noqa: E402
 import compare_sources as cs        # noqa: E402
 import compare_builds as cb         # noqa: E402
 
@@ -20,8 +24,8 @@ SETS = ('held-out', 'fitted')
 Z = 1.96            # the Wilson interval is the 95% one
 BAND = 0.6          # points: what the same pages moved with nothing changed but the run (middleware/results/tree-source/rule.md, A11-208's 80.8% and 81.4%)
 # the misses the oracle or the test made, and not the middleware or the emulator (rule.md, "Low confidence"); every other cause counts against the middleware
-ORACLE_CAUSES = ('page moved', 'oracle milestone', 'chromium build', 'network/runner', 'test blocked')
-EXTRA_CAUSES = ('chromium build', 'test blocked', 'offscreen frame')
+ORACLE_CAUSES = ('page moved', 'oracle milestone', 'chromium build', 'network/runner', 'test blocked', 'page state')
+EXTRA_CAUSES = ('chromium build', 'test blocked', 'offscreen frame', 'page state')
 FIGURE = 'middleware/results/agreement-round-1/{set}/{build}/{key}/'
 CHANNELS = cb.CHANNELS
 LISTED_FLAGS = 10   # how many low-confidence shapes the text names
@@ -82,20 +86,34 @@ def retag(miss, name, blocked):
     return miss
 
 
+def page_state_misses(set_dir, build, name):
+    """(the units of the pages the reading's banner state kept out of the comparison, as misses of `page state` where the two sides differ; how many units and pages those are). The reading is refused when a page
+    it compared records no banner state (banner_state.require)."""
+    with open(os.path.join(set_dir, build, name, 'agreement.json')) as f: agreement = json.load(f)
+    banner_state.require(agreement['status'])
+    units = [r for r in agreement['rows'] if r['kind'] == 'page-state']
+    misses = [{'address': r['address'], 'channel': r['channel'], 'i': r['i'], 'expected': r['expected'], 'predicted': r['predicted'], 'measureClass': r['class'], 'cause': 'page state',
+               'reason': agreement['status'][r['address']]['reason'], 'read': False, 'shape': r['shape'], 'stable': r['stable']} for r in units if not r['ok']]
+    return misses, {'units': len(units), 'pages': len({r['address'] for r in units})}
+
+
 def attribute_set(set_dir, notes=()):
-    """({build: {reading: Reading}}, {build: {reading: [miss]}}) of one set of pages: every miss has exactly one cause of the closed list."""
+    """({build: {reading: Reading}}, {build: {reading: [miss]}}, {build: {reading: set aside}}) of one set of pages: every miss has exactly one cause of the closed list."""
     builds, second = cb.load_builds(set_dir)
     for build, readings in builds.items():
         lacking = [n for n in readings if n not in second[build]]
         if lacking: raise ValueError(f'{build}: no -second reading for {lacking}; without it `chromium build` is never assigned')
     attributed = cb.attribute_builds(builds, second, notes)
+    aside = {}
     for build, readings in attributed.items():
+        aside[build] = {}
         for name, misses in readings.items():
             blocked = read_blocked(set_dir, build, name)
-            readings[name] = [retag(m, name, blocked) for m in misses]
+            other, aside[build][name] = page_state_misses(set_dir, build, name)
+            readings[name] = [retag(m, name, blocked) for m in misses] + other
             bad = [m['cause'] for m in readings[name] if not is_closed(m['cause'])]
             if bad: raise ValueError(f'{build} {name}: a cause that is not in the rule: {sorted(set(bad))}')
-    return builds, second, attributed
+    return builds, second, attributed, aside
 
 
 # ---- the rates
@@ -110,7 +128,7 @@ def tally(rows, keyf):
 def pair(t, label): return dict(zip(('agreed', 'units'), t.get(label, [0, 0])))
 
 
-def rates_of(reading, misses, held_out):
+def rates_of(reading, misses, held_out, aside=None):
     """Everything a figure says by shape and by channel, the fleet against itself beside it: what is committed beside `agreement.txt` (`rates.json`) and what the list is filled from."""
     main, fleet = list(reading.main.values()), list(reading.fleet.values())
     agreed, units = cs.headline(reading)
@@ -124,7 +142,7 @@ def rates_of(reading, misses, held_out):
     return {'heldOut': held_out, 'pages': sum(s['status'] == 'comparable' for s in reading.status.values()), 'headline': {'agreed': agreed, 'units': units},
             'ceiling': {'agreed': sum(r['ok'] for r in fleet), 'units': len(fleet)},
             'byChannel': {ch: {**pair(by_channel_main, ch), 'ceiling': pair(by_channel_fleet, ch)} for ch in CHANNELS if ch in by_channel_main}, 'shapes': shapes,
-            'causes': dict(collections.Counter(m['cause'] for m in misses).most_common())}
+            'causes': dict(collections.Counter(m['cause'] for m in misses).most_common()), 'otherPageState': aside or {'units': 0, 'pages': 0}}
 
 
 def list_entry(rates, date, figure):
@@ -187,6 +205,8 @@ def render_reading(name, rates, previous):
     h, c = rates['headline'], rates['ceiling']
     out(f"  {name}: {h['agreed']} of {h['units']} units = {rate((h['agreed'], h['units']))} on {rates['pages']} pages; the fleet agrees with itself on {c['agreed']} of {c['units']} = {rate((c['agreed'], c['units']))}"
         f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == h['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {h['units']}: a page lacks a second fleet capture"))
+    other = rates['otherPageState']
+    if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages where the cookie banner was open for one side and not for the other (the ones that differ are the `page state` misses)")
     if previous:
         before = previous['headline']
         out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}): {points(before, (h['agreed'], h['units'])):+.1f} points, {movement(before, (h['agreed'], h['units']))}")
@@ -232,13 +252,13 @@ SET_LABEL = {'held-out': 'chosen and frozen before they were read', 'fitted': 't
 
 def report_set(set_name, set_dir, out, notes, previous):
     """(the text of one page set's tables, {build: {key: rates}}); every reading's figure is written under `out`."""
-    builds, _, attributed = attribute_set(set_dir, notes)
+    builds, _, attributed, aside = attribute_set(set_dir, notes)
     texts, rates_by_build = [f'## {set_name} pages ({SET_LABEL[set_name]})'], {}
     for build in sorted(builds, reverse=True):
         rates_by_build[build] = {}
         texts.append(f'### Chromium {build}')
         for name in (n for n in cs.READINGS if n in builds[build]):
-            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out')
+            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name])
             key, d = write_reading(out, set_name, build, name, builds[build][name], attributed[build][name], rates)
             src = os.path.join(set_dir, build, name, 'agreement.txt')
             if os.path.exists(src): shutil.copy(src, os.path.join(d, 'agreement.txt'))
