@@ -15,7 +15,7 @@ to the key. What that leaves out is listed in docs/playwright-middleware-spike.m
 
 Every record it emits is a prediction (ADR 0047): `kind` is `speech`, `observe`, `sweep` or `flag`, and none of them is named for an a11ign evidence field.
 """
-import hashlib, json, os, re, sys, time
+import collections, hashlib, json, os, re, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -69,6 +69,15 @@ def tree_signature(snap):
     return hashlib.sha1(json.dumps(rows).encode()).hexdigest()[:16]
 
 
+CAPTURE_FIELDS = ('t', 'seq', 'ms', 'why')      # of the capture of a tree, not of the tree: they differ between any two
+
+
+def tree_digest(snap):
+    """Everything a walk can read of a tree, the states, levels and positions the signature leaves out included."""
+    read = {k: v for k, v in snap.items() if k not in CAPTURE_FIELDS and not k.startswith('_')}      # `_pos` and the like are index_children's, made from the nodes
+    return hashlib.sha1(json.dumps(read, sort_keys=True).encode()).hexdigest()
+
+
 def without_fragment(url): return (url or '').split('#')[0]
 
 
@@ -78,10 +87,24 @@ def address_of(snap):
     return root.get('docUrl') or root.get('url') or snap['url']
 
 
+Request = collections.namedtuple('Request', 'trigger t tree_at')      # one asking for a tree to be swept: what asked, the time it asked about, and the time of the tree
+
+
+class Walk:
+    """One sweep of one tree of a page, and the names it is recorded under. A load and a route are states of the page and a dialog is not, so a tree walked for a dialog alone is still owed to the state it is
+    (A11-582: a page with a dialog open as it loads had no `load` sweep). The state takes the dialog's walk only of the very same tree: a record's lists are what a walk of the tree at its `treeAt` says."""
+    def __init__(self, page_uid, snap, request):
+        self.page_uid, self.snap, self.digest = page_uid, snap, tree_digest(snap)
+        self.requests = [request]      # one record is made for each
+        self.found = None      # what the sweep found, once the tree has been walked
+
+    def owes(self, trigger): return trigger != 'dialog' and all(request.trigger == 'dialog' for request in self.requests)
+
+
 class Page:
     def __init__(self, uid):
         self.uid = uid; self.last = None; self.root_uid = None; self.url = None; self.spoke_load = False; self.focus_uid = None
-        self.observed = set(); self.swept = set(); self.reports_focus = False; self.sweep_wanted = None; self.state = None
+        self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None
 
 
 def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
@@ -341,17 +364,25 @@ class Predictor:
 
     def schedule_sweep(self, page, snap, t, trigger):
         if not self.sweeps: return
-        key = (page.url, tree_signature(snap))
-        if key in page.swept: return
-        page.swept.add(key)
-        if self.sweep_count + len(self.pending_sweeps) >= SWEEP_LIMIT: self.skipped_sweeps += 1; return
-        self.pending_sweeps.append((page.uid, snap, t, trigger))
+        key = (page.url, tree_signature(snap)); request = Request(trigger, t, snap['t'])
+        if key in page.swept:
+            walk = page.swept[key]      # None: the limit refused this tree
+            if not walk or not walk.owes(trigger): return
+            if walk.digest == tree_digest(snap): self.share_walk(walk, request); return
+        if self.sweep_count + len(self.pending_sweeps) >= SWEEP_LIMIT: self.skipped_sweeps += 1; page.swept[key] = None; return
+        page.swept[key] = walk = Walk(page.uid, snap, request)
+        self.pending_sweeps.append(walk)
+
+    def share_walk(self, walk, request):
+        """Record a walk for one more request."""
+        walk.requests.append(request)
+        if walk.found: self.record_sweep(walk.found, request, ms=0)      # no time was spent on it: the walk was the dialog's
 
     def run_sweep(self, budget=120):
         """One pending sweep, over the snapshot it was scheduled with: the worker's structure sweep (q3/sweep.py, unchanged) over a page whose browser takes no key.
         Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md)."""
         if not self.pending_sweeps: return False
-        page_uid, snap, t, trigger = self.pending_sweeps.pop(0)
+        walk = self.pending_sweeps.pop(0); snap, walk.snap = walk.snap, None      # the tree is not held for the life of the page
         t0 = time.perf_counter(); self.sweep_count += 1
         session = SnapshotSession(snap)
         doc = self.livepage.LivePage(session=session); doc.b._initialScrollObj = None
@@ -363,9 +394,13 @@ class Predictor:
         counts = {k: len(v) for k, v in structure.items()}
         census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
         self.stats['sweeps'].append(round(ms))
-        self.emit({'kind': 'sweep', 't': t, 'treeAt': snap['t'], 'page': page_uid, 'url': snap['url'], 'trigger': trigger, 'lists': structure, 'counts': counts, 'census': census, 'keys': w.actions, 'errors': w.errors,
-                   'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms)})
+        walk.found = {'page': walk.page_uid, 'url': snap['url'], 'lists': structure, 'counts': counts, 'census': census, 'keys': w.actions, 'errors': w.errors,
+                       'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'notDelivered': len(session.refused)}
+        for n, request in enumerate(walk.requests): self.record_sweep(walk.found, request, ms=round(ms) if n == 0 else 0)
         return True
+
+    def record_sweep(self, found, request, ms):
+        self.emit({'kind': 'sweep', 't': request.t, 'treeAt': request.tree_at, 'trigger': request.trigger, **found, 'ms': ms})
 
     def restart(self):
         """The browser was reached again (it was launched again, as it is when Playwright replaces a worker after a timeout): its numbers for nodes and pages begin again, so what was known
