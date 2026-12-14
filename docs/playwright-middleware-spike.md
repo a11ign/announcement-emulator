@@ -569,7 +569,7 @@ Tab walk. So a box keeps whatever consent it has for a site, and a capture does 
    and `round.py` lists each one that differs under the cause `page state` ("the page was in another state on each side"), never under `emulator`. It counts as the oracle's side, so it makes no shape low confidence.
    The cause says that the states differed, not that the banner made that unit differ: only a second reading with the state held equal can tell, and the re-score took one.
 4. **Every reading records its state**, `open`, `dismissed` or `none`, with how it was told (the fleet's speech, the predicted tree, or the test's own dismissal) and the words that told it
-   (`middleware/agreement/banner_state.py`). `round.py` refuses a measurement with a compared page that records none. A banner whose buttons say only "Accept" or "Got it" is not told.
+   (`middleware/agreement/banner_state.py`). `round.py` refuses a measurement in which a reading of a compared page, first or second, records none, such as a walk the runtime recorded nothing of. A banner whose buttons say only "Accept" or "Got it" is not told.
 
 The reason is that a banner changes what is on the screen: its controls come first in the Tab order and are in the lists, and a modal one hides the page. Scoring one state against the other measures the difference between
 two pages, and reports it as the emulator's fault. A dismissal that makes the two equal belongs to the test (`middleware/sample-suite/tests/banner/`), as it does in a team's suite.

@@ -43,10 +43,10 @@ def units_of(channels): return [unit for channel, units in channels.items() if c
 
 
 def read(channels, how, has_banner=False, dismissed_by=None):
-    """{state, how, evidence} of one reading, or None when it has no unit at all and so says nothing of its banner (a walk the runtime recorded nothing of): a compared page with that is refused (`require`).
-    `has_banner`: the page is known to show one. `dismissed_by`: the button the passive side's test pressed before its walk."""
+    """{state, how, evidence} of one reading: its banner record. The state is None when the reading has no unit at all and so says nothing of its banner (a walk the runtime recorded nothing of): a compared page with that is refused
+    (`require`). `has_banner`: the page is known to show one. `dismissed_by`: the button the passive side's test pressed before its walk."""
     units = units_of(channels)
-    if not units: return None
+    if not units: return {'state': None, 'how': how, 'evidence': 'the reading has no unit'}
     choice = next((u for u in units if shows_open_banner(u)), None)
     if choice: return {'state': OPEN, 'how': how, 'evidence': choice}
     if dismissed_by: return {'state': DISMISSED, 'how': 'test', 'evidence': f'the test pressed "{dismissed_by}"'}
@@ -57,22 +57,24 @@ def read(channels, how, has_banner=False, dismissed_by=None):
 
 
 def of_page(address, fleet, passive, dismissed_by=(None, None)):
-    """{'fleet': [state, ...], 'passive': [state, ...]} for the readings of one page: `fleet` and `passive` are lists of channel dicts, None for a reading there is not (its state is then None, as is that of a
-    reading with no unit)."""
+    """{'fleet': [record, ...], 'passive': [record, ...]} for the readings of one page: `fleet` and `passive` are lists of channel dicts, None for a reading there is not, whose record is then None."""
     has_banner = address in BANNER_PAGES or any(shows_open_banner(u) for c in (*fleet, *passive) if c for u in units_of(c))
     return {'fleet': [read(c, 'speech', has_banner) if c else None for c in fleet],
             'passive': [read(c, 'tree', has_banner, pressed) if c else None for c, pressed in itertools.zip_longest(passive, dismissed_by)]}
 
 
 def differ(a, b):
-    """Whether the banner is on one of the two pages and not on the other. A reading that is not there differs from nothing."""
-    return bool(a and b) and (a['state'] == OPEN) != (b['state'] == OPEN)
+    """Whether the banner is on one of the two pages and not on the other. A reading that is not there, or records no state, differs from nothing."""
+    states = [record['state'] for record in (a, b) if record and record['state']]
+    return len(states) == 2 and states.count(OPEN) == 1
 
 
 def require(status):
-    """Refuse a measurement's per-page status (`agreement.json`) in which a compared page does not record the banner state of the fleet's reading and of the passive one."""
+    """Refuse a measurement's per-page status (`agreement.json`) in which a reading of a compared page records no banner state: the first of each side, and the second where there is one."""
     for address, page in status.items():
         if page['status'] not in ('comparable', OTHER_PAGE_STATE): continue
         for side in ('fleet', 'passive'):
-            first = (page.get('bannerState') or {}).get(side, [None])[0]
-            if not first or first.get('state') not in STATES: raise ValueError(f'{address}: the {side} reading records no banner state (agreement/banner_state.py): measure it again')
+            records = (page.get('bannerState') or {}).get(side) or [None]
+            for number, record in enumerate(records, 1):
+                if record is None and number > 1: continue      # there is no second reading
+                if not record or record.get('state') not in STATES: raise ValueError(f'{address}: {side} reading {number} records no banner state (agreement/banner_state.py): measure it again')

@@ -6,7 +6,7 @@ The rule measured by is in `docs/playwright-middleware-spike.md` ("The cookie ba
 
 ## What was read, on 2026-12-14
 
-Round one's fleet records were to be the oracle of this re-score. They were never committed (no `<page>.f<k>.json` in any commit of any branch) and round one's capture script wrote them to a directory on the machine that ran it: no file of that name is left under `/home/agent`, `/tmp` or `/var/tmp` on the agents host. So both sides were read again, and what round one did commit is used below ("Round one's misses").
+Round one's fleet records were to be the oracle of this re-score. They were never committed (no `<page>.f<k>.json` in any commit of any branch) and no copy is left: round one's plan captured from the control plane, and no `.f1.json` or `.f2.json` is on any path of it (up since 2026-08-15, searched read-only); on the agents host the only files of round one's names are this re-score's own. So both sides were read again, and what round one did commit is used below ("Round one's misses").
 
 - **Fleet:** job `fj-20261214T185227Z-1fbced`, the five pages of round one that have cookie controls, two captures each, probes `typing,dialog`, 600 steps; `a11y-worker-8`, `-9`, `-10` and `-12`, Windows 26300.9711, Edge 156.0.4314.42, NVDA 2026.1.1.
 - **Passive:** Chromium 156.0.8078.4 (Playwright 1.64.1) and 153.0.8010.12 (Playwright 1.63.0), Linux x64, the DevTools tree (the extension was removed by A11-229, so there is no extension figure), the runtime at `140b46e` (A11-582's fix in).
