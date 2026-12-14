@@ -1,0 +1,754 @@
+{
+ "rule": "results/agreement-round-2/rule.md",
+ "candidates": 72,
+ "excludedHosts": {
+  "all": [
+   "127.0.0.1",
+   "adobe.com",
+   "atlassian.com",
+   "bathingwaters.sepa.org.uk",
+   "british-history.ac.uk",
+   "caselaw.nationalarchives.gov.uk",
+   "check-for-flooding.service.gov.uk",
+   "cqc.org.uk",
+   "data.gov.uk",
+   "data.southwark.gov.uk",
+   "design-patterns.service.justice.gov.uk",
+   "design-system.service.gov.uk",
+   "developer.mozilla.org",
+   "disinfectants.defra.gov.uk",
+   "dropbox.com",
+   "en.wikipedia.org",
+   "environment.data.gov.uk",
+   "european-union.europa.eu",
+   "events.bl.uk",
+   "financial-ombudsman.org.uk",
+   "find-and-update.company-information.service.gov.uk",
+   "forms.charitycommission.gov.uk",
+   "github.com",
+   "gla.ac.uk",
+   "gov.scot",
+   "gov.uk",
+   "gov.wales",
+   "historicenvironment.scot",
+   "hubspot.com",
+   "ico.org.uk",
+   "lbhf.gov.uk",
+   "leeds.ac.uk",
+   "legislation.gov.uk",
+   "mailchimp.com",
+   "mygov.scot",
+   "nationalarchives.gov.uk",
+   "networkrail.co.uk",
+   "nhs.uk",
+   "nice.org.uk",
+   "nidirect.gov.uk",
+   "nls.uk",
+   "notion.com",
+   "nrscotland.gov.uk",
+   "ofgem.gov.uk",
+   "ons.gov.uk",
+   "primary-authority.beis.gov.uk",
+   "ratings.food.gov.uk",
+   "reports.ofsted.gov.uk",
+   "scotcourts.gov.uk",
+   "service-manual.nhs.uk",
+   "sheffield.ac.uk",
+   "sportengland.org",
+   "tfl.gov.uk",
+   "the-internet.herokuapp.com",
+   "transport.gov.scot",
+   "w3.org",
+   "weather.metoffice.gov.uk"
+  ],
+  "candidatesDropped": {}
+ },
+ "short": [],
+ "sample": [
+  {
+   "url": "https://www.irs.gov/forms-instructions-and-publications",
+   "address": "https://www.irs.gov/forms-instructions-and-publications",
+   "category": "gov",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 114,
+   "textFields": 2,
+   "title": "Forms, instructions and publications | Internal Revenue Service"
+  },
+  {
+   "url": "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "address": "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 87,
+   "textFields": 2,
+   "title": "Recalls, Market Withdrawals, & Safety Alerts | FDA"
+  },
+  {
+   "url": "https://www.nps.gov/findapark/index.htm",
+   "address": "https://www.nps.gov/findapark/index.htm",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 71,
+   "textFields": 4,
+   "title": "Find a Park (U.S. National Park Service)"
+  },
+  {
+   "url": "https://www.canada.ca/en/services/taxes.html",
+   "address": "https://www.canada.ca/en/services/taxes.html",
+   "category": "gov",
+   "order": 11,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 84,
+   "textFields": 1,
+   "title": "Taxes - Canada.ca"
+  },
+  {
+   "url": "https://catalog.data.gov/dataset",
+   "address": "https://catalog.data.gov/dataset",
+   "category": "gov",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 139,
+   "textFields": 1,
+   "title": "Catalog - Data.gov"
+  },
+  {
+   "url": "https://classes.berkeley.edu/search/class",
+   "address": "https://classes.berkeley.edu/search/class",
+   "category": "education",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 96,
+   "textFields": 2,
+   "title": "Home | UCB Class Search"
+  },
+  {
+   "url": "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "address": "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "category": "education",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 44,
+   "textFields": 2,
+   "title": "Degree finder | The University of Edinburgh"
+  },
+  {
+   "url": "https://ocw.mit.edu/search/",
+   "address": "https://ocw.mit.edu/search/",
+   "category": "education",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 147,
+   "textFields": 2,
+   "title": "Search | MIT OpenCourseWare | Free Online Course Materials"
+  },
+  {
+   "url": "https://www.tcd.ie/courses/",
+   "address": "https://www.tcd.ie/courses/",
+   "category": "education",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 35,
+   "textFields": 1,
+   "title": "Courses - Courses | Trinity College Dublin"
+  },
+  {
+   "url": "https://www.gutenberg.org/ebooks/",
+   "address": "https://www.gutenberg.org/ebooks/",
+   "category": "education",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 40,
+   "textFields": 4,
+   "title": "Search | Project Gutenberg"
+  },
+  {
+   "url": "https://www.booking.com/",
+   "address": "https://www.booking.com/",
+   "category": "commerce",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 245,
+   "textFields": 1,
+   "title": "Booking.com | Official site | The best hotels, flights, car rentals & accommodations"
+  },
+  {
+   "url": "https://www.amtrak.com/home.html",
+   "address": "https://www.amtrak.com/home.html",
+   "category": "commerce",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 87,
+   "textFields": 3,
+   "title": "Train Tickets, Schedules & Routes | Amtrak"
+  },
+  {
+   "url": "https://www.ryanair.com/gb/en",
+   "address": "https://www.ryanair.com/gb/en",
+   "category": "commerce",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 104,
+   "textFields": 3,
+   "title": "Official Ryanair website | Book direct for the lowest fares | Ryanair.com"
+  },
+  {
+   "url": "https://www.nationwide.co.uk/savings/",
+   "address": "https://www.nationwide.co.uk/savings/",
+   "category": "commerce",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 58,
+   "textFields": 2,
+   "title": "Savings and ISAs | Open a savings account | Nationwide"
+  },
+  {
+   "url": "https://www.abebooks.co.uk/",
+   "address": "https://www.abebooks.co.uk/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 202,
+   "textFields": 4,
+   "title": "AbeBooks | Shop for Books, Art & Collectibles"
+  },
+  {
+   "url": "https://www.euronews.com/",
+   "address": "https://www.euronews.com/",
+   "category": "news",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 436,
+   "textFields": 2,
+   "title": "Latest breaking news available as free video on demand | Euronews"
+  },
+  {
+   "url": "https://www.abc.net.au/news",
+   "address": "https://www.abc.net.au/news",
+   "category": "news",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 265,
+   "textFields": 2,
+   "title": "ABC News & Headlines – Australian Broadcasting Corporation"
+  },
+  {
+   "url": "https://www.voanews.com/",
+   "address": "https://www.voanews.com/",
+   "category": "news",
+   "order": 11,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 103,
+   "textFields": 1,
+   "title": "VOA - Voice of America English News"
+  },
+  {
+   "url": "https://www.pbs.org/newshour/",
+   "address": "https://www.pbs.org/newshour/",
+   "category": "news",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 203,
+   "textFields": 2,
+   "title": "PBS News: News, Analysis, Top Headlines, Live Coverage"
+  },
+  {
+   "url": "https://www.aljazeera.com/",
+   "address": "https://www.aljazeera.com/",
+   "category": "news",
+   "order": 14,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 127,
+   "textFields": 1,
+   "title": "Breaking News, World News and Video from Al Jazeera"
+  },
+  {
+   "url": "https://www.timeanddate.com/worldclock/",
+   "address": "https://www.timeanddate.com/worldclock/",
+   "category": "app-like",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 218,
+   "textFields": 1,
+   "title": "The World Clock — Worldwide"
+  },
+  {
+   "url": "https://regex101.com/",
+   "address": "https://regex101.com/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 93,
+   "textFields": 3,
+   "title": "regex101: Online Regex Tester, Builder, Converter & Debugger"
+  },
+  {
+   "url": "https://caniuse.com/",
+   "address": "https://caniuse.com/",
+   "category": "app-like",
+   "order": 3,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 59,
+   "textFields": 1,
+   "title": "Can I use... Support tables for HTML5, CSS3, etc"
+  },
+  {
+   "url": "https://crates.io/search?q=parser",
+   "address": "https://crates.io/search?q=parser",
+   "category": "app-like",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "Search Results for 'parser' - crates.io: Rust Package Registry"
+  },
+  {
+   "url": "https://www.xe.com/currencyconverter/",
+   "address": "https://www.xe.com/currencyconverter/",
+   "category": "app-like",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 140,
+   "textFields": 6,
+   "title": "Currency Converter - Currency Exchange | Xe"
+  }
+ ],
+ "rejected": [
+  {
+   "url": "https://www.gov.ie/en/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.australia.gov.au/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 27,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.gov.sg/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.usa.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 44,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.govt.nz/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.toronto.ca/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 20,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.loc.gov/books/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ucl.ac.uk/prospective-students/undergraduate/degrees",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://openlibrary.org/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 103,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.nypl.org/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 51,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.harvard.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 60,
+   "textFields": 0
+  },
+  {
+   "url": "https://study.unimelb.edu.au/find/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.waterstones.com/books/bestsellers",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.screwfix.com/search?search=drill",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.johnlewis.com/search?search-term=kettle",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.johnlewis.com/search?search-term=kettle"
+  },
+  {
+   "url": "https://www.kayak.co.uk/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.newegg.com/p/pl?d=monitor",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ebay.co.uk/sch/i.html?_nkw=bicycle",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.argos.co.uk/search/kettle/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.bhphotovideo.com/c/search?q=tripod",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.decathlon.co.uk/search?Ntt=tent",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.etsy.com/uk/search?q=mug",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.nationalexpress.com/en",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 39,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.upi.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.dw.com/en/top-stories/s-9097",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 110,
+   "textFields": 0
+  },
+  {
+   "url": "https://globalnews.ca/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 163,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.swissinfo.ch/eng/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 147,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.rnz.co.nz/news",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 219,
+   "textFields": 0
+  },
+  {
+   "url": "https://apnews.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.npr.org/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 279,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.bbc.com/news",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 198,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.thejournal.ie/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 105,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.france24.com/en/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 249,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.cbc.ca/news",
+   "category": "news",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.cbc.ca/news"
+  },
+  {
+   "url": "https://www.theguardian.com/international",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 283,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.rome2rio.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://pypi.org/search/?q=testing",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 4,
+   "textFields": 1
+  },
+  {
+   "url": "https://devdocs.io/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 8,
+   "textFields": 1
+  },
+  {
+   "url": "https://www.thetrainline.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.ikea.com/gb/en/search/?q=desk",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://theconversation.com/uk",
+   "category": "news",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.openstreetmap.org/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.unitconverters.net/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://hn.algolia.com/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.nationalrail.co.uk/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)"""
-import json, os, sys, tempfile, unittest
+import contextlib, io, json, os, shutil, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -243,7 +243,7 @@ class PageState(unittest.TestCase):
             with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/misses.json') as f: misses = json.load(f)['misses']
             aside = [m for m in misses if m['address'] == TFL]
             self.assertEqual([(m['cause'], m['reason'], m['expected']) for m in aside], [('page state', 'the banner was dismissed for the fleet and open for the passive browser', 'd')])
-            self.assertIn('not in the figure: 2 units of 1 pages', text)
+            self.assertIn('not in the figure: 2 units of 1 pages in another page state (a cookie banner open on one side only, or a Tab walk the fleet started with disclosures left open)', text)
 
     def test_a_page_that_records_no_banner_state_is_refused(self):
         with tempfile.TemporaryDirectory() as root:
@@ -326,6 +326,27 @@ class Whole(unittest.TestCase):
             self.assertEqual(e['figure'], 'middleware/results/agreement-round-1/held-out/156.0.8078.4/extension-linux/')
             self.assertTrue(e['population']['heldOut'])
             self.assertEqual(e['date'], '2026-10-26')
+
+    def test_a_round_fills_the_list_with_its_own_figure_directory_and_round_ones_is_the_default(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work', 'held-out')
+            listing = root + '/list.json'
+            with open(listing, 'w') as f: json.dump({'builds': [{'chromium': '156.0.8078.4', 'playwright': ['1.64.1'], 'measured': {}}]}, f)
+            figure = 'middleware/results/agreement-round-2/{set}/{build}/{key}/'
+            argv = ['report', '--work', root + '/work', '--out', root + '/out', '--list', listing, '--dates', '156.0.8078.4=2026-12-14']
+            def listed():
+                with open(listing) as f: return json.load(f)['builds'][0]['measured']['devtools-linux']['figure']
+            with contextlib.redirect_stdout(io.StringIO()): rnd.main(argv + ['--figure', figure])
+            self.assertEqual(listed(), 'middleware/results/agreement-round-2/held-out/156.0.8078.4/devtools-linux/')
+            with contextlib.redirect_stdout(io.StringIO()): rnd.main(argv)
+            self.assertEqual(listed(), 'middleware/results/agreement-round-1/held-out/156.0.8078.4/devtools-linux/')
+
+    def test_a_build_read_with_devtools_alone_is_reported(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work', 'held-out')
+            for name in ('ext-linux', 'ext-linux-second'): shutil.rmtree(f'{root}/work/held-out/156.0.8078.4/{name}')
+            _, all_rates = rnd.report(root + '/work', root + '/out')
+            self.assertEqual(list(all_rates['held-out']['156.0.8078.4']), ['devtools-linux'])
 
     def test_the_comparison_with_the_previous_figures_says_up_down_or_within(self):
         with tempfile.TemporaryDirectory() as root:

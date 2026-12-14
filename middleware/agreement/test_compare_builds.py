@@ -74,6 +74,37 @@ class ChromiumBuild(unittest.TestCase):
         self.assertEqual(sum(len(ms) for b in attributed.values() for ms in b.values()), 2 * 1 + 2 * 2)      # NEW: one miss each source; OLD: two misses each source
 
 
+class Loaded(unittest.TestCase):
+    """A11-584: the extension is gone from the package (A11-231), so a build is reported with DevTools alone; one with both readings is read as round one's were."""
+
+    def work(self, *names):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        units = [row for row in reading('r', [('links', 0, 'a, link', 'a, link'), ('links', 1, 'b, link', 'x, link')]).main.values()]
+        for name in names:
+            for directory in (name, f'{name}-second'):
+                path = os.path.join(d.name, 'work', NEW, directory); os.makedirs(path)
+                with open(os.path.join(path, 'agreement.json'), 'w') as f: json.dump({'status': {}, 'rows': units}, f)
+        return d.name
+
+    def test_a_build_with_devtools_alone_is_reported_with_no_lead_for_an_extension_that_was_not_read(self):
+        root = self.work('devtools-linux')
+        cb.main(['--work', os.path.join(root, 'work'), '--out', os.path.join(root, 'out')])
+        with open(os.path.join(root, 'out', 'comparison.json')) as f: build = json.load(f)['builds'][NEW]
+        self.assertEqual(build['readings'], {'devtools-linux': {'agreed': 1, 'units': 2}})
+        self.assertIsNone(build['extensionBuys'])
+
+    def test_a_build_with_both_readings_still_says_what_the_extension_buys(self):
+        root = self.work('ext-linux', 'devtools-linux')
+        cb.main(['--work', os.path.join(root, 'work'), '--out', os.path.join(root, 'out')])
+        with open(os.path.join(root, 'out', 'comparison.json')) as f: build = json.load(f)['builds'][NEW]
+        self.assertEqual(sorted(build['readings']), ['devtools-linux', 'ext-linux'])
+        self.assertEqual(build['extensionBuys']['leadPoints'], 0.0)
+
+    def test_a_build_without_devtools_on_linux_is_refused(self):
+        root = self.work('ext-linux')
+        with self.assertRaisesRegex(SystemExit, 'needs devtools-linux'): cb.load_builds(os.path.join(root, 'work'))
+
+
 class Render(unittest.TestCase):
     def test_a_builds_tables_are_compare_sources_own_and_no_line_ends_in_a_space(self):
         builds, second = pair([('links', 0, 'a, link', 'a, link'), ('links', 1, 'b, link', 'x, link')], [('links', 0, 'a, link', 'a, link')])

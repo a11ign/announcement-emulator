@@ -1,7 +1,7 @@
 """A11-234 round one: the ceiling the oracle's own noise puts on the agreement, the figures by announcement shape with every miss attributed, the movement against the previous round, and the supported-versions list the
 figures fill (middleware/results/agreement-round-1/rule.md).
 
-    python3 round.py report --work <dir> --out <dir> [--notes attribution-notes.json] [--previous <dir>] [--list middleware/supported-versions.json --dates <build>=<YYYY-MM-DD> ...]
+    python3 round.py report --work <dir> --out <dir> [--notes attribution-notes.json] [--previous <dir>] [--list middleware/supported-versions.json --dates <build>=<YYYY-MM-DD> ... [--figure <path>]]
     python3 round.py blocked <report.json>
 
 `<dir>/<held-out|fitted>/<build>/<reading>/agreement.json` is what `measure.py --include-unstable --tolerate-census --out` wrote for the reading (`ext-linux`, `devtools-linux`, `devtools-macos`, the control
@@ -11,7 +11,8 @@ figures fill (middleware/results/agreement-round-1/rule.md).
 `agreement.json` in which a compared page records no banner state is refused.
 A `page state` entry is not among the units a `misses.json` counts: its page is out of the figure.
 `report` writes, under `--out`, `<set>/<build>/<source>-<os>/{agreement.txt,misses.json,rates.json}` for every reading, `round.txt` and `round.json`; with `--list` it also writes the held-out figures into the
-supported-versions list, which this and compare_builds.py are the only things that fill. Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
+supported-versions list, which this and compare_builds.py are the only things that fill. `--figure` is the directory the list names for a figure, with `{set}`, `{build}` and `{key}`: round one's by default, and a later round's own
+(A11-584). Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
 import argparse, collections, json, math, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -206,7 +207,7 @@ def render_reading(name, rates, previous):
     out(f"  {name}: {h['agreed']} of {h['units']} units = {rate((h['agreed'], h['units']))} on {rates['pages']} pages; the fleet agrees with itself on {c['agreed']} of {c['units']} = {rate((c['agreed'], c['units']))}"
         f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == h['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {h['units']}: a page lacks a second fleet capture"))
     other = rates['otherPageState']
-    if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages where the cookie banner was open for one side and not for the other (the ones that differ are the `page state` misses)")
+    if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages in another page state (a cookie banner open on one side only, or a Tab walk the fleet started with disclosures left open); the ones that differ are the `page state` misses")
     if previous:
         before = previous['headline']
         out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}): {points(before, (h['agreed'], h['units'])):+.1f} points, {movement(before, (h['agreed'], h['units']))}")
@@ -276,11 +277,11 @@ def report(work, out, notes=(), previous=None):
     return '\n'.join(texts), all_rates
 
 
-def update_list(path, all_rates, dates):
+def update_list(path, all_rates, dates, figure=FIGURE):
     entries = {}
     for build, readings in all_rates.get('held-out', {}).items():
         if build not in dates: raise ValueError(f'--dates needs {build}=YYYY-MM-DD')
-        entries[build] = {key: list_entry(r, dates[build], FIGURE.format(set='held-out', build=build, key=key)) for key, r in readings.items() if key in cb.LISTED and r['headline']['units']}
+        entries[build] = {key: list_entry(r, dates[build], figure.format(set='held-out', build=build, key=key)) for key, r in readings.items() if key in cb.LISTED and r['headline']['units']}
     with open(path) as f: listing = json.load(f)
     filled = json.dumps(fill_list(listing, entries), indent=2) + '\n'      # built before the file is opened for writing: a refusal must not leave the list empty
     with open(path, 'w') as f: f.write(filled)
@@ -289,7 +290,7 @@ def update_list(path, all_rates, dates):
 def main(argv):
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='command', required=True)
     r = sub.add_parser('report'); r.add_argument('--work', required=True); r.add_argument('--out', required=True); r.add_argument('--notes'); r.add_argument('--previous', help="the previous round's figures (middleware/results/playwright-versions)")
-    r.add_argument('--list'); r.add_argument('--dates', nargs='*', default=[], metavar='BUILD=DAY')
+    r.add_argument('--list'); r.add_argument('--dates', nargs='*', default=[], metavar='BUILD=DAY'); r.add_argument('--figure', default=FIGURE, help='the directory the list names for a figure, with {set}, {build} and {key}')
     b = sub.add_parser('blocked'); b.add_argument('report')
     a = ap.parse_args(argv)
     if a.command == 'blocked':
@@ -300,7 +301,7 @@ def main(argv):
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, 'round.txt'), 'w') as f: f.write(text + '\n')
     with open(os.path.join(a.out, 'round.json'), 'w') as f: json.dump(all_rates, f, indent=1)
-    if a.list: update_list(a.list, all_rates, dict(x.split('=', 1) for x in a.dates))
+    if a.list: update_list(a.list, all_rates, dict(x.split('=', 1) for x in a.dates), a.figure)
     return 0
 
 
