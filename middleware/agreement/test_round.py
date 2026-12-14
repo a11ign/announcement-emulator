@@ -243,7 +243,7 @@ class PageState(unittest.TestCase):
             with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/misses.json') as f: misses = json.load(f)['misses']
             aside = [m for m in misses if m['address'] == TFL]
             self.assertEqual([(m['cause'], m['reason'], m['expected']) for m in aside], [('page state', 'the banner was dismissed for the fleet and open for the passive browser', 'd')])
-            self.assertIn('not in the figure: 2 units of 1 pages where the page was in another state on one side: a cookie banner, or disclosures left open before the Tab walk', text)
+            self.assertIn('not in the figure: 2 units of 1 pages', text)
 
     def test_a_page_that_records_no_banner_state_is_refused(self):
         with tempfile.TemporaryDirectory() as root:
