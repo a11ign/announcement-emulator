@@ -94,7 +94,7 @@ the runtime hosts the collector itself (Python's `http.server`) and reaches the 
 - the speech of say-all, of the review cursor and of any key the test did not press;
 - whatever Windows adds: the emulator's known differences are those of `docs/announcement-emulator-spike.md`.
 
-An event it could not tell is another matter, and the attachment does say that (A11-591). A page closed or left before it had loaded and its tree had been read has no prediction: the test whose events those were says how many were not told and why, in its attachments (`lostEvents`), and `run.json` counts them.
+An event it could not tell is another matter, and the attachment does say that (A11-591). A page closed or left before it had loaded and its tree had been read has no prediction, and nor has a focus move whose element no tree held: the test whose events those were says how many were not told and why, in its attachments (`lostEvents`), and `run.json` counts them.
 
 Measured facts that shaped the design:
 

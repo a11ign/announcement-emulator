@@ -50,11 +50,19 @@ class EventsThatCannotBeTold(Predicting):
         stats = self.predictor.finish()
         self.assertEqual((stats['keys'], stats['focusEvents'], stats['lostEvents'], len(self.lost())), (0, 0, 4, 1))
 
-    def test_a_page_that_had_its_tree_loses_nothing(self):
+    def test_a_focus_move_whose_element_no_tree_of_its_page_holds_is_reported_lost(self):
         self.predictor.on_snapshot(page_tree(1))
-        self.hear(key(20), focus(30))
+        self.hear(dict(focus(20), tag='video', names=['Player']))
         stats = self.predictor.finish()
-        self.assertEqual((self.lost(), stats['lostEvents'], stats['keys'], stats['focusEvents']), ([], 0, 1, 1))
+        self.assertEqual(stats['unresolvedFocus'], 1)
+        self.assertEqual([(r['t'], r['byKind'], r['cause']) for r in self.lost()], [(20, {'focusin': 1}, 'no-node')])
+        self.assertEqual(stats['lostEvents'], 1)
+
+    def test_a_page_that_had_its_tree_loses_nothing(self):
+        self.predictor.on_snapshot(element(page_tree(1), 'Open', 40))
+        self.hear(key(20), focused(30, 'Open', 40))
+        stats = self.predictor.finish()
+        self.assertEqual((self.lost(), stats['lostEvents'], stats['keys'], stats['focusEvents'], stats['unresolvedFocus']), ([], 0, 1, 1, 0))
 
     def test_a_report_of_no_dialog_and_no_error_is_not_an_event_that_can_be_lost(self):
         self.hear(report(10))

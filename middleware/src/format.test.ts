@@ -166,6 +166,11 @@ test("a test with no speech whose events were lost says so, and not that nothing
   assert.doesNotMatch(text, /while this test ran/);
 });
 
+test("a focus move whose element was not found is said to be that", () => {
+  const { text } = describe(w("t", 1000, 2000), [lost(1200, { count: 1, byKind: { focusin: 1 }, cause: "no-node" })], null);
+  assert.match(text, /1 event of this test was not told \(1 focus move\): the element that took the focus was not found in the accessibility tree\./);
+});
+
 test("a test that lost nothing says nothing of loss", () => {
   const out = describe(w("t", 1000, 2000), [speech(1100, 1, "Save, button")], null);
   assert.deepEqual(out.json.lostEvents, []);

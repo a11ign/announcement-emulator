@@ -50,6 +50,7 @@ export interface Loss { cause: string; count: number; byKind: Record<string, num
 const LOSS_REASONS: Record<string, string> = {
   "no-tree": "its page was closed or left before it had loaded and its accessibility tree had been read",
   undelivered: "the browser's side had not delivered them when the run ended",
+  "no-node": "the element that took the focus was not found in the accessibility tree",
 };
 const EVENT_NAMES: Record<string, [string, string]> = {
   keydown: ["key", "keys"], focusin: ["focus move", "focus moves"], live: ["live-region change", "live-region changes"], observe: ["dialog or error report", "dialog or error reports"],

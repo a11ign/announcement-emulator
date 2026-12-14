@@ -168,7 +168,7 @@ class Predictor:
         boot.FAKE_APP_MODULE.__dict__.setdefault('_browseModeRememberedCaretPositions', {})      # what a buffer asks the app module for when a document first has the focus
         import driver, live, livepage, sweep
         self.boot, self.driver, self.live, self.livepage, self.sweep = boot, driver, live, livepage, sweep
-        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []
+        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.unfound = []      # `unfound`: focus moves given up on, until they are reported
         self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'lostEvents': 0}
 
@@ -343,11 +343,13 @@ class Predictor:
         return any(abs(now * 1000 - e['t']) < AWAIT_TREE_MS and tells_something(e) and not self.page_of(e) for e in self.events)      # `abs`: a test may set the page's clock ahead (`page.clock`)
 
     def report_lost(self):
-        """What still waits can no longer be told: no loaded tree of its page at its address was spoken. A `lost` record for each page, address and cause says what went, and when, so that the test it happened in says so (format.ts)."""
+        """What was given up on, and what still waits and so can no longer be told (no loaded tree of its page at its address was spoken). A `lost` record for each page, address and cause says what went, and
+        when, so that the test it happened in says so (format.ts)."""
         lost = collections.defaultdict(list)
-        for e in self.events:
-            if tells_something(e): lost[(e.get('page'), e.get('pageUrl') or e.get('url'), 'undelivered' if e.get('undelivered') else 'no-tree')].append(e)
-        self.events = []
+        waited = [(e, 'undelivered' if e.get('undelivered') else 'no-tree') for e in self.events]
+        for e, cause in [(e, 'no-node') for e in self.unfound] + waited:
+            if tells_something(e): lost[(e.get('page'), e.get('pageUrl') or e.get('url'), cause)].append(e)
+        self.events = []; self.unfound = []
         for (_page, url, cause), events in lost.items():
             self.stats['lostEvents'] += len(events)
             self.emit({'kind': 'lost', 't': events[0]['t'], 'url': url, 'count': len(events), 'byKind': dict(collections.Counter(e['e'] for e in events)), 'cause': cause})
@@ -358,7 +360,7 @@ class Predictor:
             if e.get('backendNodeId') is not None: page.reports_focus = True      # the browser has said an element took the focus: the tree's own focus, sampled, is not to speak for it while it waits for its node
             node = match_focus(page.last, e, last_resort=final or e.get('tries', 0) >= 2)
             if node is None:
-                if final or e.get('tries', 0) >= 2: self.stats['unresolvedFocus'] += 1; return True
+                if final or e.get('tries', 0) >= 2: self.stats['unresolvedFocus'] += 1; self.unfound.append(e); return True
                 return False
             page.reports_focus = True
             if node['uid'] != page.focus_uid: self.move_focus(page, page.last, node, e['t'], in_dialog=bool(e.get('inDialog')))
