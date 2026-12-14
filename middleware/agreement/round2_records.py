@@ -21,7 +21,7 @@ FORBIDDEN = (('an IPv4 address', re.compile(r'(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1
              ("a Windows user's folder", re.compile(r'[A-Za-z]:(?:\\+|/)Users(?:\\+|/)', re.I)))
 SECRET_KEY = re.compile(r'token|secret|passw|api[-_]?key|authori[sz]ation|credential', re.I)
 READINGS = ('devtools-linux', 'devtools-macos', 'devtools-ubuntu-ci')
-FIRM = ('open', 'dismissed', 'none', None)      # the state of one record as several readings of it tell it: the one said first here wins
+FIRMEST_FIRST = ('open', 'dismissed', 'none', None)      # the state of one record as several readings of it tell it: the one earliest here wins
 
 
 def load(path):
@@ -145,7 +145,7 @@ def fleet_rows(address, figures, records):
     for k, name in enumerate(names_of(address)):
         if name not in records: continue
         told = [status[address]['bannerState']['fleet'][k] for _, _, status in figures if address in status]
-        state = min((t for t in told if t), key=lambda t: FIRM.index(t['state']), default={'state': None, 'how': None, 'evidence': 'no reading of the page'})
+        state = min((t for t in told if t), key=lambda t: FIRMEST_FIRST.index(t['state']), default={'state': None, 'how': None, 'evidence': 'no reading of the page'})
         rows.append({'address': address, 'reading': 'fleet', 'build': None, 'run': k + 1, **state, 'leftOpen': measure.left_open(json.loads(records[name]))})
     return rows
 

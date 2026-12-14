@@ -139,17 +139,25 @@ test("a pull request runs one macOS job in the spike: the primary Playwright's d
   assert.deepEqual([rows[0]!.platform, rows[0]!.playwright, rows[0]!.primary, rows[0]!.build], ["darwin-arm64", "1.64.1", true, true]);
 });
 
-test("the nightly, a dispatch and a release run the spike on every platform, with a bundle and a trace row for each and a demo row for the two that have a measured Playwright list, and the macOS demo rows take the bundle job's bundle", () => {
+test("the nightly, a dispatch and a release run the spike on every platform, with a bundle and a trace row for each and demo rows for the two that have a measured Playwright list, and the macOS demo rows take the bundle job's bundle", () => {
   for (const event of ["schedule", "workflow_dispatch", "push"]) {
     const modeOut = modeOutputs(event);
     for (const output of ["bundle", "trace"]) assert.deepEqual([...new Set(modeOut[output]!.include.map((row) => row.platform))].sort(), ["darwin-arm64", "linux-arm64", "linux-x64"], `${event}: ${output}`);
     assert.deepEqual([...new Set(modeOut.demo!.include.map((row) => row.platform))].sort(), ["darwin-arm64", "linux-x64"], `${event}: demo`);
-    assert.equal(modeOut.demo!.include.filter((row) => row.platform === "darwin-arm64").length, 2, `${event}: both macOS demo rows`);
+    assert.equal(modeOut.demo!.include.filter((row) => row.platform === "darwin-arm64").length, 4, `${event}: every macOS demo row`);
     assert.ok(modeOut.demo!.include.every((row) => row.build === false), `${event}: no demo row builds a bundle of its own`);
   }
   const pullRequest = modeOutputs("pull_request").demo!.include;
   assert.deepEqual(pullRequest.map((row) => [row.platform, row.playwright, row.primary]), [["linux-x64", "1.64.1", true], ["darwin-arm64", "1.64.1", true]], "a pull request runs the primary row of each platform");
-  assert.equal(modeOutputs("schedule").demo!.include.filter((row) => row.platform === "linux-x64").length, 3, "the nightly run takes every Linux row");
+  assert.equal(modeOutputs("schedule").demo!.include.filter((row) => row.platform === "linux-x64").length, 5, "the nightly run takes every Linux row");
+});
+
+test("a workflow that serves its own bundle to `foresay install` lays the mirror out as a Release is, <host>/v<version>/<file>: the directory alone answers 404", () => {
+  for (const name of [SPIKE, "agreement-round-2.yml"]) {
+    const serving = jobsOf(name).flatMap(([, job]) => stepsOf(job)).filter((step) => /ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=/.test(step.run ?? ""));
+    assert.ok(serving.length > 0, `${name} names a mirror`);
+    for (const step of serving) assert.match(step.run!, /ln -s "\$RUNNER_TEMP\/bundle" "\$RUNNER_TEMP\/mirror\/v\$\(node -p[\s\S]*cd "\$RUNNER_TEMP\/mirror" && python3 -m http\.server/, name);
+  }
 });
 
 // ---- 3: one build of the bundle for each platform ---------------------------------------------------------------------------------------------------------------------------
