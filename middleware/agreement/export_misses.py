@@ -1,4 +1,5 @@
 """What of a figure is committed: its tables, and each miss with the fleet's string, the prediction and the address. Not the units that agreed: the fleet's lists of a third-party page are not committed.
+A page's status is committed whole, and quotes the fleet where it says what it set aside or how it read the banner: the phrases of `leftOpen` and `reason`, and the banner's evidence.
 
     python3 export_misses.py <agreement.json from measure.py --out> <out dir>
 """
