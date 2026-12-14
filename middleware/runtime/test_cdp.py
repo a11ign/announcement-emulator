@@ -484,11 +484,11 @@ class WhatTheBrowserStillHasToGive(unittest.TestCase):
 
     def test_what_waits_for_a_browser_that_has_gone_is_told_at_once_though_no_other_comes(self):
         c = self.c; c.stopped = False; c.installed = set(); c.on_connect = lambda: None
-        answers = []
-        c._post('Accessibility.getFullAXTree', {}, 's', answers.append)
-        connections = []
+        answers = []; connections = []
         class Gone(FakeSocket):
-            def recv(self): raise ConnectionError()
+            def recv(self):
+                c._post('Accessibility.getFullAXTree', {}, 's', answers.append)      # asked while the browser was there
+                raise ConnectionError()
         def connect():
             connections.append(1)
             if len(connections) > 1: return None      # the run is over: no browser comes back

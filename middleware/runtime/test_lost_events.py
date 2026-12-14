@@ -62,7 +62,8 @@ class EventsThatCannotBeTold(Predicting):
         self.predictor.on_snapshot(element(page_tree(1), 'Open', 40))
         self.hear(key(20), focused(30, 'Open', 40))
         stats = self.predictor.finish()
-        self.assertEqual((self.lost(), stats['lostEvents'], stats['keys'], stats['focusEvents'], stats['unresolvedFocus']), ([], 0, 1, 1, 0))
+        self.assertEqual((stats['keys'], stats['focusEvents'], stats['unresolvedFocus']), (1, 1, 0))
+        self.assertEqual((self.lost(), stats['lostEvents']), ([], 0))
 
     def test_a_report_of_no_dialog_and_no_error_is_not_an_event_that_can_be_lost(self):
         self.hear(report(10))
@@ -159,7 +160,8 @@ class APageThatMoves(Predicting):
         self.hear(focused(20, 'Gone', 41, page=1))
         self.see(30, url='http://x/terms', holding=[('Other', 42)])
         stats = self.predictor.finish()
-        self.assertEqual((self.moves(), stats['lostEvents']), ([], 1))
+        self.assertEqual(self.moves(), [])
+        self.assertEqual(stats['lostEvents'], 1)
 
     def test_a_focus_on_an_element_of_the_tree_it_leaves_is_told_from_that_tree(self):
         self.see(1, holding=[('Open', 40)])
@@ -190,7 +192,8 @@ class APageThatMoves(Predicting):
         self.hear(key(10, url='http://x/unread', page=1))
         self.see(30, url='http://x/next', root=7)
         stats = self.predictor.finish()
-        self.assertEqual((stats['keys'], stats['lostEvents']), (0, 1))
+        self.assertEqual(stats['keys'], 0)
+        self.assertEqual(stats['lostEvents'], 1)
 
     def test_a_key_made_at_the_new_address_is_not_told_against_the_tree_of_the_old_one(self):
         self.see(1)
