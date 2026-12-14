@@ -83,7 +83,7 @@ class TwoPagesAtOneAddress(Predicting):
         self.hear(key(10, page=1), key(20, page=1))
         self.hear(key(100, page=2)); self.predictor.on_snapshot(page_tree(110, page=2))
         stats = self.predictor.finish()
-        self.assertEqual([(r['page'], r['t'], r['count']) for r in self.lost()], [(1, 10, 2)])
+        self.assertEqual([(r['t'], r['count']) for r in self.lost()], [(10, 2)])
         self.assertEqual(stats['keys'], 1)
 
     def test_the_load_of_the_second_is_not_dated_by_the_events_of_the_first(self):
@@ -111,6 +111,75 @@ class TheKeyThatLeavesAPage(Predicting):
         self.assertEqual((stats['keys'], stats['lostEvents'], self.lost()), (1, 0, []))
 
 
+def element(snap, name, backend):
+    """The tree with a button of this name in it, the DOM node `backend`."""
+    nodes = snap['nodes'] + [node(9, 'button', name, htmlTag='button', backendId=backend)]
+    nodes[0] = dict(nodes[0], childrenIx=nodes[0]['childrenIx'] + [9])
+    return dict(snap, nodes=nodes)
+
+
+def focused(t, name, backend, url='http://x/', **extra): return focus(t, url=url, tag='button', names=[name], axName=name, axRole='button', backendNodeId=backend, **extra)
+
+
+class APageThatMoves(Predicting):
+    """A single-page app: its address changes and its document stays."""
+    def setUp(self):
+        super().setUp()
+        self.spoken = []
+        self.predictor.speak = lambda cause, t, page, node, action, report=False: self.spoken.append((cause, t, node and node['name']))
+
+    def moves(self): return [s for s in self.spoken if s[0] == 'focus']
+
+    def see(self, t, url='http://x/', root=0, holding=(), page=1):
+        snap = page_tree(t, page=page, url=url, root=root)
+        for name, backend in holding: snap = element(snap, name, backend)
+        self.predictor.on_snapshot(snap)
+
+    def test_a_focus_made_before_the_address_changed_is_told_from_the_tree_that_holds_its_element(self):
+        self.see(1, holding=[('Open', 40)])
+        self.hear(focused(20, 'Terms of use', 41, page=1))      # the router focused the new view, and has not yet said where it is
+        self.see(30, url='http://x/terms', holding=[('Terms of use', 41)])
+        stats = self.predictor.finish()
+        self.assertEqual(self.moves(), [('focus', 20, 'Terms of use')])
+        self.assertEqual((stats['focusEvents'], stats['lostEvents']), (1, 0))
+
+    def test_a_focus_no_tree_holds_the_element_of_is_reported_lost_and_not_guessed(self):
+        self.see(1, holding=[('Open', 40)])
+        self.hear(focused(20, 'Gone', 41, page=1))
+        self.see(30, url='http://x/terms', holding=[('Other', 42)])
+        stats = self.predictor.finish()
+        self.assertEqual((self.moves(), stats['lostEvents']), ([], 1))
+
+    def test_a_focus_on_an_element_of_the_tree_it_leaves_is_told_from_that_tree(self):
+        self.see(1, holding=[('Open', 40)])
+        self.hear(focused(20, 'Open', 40, page=1))
+        self.see(30, url='http://x/next', root=7)
+        self.assertEqual(self.moves(), [('focus', 20, 'Open')])
+        self.assertEqual(self.predictor.finish()['lostEvents'], 0)
+
+    def test_keys_made_at_addresses_no_tree_was_read_at_are_told(self):
+        self.see(1, url='http://x/?q=')
+        self.hear(*[key(10 + n, url=f'http://x/?q={"abc"[:n]}', page=1) for n in range(3)])
+        self.see(30, url='http://x/?q=abc')
+        stats = self.predictor.finish()
+        self.assertEqual((stats['keys'], stats['lostEvents']), (3, 0))
+
+    def test_keys_made_at_an_address_of_another_document_that_was_never_read_are_not(self):
+        self.see(1)
+        self.hear(key(10, url='http://x/unread', page=1))
+        self.see(30, url='http://x/next', root=7)
+        stats = self.predictor.finish()
+        self.assertEqual((stats['keys'], stats['lostEvents']), (0, 1))
+
+    def test_a_key_made_at_the_new_address_is_not_told_against_the_tree_of_the_old_one(self):
+        self.see(1)
+        self.hear(dict(key(20, url='http://x/terms', page=1), pageUrl='http://x/'))      # the browser had not yet said the address changed
+        against = []
+        self.predictor.on_key = lambda page, event: against.append(page.last['t'])
+        self.see(30, url='http://x/terms')
+        self.assertEqual(against, [30])
+
+
 class SweepsAndTheTreeReader(Predicting):
     def with_a_sweep_waiting(self):
         self.predictor.on_snapshot(page_tree(1))
@@ -136,6 +205,11 @@ class SweepsAndTheTreeReader(Predicting):
         now = time.time()
         self.hear(key(now * 1000))
         self.assertTrue(self.predictor.awaiting_tree(now))
+
+    def test_a_tree_is_not_awaited_for_an_event_dated_far_ahead_by_the_page_clock(self):
+        now = time.time()
+        self.hear(key(now * 1000 + 3_600_000))
+        self.assertFalse(self.predictor.awaiting_tree(now))
 
     def test_a_tree_is_not_awaited_for_ever_nor_for_a_report_of_nothing(self):
         now = time.time()

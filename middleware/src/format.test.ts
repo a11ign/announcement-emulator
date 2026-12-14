@@ -142,17 +142,11 @@ test("the report's sentence carries the population, the date and the ceiling the
 
 const lost = (t: number, extra: Record<string, unknown> = {}): RuntimeRecord => ({ kind: "lost", t, url: "http://x/", count: 3, byKind: { keydown: 2, focusin: 1 }, cause: "no-tree", ...extra });
 
-test("events lost from a page no record numbers are the test's in whose window they happened", () => {
+test("lost events are the test's in whose window they happened", () => {
   const first = w("first", 1000, 2000), second = w("second", 4000, 5000);
   const { byWindow, unassigned } = assign([lost(1500), lost(4500), lost(9000)], [first, second]);
   assert.deepEqual([byWindow.get(first)!.map((r) => r.t), byWindow.get(second)!.map((r) => r.t)], [[1500], [4500]]);
   assert.equal(unassigned, 1);
-});
-
-test("events lost from a numbered page go where the page's other records go", () => {
-  const first = w("first", 1000, 2000), second = w("second", 4000, 5000);
-  const { byWindow } = assign([speech(1100, 7, "a"), lost(4500, { page: 7 })], [first, second]);
-  assert.equal(byWindow.get(first)!.length, 2);
 });
 
 test("a report says which events were not told, and why, one line for each cause", () => {
@@ -162,7 +156,7 @@ test("a report says which events were not told, and why, one line for each cause
     { cause: "no-tree", count: 1, byKind: { keydown: 1 }, atMs: 300, url: "http://y/" },
     { cause: "undelivered", count: 1, byKind: { live: 1 }, atMs: 400, url: "http://x/" },
   ]);
-  assert.match(out.text, /Save, button\n\n4 events of this test were not told \(3 keys, 1 focus move\): its page was closed or left before its accessibility tree could be read\. The predicted speech above is missing what came after them\.\n1 event of this test was not told \(1 live-region change\): the browser's side had not delivered them when the run ended\. The predicted speech above is missing what came after it\.\n/);
+  assert.match(out.text, /Save, button\n\n4 events of this test were not told \(3 keys, 1 focus move\): its page was closed or left before it had loaded and its accessibility tree had been read\. The predicted speech above is missing what came after them\.\n1 event of this test was not told \(1 live-region change\): the browser's side had not delivered them when the run ended\. The predicted speech above is missing what came after it\.\n/);
   assert.deepEqual(evidenceFieldsIn(out.json), []);
 });
 

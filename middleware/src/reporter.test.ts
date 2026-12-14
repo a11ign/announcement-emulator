@@ -7,10 +7,10 @@ import AnnouncementsReporter from "./reporter.ts";
 import { ATTACH_TEXT } from "./label.ts";
 
 /** Ends a run of one test for each runtime, each runtime answering its drain with `lost` events and, where it failed, why. */
-async function endOfRun(workers: { lost: number; failure?: string }[]) {
+async function endOfRun(workers: { lost?: number; failure?: string; bootMs?: number }[]) {
   const reporter = new AnnouncementsReporter({ bundle: "/no/bundle" });
   const dir = mkdtempSync(join(tmpdir(), "ae-reporter-"));
-  const runtimes = workers.map((worker) => ({ bootMs: 1, failure: worker.failure ?? null, records: [], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost }), stop: async () => {} }));
+  const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: [], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost }), stop: async () => {} }));
   const results = workers.map(() => ({ attachments: [] as { name: string; body: Buffer }[] }));
   const seen = results.map((result, worker) => ({ test: { annotations: [] }, result, worker, window: { title: `t${worker}`, start: 0, end: 1 } }));
   Object.assign(reporter, { dir, runtimes, seen });
@@ -31,6 +31,15 @@ test("a run that lost nothing does not speak of loss", async () => {
   const { run, said } = await endOfRun([{ lost: 0 }]);
   assert.equal(run.lostEvents, 0);
   assert.match(said, /0 flags; the runtime waited/);
+});
+
+test("a runtime that counts no lost events, as one of an older bundle, leaves the total a number", async () => {
+  assert.equal((await endOfRun([{}, { lost: 2 }])).run.lostEvents, 2);
+});
+
+test("a runtime that never ran is said not to have run", async () => {
+  const { said } = await endOfRun([{ lost: 0, bootMs: 0, failure: "the runtime exited 1 before it was ready" }]);
+  assert.match(said, /runtime 0 did not run .*No speech is attached for its tests\./);
 });
 
 test("the tests of a runtime that did not reach the end of the run say so, and the others do not", async () => {

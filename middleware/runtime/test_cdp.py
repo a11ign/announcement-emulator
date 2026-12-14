@@ -474,6 +474,14 @@ class WhatTheBrowserStillHasToGive(unittest.TestCase):
         self.assertEqual(c.reads['failed'], 2)
         self.assertEqual([(b['page'], b['url'], b['error']) for b in said], [(0, 'http://x/', 'RuntimeError: the page was closed'), (0, 'http://x/', "KeyError: 'x'")])
 
+    def test_an_answer_that_finds_the_browser_gone_tells_the_event_and_raises_nothing(self):
+        self.binding({'e': 'focusin', 'seq': 1, 'tag': 'a'})
+        resolution = cdp.Resolution(self.c, 's', {'e': 'focusin', 'seq': 1}, self.c.outbox[0])
+        def gone(text): raise OSError('closed')
+        self.c.ws.send = gone
+        resolution.on_answer('node', {}); resolution.on_answer('ax', {})
+        self.assertEqual(len(self.told), 1)
+
     def test_what_waits_for_a_browser_that_has_gone_is_told_at_once_though_no_other_comes(self):
         c = self.c; c.stopped = False; c.installed = set(); c.on_connect = lambda: None
         answers = []

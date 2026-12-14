@@ -51,7 +51,7 @@ export default class AnnouncementsReporter implements Reporter {
   async onEnd(): Promise<void> {
     const waited = Date.now();
     const stats = await Promise.all(this.runtimes.map(async (r) => { await r.ready.catch(() => 0); return r.drain(); }));
-    for (const [i, r] of this.runtimes.entries()) if (r.failure) console.error(`foresay: runtime ${i} did not reach the end of the run (${r.failure}); see ${join(this.dir, `runtime-${i}.log`)}. Speech it had not sent is missing from its tests.`);
+    for (const [i, r] of this.runtimes.entries()) if (r.failure) console.error(`foresay: runtime ${i} ${r.bootMs ? "did not reach the end of the run" : "did not run"} (${r.failure}); see ${join(this.dir, `runtime-${i}.log`)}. ${r.bootMs ? "Speech it had not sent is missing from its tests." : "No speech is attached for its tests."}`);
     const drainMs = Date.now() - waited;
     const emulator = readManifestOrNull(this.options.bundle);
     let flagged = 0, unassigned = 0;
@@ -84,7 +84,7 @@ export default class AnnouncementsReporter implements Reporter {
 
   private write(stats: DrainStats[], drainMs: number, flagged: number, unassigned: number): void {
     this.runtimes.forEach((r, i) => writeFileSync(join(this.dir, `records-${i}.json`), JSON.stringify(r.records, null, 1)));
-    const lostEvents = stats.reduce((sum, s) => sum + s.lostEvents, 0);
+    const lostEvents = stats.reduce((sum, s) => sum + (s.lostEvents ?? 0), 0);      // a runtime bundle of before counts none
     const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure ? { failure: r.failure } : {}) })), tests: this.seen.length, flags: flagged, lostEvents, recordsOutsideAnyTest: unassigned };
     writeFileSync(join(this.dir, "run.json"), JSON.stringify(run, null, 2));
     const notTold = lostEvents ? `, ${lostEvents} events not told (see run.json)` : "";

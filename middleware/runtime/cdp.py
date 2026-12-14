@@ -490,6 +490,7 @@ class Resolution:
             self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
             self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)      # the page is not kept holding the element
             self.event.update(self.what_is(self.answers['node'], self.answers['ax']))
+        except OSError: pass      # the browser has gone, and its answers with it (`_abandon_replies`)
         finally: self.tell()
 
     def tell(self):

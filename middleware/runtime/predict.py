@@ -232,7 +232,7 @@ class Predictor:
         index_children(snap)
         t = snap['t']
         page = self.pages.setdefault(snap['page'], Page(snap['page']))
-        if page.spoke_load and without_fragment(address_of(snap)) != without_fragment(page.url): self.answer_before_leaving(page)
+        if page.spoke_load and without_fragment(address_of(snap)) != without_fragment(page.url): self.answer_before_leaving(page, snap)
         root = snap['nodes'][0]
         new_document = page.last is None or page.root_uid != root['uid']
         route_change = not new_document and address_of(snap) != page.url      # a new address in the same document, a fragment too: a single-page app's route
@@ -318,25 +318,36 @@ class Predictor:
         self.events_until(float('inf'), final=True)
         self.events += keep; self.events.sort(key=lambda e: e['t'])
 
-    def answer_before_leaving(self, page):
-        """The page is about to have another address, and nothing finds it by the one it had: what still waits for it is told now, against the last tree of where it happened (the Enter that follows a link, typically)."""
-        here = [e for e in self.events if self.page_of(e) is page]
-        self.events = [e for e in self.events if self.page_of(e) is not page]
-        for e in here: self.answer(page, e, final=True)
+    def answer_before_leaving(self, page, snap):
+        """`snap` puts the page at another address, where what happened before is not looked for. What can be told against the last tree is told now (the Enter that follows a link, typically). A focus move that
+        tree does not hold is never guessed at there: in the same document it goes with the page if `snap` holds its element (a router that focuses the view, then says where it is), and else it waits."""
+        address = address_of(snap); same_document = snap['nodes'][0]['uid'] == page.root_uid
+        waiting = []
+        for e in self.events:
+            if not self.left_behind(page, e, snap, same_document): waiting.append(e)
+            elif e['e'] != 'focusin' or match_focus(page.last, e, last_resort=False): self.answer(page, e, final=False)
+            else: waiting.append(dict(e, url=address, pageUrl=address) if same_document and match_focus(snap, e, last_resort=False) else e)
+        self.events = waiting
+
+    def left_behind(self, page, event, snap, same_document):
+        """Whether `event` happened on `page` before it came to the address of `snap`. In one document, that is also what happened at an address no tree was read at (a search box that writes each key into it)."""
+        if without_fragment(event.get('url')) == without_fragment(address_of(snap)): return False      # its own address: `pageUrl` may still name the one before
+        if self.page_of(event) is page: return True
+        return same_document and event.get('page') == page.uid and page.last['t'] <= event['t'] <= snap['t']
 
     def awaiting_tree(self, now):
         """Whether a page may still be about to get the tree that an event of it waits for."""
-        return any(now * 1000 - e['t'] < AWAIT_TREE_MS and tells_something(e) and not self.page_of(e) for e in self.events)
+        return any(abs(now * 1000 - e['t']) < AWAIT_TREE_MS and tells_something(e) and not self.page_of(e) for e in self.events)      # `abs`: a test may set the page's clock ahead (`page.clock`)
 
     def report_lost(self):
-        """What still waits can no longer be told: no tree of its page was ever spoken. A `lost` record for each page, address and cause says what went, so that the test it happened in says so (format.ts)."""
+        """What still waits can no longer be told: no loaded tree of its page at its address was spoken. A `lost` record for each page, address and cause says what went, and when, so that the test it happened in says so (format.ts)."""
         lost = collections.defaultdict(list)
         for e in self.events:
             if tells_something(e): lost[(e.get('page'), e.get('pageUrl') or e.get('url'), 'undelivered' if e.get('undelivered') else 'no-tree')].append(e)
         self.events = []
-        for (page, url, cause), events in lost.items():
+        for (_page, url, cause), events in lost.items():
             self.stats['lostEvents'] += len(events)
-            self.emit({'kind': 'lost', 't': events[0]['t'], **({} if page is None else {'page': page}), 'url': url, 'count': len(events), 'byKind': dict(collections.Counter(e['e'] for e in events)), 'cause': cause})
+            self.emit({'kind': 'lost', 't': events[0]['t'], 'url': url, 'count': len(events), 'byKind': dict(collections.Counter(e['e'] for e in events)), 'cause': cause})
 
     def answer(self, page, e, final):
         if e['e'] == 'focusin':

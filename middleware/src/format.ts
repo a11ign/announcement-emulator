@@ -27,7 +27,7 @@ export function assign(records: RuntimeRecord[], windows: Window[]): { byWindow:
   for (const r of records) if (typeof r.page === "number") first.set(r.page, Math.min(first.get(r.page) ?? Infinity, r.t));
   let unassigned = 0;
   for (const r of records) {
-    // Events that were lost from a page no record numbers carry their own time: that of the first of them, on the same clock as the windows.
+    // A `lost` record has no page: its time is that of the first event it counts, on the same clock as the windows.
     const t = typeof r.page === "number" ? first.get(r.page)! : r.kind === "lost" ? r.t : NaN;
     const owner = windows.filter((w) => t >= w.start && t <= w.end + LAG_MS).sort((a, b) => b.start - a.start)[0];
     if (owner) byWindow.get(owner)!.push(r); else unassigned += 1;
@@ -48,7 +48,7 @@ export interface RunNote { agreement?: Agreement; runtimeFailure?: string }
 export interface Loss { cause: string; count: number; byKind: Record<string, number>; atMs: number; url: unknown }
 
 const LOSS_REASONS: Record<string, string> = {
-  "no-tree": "its page was closed or left before its accessibility tree could be read",
+  "no-tree": "its page was closed or left before it had loaded and its accessibility tree had been read",
   undelivered: "the browser's side had not delivered them when the run ended",
 };
 const EVENT_NAMES: Record<string, [string, string]> = {
