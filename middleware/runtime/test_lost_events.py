@@ -34,28 +34,36 @@ class Predicting(StandInNvda):
 
     def lost(self): return [r for r in self.records if r['kind'] == 'lost']
 
+    def lost_events(self): return [(r['t'], r['event'], r['cause']) for r in self.lost()]
+
 
 class EventsThatCannotBeTold(Predicting):
     def test_events_of_a_page_that_never_had_a_tree_are_reported_lost(self):
         self.hear(key(20), key(30), focus(10), key(40))
         stats = self.predictor.finish()
-        self.assertEqual(self.lost(), [{'kind': 'lost', 't': 10, 'url': 'http://x/', 'count': 4, 'byKind': {'keydown': 3, 'focusin': 1}, 'cause': 'no-tree'}])
+        self.assertEqual(self.lost_events(), [(10, 'focusin', 'no-tree'), (20, 'keydown', 'no-tree'), (30, 'keydown', 'no-tree'), (40, 'keydown', 'no-tree')])
+        self.assertEqual(self.lost()[0], {'kind': 'lost', 't': 10, 'url': 'http://x/', 'event': 'focusin', 'cause': 'no-tree'})
         self.assertEqual(stats['lostEvents'], 4)
+
+    def test_each_lost_event_keeps_its_own_time_so_that_tests_sharing_a_page_are_each_told_theirs(self):
+        self.hear(key(20), key(5000))
+        self.predictor.finish()
+        self.assertEqual([r['t'] for r in self.lost()], [20, 5000])
 
     def test_events_dropped_by_a_restart_are_reported_lost(self):
         self.hear(key(20), key(30), focus(10), key(40))
         self.predictor.restart()
-        self.assertEqual([(r['count'], r['cause']) for r in self.lost()], [(4, 'no-tree')])
+        self.assertEqual([r['cause'] for r in self.lost()], ['no-tree'] * 4)
         self.predictor.on_snapshot(page_tree(50))      # the browser that came next, at the same address: it is told nothing of the old one's
         stats = self.predictor.finish()
-        self.assertEqual((stats['keys'], stats['focusEvents'], stats['lostEvents'], len(self.lost())), (0, 0, 4, 1))
+        self.assertEqual((stats['keys'], stats['focusEvents'], stats['lostEvents'], len(self.lost())), (0, 0, 4, 4))
 
     def test_a_focus_move_whose_element_no_tree_of_its_page_holds_is_reported_lost(self):
         self.predictor.on_snapshot(page_tree(1))
         self.hear(dict(focus(20), tag='video', names=['Player']))
         stats = self.predictor.finish()
         self.assertEqual(stats['unresolvedFocus'], 1)
-        self.assertEqual([(r['t'], r['byKind'], r['cause']) for r in self.lost()], [(20, {'focusin': 1}, 'no-node')])
+        self.assertEqual(self.lost_events(), [(20, 'focusin', 'no-node')])
         self.assertEqual(stats['lostEvents'], 1)
 
     def test_a_page_that_had_its_tree_loses_nothing(self):
@@ -73,7 +81,7 @@ class EventsThatCannotBeTold(Predicting):
     def test_a_report_of_a_dialog_is_one(self):
         self.hear(report(10, dialogs=[DIALOG]))
         self.assertEqual(self.predictor.finish()['lostEvents'], 1)
-        self.assertEqual(self.lost()[0]['byKind'], {'observe': 1})
+        self.assertEqual([r['event'] for r in self.lost()], ['observe'])
 
     def test_events_the_connection_had_not_delivered_are_lost_under_that_cause(self):
         self.hear(key(20, undelivered=True))
@@ -93,7 +101,7 @@ class TwoPagesAtOneAddress(Predicting):
         self.hear(key(100, page=2)); self.predictor.on_snapshot(page_tree(110, page=2))
         stats = self.predictor.finish()
         self.assertEqual(stats['keys'], 1)
-        self.assertEqual([(r['t'], r['count']) for r in self.lost()], [(10, 2)])
+        self.assertEqual([r['t'] for r in self.lost()], [10, 20])
 
     def test_the_load_of_the_second_is_not_dated_by_the_events_of_the_first(self):
         spoken = []

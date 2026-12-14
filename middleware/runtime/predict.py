@@ -343,16 +343,15 @@ class Predictor:
         return any(abs(now * 1000 - e['t']) < AWAIT_TREE_MS and tells_something(e) and not self.page_of(e) for e in self.events)      # `abs`: a test may set the page's clock ahead (`page.clock`)
 
     def report_lost(self):
-        """What was given up on, and what still waits and so can no longer be told (no loaded tree of its page at its address was spoken). A `lost` record for each page, address and cause says what went, and
-        when, so that the test it happened in says so (format.ts)."""
-        lost = collections.defaultdict(list)
+        """What was given up on, and what still waits and so can no longer be told (no loaded tree of its page at its address was spoken). A `lost` record for each event says what went and when, so that the test
+        it happened in says so (format.ts). They are not added up here: one page can see several tests."""
         waited = [(e, 'undelivered' if e.get('undelivered') else 'no-tree') for e in self.events]
-        for e, cause in [(e, 'no-node') for e in self.unfound] + waited:
-            if tells_something(e): lost[(e.get('page'), e.get('pageUrl') or e.get('url'), cause)].append(e)
+        given_up = [(e, 'no-node') for e in self.unfound]
         self.events = []; self.unfound = []
-        for (_page, url, cause), events in lost.items():
-            self.stats['lostEvents'] += len(events)
-            self.emit({'kind': 'lost', 't': events[0]['t'], 'url': url, 'count': len(events), 'byKind': dict(collections.Counter(e['e'] for e in events)), 'cause': cause})
+        for e, cause in sorted(given_up + waited, key=lambda lost: lost[0]['t']):
+            if not tells_something(e): continue
+            self.stats['lostEvents'] += 1
+            self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause})
 
     def answer(self, page, e, final):
         if e['e'] == 'focusin':

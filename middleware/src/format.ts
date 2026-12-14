@@ -27,7 +27,7 @@ export function assign(records: RuntimeRecord[], windows: Window[]): { byWindow:
   for (const r of records) if (typeof r.page === "number") first.set(r.page, Math.min(first.get(r.page) ?? Infinity, r.t));
   let unassigned = 0;
   for (const r of records) {
-    // A `lost` record has no page: its time is that of the first event it counts, on the same clock as the windows.
+    // A `lost` record has no page: its time is that of its event, on the same clock as the windows.
     const t = typeof r.page === "number" ? first.get(r.page)! : r.kind === "lost" ? r.t : NaN;
     const owner = windows.filter((w) => t >= w.start && t <= w.end + LAG_MS).sort((a, b) => b.start - a.start)[0];
     if (owner) byWindow.get(owner)!.push(r); else unassigned += 1;
@@ -44,7 +44,7 @@ const seconds = (t: number, w: Window) => `+${(ms(t, w) / 1000).toFixed(2)}s`;
 /** What a run knows about a test's browser that its own records do not say: what is measured of the browser's build, and why the runtime did not reach the end of the run, where it did not. */
 export interface RunNote { agreement?: Agreement; runtimeFailure?: string }
 
-/** Events of one test that were not told, for one address and cause (the runtime's `lost` records, predict.py `report_lost`). */
+/** Events of one test that were not told, for one address and cause. */
 export interface Loss { cause: string; count: number; byKind: Record<string, number>; atMs: number; url: unknown }
 
 const LOSS_REASONS: Record<string, string> = {
@@ -56,8 +56,18 @@ const EVENT_NAMES: Record<string, [string, string]> = {
   keydown: ["key", "keys"], focusin: ["focus move", "focus moves"], live: ["live-region change", "live-region changes"], observe: ["dialog or error report", "dialog or error reports"],
 };
 
-const lossesIn = (w: Window, records: RuntimeRecord[]): Loss[] => records.filter((r) => r.kind === "lost")
-  .map((r) => ({ cause: r.cause as string, count: r.count as number, byKind: r.byKind as Record<string, number>, atMs: ms(r.t, w), url: r.url }));
+/** The runtime's `lost` records of one test, one for each event (predict.py `report_lost`), added up by address and cause. */
+function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
+  const losses = new Map<string, Loss>();
+  for (const r of records.filter((record) => record.kind === "lost")) {
+    const key = JSON.stringify([r.cause, r.url]), kind = r.event as string;
+    const loss = losses.get(key) ?? { cause: r.cause as string, count: 0, byKind: {}, atMs: ms(r.t, w), url: r.url };
+    loss.count += 1;
+    loss.byKind[kind] = (loss.byKind[kind] ?? 0) + 1;
+    losses.set(key, loss);
+  }
+  return [...losses.values()];
+}
 
 export interface Output { text: string; json: Record<string, unknown>; flags: { flag: string; detail: string }[] }
 

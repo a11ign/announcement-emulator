@@ -140,7 +140,7 @@ test("the report's sentence carries the population, the date and the ceiling the
   assert.match(out.text, /^agreement measured for Chromium 156\.0\.8078\.4 \(Playwright 1\.64\.1\), devtools: 83\.1% of 249 units on 6 held-out pages, 2026-10-26; the fleet agrees with itself on 95\.2% \(middleware\/results\/agreement-round-1\/held-out\/156\.0\.8078\.4\/devtools-linux\/\)$/m);
 });
 
-const lost = (t: number, extra: Record<string, unknown> = {}): RuntimeRecord => ({ kind: "lost", t, url: "http://x/", count: 3, byKind: { keydown: 2, focusin: 1 }, cause: "no-tree", ...extra });
+const lost = (t: number, extra: Record<string, unknown> = {}): RuntimeRecord => ({ kind: "lost", t, url: "http://x/", event: "keydown", cause: "no-tree", ...extra });
 
 test("lost events are the test's in whose window they happened", () => {
   const first = w("first", 1000, 2000), second = w("second", 4000, 5000);
@@ -150,7 +150,8 @@ test("lost events are the test's in whose window they happened", () => {
 });
 
 test("a report says which events were not told, and why, one line for each cause", () => {
-  const out = describe(w("t", 1000, 2000), [speech(1100, 1, "Save, button"), lost(1200), lost(1300, { url: "http://y/", count: 1, byKind: { keydown: 1 } }), lost(1400, { cause: "undelivered", count: 1, byKind: { live: 1 } })], null);
+  const records = [speech(1100, 1, "Save, button"), lost(1200), lost(1210, { event: "focusin" }), lost(1220), lost(1300, { url: "http://y/" }), lost(1400, { cause: "undelivered", event: "live" })];
+  const out = describe(w("t", 1000, 2000), records, null);
   assert.deepEqual(out.json.lostEvents, [
     { cause: "no-tree", count: 3, byKind: { keydown: 2, focusin: 1 }, atMs: 200, url: "http://x/" },
     { cause: "no-tree", count: 1, byKind: { keydown: 1 }, atMs: 300, url: "http://y/" },
@@ -167,7 +168,7 @@ test("a test with no speech whose events were lost says so, and not that nothing
 });
 
 test("a focus move whose element was not found is said to be that", () => {
-  const { text } = describe(w("t", 1000, 2000), [lost(1200, { count: 1, byKind: { focusin: 1 }, cause: "no-node" })], null);
+  const { text } = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "no-node" })], null);
   assert.match(text, /1 event of this test was not told \(1 focus move\): the element that took the focus was not found in the accessibility tree\./);
 });
 
