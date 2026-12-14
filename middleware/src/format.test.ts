@@ -139,3 +139,48 @@ test("the report's sentence carries the population, the date and the ceiling the
   const out = rated(byShape(), ["NAME", "ROLE"]);
   assert.match(out.text, /^agreement measured for Chromium 156\.0\.8078\.4 \(Playwright 1\.64\.1\), devtools: 83\.1% of 249 units on 6 held-out pages, 2026-10-26; the fleet agrees with itself on 95\.2% \(middleware\/results\/agreement-round-1\/held-out\/156\.0\.8078\.4\/devtools-linux\/\)$/m);
 });
+
+const lost = (t: number, extra: Record<string, unknown> = {}): RuntimeRecord => ({ kind: "lost", t, url: "http://x/", event: "keydown", cause: "no-tree", ...extra });
+
+test("lost events are the test's in whose window they happened", () => {
+  const first = w("first", 1000, 2000), second = w("second", 4000, 5000);
+  const { byWindow, unassigned } = assign([lost(1500), lost(4500), lost(9000)], [first, second]);
+  assert.deepEqual([byWindow.get(first)!.map((r) => r.t), byWindow.get(second)!.map((r) => r.t)], [[1500], [4500]]);
+  assert.equal(unassigned, 1);
+});
+
+test("a report says which events were not told, and why, one line for each cause", () => {
+  const records = [speech(1100, 1, "Save, button"), lost(1200), lost(1210, { event: "focusin" }), lost(1220), lost(1300, { url: "http://y/" }), lost(1400, { cause: "undelivered", event: "live" })];
+  const out = describe(w("t", 1000, 2000), records, null);
+  assert.deepEqual(out.json.lostEvents, [
+    { cause: "no-tree", count: 3, byKind: { keydown: 2, focusin: 1 }, atMs: 200, url: "http://x/" },
+    { cause: "no-tree", count: 1, byKind: { keydown: 1 }, atMs: 300, url: "http://y/" },
+    { cause: "undelivered", count: 1, byKind: { live: 1 }, atMs: 400, url: "http://x/" },
+  ]);
+  assert.match(out.text, /Save, button\n\n4 events of this test were not told \(3 keys, 1 focus move\): its page was closed or left before it had loaded and its accessibility tree had been read\. The predicted speech above is missing what came after them\.\n1 event of this test was not told \(1 live-region change\): the browser's side had not delivered them when the run ended\. The predicted speech above is missing what came after it\.\n/);
+  assert.deepEqual(evidenceFieldsIn(out.json), []);
+});
+
+test("a test with no speech whose events were lost says so, and not that nothing was predicted while it ran", () => {
+  const { text } = describe(w("t", 1000, 2000), [lost(1200)], null);
+  assert.match(text, /\(no speech was predicted for this test: its events were lost, see below\)/);
+  assert.doesNotMatch(text, /while this test ran/);
+});
+
+test("a focus move whose element was not found is said to be that", () => {
+  const { text } = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "no-node" })], null);
+  assert.match(text, /1 event of this test was not told \(1 focus move\): the element that took the focus was not found in the accessibility tree\./);
+});
+
+test("a test that lost nothing says nothing of loss", () => {
+  const out = describe(w("t", 1000, 2000), [speech(1100, 1, "Save, button")], null);
+  assert.deepEqual(out.json.lostEvents, []);
+  assert.doesNotMatch(out.text, /not told|were lost|did not reach the end/);
+  assert.ok(!("runtimeFailure" in out.json));
+});
+
+test("a test of a runtime that did not reach the end of the run says its events may be missing", () => {
+  const out = describe(w("t", 0, 1), [], null, { runtimeFailure: "the runtime exited 1" });
+  assert.match(out.text, /^The runtime did not reach the end of the run \(the runtime exited 1\): events of this test may be missing/m);
+  assert.equal(out.json.runtimeFailure, "the runtime exited 1");
+});

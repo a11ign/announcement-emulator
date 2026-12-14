@@ -34,3 +34,38 @@ test("the runtime is told where the collector and the browser's DevTools port ar
   assert.deepEqual(args.slice(args.indexOf("--port"), args.indexOf("--port") + 4), ["--port", "41001", "--cdp", "41002"]);
   assert.ok(!args.includes("--tree") && !args.includes("--fallback-after"));
 });
+
+/** A bundle whose runtime says it is ready, and then does `script` with what it is told. */
+async function runtimeThat(script: string) {
+  const bundle = mkdtempSync(join(tmpdir(), "ae-runtime-"));
+  mkdirSync(join(bundle, "python", "bin"), { recursive: true });
+  const python = join(bundle, "python", "bin", "python3");
+  writeFileSync(python, `#!/bin/sh\necho '{"type":"ready","bootMs":1}'\n${script}\n`);
+  chmodSync(python, 0o755);
+  const runtime = new Runtime(bundle, { collector: 41001, cdp: 41002 });
+  await runtime.ready;
+  return runtime;
+}
+
+const NOTHING = { snapshots: 0, speechMs: 0, sweepMs: [], keys: 0, skippedSweeps: 0, lostSnapshots: 0, lostEvents: 0 };
+
+test("a drain of a runtime that dies before it answers is over, and says why (A11-591)", { timeout: 20_000 }, async () => {
+  for (const [script, why] of [["read line; exit 3", "the runtime exited 3"], ["read line; exit 0", "the runtime exited 0"], ["read line; kill -9 $$", "the runtime exited SIGKILL"]] as const) {
+    const runtime = await runtimeThat(script);
+    assert.deepEqual(await runtime.drain(), NOTHING);
+    assert.equal(runtime.failure, why);
+    await runtime.stop();
+  }
+});
+
+test("a runtime that died during the run is not one that drained nothing, and one that quit when told did not fail", { timeout: 20_000 }, async () => {
+  const died = await runtimeThat("exit 2");
+  while (!died.failure) await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(await died.drain(), NOTHING);
+  assert.equal(died.failure, "the runtime exited 2");
+
+  const fine = await runtimeThat(`read line; echo '{"type":"drained","id":1,"stats":{"lostEvents":4}}'; read line`);
+  assert.equal((await fine.drain()).lostEvents, 4);
+  await fine.stop();
+  assert.equal(fine.failure, null);
+});

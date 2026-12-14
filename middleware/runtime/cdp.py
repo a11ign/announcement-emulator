@@ -190,12 +190,13 @@ class Cdp:
 
     It is also where the trees come from (axtree.py, the only tree source): each note that a page changed makes it read the page's accessibility tree and
     DOM through the same port (incremental.py: whole, or from what changed when only the focus did), and `on_tree(snapshot)` is called with the node list the emulator reads. With `verify`, each incremental read is
-    checked against one from scratch, and `on_verify(record)` is called where they differ. `on_connect()` is called each time the browser is reached (the first, and again after a launch)."""
-    def __init__(self, port, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None):
+    checked against one from scratch, and `on_verify(record)` is called where they differ. `on_connect()` is called each time the browser is reached (the first, and again after a launch),
+    and `on_read_failed(body)` for each tree read that raised. Each event carries the number of its page, which is the one its trees carry (`page`)."""
+    def __init__(self, port, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None):
         self.port, self.on_event, self.on_attach, self.on_tree, self.on_connect = port, on_event, on_attach, on_tree, on_connect
-        self.verify, self.on_verify = verify, on_verify
+        self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
-        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
+        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = False; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.thread = threading.Thread(target=self._run, daemon=True, name='cdp'); self.thread.start()
         self.trees = threading.Thread(target=self._trees, daemon=True, name='trees'); self.trees.start()
 
@@ -241,8 +242,6 @@ class Cdp:
             if self.ws is None: return
             self.installed.clear(); self.target_of.clear(); self.url_of.clear(); self.generation += 1
             with self.wake: self.wanted.clear()      # the tree reader takes from it under this lock
-            gone = list(self.replies.values()); self.replies.clear()
-            for slot in gone: self._complete(slot, {'error': {'message': 'the browser went away'}})
             try:
                 self.on_connect()
                 # A page is held until its listener is in, so that a test that is quick still has its first tree read (everything but a page is let go at once, below)
@@ -250,7 +249,12 @@ class Cdp:
                 self._send('Target.setDiscoverTargets', {'discover': True})
                 while True: self._handle(json.loads(self.ws.recv()))
             except (ConnectionError, OSError): pass
-            finally: self.ws.close()
+            finally: self.ws.close(); self._abandon_replies()
+
+    def _abandon_replies(self):
+        """Told as soon as the browser is gone, and not when another comes: at the end of a run none does, and a read in flight would be waited for until its timeout."""
+        gone = list(self.replies.values()); self.replies.clear()
+        for slot in gone: self._complete(slot, {'error': {'message': 'the browser went away'}})
 
     def _handle(self, m):
         if 'id' in m:
@@ -296,7 +300,9 @@ class Cdp:
             except ValueError: return
             session = m.get('sessionId')
             if event.get('e') == 'tick': self._want(session, event.get('why', 'tick')); return      # a note for the tree reader, not an event for the predictor
-            event['pageUrl'] = self.url_of.get(self.target_of.get(session))      # the address of the page the frame is in: a frame's own address is not the page's
+            target = self.target_of.get(session)
+            event['pageUrl'] = self.url_of.get(target)      # the address of the page the frame is in: a frame's own address is not the page's
+            if target is not None: event['page'] = self._page_number(self.generation, target)
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
             else: self._deliver(event); self._want(session, event.get('e'))
 
@@ -318,6 +324,20 @@ class Cdp:
 
     def _flush(self):
         while self.outbox and self.outbox[0]['ready']: self.on_event(self.outbox.pop(0)['event'])
+
+    def busy(self):
+        """Whether the browser's side still has something to give: an event that waits (for its own `Resolution`, or behind one), or a tree that is wanted or being read."""
+        with self.out:
+            if self.outbox: return True
+        with self.wake: return bool(self.wanted) or self.serving
+
+    def undelivered(self):
+        """Takes the events that have not been handed on, as they are."""
+        with self.out: held, self.outbox = self.outbox, []
+        return [dict(entry['event']) for entry in held]
+
+    def _page_number(self, generation, target):
+        with self.wake: return self.page_numbers.setdefault((generation, target), len(self.page_numbers))
 
     def _resolve(self, session, context, event):
         """Tells on a `focusin` after asking the browser which element it is: see `Resolution`."""
@@ -390,23 +410,34 @@ class Cdp:
             with self.wake:
                 while not self.wanted and not self.stopped: self.wake.wait(0.5)
                 session, why = next(iter(self.wanted.items())) if self.wanted else (None, None)
-                if session: self.wanted.pop(session, None)
+                if session: self.wanted.pop(session, None); self.serving = True
             if not session: continue
-            target = self.target_of.get(session)
-            if target is None: continue
-            started = time.time(); generation = self.generation
-            try: converted = self._read(session, target, generation)
-            except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError): continue      # the page is gone, or navigating: the next note reads it again
-            except Exception:      # a tree this cannot convert is one tree lost, and not the end of the trees
-                import traceback; traceback.print_exc(); continue
-            if generation != self.generation: continue
-            if len(converted['nodes']) <= 1: continue      # a document with nothing in it yet (the blank page a navigation starts from): its language, which the page has not set yet, would be taken for the page's
-            self.seq += 1
-            number = self.page_numbers.setdefault((generation, target), len(self.page_numbers))
-            took = time.time() - started
-            if PROFILE_LOG: self._profile(number, sorted(w for w in why if w), took)
-            self.on_tree({'kind': 'snap', 'seq': self.seq, 't': round(started * 1000), 'page': number, 'why': sorted(w for w in why if w), 'ms': round(took * 1000, 1), **converted})
+            try: took = self._serve(session, why)
+            finally: self.serving = False      # after the tree has been handed on, so that `busy` holds until it has
             if took > 0.1: time.sleep(min(took, 0.5))      # a page that is slow to read is not read more than half the time; a quick one is read again at once, because a test that is quick is closed in a few tens of milliseconds
+
+    def _serve(self, session, why):
+        """Reads one page's tree and hands it on. Returns how long the read took, or 0 where there is no tree to hand on."""
+        target = self.target_of.get(session)
+        if target is None: return 0
+        started = time.time(); generation = self.generation
+        try: converted = self._read(session, target, generation)
+        except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError) as e: return self._read_failed(generation, target, e)      # the page is gone, or navigating: the next note reads it again
+        except Exception as e:      # a tree this cannot convert is one tree lost, and not the end of the trees
+            import traceback; traceback.print_exc(); return self._read_failed(generation, target, e)
+        if generation != self.generation: return 0
+        if len(converted['nodes']) <= 1: return 0      # a document with nothing in it yet (the blank page a navigation starts from): its language, which the page has not set yet, would be taken for the page's
+        self.seq += 1
+        number = self._page_number(generation, target)
+        took = time.time() - started
+        if PROFILE_LOG: self._profile(number, sorted(w for w in why if w), took)
+        self.on_tree({'kind': 'snap', 'seq': self.seq, 't': round(started * 1000), 'page': number, 'why': sorted(w for w in why if w), 'ms': round(took * 1000, 1), **converted})
+        return took
+
+    def _read_failed(self, generation, target, error):
+        self.reads['failed'] += 1
+        self.on_read_failed({'t': round(time.time() * 1000), 'page': self._page_number(generation, target), 'url': self.url_of.get(target), 'error': f'{type(error).__name__}: {error}'})
+        return 0
 
     def _install(self, session, target):
         if target in self.installed: return
@@ -459,6 +490,7 @@ class Resolution:
             self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
             self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)      # the page is not kept holding the element
             self.event.update(self.what_is(self.answers['node'], self.answers['ax']))
+        except OSError: pass      # the browser has gone, and its answers with it (`_abandon_replies`)
         finally: self.tell()
 
     def tell(self):
