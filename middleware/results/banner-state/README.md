@@ -6,12 +6,30 @@ The rule measured by is in `docs/playwright-middleware-spike.md` ("The cookie ba
 
 ## What was read, on 2026-12-14
 
-Round one's fleet records were to be the oracle of this re-score. They were never committed (no `<page>.f<k>.json` in any commit of any branch) and no copy is left: round one's plan captured from the control plane, and no `.f1.json` or `.f2.json` is on any path of it (up since 2026-08-15, searched read-only); on the agents host the only files of round one's names are this re-score's own. So both sides were read again, and what round one did commit is used below ("Round one's misses").
+Round one's fleet records were to be the oracle of this re-score. They were never committed (no `<page>.f<k>.json` in any commit of any branch) and no copy is left: round one's plan captured from the control plane, and no `.f1.json` or `.f2.json` is on any path of it (up since 2026-08-15, searched read-only); on the agents host the only files of round one's names are this re-score's own. So both sides were read again, and what round one did commit is used below ("Round one's misses"). The new fleet capture is the oracle of this re-score by the ticket's decision ([A11-583](https://linear.app/a11ign/issue/A11-583/fixmiddleware-predict-the-page-as-an-nvda-user-meets-its-cookie-banner), "Decisions (Owner (Claude, delegated by the chairman), 2026-12-14)"); a re-score against round one's records is not required.
 
 - **Fleet:** job `fj-20261214T185227Z-1fbced`, the five pages of round one that have cookie controls, two captures each, probes `typing,dialog`, 600 steps; `a11y-worker-8`, `-9`, `-10` and `-12`, Windows 26300.9711, Edge 156.0.4314.42, NVDA 2026.1.1.
 - **Passive:** Chromium 156.0.8078.4 (Playwright 1.64.1) and 153.0.8010.12 (Playwright 1.63.0), Linux x64, the DevTools tree (the extension was removed by A11-229, so there is no extension figure), the runtime at `140b46e` (A11-582's fix in).
 - **Two passive walks:** `open` is the corpus walk as it was; `held` is the same walk after a setup test has dismissed the banner and kept the browser's memory of it (`sample-suite/tests/banner/`).
 - The re-score's walks are of the two pages alone, two runs each.
+
+## Where the fleet's records are kept
+
+The ten records are third-party pages' speech and this repository is public, so they are not committed (as in round one). They are kept, so that they are not lost as round one's were:
+
+- in the fleet job service's store on the control plane (`/var/lib/a11y-fleet-jobs/fj-20261214T185227Z-1fbced/results`). The service's code removes no job's results, and on 2026-12-14 the store held 35 jobs back to 2026-10-25;
+- in a second copy on the agents host, under the workers' account: `~/.local/share/a11ign/fleet-records/fj-20261214T185227Z-1fbced/`.
+
+Those are two machines and no off-site backup. To get the records back under the names `measure.py` reads, from `middleware/`, into a directory outside the repository (run on 2026-12-14: ten records, and the eight tables here came out byte for byte):
+
+```bash
+here=$PWD/results/banner-state; job=fj-20261214T185227Z-1fbced; d=$(mktemp -d)
+mkdir -p "$d/.fleet-jobs" && cp "$here/fleet-job.json" "$d/.fleet-jobs/$job.json"
+python3 agreement/capture_fleet.py collect "$d" "$job"
+(cd "$d" && sha256sum -c "$here/fleet-records.sha256")
+```
+
+`fleet-records.sha256` says whether a copy is the one the figures were read from. The passive reports are not kept: they can be made again, the pages permitting.
 
 ## What the fleet does with a banner
 
