@@ -1,0 +1,181 @@
+"""A11-591: every event a test's browser reports is told, or a `lost` record says that it was not. Before, an event whose page never had a tree spoken was dropped without a trace, and the test's report was
+short or empty with nothing to say why.
+
+No NVDA: the predictor runs on the stand-ins of `test_node_loss.py`, which say nothing; what is told shows in the predictor's counts of keys and focus moves."""
+import os, queue, sys, threading, time, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import main, predict
+from test_node_loss import StandInNvda, node, tree
+
+
+def key(t, url='http://x/', name='a', **extra): return {'e': 'keydown', 't': t, 'key': name, 'url': url, 'pageUrl': url, **extra}
+def focus(t, url='http://x/', **extra): return {'e': 'focusin', 't': t, 'tag': 'a', 'names': ['Law'], 'url': url, 'pageUrl': url, **extra}
+def report(t, dialogs=(), errors=(), url='http://x/', **extra): return {'e': 'observe', 't': t, 'url': url, 'pageUrl': url, 'dialogs': list(dialogs), 'errors': list(errors), **extra}
+DIALOG = {'tag': 'div', 'id': 'banner', 'names': ['Cookies']}
+
+
+def page_tree(t, page=1, url='http://x/', root=0):
+    """A loaded tree of page `page` at `url`; another `root` is another document."""
+    snap = tree(t, url=url, dialog=False)
+    snap['nodes'][0]['uid'] = root
+    return dict(snap, page=page)
+
+
+class Predicting(StandInNvda):
+    def setUp(self):
+        super().setUp()
+        self.records = []
+        self.predictor = predict.Predictor(self.records.append)
+
+    def hear(self, *events):
+        for event in events: self.predictor.on_page_event(event)
+
+    def lost(self): return [r for r in self.records if r['kind'] == 'lost']
+
+
+class EventsThatCannotBeTold(Predicting):
+    def test_events_of_a_page_that_never_had_a_tree_are_reported_lost(self):
+        self.hear(key(20), key(30), focus(10), key(40))
+        stats = self.predictor.finish()
+        self.assertEqual(self.lost(), [{'kind': 'lost', 't': 10, 'url': 'http://x/', 'count': 4, 'byKind': {'keydown': 3, 'focusin': 1}, 'cause': 'no-tree'}])
+        self.assertEqual(stats['lostEvents'], 4)
+
+    def test_events_dropped_by_a_restart_are_reported_lost(self):
+        self.hear(key(20), key(30), focus(10), key(40))
+        self.predictor.restart()
+        self.assertEqual([(r['count'], r['cause']) for r in self.lost()], [(4, 'no-tree')])
+        self.predictor.on_snapshot(page_tree(50))      # the browser that came next, at the same address: it is told nothing of the old one's
+        stats = self.predictor.finish()
+        self.assertEqual((stats['keys'], stats['focusEvents'], stats['lostEvents'], len(self.lost())), (0, 0, 4, 1))
+
+    def test_a_page_that_had_its_tree_loses_nothing(self):
+        self.predictor.on_snapshot(page_tree(1))
+        self.hear(key(20), focus(30))
+        stats = self.predictor.finish()
+        self.assertEqual((self.lost(), stats['lostEvents'], stats['keys'], stats['focusEvents']), ([], 0, 1, 1))
+
+    def test_a_report_of_no_dialog_and_no_error_is_not_an_event_that_can_be_lost(self):
+        self.hear(report(10))
+        self.assertEqual(self.predictor.finish()['lostEvents'], 0)
+        self.assertEqual(self.lost(), [])
+
+    def test_a_report_of_a_dialog_is_one(self):
+        self.hear(report(10, dialogs=[DIALOG]))
+        self.assertEqual(self.predictor.finish()['lostEvents'], 1)
+        self.assertEqual(self.lost()[0]['byKind'], {'observe': 1})
+
+    def test_events_the_connection_had_not_delivered_are_lost_under_that_cause(self):
+        self.hear(key(20, undelivered=True))
+        self.predictor.finish()
+        self.assertEqual([r['cause'] for r in self.lost()], ['undelivered'])
+
+    def test_an_undelivered_event_whose_page_has_a_tree_is_told(self):
+        self.predictor.on_snapshot(page_tree(1))
+        self.hear(key(20, undelivered=True))
+        self.assertEqual((self.predictor.finish()['keys'], self.lost()), (1, []))
+
+
+class TwoPagesAtOneAddress(Predicting):
+    """Two tests of a run open the same page one after the other, and the first is closed before its tree is read."""
+    def test_the_events_of_the_first_are_lost_and_are_not_told_to_the_second(self):
+        self.hear(key(10, page=1), key(20, page=1))
+        self.hear(key(100, page=2)); self.predictor.on_snapshot(page_tree(110, page=2))
+        stats = self.predictor.finish()
+        self.assertEqual([(r['page'], r['t'], r['count']) for r in self.lost()], [(1, 10, 2)])
+        self.assertEqual(stats['keys'], 1)
+
+    def test_the_load_of_the_second_is_not_dated_by_the_events_of_the_first(self):
+        spoken = []
+        self.predictor.speak = lambda cause, t, *a, **k: spoken.append((cause, t))
+        self.hear(key(10, page=1), key(100, page=2))
+        self.predictor.on_snapshot(page_tree(110, page=2))
+        self.assertEqual(spoken[0], ('load', 99))
+
+
+class TheKeyThatLeavesAPage(Predicting):
+    """The Enter on a link: the page has its new address before there is a tree at or after the key."""
+    def press_enter_then_read(self, after):
+        self.predictor.on_snapshot(page_tree(1))
+        self.hear(key(20, name='Enter'))
+        self.predictor.on_snapshot(after)
+        return self.predictor.finish()
+
+    def test_it_is_told_when_the_address_changes_in_the_same_document(self):
+        stats = self.press_enter_then_read(page_tree(30, url='http://x/?step=2'))
+        self.assertEqual((stats['keys'], stats['lostEvents'], self.lost()), (1, 0, []))
+
+    def test_it_is_told_when_another_document_loads(self):
+        stats = self.press_enter_then_read(page_tree(30, url='http://x/next', root=7))
+        self.assertEqual((stats['keys'], stats['lostEvents'], self.lost()), (1, 0, []))
+
+
+class SweepsAndTheTreeReader(Predicting):
+    def with_a_sweep_waiting(self):
+        self.predictor.on_snapshot(page_tree(1))
+        self.predictor.end_state(self.predictor.pages[1])
+
+    def test_no_sweep_starts_while_a_page_waits_for_its_tree(self):
+        self.assertTrue(main.may_sweep(cdp_busy=False, awaiting_tree=False, held={}))
+        for busy, awaiting, held in ((True, False, {}), (False, True, {}), (False, False, {2: None})):
+            self.assertFalse(main.may_sweep(busy, awaiting, held), (busy, awaiting, held))
+
+    def test_the_idle_runtime_puts_a_sweep_off_while_the_browser_is_busy_or_a_tree_is_awaited_and_runs_it_after(self):
+        self.with_a_sweep_waiting()
+        now = time.time()
+        main.idle(self.predictor, True, {}, now)
+        self.hear(key(now * 1000, url='http://y/'))
+        main.idle(self.predictor, False, {}, now)
+        self.assertEqual(self.walks, [])
+        self.predictor.on_snapshot(page_tree(now * 1000 + 1, page=2, url='http://y/'))
+        main.idle(self.predictor, False, {}, now)
+        self.assertEqual(len(self.walks), 1)
+
+    def test_a_tree_is_awaited_for_an_event_of_a_page_that_has_none(self):
+        now = time.time()
+        self.hear(key(now * 1000))
+        self.assertTrue(self.predictor.awaiting_tree(now))
+
+    def test_a_tree_is_not_awaited_for_ever_nor_for_a_report_of_nothing(self):
+        now = time.time()
+        self.hear(report(now * 1000))
+        self.assertFalse(self.predictor.awaiting_tree(now))
+        self.hear(key(now * 1000))
+        self.assertFalse(self.predictor.awaiting_tree(now + predict.AWAIT_TREE_MS / 1000 + 1))
+
+
+class TheDrain(unittest.TestCase):
+    def setUp(self):
+        self.inbox = queue.Queue(); self.taken = []
+
+    def take(self, *item): self.taken.append(item[:2])
+
+    def test_it_waits_past_the_quiet_for_what_the_browser_still_has_to_give(self):
+        busy = [True]
+        def arrive(): self.inbox.put(('page', 'late', 0)); busy[0] = False
+        threading.Timer(0.3, arrive).start()
+        main.drain_inbox(self.inbox, self.take, lambda: busy[0], quiet=0.05, limit=5)
+        self.assertEqual(self.taken, [('page', 'late')])
+
+    def test_it_does_not_wait_past_the_limit_for_a_browser_that_stays_busy(self):
+        started = time.time()
+        main.drain_inbox(self.inbox, self.take, lambda: True, quiet=0.05, limit=0.3)
+        self.assertLess(time.time() - started, 2)
+
+    def test_it_stops_when_it_is_told_to(self):
+        for body in ('one', 'two'): self.inbox.put(('cmd', body, 0))
+        main.drain_inbox(self.inbox, lambda *item: self.take(*item) or False, lambda: False, quiet=0.05)
+        self.assertEqual(self.taken, [('cmd', 'one')])
+
+    def test_what_was_not_delivered_is_taken_after_what_was_and_is_marked(self):
+        inbox = self.inbox
+        class Cdp:
+            def undelivered(self):
+                inbox.put(('page', {'e': 'keydown', 'n': 1}, 0))      # handed on while the connection was being asked
+                return [{'e': 'keydown', 'n': 2}]
+        main.give_up(inbox, self.take, Cdp())
+        self.assertEqual(self.taken, [('page', {'e': 'keydown', 'n': 1}), ('page', {'e': 'keydown', 'n': 2, 'undelivered': True})])
+
+
+if __name__ == '__main__': unittest.main()

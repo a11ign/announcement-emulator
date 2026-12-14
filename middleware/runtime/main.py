@@ -18,6 +18,7 @@ import import_trace; import_trace.install()      # first, so that an import that
 import argparse, http.server, json, queue, threading, time
 QUIET = 0.25      # seconds without anything new before a drain takes the queue as complete
 REORDER_WAIT = 0.4      # how long a snapshot is held for the one before it, which was posted first and may arrive second
+DRAIN_LIMIT = 10      # seconds a drain waits at most for the browser's side: more than a `Resolution` waits (1.5 s) and a first read is given (6 s)
 
 
 def start_record(kind, body, arrived_at):
@@ -32,6 +33,34 @@ def start_record(kind, body, arrived_at):
 class Collector(http.server.ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+
+def may_sweep(cdp_busy, awaiting_tree, held):
+    """A sweep holds Python's lock for seconds, and a page that is closed before its tree has been read has no prediction: none begins while a tree is wanted, or one is held for the one before it."""
+    return not (cdp_busy or awaiting_tree or held)
+
+
+def idle(predictor, cdp_busy, held, now):
+    """What the runtime does when nothing has come: it answers what has waited long enough, and runs one sweep, between two events."""
+    if not held: predictor.settle_events(now); predictor.settle_states(now)
+    if may_sweep(cdp_busy, predictor.awaiting_tree(now), held): predictor.run_sweep()
+
+
+def drain_inbox(inbox, take, busy, quiet=QUIET, limit=DRAIN_LIMIT):
+    """Takes what is still coming: until nothing new has come for `quiet` seconds and the browser's side has no more to give (`busy`), or `limit` seconds have gone, or `take` says to stop."""
+    began = last = time.time()
+    while time.time() - began < limit and (time.time() - last < quiet or busy()):
+        try: item = inbox.get(timeout=0.05)
+        except queue.Empty: continue
+        if take(*item) is False: break
+        last = time.time()
+
+
+def give_up(inbox, take, cdp):
+    """At the drain's end, what the browser's side has not handed on is taken from it, after all that it had, and marked: what of it cannot be told is lost as `undelivered`."""
+    held = cdp.undelivered() if cdp else []
+    while not inbox.empty(): take(*inbox.get())
+    for event in held: take('page', {**event, 'undelivered': True}, time.time())
 
 
 def make_handler(inbox):
@@ -85,7 +114,7 @@ def main():
         import cdp as cdp_module
         cdp = cdp_module.Cdp(args.cdp, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
-                             on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())))
+                             on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())))
     send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})
     ordered = Ordered()
     dump = open(os.environ['AE_DUMP'], 'a', buffering=1) if os.environ.get('AE_DUMP') else None      # a log of what arrived and when, for finding what a run lost
@@ -93,13 +122,13 @@ def main():
     def note(kind, body, arrived):
         if record and kind in ('snap', 'page', 'ready'): record.write(json.dumps({'k': kind, 'arrived': arrived, 'body': body}, separators=(',', ':')) + '\n')
         if not dump: return
-        row = {'kind': kind, 'arrived': round(arrived * 1000), **{k: body[k] for k in ('seq', 't', 'page', 'why', 'url', 'ms', 'key', 'cmd') if k in body}}
+        row = {'kind': kind, 'arrived': round(arrived * 1000), **{k: body[k] for k in ('seq', 't', 'page', 'why', 'url', 'ms', 'key', 'cmd', 'error') if k in body}}
         if kind == 'snap': f = next((n for n in body['nodes'] if n['ix'] == body['focusIx']), None); row.update(nodes=len(body['nodes']), focus=f and f'{f["role"]} {f.get("name")}')
         dump.write(json.dumps(row) + '\n')
 
     def handle(kind, body, arrived_at=0):
         try:
-            if kind == 'snap': pass
+            if kind in ('snap', 'failed'): pass      # a failed read is for AE_DUMP alone: a later tree may still answer what waits
             elif kind == 'page': predictor.on_page_event(body)
             elif kind in ('error', 'verify'): send({'type': 'record', 'rec': {'kind': kind, **body}})
             elif kind in ('ready', 'attached'): send({'type': 'record', 'rec': start_record(kind, body, arrived_at)})
@@ -114,12 +143,20 @@ def main():
                 import traceback; traceback.print_exc()
                 send({'type': 'record', 'rec': {'kind': 'error', 'where': 'snapshot', 'message': f'{type(e).__name__}: {e}'}})
 
+    def take(kind, body, arrived):
+        """One thing that came while a drain waits; False for a quit."""
+        note(kind, body, arrived)
+        if kind == 'snap': ordered.add(body, arrived)
+        elif kind == 'page': handle('page', body)
+        elif kind == 'cmd' and body['cmd'] == 'quit': return False
+        else: handle(kind, body, arrived)
+
     while True:
         try: kind, body, arrived = inbox.get(timeout=0.05)
         except queue.Empty:
             if cdp: cdp.wait_for_first_reads()      # a page's first tree is read before the speech of the last one goes on: the page may be closed before it is
             snapshots()
-            if not ordered.held: predictor.settle_events(time.time()); predictor.settle_states(time.time()); predictor.run_sweep()      # idle: one sweep, between two events
+            idle(predictor, cdp is not None and cdp.busy(), ordered.held, time.time())
             continue
         if cdp and kind in ('page', 'snap'): cdp.wait_for_first_reads()
         note(kind, body, arrived)
@@ -130,17 +167,8 @@ def main():
         elif kind == 'cmd':
             if body['cmd'] == 'quit': break
             if body['cmd'] == 'drain':
-                last = time.time()
-                while time.time() - last < QUIET:      # whatever the browser is still posting
-                    try:
-                        k, b, a = inbox.get(timeout=0.05)
-                        note(k, b, a)
-                        if k == 'snap': ordered.add(b, a)
-                        elif k == 'page': handle('page', b)
-                        elif k == 'cmd' and b['cmd'] == 'quit': break
-                        else: handle(k, b, a)
-                        last = time.time()
-                    except queue.Empty: pass
+                drain_inbox(inbox, take, lambda: cdp is not None and cdp.busy())      # whatever the browser is still posting, and reading
+                give_up(inbox, take, cdp)
                 snapshots(final=True)
                 stats = predictor.finish(); stats['lostSnapshots'] = ordered.lost
                 if cdp: stats['treeReads'] = cdp.reads

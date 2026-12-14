@@ -19,7 +19,7 @@ export const LAG_MS = 1000;
 
 /**
  * Which test each record belongs to. A test's records are those of the pages it opened, and a page is the test whose window holds the page's first record: a record that arrives after its test
- * ended (the lag above) is still that test's, and not the next one's. Records with no page (errors) belong to no test. Returns the records for each window, and how many belonged to none.
+ * ended (the lag above) is still that test's, and not the next one's. Records with no page (errors) belong to no test, but for `lost` ones, which have a time of their own. Returns the records for each window, and how many belonged to none.
  */
 export function assign(records: RuntimeRecord[], windows: Window[]): { byWindow: Map<Window, RuntimeRecord[]>; unassigned: number } {
   const byWindow = new Map<Window, RuntimeRecord[]>(windows.map((w) => [w, []]));
@@ -27,7 +27,8 @@ export function assign(records: RuntimeRecord[], windows: Window[]): { byWindow:
   for (const r of records) if (typeof r.page === "number") first.set(r.page, Math.min(first.get(r.page) ?? Infinity, r.t));
   let unassigned = 0;
   for (const r of records) {
-    const t = typeof r.page === "number" ? first.get(r.page)! : NaN;
+    // Events that were lost from a page no record numbers carry their own time: that of the first of them, on the same clock as the windows.
+    const t = typeof r.page === "number" ? first.get(r.page)! : r.kind === "lost" ? r.t : NaN;
     const owner = windows.filter((w) => t >= w.start && t <= w.end + LAG_MS).sort((a, b) => b.start - a.start)[0];
     if (owner) byWindow.get(owner)!.push(r); else unassigned += 1;
   }
@@ -40,8 +41,22 @@ export const EVIDENCE_FIELDS = ["transcript", "structure", "interaction", "obser
 const ms = (t: number, w: Window) => Math.max(0, Math.round(t - w.start));
 const seconds = (t: number, w: Window) => `+${(ms(t, w) / 1000).toFixed(2)}s`;
 
-/** What a run knows about a test's browser that its own records do not say: what is measured of the browser's build. */
-export interface RunNote { agreement?: Agreement }
+/** What a run knows about a test's browser that its own records do not say: what is measured of the browser's build, and why the runtime did not reach the end of the run, where it did not. */
+export interface RunNote { agreement?: Agreement; runtimeFailure?: string }
+
+/** Events of one test that were not told, for one address and cause (the runtime's `lost` records, predict.py `report_lost`). */
+export interface Loss { cause: string; count: number; byKind: Record<string, number>; atMs: number; url: unknown }
+
+const LOSS_REASONS: Record<string, string> = {
+  "no-tree": "its page was closed or left before its accessibility tree could be read",
+  undelivered: "the browser's side had not delivered them when the run ended",
+};
+const EVENT_NAMES: Record<string, [string, string]> = {
+  keydown: ["key", "keys"], focusin: ["focus move", "focus moves"], live: ["live-region change", "live-region changes"], observe: ["dialog or error report", "dialog or error reports"],
+};
+
+const lossesIn = (w: Window, records: RuntimeRecord[]): Loss[] => records.filter((r) => r.kind === "lost")
+  .map((r) => ({ cause: r.cause as string, count: r.count as number, byKind: r.byKind as Record<string, number>, atMs: ms(r.t, w), url: r.url }));
 
 export interface Output { text: string; json: Record<string, unknown>; flags: { flag: string; detail: string }[] }
 
@@ -60,10 +75,12 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   });
   const sweepRows = sweeps.map((r) => ({ atMs: ms(r.t, w), trigger: r.trigger, url: r.url, lists: r.lists, counts: r.counts, census: r.census, keysSent: r.keys, notDelivered: r.notDelivered, runtimeMs: r.ms }));
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
+  const lostEvents = lossesIn(w, mine);
   const json = {
     label: LABEL, test: w.title, emulator, treeSource: "devtools", ...(note.agreement ? { agreement: note.agreement } : {}),
     notes: [TREE_NOTE],
-    predictedSpeech: predicted, sweeps: sweepRows, flags: flagRows,
+    predictedSpeech: predicted, sweeps: sweepRows, flags: flagRows, lostEvents,
+    ...(note.runtimeFailure ? { runtimeFailure: note.runtimeFailure } : {}),
   };
   return { text: textOf(w, mine, emulator, note), json, flags: flagRows.map(({ flag, detail }) => ({ flag, detail })) };
 }
@@ -74,16 +91,31 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
   if (note.agreement) lines.push(note.agreement.line);
   lines.push("");
   const speech = mine.filter((r) => r.kind === "speech");
-  if (!speech.length) lines.push("(no speech was predicted while this test ran)");
+  const losses = lossesIn(w, mine);
+  if (!speech.length) lines.push(losses.length ? "(no speech was predicted for this test: its events were lost, see below)" : "(no speech was predicted while this test ran)");
   for (const r of speech) {
     const rate = shapeRateFor(note.agreement, r.shape);
     lines.push(`${seconds(r.t, w)}  ${String(r.cause).padEnd(6)}  ${r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`);
   }
+  lines.push(...lossLines(losses));
+  if (note.runtimeFailure) lines.push("", `The runtime did not reach the end of the run (${note.runtimeFailure}): events of this test may be missing from the predicted speech, and they were not counted.`);
   for (const r of mine.filter((x) => x.kind === "sweep")) lines.push("", ...sweepLines(r, w));
   const flags = mine.filter((r) => r.kind === "flag");
   lines.push("", flags.length ? "Flags:" : "Flags: none");
   for (const f of flags) lines.push(`  ${seconds(f.t, w)}  ${f.flag}: ${f.detail}`);
   return `${lines.join("\n")}\n`;
+}
+
+/** One line for each cause, over all the addresses it took events from. */
+function lossLines(losses: Loss[]): string[] {
+  const lines = [...new Set(losses.map((l) => l.cause))].map((cause) => {
+    const kinds = new Map<string, number>();
+    for (const l of losses.filter((x) => x.cause === cause)) for (const [kind, n] of Object.entries(l.byKind)) kinds.set(kind, (kinds.get(kind) ?? 0) + n);
+    const count = [...kinds.values()].reduce((a, b) => a + b, 0);
+    const named = [...kinds].map(([kind, n]) => `${n} ${(EVENT_NAMES[kind] ?? [kind, kind])[n === 1 ? 0 : 1]}`).join(", ");
+    return `${count === 1 ? "1 event of this test was" : `${count} events of this test were`} not told (${named}): ${LOSS_REASONS[cause] ?? cause}. The predicted speech above is missing what came after ${count === 1 ? "it" : "them"}.`;
+  });
+  return lines.length ? ["", ...lines] : [];
 }
 
 function sweepLines(r: RuntimeRecord, w: Window): string[] {

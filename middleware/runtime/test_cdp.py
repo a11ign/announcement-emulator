@@ -14,7 +14,7 @@ class FakeSocket:
 
 def reader():
     c = cdp.Cdp.__new__(cdp.Cdp)      # not connected: nothing is read from a browser
-    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock()
+    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.serving = False; c.page_numbers = {}; c.seq = 0; c.on_read_failed = lambda body: None; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock()
     return c
 
 
@@ -420,6 +420,74 @@ class WhereTheFocusHasBeen(unittest.TestCase):
         c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'payload': json.dumps({'e': 'focusin', 'seq': 1, 'tag': 'a'})}})
         c._handle({'id': c.ws.sent[0]['id'], 'result': {'result': {}}})      # the element is gone
         self.assertEqual(c.visited, {})
+
+
+class WhatTheBrowserStillHasToGive(unittest.TestCase):
+    """A11-591: a drain waits while there is something left to give, and takes what is left when it will wait no longer."""
+    def setUp(self):
+        self.c = reader(); self.c.target_of = {'s': 't'}; self.c.url_of = {'t': 'http://x/'}; self.told = []; self.c.on_event = self.told.append
+
+    def binding(self, payload, session='s'):
+        self.c._handle({'method': 'Runtime.bindingCalled', 'sessionId': session, 'params': {'name': '__ae', 'payload': json.dumps(payload)}})
+
+    def test_it_is_busy_while_a_focus_waits_for_the_browser_and_not_after_it_is_told_and_its_tree_read(self):
+        self.assertFalse(self.c.busy())
+        self.binding({'e': 'focusin', 'seq': 1, 'tag': 'a'})
+        self.assertEqual((self.c.wanted, self.c.busy()), ({}, True))      # nothing is wanted yet: the event itself is what is waited for
+        self.c._handle({'id': self.c.ws.sent[0]['id'], 'result': {'result': {}}})      # the element is gone: told as it was
+        self.c.wanted.clear()
+        self.assertFalse(self.c.busy())
+
+    def test_it_is_busy_while_a_tree_is_wanted(self):
+        self.c.wanted = {'s': {'tick'}}
+        self.assertTrue(self.c.busy())
+
+    def test_it_is_busy_until_the_tree_being_read_has_been_handed_on(self):
+        c = self.c; c.stopped = False; c.wanted = {'s': {'tick'}}; busy = []
+        c._read = lambda session, target, generation: (busy.append(c.busy()), {'nodes': [{}, {}]})[1]
+        def on_tree(snap): busy.append(c.busy()); c.stopped = True
+        c.on_tree = on_tree
+        c._trees()
+        self.assertEqual((busy, c.busy()), ([True, True], False))
+
+    def test_what_is_not_delivered_is_taken_from_it(self):
+        self.binding({'e': 'focusin', 'seq': 1, 'tag': 'a'}); self.binding({'e': 'keydown', 'key': 'a'})
+        self.assertEqual([e['e'] for e in self.c.undelivered()], ['focusin', 'keydown'])
+        self.assertEqual((self.c.outbox, self.told), ([], []))
+        self.c._handle({'id': self.c.ws.sent[0]['id'], 'result': {'result': {}}})      # the browser answers after all: the event is not told a second time
+        self.assertEqual(self.told, [])
+
+    def test_an_event_carries_the_number_the_trees_of_its_page_carry(self):
+        c = self.c; c.target_of = {'s': 't', 'z': 'u'}; trees = []; c.on_tree = trees.append
+        c._read = lambda session, target, generation: {'nodes': [{}, {}]}
+        self.binding({'e': 'keydown', 'key': 'a'}, session='z'); self.binding({'e': 'keydown', 'key': 'b'})
+        c._serve('s', {'keydown'}); c._serve('z', {'keydown'})
+        self.assertEqual([e['page'] for e in self.told], [0, 1])
+        self.assertEqual([snap['page'] for snap in trees], [1, 0])
+
+    def test_a_read_that_raises_is_counted_and_told(self):
+        c = self.c; said = []; c.on_read_failed = said.append
+        for error in (RuntimeError('the page was closed'), KeyError('x')):
+            def read(*a, raised=error): raise raised
+            c._read = read
+            self.assertEqual(c._serve('s', {'tick'}), 0)
+        self.assertEqual(c.reads['failed'], 2)
+        self.assertEqual([(b['page'], b['url'], b['error']) for b in said], [(0, 'http://x/', 'RuntimeError: the page was closed'), (0, 'http://x/', "KeyError: 'x'")])
+
+    def test_what_waits_for_a_browser_that_has_gone_is_told_at_once_though_no_other_comes(self):
+        c = self.c; c.stopped = False; c.installed = set(); c.on_connect = lambda: None
+        answers = []
+        c._post('Accessibility.getFullAXTree', {}, 's', answers.append)
+        connections = []
+        class Gone(FakeSocket):
+            def recv(self): raise ConnectionError()
+        def connect():
+            connections.append(1)
+            if len(connections) > 1: return None      # the run is over: no browser comes back
+            return Gone()
+        c._connect = connect
+        c._run()
+        self.assertEqual([a['error']['message'] for a in answers], ['the browser went away'])
 
 
 class Converting(unittest.TestCase):
