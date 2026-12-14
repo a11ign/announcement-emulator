@@ -21,6 +21,17 @@ CHANNELS = ('title', 'stops', 'field', 'typed', *cs.LISTS)
 BEFORE = ('prompt', 'language', 'history', 'page moved', 'quick test')
 
 
+def steady(name, k, readings, second):
+    """Whether the second run of one build predicted for the unit at `k` what its first did. `readings` and `second` are {reading: Reading} of that build. A second reading that set the unit's channel aside
+    (its capture's Tab walk left something open, A11-595) has no row to ask: its status says whether the two runs gave the same list."""
+    again = second.get(name)
+    if again is None: return False
+    if k in again.main: return again.main[k]['predicted'] == readings[name].main[k]['predicted']
+    address, channel, _ = k
+    page = again.status.get(address, {})
+    return channel in page.get('setAside', ()) and not any(u['channel'] == channel and not u['passive'] for u in page['unstable'])
+
+
 def chromium_build(name, k, this, builds, second):
     """The reason the miss at `k` of reading `name` in build `this` is a difference between the builds, or None. `builds` is {build: {reading: Reading}}, `second` the same for the `--second` readings.
 
@@ -31,8 +42,7 @@ def chromium_build(name, k, this, builds, second):
         if other == this or name not in readings or k not in readings[name].main: continue
         theirs = readings[name].main[k]
         if theirs['predicted'] == mine['predicted']: continue
-        steady = all(name in second.get(b, {}) and k in second[b][name].main and second[b][name].main[k]['predicted'] == builds[b][name].main[k]['predicted'] for b in (this, other))
-        if steady: return f'Chromium {this} predicted {mine["predicted"]!r}; Chromium {other} predicted {theirs["predicted"]!r}' + (' and agrees' if theirs['ok'] else ' and does not agree either')
+        if all(steady(name, k, builds[b], second.get(b, {})) for b in (this, other)): return f'Chromium {this} predicted {mine["predicted"]!r}; Chromium {other} predicted {theirs["predicted"]!r}' + (' and agrees' if theirs['ok'] else ' and does not agree either')
     return None
 
 

@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import compare_builds as cb
 import compare_sources as cs
-from test_compare_sources import reading
+from test_compare_sources import A, reading
 
 NEW, OLD = '156.0.8078.4', '153.0.8010.12'
 
@@ -42,6 +42,18 @@ class ChromiumBuild(unittest.TestCase):
         attributed = cb.attribute_builds(builds, second)
         self.assertEqual(causes(attributed, NEW, 'ext-linux'), ['emulator'])
         self.assertEqual(causes(attributed, OLD, 'ext-linux'), ['emulator'])
+
+    def test_a_unit_the_second_reading_set_aside_is_steady_when_the_two_runs_gave_the_same_list(self):
+        def attributed(page):
+            builds, second = pair([('stops', 0, 'a, link', 'a, link')], [('stops', 0, 'a, link', 'x, link')])
+            for build in second:
+                for name in second[build]: second[build][name] = cs.Reading(name, {'status': {A: page}, 'rows': []})      # the second capture's walk left something open (A11-595)
+            return causes(cb.attribute_builds(builds, second), OLD, 'ext-linux')
+        aside = {'status': 'comparable', 'setAside': ['stops'], 'unstable': []}
+        self.assertEqual(attributed(aside), ['chromium build'])
+        self.assertEqual(attributed({**aside, 'unstable': [{'channel': 'stops', 'fleet': False, 'passive': True}]}), ['chromium build'])
+        self.assertEqual(attributed({**aside, 'unstable': [{'channel': 'stops', 'fleet': True, 'passive': False}]}), ['emulator'])
+        self.assertEqual(attributed({**aside, 'setAside': []}), ['emulator'])      # a page that compared nothing for another reason says nothing of its runs
 
     def test_a_unit_only_one_build_compares_is_not_the_builds(self):
         builds, second = pair([('links', 0, 'a, link', 'a, link')], [('links', 1, 'a, link', 'x, link')])

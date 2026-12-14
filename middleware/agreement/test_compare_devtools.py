@@ -140,6 +140,11 @@ class Tables(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'would count its units as recovered'):
             cd.main(['--work', os.path.join(self.dir.name, 'work'), '--pages', self.write('pages.json', {'sample': self.pages}), '--out', os.path.join(self.dir.name, 'out')])
 
+    def test_a_page_whose_walk_was_set_aside_is_refused_and_not_counted_as_recovered(self):
+        self.write('work/devtools-linux/agreement.json', {'status': {A: {'status': 'comparable', 'setAside': ['stops']}}, 'rows': []})
+        with self.assertRaisesRegex(SystemExit, f'{A}.*would count its units as recovered'):
+            cd.main(['--work', os.path.join(self.dir.name, 'work'), '--pages', self.write('pages.json', {'sample': self.pages}), '--out', os.path.join(self.dir.name, 'out')])
+
     def test_end_to_end_writes_the_comparison_and_a_figure_with_every_miss_attributed(self):
         agreement = {'status': {A: {'status': 'comparable'}}, 'rows': [row(0, 'a, link', 'a, link'), row(1, 'b, link', 'b, button'), row(0, 'a, link', 'a, link', kind='fleet-vs-fleet')]}
         self.write('work/devtools-linux/agreement.json', agreement); self.write('work/devtools-linux-second/agreement.json', agreement)

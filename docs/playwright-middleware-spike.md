@@ -570,6 +570,8 @@ Tab walk. So a box keeps whatever consent it has for a site, and a capture does 
 3. **So a comparison holds the banner state equal on both sides.** A unit of a page whose two readings differ in it is neither agreed nor missed: `measure.py` calls the page `other page state` and leaves its units out of the figure,
    and `round.py` lists each one that differs under the cause `page state` ("the page was in another state on each side"), never under `emulator`. It counts as the oracle's side, so it makes no shape low confidence.
    The cause says that the states differed, not that the banner made that unit differ: only a second reading with the state held equal can tell, and the re-score took one.
+   The same cause also covers a difference the banner does not tell (A11-595): where the fleet's Tab walk started with disclosures not shown closed (`observed.focusOrder.leftOpen`, capture protocol 25),
+   `measure.py` leaves the page's `stops` out and still compares its other channels.
 4. **Every reading records its state**, `open`, `dismissed` or `none`, with how it was told (the fleet's speech, the predicted tree, or the test's own dismissal) and the words that told it
    (`middleware/agreement/banner_state.py`). `round.py` refuses a measurement in which a reading of a compared page, first or second, records none, such as a walk the runtime recorded nothing of. A banner whose buttons say only "Accept" or "Got it" is not told.
 
