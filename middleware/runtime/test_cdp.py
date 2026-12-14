@@ -447,7 +447,7 @@ class WhatTheBrowserStillHasToGive(unittest.TestCase):
         c._read = lambda session, target, generation: (busy.append(c.busy()), {'nodes': [{}, {}]})[1]
         def on_tree(snap): busy.append(c.busy()); c.stopped = True
         c.on_tree = on_tree
-        c._trees()
+        reader_of_trees = threading.Thread(target=c._trees, daemon=True); reader_of_trees.start(); reader_of_trees.join(2); c.stopped = True      # a thread, so that a tree never handed on fails the test and does not hang it
         self.assertEqual((busy, c.busy()), ([True, True], False))
 
     def test_what_is_not_delivered_is_taken_from_it(self):

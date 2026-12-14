@@ -80,6 +80,7 @@ def tree_digest(snap):
 
 
 def without_fragment(url): return (url or '').split('#')[0]
+def moved_to(event, address): return dict(event, url=address, pageUrl=address)
 
 
 def tells_something(event):
@@ -321,19 +322,21 @@ class Predictor:
     def answer_before_leaving(self, page, snap):
         """`snap` puts the page at another address, where what happened before is not looked for. What can be told against the last tree is told now (the Enter that follows a link, typically). A focus move that
         tree does not hold is never guessed at there: in the same document it goes with the page if `snap` holds its element (a router that focuses the view, then says where it is), and else it waits."""
-        address = address_of(snap); same_document = snap['nodes'][0]['uid'] == page.root_uid
+        same_document = snap['nodes'][0]['uid'] == page.root_uid
         waiting = []
         for e in self.events:
             if not self.left_behind(page, e, snap, same_document): waiting.append(e)
             elif e['e'] != 'focusin' or match_focus(page.last, e, last_resort=False): self.answer(page, e, final=False)
-            else: waiting.append(dict(e, url=address, pageUrl=address) if same_document and match_focus(snap, e, last_resort=False) else e)
+            elif same_document and match_focus(snap, e, last_resort=False): waiting.append(moved_to(e, address_of(snap)))
+            else: waiting.append(e)
         self.events = waiting
 
     def left_behind(self, page, event, snap, same_document):
         """Whether `event` happened on `page` before it came to the address of `snap`. In one document, that is also what happened at an address no tree was read at (a search box that writes each key into it)."""
         if without_fragment(event.get('url')) == without_fragment(address_of(snap)): return False      # its own address: `pageUrl` may still name the one before
         if self.page_of(event) is page: return True
-        return same_document and event.get('page') == page.uid and page.last['t'] <= event['t'] <= snap['t']
+        read_by = snap['t'] + snap.get('ms', 0)      # the tree is dated when its read began, and its address is the one the page had when it ended
+        return same_document and event.get('page') == page.uid and page.last['t'] <= event['t'] <= read_by
 
     def awaiting_tree(self, now):
         """Whether a page may still be about to get the tree that an event of it waits for."""

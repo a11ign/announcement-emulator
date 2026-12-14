@@ -83,8 +83,8 @@ class TwoPagesAtOneAddress(Predicting):
         self.hear(key(10, page=1), key(20, page=1))
         self.hear(key(100, page=2)); self.predictor.on_snapshot(page_tree(110, page=2))
         stats = self.predictor.finish()
-        self.assertEqual([(r['t'], r['count']) for r in self.lost()], [(10, 2)])
         self.assertEqual(stats['keys'], 1)
+        self.assertEqual([(r['t'], r['count']) for r in self.lost()], [(10, 2)])
 
     def test_the_load_of_the_second_is_not_dated_by_the_events_of_the_first(self):
         spoken = []
@@ -104,11 +104,13 @@ class TheKeyThatLeavesAPage(Predicting):
 
     def test_it_is_told_when_the_address_changes_in_the_same_document(self):
         stats = self.press_enter_then_read(page_tree(30, url='http://x/?step=2'))
-        self.assertEqual((stats['keys'], stats['lostEvents'], self.lost()), (1, 0, []))
+        self.assertEqual(stats['keys'], 1)
+        self.assertEqual((stats['lostEvents'], self.lost()), (0, []))
 
     def test_it_is_told_when_another_document_loads(self):
         stats = self.press_enter_then_read(page_tree(30, url='http://x/next', root=7))
-        self.assertEqual((stats['keys'], stats['lostEvents'], self.lost()), (1, 0, []))
+        self.assertEqual(stats['keys'], 1)
+        self.assertEqual((stats['lostEvents'], self.lost()), (0, []))
 
 
 def element(snap, name, backend):
@@ -141,7 +143,8 @@ class APageThatMoves(Predicting):
         self.see(30, url='http://x/terms', holding=[('Terms of use', 41)])
         stats = self.predictor.finish()
         self.assertEqual(self.moves(), [('focus', 20, 'Terms of use')])
-        self.assertEqual((stats['focusEvents'], stats['lostEvents']), (1, 0))
+        self.assertEqual(stats['focusEvents'], 1)
+        self.assertEqual(stats['lostEvents'], 0)
 
     def test_a_focus_no_tree_holds_the_element_of_is_reported_lost_and_not_guessed(self):
         self.see(1, holding=[('Open', 40)])
@@ -162,7 +165,17 @@ class APageThatMoves(Predicting):
         self.hear(*[key(10 + n, url=f'http://x/?q={"abc"[:n]}', page=1) for n in range(3)])
         self.see(30, url='http://x/?q=abc')
         stats = self.predictor.finish()
-        self.assertEqual((stats['keys'], stats['lostEvents']), (3, 0))
+        self.assertEqual(stats['keys'], 3)
+        self.assertEqual(stats['lostEvents'], 0)
+
+    def test_keys_made_while_the_tree_of_a_later_address_was_being_read_are_told(self):
+        """A tree is dated when its read began and has the address the page had when it ended (measured in Chromium: five of six keys typed into such a box fell between)."""
+        self.see(1, url='http://x/?q=')
+        self.hear(*[key(10 + n, url=f'http://x/?q={"abc"[:n]}', page=1) for n in range(3)])
+        self.predictor.on_snapshot(dict(page_tree(9, url='http://x/?q=abc'), ms=5))
+        stats = self.predictor.finish()
+        self.assertEqual(stats['keys'], 3)
+        self.assertEqual(stats['lostEvents'], 0)
 
     def test_keys_made_at_an_address_of_another_document_that_was_never_read_are_not(self):
         self.see(1)
@@ -248,7 +261,7 @@ class TheDrain(unittest.TestCase):
             def undelivered(self):
                 inbox.put(('page', {'e': 'keydown', 'n': 1}, 0))      # handed on while the connection was being asked
                 return [{'e': 'keydown', 'n': 2}]
-        main.give_up(inbox, self.take, Cdp())
+        main.take_the_rest(inbox, self.take, Cdp())
         self.assertEqual(self.taken, [('page', {'e': 'keydown', 'n': 1}), ('page', {'e': 'keydown', 'n': 2, 'undelivered': True})])
 
 

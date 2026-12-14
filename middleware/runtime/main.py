@@ -56,7 +56,7 @@ def drain_inbox(inbox, take, busy, quiet=QUIET, limit=DRAIN_LIMIT):
         last = time.time()
 
 
-def give_up(inbox, take, cdp):
+def take_the_rest(inbox, take, cdp):
     """At the drain's end, what the browser's side has not handed on is taken from it, after all that it had, and marked: what of it cannot be told is lost as `undelivered`."""
     held = cdp.undelivered() if cdp else []
     while not inbox.empty(): take(*inbox.get())
@@ -115,6 +115,7 @@ def main():
         cdp = cdp_module.Cdp(args.cdp, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())))
+    def browser_busy(): return cdp is not None and cdp.busy()
     send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})
     ordered = Ordered()
     dump = open(os.environ['AE_DUMP'], 'a', buffering=1) if os.environ.get('AE_DUMP') else None      # a log of what arrived and when, for finding what a run lost
@@ -156,7 +157,7 @@ def main():
         except queue.Empty:
             if cdp: cdp.wait_for_first_reads()      # a page's first tree is read before the speech of the last one goes on: the page may be closed before it is
             snapshots()
-            idle(predictor, cdp is not None and cdp.busy(), ordered.held, time.time())
+            idle(predictor, browser_busy(), ordered.held, time.time())
             continue
         if cdp and kind in ('page', 'snap'): cdp.wait_for_first_reads()
         note(kind, body, arrived)
@@ -167,8 +168,8 @@ def main():
         elif kind == 'cmd':
             if body['cmd'] == 'quit': break
             if body['cmd'] == 'drain':
-                drain_inbox(inbox, take, lambda: cdp is not None and cdp.busy())      # whatever the browser is still posting, and reading
-                give_up(inbox, take, cdp)
+                drain_inbox(inbox, take, browser_busy)      # whatever the browser is still posting, and reading
+                take_the_rest(inbox, take, cdp)
                 snapshots(final=True)
                 stats = predictor.finish(); stats['lostSnapshots'] = ordered.lost
                 if cdp: stats['treeReads'] = cdp.reads

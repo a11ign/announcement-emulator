@@ -108,14 +108,21 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
 
 /** One line for each cause, over all the addresses it took events from. */
 function lossLines(losses: Loss[]): string[] {
-  const lines = [...new Set(losses.map((l) => l.cause))].map((cause) => {
-    const kinds = new Map<string, number>();
-    for (const l of losses.filter((x) => x.cause === cause)) for (const [kind, n] of Object.entries(l.byKind)) kinds.set(kind, (kinds.get(kind) ?? 0) + n);
-    const count = [...kinds.values()].reduce((a, b) => a + b, 0);
-    const named = [...kinds].map(([kind, n]) => `${n} ${(EVENT_NAMES[kind] ?? [kind, kind])[n === 1 ? 0 : 1]}`).join(", ");
-    return `${count === 1 ? "1 event of this test was" : `${count} events of this test were`} not told (${named}): ${LOSS_REASONS[cause] ?? cause}. The predicted speech above is missing what came after ${count === 1 ? "it" : "them"}.`;
-  });
+  const lines = [...new Set(losses.map((l) => l.cause))].map((cause) => lossLine(cause, losses.filter((l) => l.cause === cause)));
   return lines.length ? ["", ...lines] : [];
+}
+
+function lossLine(cause: string, losses: Loss[]): string {
+  const count = losses.reduce((sum, l) => sum + l.count, 0);
+  const [events, them] = count === 1 ? ["1 event of this test was", "it"] : [`${count} events of this test were`, "them"];
+  return `${events} not told (${namedKinds(losses)}): ${LOSS_REASONS[cause] ?? cause}. The predicted speech above is missing what came after ${them}.`;
+}
+
+/** `3 keys, 1 focus move`. */
+function namedKinds(losses: Loss[]): string {
+  const kinds = new Map<string, number>();
+  for (const [kind, n] of losses.flatMap((l) => Object.entries(l.byKind))) kinds.set(kind, (kinds.get(kind) ?? 0) + n);
+  return [...kinds].map(([kind, n]) => `${n} ${(EVENT_NAMES[kind] ?? [kind, kind])[n === 1 ? 0 : 1]}`).join(", ");
 }
 
 function sweepLines(r: RuntimeRecord, w: Window): string[] {

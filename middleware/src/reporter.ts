@@ -51,7 +51,7 @@ export default class AnnouncementsReporter implements Reporter {
   async onEnd(): Promise<void> {
     const waited = Date.now();
     const stats = await Promise.all(this.runtimes.map(async (r) => { await r.ready.catch(() => 0); return r.drain(); }));
-    for (const [i, r] of this.runtimes.entries()) if (r.failure) console.error(`foresay: runtime ${i} ${r.bootMs ? "did not reach the end of the run" : "did not run"} (${r.failure}); see ${join(this.dir, `runtime-${i}.log`)}. ${r.bootMs ? "Speech it had not sent is missing from its tests." : "No speech is attached for its tests."}`);
+    for (const [i, r] of this.runtimes.entries()) if (r.failure) console.error(this.failureLine(i, r));
     const drainMs = Date.now() - waited;
     const emulator = readManifestOrNull(this.options.bundle);
     let flagged = 0, unassigned = 0;
@@ -69,6 +69,12 @@ export default class AnnouncementsReporter implements Reporter {
     });
     this.write(stats, drainMs, flagged, unassigned);
     await Promise.all(this.runtimes.map((r) => r.stop()));
+  }
+
+  /** What a runtime that failed means for its tests: one that never booted said nothing for any, one that stopped later is missing what it had not sent. */
+  private failureLine(worker: number, runtime: Runtime): string {
+    const [what, means] = runtime.bootMs ? ["did not reach the end of the run", "Speech it had not sent is missing from its tests."] : ["did not run", "No speech is attached for its tests."];
+    return `foresay: runtime ${worker} ${what} (${runtime.failure}); see ${join(this.dir, `runtime-${worker}.log`)}. ${means}`;
   }
 
   private agreement(runtime: Runtime): Agreement {
