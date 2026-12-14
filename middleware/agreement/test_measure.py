@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 The measure of question 5, on records made up for the purpose. Needs NVDA's source (shapes.py reads its vocabularies from it); skipped without it."""
-import base64, json, os, sys, unittest
+import base64, json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'emu'))
@@ -9,6 +9,7 @@ from paths import DOWNLOADS
 HAVE = (DOWNLOADS / 'nvda-src' / 'source').is_dir()
 if HAVE:
     import measure
+    import round as rnd
 
 
 def fleet_record(stops=('Home, link', 'Search, edit, blank'), echoed='1 2 3', field='Search, edit, blank', headings=('Tabs, heading, level 1',), title='Tabs GOV dot UK', census=(1, 2), status=200):
@@ -22,6 +23,15 @@ def prediction(stops=('Home, link', 'Search, edit, blank'), typed='123', field='
     speech += [{'cause': 'focus', 'text': field, 'repeatFocus': field}]
     speech += [{'cause': 'typed', 'text': c} for c in typed]
     return {'predictedSpeech': speech, 'sweeps': [{'trigger': 'load', 'lists': {'headings': list(headings), 'links': ['Home, link', 'About, link']}, 'census': {'heading': census[0], 'link': census[1]}}]}
+
+
+def walked(record, **focus_order):
+    """`record` as a capture of protocol 25 writes it: what the worker was asked about its Tab walk, and `leftOpen` where a sweep ran before it."""
+    record['capture']['observed'] = {'focusOrder': {'asked': True, **focus_order}}
+    return record
+
+
+def left_open_record(*phrases, **fields): return walked(fleet_record(**fields), leftOpen=list(phrases))
 
 
 @unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
@@ -140,6 +150,85 @@ class Measure(unittest.TestCase):
         self.assertEqual(fleet[measure.slug(a)], [other, good])
         rows, _ = measure.measure([a], fleet, runs)
         self.assertTrue(all(r['ok'] for r in rows if r['kind'] == 'fleet-vs-passive' and r['channel'] == 'stops'))
+
+
+HIDE, FILTERS = 'Hide filters, button, expanded', 'Apply filters, button, collapsed'
+STARTED = "the fleet's Tab walk started with"
+PAGE = 'https://x.test/p'
+
+
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
+class LeftOpen(unittest.TestCase):
+    """A11-595: a Tab walk that started with disclosures not shown closed was not a walk of the page as loaded."""
+
+    def measure_page(self, f1, f2, predicted=None, **flags):
+        run = {PAGE: predicted or prediction(stops=('Home, link',))}
+        rows, status = measure.measure([PAGE], {measure.slug(PAGE): [f1, f2]}, [run, run], **flags)
+        return rows, status[PAGE]
+
+    def kinds(self, rows, channel='stops'): return {r['kind'] for r in rows if r['channel'] == channel}
+
+    def test_the_stops_of_a_walk_that_started_changed_are_page_state_and_in_no_figure(self):
+        rows, status = self.measure_page(left_open_record(HIDE), left_open_record(HIDE))
+        self.assertEqual(self.kinds(rows), {'page-state'})
+        self.assertEqual([(r['expected'], r['ok']) for r in rows if r['channel'] == 'stops'], [('Home, link', True), ('Search, edit, blank', False)])
+        self.assertEqual((status['status'], status['setAside'], status['leftOpen']), ('comparable', ['stops'], {'fleet': [[HIDE], [HIDE]]}))
+        self.assertEqual(status['reason'], f'{STARTED} 1 disclosure(s) not shown closed: {HIDE}')
+
+    def test_the_other_channels_are_compared_as_before(self):
+        others = lambda rows: [r for r in rows if r['channel'] != 'stops']      # noqa: E731
+        rows, _ = self.measure_page(left_open_record(HIDE), left_open_record(HIDE))
+        as_loaded, _ = self.measure_page(fleet_record(), fleet_record())
+        self.assertEqual(others(rows), others(as_loaded))
+        for channel in ('title', 'headings', 'links'): self.assertEqual(self.kinds(rows, channel), {'fleet-vs-passive', 'fleet-vs-fleet', 'passive-vs-passive'}, channel)
+
+    def test_a_walk_with_nothing_left_open_or_no_list_is_compared_and_says_which(self):
+        as_loaded, _ = self.measure_page(fleet_record(), fleet_record())
+        for record, recorded in ((left_open_record, []), (lambda: walked(fleet_record()), None), (fleet_record, None)):
+            rows, status = self.measure_page(record(), record())
+            self.assertEqual(rows, as_loaded)
+            self.assertEqual(status['leftOpen'], {'fleet': [recorded, recorded]})
+            self.assertNotIn('setAside', status); self.assertNotIn('reason', status)
+
+    def test_the_oracle_capture_decides_and_not_the_second(self):
+        opened = left_open_record(HIDE, stops=(HIDE,))
+        rows, status = self.measure_page(left_open_record(), opened, include_unstable=True)
+        self.assertNotIn('setAside', status); self.assertIn('fleet-vs-passive', self.kinds(rows))
+        self.assertEqual([u['channel'] for u in status['unstable']], ['stops'])
+        fleet, runs = measure.second_reading({measure.slug(PAGE): [left_open_record(), opened]}, [{PAGE: prediction()}, {PAGE: prediction()}])
+        rows, status = measure.measure([PAGE], fleet, runs, include_unstable=True)
+        self.assertEqual(status[PAGE]['setAside'], ['stops']); self.assertEqual(self.kinds(rows), {'page-state'})
+
+    def test_a_page_in_another_banner_state_gives_both_reasons(self):
+        rows, status = self.measure_page(left_open_record(HIDE), left_open_record(HIDE), prediction(stops=('Accept cookies, button',)))
+        self.assertEqual(status['status'], 'other page state')
+        self.assertEqual(status['reason'], f'the banner was dismissed for the fleet and open for the passive browser; {STARTED} 1 disclosure(s) not shown closed: {HIDE}')
+        text = measure.report(rows, {PAGE: status})
+        self.assertIn(f"other page state: {PAGE}: {status['reason']}", text)
+        self.assertNotIn('stops set aside', text)
+
+    def test_the_reason_names_three_phrases_and_counts_the_rest(self):
+        phrases = [f'{n}, button, expanded' for n in 'abcde']
+        _, status = self.measure_page(left_open_record(*phrases[:3]), None)
+        self.assertEqual(status['reason'], f"{STARTED} 3 disclosure(s) not shown closed: {'; '.join(phrases[:3])}")
+        _, status = self.measure_page(left_open_record(*phrases), None)
+        self.assertEqual(status['reason'], f"{STARTED} 5 disclosure(s) not shown closed: {'; '.join(phrases[:3])} and 2 more")
+
+    def test_the_report_names_the_set_aside_walk_and_its_unstable_channels(self):
+        rows, status = self.measure_page(left_open_record(HIDE, FILTERS), left_open_record(HIDE, FILTERS, headings=()))
+        text = measure.report(rows, {PAGE: status})
+        self.assertIn(f"  stops set aside on {PAGE}: {status['reason']}: 2 units not compared", text)
+        self.assertIn(f'  unstable channels on {PAGE}: headings', text)
+        self.assertIn('pages 1: comparable 1', text)
+
+    def test_round_reads_each_set_aside_stop_that_differs_as_a_page_state_miss(self):
+        rows, status = self.measure_page(left_open_record(HIDE), left_open_record(HIDE))
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(f'{root}/156/ext-linux')
+            with open(f'{root}/156/ext-linux/agreement.json', 'w') as f: json.dump({'status': {PAGE: status}, 'rows': rows}, f)
+            misses, aside = rnd.page_state_misses(root, '156', 'ext-linux')
+        self.assertEqual([(m['cause'], m['expected'], m['reason']) for m in misses], [('page state', 'Search, edit, blank', f'{STARTED} 1 disclosure(s) not shown closed: {HIDE}')])
+        self.assertEqual(aside, {'units': 2, 'pages': 1})
 
 
 if __name__ == '__main__': unittest.main()

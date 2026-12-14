@@ -16,6 +16,9 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
                         the lists of the fleet's structure sweep (`structure`) against the lists of the first sweep the middleware ran, over the tree at the load.
   banner    each reading records whether a cookie-consent banner was open, dismissed or none, and how that was told (banner_state.py, A11-583). A page whose fleet reading and passive reading differ
             in that is `other page state`: none of its units is agreed or missed, and its rows are kept under the kind `page-state`, which round.py lists as misses of that cause.
+  leftOpen  from capture protocol 25 the fleet's record names the disclosures that were not shown closed when its Tab walk started (`observed.focusOrder.leftOpen`, A11-595). A list that is not empty
+            on the oracle capture says the walk was not of the page as loaded: that page's `stops`, and no other channel, are kept under the kind `page-state` and are in no figure. An empty list says
+            all were shown closed. An absent one (an earlier capture, or a walk with no sweep before it) says nothing, is not the same as empty, and changes nothing.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
   exact     byte-equal strings. (`title` is compared after the normal form q3/measure.py uses: the fleet's title is what NVDA spoke, "GOV dot UK", and the page's is "GOV.UK".)
   agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality (difflib, autojunk off), as q3/measure.py counts: one missing or extra
@@ -35,6 +38,7 @@ from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source
 
 LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
 CHANNELS = ('title', 'stops', 'field', 'typed') + LISTS
+PHRASES_NAMED = 3      # of the disclosures left open, in a page's reason
 
 
 def slug(address): return re.sub(r'[^a-z0-9]+', '-', re.sub(r'^https?://', '', address.lower())).strip('-')[:80] + '-' + hashlib.sha256(address.encode()).hexdigest()[:8]
@@ -63,6 +67,17 @@ def fleet_census(record):
     for e in ((record or {}).get('capture') or {}).get('diagnostics', []):
         if e.get('event') == 'structureCensus': return {k: e.get(k) for k in ('heading', 'link')}
     return None
+
+
+def left_open(record):
+    """The disclosures not shown closed when the capture's Tab walk started, or None where the record says nothing of them, which is not the same as none."""
+    observed = ((record or {}).get('capture') or {}).get('observed') or {}
+    return (observed.get('focusOrder') or {}).get('leftOpen')
+
+
+def left_open_reason(phrases):
+    named, more = '; '.join(phrases[:PHRASES_NAMED]), len(phrases) - PHRASES_NAMED
+    return f"the fleet's Tab walk started with {len(phrases)} disclosure(s) not shown closed: {named}" + (f' and {more} more' if more > 0 else '')
 
 
 def blank_load(utterances):
@@ -173,11 +188,18 @@ def second_reading(fleet, runs):
     return {k: v[::-1] for k, v in fleet.items()}, runs[::-1]
 
 
-def compared_status(banner):
-    """The status of a page whose two readings can be set beside each other: `comparable`, or `other page state`, saying both states, when the banner was open on one side only."""
-    status = {'status': 'comparable', 'unstable': [], 'bannerState': banner}
-    fleet, passive = banner['fleet'][0], banner['passive'][0]
-    if banner_state.differ(fleet, passive): status.update(status=banner_state.OTHER_PAGE_STATE, reason=f"the banner was {fleet['state']} for the fleet and {passive['state']} for the passive browser")
+def compared_status(banner, walks_left_open):
+    """The status of a page whose two readings can be set beside each other: `comparable`, or `other page state`, saying both states, when the banner was open on one side only. `walks_left_open` is each
+    fleet capture's `left_open`: where the first one's is not empty, `setAside` names the channel its walk feeds. `reason` says each thing that set units aside."""
+    status = {'status': 'comparable', 'unstable': [], 'bannerState': banner, 'leftOpen': {'fleet': walks_left_open}}
+    fleet, passive, reasons = banner['fleet'][0], banner['passive'][0], []
+    if banner_state.differ(fleet, passive):
+        status['status'] = banner_state.OTHER_PAGE_STATE
+        reasons.append(f"the banner was {fleet['state']} for the fleet and {passive['state']} for the passive browser")
+    if walks_left_open[0]:
+        status['setAside'] = ['stops']
+        reasons.append(left_open_reason(walks_left_open[0]))
+    if reasons: status['reason'] = '; '.join(reasons)
     return status
 
 
@@ -199,17 +221,18 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         problems = comparable(f1, c1, p1, census1)
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
-        status[address] = compared_status(banner)
+        status[address] = compared_status(banner, [left_open(f1), left_open(f2)])
         other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
         for ch in CHANNELS:
+            aside = other or ch in status[address].get('setAside', ())
             stable_fleet = c2 is None or c1[ch] == c2[ch]
             stable_passive = p2 is None or p1[ch] == p2[ch]
             stable = stable_fleet and stable_passive
             if not stable:
                 status[address]['unstable'].append({'channel': ch, 'fleet': stable_fleet, 'passive': stable_passive})
                 if not include_unstable: continue
-            for r in compare(ch, c1[ch], p1[ch]): rows.append({'address': address, 'kind': 'page-state' if other else 'fleet-vs-passive', 'stable': stable, **r})
-            if other: continue
+            for r in compare(ch, c1[ch], p1[ch]): rows.append({'address': address, 'kind': 'page-state' if aside else 'fleet-vs-passive', 'stable': stable, **r})
+            if aside: continue
             if c2 is not None:
                 for r in compare(ch, c1[ch], c2[ch]): rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:
@@ -236,10 +259,13 @@ def report(rows, status, top=10, stable_only=True):
     out = lines.append
     kinds = ('fleet-vs-passive', 'fleet-vs-fleet', 'passive-vs-passive')
     out(f"pages {len(status)}: " + ', '.join(f'{k} {v}' for k, v in collections.Counter(s['status'] for s in status.values()).items()))
+    def not_compared(address): return f"{sum(r['kind'] == 'page-state' and r['address'] == address for r in rows)} units not compared"
     for a, s in status.items():
-        if s['status'] == banner_state.OTHER_PAGE_STATE: out(f"  {s['status']}: {a}: {s['reason']}: {sum(r['kind'] == 'page-state' and r['address'] == a for r in rows)} units not compared")
+        if s['status'] == banner_state.OTHER_PAGE_STATE: out(f"  {s['status']}: {a}: {s['reason']}: {not_compared(a)}")
         elif s['status'] != 'comparable': out(f"  {s['status']}: {a} {s.get('problems', '')}")
-        elif s['unstable']: out(f"  unstable channels on {a}: {', '.join(u['channel'] for u in s['unstable'])}")
+        else:
+            if s.get('setAside'): out(f"  {', '.join(s['setAside'])} set aside on {a}: {s['reason']}: {not_compared(a)}")
+            if s['unstable']: out(f"  unstable channels on {a}: {', '.join(u['channel'] for u in s['unstable'])}")
     main = [r for r in rows if r['kind'] == 'fleet-vs-passive']
     ranked = collections.Counter(' + '.join(r['shape']) for r in main).most_common()
     shapes = [s for s, _ in ranked[:top]]

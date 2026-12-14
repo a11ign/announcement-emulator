@@ -274,8 +274,8 @@ def main(argv):
         path = os.path.join(a.work, name, 'agreement.json')
         if not os.path.exists(path): return None
         agreement = load_json(path)
-        aside = [address for address, page in agreement['status'].items() if page['status'] == banner_state.OTHER_PAGE_STATE]
-        if aside: sys.exit(f'compare_devtools.py: {name}: the cookie banner rule set aside {", ".join(aside)} (agreement/banner_state.py), and this comparison with earlier runs would count its units as recovered')
+        aside = [address for address, page in agreement['status'].items() if page['status'] == banner_state.OTHER_PAGE_STATE or page.get('setAside')]
+        if aside: sys.exit(f'compare_devtools.py: {name}: the page state set units aside on {", ".join(aside)} (measure.py, `banner` and `leftOpen`), and this comparison with earlier runs would count its units as recovered')
         return cs.Reading(name, agreement)
     readings = {n: r for n in READINGS if (r := load(n))}
     second = {n: r for n in READINGS if (r := load(f'{n}-second'))}

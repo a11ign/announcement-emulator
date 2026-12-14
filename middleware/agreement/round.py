@@ -7,9 +7,10 @@ figures fill (middleware/results/agreement-round-1/rule.md).
 `<dir>/<held-out|fitted>/<build>/<reading>/agreement.json` is what `measure.py --include-unstable --tolerate-census --out` wrote for the reading (`ext-linux`, `devtools-linux`, `devtools-macos`, the control
 `devtools-ubuntu-ci`), `<reading>-second/` the same with `--second` (agreement/measure_round.sh makes both), and `<reading>/blocked.json` the pages whose corpus test did not finish in the reading's first run
 (`round.py blocked`). The attribution is compare_builds.py's, which is compare_sources.py's with `chromium build` added, and three causes are added to its closed list here: `test blocked`, `offscreen frame` and `page state`
-(A11-583: the cookie banner was open for one side and not for the other, so the page's units are not agreed or missed, and each one that differs is listed under that cause; agreement/banner_state.py). An
+(the page was in another state on one side: the cookie banner open for one and not for the other, A11-583, agreement/banner_state.py, or disclosures left open before the fleet's Tab walk, A11-595,
+measure.py's `leftOpen`; the units measure.py set aside for it are not agreed or missed, and each one that differs is listed under that cause). An
 `agreement.json` in which a compared page records no banner state is refused.
-A `page state` entry is not among the units a `misses.json` counts: its page is out of the figure.
+A `page state` entry is not among the units a `misses.json` counts: it is out of the figure.
 `report` writes, under `--out`, `<set>/<build>/<source>-<os>/{agreement.txt,misses.json,rates.json}` for every reading, `round.txt` and `round.json`; with `--list` it also writes the held-out figures into the
 supported-versions list, which this and compare_builds.py are the only things that fill. Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
 import argparse, collections, json, math, os, re, shutil, sys
@@ -87,8 +88,8 @@ def retag(miss, name, blocked):
 
 
 def page_state_misses(set_dir, build, name):
-    """(the units of the pages the reading's banner state kept out of the comparison, as misses of `page state` where the two sides differ; how many units and pages those are). The reading is refused when a page
-    it compared records no banner state (banner_state.require)."""
+    """(the units a page's state kept out of the comparison, as misses of `page state` where the two sides differ; how many units those are, and of how many pages). The reading is refused when a page it compared
+    records no banner state (banner_state.require)."""
     with open(os.path.join(set_dir, build, name, 'agreement.json')) as f: agreement = json.load(f)
     banner_state.require(agreement['status'])
     units = [r for r in agreement['rows'] if r['kind'] == 'page-state']
@@ -206,7 +207,7 @@ def render_reading(name, rates, previous):
     out(f"  {name}: {h['agreed']} of {h['units']} units = {rate((h['agreed'], h['units']))} on {rates['pages']} pages; the fleet agrees with itself on {c['agreed']} of {c['units']} = {rate((c['agreed'], c['units']))}"
         f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == h['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {h['units']}: a page lacks a second fleet capture"))
     other = rates['otherPageState']
-    if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages where the cookie banner was open for one side and not for the other (the ones that differ are the `page state` misses)")
+    if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages where the page was in another state on one side: a cookie banner, or disclosures left open before the Tab walk (the ones that differ are the `page state` misses)")
     if previous:
         before = previous['headline']
         out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}): {points(before, (h['agreed'], h['units'])):+.1f} points, {movement(before, (h['agreed'], h['units']))}")
