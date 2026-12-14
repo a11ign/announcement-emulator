@@ -11,11 +11,14 @@ The rule, fixed and committed before any fleet capture for this ticket (results/
 Pages that a browser cannot open, or that fail the check, are listed with the reason.
 
 A later round (A11-234) takes the next pages by the same rule: `--skip` names the earlier rounds' files, and every page in them, kept or rejected, is left out of the order before step 3. The order of the
-rest is unchanged, so the pages a round takes are the first that pass after the ones already used."""
+rest is unchanged, so the pages a round takes are the first that pass after the ones already used.
+
+A page that somebody has since looked at to fix or re-score something is not held out: `not-held-out.json` lists it with the ticket and the reason (A11-582), and no later sample takes it, `--skip` or not."""
 import hashlib, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+NOT_HELD_OUT = os.path.join(HERE, 'not-held-out.json')
 MIN_TAB_STOPS, MIN_TEXT_FIELDS = 10, 1
 
 
@@ -39,6 +42,13 @@ def without(urls, earlier):
     return [u for u in urls if u not in used]
 
 
+def eligible(earlier, root=ROOT):
+    """(the pages a sample may take, in the rule's order; the pages the Gate would not compare): the candidates less those of earlier rounds and those not held out."""
+    urls, excluded = candidates(root)
+    not_held_out = load(NOT_HELD_OUT)
+    return [u for u in without(urls, earlier) if u not in not_held_out], excluded
+
+
 def passes(counts): return counts['tabStops'] >= MIN_TAB_STOPS and counts['textFields'] >= MIN_TEXT_FIELDS
 
 
@@ -57,12 +67,11 @@ if __name__ == '__main__':
     count = int(sys.argv[sys.argv.index('--count') + 1]) if '--count' in sys.argv else 6
     skip = [a for i, a in enumerate(sys.argv) if i and sys.argv[i - 1] == '--skip']
     rule = sys.argv[sys.argv.index('--rule') + 1] if '--rule' in sys.argv else 'results/agreement/rule.md'
-    urls, excluded = candidates()
-    urls = without(urls, [load(path) for path in skip])
+    urls, excluded = eligible([load(path) for path in skip])
     def check(url):
         r = subprocess.run(['node', os.path.join(HERE, 'dom_check.mjs'), url, chrome], capture_output=True, text=True, timeout=120, cwd=os.path.join(ROOT, 'middleware'))
         if r.returncode: raise RuntimeError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else 'failed')
         return json.loads(r.stdout)
     kept, rejected = select(urls, check, count)
-    with open(out, 'w') as f: json.dump({'rule': rule, 'candidates': len(urls), 'skipped': skip, 'excluded': sorted(excluded), 'sample': kept, 'rejected': rejected}, f, indent=1)
+    with open(out, 'w') as f: json.dump({'rule': rule, 'candidates': len(urls), 'skipped': skip, 'excluded': sorted(excluded), 'notHeldOut': sorted(load(NOT_HELD_OUT)), 'sample': kept, 'rejected': rejected}, f, indent=1)
     print(f'{len(kept)} pages kept, {len(rejected)} rejected, of {len(urls)} candidates')

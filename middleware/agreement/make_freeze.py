@@ -9,7 +9,7 @@ are fixed first, so a figure cannot have been fitted to the pages' misses. Anyth
 A later measurement (A11-229, the tree sources) names what it adds to the figure with `--also`: its own rule, its comparison script, its workflow. The freeze file holds them with the rest, so `check` needs no flag."""
 import argparse, datetime, glob, json, os, subprocess, sys
 
-OBJECTS = ['emu', 'middleware/runtime', 'middleware/src', 'middleware/agreement/measure.py', 'middleware/agreement/select_pages.py', 'middleware/agreement/capture_fleet.py', 'middleware/agreement/dom_check.mjs',
+OBJECTS = ['emu', 'middleware/runtime', 'middleware/src', 'middleware/agreement/measure.py', 'middleware/agreement/select_pages.py', 'middleware/agreement/not-held-out.json', 'middleware/agreement/capture_fleet.py', 'middleware/agreement/dom_check.mjs',
            'middleware/sample-suite/tests/corpus', 'middleware/results/agreement/rule.md', 'middleware/results/agreement/pages.json', 'q3/sweep.py', 'q3/livepage.py', 'q3/shapes.py', 'q3/fleet_capture.py', 'pins.env']
 
 

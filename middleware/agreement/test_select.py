@@ -59,6 +59,33 @@ class Skip(unittest.TestCase):
         self.assertEqual(select_pages.without(['a', 'b', 'c'], [{'rejected': [{'url': 'c'}]}, {'sample': [{'url': 'a'}]}]), ['b'])
 
 
+class NotHeldOut(unittest.TestCase):
+    """A11-582: a page used to fix or re-score something is never sampled as held out again."""
+
+    def test_a_page_listed_as_not_held_out_is_in_no_sample_whatever_is_skipped(self):
+        listed = select_pages.load(select_pages.NOT_HELD_OUT)
+        self.assertEqual(sorted(listed), ['https://caselaw.nationalarchives.gov.uk/search?query=', 'https://sheffield.ac.uk/postgraduate/taught/courses/2027'])
+        urls, _ = select_pages.candidates()
+        self.assertTrue(set(listed) <= set(urls))      # they are candidates of the rule: without the list a sample could take them
+        eligible, _ = select_pages.eligible([])
+        self.assertEqual(eligible, [u for u in urls if u not in listed])
+
+    def test_the_pages_of_an_earlier_round_stay_left_out_too(self):
+        first = select_pages.candidates()[0][0]
+        eligible, excluded = select_pages.eligible([{'sample': [{'url': first}]}])
+        self.assertNotIn(first, eligible)
+        self.assertEqual(len(excluded), 7)
+
+    def test_the_freeze_of_a_later_round_holds_the_list_to_what_it_was(self):
+        import make_freeze
+        self.assertIn(os.path.relpath(select_pages.NOT_HELD_OUT, select_pages.ROOT), make_freeze.OBJECTS)
+
+    def test_each_entry_names_its_ticket_and_why(self):
+        for url, entry in select_pages.load(select_pages.NOT_HELD_OUT).items():
+            self.assertRegex(entry['ticket'], r'^A11-\d+$', url)
+            self.assertTrue(entry['reason'], url)
+
+
 class Plan(unittest.TestCase):
     def test_the_two_captures_of_a_page_go_to_two_boxes(self):
         import capture_fleet
