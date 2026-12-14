@@ -41,8 +41,10 @@ def may_sweep(cdp_busy, awaiting_tree, held):
 
 
 def idle(predictor, cdp_busy, held, now):
-    """What the runtime does when nothing has come: it answers what has waited long enough, and runs one sweep, between two events."""
-    if not held: predictor.settle_events(now); predictor.settle_states(now)
+    """What the runtime does when nothing has come: it answers what has waited long enough, and runs one sweep, between two events. Nothing is answered while the browser's side still has something to give:
+    the tree being read may hold the element that the one before it does not."""
+    if not (held or cdp_busy): predictor.settle_events(now)
+    if not held: predictor.settle_states(now)
     if may_sweep(cdp_busy, predictor.awaiting_tree(now), held): predictor.run_sweep()
 
 
@@ -157,7 +159,7 @@ def main():
         except queue.Empty:
             if cdp: cdp.wait_for_first_reads()      # a page's first tree is read before the speech of the last one goes on: the page may be closed before it is
             snapshots()
-            idle(predictor, browser_busy(), ordered.held, time.time())
+            idle(predictor, browser_busy() or not inbox.empty(), ordered.held, time.time())      # in this order: a tree is in the inbox before the browser's side stops being busy
             continue
         if cdp and kind in ('page', 'snap'): cdp.wait_for_first_reads()
         note(kind, body, arrived)

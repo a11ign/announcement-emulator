@@ -154,6 +154,14 @@ class APageThatMoves(Predicting):
         for name, backend in holding: snap = element(snap, name, backend)
         self.predictor.on_snapshot(snap)
 
+    def test_a_focus_is_not_given_up_while_the_tree_that_holds_its_element_is_still_being_read(self):
+        self.see(1)
+        self.hear(focused(20, 'Open', 40))
+        main.idle(self.predictor, True, False, 10)      # long after the event would settle, with a read in hand
+        self.see(30, holding=[('Open', 40)])
+        stats = self.predictor.finish()
+        self.assertEqual((len(self.moves()), stats['unresolvedFocus']), (1, 0))
+
     def test_a_focus_made_before_the_address_changed_is_told_from_the_tree_that_holds_its_element(self):
         self.see(1, holding=[('Open', 40)])
         self.hear(focused(20, 'Terms of use', 41, page=1))      # the router focused the new view, and has not yet said where it is
