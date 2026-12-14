@@ -6,7 +6,7 @@ The rule measured by is in `docs/playwright-middleware-spike.md` ("The cookie ba
 
 ## What was read, on 2026-12-14
 
-Round one's fleet records were never committed and are not on the agents host, so both sides were read again.
+Round one's fleet records were to be the oracle of this re-score. They were never committed (no `<page>.f<k>.json` in any commit of any branch) and round one's capture script wrote them to a directory on the machine that ran it: no file of that name is left under `/home/agent`, `/tmp` or `/var/tmp` on the agents host. So both sides were read again, and what round one did commit is used below ("Round one's misses").
 
 - **Fleet:** job `fj-20261214T185227Z-1fbced`, the five pages of round one that have cookie controls, two captures each, probes `typing,dialog`, 600 steps; `a11y-worker-8`, `-9`, `-10` and `-12`, Windows 26300.9711, Edge 156.0.4314.42, NVDA 2026.1.1.
 - **Passive:** Chromium 156.0.8078.4 (Playwright 1.64.1) and 153.0.8010.12 (Playwright 1.63.0), Linux x64, the DevTools tree (the extension was removed by A11-229, so there is no extension figure), the runtime at `140b46e` (A11-582's fix in).
@@ -19,13 +19,13 @@ Each worker launches Edge with a persistent profile, and a capture neither clear
 
 | page | fleet, both captures | passive, `open` | passive, `held` |
 |---|---|---|---|
-| caselaw.nationalarchives.gov.uk/search?query= | **open** (round one: no banner in its walk) | open | dismissed |
+| caselaw.nationalarchives.gov.uk/search?query= | **open** | open | dismissed |
 | sheffield.ac.uk/postgraduate/taught/courses/2027 | **dismissed** | open, a modal | dismissed |
 | www.mygov.scot/scottish-child-payment | open | open | dismissed |
 | tfl.gov.uk/plan-a-journey/ | open | open | dismissed |
 | www.nidirect.gov.uk/…/mot-and-vehicle-testing | capture 1 is not of the page; capture 2 open | see below | dismissed |
 
-So neither walk alone matches the fleet on both pages: caselaw is compared by the `open` walk and Sheffield by the `held` one, and each other walk is `other page state`.
+These are the states of this day. Round one's caselaw state is not shown by anything committed (below). So neither walk alone matches the fleet on both pages: caselaw is compared by the `open` walk and Sheffield by the `held` one, and each other walk is `other page state`.
 
 ## The re-score
 
@@ -58,6 +58,21 @@ On Sheffield the open banner is a modal: the passive walk goes round inside it a
 ### What is still missed is largely a page the capture changed
 
 The fleet's state-change probe presses collapsed buttons before the Tab walk, and some stay open: caselaw's "Apply filters" (the walk reads "Hide filters, button, expanded") and Sheffield's "About" menu ("About, button, focused, expanded", followed by its links). A passive walk never shows either. On caselaw, a throwaway walk that opened the filter panel first agreed on 95 of the 150 stops against 43; its form fields did not move, being read as the page loads. Round one's committed misses show both patterns. This is not a banner state, the rule here does not cover it, and those misses keep `measure.py`'s cause; it is left for a ticket of its own (A11-583's found-on-path list).
+
+## Round one's misses, held against today's two walks
+
+Round one's `misses.json` keeps the fleet's string of every unit a reading missed, and nothing of the units it agreed on. `agreement/round_one_misses.py` asks of each DevTools Linux miss on these two pages whether today's `corpus` walk (banner open) and today's `banner` walk (dismissed) list that string, word for word, in the same channel. **Not an agreement figure:** it is blind to order and to how often a string is said, and the page has changed since 2026-10-25. The first walk of each pair:
+
+| page | build | round one's misses | fleet's banner in round one | listed by both walks | by the dismissed walk only | by the open walk only | by neither |
+|---|---|---|---|---|---|---|---|
+| Sheffield | 156 | 320 | **dismissed** | 247 | **10** | 3 | 60 |
+| Sheffield | 153 | 320 | **dismissed** | 248 | **9** | 2 | 61 |
+| caselaw | 156 | 180 | not shown | 13 | 1 | 0 | 166 |
+| caselaw | 153 | 180 | not shown | 13 | 0 | 1 | 166 |
+
+* **Sheffield's state in round one is shown:** the fleet read a "Cookie preferences" region and no choice. So the dismissed walk holds the state equal, and the units only it lists are `page state` in `<build>/round-one.json`: 8 Tab stops (the page's first: "Skip to main content", "Home", ...) and the region itself, with one heading more at 156. Round one labelled them `emulator`. The second pair of walks gives 9 and 8, and none listed by the open walk only, so those 2 or 3 are a walk differing from a walk.
+* **Most of Sheffield's "listed by both" is A11-582's fix,** not the banner: 261 of its 320 misses were `conversion: node`.
+* **caselaw's state in round one is not shown:** no committed string says it, and a choice may be among the units it agreed on, which are not committed. Nothing there is relabelled. It would change little either way: 166 of 180 are listed by neither walk.
 
 ## Does the emulator mispredict the banner itself?
 
