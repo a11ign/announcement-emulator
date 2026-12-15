@@ -105,7 +105,7 @@ SINCE_THE_GOLDEN = ('tree', 'fullest', 'last', 'trees', 'endedBy', 'retried', 'n
 def as_before(sweep): return {k: v for k, v in sweep.items() if k not in SINCE_THE_GOLDEN}
 
 
-MADE_SINCE = {'misses/devtools-tab-stop-words'}      # recorded after the extension was removed (A11-607): the golden holds what `main.py` wrote when each was added, without the extension's two fields
+MADE_SINCE = {'misses/devtools-tab-stop-words', 'misses/devtools-round3-tab-stops'}      # recorded after the extension was removed (A11-607, A11-622): the golden holds what `main.py` wrote when each was added, without the extension's two fields
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
