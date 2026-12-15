@@ -5,11 +5,12 @@
 #     middleware/agreement/frozen_pages.sh serve-start <bind address> [port]  serve them (in the background) on that one address, from port 18100
 #     middleware/agreement/frozen_pages.sh gate        <dev-pages.json> <out frozen-pages.json>   the fidelity gate; writes the frozen pages file
 #     middleware/agreement/frozen_pages.sh serve-stop
+#     middleware/agreement/frozen_pages.sh collect     <fleet job ID>          fetch a finished capture job's records
 #     middleware/agreement/frozen_pages.sh read frozen                         Foresay reads the served pages in each build
 #     middleware/agreement/frozen_pages.sh read live   <frozen-pages.json>     the same pages at their live addresses, with the same installed package
 #     middleware/agreement/frozen_pages.sh score       <frozen-pages.json> <out dir>
 #
-# The fleet capture between `gate` and `read` is a job, submitted and collected by hand (results/frozen-pages/README.md). The projects, one for each Chromium build, are dev_loop.sh's (A11-627): make them with
+# The fleet capture between `gate` and `collect` is a job, submitted by hand and waited on outside this script (results/frozen-pages/README.md). The projects, one for each Chromium build, are dev_loop.sh's (A11-627): make them with
 # DEV_LOOP_HOME=$FROZEN_HOME. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages): the snapshots, HARs and reports hold third parties' pages and speech and are never committed (ADR 0047).
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -72,6 +73,13 @@ pick_workers() {
   if [ "$avail" -lt 18 ] || [ "$load" -gt 8 ]; then echo 4; else echo 8; fi
 }
 
+collect() {
+  job="${1:?the fleet job ID}"
+  rm -rf "${HOME_DIR:?}/job" "${HOME_DIR:?}/records"
+  fleet job fetch "$job" --to "$HOME_DIR/job"
+  python3 "$HERE/frozen_pages.py" collect "$HOME_DIR/job/$job" "$HOME_DIR/records"
+}
+
 # ---- one reading of every page of a side in each build, as dev_loop.sh's read_pages reads the development set
 read_side() {
   side="${1:?frozen or live}"; host=""
@@ -91,6 +99,7 @@ read_side() {
     build="${spec%%=*}"; project="$HOME_DIR/projects/$build"; dest="$HOME_DIR/readings/$side/$build"
     workers="$(pick_workers)"
     stamp "reading $side in $build with $workers workers"
+    rm -rf "${dest:?}"      # a reading that is not kept leaves no earlier one to be scored in its place
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$pages" WORKERS="$workers" npx playwright test --project=corpus) > "$HOME_DIR/read-$side-$build.log" 2>&1 || true      # a test that fails is a reading too
@@ -98,7 +107,7 @@ read_side() {
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
       echo "frozen_pages.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
     fi
-    rm -rf "${dest:?}"; mkdir -p "$dest"
+    mkdir -p "$dest"
     if [ -n "$host" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$host" "$dest/report.json"
     else cp "$project/test-results/report.json" "$dest/report.json"; fi
     cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
@@ -132,18 +141,28 @@ score() {
   stamp "scoring live"; score_side live "$HOME_DIR/readings/live"
   cp "$SCORE/frozen/round/fleet-records.tar.gz" "$SCORE/frozen/round/fleet-records.sha256" "$SCORE/frozen/round/fleet-job.json" "$out/"
   for name in bars causes; do
-    for side in frozen live; do echo "===== $side pages"; cat "$SCORE/$side/round/$name.txt"; echo; done > "$out/$name.txt"
+    { echo 'Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.'; echo
+      for side in frozen live; do echo "===== $side pages"; cat "$SCORE/$side/round/$name.txt"; echo; done; } > "$out/$name.txt"
   done
   python3 "$HERE/frozen_pages.py" figures "$pages" "$SCORE" "$out/figures.json"
+  refuse_address "$out"
 }
 
-command="${1:?record, serve-start, gate, serve-stop, read or score}"; shift
+# the repository is public: the server's address is in no file of the results
+refuse_address() {
+  [ -f "$HOME_DIR/serve.json" ] || return 0
+  host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
+  ! grep -rlF "$host" "$1" || die "the files above hold the server's address: commit none of them"
+}
+
+command="${1:?record, serve-start, gate, serve-stop, collect, read or score}"; shift
 mkdir -p "$HOME_DIR"
 case "$command" in
   record) record "$@" ;;
   serve-start) serve_start "$@" ;;
   serve-stop) serve_stop ;;
   gate) gate "$@" ;;
+  collect) collect "$@" ;;
   read) read_side "$@" ;;
   score) score "$@" ;;
   *) die "unknown command $command" ;;

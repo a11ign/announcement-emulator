@@ -199,14 +199,29 @@ def final_entry(found, method, url):
     return url, None
 
 
-def build(har_path, out, address=None):
-    """One HAR as a snapshot directory. The first request of the HAR is the page's navigation."""
-    entries = load(har_path)['log']['entries']
-    found = first_responses(entries)
+def page_of(har_path, entries, found):
+    """(the address asked for, the address the page ended at): the first request of a HAR is the page's navigation."""
     if not entries: raise ValueError(f'{har_path}: no request was recorded')
     requested = without_fragment(entries[0]['request']['url'])
     final, document = final_entry(found, 'GET', requested)
     if document is None or mime_of(content_type_of(document['response'])) not in HTML_TYPES: raise ValueError(f'{har_path}: the page {requested} has no HTML answer')
+    return requested, final
+
+
+def served_as(response, own_hosts, other_hosts):
+    """(content type, body) the snapshot holds for a recorded answer: a text's references rewritten to the snapshot's own origin."""
+    content_type, body = content_type_of(response), body_of(response)
+    mime = mime_of(content_type)
+    if not is_rewritten(mime): return content_type, body
+    text = rewritten(body.decode('utf-8', 'surrogateescape'), mime, own_hosts, other_hosts)
+    return f'{mime}; charset=utf-8', text.encode('utf-8', 'surrogateescape')      # the recording holds text as UTF-8, whatever the page declared
+
+
+def build(har_path, out, address=None):
+    """One HAR as a snapshot directory: each response body under its hash, and index.json."""
+    entries = load(har_path)['log']['entries']
+    found = first_responses(entries)
+    requested, final = page_of(har_path, entries, found)
     own = list(dict.fromkeys([origin_of(final), origin_of(requested)]))
     own_hosts = {urllib.parse.urlsplit(o).netloc.lower() for o in own}
     other_hosts = {urllib.parse.urlsplit(url).netloc.lower() for _, url in found if url.startswith(('http://', 'https://'))} - own_hosts
@@ -215,15 +230,10 @@ def build(har_path, out, address=None):
     for method, url in found:
         _, entry = final_entry(found, method, url)
         if entry is None: continue
-        response = entry['response']
-        content_type, body = content_type_of(response), body_of(response)
-        mime = mime_of(content_type)
-        if is_rewritten(mime):
-            body = rewritten(body.decode('utf-8', 'surrogateescape'), mime, own_hosts, other_hosts).encode('utf-8', 'surrogateescape')
-            content_type = f'{mime}; charset=utf-8'      # the recording holds text as UTF-8, whatever the page declared
+        content_type, body = served_as(entry['response'], own_hosts, other_hosts)
         name = hashlib.sha256(body).hexdigest()
         with open(os.path.join(out, name), 'wb') as f: f.write(body)
-        index[f'{method} {url}'] = {'status': response['status'], 'contentType': content_type, 'file': name}
+        index[f'{method} {url}'] = {'status': entry['response']['status'], 'contentType': content_type, 'file': name}
     write_json(os.path.join(out, 'index.json'), {'address': address or requested, 'path': path_of(final), 'origins': own, 'entries': index})
     return len(index)
 
@@ -372,7 +382,19 @@ def collect(job_dir, out):
     return written
 
 
-def name_report(text, host): return re.sub(rf'(?<![\d.]){re.escape(host)}(?!\.?\d)', fc.SERVER_NAME, text)
+def renamed(value, pattern):
+    """`value` from a Playwright JSON report with the pattern's host named, the attachments' bodies too: they are base64, and hold the predictions."""
+    if isinstance(value, str): return pattern.sub(fc.SERVER_NAME, value)
+    if isinstance(value, list): return [renamed(v, pattern) for v in value]
+    if not isinstance(value, dict): return value
+    out = {k: renamed(v, pattern) for k, v in value.items()}
+    if 'contentType' in value and isinstance(value.get('body'), str):
+        body = base64.b64decode(value['body']).decode('utf-8', 'surrogateescape')
+        out['body'] = base64.b64encode(renamed(body, pattern).encode('utf-8', 'surrogateescape')).decode('ascii')
+    return out
+
+
+def name_report(text, host): return json.dumps(renamed(json.loads(text), re.compile(rf'(?<![\d.]){re.escape(host)}(?!\.?\d)')), ensure_ascii=False)
 
 
 # ---- the two sides

@@ -256,9 +256,22 @@ class Pages(unittest.TestCase):
 
 
 class NameReport(unittest.TestCase):
-    def test_only_the_given_host_is_renamed(self):
-        text = f'keyboard walk of http://{BOX_HOST}:18100/ {BOX_HOST}0 1{BOX_HOST} {BOX_HOST}.4 https://b.test/ at {BOX_HOST}.'
-        self.assertEqual(fp.name_report(text, BOX_HOST), f'keyboard walk of http://capture-host:18100/ {BOX_HOST}0 1{BOX_HOST} {BOX_HOST}.4 https://b.test/ at capture-host.')
+    TEXT = f'keyboard walk of http://{BOX_HOST}:18100/ {BOX_HOST}0 1{BOX_HOST} {BOX_HOST}.4 https://b.test/ at {BOX_HOST}.'
+    NAMED = f'keyboard walk of http://capture-host:18100/ {BOX_HOST}0 1{BOX_HOST} {BOX_HOST}.4 https://b.test/ at capture-host.'
+
+    def test_only_the_given_host_is_renamed_in_the_titles_and_inside_the_attachments(self):
+        import base64
+        prediction = {'predictedSpeech': [{'text': f'link, {BOX_HOST}:18100'}], 'sweeps': []}
+        attachment = {'name': 'predicted-nvda-speech.json', 'contentType': 'application/json', 'body': base64.b64encode(json.dumps(prediction).encode()).decode()}
+        binary = {'name': 'shot', 'contentType': 'image/png', 'body': base64.b64encode(PNG).decode()}
+        report = {'suites': [{'specs': [{'title': self.TEXT, 'tests': [{'results': [{'attachments': [attachment, binary]}]}]}]}], 'errors': [], 'stats': {'duration': 1.5}}
+        found = json.loads(fp.name_report(json.dumps(report), BOX_HOST))
+        [spec] = found['suites'][0]['specs']
+        self.assertEqual(spec['title'], self.NAMED)
+        said, shot = spec['tests'][0]['results'][0]['attachments']
+        self.assertEqual(fp.measure.attached(said)['predictedSpeech'][0]['text'], 'link, capture-host:18100')
+        self.assertEqual(base64.b64decode(shot['body']), PNG)
+        self.assertEqual(found['stats'], {'duration': 1.5})
 
 
 class Collect(Base):
@@ -304,6 +317,33 @@ class Sides(Base):
             self.assertEqual(fp.records.pages_of(round_dir), [address])
             self.assertEqual(sorted(fp.records.records_in(round_dir)), sorted(fp.records.names_of(address)))
             self.assertTrue(all(os.path.exists(os.path.join(records_dir, n)) for n in fp.records.names_of(address)))
+
+
+@unittest.skipUnless(NODE, 'node is not on this host')
+class Read(Base):
+    """frozen_pages.sh read, with a stand-in for `npx playwright test` that says which Chromium build it ran in."""
+
+    def read(self, ran_in):
+        stub = self.path('bin', 'npx')
+        os.makedirs(self.path('bin')); os.makedirs(self.path('home', 'projects', '1.0'))
+        with open(stub, 'w') as f:
+            f.write('#!/bin/sh\nmkdir -p test-results/announcement-emulator\necho \'{"suites": []}\' > test-results/report.json\n'
+                    f'echo \'{{"workers": [{{"startup": {{"chromium": "{ran_in}"}}}}]}}\' > test-results/announcement-emulator/run.json\n')
+        os.chmod(stub, 0o755)
+        pages = self.write('frozen-pages.json', fp.frozen_pages(DEV, SERVED)[0])
+        env = {**os.environ, 'FROZEN_HOME': self.path('home'), 'DEV_LOOP_BUILDS': '1.0=1', 'WORKERS': '1', 'PATH': self.path('bin') + os.pathsep + os.environ['PATH']}
+        return subprocess.run(['sh', os.path.join(HERE, 'frozen_pages.sh'), 'read', 'live', pages], env=env, capture_output=True, text=True)
+
+    def test_a_reading_in_the_build_asked_for_is_kept(self):
+        self.assertEqual(self.read('1.0').returncode, 0)
+        self.assertTrue(os.path.exists(self.path('home', 'readings', 'live', '1.0', 'report.json')))
+
+    def test_a_reading_that_is_not_kept_leaves_no_earlier_one_to_be_scored_in_its_place(self):
+        earlier = self.write('home/readings/live/1.0/report.json', {'earlier': True})
+        done = self.read('2.0')
+        self.assertEqual(done.returncode, 1)
+        self.assertIn('not kept', done.stderr)
+        self.assertFalse(os.path.exists(earlier))
 
 
 class Figures(Base):
