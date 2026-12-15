@@ -285,6 +285,17 @@ test("a dispatch of a measurement is not refused by the guard that keeps the mer
   }
 });
 
+test("the macOS load sweep is not started by a stamp pushed to the branch of a draft pull request, and a dispatch still is", () => {
+  const load = workflow("load-sweep-macos.yml");
+  const ask = stepsOf(load.jobs!.draft!)[0]!;
+  assert.match(ask.run!, /gh api "repos\/\$\{REPOSITORY\}\/pulls\?state=open&head=\$\{OWNER\}:\$\{BRANCH\}" --jq 'any\(\.\[\]; \.draft\)'/, "it asks for the branch's own pull requests");
+  assert.match(ask.run!, /^set -eu$/m, "and a failed question fails the job, so the matrix does not run");
+  assert.equal(load.jobs!.draft!["runs-on"], "ubuntu-latest", "the question is not asked on a macOS runner");
+  assert.deepEqual([load.jobs!.reading!.needs].flat(), ["draft"]);
+  const guard = load.jobs!.reading!.if!;
+  assert.match(guard, /github\.event_name == 'workflow_dispatch' \|\| \(.*needs\.draft\.outputs\.draft != 'true'\)/, "a dispatch is not refused, a draft's branch is");
+});
+
 // ---- 6: the gate passes when the heavy jobs are not run ----------------------------------------------------------------------------------------------------------------
 
 test("gate needs only jobs that always run: ci.yml has no path filter and none of its jobs has a condition, and nothing from another workflow is in it", () => {
