@@ -325,6 +325,7 @@ def off_by_too_much(live, snapshot): return abs(snapshot - live) > WITHIN * live
 
 def fidelity_problem(live, snapshot):
     """Why a snapshot is not a copy of the page as it was loaded live, or None."""
+    if snapshot and snapshot.get('left'): return f'the snapshot navigated off its server, to {snapshot["left"][0]}'      # whatever else it holds: the live page matches itself
     for side, census in (('the live load', live), ('the snapshot load', snapshot)):
         if census is None or census.get('error'): return f'{side} failed: {(census or {}).get("error", "no reading")}'
     if live['title'].strip() != snapshot['title'].strip(): return f'the title is {snapshot["title"]!r}, live {live["title"]!r}'

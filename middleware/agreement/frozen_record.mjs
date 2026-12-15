@@ -49,20 +49,33 @@ const census = () => ({
   links: document.querySelectorAll("a[href], area[href], [role=link]").length,
 });
 
-/** Load `url` in a context of its own and count it. With `har`, the context records it. An answer of 400 or more is no page: a bot wall or an error is not a copy of the page asked for. */
-export async function readPage(browser, url, har) {
+/** Refuse every http request of `page` to a host other than `url`'s, and list in `left` the addresses it tried to navigate itself to: the served policy stops what a page fetches, not where its script sends the window. */
+async function holdToServer(context, page, url, left) {
+  const served = new URL(url).origin;
+  await context.route(/^https?:/, (route) => {
+    const request = route.request();
+    if (new URL(request.url()).origin === served) return route.continue();
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) left.push(request.url());
+    return route.abort();
+  });
+}
+
+/** Load `url` in a context of its own and count it. With `har`, the context records it. With `held`, the load is kept to the url's own server and `left` says where it tried to go. An answer of 400 or more is no page: a bot wall or an error is not a copy of the page asked for. */
+export async function readPage(browser, url, { har, held = false } = {}) {
   const context = await browser.newContext({
     viewport: VIEWPORT, serviceWorkers: "block",      // a service worker would answer requests the HAR then lacks
     ...(har ? { recordHar: { path: har, content: "embed", mode: "full" } } : {}),
   });
+  const left = [];
   try {
     const page = await context.newPage();
+    if (held) await holdToServer(context, page, url, left);
     const response = await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
     if (response && response.status() >= 400) return { error: `the page answered ${response.status()}` };
     await settle(page);
-    return { finalUrl: page.url(), ...await page.evaluate(census) };
+    return { finalUrl: page.url(), ...await page.evaluate(census), ...(held ? { left } : {}) };
   } catch (error) {
-    return { error: String(error.message ?? error).split("\n")[0] };
+    return { error: String(error.message ?? error).split("\n")[0], ...(left.length ? { left } : {}) };
   } finally {
     await context.close();      // writes the HAR
   }
@@ -94,7 +107,7 @@ async function main(argv) {
   const browser = await chromium.launch();
   try {
     const pages = await pooled(jobs, size, async (job) => {
-      const found = await readPage(browser, job.url, job.har && path.join(out, job.har));
+      const found = await readPage(browser, job.url, { har: job.har && path.join(out, job.har), held: command === "census" });
       console.log(`${found.error ? "failed" : "read"} ${job.address}${found.error ? `: ${found.error}` : ""}`);
       return { address: job.address, ...(job.har ? { har: job.har } : {}), ...found };
     });

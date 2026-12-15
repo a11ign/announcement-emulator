@@ -217,6 +217,30 @@ class Gate(unittest.TestCase):
         self.assertIn('links 79, live 100', reasons['links'])
         self.assertIn('the live load failed: the page answered 503', reasons['down'])
 
+    def test_a_snapshot_that_sends_the_window_off_its_server_is_dropped_though_it_counts_the_same(self):
+        live = {'pages': [self.page('away'), self.page('stays')]}
+        snapshot = {'pages': [self.page('away', left=['https://away.test/']), self.page('stays', left=[])]}
+        result = fp.check(live, snapshot)
+        self.assertEqual(result['kept'], ['stays'])
+        self.assertEqual(result['dropped'], [{'address': 'away', 'reason': 'the snapshot navigated off its server, to https://away.test/'}])
+
+
+class Census(unittest.TestCase):
+    def test_a_held_load_refuses_another_host_and_names_the_window_navigation_only(self):
+        program = """const { readPage } = await import(process.argv[1]);
+        const asked = [["http://box.test:18100/a.js", false], ["https://cdn.test/b.js", false], ["https://away.test/", true]];
+        const done = [];
+        let handler;
+        const frame = {};
+        const page = { mainFrame: () => frame, url: () => "http://box.test:18100/", waitForLoadState: async () => {}, waitForTimeout: async () => {}, evaluate: async () => false,
+          goto: async () => { for (const [url, navigation] of asked) await handler({ request: () => ({ url: () => url, isNavigationRequest: () => navigation, frame: () => frame }), continue: async () => done.push("continue"), abort: async () => done.push("abort") }); return { status: () => 200 }; } };
+        const browser = { newContext: async () => ({ newPage: async () => page, route: async (_, h) => { handler = h; }, close: async () => {} }) };
+        const found = await readPage(browser, "http://box.test:18100/", { held: true });
+        console.log(JSON.stringify({ done, left: found.left }));"""
+        tool = 'file://' + os.path.join(HERE, 'frozen_record.mjs')
+        found = json.loads(subprocess.run([NODE, '--input-type=module', '-e', program, tool], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(found, {'done': ['continue', 'abort', 'abort'], 'left': ['https://away.test/']})
+
 
 DEV = {'sample': [{'url': PAGE, 'address': PAGE, 'round': 'agreement-round-2', 'title': 'A guide'}, {'url': 'https://b.test/', 'address': 'https://b.test/', 'round': 'agreement-round-3'}]}
 SERVED = {'bind': BOX_HOST, 'pages': [{'address': PAGE, 'port': 18100, 'path': '/guide/?lang=en'}, {'address': 'https://b.test/', 'port': 18101, 'path': '/'}]}

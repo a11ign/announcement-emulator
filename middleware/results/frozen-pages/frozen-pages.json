@@ -722,23 +722,6 @@
    "live": "https://www.timeanddate.com/worldclock/"
   },
   {
-   "url": "http://capture-host:18149/",
-   "address": "http://capture-host:18149/",
-   "category": "app-like",
-   "order": 2,
-   "reason": "quota",
-   "features": [
-    "dialogs",
-    "live regions"
-   ],
-   "consent": false,
-   "tabStops": 93,
-   "textFields": 3,
-   "title": "regex101: Online Regex Tester, Builder, Converter & Debugger",
-   "round": "agreement-round-2",
-   "live": "https://regex101.com/"
-  },
-  {
    "url": "http://capture-host:18150/",
    "address": "http://capture-host:18150/",
    "category": "app-like",
