@@ -116,8 +116,8 @@ class TheTimeOfARefusedEventIsThePagesAndNotTheWallClock(Predicting):
         self.assertEqual([r['t'] for r in self.refused(1000.0, *steps)], [70])
 
     def test_an_event_that_was_refused_does_not_date_the_next_one(self):
-        steps = (lambda: self.hear(key(50)), lambda: self.hear(key('99')), lambda: self.hear(key(float('inf')), focus({})))
-        self.assertEqual([r['t'] for r in self.refused(1000.0, *steps)], [50, 50])
+        steps = (lambda: self.hear(key(50)), lambda: self.hear(key('99')), lambda: self.hear(key(float('inf'), url='http://y/'), focus({})))      # three refusals, each of its own kind of event and address
+        self.assertEqual([r['t'] for r in self.refused(1000.0, *steps)], [50, 50, 50])
 
     def test_a_tree_alone_dates_it(self):
         steps = (lambda: self.predictor.on_snapshot(page_tree(40)), lambda: self.hear(key('x')))

@@ -451,12 +451,12 @@ class Predictor:
             if page: page.quiet = None
 
     def note_page_time(self, t):
-        """The latest time the pages have given the predictor (a tree's, or an accepted event's), in the page's clock: what `refuse_event` dates its record by."""
+        """The latest time the pages have given the predictor (a tree's, or an accepted event's), as the recording or the runtime dated it: what `refuse_event` dates its record by."""
         if is_time(t) and (self.page_time is None or t > self.page_time): self.page_time = t
 
     def refuse_event(self, event):
         """An event whose time is no number (cdp.py gives one a number before it comes here, so this is for a recording, or any other way in): not kept, and told once for each kind of event and address.
-        The record is dated by the latest time the pages have given (`page_time`), so that a replay of the same recording tells the same time (A11-625); the wall clock only when nothing has been given yet."""
+        The record is dated by the latest time the pages have given (`page_time`: a time the run was given, and never the replay's wall clock), so that a replay of the same recording tells the same time (A11-625); the wall clock only when nothing has been given yet."""
         key = (event.get('e'), event.get('pageUrl') or event.get('url'))
         if key in self.refused_events: return
         self.refused_events.add(key)
