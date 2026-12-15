@@ -15,7 +15,7 @@ to the key. What that leaves out is listed in docs/playwright-middleware-spike.m
 
 Every record it emits is a prediction (ADR 0047): `kind` is `speech`, `observe`, `sweep`, `sweep-skipped` or `flag`, and none of them is named for an a11ign evidence field.
 """
-import collections, hashlib, json, os, re, sys, time, types
+import collections, hashlib, json, math, os, re, sys, time, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -182,6 +182,11 @@ def quiet_of(state):
     return Quiet(listed_signature(snap), len(snap['nodes']), behind_a_modal_dialog(snap), state['t'])
 
 
+def is_time(t):
+    """Whether `t` is a time that events can be ordered by: a finite number (a boolean is not one, and neither is a string that reads as one)."""
+    return type(t) is int or (type(t) is float and math.isfinite(t))      # an int is finite however large: `math.isfinite` would raise for one
+
+
 Request = collections.namedtuple('Request', 'trigger t tree_at about', defaults=({},))      # one asking for a tree to be swept: what asked, the time it asked about, the time of the tree, and what its record says of the state it asks for (`about_state`)
 
 
@@ -298,7 +303,7 @@ class Predictor:
         self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
         self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
         self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.unfound = []      # `unfound`: focus moves given up on, each with its cause, until they are reported
-        self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
+        self.refused_events = set(); self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0}
 
     # ---- output
@@ -434,10 +439,18 @@ class Predictor:
     # ---- what the page itself reports: the focus and the keys (cdp.py)
     def on_page_event(self, event):
         """A trusted `focusin` or `keydown` from a page. It waits for the first tree at or after its time: the tree is what NVDA's answer is made from."""
+        if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
             if page: page.quiet = None
+
+    def refuse_event(self, event):
+        """An event whose time is no number (cdp.py gives one a number before it comes here, so this is for a recording, or any other way in): not kept, and told once for each kind of event and address."""
+        key = (event.get('e'), event.get('pageUrl') or event.get('url'))
+        if key in self.refused_events: return
+        self.refused_events.add(key)
+        self.emit({'kind': 'error', 't': round(time.time() * 1000), 'where': 'page-event', 'message': f'a {key[0]} event of {key[1]} was dropped: its time is {type(event.get("t")).__name__} {event.get("t")!r}, and not a number'})
 
     def page_at(self, url, uid=None):
         pages = [p for p in self.pages.values() if p.spoke_load and p.last is not None and uid in (None, p.uid) and without_fragment(p.url) == without_fragment(url)]
@@ -722,10 +735,11 @@ class Predictor:
     def restart(self):
         """The browser was reached again (it was launched again, as it is when Playwright replaces a worker after a timeout): its numbers for nodes and pages begin again, so what was known
         of the pages is not about the ones that will come. Their states are swept first."""
-        self.events_until(float('inf'), final=True)
-        self.report_lost()
-        for page in self.pages.values(): self.end_state(page, 'restart')
-        self.pages = {}; self.doc = None; self.doc_page = None
+        try:
+            self.events_until(float('inf'), final=True)
+            self.report_lost()
+            for page in self.pages.values(): self.end_state(page, 'restart')
+        finally: self.pages = {}; self.doc = None; self.doc_page = None      # what is known of the old browser's pages is of no use to the new one's, whatever failed above (A11-619)
 
     # ---- the end
     def finish(self):
@@ -734,6 +748,34 @@ class Predictor:
         for page in self.pages.values(): self.end_state(page, 'finish')
         while self.run_sweep() or self.sweeping: self.collect_sweeps(wait=True)      # the flags are derived from a run's records, every sweep's among them
         for f in flags.derive_flags(self.records): self.emit(f)
+        return self.totals()
+
+    def abandon(self, error):
+        """`finish` failed with `error`: every state of a page that is not swept, and every walk that is waiting or is out with the sweeper, is told as `sweep-skipped`, so that a run that failed says which sweeps it did not
+        make (A11-611), and counted in `failedSweeps`, as the sweeper's loss counts them (`lose_sweeper`). A run without sweeps has none to tell. What was counted so far is the totals."""
+        if not self.sweeps: return self.totals()
+        reason = f'the runtime failed before this state was swept: {error}'
+        for page in self.pages.values():
+            state, page.state = page.state, None
+            if state and (page.url, tree_signature(state['snap'])) not in page.swept: self.guarded(self.skip_state, page, state, reason)      # a tree that has a walk is told by it
+        for walk in [*self.sweeping.values(), *self.pending_sweeps]:
+            if walk.found is None and walk.not_made is None: self.stats['failedSweeps'] += 1; self.guarded(self.fail_walk, walk, reason)
+        self.sweeping.clear(); self.pending_sweeps.clear()
+        return self.totals()
+
+    def skip_state(self, page, state, reason):
+        """A state of a page that was never scheduled for a sweep, told as one that has none."""
+        request = Request(state['trigger'], state['t'], state['snap']['t'], about_state(state, state['snap'], 'finish'))
+        self.record_not_made(page.uid, state['snap']['url'], request, reason)
+        self.stats['failedSweeps'] += 1
+
+    def guarded(self, tell, *args):
+        """One record of an `abandon` that cannot be made does not keep the others from being: said, and gone on from."""
+        try: tell(*args)
+        except Exception as e: self.emit({'kind': 'error', 't': round(time.time() * 1000), 'where': 'finish', 'message': f'{type(e).__name__}: {e}'})
+
+    def totals(self):
+        """What the run counted, as `finish` answers it and as `abandon` does when `finish` failed."""
         return {'snapshots': self.stats['snapshots'], 'speechMs': round(self.stats['speechMs']), 'sweepMs': self.stats['sweeps'], 'keys': self.stats['keys'], 'focusEvents': self.stats['focusEvents'],
                 'unresolvedFocus': self.stats['unresolvedFocus'], 'earlierTreeFocus': self.stats['earlierTreeFocus'], 'skippedSweeps': self.skipped_sweeps, 'lostEvents': self.stats['lostEvents'],
                 'failedSweeps': self.stats['failedSweeps']}

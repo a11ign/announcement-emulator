@@ -56,6 +56,31 @@ def idle(predictor, cdp_busy, held, now):
     if may_sweep(cdp_busy, predictor.awaiting_tree(now), held): predictor.run_sweep()
 
 
+def tell_failure(send, where, error, told=None):
+    """An `error` record for what went wrong in `where`. With `told` (what `guarded` has told and not seen work since), the same failure in a row is said once (an idle moment comes every 50 ms)."""
+    message = f'{type(error).__name__}: {error}'
+    if told is not None and told.get(where) == message: return
+    if told is not None: told[where] = message
+    import traceback; traceback.print_exception(error)
+    send({'type': 'record', 'rec': {'kind': 'error', 'where': where, 'message': message}})
+
+
+def guarded(send, where, work, told):
+    """Runs `work` so that what it raises does not end the runtime (A11-619: an exception in a drain or in an idle moment ended the main loop, the middleware's `drain` was never answered and the runtime exited 1)."""
+    try: work()
+    except Exception as e: tell_failure(send, where, e, told)
+    else: told.pop(where, None)      # it works again: the next failure is told
+
+
+def finished(predictor, send):
+    """The totals of a run, from `predictor.finish()`. A finish that fails is told, and what it did not sweep is told as `sweep-skipped` (`Predictor.abandon`): the drain is answered whatever happens, as the middleware
+    waits for it and a run that has no answer has none of the records (A11-619)."""
+    try: return predictor.finish()
+    except Exception as e:
+        tell_failure(send, 'finish', e)
+        return predictor.abandon(f'{type(e).__name__}: {e}')
+
+
 def drain_inbox(inbox, take, busy, quiet=QUIET, limit=DRAIN_LIMIT):
     """Takes what is still coming: until nothing new has come for `quiet` seconds and the browser's side has no more to give (`busy`), or `limit` seconds have gone, or `take` says to stop."""
     began = last = time.time()
@@ -128,7 +153,7 @@ def main():
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())))
     def browser_busy(): return cdp is not None and cdp.busy()
     send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})
-    ordered = Ordered()
+    ordered = Ordered(); told = {}      # `told`: the last failure that `guarded` said
     dump = open(os.environ['AE_DUMP'], 'a', buffering=1) if os.environ.get('AE_DUMP') else None      # a log of what arrived and when, for finding what a run lost
     record = open(os.environ['AE_RECORD'].replace('%p', str(os.getpid())), 'a', buffering=1) if os.environ.get('AE_RECORD') else None      # everything the runtime was told, whole, for replay.py (%p: this process's number, for a run with more than one runtime)
     def note(kind, body, arrived):
@@ -169,21 +194,21 @@ def main():
         except queue.Empty:
             if cdp: cdp.wait_for_first_reads()      # a page's first tree is read before the speech of the last one goes on: the page may be closed before it is
             snapshots()
-            idle(predictor, browser_busy() or not inbox.empty(), ordered.held, time.time())      # in this order: a tree is in the inbox before the browser's side stops being busy
+            guarded(send, 'idle', lambda: idle(predictor, browser_busy() or not inbox.empty(), ordered.held, time.time()), told)      # in this order: a tree is in the inbox before the browser's side stops being busy
             continue
         if cdp and kind in ('page', 'snap'): cdp.wait_for_first_reads()
         note(kind, body, arrived)
         if kind == 'snap': ordered.add(body, arrived); snapshots()
         elif kind == 'page': handle('page', body)
         elif kind == 'ready':      # the browser was reached again (Playwright replaced the worker's browser): what it told before is done with, and its numbers begin again
-            snapshots(final=True); ordered.reset(); predictor.restart(); handle(kind, body, arrived)
+            snapshots(final=True); ordered.reset(); guarded(send, 'restart', predictor.restart, told); handle(kind, body, arrived)
         elif kind == 'cmd':
             if body['cmd'] == 'quit': break
             if body['cmd'] == 'drain':
                 drain_inbox(inbox, take, browser_busy)      # whatever the browser is still posting, and reading
                 take_the_rest(inbox, take, cdp)
                 snapshots(final=True)
-                stats = predictor.finish(); stats['lostSnapshots'] = ordered.lost
+                stats = finished(predictor, send); stats['lostSnapshots'] = ordered.lost
                 if cdp: stats['treeReads'] = cdp.reads
                 send({'type': 'drained', 'id': body.get('id'), 'stats': stats})
         else: handle(kind, body, arrived)

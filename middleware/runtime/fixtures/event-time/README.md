@@ -1,0 +1,9 @@
+# event-time (A11-619)
+
+`patched-date-now.html` is a made-up page (no third party's text): a heading, a search form, three links and a button, and a script that gives `Date.now` a shim that returns a Date, and not a number, as cornell.edu's page does (`Date.now = function () { return new Date(); }`, measured in Chromium 160.0.8195.19 on 2026-12-15). The runtime's listener (`cdp.py` `LISTENER`) runs in the page, after that script, with the page's own `Date.now` and `JSON.stringify`, so it tells each event's `t` as `"2026-12-15T14:51:19.310Z"`. (`Number.prototype.toJSON` does not do this: `JSON.stringify` does not call it for a number that is not an object.)
+
+`patched-date-now.jsonl.gz` is what the runtime was told while Chromium 160.0.8195.19 (Playwright 1.66.0's) read the page through the DevTools port, as `AE_RECORD` writes it: two trees, then nine Tab stops, each a `keydown` and a `focusin` with `t` as a string, and two trees after each. The page's address is replaced by `http://example.test/event-time`. It was recorded with the runtime of this change but with the base's `cdp.py` (which tells the page's `t` as it is), so that the strings are in the recording: with the base's own runtime the process ended with `TypeError` in the first idle moment after the second stop.
+
+`test_event_time.py` tells it to `main.py` as it is (the predictor's own refusal of a time that is no number), and with `cdp.stamp_time` applied to each event (what cdp.py gives the predictor).
+
+To make it again: start Chromium with `--remote-debugging-port=<p>`, run `AE_RECORD=<file> python -I middleware/runtime/main.py --port <q> --cdp <p> --report-focus` with the emulator's Python and with the base's `cdp.py`, open the page, press Tab nine times 250 ms apart, send `{"cmd":"drain"}` and `{"cmd":"quit"}` on its stdin, and replace the page's address in the recording.

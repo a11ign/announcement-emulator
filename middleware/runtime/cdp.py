@@ -7,10 +7,35 @@ which DOM node the element is and what the browser calls it (`Resolution`).
 
 Each page's tree is read and converted in a process of its own (page_reader.py, A11-613), so that a very large page does not hold back the events and trees of the others; what the page says is heard here.
 """
-import json, os, re, sys, threading, time
+import datetime, json, math, os, re, sys, threading, time
 
 import page_reader
 from devtools import Devtools, connect
+from predict import is_time      # what the predictor orders events by
+
+def stamp_time(event, received_ms):
+    """The time of a page's event, as a number of milliseconds (A11-619). The page makes it: the listener runs in the page, with the page's own `Date.now` and `JSON.stringify`, and a page that patches either sends a `t`
+    that is not a number: cornell.edu gives `Date.now` an old shim, `function () { return new Date(); }`, and `JSON.stringify` writes the Date as `"2026-12-15T14:50:17.867Z"`. One such time among the numbers of the others made the
+    predictor's sort of its events raise, for every event after it. A number is kept; a string that reads as a finite number, or as a date with its zone, becomes that many milliseconds; anything else is dated by when the
+    runtime received it, and says so (`clock: 'runtime'`), as a reader of the record may want to know."""
+    t = event.get('t')
+    if is_time(t): return event
+    read = read_time(t) if isinstance(t, str) else None
+    return {**event, 't': read} if read is not None else {**event, 't': received_ms, 'clock': 'runtime'}
+
+
+def read_time(text):
+    """What a page's time `text` says, in milliseconds, or None: a number, or an ISO 8601 date with a zone (what `Date.prototype.toJSON` writes)."""
+    try: number = float(text)
+    except ValueError:
+        try: moment = datetime.datetime.fromisoformat(text.strip())
+        except ValueError: return None
+        if not moment.tzinfo: return None      # a date without a zone is of no clock we know
+        try: return round(moment.timestamp() * 1000)
+        except (OverflowError, OSError, ValueError): return None      # a year the clock has no number for
+    if not math.isfinite(number): return None
+    return int(number) if number == int(number) else number
+
 
 LISTENER = r"""(() => {
   if (window.__aeKeys) return; window.__aeKeys = true;
@@ -263,6 +288,7 @@ class Cdp(Devtools):
             except ValueError: return
             session = m.get('sessionId')
             if event.get('e') == 'tick': self._want(session, event.get('why', 'tick')); return      # a note for the tree reader, not an event for the predictor
+            event = stamp_time(event, round(time.time() * 1000))      # before anything else is done with it: the page chose what `t` is
             target = self.target_of.get(session)
             event['pageUrl'] = self.url_of.get(target)      # the address of the page the frame is in: a frame's own address is not the page's
             if target is not None: event['page'] = self._page_number(self.generation, target)
