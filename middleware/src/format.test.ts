@@ -251,6 +251,13 @@ test("a sweep that found next to nothing on a page with content says so under it
   assert.deepEqual((out.json.sweeps as { nearlyEmpty?: unknown }[])[0]!.nearlyEmpty, { treeNodes: 412 });
 });
 
+test("a sweep of a page that was only a modal dialog says that it was", () => {
+  const record = { ...swept(1100), nearlyEmpty: { treeNodes: 20, dialogOnly: true } };
+  const out = describe(w("t", 1000, 2000), [record], null);
+  assert.match(out.text, /almost nothing found on a page whose tree had 20 nodes, all of them in a modal dialog that hides the page from the tree: this page's lists are not a prediction of it$/m);
+  assert.deepEqual((out.json.sweeps as { nearlyEmpty?: unknown }[])[0]!.nearlyEmpty, { treeNodes: 20, dialogOnly: true });
+});
+
 test("a sweep that did not find next to nothing says nothing of it", () => {
   const out = describe(w("t", 1000, 2000), [swept(1100)], null);
   assert.doesNotMatch(out.text, /almost nothing found/);

@@ -178,7 +178,10 @@ function notMadeLine(r: RuntimeRecord, w: Window): string {
 function sweepLines(r: RuntimeRecord, w: Window): string[] {
   const lists = r.lists as Record<string, string[]>;
   const out = [`${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: ${Object.entries(r.counts as Record<string, number>).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing found"}`];
-  if (r.nearlyEmpty) out.push(`    almost nothing found on a page whose tree had ${(r.nearlyEmpty as { treeNodes: number }).treeNodes} nodes: this page's lists are not a prediction of it`);
+  if (r.nearlyEmpty) {
+    const { treeNodes, dialogOnly } = r.nearlyEmpty as { treeNodes: number; dialogOnly?: boolean };
+    out.push(`    almost nothing found on a page whose tree had ${treeNodes} nodes${dialogOnly ? ", all of them in a modal dialog that hides the page from the tree" : ""}: this page's lists are not a prediction of it`);
+  }
   for (const [kind, items] of Object.entries(lists)) if (items.length) out.push(`    ${kind}: ${items.join(" | ")}`);
   for (const { reason, kinds } of cutShort(r)) out.push(`    cut short, so these may be incomplete: ${kinds.join(", ")} (${reason})`);
   return out;

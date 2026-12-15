@@ -93,7 +93,7 @@ def content_nodes(snap):
 
 def describe_tree(snap):
     """What a sweep record says of the tree it was made from, so that a sweep that found nothing can be read against the tree (A11-606): its size, which read it was, and whether the document had loaded."""
-    described = {'nodes': len(snap['nodes']), 'content': content_nodes(snap), 'seq': snap.get('seq'), 't': snap['t'], 'docLoaded': snap['nodes'][0].get('docLoaded', True), 'why': snap.get('why')}
+    described = {'nodes': len(snap['nodes']), 'content': content_nodes(snap), 'seq': snap.get('seq'), 't': snap['t'], 'docLoaded': snap['nodes'][0].get('docLoaded', True), 'why': snap.get('why'), 'dialogOnly': behind_a_modal_dialog(snap) or None}
     return {k: v for k, v in described.items() if v is not None}
 
 
@@ -110,10 +110,13 @@ def hides_the_page(snap, kept):
 
 
 def nearly_empty(found, about):
-    """`{treeNodes}` for a sweep that found next to nothing on a page that had content, else None: the page is the fullest tree of its state or the one that was swept, whichever had more of it."""
+    """`{treeNodes}` for a sweep that found next to nothing on a page that had content, else None: the page is the fullest tree of its state or the one that was swept, whichever had more of it. A page that is
+    only a modal dialog in every tree it had (`dialogOnly`) is told too, whatever its size: its page is not in the tree for a sweep to list (a notice open before the first tree was read, A11-606)."""
     items = sum(len(kind) for kind in found['lists'].values())
     content = max(found['tree']['content'], about.get('fullest', {}).get('content', 0))
-    return {'treeNodes': content} if items <= NEAR_EMPTY_ITEMS and content > PAGE_CONTENT_NODES else None
+    dialog_only = found['tree'].get('dialogOnly') and about.get('fullest', {}).get('dialogOnly', True)
+    if items > NEAR_EMPTY_ITEMS or not (content > PAGE_CONTENT_NODES or dialog_only): return None
+    return {'treeNodes': content, **({'dialogOnly': True} if dialog_only else {})}
 
 
 def about_state(state, swept, ended_by):

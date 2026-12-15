@@ -145,6 +145,17 @@ class TheNetForAnEmptySweep(StandInNvda):
         self.assertEqual(load['retried'], {'sweptNodes': 2, 'treeNodes': 203})
         self.assertNotIn('nearlyEmpty', load)
 
+    def test_a_page_that_was_a_modal_dialog_from_the_first_tree_is_told_so(self):
+        words = lambda t: snapshot([root([1]), node(1, 'dialog', 'Cookie settings', childrenIx=[2]), node(2, 'paragraph', 'We use cookies')], t)      # what real NVDA lists of a dialog alone: nothing
+        (load,) = self.loaded(words(1), words(2))      # a notice open before the first tree was read: no tree has the page, and the tree is far under PAGE_CONTENT_NODES
+        self.assertEqual(sum(len(kind) for kind in load['lists'].values()), 0)
+        self.assertEqual(load['nearlyEmpty'], {'treeNodes': 3, 'dialogOnly': True})
+        self.assertNotIn('retried', load)
+
+    def test_a_small_page_that_is_not_a_dialog_is_not_told_so(self):
+        (load,) = self.loaded(stub(1), stub(2))
+        self.assertNotIn('nearlyEmpty', load)
+
     def test_the_fullest_tree_is_not_held_once_its_sweep_is_told(self):
         self.loaded(page(1, links=200), page(2, links=199))
         self.assertEqual([walk.fullest for page_ in self.predictor.pages.values() for walk in page_.swept.values()], [None])
