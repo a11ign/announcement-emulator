@@ -277,6 +277,13 @@ test("the agreement workflows run when their stamp file is pushed and on dispatc
   }
 });
 
+test("round four's matrix deals the pages into as many shards as shard_pages.py is asked for, so no page is left out of the readings", () => {
+  const round = workflow("agreement-round-4.yml");
+  const matrix = round.jobs!.reading!.strategy!.matrix as unknown as { shard: number[] };
+  const asked = Number((round as { env?: Record<string, number> }).env!.SHARDS);
+  assert.deepEqual(matrix.shard, Array.from({ length: asked }, (_, i) => i + 1));
+});
+
 test("a dispatch of a measurement is not refused by the guard that keeps the merge of its stamp from running it again", () => {
   for (const name of MEASUREMENTS.filter((measurement) => workflow(measurement).jobs!.reading!.if !== undefined)) {
     const guard = workflow(name).jobs!.reading!.if!;

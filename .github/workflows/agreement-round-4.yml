@@ -45,8 +45,8 @@ jobs:
           - { build: 159.0.8154.6, version: 1.65.2 }
         shard: [1, 2, 3, 4]
     runs-on: ${{ matrix.reading.runner }}
-    # a shard of about 8 pages, run twice, about 6 minutes, and about 8 minutes of setup; 30 is the room for a slow runner
-    timeout-minutes: 30
+    # a shard of about 9 pages, run twice, takes about 6 minutes and the setup about 8; a shard whose pages all ran to the corpus test's 180 s limit would take about 15 minutes a run, so the ceiling leaves room for that and is no target
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

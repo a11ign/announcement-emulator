@@ -12,7 +12,11 @@ is never counted twice.
   times.json   the earliest `startedAt` and the latest `finishedAt`, and `shards`, how many were put together.
 
 It refuses a (build, run) that some shard lacks, shards that disagree on the Chromium build, on the reading or on the Playwright version, `--shards <n>` shard folders when there are not so many, and, with `--pages`, a
-page of the file that no shard walked. A refusal writes nothing."""
+page of the file that no shard walked. A refusal writes nothing.
+
+A shards root holds the shards of ONE reading and ONE build when the shards were made one build each (the CI matrix: `agreement-round-4-<reading>-<build>-shard-<i>` is a folder to put under
+`<root>/<reading>/<build>/shard-<i>`); a Linux shard ran both builds in turn, so one root holds all of them. Always pass `--shards` and `--pages` for a real merge: without them a missing shard is not noticed
+unless a (build, run) is missing from one of the shards that are there."""
 import argparse, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -51,7 +55,7 @@ def agree(reports, runs, times):
     """Refuse shards that are not readings of one thing: the same Playwright, reading, set, run and Chromium build."""
     same('the Playwright version', {s: r.get('config', {}).get('version') for s, r in reports.items()})
     for key in ('reading', 'set', 'chromium', 'run'): same(f'the {key} of the run', {s: t.get(key) for s, t in times.items()})
-    same('the Chromium build the workers ran', {s: sorted({w.get('startup', {}).get('chromium') for w in r['workers']}) for s, r in runs.items()})
+    same('the Chromium build the workers ran', {s: sorted({str(w.get('startup', {}).get('chromium')) for w in r['workers']}) for s, r in runs.items()})
 
 
 def merged_report(paths, reports):
@@ -68,7 +72,8 @@ def failures_of(runs):
 def merged_run(runs):
     first = next(iter(runs.values()))
     return {**{k: v for k, v in first.items() if k not in (*SUMMED, *LARGEST, 'workers', 'failure')},
-            **{k: sum(r.get(k) or 0 for r in runs.values()) for k in SUMMED}, **{k: max(r.get(k) or 0 for r in runs.values()) for k in LARGEST},
+            **{k: sum(r.get(k) or 0 for r in runs.values()) for k in SUMMED if any(k in r for r in runs.values())},      # a total no shard wrote (a bundle that counts none) stays unwritten, not 0
+            **{k: max(r.get(k) or 0 for r in runs.values()) for k in LARGEST if any(k in r for r in runs.values())},
             'workers': [w for r in runs.values() for w in r['workers']], 'failures': failures_of(runs)}
 
 
@@ -96,7 +101,7 @@ def merge(root, pages=None, shards=None):
         if missing: raise ValueError(f'{key[0]}/{key[1]} has no run in shard {", ".join(missing)}')
         merged[key] = merge_run({s: runs[s][key] for s in folders})
     if pages is not None:
-        wanted = [p['url'] for p in load(pages)['sample']]
+        wanted = [p['address'] for p in load(pages)['sample']]      # the key the corpus test walks (CORPUS_PAGES)
         for key, (report, _, _) in merged.items():
             walked = {a for s in report['suites'] for a in merge_reports.specs(s)}
             absent = [a for a in wanted if a not in walked]

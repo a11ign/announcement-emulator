@@ -118,13 +118,13 @@ class Refusals(unittest.TestCase):
     def test_a_page_no_shard_walked_is_refused(self):
         two_shards(self.root)
         pages = os.path.join(self.root, 'pages.json')
-        with open(pages, 'w') as f: json.dump({'sample': [{'url': u} for u in ('https://a.example/', 'https://b.example/', 'https://c.example/', 'https://d.example/')]}, f)
+        with open(pages, 'w') as f: json.dump({'sample': [{'address': u} for u in ('https://a.example/', 'https://b.example/', 'https://c.example/', 'https://d.example/')]}, f)
         with self.assertRaisesRegex(ValueError, 'no shard walked https://d.example/'): ms.merge(self.root, pages=pages)
 
     def test_every_page_walked_passes_the_pages_check(self):
         two_shards(self.root)
         pages = os.path.join(self.root, 'pages.json')
-        with open(pages, 'w') as f: json.dump({'sample': [{'url': u} for u in ('https://a.example/', 'https://b.example/', 'https://c.example/')]}, f)
+        with open(pages, 'w') as f: json.dump({'sample': [{'address': u} for u in ('https://a.example/', 'https://b.example/', 'https://c.example/')]}, f)
         self.assertEqual(list(ms.merge(self.root, pages=pages)), [(BUILD, 'devtools-1')])
 
     def test_fewer_shard_folders_than_asked_for_is_refused(self):
@@ -135,13 +135,31 @@ class Refusals(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'no shard'): ms.merge(self.root)
 
 
+class Totals(unittest.TestCase):
+    def test_a_total_no_shard_wrote_is_not_written_as_zero(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        old = run(1); del old['lostEvents']
+        lay(d.name, 'shard-1', report('https://a.example/'), old, times('2026-12-15T20:00:00Z', '2026-12-15T20:20:00Z'))
+        lay(d.name, 'shard-2', report('https://b.example/'), {k: v for k, v in run(1).items() if k != 'lostEvents'}, times('2026-12-15T20:01:00Z', '2026-12-15T20:25:00Z'))
+        _, rn, _ = ms.merge(d.name)[(BUILD, 'devtools-1')]
+        self.assertNotIn('lostEvents', rn)
+        self.assertEqual(rn['tests'], 2)
+
+    def test_a_worker_with_no_chromium_build_is_a_refusal_and_not_a_type_error(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        two_shards(d.name)
+        bare = run(1); bare['workers'].append({'startup': {}})      # one worker of the shard says its build, one does not
+        lay(d.name, 'shard-3', report('https://z.example/'), bare, times('2026-12-15T20:01:00Z', '2026-12-15T20:25:00Z'))
+        with self.assertRaisesRegex(ValueError, 'Chromium build the workers ran'): ms.merge(d.name)
+
+
 class WithShardPages(unittest.TestCase):
     def test_the_shards_of_a_pages_file_merge_back_into_all_of_its_pages(self):
         with tempfile.TemporaryDirectory() as d:
-            pages = {'sample': [{'url': f'https://p{i}.example/'} for i in range(1, 8)]}
+            pages = {'sample': [{'address': f'https://p{i}.example/', 'url': f'https://p{i}.example/'} for i in range(1, 8)]}
             parts = shard_pages.shards(pages, 3)
             for i, part in enumerate(parts, 1):
-                lay(d, f'shard-{i}', report(*(p['url'] for p in part['sample'])), run(len(part['sample'])), times('2026-12-15T20:00:00Z', '2026-12-15T20:10:00Z'))
+                lay(d, f'shard-{i}', report(*(p['address'] for p in part['sample'])), run(len(part['sample'])), times('2026-12-15T20:00:00Z', '2026-12-15T20:10:00Z'))
             pages_file = os.path.join(d, 'pages.json')
             with open(pages_file, 'w') as f: json.dump(pages, f)
             rep, rn, tm = ms.merge(d, pages=pages_file, shards=3)[(BUILD, 'devtools-1')]
