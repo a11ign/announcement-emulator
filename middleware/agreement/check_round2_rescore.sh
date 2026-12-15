@@ -10,7 +10,7 @@ W="$(mktemp -d)"
 trap 'rm -rf "${W:?}"' EXIT
 (cd middleware && python3 agreement/round2_records.py unpack results/agreement-round-2 "$W/records" > /dev/null \
   && sh agreement/measure_round.sh results/agreement-round-2/held-out-pages.json "$W/records" "$W/new/$B" "devtools-linux=$R/linux/held-out/$B/devtools-1/report.json,$R/linux/held-out/$B/devtools-2/report.json" > "$W/out.txt")
-grep -q 'all channels: 2471 of 3769 units agreed = 65.6%' "$W/out.txt"
+grep -q 'fleet-differs, in no figure): 2471 of 3769 units agreed = 65.6%' "$W/new/$B/devtools-linux/agreement.txt"      # A11-621: the line after `all channels` is the figure as it was measured, with the units the fleet's two captures disagree on
 grep -q '65.6% (2471 of 3769)' middleware/results/agreement-round-2/README.md
 python3 -c "import json, sys; s = json.load(open(sys.argv[1]))['status']; moved = {a: v['outOfFigure'] for a, v in s.items() if v.get('outOfFigure')}; assert moved['https://crates.io/search?q=parser']['outside-page'] == 23 and moved['https://crates.io/search?q=parser']['second-lap'] == 63 and moved['https://www.gutenberg.org/ebooks/']['outside-page'] == 14, moved" "$W/new/$B/devtools-linux/agreement.json"
 grep -q "stops out of the figure on https://crates.io/search?q=parser: 23 outside the page" "$W/new/$B/devtools-linux/agreement.txt"

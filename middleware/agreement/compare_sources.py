@@ -71,8 +71,8 @@ class Reading:
         self.main = {key(r): r for r in agreement['rows'] if r['kind'] == 'fleet-vs-passive'}
         self.fleet = {key(r): r for r in agreement['rows'] if r['kind'] == 'fleet-vs-fleet'}
         self.runs_differ = {(r['address'], r['channel']) for r in agreement['rows'] if r['kind'] == 'passive-vs-passive' and not r['ok']}
-        self.last = {}
-        for k in self.main: self.last[(k[0], k[1])] = max(self.last.get((k[0], k[1]), -1), k[2])
+        self.last = {}      # the oracle's last unit of a channel, whether the figure holds it or `fleet-differs` set it aside (A11-621): `quick test` is about the end of the walk
+        for k in [*self.main, *(key(r) for r in agreement['rows'] if r['kind'] == 'fleet-differs')]: self.last[(k[0], k[1])] = max(self.last.get((k[0], k[1]), -1), k[2])
 
     def ok(self, k): return self.main[k]['ok']
 

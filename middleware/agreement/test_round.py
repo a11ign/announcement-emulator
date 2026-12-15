@@ -349,6 +349,94 @@ class Previous(unittest.TestCase):
         self.assertEqual(rnd.movement((0, 0), (1, 1)), 'not compared')
 
 
+class FleetDiffers(unittest.TestCase):
+    """A11-621: the units `measure.py` kept under `fleet-differs` are in no figure and no miss class, are counted in `rates.json`, and the text gives the figure with them beside the one without."""
+    DIFFER = {'units': 2, 'agreed': 1, 'pages': 1}
+
+    def rows(self):
+        kept = [row(GOV, 'stops', 0, 'a', 'a'), row(GOV, 'stops', 1, 'b', 'c', klass='unexplained'), row(GOV, 'stops', 0, 'a', 'a', 'fleet-vs-fleet'), row(GOV, 'stops', 1, 'b', 'b', 'fleet-vs-fleet')]
+        moved = [row(GOV, 'links', 0, 'x', 'x', 'fleet-differs'), row(GOV, 'links', 1, 'y', None, 'fleet-differs'), row(GOV, 'links', 0, 'x', 'x', 'fleet-vs-fleet'), row(GOV, 'links', 1, 'y', 'z', 'fleet-vs-fleet')]
+        return kept + moved
+
+    def build(self, root):
+        d = f'{root}/held-out/156.0.8078.4'
+        for name in ('ext-linux', 'devtools-linux'):
+            for directory in (name, name + '-second'): write(d, directory, self.rows())
+            with open(f'{d}/{name}/blocked.json', 'w') as f: json.dump([], f)
+
+    def test_the_rates_say_the_figure_without_them_and_the_figure_with_them(self):
+        r = rnd.rates_of(reading([r for r in self.rows() if r['kind'] != 'fleet-differs']), [], True, fleet_differs=self.DIFFER)
+        self.assertEqual((r['headline'], r['fleetDiffers'], r['headlineWithFleetDiffers']), ({'agreed': 1, 'units': 2}, self.DIFFER, {'agreed': 2, 'units': 4}))
+        self.assertEqual(r['ceiling'], {'agreed': 3, 'units': 4})      # the fleet against itself is over every unit, and says how far the page moved
+
+    def test_a_figure_with_none_of_them_is_the_same_figure_twice(self):
+        r = rnd.rates_of(reading(self.rows()[:4]), [], True)
+        self.assertEqual((r['fleetDiffers'], r['headlineWithFleetDiffers']), ({'units': 0, 'agreed': 0, 'pages': 0}, r['headline']))
+
+    def test_the_text_gives_both_figures(self):
+        r = rnd.rates_of(reading([r for r in self.rows() if r['kind'] != 'fleet-differs']), [], True, fleet_differs=self.DIFFER)
+        self.assertIn("not in the figure: 2 units of 1 pages that the fleet's two captures disagree on (`fleet-differs`, the page's own state and no miss); with them counted: 2 of 4 = 50.0%", rnd.render_reading('x', r, None))
+        self.assertIn('x: 1 of 2 units = 50.0%', rnd.render_reading('x', r, None))
+
+    def test_the_ceiling_is_over_every_unit_so_the_units_set_aside_are_not_a_page_without_a_second_capture(self):
+        r = rnd.rates_of(reading(self.rows()), [], True, fleet_differs=self.DIFFER)      # a figure of 2 units, and 2 more that the fleet disagrees on
+        r['ceiling'] = {'agreed': 3, 'units': r['headline']['units'] + self.DIFFER['units']}      # the ceiling is over all 4
+        self.assertNotIn('NOTE the ceiling', rnd.render_reading('x', r, None))
+        r['ceiling']['units'] += 1      # a unit of the ceiling that is neither: a page whose second capture is missing counts in the figure and not in the ceiling, or the other way
+        self.assertIn(f"NOTE the ceiling is over {r['ceiling']['units']} units and the figure over {r['headlineWithFleetDiffers']['units']}: a page lacks a second fleet capture", rnd.render_reading('x', r, None))
+
+    def test_the_previous_figure_is_read_from_the_line_without_them_and_not_the_line_with_them(self):
+        text = "all channels: 2202 of 3435 units agreed = 64.1%\nwith the 410 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 2210 of 3845 units agreed = 57.5%\n"
+        self.assertEqual(rnd.parse_figure(text)[:2], (2202, 3435))
+
+    def previous(self, root, text):
+        os.makedirs(root + '/156/devtools-linux')
+        with open(root + '/156/devtools-linux/agreement.txt', 'w') as f: f.write(text)
+        return rnd.previous_of(root, '156', 'devtools-linux')
+
+    def test_the_previous_figure_counts_every_unit_so_the_movement_is_the_predictions_and_not_the_rules(self):
+        shapes = 'agreement by shape\n    1 / 5    20.0% |    5 / 5   100.0% |    5 / 5   100.0%  NAME + ROLE\n'
+        with tempfile.TemporaryDirectory() as root:
+            before_the_rule = self.previous(root + '/a', 'all channels: 2210 of 3845 units agreed = 57.5%\n' + shapes)
+            after = self.previous(root + '/b', "all channels: 2202 of 3435 units agreed = 64.1%\nwith the 410 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 2210 of 3845 units agreed = 57.5%\n" + shapes)
+        self.assertEqual((before_the_rule['headline'], after['headline']), ((2210, 3845), (2210, 3845)))
+        r = rnd.rates_of(reading([r for r in self.rows() if r['kind'] != 'fleet-differs']), [], False, fleet_differs=self.DIFFER)      # 1 of 2 without them, 2 of 4 with
+        text = rnd.render_reading('x', r, {'headline': (2, 4), 'shapes': {'NAME + ROLE': (1, 5)}})
+        self.assertIn('against the previous figure (2 of 4 = 50.0%), counting the units the fleet disagrees on in both: +0.0 points, within', text)
+        self.assertNotIn('previous 20.0%', text)      # the shapes are counted without them: no like-for-like previous rate
+        none = rnd.rates_of(reading(self.rows()[:4]), [], False)
+        self.assertIn('previous 20.0%', rnd.render_reading('x', none, {'headline': (2, 4), 'shapes': {'NAME + ROLE': (1, 5)}}))
+
+    def test_a_rates_file_made_before_the_rule_is_still_rendered(self):
+        r = rnd.rates_of(reading(self.rows()[:4]), [], True)
+        old = {k: v for k, v in r.items() if k not in ('fleetDiffers', 'headlineWithFleetDiffers')}
+        self.assertNotIn('fleet-differs', rnd.render_reading('x', old, None))
+
+    def test_report_leaves_them_out_of_the_figure_and_of_every_miss_class_and_counts_them(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work')
+            text, all_rates = rnd.report(root + '/work', root + '/out')
+            r = all_rates['held-out']['156.0.8078.4']['extension-linux']
+            self.assertEqual((r['headline'], r['fleetDiffers'], r['headlineWithFleetDiffers']), ({'agreed': 1, 'units': 2}, self.DIFFER, {'agreed': 2, 'units': 4}))
+            self.assertEqual(r['causes'], {'emulator': 1})
+            with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/rates.json') as f: written = json.load(f)
+            with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/misses.json') as f: misses = json.load(f)['misses']
+            self.assertEqual((written['fleetDiffers'], written['headlineWithFleetDiffers']), (self.DIFFER, {'agreed': 2, 'units': 4}))
+            self.assertEqual([(m['channel'], m['expected']) for m in misses], [('stops', 'b')])
+            self.assertIn('with them counted: 2 of 4 = 50.0%', text)
+            self.assertEqual(rnd.list_entry(r, '2026-12-15', 'x')['agreement'], 0.5)      # the list is filled from the figure without them
+            self.assertEqual(rnd.list_entry(r, '2026-12-15', 'x')['units'], 2)
+
+    def test_a_committed_round_has_none_and_is_read_as_before(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work')
+            for name in ('ext-linux', 'devtools-linux'):      # the readings of a round made before the rule: no such row
+                for directory in (name, name + '-second'): write(f'{root}/work/held-out/156.0.8078.4', directory, [r for r in self.rows() if r['kind'] != 'fleet-differs'])
+            _, all_rates = rnd.report(root + '/work', root + '/out')
+            r = all_rates['held-out']['156.0.8078.4']['extension-linux']
+            self.assertEqual((r['fleetDiffers']['units'], r['headlineWithFleetDiffers'], r['headline']), (0, {'agreed': 1, 'units': 2}, {'agreed': 1, 'units': 2}))
+
+
 class Whole(unittest.TestCase):
     """The held-out set and the fitted set of one build, two readings each, through `report`."""
 

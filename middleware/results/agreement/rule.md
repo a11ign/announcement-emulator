@@ -44,3 +44,17 @@ converged: A11-205 freezes it. Each page is captured twice, on two different box
 ## The figure
 
 `agreement/measure.py` (definitions in its header): by channel and by shape, the passive predictions against the fleet, beside the fleet against itself and the passive runs against each other.
+
+## From round four: units the fleet's two captures disagree on
+
+Each page's fleet record is captured twice, and the fleet agrees with itself on 85.8% to 92.4% of the units of round three's pages (the ceiling). A unit of the first capture that the second does not have is
+the page's own state (content that rotates or grows, a control the probe opened), and no prediction can reproduce what the oracle cannot (A11-621). From round four:
+
+1. A unit of the fleet's first capture that the order-preserving matching of the first capture against the second does not agree (`agreed`, in `measure.py`'s header: the matching the ceiling counts) is kept
+   under the kind `fleet-differs`. It is in no figure and in no miss class, and it keeps its `ok`, `predicted` and `class`. A page with one fleet capture has nothing to disagree with, and its units are
+   as they were. A stop that `outside`, `lap` or `not reached` already leaves out, and a unit of a page that is `other page state` or set aside by `leftOpen`, keeps that kind and is not counted twice.
+2. The figure is the one without these units. The figure with them, which is the figure as it was before this rule, is always printed on the line after it, and the units are counted by page and channel
+   (`agreement.txt`, `rates.json`'s `fleetDiffers` and `headlineWithFleetDiffers`). The ceiling is over every unit, as before: it is what says how far the page moved.
+3. Rounds one to three keep the figures they were measured with, and nothing under `results/agreement-round-<n>/` for those rounds is made again.
+
+`measure.py` and this file are among the objects every round's freeze names (`make_freeze.py`), so a round's own `rule.md` adopts this section by naming them and is frozen before its first capture.

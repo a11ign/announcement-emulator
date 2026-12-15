@@ -86,6 +86,13 @@ class Causes(unittest.TestCase):
         r = self.rs(units, units)      # the runs agree: nothing says the page closed
         self.assertNotEqual(cause(r, 'devtools-linux', (A, 'stops', 1)), 'quick test')
 
+    def test_the_last_unit_is_the_oracles_last_even_where_the_fleet_disagreeing_on_it_set_it_aside(self):
+        """A11-621: a unit the fleet's two captures disagree on is not in the figure, and is still the end of the walk: the unit before it is not a quick test's last stop."""
+        rows = [row(0, 'a', 'a', 'stops'), row(1, 'b', None, 'stops'), row(2, 'c', None, 'stops', kind='fleet-differs'), {**row(0, 'a', 'b', 'stops', kind='passive-vs-passive'), 'address': A}]
+        r = {'devtools-linux': cs.Reading('devtools-linux', {'status': {A: {'status': 'comparable'}}, 'rows': rows})}
+        self.assertEqual(r['devtools-linux'].last[(A, 'stops')], 2)
+        self.assertNotEqual(cause(r, 'devtools-linux', (A, 'stops', 1)), 'quick test')
+
     def test_both_sources_missing_is_the_emulator_whatever_each_predicted(self):
         r = self.rs([('links', 0, 'a, link', 'b, link')], [('links', 0, 'a, link', 'c, link')])
         self.assertEqual(cause(r, 'ext-linux', (A, 'links', 0)), 'emulator')

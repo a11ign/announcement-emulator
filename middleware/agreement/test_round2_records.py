@@ -161,6 +161,27 @@ class Causes(Base):
         self.assertEqual(got['groups'][0]['pages'], {A: 2})
         self.assertIn(f'    2  25.0%  {r2.NO_SWEEP}', r2.causes_text(got))
 
+    def test_the_units_the_fleet_disagrees_on_are_counted_apart_and_are_no_class(self):
+        r2.pack(self.records, self.round)
+        for reading, differs in (('devtools-linux', 7), ('devtools-macos', 5), ('devtools-ubuntu-ci', 100)):      # the control is not a listed reading
+            folder = os.path.join(self.round, 'held-out', '160.0.0.0', reading)
+            self.write(os.path.join(folder, 'rates.json'), {'headline': {'agreed': 1, 'units': 2}, 'pages': 1, 'fleetDiffers': {'agreed': 0, 'units': differs, 'pages': 1}})
+            self.write(os.path.join(folder, 'misses.json'), {'status': {}, 'misses': [miss(A, 'links', 0)]})
+        self.write(os.path.join(self.round, r2.RUNS), {f'x/held-out/160.0.0.0/{n}-1': {'reading': f'devtools-{n}', 'chromium': '160.0.0.0', 'run': 1, 'sweeps': {'skipped': 0, 'noSweep': [], 'emptyLoad': []}, 'stops': {}, 'unfinished': []} for n in ('linux', 'macos')})
+        got = r2.causes(self.round)
+        self.assertEqual((got['misses'], got['pageState'], got['fleetDiffers']), (2, 0, 12))
+        self.assertEqual({g['group']: g['count'] for g in got['groups']}, {'no counterpart, links': 2})
+        self.assertIn('12 units are `fleet-differs`, no miss, and outside them', r2.causes_text(got))
+
+    def test_a_round_with_no_rates_of_the_rule_has_none_of_them(self):
+        r2.pack(self.records, self.round)
+        self.write(os.path.join(self.round, 'held-out', '160.0.0.0', 'devtools-linux', 'misses.json'), {'status': {}, 'misses': []})
+        self.write(os.path.join(self.round, 'held-out', '160.0.0.0', 'devtools-macos', 'rates.json'), {'headline': {'agreed': 1, 'units': 2}, 'pages': 1})
+        self.write(os.path.join(self.round, r2.RUNS), {})
+        got = r2.causes(self.round)
+        self.assertIsNone(got['fleetDiffers'])      # it says nothing of them: a round made before the rule did not apply it
+        self.assertNotIn('fleet-differs', r2.causes_text(got))
+
     def causes_of_a_walk(self, walk, missed, passive_stops, page=None):
         """The groups of `missed` stops (indexes) of page A, whose first capture walked `walk`, and whose first run predicted `passive_stops` stops. `page` is A's status in the figure."""
         self.write(os.path.join(self.records, r2.names_of(A)[0]), record(structure={}, interaction={'focusOrder': walk}))
@@ -211,11 +232,13 @@ class Bars(Base):
     """A11-612: the owner's bars read off a round's figures: 90% of units, no class above 2% of them, 20 pages, and a spread of at most 2 points between the two runs."""
     CHROMIUM = '160.0.0.0'
 
-    def figure(self, reading, agreed, units, second, pages=20, misses=(), build=None):
-        """The figure of one listed reading: `agreed` of `units` (the second run's `second` of `second_units`, a pair), `misses` the listed readings' misses."""
+    def figure(self, reading, agreed, units, second, pages=20, misses=(), build=None, fleet_differs=None):
+        """The figure of one listed reading: `agreed` of `units` (the second run's `second` of `second_units`, a pair), `misses` the listed readings' misses, `fleet_differs` the (agreed, units) of the units the figure leaves out
+        because the fleet's two captures disagree on them (A11-621); a round made before that rule has none."""
         build = build or self.CHROMIUM
         folder = os.path.join(self.round, 'held-out', build, reading)
-        self.write(os.path.join(folder, 'rates.json'), {'headline': {'agreed': agreed, 'units': units}, 'pages': pages})
+        differs = {} if fleet_differs is None else {'fleetDiffers': {'agreed': fleet_differs[0], 'units': fleet_differs[1], 'pages': 1}, 'headlineWithFleetDiffers': {'agreed': agreed + fleet_differs[0], 'units': units + fleet_differs[1]}}
+        self.write(os.path.join(folder, 'rates.json'), {'headline': {'agreed': agreed, 'units': units}, 'pages': pages, **differs})
         self.write(os.path.join(folder, 'misses.json'), {'status': {}, 'misses': list(misses)})
         os.makedirs(folder, exist_ok=True)
         with open(os.path.join(folder, r2.SECOND), 'w') as f: f.write(figure_text(*second))
@@ -226,6 +249,19 @@ class Bars(Base):
         r2.pack(self.records, self.round)
         self.figure('devtools-linux', **figure)
         return r2.bars(self.round)[0]
+
+    def test_the_bar_is_read_on_the_figure_without_the_units_the_fleet_disagrees_on_and_the_figure_with_them_is_told_beside_it(self):
+        got = self.bars(agreed=900, units=1000, second=(900, 1000), fleet_differs=(10, 100))
+        self.assertTrue(got['figureMet'])      # 900 of 1000; with the 100 units it would be 910 of 1100 = 82.7%, which is not the figure
+        self.assertEqual(got['withFleetDiffers'], {'agreed': 910, 'units': 1100})
+        lines = r2.reading_lines(got)
+        self.assertEqual(lines[1], '  figure: 900 of 1000 units = 90.0% against 90%: met')
+        self.assertEqual(lines[2], "  figure with the 100 units the fleet's two captures disagree on counted too: 910 of 1100 = 82.7% (the figure above is without them; the bar is read on it)")
+
+    def test_a_round_made_before_the_rule_tells_no_second_figure(self):
+        got = self.bars(agreed=900, units=1000, second=(900, 1000))
+        self.assertIsNone(got['withFleetDiffers'])
+        self.assertNotIn('counted too', r2.bars_text([got]))
 
     def test_the_figure_is_met_at_ninety_percent_of_its_units_and_not_below_it(self):
         self.assertTrue(self.bars(agreed=900, units=1000, second=(900, 1000))['figureMet'])

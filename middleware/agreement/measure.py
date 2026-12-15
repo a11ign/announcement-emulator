@@ -35,6 +35,12 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
   late      from round three, a page whose `load` went quiet and that then changed what a sweep lists (a widget drawn after the quiet, A11-609) is swept again, once: that sweep says `late` and has the load's
             own time, and its lists are the page's, the last of them where there are several. A report without one is read as it always was: the first sweep stands, and round two's figures stay as they
             were measured.
+  fleet differs  from round four (A11-621), a unit of the fleet's first capture that the order-preserving matching (`agreed`) of the first capture against the second does not agree is the page's own state (content
+            that rotates or grows, a control the probe opened) and not the prediction's to get right: no prediction can reproduce what the oracle itself does not. It is kept under the kind `fleet-differs`, with its
+            `ok`, `predicted` and `class`, and is in no figure and in no miss class. `agreement.txt` gives the figure without these units on its `all channels` line, the figure with them on the line after it, and counts the
+            units by page and channel: it is the matching the ceiling counts, so the figure without them and these units are exactly the figure with them, which is the figure as it was before the rule. A page with one fleet
+            capture has nothing to disagree with, and its units are as they were. A stop that `outside`, `lap` or `not reached` already leaves out is not counted twice. The ceiling is over every unit, as before: it is what
+            says how far the page moved. Rounds one to three keep the figures they were measured with.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
   exact     byte-equal strings. (`title` is compared after the normal form q3/measure.py uses: the fleet's title is what NVDA spoke, "GOV dot UK", and the page's is "GOV.UK".)
   agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality (difflib, autojunk off), as q3/measure.py counts: one missing or extra
@@ -343,6 +349,12 @@ def out_of_figure(walk, unreached_units):
     return {**counts, 'not-reached': not_reached} if not_reached else counts
 
 
+def kind_of(page_state, fleet_differs):
+    """The kind of a unit of the fleet's first capture against the first passive run: `page-state` where the page was in another state on one side, `fleet-differs` where the fleet's second capture does not
+    agree on the unit (`aside` comes first, and has no fleet-against-fleet rows), else the figure's own."""
+    return 'page-state' if page_state else 'fleet-differs' if fleet_differs else 'fleet-vs-passive'
+
+
 def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False):
     """rows, per-page status. `fleet[slug] = [f1, f2]` records; `passive_runs = [{address: prediction}, {address: prediction}]`."""
     rows, status = [], {}
@@ -384,10 +396,11 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             if not stable: status[address]['unstable'].append({'channel': ch, 'fleet': stable_fleet, 'passive': stable_passive})
             if ch in unreached: rows += rows_not_reached(address, ch, c1[ch], stable); continue
             if not stable and not include_unstable: continue
-            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': 'page-state' if aside else 'fleet-vs-passive', 'stable': stable, **r})
+            against_fleet = renumbered(compare(ch, c1[ch], c2[ch])) if c2 is not None and not aside else []
+            differs = {r['i'] for r in against_fleet if not r['ok']}      # the units the fleet's two captures disagree on, by the same index as the unit's row against the passive run
+            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs), 'stable': stable, **r})
             if aside: continue
-            if c2 is not None:
-                for r in renumbered(compare(ch, c1[ch], c2[ch])): rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
+            for r in against_fleet: rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:
                 for r in compare(ch, run1, run2): rows.append({'address': address, 'kind': 'passive-vs-passive', 'stable': stable, **r})
     for r in rows: r['class'] = 'agree' if r['ok'] else classify(r)
@@ -404,6 +417,17 @@ def tally(rows, key):
 
 
 def rate(ok, n): return f'{100 * ok / n:.1f}%' if n else 'n/a'
+
+
+def fleet_differs_lines(rows, ok, n):
+    """The two lines after the figure: the figure with the units the fleet's two captures disagree on counted too, and those units by page and channel (A11-621). The figure with them is the one before the rule."""
+    differ = [r for r in rows if r['kind'] == 'fleet-differs']
+    agreed = ok + sum(r['ok'] for r in differ)
+    pages = collections.OrderedDict()
+    for r in differ: pages.setdefault(r['address'], collections.Counter())[r['channel']] += 1
+    lines = [f"with the {len(differ)} units the fleet's two captures disagree on counted too (fleet-differs, in no figure): {agreed} of {n + len(differ)} units agreed = {rate(agreed, n + len(differ))}"]
+    lines += [f"  fleet-differs on {a}: " + ', '.join(f'{ch} {counts[ch]}' for ch in CHANNELS if counts[ch]) for a, counts in pages.items()]
+    return '\n'.join(lines)
 
 
 def report(rows, status, top=10, stable_only=True):
@@ -436,6 +460,7 @@ def report(rows, status, top=10, stable_only=True):
             if tallies['fleet-vs-passive'].get(label, [0, 0])[1]: out(f'  {" | ".join(cells)}  {label or "(other shapes)"}')
     ok, n = sum(r['ok'] for r in main), len(main)
     out(f'\nall channels: {ok} of {n} units agreed = {rate(ok, n)}')
+    out(fleet_differs_lines(rows, ok, n))
     top_rows = [r for r in main if ' + '.join(r['shape']) in shapes]
     out(f'the {top} commonest shapes: {sum(r["ok"] for r in top_rows)} of {len(top_rows)} = {rate(sum(r["ok"] for r in top_rows), len(top_rows))}')
     out('\nmisses by cause (all channels): ' + ', '.join(f'{c} {v}' for c, v in collections.Counter(r['class'] for r in main if not r['ok']).most_common()))

@@ -259,8 +259,16 @@ def tail_start(missed, scored):
     return start
 
 
+def fleet_differs_units(round_dir):
+    """How many units the listed readings' figures leave out because the fleet's two captures disagree on them (`fleetDiffers` in their rates.json), or None for a round made before that rule, which says nothing of them."""
+    held = os.path.join(round_dir, 'held-out')
+    rates = [load(path) for path in (os.path.join(held, build, reading, 'rates.json') for build in os.listdir(held) for reading in LISTED) if os.path.exists(path)]
+    told = [r['fleetDiffers']['units'] for r in rates if 'fleetDiffers' in r]
+    return sum(told) if told else None
+
+
 def causes(round_dir):
-    """{misses, pageState, groups}: the listed readings' misses of the figure (`page state` ones are outside it, and only counted), in groups, the largest first."""
+    """{misses, pageState, fleetDiffers, groups}: the listed readings' misses of the figure (`page state` ones are outside it, and only counted; so are the units of `fleet-differs`, which are no miss), in groups, the largest first."""
     rows, set_aside = collections.defaultdict(list), 0
     walks, listed = fleet_walks(round_dir), list(listed_misses(round_dir))
     missed = collections.defaultdict(set)
@@ -274,11 +282,12 @@ def causes(round_dir):
                'byReading': {reading: {'count': n, 'pages': dict(collections.Counter(m['address'] for m in found if m['reading'] == reading).most_common())} for reading, n in collections.Counter(m['reading'] for m in found).most_common()},
                'examples': [found[0], found[len(found) // 2]]}
               for group, found in sorted(rows.items(), key=lambda g: (-len(g[1]), g[0]))]
-    return {'misses': sum(g['count'] for g in groups), 'pageState': set_aside, 'groups': groups}
+    return {'misses': sum(g['count'] for g in groups), 'pageState': set_aside, 'fleetDiffers': fleet_differs_units(round_dir), 'groups': groups}
 
 
 def causes_text(found, top=15):
-    lines = [f"{found['misses']} misses in the listed readings' figures ({found['pageState']} more are `page state` and outside them)"]
+    apart = f"; {found['fleetDiffers']} units are `fleet-differs`, no miss, and outside them" if found['fleetDiffers'] is not None else ''
+    lines = [f"{found['misses']} misses in the listed readings' figures ({found['pageState']} more are `page state` and outside them{apart})"]
     for g in found['groups'][:top]:
         lines.append(f"\n{g['count']:5d} {100 * g['count'] / found['misses']:5.1f}%  {g['group']}")
         lines.append('        by reading: ' + ', '.join(f'{r} {n}' for r, n in sorted(g['readings'].items())))
@@ -314,7 +323,9 @@ def reading_bar(round_dir, build, reading, found):
     classes = sorted(({'group': g['group'], 'count': g['byReading'][label]['count'], 'pages': g['byReading'][label]['pages']} for g in found['groups'] if label in g['byReading']), key=lambda c: (-c['count'], c['group']))
     over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
     spread = abs(scoring.points((agreed, units), second)) if units and second[1] else None      # None: one of the two has no units
-    return {'build': build, 'reading': reading, 'agreed': agreed, 'units': units, 'pages': rates['pages'], 'second': {'agreed': second[0], 'units': second[1]},
+    with_them = rates.get('headlineWithFleetDiffers')      # a round made before A11-621's rule says none
+    return {'build': build, 'reading': reading, 'agreed': agreed, 'units': units, 'withFleetDiffers': with_them, 'fleetDiffers': rates.get('fleetDiffers'),
+            'pages': rates['pages'], 'second': {'agreed': second[0], 'units': second[1]},
             'figureMet': 100 * agreed >= FIGURE_BAR * units, 'pagesMet': rates['pages'] >= PAGES_BAR, 'classes': classes, 'over': over, 'classMet': not over,
             'spread': spread, 'spreadMet': spread is not None and spread <= SPREAD_BAR}
 
@@ -335,6 +346,14 @@ def pages_text(pages, top=5):
     return ', '.join(f'{address} ({n})' for address, n in list(pages.items())[:top]) + (f', and {len(pages) - top} more' if len(pages) > top else '')
 
 
+def with_fleet_differs_lines(b):
+    """The line giving the figure with the units the fleet's two captures disagree on counted too (A11-621), or none for a round made before that rule."""
+    with_them, differs = b['withFleetDiffers'], b['fleetDiffers']
+    if not with_them: return []
+    return [f"  figure with the {differs['units']} units the fleet's two captures disagree on counted too: {with_them['agreed']} of {with_them['units']} = {share(with_them['agreed'], with_them['units'])}"
+            " (the figure above is without them; the bar is read on it)"]
+
+
 def reading_lines(b):
     """The lines of one reading: the figure, the classes, the pages and the spread, each ending `met` or `not met`, and a `finding:` line under a spread above the bar."""
     largest = b['classes'][0] if b['classes'] else None
@@ -343,6 +362,7 @@ def reading_lines(b):
     spread = f"{b['spread']:.1f} points against {SPREAD_BAR}: {verdict(b['spreadMet'])}" if b['spread'] is not None else 'no second run to compare it with: not met'
     lines = [f"{b['build']} {b['reading']}:",
              f"  figure: {b['agreed']} of {b['units']} units = {share(b['agreed'], b['units'])} against {FIGURE_BAR}%: {verdict(b['figureMet'])}",
+             *with_fleet_differs_lines(b),
              f"  class: {len(b['over'])} classes above {CLASS_BAR}% of {b['units']} units; {named}; against {CLASS_BAR}%: {verdict(b['classMet'])}",
              *(f"    over {CLASS_BAR}%: `{c['group']}` {c['count']} units = {share(c['count'], b['units'])}, on {pages_text(c['pages'])}" for c in b['over']),
              f"  pages: {b['pages']} compared against {PAGES_BAR}: {verdict(b['pagesMet'])}",
