@@ -31,9 +31,13 @@ function repositoryLinks(page: string): { link: string; file: string; anchor: st
   });
 }
 
-test("the user pages name no ticket, decision record or person of the team, and no spike", () => {
-  const internal = [/\bA11-\d+\b/i, /\ba11ign#\d+\b/i, /chairman/i, /\bADR[ -]?\d*\b/i, /\bspikes?\b/i, /\bthe owner\b/i];
-  for (const page of USER_PAGES) for (const pattern of internal) assert.doesNotMatch(read(page), pattern, page);
+test("the user pages and the npm summary name no ticket, decision record or person of the team, and no spike", () => {
+  const internal = [/\bA11-\d+\b/i, /\ba11ign#\d+\b/i, /chairman/i, /\bADR[ -]?\d*\b/i, /\bspikes?\b/i, /\bthe owner\b/i, /published nowhere/i];
+  // package.json's `description` is what npm shows in a search and above the page.
+  const { description } = JSON.parse(read("package.json")) as { description: string };
+  for (const [where, text] of [...USER_PAGES.map((page) => [page, read(page)]), ["package.json description", description]] as [string, string][]) {
+    for (const pattern of internal) assert.doesNotMatch(text, pattern, where);
+  }
 });
 
 test("the user pages say what Foresay is in the approved words, and that the speech is advisory and never evidence", () => {

@@ -1,7 +1,7 @@
 {
   "name": "@a11ign/foresay",
   "version": "0.0.0",
-  "description": "Playwright middleware. Predicts what the NVDA screen reader would say, built on NVDA's open-source code, and attaches it to each test while your existing tests run. Not affiliated with NV Access. A prediction, never evidence (a11ign ADR 0047). A preview: private, published nowhere.",
+  "description": "Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access. A preview for Playwright tests: the prediction is advisory, never evidence.",
   "private": true,
   "license": "Apache-2.0",
   "repository": {
