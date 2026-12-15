@@ -161,6 +161,47 @@ class Causes(Base):
         self.assertEqual(got['groups'][0]['pages'], {A: 2})
         self.assertIn(f'    2  25.0%  {r2.NO_SWEEP}', r2.causes_text(got))
 
+    def causes_of_a_walk(self, walk, missed, passive_stops, page=None):
+        """The groups of `missed` stops (indexes) of page A, whose first capture walked `walk`, and whose first run predicted `passive_stops` stops. `page` is A's status in the figure."""
+        self.write(os.path.join(self.records, r2.names_of(A)[0]), record(structure={}, interaction={'focusOrder': walk}))
+        r2.pack(self.records, self.round)
+        self.write(os.path.join(self.round, 'held-out', '160.0.0.0', 'devtools-linux', 'misses.json'), {'status': {A: page or {}}, 'misses': [miss(A, 'stops', i) for i in missed]})
+        self.write(os.path.join(self.round, r2.RUNS), {'linux/held-out/160.0.0.0/devtools-1': {'reading': 'devtools-linux', 'chromium': '160.0.0.0', 'run': 1,
+                   'sweeps': {'skipped': 0, 'noSweep': [], 'emptyLoad': []}, 'stops': {A: passive_stops}, 'unfinished': []}})
+        return {g['group']: g['count'] for g in r2.causes(self.round)['groups']}
+
+    LAP_RULE = {'outOfFigure': {'outside-page': 0, 'second-lap': 3}}      # what measure.py writes for a page whose walk it cut
+    WENT_ROUND = ['s0', 's1', 's2', 's3', 's4', 's0', 's1', 's2']
+
+    def test_the_end_of_a_walk_that_went_round_is_past_the_predicted_walk_and_its_second_lap_was_never_a_miss(self):
+        # A11-610: the figure scored the first lap (stops 0 to 4); the three stops after it are not misses, so the run of missed stops ends at the lap's last
+        self.assertEqual(self.causes_of_a_walk(self.WENT_ROUND, [3, 4], passive_stops=3, page=self.LAP_RULE), {r2.PAST_FINISHED: 2})
+
+    def test_a_figure_that_scored_the_second_lap_counts_its_misses_as_past_the_end_as_it_did(self):
+        self.assertEqual(self.causes_of_a_walk(self.WENT_ROUND, [3, 4, 5, 6, 7], passive_stops=3), {r2.PAST_FINISHED: 5})
+
+    def test_a_figure_that_scored_the_second_lap_and_matched_its_end_has_no_stop_past_the_predicted_walk(self):
+        # round two's rule: the last stops matched, so a run of misses in the first lap does not reach the end
+        self.assertEqual(self.causes_of_a_walk(self.WENT_ROUND, [3, 4], passive_stops=3), {'no counterpart, stops': 2})
+
+    def test_a_stop_is_counted_among_the_stops_scored_and_not_the_browsers(self):
+        # stops 2 to 4 are Edge's toolbar: page stop number 2 is the record's 5, and the walk predicted 3 stops
+        walk = ['s0', 's1', 'Search tabs, button, focused, collapsed', 'New Tab, button, focused, New tab (Ctrl plus T), Ctrl plus, T', 'Settings and more (Alt plus F), button, focused', 's2', 's3', 's0', 's1', 's2']
+        page = {'outOfFigure': {'outside-page': 3, 'second-lap': 3}}
+        self.assertEqual(self.causes_of_a_walk(walk, [5], passive_stops=3, page=page), {'no counterpart, stops': 1})
+        self.assertEqual(self.causes_of_a_walk(walk, [5, 6], passive_stops=2, page=page), {r2.PAST_FINISHED: 2})
+
+    def test_a_stop_not_reached_is_not_counted_among_the_stops_scored(self):
+        # A11-608: the test did not finish. Its prediction reached stops 0 to 2 of the lap (0 to 4), whose last two were never scored
+        page = {'outOfFigure': {'outside-page': 0, 'second-lap': 3, 'not-reached': 2}, 'finished': False, 'notReachedFrom': 3}
+        self.assertEqual(self.causes_of_a_walk(self.WENT_ROUND, [1, 2], passive_stops=2, page=page), {'no counterpart, stops': 1, r2.PAST_FINISHED: 1})
+        # the same page with no stop cut (only its field and typed units were not reached) is grouped as a finished figure of the lap is: the lap's last stop is where the run of misses ends
+        self.assertEqual(self.causes_of_a_walk(self.WENT_ROUND, [1, 2], passive_stops=2, page={**page, 'notReachedFrom': None}), {'no counterpart, stops': 2})
+
+    def test_a_miss_of_a_stop_the_record_does_not_have_is_grouped_by_its_number(self):
+        self.assertEqual(self.causes_of_a_walk(['a, link'] * 4, [7], passive_stops=2), {r2.PAST_FINISHED: 1})
+        self.assertEqual(self.causes_of_a_walk(['a, link'] * 4, [7], passive_stops=2, page=self.LAP_RULE), {r2.PAST_FINISHED: 1})
+
 
 @unittest.skipUnless(os.path.exists(os.path.join(ROUND, 'round.json')), "round 2's results are not committed yet")
 class Committed(unittest.TestCase):

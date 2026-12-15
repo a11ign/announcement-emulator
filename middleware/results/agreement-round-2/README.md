@@ -209,6 +209,74 @@ Every fleet record scored against is in `fleet-records.tar.gz` (50 records), wit
 The passive runs' reports are not committed (the workflow's artifacts expire). With them, `agreement/measure_round.sh` and `agreement/round.py report` make the tables again from the unpacked records; this was checked
 on 2026-12-15 and the six `agreement.txt` came out byte for byte.
 
+## Round two re-scored with round three's measure (diagnostic)
+
+**The official round-two figures above are unchanged.** They were measured with the rule frozen at `940b32e`, and `measure.py` from that rule is still how they are made. A11-610 changed the measure for round three:
+the fleet's Tab walk is scored only to the end of its first lap, and a stop on Edge's own toolbar and tab strip is outside the page and out of the figure (both are listed: the kinds `second-lap` and `outside-page`,
+and a line in `agreement.txt`). This section scores round two's records again with that measure to show what the changes were worth. **These pages have been seen, so this is a diagnostic and not a held-out figure.** A11-608 added a third change, a
+page whose test did not finish is scored only as far as it went (below). The "re-scored" columns are A11-610's two changes alone, as that ticket measured them. The "with `not reached` too" columns are all three.
+
+| Playwright | reading | official figure | re-scored | re-scored with `not reached` too (A11-608) | official, second run | re-scored, second run | re-scored with `not reached` too, second run (A11-608) |
+|---|---|---|---|---|---|---|---|
+| 1.66.0 | DevTools, Linux | **62.4%** (2493 of 3992) | 64.0% (2471 of 3859) | 65.6% (2471 of 3769) | 62.0% (2791 of 4501) | 63.9% (2770 of 4338) | 65.2% (2770 of 4248) |
+| 1.66.0 | DevTools, macOS | **62.8%** (2214 of 3525) | 64.7% (2194 of 3392) | 66.1% (2194 of 3317) | 54.8% (1940 of 3543) | 56.8% (1920 of 3380) | 58.1% (1920 of 3305) |
+| 1.66.0 | DevTools, ubuntu-latest (control, not listed) | **64.1%** (2261 of 3525) | 66.1% (2241 of 3392) | 67.6% (2241 of 3316) | 63.9% (2265 of 3543) | 66.4% (2244 of 3380) | 67.9% (2244 of 3304) |
+| 1.65.1, 1.65.2 | DevTools, Linux | **55.9%** (2230 of 3992) | 57.3% (2210 of 3859) | 58.6% (2210 of 3770) | 67.3% (2699 of 4010) | 69.6% (2677 of 3847) | 71.4% (2677 of 3750) |
+| 1.65.1, 1.65.2 | DevTools, macOS | **55.3%** (1951 of 3525) | 56.9% (1930 of 3392) | 58.2% (1930 of 3317) | 57.4% (2035 of 3543) | 59.6% (2016 of 3380) | 61.0% (2016 of 3304) |
+| 1.65.1, 1.65.2 | DevTools, ubuntu-latest (control, not listed) | **63.6%** (2242 of 3525) | 65.5% (2222 of 3392) | 67.0% (2222 of 3316) | 58.8% (2238 of 3808) | 60.8% (2217 of 3645) | 63.7% (2217 of 3481) |
+
+**What moved out of the figure.** In each reading's first run, 133 units of 12 pages (the same in all six, since they are the first fleet capture's stops): **37 `outside-page`** and **96 `second-lap`**. Of the 133,
+20 to 22 had been agreed and 111 to 113 were misses (all 37 toolbar stops were misses). The figure rises by 1.4 to 2.0 points.
+
+| page | `outside-page` | `second-lap` |
+|---|---|---|
+| crates.io/search?q=parser | 23 | 63 |
+| gutenberg.org/ebooks | 14 | 3 |
+| irs.gov, canada.ca, tcd.ie, amtrak.com, ryanair.com, nationwide.co.uk, euronews.com, voanews.com, regex101.com, caniuse.com (3 each) | 0 | 3 |
+
+* The three stops of the second lap on the ten pages without a toolbar walk are the stops that the fleet's walk, and the corpus test's, end on when they see the walk has come round. The prediction has them too, so
+  they were mostly agreed, and leave the figure on both sides.
+* The fleet's two captures of `crates.io`, `gutenberg.org`, `caniuse.com` and `voanews.com` have the same first lap of the page once the toolbar is taken out, so their `stops` are stable on the fleet's side. `regex101.com`'s
+  two captures still differ (an advertisement on the page changed between them).
+* Nothing else moves: in all six readings every unit that is not one of the 133 is agreed or missed as before, and no unit is newly missed. What leaves is what the table "The top miss causes, by count" calls group 7 and
+  the toolbar stops of group 9 (37 in each reading), and the stops that the walk ended on.
+
+**What `not reached` moved (A11-608).** A page whose test did not finish (its last result is `timedOut` or `failed`) is scored only as far as the stops its prediction reached, and the fleet's later stops are listed as
+`not-reached` and are in no figure. The corpus test types after its walk, so where the prediction has no typing either, the fleet's `field` and `typed` units are `not-reached` too. In the first run of each reading, every
+unit that leaves was a miss (no agreed unit moves, so the numerators above are the same in both columns). The units that leave, with the stops among them (`field` and `typed` are 7 units: the field and six digits):
+
+| page | 1.66.0 Linux | 1.66.0 macOS | 1.66.0 ubuntu | 1.65 Linux | 1.65 macOS | 1.65 ubuntu |
+|---|---|---|---|---|---|---|
+| nps.gov/findapark | 61 (54 stops) | 61 (54) | 61 (54) | 61 (54) | 61 (54) | 61 (54) |
+| voanews.com | 8 (1 stop) | 7 | 8 (1) | 7 | 7 | 8 (1) |
+| regex101.com | 7 | 7 | 7 | 7 | 7 | 7 |
+| fda.gov/safety/recalls-market-withdrawals-safety-alerts | 7 | not compared | not compared | 7 | not compared | not compared |
+| xe.com/currencyconverter | 7 | 80 (all stops) | 77 | 7 | 80 | 80 |
+
+* **nps.gov**'s test timed out in all twelve runs. Its fleet capture has 150 stops, and its prediction reached 67 or 68. The last of the fleet's stops that the prediction matched is stop 95, so stops 0 to 95 are scored and
+  the 54 stops from 96 to 149 are `not reached`, with its `field` and `typed` units: 61 in all six readings, none of them a `no counterpart` miss now. `notReachedFrom` in its status is 96.
+* **The other unfinished pages.** `voanews.com`, `regex101.com` and `xe.com` (Linux) timed out as well, and `fda.gov` timed out on this host (Linux) and failed an assertion on the two runners (macOS and `ubuntu-latest`).
+  `ed.ac.uk` is not compared at all. `irs.gov` (1.66.0 Linux, first run), `amtrak.com`, `ryanair.com` and `nationwide.co.uk` timed out as well, but nothing of them is `not reached`: each prediction is as long as the
+  fleet's lap or longer, and has the typing. On `fda.gov`, `regex101.com` and `xe.com` (Linux) only the typing is `not reached`, and on `voanews.com` it and one stop.
+* **`xe.com` on macOS and `ubuntu-latest`** is a page in another banner state (above), so none of its units was in the figure. Its stops are listed as `not reached` all the same, and its `page state` units fall from
+  all of its stops to the ones the prediction reached. `round.py` counts `page state` units, so its "not in the figure" line is smaller by that much from round three.
+* The figures rise by 1.3 to 1.6 points over A11-610's re-score in the first runs (1.3 to 2.9 in the second; the 1.65 `ubuntu-latest` second run, 60.8% to 63.7%, is the largest).
+* **The cut is the stops the prediction reached, and not the stops the test is thought to have reached.** A page whose prediction misses stops before its end loses none of those as `not reached`: the cut is at the last matched stop
+  or the predicted length, whichever is further on.
+
+**The commands.** The records are unpacked and checked as above. The passive runs' twelve reports are on the agents host and are **not in the repository** (the workflow's artifacts expired): they are under
+`/home/agent/.local/share/a11ign/fleet-records/fj-20261214T233114Z-338ec5/` (`linux/held-out/<build>/devtools-{1,2}/report.json`, and `ci-artifacts/agreement-round-2-devtools-{macos,ubuntu-ci}/held-out/<build>/devtools-{1,2}/report.json`).
+With `R` that folder and `<records>` the unpacked records, from `middleware/`, for each build and reading:
+
+    agreement/measure_round.sh results/agreement-round-2/held-out-pages.json <records> <work>/<build> \
+        devtools-linux=$R/linux/held-out/<build>/devtools-1/report.json,$R/linux/held-out/<build>/devtools-2/report.json
+
+The figure is the last `all channels:` line of `<work>/<build>/<reading>/agreement.txt`, and the units moved are `outOfFigure` per page in its `agreement.json`.
+
+**Checked first, so that the inputs are the ones scored.** `measure.py` as it was before A11-610 (commit `feace50`, which scores round two as frozen: no record has `leftOpen`) was run over these records and reports for
+both builds and all three readings. All twelve `agreement.txt` it wrote (the six figures and the six `agreement-second.txt`) are byte for byte the committed ones. With `measure.py` as it is now, the command above
+gives the "with `not reached` too" column and no longer the official one; to make the official figures again, run it from `feace50`. A11-610's own column is the same measure without A11-608's cut.
+
 ## What this does and does not say
 
 * It says how often the predicted speech equals the fleet's NVDA, per unit, on these pages on this day. It does not say what a page you have not measured gets.
