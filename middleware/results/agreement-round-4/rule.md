@@ -25,8 +25,7 @@ disclosures left open apply as merged, and `banner-states.json` records every fl
 
 ## What changes
 
-1. **The population.** 120 candidates (24 in each category), a quota of 6 and a cap of 35 pages, below. Round three needed a second batch of 20 for one category; with the hosts of rounds one to three excluded there are
-   fewer usable candidates, so more are nominated up front.
+1. **The population.** 120 candidates (24 in each category) and a second batch of 78, a quota of 6 and a cap of 35 pages, below. Round three needed a second batch of 20 for one category; round four needed one too.
 2. **The measure is `main`'s at freeze 2, and three changes are in it that round three did not have:**
    * **`fleet-differs`** (A11-621): a unit the fleet's own two captures of the page disagree on is out of the figure and out of every miss class, and is counted (`rates.json`: `fleetDiffers`, `headlineWithFleetDiffers`).
      `bars` reads the 90% bar on the figure **without** those units, and prints the figure with them beside it.
@@ -64,7 +63,10 @@ by the selection itself, not by hand.
 
 * `candidates.json` was committed **before any candidate was opened** by a browser, the emulator or the fleet: 24 addresses in each of five categories (`gov`, `education`, `commerce`, `news`, `app-like`), 120 in all,
   no two on one host, each with why it was nominated. If the selection takes fewer than 30 pages, candidates are added **in a second commit, before the freeze and before the emulator or the fleet has read any page**,
-  and judged by the DOM alone, as round two's and round three's were.
+  and judged by the DOM alone, as round two's and round three's were. **That happened:** the first selection took 23 pages (commerce 1 of 6, app-like 4 of 6: most retailers answer a headless browser with a page that has
+  no tab stops, and most sites keep their search behind an icon, so the DOM test, which wants a visible text field, refuses them), and 78 candidates were added (40 commerce, 20 app-like, 6 in each of the other three
+  categories; 198 in all) in a second commit, before the freeze and before the emulator or the fleet had read any page. The selection was then run again, over all 198, as the rule has it (the order within a category is
+  the SHA-256 of the address, so the added candidates took their places in it, and nothing was chosen by hand). It took 34 pages.
 * `agreement/select_round_pages.py --round results/agreement-round-4 --quota 6 --most 35` drops a candidate whose host (lower-cased, without `www.`) is the host of any address in `q3/results/corpus.json`,
   `q3/results/gate/corpus-run.json`, **any JSON under `middleware/results/` except this folder**, `agreement/not-held-out.json`, `banner_state.BANNER_PAGES`, or the sample suite's `pages.json` files and banner pages.
   Nothing is listed by hand.
