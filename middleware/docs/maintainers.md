@@ -65,7 +65,7 @@ Predicted speech agrees with a real NVDA at a rate that depends on the browser, 
 each entry is a Chromium build, the Playwright versions that ship it, and the measured agreement for the DevTools tree on each operating system (`devtools-linux`, `devtools-macos`).
 
 A version that is not on the list still runs and still gets predicted speech. Its report says **`agreement not measured for Chromium <build>`**, in the text, the JSON attachment and `run.json`; so does a listed build
-with no figure for the operating system the run used. A listed build says `agreement measured for Chromium <build> (Playwright <versions>), devtools: <rate>% of <units> units on <n> held-out pages, <date>; the fleet agrees with itself on <ceiling>% (<figure>)`,
+with no figure for the operating system the run used. A listed build says `agreement measured for Chromium <build> (Playwright <versions>), devtools: <rate>% of <units> units on <n> held-out pages, <date>; two NVDA readings of the same pages agree on <ceiling>% (<figure>)`,
 and each predicted utterance in the report names the rate of its shape (`NAME + ROLE: 86.0% of 57`), with `, low confidence` where the list marks the shape weak.
 
 This is a **preview, improved every release, with no fixed gate**: each release prints the rate it measured, and a round is judged by the figures going up. The figure the list holds is the **held-out** one: measured on pages the emulator was not fitted against,

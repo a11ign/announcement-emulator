@@ -137,7 +137,12 @@ test("a build that is not listed says its agreement is not measured and no utter
 
 test("the report's sentence carries the population, the date and the ceiling the figure gives", () => {
   const out = rated(byShape(), ["NAME", "ROLE"]);
-  assert.match(out.text, /^agreement measured for Chromium 156\.0\.8078\.4 \(Playwright 1\.64\.1\), devtools: 83\.1% of 249 units on 6 held-out pages, 2026-10-26; the fleet agrees with itself on 95\.2% \(middleware\/results\/agreement-round-1\/held-out\/156\.0\.8078\.4\/devtools-linux\/\)$/m);
+  assert.match(out.text, /^agreement measured for Chromium 156\.0\.8078\.4 \(Playwright 1\.64\.1\), devtools: 83\.1% of 249 units on 6 held-out pages, 2026-10-26; two NVDA readings of the same pages agree on 95\.2% \(middleware\/results\/agreement-round-1\/held-out\/156\.0\.8078\.4\/devtools-linux\/\)$/m);
+});
+
+test("a report names no decision record, ticket or team word that a user could not look up", () => {
+  const out = rated(byShape(), ["NAME", "ROLE"]);
+  for (const text of [out.text, JSON.stringify(out.json)]) assert.doesNotMatch(text, /\bADR\b|a11ign|\bA11-\d+|\bfleet\b/i);
 });
 
 const lost = (t: number, extra: Record<string, unknown> = {}): RuntimeRecord => ({ kind: "lost", t, url: "http://x/", event: "keydown", cause: "no-tree", ...extra });

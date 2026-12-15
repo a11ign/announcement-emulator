@@ -8,7 +8,7 @@ import { join } from "node:path";
 const script = join(import.meta.dirname, "..", "sample-suite", "check-report.mjs");
 const b64 = (text: string) => Buffer.from(text).toString("base64");
 
-const LABEL = "predicted NVDA speech: advisory, not a reading of NVDA, never evidence (a11ign ADR 0047, Decision 2)";
+const LABEL = "predicted NVDA speech: advisory, not a reading of NVDA, never evidence";
 
 /** A report of tests that have the two labelled attachments, with the run summary of a worker that read `snapshots` trees and ran in `chromium`. */
 function report(tests: { title: string; data: Record<string, unknown>; text?: string }[], snapshots = 0, chromium: string | null = null) {
@@ -116,7 +116,7 @@ test("with --expect-measured a listed build's sentence passes and an unmeasured 
 });
 
 const FIGURE = "middleware/results/agreement-round-1/held-out/156.0.8078.4/devtools-linux/";
-const ROUND_LINE = `agreement measured for Chromium 156.0.8078.4 (Playwright 1.64.1), devtools: 83.1% of 249 units on 6 held-out pages, 2026-10-26; the fleet agrees with itself on 95.2% (${FIGURE})`;
+const ROUND_LINE = `agreement measured for Chromium 156.0.8078.4 (Playwright 1.64.1), devtools: 83.1% of 249 units on 6 held-out pages, 2026-10-26; two NVDA readings of the same pages agree on 95.2% (${FIGURE})`;
 
 test("with --expect-measured the sentence a round's figure makes, with its population, date and ceiling, passes", () => {
   const good = devtoolsRun(ROUND_LINE);

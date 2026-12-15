@@ -142,7 +142,7 @@ const rounds = (over: Partial<Figure> = {}): SupportedVersions => ({ builds: [{ 
 
 test("a figure that says what it was measured on and the fleet's own noise puts both in the sentence, with the date, before where the figure is", () => {
   const a = agreementFor(rounds(), "156.0.8078.4", "linux", "x64");
-  assert.equal(a.line, "agreement measured for Chromium 156.0.8078.4 (Playwright 1.64.0, 1.64.1), devtools: 83.1% of 249 units on 6 held-out pages, 2026-10-26; the fleet agrees with itself on 95.2% (middleware/results/playwright-versions/156.0.8078.4/devtools-linux/)");
+  assert.equal(a.line, "agreement measured for Chromium 156.0.8078.4 (Playwright 1.64.0, 1.64.1), devtools: 83.1% of 249 units on 6 held-out pages, 2026-10-26; two NVDA readings of the same pages agree on 95.2% (middleware/results/playwright-versions/156.0.8078.4/devtools-linux/)");
   assert.deepEqual([a.population, a.ceiling], [{ pages: 6, heldOut: true, units: 249 }, { agreement: 0.952, units: 249 }]);
 });
 
@@ -155,7 +155,7 @@ test("a figure with a population and no ceiling, or the other way round, says on
   const noCeiling = agreementFor(rounds({ ceiling: undefined }), "156.0.8078.4", "linux", "x64").line;
   assert.match(noCeiling, /of 249 units on 6 held-out pages, 2026-10-26 \(middleware/); assert.doesNotMatch(noCeiling, /agrees with itself/);
   const noPopulation = agreementFor(rounds({ population: undefined }), "156.0.8078.4", "linux", "x64").line;
-  assert.match(noPopulation, /of 249 units, 2026-10-26; the fleet agrees with itself on 95\.2% \(middleware/); assert.doesNotMatch(noPopulation, / pages?,/);
+  assert.match(noPopulation, /of 249 units, 2026-10-26; two NVDA readings of the same pages agree on 95\.2% \(middleware/); assert.doesNotMatch(noPopulation, / pages?,/);
 });
 
 test("a part of a figure that is not well formed is left out of the sentence, and the sentence is still said", () => {

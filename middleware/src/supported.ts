@@ -86,7 +86,7 @@ const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 function measuredLine(chromium: string, build: SupportedBuild, figure: Figure): string {
   const { population, ceiling: noise } = figure;      // a part of the figure that is not well formed is left out of the sentence: the wording of a prediction must never fail a run
   const on = population && isCount(population.pages) && typeof population.heldOut === "boolean" ? ` on ${plural(population.pages, `${population.heldOut ? "held-out" : "not held-out"} page`)}` : "";
-  const ceiling = noise && isRate(noise.agreement) ? `; the fleet agrees with itself on ${percent(noise.agreement)}` : "";
+  const ceiling = noise && isRate(noise.agreement) ? `; two NVDA readings of the same pages agree on ${percent(noise.agreement)}` : "";
   return `agreement measured for Chromium ${chromium} (Playwright ${(build.playwright ?? []).join(", ")}), devtools: ${percent(figure.agreement)} of ${figure.units} units${on}, ${figure.date}${ceiling} (${figure.figure})`;
 }
 
