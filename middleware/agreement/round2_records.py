@@ -290,10 +290,17 @@ def causes_text(found, top=15):
 # ---- the owner's bars
 
 FIGURE_BAR, CLASS_BAR, PAGES_BAR, SPREAD_BAR = 90, 2, 20, 2      # percent of units, percent of units, pages, points of a percent
-SECOND = 'agreement-second.txt'
+SECOND = scoring.SECOND      # round.py copies the second run's figure beside the first under this name
 
 
 def verdict(met): return 'met' if met else 'not met'
+
+
+def second_figure(folder):
+    """(agreed, units) of the second run's figure beside the first, or (0, 0) where there is none or it has no headline: the reading's spread is then not met, and the others are still told."""
+    try:
+        with open(os.path.join(folder, SECOND), encoding='utf-8') as f: return scoring.parse_figure(f.read())[:2]
+    except (FileNotFoundError, ValueError): return (0, 0)
 
 
 def reading_bar(round_dir, build, reading, found):
@@ -302,11 +309,11 @@ def reading_bar(round_dir, build, reading, found):
     folder = os.path.join(round_dir, 'held-out', build, reading)
     rates = load(os.path.join(folder, 'rates.json'))
     agreed, units = rates['headline']['agreed'], rates['headline']['units']
-    with open(os.path.join(folder, SECOND), encoding='utf-8') as f: second = scoring.parse_figure(f.read())[:2]
+    second = second_figure(folder)
     label = f'{build} {reading}'
     classes = sorted(({'group': g['group'], 'count': g['byReading'][label]['count'], 'pages': g['byReading'][label]['pages']} for g in found['groups'] if label in g['byReading']), key=lambda c: (-c['count'], c['group']))
     over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
-    spread = abs(scoring.points((agreed, units), second)) if units and second[1] else None
+    spread = abs(scoring.points((agreed, units), second)) if units and second[1] else None      # None: one of the two has no units
     return {'build': build, 'reading': reading, 'agreed': agreed, 'units': units, 'pages': rates['pages'], 'second': {'agreed': second[0], 'units': second[1]},
             'figureMet': 100 * agreed >= FIGURE_BAR * units, 'pagesMet': rates['pages'] >= PAGES_BAR, 'classes': classes, 'over': over, 'classMet': not over,
             'spread': spread, 'spreadMet': spread is not None and spread <= SPREAD_BAR}
@@ -314,9 +321,11 @@ def reading_bar(round_dir, build, reading, found):
 
 def bars(round_dir):
     """The bars of every listed reading of every build the round measured, the newest build first."""
-    found = causes(round_dir)
     held = os.path.join(round_dir, 'held-out')
-    return [reading_bar(round_dir, build, reading, found) for build in sorted(os.listdir(held), reverse=True) for reading in LISTED if os.path.exists(os.path.join(held, build, reading, 'misses.json'))]
+    figures = [(build, reading) for build in sorted(os.listdir(held), reverse=True) for reading in LISTED if os.path.exists(os.path.join(held, build, reading, 'misses.json'))]
+    if not figures: sys.exit(f'round2_records.py: round.py has written no figure of a listed reading ({", ".join(LISTED)}) under {held}: no bar is met')
+    found = causes(round_dir)
+    return [reading_bar(round_dir, build, reading, found) for build, reading in figures]
 
 
 def share(count, units): return f'{100 * count / units:.1f}%' if units else 'n/a'
@@ -326,27 +335,31 @@ def pages_text(pages, top=5):
     return ', '.join(f'{address} ({n})' for address, n in list(pages.items())[:top]) + (f', and {len(pages) - top} more' if len(pages) > top else '')
 
 
+def reading_lines(b):
+    """The lines of one reading: the figure, the classes, the pages and the spread, each ending `met` or `not met`, and a `finding:` line under a spread above the bar."""
+    largest = b['classes'][0] if b['classes'] else None
+    named = f"largest class `{largest['group']}`, {largest['count']} units = {share(largest['count'], b['units'])} of the units, on {pages_text(largest['pages'])}" if largest else 'no class: no misses'
+    second = b['second']
+    spread = f"{b['spread']:.1f} points against {SPREAD_BAR}: {verdict(b['spreadMet'])}" if b['spread'] is not None else 'no second run to compare it with: not met'
+    lines = [f"{b['build']} {b['reading']}:",
+             f"  figure: {b['agreed']} of {b['units']} units = {share(b['agreed'], b['units'])} against {FIGURE_BAR}%: {verdict(b['figureMet'])}",
+             f"  class: {len(b['over'])} classes above {CLASS_BAR}% of {b['units']} units; {named}; against {CLASS_BAR}%: {verdict(b['classMet'])}",
+             *(f"    over {CLASS_BAR}%: `{c['group']}` {c['count']} units = {share(c['count'], b['units'])}, on {pages_text(c['pages'])}" for c in b['over']),
+             f"  pages: {b['pages']} compared against {PAGES_BAR}: {verdict(b['pagesMet'])}",
+             f"  spread: first run {share(b['agreed'], b['units'])}, second run {share(second['agreed'], second['units'])} ({second['agreed']} of {second['units']}): {spread}"]
+    if b['spread'] is not None and not b['spreadMet']: lines.append(f"  finding: the figure moved by {b['spread']:.1f} points between the two runs of the same build on the same pages, more than {SPREAD_BAR}")
+    return lines
+
+
+def summary_line(found):
+    """One line for the round: each bar as `met` only where every listed reading meets it, and on how many."""
+    bars_met = (('figure', f'{FIGURE_BAR}% figure bar', 'readings'), ('class', f'{CLASS_BAR}% class bar', None), ('pages', f'{PAGES_BAR} pages', None), ('spread', f'spread within {SPREAD_BAR} points', None))
+    return '; '.join(f"{label}: {verdict(all(x[key + 'Met'] for x in found))} (met on {sum(x[key + 'Met'] for x in found)} of {len(found)}{' ' + unit if unit else ''})" for key, label, unit in bars_met)
+
+
 def bars_text(found):
-    """What the write-up quotes: per reading, four lines that each end `met` or `not met`, and a `finding:` line under a spread above two points."""
-    lines = []
-    for b in found:
-        lines.append(f"{b['build']} {b['reading']}:")
-        lines.append(f"  figure: {b['agreed']} of {b['units']} units = {share(b['agreed'], b['units'])} against {FIGURE_BAR}%: {verdict(b['figureMet'])}")
-        largest = b['classes'][0] if b['classes'] else None
-        named = f"largest class `{largest['group']}`, {largest['count']} units = {share(largest['count'], b['units'])} of the units, on {pages_text(largest['pages'])}" if largest else 'no class: no misses'
-        lines.append(f"  class: {len(b['over'])} classes above {CLASS_BAR}% of {b['units']} units; {named}; against {CLASS_BAR}%: {verdict(b['classMet'])}")
-        lines.extend(f"    over {CLASS_BAR}%: `{c['group']}` {c['count']} units = {share(c['count'], b['units'])}, on {pages_text(c['pages'])}" for c in b['over'])
-        lines.append(f"  pages: {b['pages']} compared against {PAGES_BAR}: {verdict(b['pagesMet'])}")
-        second = b['second']
-        lines.append(f"  spread: first run {share(b['agreed'], b['units'])}, second run {share(second['agreed'], second['units'])} ({second['agreed']} of {second['units']}): "
-                     + (f"{b['spread']:.1f} points against {SPREAD_BAR}: {verdict(b['spreadMet'])}" if b['spread'] is not None else 'no second figure: not met'))
-        if b['spread'] is not None and not b['spreadMet']: lines.append(f"  finding: the figure moved by {b['spread']:.1f} points between the two runs of the same build on the same pages, more than {SPREAD_BAR}")
-    lines.append('')
-    lines.append(f"{FIGURE_BAR}% figure bar: {verdict(all(x['figureMet'] for x in found))} (met on {sum(x['figureMet'] for x in found)} of {len(found)} readings); "
-                 f"{CLASS_BAR}% class bar: {verdict(all(x['classMet'] for x in found))} (met on {sum(x['classMet'] for x in found)} of {len(found)}); "
-                 f"{PAGES_BAR} pages: {verdict(all(x['pagesMet'] for x in found))} (met on {sum(x['pagesMet'] for x in found)} of {len(found)}); "
-                 f"spread within {SPREAD_BAR} points: {verdict(all(x['spreadMet'] for x in found))} (met on {sum(x['spreadMet'] for x in found)} of {len(found)})")
-    return '\n'.join(lines)
+    """What the write-up quotes: each reading's lines, then the round's."""
+    return '\n'.join([*(line for b in found for line in reading_lines(b)), '', summary_line(found)])
 
 
 def main(argv):

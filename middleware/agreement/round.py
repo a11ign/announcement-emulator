@@ -175,15 +175,24 @@ def keep_earlier(earlier, replaced):
     return [{'round': n, 'measured': dict(sorted(rounds[n].items()))} for n in sorted(rounds, reverse=True)]
 
 
+def replaced_by_a_later_round(build, new):
+    """{key: figure} of the build's listed figures that the entries `new` replace with a figure of another round, which are the ones to keep as the record. A figure of the same round is the one filled again, and is not among them.
+    A figure of an older round than the one listed is refused: `measured` holds the latest round's."""
+    replaced = {key: old for key, old in build['measured'].items() if key in new and old != new[key] and round_of(old) != round_of(new[key])}
+    older = sorted(key for key, old in replaced.items() if round_of(old) > round_of(new[key]))
+    if older: raise ValueError(f"Chromium {build['chromium']}: {older} would be replaced by a figure of an older round than the one listed; the list holds the latest round's figures in `measured`")
+    return replaced
+
+
 def fill_list(listing, entries):
     """`listing` with each build's listed readings replaced by the round's: `entries` is {build: {key: list entry}}. A build the round did not measure is left as it is; so is a reading of a measured build that it
-    did not measure. A figure that a round replaces is not dropped: it moves into the build's `earlier`, the record of the rounds before, under the round its path names (`agreement-round-<n>`), and a figure of the same
-    round is the one filled again and is replaced. The record is read by no run (supported.ts `agreementFor` reads `measured` only)."""
+    did not measure. A figure that a round replaces is not dropped: it moves into the build's `earlier`, the record of the rounds before, under the round its path names (`agreement-round-<n>`); a figure of the same
+    round is the one filled again and is replaced, and a figure of an older round than the one listed is refused. The record is read by no run (supported.ts `agreementFor` reads `measured` only)."""
     builds = []
     for b in listing.get('builds', []):
         if b['chromium'] in entries:
             new = entries[b['chromium']]
-            replaced = {key: old for key, old in b['measured'].items() if key in new and old != new[key] and round_of(old) != round_of(new[key])}
+            replaced = replaced_by_a_later_round(b, new)
             b = {**b, 'measured': dict(sorted({**b['measured'], **new}.items()))}
             if replaced or b.get('earlier'): b['earlier'] = keep_earlier(b.get('earlier', []), replaced)
         builds.append(b)

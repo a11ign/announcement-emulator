@@ -153,6 +153,13 @@ class FillList(unittest.TestCase):
         self.assertEqual([b['chromium'] for b in listing['builds']], [NEW, '150.0.1.1'])
         self.assertEqual(listing['builds'][0]['measured']['extension-linux']['agreement'], 0.5)
 
+    def test_the_record_of_earlier_rounds_of_a_build_is_kept_when_the_build_is_replaced(self):
+        earlier = [{'round': 2, 'measured': {'devtools-linux': {'agreement': 0.6, 'units': 10, 'date': 'd', 'figure': f'middleware/results/agreement-round-2/held-out/{NEW}/devtools-linux/'}}}]
+        before = {'builds': [{'chromium': NEW, 'playwright': ['1.64.1'], 'measured': {}, 'earlier': earlier}, {'chromium': '150.0.1.1', 'playwright': ['1.60.0'], 'measured': {}, 'earlier': earlier}]}
+        listing = cb.fill_list(before, {NEW: {'devtools-linux': (1, 2, 'p/')}}, {NEW: '2026-10-25'}, {NEW: ['1.64.1']})
+        self.assertEqual([b.get('earlier') for b in listing['builds']], [earlier, earlier])
+        self.assertNotIn('earlier', cb.fill_list({'builds': []}, {NEW: {'devtools-linux': (1, 2, 'p/')}}, {NEW: 'd'}, {NEW: ['1']})['builds'][0])
+
 
 class Main(unittest.TestCase):
     def test_the_figures_the_list_and_the_comparison_are_written(self):

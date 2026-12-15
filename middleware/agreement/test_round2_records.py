@@ -275,7 +275,22 @@ class Bars(Base):
         self.assertIn('  pages: 19 compared against 20: not met', lines)
         self.assertIn('  spread: first run 80.0%, second run 90.0% (900 of 1000): 10.0 points against 2: not met', lines)
         self.assertIn('  finding: the figure moved by 10.0 points between the two runs of the same build on the same pages, more than 2', lines)
-        self.assertIn('class: 1 classes above 2% of 1000 units; largest class `no counterpart, links`, 30 units = 3.0% of the units, on ' + A + ' (30); against 2%: not met', text.replace('  class: ', 'class: ').replace('\n', ' '))
+        self.assertIn('  class: 1 classes above 2% of 1000 units; largest class `no counterpart, links`, 30 units = 3.0% of the units, on ' + A + ' (30); against 2%: not met', lines)
+
+    def test_a_reading_with_no_second_figure_is_not_met_on_its_spread_and_the_others_are_still_told(self):
+        r2.pack(self.records, self.round)
+        self.figure('devtools-linux', 950, 1000, (950, 1000))
+        os.remove(os.path.join(self.round, 'held-out', self.CHROMIUM, 'devtools-linux', r2.SECOND))
+        text = r2.bars_text(r2.bars(self.round))
+        self.assertIn('  figure: 950 of 1000 units = 95.0% against 90%: met', text.splitlines())
+        self.assertIn('  spread: first run 95.0%, second run n/a (0 of 0): no second run to compare it with: not met', text.splitlines())
+        with open(os.path.join(self.round, 'held-out', self.CHROMIUM, 'devtools-linux', r2.SECOND), 'w') as f: f.write('tree source: devtools\n')      # no headline line
+        self.assertFalse(r2.bars(self.round)[0]['spreadMet'])
+
+    def test_a_round_with_no_figure_of_a_listed_reading_meets_no_bar(self):
+        r2.pack(self.records, self.round)
+        self.write(os.path.join(self.round, 'held-out', self.CHROMIUM, 'devtools-ubuntu-ci', 'misses.json'), {'status': {}, 'misses': []})      # the control is not a listed reading
+        with self.assertRaisesRegex(SystemExit, 'no bar is met'): r2.bars(self.round)
 
     def test_a_reading_that_meets_every_bar_says_so_and_has_no_finding(self):
         r2.pack(self.records, self.round)

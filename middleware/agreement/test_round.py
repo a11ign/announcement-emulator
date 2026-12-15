@@ -200,6 +200,11 @@ class List(unittest.TestCase):
         listing['builds'][0]['measured']['extension-linux']['figure'] = 'old'
         with self.assertRaisesRegex(ValueError, 'names no agreement-round'): rnd.fill_list(listing, {'156.0.8078.4': {'extension-linux': figure_of(2)}})
 
+    def test_a_figure_of_an_older_round_does_not_replace_a_newer_one(self):
+        listing = self.listing()
+        listing['builds'][0]['measured']['extension-linux'] = figure_of(3)
+        with self.assertRaisesRegex(ValueError, r"\['extension-linux'\] would be replaced by a figure of an older round"): rnd.fill_list(listing, {'156.0.8078.4': {'extension-linux': figure_of(2)}})
+
     def test_a_reading_that_replaces_nothing_adds_no_record(self):
         out = rnd.fill_list(self.listing(), {'156.0.8078.4': {'devtools-linux': figure_of(2, 'devtools-linux')}})
         self.assertNotIn('earlier', out['builds'][0])
@@ -398,6 +403,7 @@ class Whole(unittest.TestCase):
                 with open(listing) as f: return json.load(f)['builds'][0]['measured']['devtools-linux']['figure']
             with contextlib.redirect_stdout(io.StringIO()): rnd.main(argv + ['--figure', figure])
             self.assertEqual(listed(), 'middleware/results/agreement-round-2/held-out/156.0.8078.4/devtools-linux/')
+            with open(listing, 'w') as f: json.dump({'builds': [{'chromium': '156.0.8078.4', 'playwright': ['1.64.1'], 'measured': {}}]}, f)      # a later round's figure is not replaced by an older round's
             with contextlib.redirect_stdout(io.StringIO()): rnd.main(argv)
             self.assertEqual(listed(), 'middleware/results/agreement-round-1/held-out/156.0.8078.4/devtools-linux/')
 
