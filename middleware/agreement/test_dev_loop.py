@@ -184,6 +184,15 @@ class KeepCommand(unittest.TestCase):
             self.assertEqual(dl.main(['keep', before, first, second]), 1)      # the mean did not
 
 
+class FiguresOfDifferentRounds(unittest.TestCase):
+    def test_they_are_not_compared(self):
+        """A figure of rounds 2 and 3 beside one of round 4 moves by the pages alone, and says nothing of a fix."""
+        of = lambda name, agreed: [dl.reading_summary(dl.sum_readings([(name, [bar(A, 'devtools-linux', agreed, 1000)])])[(A, 'devtools-linux')])]
+        keep, reasons = dl.keep_decision(of('agreement-round-2', 700), of('agreement-round-4', 900))
+        self.assertFalse(keep)
+        self.assertEqual(reasons, ['the figures are of different rounds (agreement-round-2; agreement-round-4): they are not compared'])
+
+
 class Table(unittest.TestCase):
     def test_a_row_gives_each_linux_build_before_and_after_and_the_classes_over_both_bars(self):
         before = [reading(A, 900, 1000), reading(B, 800, 1000), reading(A, 10, 100, name='devtools-macos')]

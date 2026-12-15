@@ -2,12 +2,13 @@
 # A11-627: one pass of the development loop. The package of this working tree reads the development set (the pages of the committed agreement rounds: SEEN pages) on this host, the readings are scored with the current
 # measure (measure_round.sh, round.py, round2_records.py: unchanged), and the pass prints its DEVELOPMENT figure, the class table and the top miss causes. Never the production figure: that is a fresh held-out round.
 #
-#     middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build]
-#     middleware/agreement/dev_loop.sh <out dir> --score-only <readings dir> <reading>
+#     middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only]
+#     middleware/agreement/dev_loop.sh <out dir> [--primary-only] --score-only <readings dir> <reading>
 #
 # The default is a pass: it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
 # ANNOUNCEMENT_EMULATOR_PATH cache, as the rounds did), reads the pages with the corpus project, then scores. --no-build reads with the projects as the last pass left them (nothing of the runtime changed).
-# --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos).
+# --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos). <out dir> is then that of
+# a Linux pass over the same rounds, whose measurement the figure's tables are read beside; DEV_LOOP_BUILDS limits it to the builds that were read elsewhere.
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (8; 4 when less than 18 GB is free
@@ -37,10 +38,12 @@ stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 # ---- the pages: the rounds listed in rounds.txt, as one file
 ROUND_DIRS=""
 SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
-while IFS= read -r line; do
-  case "$line" in ''|'#'*) continue ;; esac
-  dir="${line%% *}"
-  case "$line" in *' secondary') [ -z "$PRIMARY_ONLY" ] || continue; SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")" ;; esac
+while read -r dir role; do
+  case "$dir" in ''|'#'*) continue ;; esac
+  if [ "$role" = secondary ]; then
+    [ -z "$PRIMARY_ONLY" ] || continue
+    SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")"
+  fi
   ROUND_DIRS="$ROUND_DIRS $MW/$dir"
 done < "$MW/results/dev-loop/rounds.txt"
 PAGES="$MW/results/dev-loop/dev-pages.json"      # the committed file lists every round; a primary-only pass writes its own, under the out dir
@@ -121,6 +124,11 @@ read_pages() {
 # ---- scored round by round, as the committed tooling scores a round, then added up
 score() {
   scored_args=""
+  linux_readings=""      # readings made elsewhere are scored beside the Linux pass that filled this out dir
+  if [ -n "$SCORE_ONLY" ] && [ "${READING:-$LINUX}" != "$LINUX" ]; then
+    [ -f "$OUT/linux-readings.txt" ] || { echo "dev_loop.sh: score $READING into the out dir of a Linux pass over the same rounds" >&2; exit 2; }
+    linux_readings="$(cat "$OUT/linux-readings.txt")"
+  fi
   for round_dir in $ROUND_DIRS; do
     round="$(basename "$round_dir")"; work="$OUT/work/$round"; scored="$OUT/scored/$round"
     mkdir -p "$work" "$scored"
@@ -137,7 +145,7 @@ score() {
       (cd "$MW" && sh agreement/measure_round.sh "$round_dir/held-out-pages.json" "$work/records" "$work/held-out/$build" "$reading=$work/report-$build.json,$work/report-$build.json") > "$work/measure-$build.txt"
     done
     (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$scored" > /dev/null
-     python3 agreement/round2_records.py runs "$scored" "$reading=$READINGS" > /dev/null
+     python3 agreement/round2_records.py runs "$scored" "$reading=$READINGS" ${linux_readings:+"$LINUX=$linux_readings"} > /dev/null
      python3 agreement/round2_records.py bars "$scored" > "$scored/bars.txt")
     scored_args="$scored_args $round=$scored"
   done
@@ -148,6 +156,7 @@ score() {
 if [ -z "$SCORE_ONLY" ]; then
   [ -z "$BUILD" ] || build_and_install
   read_pages || echo "dev_loop.sh: a reading was not kept; the figure below is of those that were" >&2
+  printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
 fi
 stamp "scoring"
 score

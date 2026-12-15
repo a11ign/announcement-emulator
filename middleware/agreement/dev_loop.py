@@ -3,7 +3,7 @@
 
     python3 dev_loop.py pages  <out.json> <round dir> ...        the union of the rounds' held-out-pages.json `sample`, each page tagged with its round
     python3 dev_loop.py split  <report.json> <pages.json> <out.json>   the page entries of one combined report that are the pages file's
-    python3 dev_loop.py figure <out dir> <round>=<scored dir> ...      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, and prints them
+    python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them
     python3 dev_loop.py keep   <before dev-figure.json> <after dev-figure.json> [<second run's>]   the keep rule: exit 0 to keep a fix, 1 to drop it; with a second run, on the mean of the two
     python3 dev_loop.py row    <pass> <cause> <pr> <after dev-figure.json> [--before <dev-figure.json>] [--workers n] [--wall t]   one row of the running table
 
@@ -156,6 +156,8 @@ def keep_decision(before, after):
     b, a = by_reading(before), by_reading(after)
     shared = sorted(k for k in b if k in a and k[1] == LINUX)
     if not shared: return False, ['no Linux reading is in both figures']
+    apart = next(((set(b[k]['rounds']), set(a[k]['rounds'])) for k in shared if set(b[k]['rounds']) != set(a[k]['rounds'])), None)
+    if apart: return False, [f"the figures are of different rounds ({'; '.join(', '.join(sorted(names)) for names in apart)}): they are not compared"]
     moves = {k: rate(a[k]['agreed'], a[k]['units']) - rate(b[k]['agreed'], b[k]['units']) for k in shared}
     reasons = [f'{k[0]} {k[1]} fell by {-m:.2f} points' for k, m in moves.items() if m < 0]
     if not any(m > 0 for m in moves.values()): reasons.append('the figure rose on no Linux build')
@@ -248,7 +250,7 @@ def main(argv):
         keep, reasons = keep_decision(before, after)
         again = within_a_point(before, after)
         print('keep' if keep else 'drop'); [print(' ', r) for r in reasons]
-        if again: print('  within one point on every Linux reading: judge it on the mean of two runs')
+        if again and not a.again: print('  within one point on every Linux reading: judge it on the mean of two runs')
         return 0 if keep else 1
     return 0
 
