@@ -47,23 +47,41 @@ def same(what, values):
     return next(iter(values.values()))
 
 
-def merge_run(folders):
-    """(report, run, times) of one (build, run), from {shard: the run's folder in it}."""
-    reports = {s: load(os.path.join(p, 'report.json')) for s, p in folders.items()}
-    runs = {s: load(os.path.join(p, 'run.json')) for s, p in folders.items()}
-    times = {s: load(os.path.join(p, 'times.json')) for s, p in folders.items()}
+def agree(reports, runs, times):
+    """Refuse shards that are not readings of one thing: the same Playwright, reading, set, run and Chromium build."""
     same('the Playwright version', {s: r.get('config', {}).get('version') for s, r in reports.items()})
     for key in ('reading', 'set', 'chromium', 'run'): same(f'the {key} of the run', {s: t.get(key) for s, t in times.items()})
     same('the Chromium build the workers ran', {s: sorted({w.get('startup', {}).get('chromium') for w in r['workers']}) for s, r in runs.items()})
-    report = {'config': reports[next(iter(reports))]['config'], **merge_reports.merge([os.path.join(p, 'report.json') for p in folders.values()])}
-    failures = [{'shard': s, 'failure': r['failure']} for s, r in runs.items() if r.get('failure')]
-    failures += [{'shard': s, 'worker': i, 'failure': w['failure']} for s, r in runs.items() for i, w in enumerate(r['workers']) if w.get('failure')]
-    first = runs[next(iter(runs))]
-    run = {**{k: v for k, v in first.items() if k not in (*SUMMED, *LARGEST, 'workers', 'failure')},
-           **{k: sum(r.get(k) or 0 for r in runs.values()) for k in SUMMED}, **{k: max(r.get(k) or 0 for r in runs.values()) for k in LARGEST},
-           'workers': [w for r in runs.values() for w in r['workers']], 'failures': failures}
-    merged = {**next(iter(times.values())), 'startedAt': min(t['startedAt'] for t in times.values()), 'finishedAt': max(t['finishedAt'] for t in times.values()), 'shards': len(folders)}
-    return report, run, merged
+
+
+def merged_report(paths, reports):
+    """The shards' suites in one report, with the first shard's `config` (round2_records reads the Playwright version from it)."""
+    return {'config': next(iter(reports.values()))['config'], **merge_reports.merge(paths)}
+
+
+def failures_of(runs):
+    """Each failure a shard's run or one of its workers reported, naming the shard."""
+    return ([{'shard': s, 'failure': r['failure']} for s, r in runs.items() if r.get('failure')]
+            + [{'shard': s, 'worker': i, 'failure': w['failure']} for s, r in runs.items() for i, w in enumerate(r['workers']) if w.get('failure')])
+
+
+def merged_run(runs):
+    first = next(iter(runs.values()))
+    return {**{k: v for k, v in first.items() if k not in (*SUMMED, *LARGEST, 'workers', 'failure')},
+            **{k: sum(r.get(k) or 0 for r in runs.values()) for k in SUMMED}, **{k: max(r.get(k) or 0 for r in runs.values()) for k in LARGEST},
+            'workers': [w for r in runs.values() for w in r['workers']], 'failures': failures_of(runs)}
+
+
+def merged_times(times):
+    return {**next(iter(times.values())), 'startedAt': min(t['startedAt'] for t in times.values()), 'finishedAt': max(t['finishedAt'] for t in times.values()), 'shards': len(times)}
+
+
+def merge_run(folders):
+    """(report, run, times) of one (build, run), from {shard: the run's folder in it}."""
+    read = lambda name: {s: load(os.path.join(p, name)) for s, p in folders.items()}
+    reports, runs, times = read('report.json'), read('run.json'), read('times.json')
+    agree(reports, runs, times)
+    return merged_report([os.path.join(p, 'report.json') for p in folders.values()], reports), merged_run(runs), merged_times(times)
 
 
 def merge(root, pages=None, shards=None):
