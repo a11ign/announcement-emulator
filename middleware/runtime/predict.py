@@ -43,13 +43,15 @@ def phrase(strings): return ', '.join(s for s in (re.sub(r'\s+', ' ', x).strip()
 
 class SnapshotSession:
     """What `session.Session` answers for a browser nobody here launched: the tree of one snapshot, and a refusal for each thing that would reach the page.
-    Everything refused is counted, so that a sweep can say how many keys it did not deliver."""
-    def __init__(self, snap):
-        self.snap = snap; self.sel = snap['sel']; self.refused = []
+    Everything refused is counted, so that a sweep can say how many keys it did not deliver. `from_the_dialog`: a tree that is a modal dialog alone is read from the dialog, as a sweep of it is made (`rooted_at_the_dialog`);
+    the speech of a page is made from the document, as it was."""
+    def __init__(self, snap, from_the_dialog=False):
+        self.snap = snap; self.sel = snap['sel']; self.refused = []; self.from_the_dialog = from_the_dialog
 
     def dump(self):
         """The nodes as the emulator reads them, with the document's value (its address) the one it has as of this tree: the web area's own `url` is the one it had when it was made, and a link is "same page" or not by the document's."""
         self.sel = self.snap['sel']; nodes = self.snap['nodes']
+        if self.from_the_dialog and behind_a_modal_dialog(self.snap): return rooted_at_the_dialog(nodes, address_of(self.snap)), self.snap['focusIx']
         return [dict(nodes[0], url=address_of(self.snap)), *nodes[1:]], self.snap['focusIx']
     def _refuse(self, what, *args, **kwargs): self.refused.append(what)
     def key(self, *a, **k): self._refuse('key')
@@ -107,11 +109,27 @@ def describe_tree(snap):
     return {k: v for k, v in described.items() if v is not None}
 
 
+def root_children(snap):
+    """The nodes under the document's root. A tree that has been through `index_children` has them looked up; one that has not (the sweeper's process is sent the nodes alone) is read for them."""
+    if '_index' in snap: return snap['_index'][snap['nodes'][0]['ix']]
+    wanted = set(snap['nodes'][0].get('childrenIx', []))
+    return [n for n in snap['nodes'] if n['ix'] in wanted]
+
+
 def behind_a_modal_dialog(snap):
     """Whether a tree is a dialog and nothing else. Chromium leaves every node outside an open modal dialog (`showModal()`) out of its accessibility tree (DevTools' `activeModalDialog`, a reason a node is ignored),
-    so a page that opens one, a consent notice, is read as the dialog alone from then on. A sweep of such a tree lists the notice and not the page: the page's own tree, before the notice, is the one a `load` is swept from (what the fleet's NVDA reads of a page behind a notice is not established)."""
-    children = snap['_index'][snap['nodes'][0]['ix']]
+    so a page that opens one, a consent notice, is read as the dialog alone from then on. The fleet's NVDA reads the same: only the dialog, as the buffer of a web dialog that is rooted at it (`WebDialog`,
+    NVDA's `behaviors.py`; the records are in results/round-2-causes/a11-614-modal-at-load.md). A `load` is swept from the page's own tree, before the notice, where there is one (`keep_in_state`), and a tree that is the dialog alone is swept from the dialog (`rooted_at_the_dialog`)."""
+    children = root_children(snap)
     return len(children) == 1 and children[0]['role'] in MODAL_ROLES
+
+
+def rooted_at_the_dialog(nodes, address):
+    """The nodes of a tree that is a dialog alone, as a buffer of the dialog has them: the dialog is the root (NVDA gives a web dialog a tree interceptor of its own, whose root is the dialog, and lists what is in it),
+    with the document's address, which a link is "same page" or not by. A dialog that is not the root of its buffer is an embedded application with no children (`gecko_ia2.cpp`, `emu/standin.py`), and every kind would find nothing."""
+    ix, depth = nodes[0]['childrenIx'][0], nodes[0]['depth']
+    dialog = next(n for n in nodes if n['ix'] == ix)
+    return [dict(dialog, url=address, depth=depth), *[dict(n, depth=n['depth'] - 1) for n in nodes if n['depth'] > depth and n is not dialog]]
 
 
 def hides_the_page(snap, kept):
@@ -120,13 +138,12 @@ def hides_the_page(snap, kept):
 
 
 def nearly_empty(found, about):
-    """`{treeNodes}` for a sweep that found next to nothing on a page that had content, else None: the page is the fullest tree of its state or the one that was swept, whichever had more of it. A page that is
-    only a modal dialog in every tree it had (`dialogOnly`) is told too, whatever its size: its page is not in the tree for a sweep to list (a notice open before the first tree was read, A11-606)."""
+    """`{treeNodes}` for a sweep that found next to nothing on a page that had content, else None: the page is the fullest tree of its state or the one that was swept, whichever had more of it. A page that is only a
+    modal dialog is not told: NVDA reads only the dialog, and the sweep lists it (A11-614), so what it lists is the reading and not a miss of one."""
     items = sum(len(kind) for kind in found['lists'].values())
     content = max(found['tree']['content'], about.get('fullest', {}).get('content', 0))
-    dialog_only = found['tree'].get('dialogOnly') and about.get('fullest', {}).get('dialogOnly', True)
-    if items > NEAR_EMPTY_ITEMS or not (content > PAGE_CONTENT_NODES or dialog_only): return None
-    return {'treeNodes': content, **({'dialogOnly': True} if dialog_only else {})}
+    if items > NEAR_EMPTY_ITEMS or content <= PAGE_CONTENT_NODES: return None
+    return {'treeNodes': content}
 
 
 def about_state(state, swept, ended_by):

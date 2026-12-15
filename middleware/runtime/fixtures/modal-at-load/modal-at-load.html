@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sample flights page</title></head><body>
+<a href="#main">Skip to content</a>
+<header><nav aria-label="Main menu"><a href="/flights">Flights</a> <a href="/hotels">Hotels</a> <a href="/help">Help</a></nav></header>
+<main id="main"><h1>Find a flight</h1>
+<h2>Popular routes</h2><ul><li><a href="/route-a">North to south</a></li><li><a href="/route-b">East to west</a></li></ul>
+<h2>Offers</h2><p>Read about the <a href="/offer-a">weekend offer</a> and the <a href="/offer-b">family offer</a>.</p>
+<h2>Plan your trip</h2><form><label>From <input name="from"></label><button>Search</button></form></main>
+<footer><h2>About us</h2><a href="/about">Who we are</a> <a href="/contact">Contact</a></footer>
+<dialog id="notice" aria-label="Privacy notice"><h2>Your privacy</h2><p>This page keeps a small file on your device. <a href="/privacy">Privacy notice</a> and <a href="/file-settings">file settings</a>.</p><button id="yes">Yes, I agree</button> <button>No thanks</button> <button>Choose</button></dialog>
+<script>
+// The notice is a modal before the page has loaded, as on a page whose consent dialog opens at once: Chromium's accessibility tree then holds the notice alone from its first read.
+const notice = document.getElementById('notice'); notice.showModal(); document.getElementById('yes').focus();
+</script></body></html>

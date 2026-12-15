@@ -19,7 +19,7 @@ def sweep_snapshot(snap, modules, budget=120):
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md)."""
     from predict import SnapshotSession      # predict.py imports this module
     started = time.perf_counter()
-    session = SnapshotSession(snap)
+    session = SnapshotSession(snap, from_the_dialog=True)      # NVDA lists a dialog that is the whole page from the dialog (A11-614)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
     walker = modules.sweep.Walker(doc, modules.driver)
     for key in ('escape', 'control+end'): walker.perform(key)      # the worker's sweeps begin where its read-through ended, at the bottom: previous-direction first collects the whole page
