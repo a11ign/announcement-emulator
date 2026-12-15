@@ -1,4 +1,4 @@
-# Why round three's Tab stops differ from NVDA's (A11-622, step 1 of 2)
+# Why round three's Tab stops differ from NVDA's (A11-622)
 
 Round three (`../agreement-round-3/`, A11-612) has 478 misses in the two Tab-stop groups of the four listed readings (first runs): 325 `unexplained, stops` and 153 `no counterpart, stops`. This write-up gives each one a kind and one named cause, and says whose each cause is: the fleet's page, or the prediction's. The tables below are what this prints, from committed files only:
 
@@ -6,7 +6,7 @@ Round three (`../agreement-round-3/`, A11-612) has 478 misses in the two Tab-sto
 
 **These are not agreement figures.** Round three's pages are *seen* now, as round two's were: they were used to find causes and are not a score. The score is round four's (A11-624), which measures after step 2 of this ticket.
 
-**This is step 1 of 2.** It names every unit's cause and decides whose each is. It changes no runtime code: every fix the evidence asks for is in `middleware/runtime/predict.py`, which A11-623 holds, so it is step 2's (the plan's `## Approach`). Step 2 makes the fixes, with a test each, and re-scores round three's records (the 4 listed readings against 2% of their units).
+**Two steps.** Step 1 (pull request 83) named every unit's cause and decided whose each is. Step 2 (this file's later sections) makes the fixes in `middleware/runtime/predict.py` (A11-623 held it in step 1), with a test each, and re-scores round three's records on the two Linux readings. The macOS readings are round 4's (see "The macOS readings").
 
 ## What is whose, and what is done about it
 
@@ -55,13 +55,64 @@ On the agents host (Linux, 16 cores), 2026-12-15, with Playwright 1.65.2's `play
 
 What none of this can do: it is not a fleet read. A cause that rests on a live read says so in its row; nothing here fills an evidence field (ADR 0047).
 
-## Step 2
+## What step 2 did
 
-1. `focused_on`: keep the tree's `offscreen` for the node, as the tree in force when the focus moved has it (`off screen on focus`, 128).
-2. `answer_focus` / `focused_on`: name a focused node from the event's `axName` where the tree's node has none (`name on focus`, 60).
-3. `lost focus move` (82): read the lost events' causes from a passive run on `main`, and fix the path that answers them.
-4. `macos: node` (113): read the four pages on macOS, and say what it is.
-5. Re-score the listed readings on round 3's records, with a test for each fix (`round3-tab-stops`, a made-up page, its spec and recording), as the plan asks.
+| sub-cause | units | what was done | the test |
+| --- | --- | --- | --- |
+| `off screen on focus` | 128 | `predict.py` `focused_on` keeps the `offscreen` that the tree read before the move has for the node, where the first tree read 100 ms or more after the move still has it off the screen and no node came into view or left it between the two trees (`stays_off_screen`): the browser could not scroll to it. A node it scrolled to is on the screen, as A11-208 had it. A move to a node that was off the screen in the tree in force waits for a tree read that long after (`waits_for_scroll`), and the moves after it, and every other event of the page, wait behind it, so that NVDA is told a page's events in the order they happened | `test_round3_tab_stops.py` (rules, a stand-in document, and a replay of `fixtures/misses/devtools-round3-tab-stops.jsonl.gz`, a recording of the made-up page `sample-suite/pages/misses/round3-tab-stops.html`) |
+| `name on focus` | 60 | A focusable list item or section that the tree read with no name is told with the `axName` of its `focusin` (`named_on_focus`). The name stays on the node in the trees read while it has the focus (`named_while_focused`), so that a tree that reads it with none is not taken for a focus that moved | same file |
+| `lost focus move` | 82 | **No code.** A11-619 and A11-623 ended the losses: see below | counts below |
+| `left open`, `content differs` | 16, 33 | the fleet's, as step 1 decided | none |
+| `macos: node` | 113 | none: not established, see "The macOS readings" | none |
+
+### `lost focus move`: read from a run on `main`
+
+A passive run of the 32 pages with `main`'s runtime (A11-619 and A11-623 in it), one run of each build on the agents host, `ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1`, lost one focus move per page on census.gov, diffchecker.com and target.com, in both builds, and none on walmart.com:
+
+| build | census.gov | diffchecker.com | target.com | walmart.com |
+| --- | --- | --- | --- | --- |
+| 1.66.0 (160) | 1 `no-node` | 1 `no-node` | 1 `no-node` | 0 |
+| 1.65.2 (159) | 1 `no-node` | 1 `no-node` | 1 `no-node` | 0 |
+
+Round three's runs lost 10 to 63 events on census.gov and 1 on the others. The remaining ones are a focus move to an element that no tree of the page holds (`no-node`). They are 1 move a page, a cause this run does not settle (the reports hold the count and the cause, not the element), and no fix is made on a guess. Whether the 82 units fell to these is read in the re-score table below (census.gov 29 to 21 on 159 Linux; 160 Linux has no committed units).
+
+## The macOS readings: round 4's, by the ticket's Decision
+
+The ticket's Decisions (Owner, 2026-12-15) replace the macOS part of the done-when: "The macOS part of the done-when is replaced by round 4 (A11-624): it reads both macOS builds on fresh held-out pages after this PR merges, which is the stronger test, so the macOS re-score of round 3's pages is NOT needed before or after merge, and no person needs to dispatch it." So:
+
+* **160 macOS (1.66% as committed) and 159 macOS (1.17%) are not read again here, and nothing after merge re-reads them.** Round 4 (A11-624) reads both macOS builds on fresh held-out pages after this change.
+* **`macos: node` (113 units, below the 2% bar in round 3) is left "not established"**, as step 1 left it: no record shows a node the macOS tree lacks, and no fix is made on a guess. The owner reads it in round 4's causes and files it if it is over 2% there.
+* **The Linux re-score meets the class bar for this change** (below: 1.82% and 1.91%).
+
+(For the record: a macOS reading of the 12 pages was started twice from `.github/workflows/tab-stops-macos.yml`. The first run, 49623034777, got no macOS runner; the second was cancelled before it started, to stay inside the CI budget. The workflow stays in the repository as a tool and never runs on the default branch.)
+
+## Re-score
+
+Round three's two Linux DevTools readings, `unexplained, stops`, with the 32 pages read again by this branch's runtime (one passive run of each build on the agents host, 2 workers, `ANNOUNCEMENT_EMULATOR_TREE=devtools`, `ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1`, about 15 minutes with the two builds side by side) and scored with `main`'s measure (`measure_round.sh`, A11-621's `fleet-differs` in it) against the committed fleet records. `agreement/rescore_pages.py` puts those pages' rows in place of the committed ones; `agreement/check_round3_tab_stops.sh` prints the figures below from the records and the reports (it says that it skipped when the reports are not on the host).
+
+| reading | units | 2% | the class as committed | share | with the pages read again | share |
+| --- | --- | --- | --- | --- | --- | --- |
+| 160 Linux | 3845 | 76.9 | 125 | 3.25% | 70 | **1.82%** |
+| 159 Linux | 4243 | 84.9 | 84 | 1.98% | 81 | **1.91%** |
+
+**Read these as an upper bound, not as a figure.** The class after is what `measure.py` gives a lone reading (`unexplained`); `round.py`'s other causes (a page that moved, another build) need the second capture and the control, which a page read again has not, so some of these units would leave the class there. The units of the figure are the committed ones: a page that now scores more stops (healthcare.gov 5 to 16, nsw.gov.au 3 to 8 on 160 Linux, walmart.com 4 to 13) is counted for them here and was not in round three. The 159 Linux figure is under the bar by 3.9 units.
+
+Pages, 160 Linux: independent.co.uk 86 to 17, ucas.com 13 to 4, noaa.gov 4 to 2, sydney.edu.au 2 to 2; healthcare.gov 5 to 16, walmart.com 4 to 13, nsw.gov.au 3 to 8, epa.gov 2, justice.gov 3, target.com 3. 159 Linux: census.gov 29 to 21, ucas.com 13 to 3, noaa.gov 4 to 3, sydney.edu.au 2, healthcare.gov 5 to 16, walmart.com 12 to 13, nsw.gov.au 4 to 8. The full lines are in the pull request.
+
+Pages that round 3 did not compare on a reading (their runs were silent, A11-619) and that are comparable now are told apart and stay out of the share: independent.co.uk on 159 Linux (17 of 100 stops), and census.gov (20 of 132), diffchecker.com (7 of 45) and news.ycombinator.com (31 of 135) on 160 Linux.
+
+### What is left of the 70 and the 81
+
+| what is seen | units on 160 Linux | whose |
+| --- | --- | --- |
+| independent.co.uk: the stop is another story or author than the fleet's, or the prediction adds `same page` to `The Independent` and `News` | 17 | not established. A page whose news changes between captures; the fleet's two captures agree, so it is not `fleet-differs` |
+| healthcare.gov: stop 0 is `Here's how you know` (expanded) for the fleet and `Skip to main content` for the prediction; at stops 29 to 32 the prediction is on a subscription overlay's section where the fleet is on links; and `off screen` at stops 5, 13, 21 | 16 | the fleet's (`left open`) for stop 0; the overlay and the `off screen` are not established |
+| walmart.com: the fleet's row of category links where the prediction has a carousel's controls (stops 9 to 16) | 13 | the fleet's page (`content differs`, step 1) |
+| nsw.gov.au: `Search, combo box` against the narrow layout's `Show Search` (stop 2) and `off screen` where the fleet's window is smaller than the browser's | 8 | the fleet's page; the fleet's window is not recorded |
+| ucas.com: a list item still told without its name (stops 39, 66 and 96 of the 160 Linux run) | 4 | not established: this run did not read why the move was told with none |
+| others (epa.gov, justice.gov, sydney.edu.au, target.com, noaa.gov) | 12 | `left open` and the open rows of step 1 |
+
+The `off screen` units of healthcare.gov and nsw.gov.au are not the runtime's: the fleet's NVDA says `off screen` for a link that Playwright's window (1280 by 720) scrolls to and the browser puts on the screen. That depends on the size of the fleet's window, which a fleet record does not hold. It is named under "Found on the path" in the pull request.
 
 ## The counts (printed by the script)
 

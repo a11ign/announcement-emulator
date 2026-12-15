@@ -1,0 +1,50 @@
+[
+ {
+  "address": "https://www.independent.co.uk/",
+  "why": "off screen on focus (160 Linux 84); the other readings were silent on it before A11-619"
+ },
+ {
+  "address": "https://www.ucas.com/",
+  "why": "name on focus (56 over the listed readings)"
+ },
+ {
+  "address": "https://www.healthcare.gov/",
+  "why": "off screen on focus (16), left open, macos: node (53)"
+ },
+ {
+  "address": "https://www.census.gov/",
+  "why": "lost focus move (55), macos: node (44)"
+ },
+ {
+  "address": "https://www.walmart.com/",
+  "why": "lost focus move, content differs"
+ },
+ {
+  "address": "https://www.nsw.gov.au/",
+  "why": "off screen on focus (6), content differs, macos: node (11)"
+ },
+ {
+  "address": "https://www.diffchecker.com/",
+  "why": "lost focus move (20)"
+ },
+ {
+  "address": "https://www.target.com/",
+  "why": "lost focus move (6), macos: node (5)"
+ },
+ {
+  "address": "https://www.noaa.gov/",
+  "why": "off screen on focus (6), name on focus (4), left open"
+ },
+ {
+  "address": "https://www.justice.gov/",
+  "why": "off screen on focus (8), left open"
+ },
+ {
+  "address": "https://www.sydney.edu.au/",
+  "why": "off screen on focus (8)"
+ },
+ {
+  "address": "https://www.epa.gov/",
+  "why": "left open (the fleet's)"
+ }
+]

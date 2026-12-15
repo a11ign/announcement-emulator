@@ -111,7 +111,7 @@ test("a release's call of the spike is in a concurrency group of its own, not th
 
 test("a workflow with a macOS job, or one that calls a workflow with one, filters its pull_request by paths, filters its push to the stamp that asks for it, and is not run by the merge queue", () => {
   const costly = names.filter((name) => usesMacos(name));
-  assert.deepEqual(costly.sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "release-bundles.yml", "release-dry-run.yml", "release.yml", "middleware-spike.yml", "tree-source-agreement.yml"].sort());
+  assert.deepEqual(costly.sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "release-bundles.yml", "release-dry-run.yml", "release.yml", "middleware-spike.yml", "tab-stops-macos.yml", "tree-source-agreement.yml"].sort());
   for (const name of costly) {
     const on = workflow(name).on ?? {};
     assert.ok(!("merge_group" in on), `${name}: not on the merge queue`);
@@ -153,7 +153,7 @@ test("the nightly, a dispatch and a release run the spike on every platform, wit
 });
 
 test("a workflow that serves its own bundle to `foresay install` lays the mirror out as a Release is, <host>/v<version>/<file>: the directory alone answers 404", () => {
-  for (const name of [SPIKE, "agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "load-sweep-macos.yml"]) {
+  for (const name of [SPIKE, "agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "load-sweep-macos.yml", "tab-stops-macos.yml"]) {
     const serving = jobsOf(name).flatMap(([, job]) => stepsOf(job)).filter((step) => /ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=/.test(step.run ?? ""));
     assert.ok(serving.length > 0, `${name} names a mirror`);
     for (const step of serving) assert.match(step.run!, /ln -s "\$RUNNER_TEMP\/bundle" "\$RUNNER_TEMP\/mirror\/v\$\(node -p[\s\S]*cd "\$RUNNER_TEMP\/mirror" && python3 -m http\.server/, name);
@@ -266,7 +266,7 @@ test("the dry run is for a pull request that changes the release machinery, and 
 // ---- 5: the measurements run when somebody asks ---------------------------------------------------------------------------------------------------------------------------
 
 test("the eight measurement workflows are found, so that the tests below hold each of them", () => {
-  assert.deepEqual([...MEASUREMENTS].sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "tree-source-agreement.yml"]);
+  assert.deepEqual([...MEASUREMENTS].sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "tab-stops-macos.yml", "tree-source-agreement.yml"]);
 });
 
 test("the agreement workflows run when their stamp file is pushed and on dispatch, never on a schedule or a pull request, and a measurement is never cancelled", () => {
@@ -292,15 +292,17 @@ test("a dispatch of a measurement is not refused by the guard that keeps the mer
   }
 });
 
-test("the macOS load sweep is not started by a stamp pushed to the branch of a draft pull request, and a dispatch still is", () => {
-  const load = workflow("load-sweep-macos.yml");
-  const ask = stepsOf(load.jobs!.draft!)[0]!;
-  assert.match(ask.run!, /gh api "repos\/\$\{REPOSITORY\}\/pulls\?state=open&head=\$\{OWNER\}:\$\{BRANCH\}" --jq 'any\(\.\[\]; \.draft\)'/, "it asks for the branch's own pull requests");
-  assert.match(ask.run!, /^set -eu$/m, "and a failed question fails the job, so the matrix does not run");
-  assert.equal(load.jobs!.draft!["runs-on"], "ubuntu-latest", "the question is not asked on a macOS runner");
-  assert.deepEqual([load.jobs!.reading!.needs].flat(), ["draft"]);
-  const guard = load.jobs!.reading!.if!;
-  assert.match(guard, /github\.event_name == 'workflow_dispatch' \|\| \(.*needs\.draft\.outputs\.draft != 'true'\)/, "a dispatch is not refused, a draft's branch is");
+test("the macOS load sweep and the macOS Tab-stop reading are not started by a stamp pushed to the branch of a draft pull request, and a dispatch still is", () => {
+  for (const name of ["load-sweep-macos.yml", "tab-stops-macos.yml"]) {
+    const load = workflow(name);
+    const ask = stepsOf(load.jobs!.draft!)[0]!;
+    assert.match(ask.run!, /gh api "repos\/\$\{REPOSITORY\}\/pulls\?state=open&head=\$\{OWNER\}:\$\{BRANCH\}" --jq 'any\(\.\[\]; \.draft\)'/, "it asks for the branch's own pull requests");
+    assert.match(ask.run!, /^set -eu$/m, "and a failed question fails the job, so the matrix does not run");
+    assert.equal(load.jobs!.draft!["runs-on"], "ubuntu-latest", "the question is not asked on a macOS runner");
+    assert.deepEqual([load.jobs!.reading!.needs].flat(), ["draft"]);
+    const guard = load.jobs!.reading!.if!;
+    assert.match(guard, /github\.event_name == 'workflow_dispatch' \|\| \(.*needs\.draft\.outputs\.draft != 'true'\)/, "a dispatch is not refused, a draft's branch is");
+  }
 });
 
 // ---- 6: the gate passes when the heavy jobs are not run ----------------------------------------------------------------------------------------------------------------
