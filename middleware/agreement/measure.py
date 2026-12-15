@@ -49,20 +49,20 @@ CHANNELS = ('title', 'stops', 'field', 'typed') + LISTS
 READ_AFTER_A_PRESS = ('stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames')
 PHRASES_NAMED = 3      # of the disclosures left open, in a page's reason
 LAP_CONFIRM = 3        # as the corpus test's `CYCLE` and screenreader-worker's `FOCUS_CYCLE_CONFIRM`: the stops, with the returning one, that show a walk has come round
-# Edge's own controls, which a Tab walk reaches when it leaves the page. Read from round two's committed records (Edge 156.0.4314.42), each with the number of those 44 captures it is in. A record does not say
+# Edge's own controls, which a Tab walk reaches when it leaves the page. Read from round two's committed records (Edge 156.0.4314.42), each with the number of the 5 captures that walked out of the page (of 44) it is in. A record does not say
 # whether a stop was in the document, so the list is closed, and each pattern takes enough of Edge's wording that a page's own "Back" or "Refresh" button is not one.
 BROWSER_UI = tuple(re.compile(pattern) for pattern in (
-    r'Search tabs, button, focused, collapsed$',      # 6
-    r'.+ - Memory usage - [\d.]+ [KMG]B, tab, ',      # 6: the page's own tab in the tab strip
-    r'New Tab, button, focused, New tab \(Ctrl plus T\)',      # 6
-    r'Back, button, focused, Press to go back \(Alt plus Left arrow\)',      # 6
-    r'Refresh, button, focused, (collapsed, )?Refresh (\(Ctrl plus R\)|this page, hold to see more options)',      # 6
-    r'View site information, button, focused, ',      # 6
-    r'Address and search bar, search landmark, focused, ',      # 6
+    r'Search tabs, button, focused, collapsed$',      # 5
+    r'.+ - Memory usage - [\d.]+ [KMG]B, tab, ',      # 5: the page's own tab in the tab strip
+    r'New Tab, button, focused, New tab \(Ctrl plus T\)',      # 5
+    r'Back, button, focused, Press to go back \(Alt plus Left arrow\)',      # 5
+    r'Refresh, button, focused, (collapsed, )?Refresh (\(Ctrl plus R\)|this page, hold to see more options)',      # 5
+    r'View site information, button, focused, ',      # 5
+    r'Address and search bar, search landmark, focused, ',      # 5
     r'App available\. Install .+, button, ',      # 1: the address bar's offer to install a site as an app
     r'Enter Reading mode \(F 9\), button, ',      # 2
-    r'Add this page to favourites \(Ctrl plus D\), button, ',      # 6
-    r'Control your music, videos and more, button, ',      # 5
+    r'Add this page to favourites \(Ctrl plus D\), button, ',      # 5
+    r'Control your music, videos and more, button, ',      # 4
     r'Favourites, button, focused, Favourites \(Ctrl plus Shift plus O\)',      # 5
     r'Profile \d+ Profile, button, ',      # 5
     r'Settings and more \(Alt plus F\), button, ',      # 5
