@@ -191,6 +191,13 @@ class Causes(Base):
         self.assertEqual(self.causes_of_a_walk(walk, [5], passive_stops=3, page=page), {'no counterpart, stops': 1})
         self.assertEqual(self.causes_of_a_walk(walk, [5, 6], passive_stops=2, page=page), {r2.PAST_FINISHED: 2})
 
+    def test_a_stop_not_reached_is_not_counted_among_the_stops_scored(self):
+        # A11-608: the test did not finish. Its prediction reached stops 0 to 2 of the lap (0 to 4), whose last two were never scored
+        page = {'outOfFigure': {'outside-page': 0, 'second-lap': 3, 'not-reached': 2}, 'finished': False, 'notReachedFrom': 3}
+        self.assertEqual(self.causes_of_a_walk(self.WENT_ROUND, [1, 2], passive_stops=2, page=page), {'no counterpart, stops': 1, r2.PAST_FINISHED: 1})
+        # the same page with no stop cut (only its field and typed units were not reached) is grouped as a finished figure of the lap is: the lap's last stop is where the run of misses ends
+        self.assertEqual(self.causes_of_a_walk(self.WENT_ROUND, [1, 2], passive_stops=2, page={**page, 'notReachedFrom': None}), {'no counterpart, stops': 2})
+
     def test_a_miss_of_a_stop_the_record_does_not_have_is_grouped_by_its_number(self):
         self.assertEqual(self.causes_of_a_walk(['a, link'] * 4, [7], passive_stops=2), {r2.PAST_FINISHED: 1})
         self.assertEqual(self.causes_of_a_walk(['a, link'] * 4, [7], passive_stops=2, page=self.LAP_RULE), {r2.PAST_FINISHED: 1})
