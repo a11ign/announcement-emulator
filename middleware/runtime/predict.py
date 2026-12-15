@@ -31,6 +31,10 @@ SETTLE_MS = 400      # an event of the page that no later tree has come to answe
 AWAIT_TREE_MS = 6000      # how long after an event its page's first tree is still expected (what `Cdp.wait_for_first_reads` gives a read): a page closed before it was read gets none, and sweeps do not wait for it for ever
 LATE_FOCUS_MS = 1500      # how long after a focus move it may be told: cdp.py holds it that long at most for the browser's answer (`Resolution.WAIT`), and trees read meanwhile can come first
 KEPT_TREES = 16      # the most trees of a document a page keeps for a focus move, however fast the page changes
+NEAR_EMPTY_ITEMS = 1      # a sweep that lists no more than this many items of any kind altogether has found next to nothing (agreement/round2_records.py calls a `load` sweep empty at none)
+PAGE_CONTENT_NODES = 50      # a tree with more nodes than this (text boxes and line breaks not counted) is of a page with content: a sweep that finds next to nothing in one is not a prediction of it
+TEXT_NODES = ('inlineTextBox', 'lineBreak')
+MODAL_ROLES = ('dialog', 'alertDialog')
 
 
 def phrase(strings): return ', '.join(s for s in (re.sub(r'\s+', ' ', x).strip() for x in strings if isinstance(x, str)) if s)
@@ -82,6 +86,46 @@ def tree_digest(snap):
     return hashlib.sha1(json.dumps(read, sort_keys=True).encode()).hexdigest()
 
 
+def content_nodes(snap):
+    """How many nodes of a tree are there for a screen reader to read: the ones `tree_signature` reads."""
+    return sum(1 for n in snap['nodes'] if n['role'] not in TEXT_NODES)
+
+
+def describe_tree(snap):
+    """What a sweep record says of the tree it was made from, so that a sweep that found nothing can be read against the tree (A11-606): its size, which read it was, and whether the document had loaded."""
+    described = {'nodes': len(snap['nodes']), 'content': content_nodes(snap), 'seq': snap.get('seq'), 't': snap['t'], 'docLoaded': snap['nodes'][0].get('docLoaded', True), 'why': snap.get('why'), 'dialogOnly': behind_a_modal_dialog(snap) or None}
+    return {k: v for k, v in described.items() if v is not None}
+
+
+def behind_a_modal_dialog(snap):
+    """Whether a tree is a dialog and nothing else. Chromium leaves every node outside an open modal dialog (`showModal()`) out of its accessibility tree (DevTools' `activeModalDialog`, a reason a node is ignored),
+    so a page that opens one, a consent notice, is read as the dialog alone from then on. A sweep of such a tree lists the notice and not the page: the page's own tree, before the notice, is the one a `load` is swept from (what the fleet's NVDA reads of a page behind a notice is not established)."""
+    children = snap['_index'][snap['nodes'][0]['ix']]
+    return len(children) == 1 and children[0]['role'] in MODAL_ROLES
+
+
+def hides_the_page(snap, kept):
+    """Whether `snap`, a tree that is a dialog and nothing else, is a page that a modal dialog hides: the tree `kept` is a page it has fewer nodes than (else a page that is a dialog, after a tree with nothing drawn yet, is the dialog's)."""
+    return behind_a_modal_dialog(snap) and not behind_a_modal_dialog(kept) and len(kept['nodes']) > len(snap['nodes'])
+
+
+def nearly_empty(found, about):
+    """`{treeNodes}` for a sweep that found next to nothing on a page that had content, else None: the page is the fullest tree of its state or the one that was swept, whichever had more of it. A page that is
+    only a modal dialog in every tree it had (`dialogOnly`) is told too, whatever its size: its page is not in the tree for a sweep to list (a notice open before the first tree was read, A11-606)."""
+    items = sum(len(kind) for kind in found['lists'].values())
+    content = max(found['tree']['content'], about.get('fullest', {}).get('content', 0))
+    dialog_only = found['tree'].get('dialogOnly') and about.get('fullest', {}).get('dialogOnly', True)
+    if items > NEAR_EMPTY_ITEMS or not (content > PAGE_CONTENT_NODES or dialog_only): return None
+    return {'treeNodes': content, **({'dialogOnly': True} if dialog_only else {})}
+
+
+def about_state(state, swept, ended_by):
+    """What the record of a state's sweep says of the state (A11-606): the fullest of its trees, how many it had, what ended it, and its last tree where that is not the one swept."""
+    about = {'fullest': describe_tree(state['fullest']), 'trees': state['trees'], 'endedBy': ended_by}
+    if state['last'] is not swept: about['last'] = describe_tree(state['last'])
+    return about
+
+
 def without_fragment(url): return (url or '').split('#')[0]
 def moved_to(event, address): return dict(event, url=address, pageUrl=address)
 
@@ -97,14 +141,18 @@ def address_of(snap):
     return root.get('docUrl') or root.get('url') or snap['url']
 
 
-Request = collections.namedtuple('Request', 'trigger t tree_at')      # one asking for a tree to be swept: what asked, the time it asked about, and the time of the tree
+Request = collections.namedtuple('Request', 'trigger t tree_at about', defaults=({},))      # one asking for a tree to be swept: what asked, the time it asked about, the time of the tree, and what its record says of the state it asks for (`about_state`)
 
 
 class Walk:
     """One sweep of one tree of a page, and the names it is recorded under. A load and a route are states of the page and a dialog is not, so a tree walked for a dialog alone is still owed to the state it is
     (A11-582: a page with a dialog open as it loads had no `load` sweep). The state takes the dialog's walk only of the very same tree: a record's lists are what a walk of the tree at its `treeAt` says."""
-    def __init__(self, page_uid, snap, request):
-        self.page_uid, self.url, self.snap, self.digest = page_uid, snap['url'], snap, tree_digest(snap)
+    def __init__(self, page, snap, request, key, fullest=None, fallback=None):
+        self.page, self.page_uid, self.url, self.snap, self.digest = page, page.uid, snap['url'], snap, tree_digest(snap)      # the page itself, and not its number: a runtime that is restarted numbers its pages again
+        self.tree = describe_tree(snap)      # what its records say of the tree
+        self.key = key      # what `Page.swept` holds it under
+        self.fullest = fullest      # the fullest tree of the state a `load` is swept for, where it is not the one walked: it is walked in its place if this finds next to nothing (`retried`). Dropped with the result
+        self.fallback = fallback      # for the sweep of a fuller tree that `retried` asked for: what the first sweep found and the request it was for, told if this one is not made
         self.requests = [request]      # one record is made for each
         self.found = None      # what the sweep found, once the tree has been walked
         self.not_made = None      # why the tree will never be walked, once that is known
@@ -281,7 +329,7 @@ class Predictor:
         new_document = page.last is None or page.root_uid != root['uid']
         route_change = not new_document and address_of(snap) != page.url      # a new address in the same document, a fragment too: a single-page app's route
         if new_document:
-            self.end_state(page)
+            self.end_state(page, 'document')
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
             page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.reports_focus = False; page.sweep_wanted = None
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
@@ -303,7 +351,7 @@ class Predictor:
         if loaded:
             page.trees.append(snap)
             if page.first_read_end is None: page.first_read_end = snap['t'] + snap.get('ms', 0)
-        if page.state and loaded: page.state['snap'] = snap; page.state['seen'] = time.time()      # the state's tree is the last one of it: what a page has loaded by the time the test has moved on
+        if page.state and loaded: self.keep_in_state(page, snap)
         self.sweep_dialog(page)
         if loaded:
             self.events_until(t)
@@ -471,16 +519,27 @@ class Predictor:
     # ---- sweeps
     def begin_state(self, page, snap, t, trigger):
         """A new state of the page (a document, a route): the one before it is over, and this one is swept when it is, or when it has been quiet."""
-        self.end_state(page)
-        page.state = {'trigger': trigger, 'snap': snap, 't': t, 'seen': time.time()}
+        self.end_state(page, 'route' if trigger == 'route' else 'document')
+        page.state = {'trigger': trigger, 'snap': snap, 't': t, 'seen': time.time(), 'trees': 0, 'fullest': snap, 'last': snap}
 
-    def end_state(self, page):
-        if page.state: self.schedule_sweep(page, page.state['snap'], page.state['t'], page.state['trigger']); page.state = None
+    def keep_in_state(self, page, snap):
+        """A loaded tree of the page's state. The state is swept from the last of them, what a page has loaded by the time the test has moved on, unless that is a page behind a modal dialog and the one it would
+        replace is not: the page is then still the tree before (A11-606: a consent notice that opened after the page loaded left the sweep of every page that has one with the notice alone). The fullest tree is kept too,
+        for a sweep that finds next to nothing (`retried`)."""
+        state = page.state
+        state['seen'] = time.time(); state['trees'] += 1; state['last'] = snap
+        if len(snap['nodes']) >= len(state['fullest']['nodes']): state['fullest'] = snap
+        if not hides_the_page(snap, state['snap']): state['snap'] = snap
+
+    def end_state(self, page, ended_by):
+        """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`)."""
+        state, page.state = page.state, None
+        if state: self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
 
     def settle_states(self, now):
         """Sweep the states whose page has not changed for STATE_QUIET seconds."""
         for page in self.pages.values():
-            if page.state and now - page.state['seen'] > STATE_QUIET: self.end_state(page)
+            if page.state and now - page.state['seen'] > STATE_QUIET: self.end_state(page, 'quiet')
 
     def sweep_dialog(self, page):
         """The first tree at or after the page's report of a dialog that has a dialog in it."""
@@ -488,9 +547,12 @@ class Predictor:
         if any(n['role'] in ('dialog', 'alertDialog') for n in page.last['nodes']):
             self.schedule_sweep(page, page.last, page.last['t'], page.sweep_wanted[0]); page.sweep_wanted = None
 
-    def schedule_sweep(self, page, snap, t, trigger):
+    def schedule_sweep(self, page, snap, t, trigger, state=None, ended_by=None, about=None, fallback=None):
+        """`state` is the state of the page that ended, for a `load` or a route, and `ended_by` what ended it; `about` and `fallback` are given where a request is made again over another tree (`retried`)."""
         if not self.sweeps: return
-        key = (page.url, tree_signature(snap)); request = Request(trigger, t, snap['t'])
+        key = (page.url, tree_signature(snap))
+        if about is None: about = about_state(state, snap, ended_by) if state else {}
+        request = Request(trigger, t, snap['t'], about)
         if key in page.swept:
             walk = page.swept[key]      # None: the limit refused this tree, which was told then. A load is never refused
             if walk is None:
@@ -501,7 +563,8 @@ class Predictor:
             if page.later_sweeps >= PAGE_SWEEP_LIMIT:
                 self.refuse_sweep(page, key, snap, request); return
             page.later_sweeps += 1
-        page.swept[key] = walk = Walk(page.uid, snap, request)
+        fuller = state['fullest'] if state and trigger == 'load' and state['fullest'] is not snap else None
+        page.swept[key] = walk = Walk(page, snap, request, key, fuller, fallback)
         self.pending_sweeps.append(walk)
 
     def refuse_sweep(self, page, key, snap, request):
@@ -558,7 +621,9 @@ class Predictor:
 
     def fail_walk(self, walk, reason):
         """A walk that will not be made: each request of it is told so, and so is each that comes to it later (`share_walk`)."""
-        walk.not_made = reason; walk.snap = None
+        walk.not_made = reason; walk.snap = None; walk.fullest = None
+        if walk.fallback:      # the sweep of the fuller tree was asked for after one that was made: what that found is told
+            found, request = walk.fallback; self.record_sweep(found, request, ms=0); return
         for request in walk.requests: self.record_not_made(walk.page_uid, walk.url, request, reason)
 
     def record_not_made(self, page_uid, url, request, reason):
@@ -569,25 +634,41 @@ class Predictor:
         """What a sweep found, recorded for every request of its walk; the time it took is the first one's."""
         found = dict(found); ms = found.pop('ms')
         self.stats['sweeps'].append(ms)
-        walk.found = {'page': walk.page_uid, 'url': walk.url, **found}
+        walk.found = {'page': walk.page_uid, 'url': walk.url, **found, 'tree': walk.tree}
+        fullest, walk.fullest = walk.fullest, None      # not held for the life of the page
+        if self.retried(walk, fullest): return
         for n, request in enumerate(walk.requests): self.record_sweep(walk.found, request, ms=ms if n == 0 else 0)
 
+    def retried(self, walk, fullest):
+        """A `load` that found next to nothing of a page that had a fuller tree (A11-606): that tree is swept in its place, once, and the result is the page's `load`. The first sweep is told by the second's `retried`,
+        and is no record of its own. A walk that more than one request waits for (a dialog's, which the load shares) is told as it is, `nearlyEmpty` if it is: the dialog's record is of the tree it asked for."""
+        page, request = walk.page, walk.requests[0]
+        if fullest is None or len(walk.requests) != 1 or request.trigger != 'load': return False
+        if not nearly_empty(walk.found, request.about) or tree_digest(fullest) == walk.digest: return False
+        taken = page.swept.get((page.url, tree_signature(fullest)))
+        if taken is not None and not taken.owes('load'): return False      # the fuller tree has been swept for a state, and a request of a `load` is not told over it (`schedule_sweep`)
+        if page.swept.get(walk.key) is walk: del page.swept[walk.key]      # the tree it was for is no longer swept
+        swept = {'sweptNodes': walk.tree['content'], 'treeNodes': content_nodes(fullest)}
+        self.schedule_sweep(page, fullest, request.t, 'load', about={**request.about, 'retried': swept}, fallback=(walk.found, request))
+        return True
+
     def record_sweep(self, found, request, ms):
-        self.emit({'kind': 'sweep', 't': request.t, 'treeAt': request.tree_at, 'trigger': request.trigger, **found, 'ms': ms})
+        nearly = nearly_empty(found, request.about) if request.trigger == 'load' else None
+        self.emit({'kind': 'sweep', 't': request.t, 'treeAt': request.tree_at, 'trigger': request.trigger, **found, **request.about, **({'nearlyEmpty': nearly} if nearly else {}), 'ms': ms})
 
     def restart(self):
         """The browser was reached again (it was launched again, as it is when Playwright replaces a worker after a timeout): its numbers for nodes and pages begin again, so what was known
         of the pages is not about the ones that will come. Their states are swept first."""
         self.events_until(float('inf'), final=True)
         self.report_lost()
-        for page in self.pages.values(): self.end_state(page)
+        for page in self.pages.values(): self.end_state(page, 'restart')
         self.pages = {}; self.doc = None; self.doc_page = None
 
     # ---- the end
     def finish(self):
         self.events_until(float('inf'), final=True)
         self.report_lost()
-        for page in self.pages.values(): self.end_state(page)
+        for page in self.pages.values(): self.end_state(page, 'finish')
         while self.run_sweep() or self.sweeping: self.collect_sweeps(wait=True)      # the flags are derived from a run's records, every sweep's among them
         for f in flags.derive_flags(self.records): self.emit(f)
         return {'snapshots': self.stats['snapshots'], 'speechMs': round(self.stats['speechMs']), 'sweepMs': self.stats['sweeps'], 'keys': self.stats['keys'], 'focusEvents': self.stats['focusEvents'],

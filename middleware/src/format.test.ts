@@ -239,3 +239,41 @@ test("a sweep that came to the end of its lists is not said to be cut short", ()
 test("a test of a runtime that did not reach the end of the run says its sweeps may be missing too (A11-611)", () => {
   assert.match(describe(w("t", 0, 1), [], null, { runtimeFailure: "the runtime exited 1" }).text, /Sweeps of its pages may be missing too\./);
 });
+
+// ---- a sweep that found next to nothing, and the trees a sweep was made from (A11-606) -------------------------------------------------------------------------------------
+
+const tree = (nodes: number, seq: number, t: number) => ({ nodes, content: nodes - 2, seq, t, docLoaded: true, why: ["mutation"] });
+
+test("a sweep that found next to nothing on a page with content says so under its line, and its row in the JSON report carries it", () => {
+  const record = { ...swept(1100), nearlyEmpty: { treeNodes: 412 } };
+  const out = describe(w("t", 1000, 2000), [record], null);
+  assert.match(out.text, /^\+0\.10s {2}sweep \(load\) http:\/\/x\/: nothing found\n {4}almost nothing found on a page whose tree had 412 nodes: this page's lists are not a prediction of it$/m);
+  assert.deepEqual((out.json.sweeps as { nearlyEmpty?: unknown }[])[0]!.nearlyEmpty, { treeNodes: 412 });
+});
+
+test("a sweep of a page that was only a modal dialog says that it was", () => {
+  const record = { ...swept(1100), nearlyEmpty: { treeNodes: 20, dialogOnly: true } };
+  const out = describe(w("t", 1000, 2000), [record], null);
+  assert.match(out.text, /almost nothing found on a page whose tree had 20 nodes, all of them in a modal dialog that hides the page from the tree: this page's lists are not a prediction of it$/m);
+  assert.deepEqual((out.json.sweeps as { nearlyEmpty?: unknown }[])[0]!.nearlyEmpty, { treeNodes: 20, dialogOnly: true });
+});
+
+test("a sweep that did not find next to nothing says nothing of it", () => {
+  const out = describe(w("t", 1000, 2000), [swept(1100)], null);
+  assert.doesNotMatch(out.text, /almost nothing found/);
+  assert.ok(!("nearlyEmpty" in (out.json.sweeps as object[])[0]!));
+});
+
+test("the row of a sweep says which trees it was made from, with the times of the test's own clock, and what ended its state", () => {
+  const record = { ...swept(1100), tree: tree(80, 1, 1050), fullest: tree(80, 1, 1050), last: tree(17, 3, 1900), trees: 3, endedBy: "quiet", retried: { sweptNodes: 15, treeNodes: 78 } };
+  const row = (describe(w("t", 1000, 2000), [record], null).json.sweeps as Record<string, unknown>[])[0]!;
+  assert.deepEqual(row.tree, { nodes: 80, content: 78, seq: 1, docLoaded: true, why: ["mutation"], atMs: 50 });
+  assert.deepEqual(row.last, { nodes: 17, content: 15, seq: 3, docLoaded: true, why: ["mutation"], atMs: 900 });
+  assert.deepEqual([row.trees, row.endedBy, row.retried], [3, "quiet", { sweptNodes: 15, treeNodes: 78 }]);
+  assert.equal((row.fullest as { seq: number }).seq, 1);
+});
+
+test("the row of a sweep with no such fields has none", () => {
+  const row = (describe(w("t", 1000, 2000), [swept(1100)], null).json.sweeps as Record<string, unknown>[])[0]!;
+  for (const field of ["tree", "fullest", "last", "trees", "endedBy", "retried", "nearlyEmpty"]) assert.ok(!(field in row), field);
+});

@@ -223,7 +223,7 @@ class APageThatMoves(Predicting):
 class SweepsAndTheTreeReader(Predicting):
     def with_a_sweep_waiting(self):
         self.predictor.on_snapshot(page_tree(1))
-        self.predictor.end_state(self.predictor.pages[1])
+        self.predictor.end_state(self.predictor.pages[1], 'quiet')
 
     def test_no_sweep_starts_while_a_page_waits_for_its_tree(self):
         self.assertTrue(main.may_sweep(cdp_busy=False, awaiting_tree=False, held={}))

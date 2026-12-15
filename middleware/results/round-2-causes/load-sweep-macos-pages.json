@@ -1,0 +1,20 @@
+{
+ "rule": "A11-606: the three pages whose `load` sweep came back empty in round two, at round two's addresses (held-out-pages.json's shape). A diagnostic on seen pages, no figure.",
+ "sample": [
+  {
+   "url": "https://www.amtrak.com/home.html",
+   "address": "https://www.amtrak.com/home.html",
+   "title": "Train Tickets, Schedules & Routes | Amtrak"
+  },
+  {
+   "url": "https://www.ryanair.com/gb/en",
+   "address": "https://www.ryanair.com/gb/en",
+   "title": "Official Ryanair website | Book direct for the lowest fares | Ryanair.com"
+  },
+  {
+   "url": "https://www.nationwide.co.uk/savings/",
+   "address": "https://www.nationwide.co.uk/savings/",
+   "title": "Savings and ISAs | Open a savings account | Nationwide"
+  }
+ ]
+}

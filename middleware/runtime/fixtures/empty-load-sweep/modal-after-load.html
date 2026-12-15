@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sample savings page</title></head><body>
+<a href="#main">Skip to content</a>
+<header><nav aria-label="Main menu"><a href="/accounts">Accounts</a> <a href="/savings">Savings</a> <a href="/help">Help</a></nav></header>
+<main id="main"><h1>Savings</h1>
+<h2>Fixed rate</h2><p>Read about the <a href="/fixed">fixed rate account</a>.</p>
+<h2>Easy access</h2><p>Read about the <a href="/easy">easy access account</a>.</p>
+<h2>Tax</h2><ul><li><a href="/tax-a">Tax on interest</a></li><li><a href="/tax-b">Allowances</a></li></ul>
+<form><label>Amount <input name="amount"></label><button>Calculate</button></form></main>
+<footer><h2>About us</h2><a href="/about">Who we are</a> <a href="/contact">Contact</a></footer>
+<dialog id="cookies" aria-label="Cookie settings"><h2>Cookies</h2><p>We use cookies. <a href="/cookies">More about cookies</a></p><button id="yes">Accept all</button> <button>Reject all</button></dialog>
+<script>
+const ms=+(new URLSearchParams(location.search).get('after')||'700');
+setTimeout(()=>{const d=document.getElementById('cookies'); d.showModal(); document.getElementById('yes').focus();}, ms);
+</script></body></html>

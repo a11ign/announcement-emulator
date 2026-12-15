@@ -73,6 +73,15 @@ function cutShort(r: RuntimeRecord): CutShort[] {
   });
 }
 
+/** Which trees a sweep was made from, and whether it was made again or found next to nothing (predict.py `describe_tree`, `about_state`, `retried`; A11-606). The sweep's row in the JSON report says all that its record does, a tree's time being the test's own. */
+const TREE_FIELDS = ["tree", "fullest", "last"] as const, SWEEP_NOTES = ["trees", "endedBy", "retried", "nearlyEmpty"] as const;
+
+function treeFields(r: RuntimeRecord, w: Window): Record<string, unknown> {
+  const kept = Object.fromEntries(SWEEP_NOTES.filter((field) => r[field] !== undefined).map((field) => [field, r[field]]));
+  const trees = TREE_FIELDS.filter((field) => r[field] !== undefined).map((field) => { const { t, ...rest } = r[field] as { t: number }; return [field, { ...rest, atMs: ms(t, w) }]; });
+  return { ...Object.fromEntries(trees), ...kept };
+}
+
 /** The runtime's `lost` records of one test, one for each event (predict.py `report_lost`), added up by address and cause. */
 function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
   const losses = new Map<string, Loss>();
@@ -104,7 +113,7 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   });
   const sweepRows = sweeps.map((r) => {
     const cut = cutShort(r);
-    return { atMs: ms(r.t, w), trigger: r.trigger, url: r.url, lists: r.lists, counts: r.counts, census: r.census, keysSent: r.keys, notDelivered: r.notDelivered, runtimeMs: r.ms, ...(cut.length ? { cutShort: cut } : {}) };
+    return { atMs: ms(r.t, w), trigger: r.trigger, url: r.url, lists: r.lists, counts: r.counts, census: r.census, keysSent: r.keys, notDelivered: r.notDelivered, runtimeMs: r.ms, ...treeFields(r, w), ...(cut.length ? { cutShort: cut } : {}) };
   });
   const sweepsNotMade = mine.filter((r) => r.kind === "sweep-skipped").map((r) => ({ atMs: ms(r.t, w), trigger: r.trigger, url: r.url, reason: r.reason }));
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
@@ -169,6 +178,10 @@ function notMadeLine(r: RuntimeRecord, w: Window): string {
 function sweepLines(r: RuntimeRecord, w: Window): string[] {
   const lists = r.lists as Record<string, string[]>;
   const out = [`${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: ${Object.entries(r.counts as Record<string, number>).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing found"}`];
+  if (r.nearlyEmpty) {
+    const { treeNodes, dialogOnly } = r.nearlyEmpty as { treeNodes: number; dialogOnly?: boolean };
+    out.push(`    almost nothing found on a page whose tree had ${treeNodes} nodes${dialogOnly ? ", all of them in a modal dialog that hides the page from the tree" : ""}: this page's lists are not a prediction of it`);
+  }
   for (const [kind, items] of Object.entries(lists)) if (items.length) out.push(`    ${kind}: ${items.join(" | ")}`);
   for (const { reason, kinds } of cutShort(r)) out.push(`    cut short, so these may be incomplete: ${kinds.join(", ")} (${reason})`);
   return out;
