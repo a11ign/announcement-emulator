@@ -10,7 +10,7 @@ Foresay attaches to the Playwright tests you already have and adds to each test'
 
 ## Requirements
 
-- **Node.js 20 or later.** Ubuntu 24.04's own `nodejs` package is older (18): install a current one from [nodejs.org](https://nodejs.org/en/download).
+- **Node.js 20 or later.** Ubuntu 24.04's own `nodejs` package is older (18): install a current one from [nodejs.org](https://nodejs.org/en/download) (on a minimal image it also needs `libatomic1`).
 - **`@playwright/test` 1.40 or later**, with tests in a **Chromium** project and Playwright's Chromium installed.
 - **A platform with a runtime:** Linux x64 or arm64 (glibc), or macOS on Apple silicon. There is none for Windows or for Intel Macs.
 - **On Linux, a `tar` that can read xz.** Install `xz-utils` on a minimal image or container.
@@ -19,14 +19,14 @@ Foresay attaches to the Playwright tests you already have and adds to each test'
 
 **1. Make a project and install.** In an existing project, run only the last line.
 
+*Not on npm yet: the first preview is not published, so the last line below does not work as written. First see [Try a build before the first release](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/maintainers.md#try-a-build-before-the-first-release).*
+
 ```sh
 mkdir foresay-demo && cd foresay-demo
 npm init -y
 npm pkg set type=module
 npm i -D @playwright/test @a11ign/foresay@preview
 ```
-
-*Not on npm yet: the first preview is not published, so see [Try a build before the first release](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/maintainers.md#try-a-build-before-the-first-release).*
 
 **2. Install Chromium.**
 
@@ -41,7 +41,7 @@ npx playwright install chromium               # macOS
 npx foresay install
 ```
 
-It fetches the runtime for your platform (about 10 MB) from this project's GitHub Releases, checks it against the checksum the package pins, and unpacks it into a cache.
+It fetches the runtime for your platform (about 10 MB to download, about 40 MB unpacked) from this project's GitHub Releases, checks it against the checksum the package pins, and unpacks it into a cache. The runtime, the cache folder and the `ANNOUNCEMENT_EMULATOR_*` settings are named after `announcement-emulator`, the project Foresay comes from.
 
 **4. Wrap your config** in `withAnnouncements`. For the demo, create `playwright.config.ts`:
 
@@ -80,7 +80,7 @@ npx playwright test
 npx playwright show-report
 ```
 
-The run ends with a line starting `foresay: predicted NVDA speech attached to 1 tests`. In the report, open the test: the attachment `predicted NVDA speech` is the text, and `predicted-nvda-speech.json` is the same as data.
+The run ends with a line starting `foresay: predicted NVDA speech attached to 1 tests`, naming a summary file in `test-results/announcement-emulator/`. In the report, open the test: the attachment `predicted NVDA speech` is the text, and `predicted-nvda-speech.json` is the same as data.
 
 With no browser to open the report in (a server, a container), print the text from the JSON report the config above writes:
 
@@ -91,9 +91,34 @@ for (const a of require("./report.json").suites.flatMap(walk)) if (a.name === "p
 
 ### What the output looks like
 
-EXCERPT
+From a run of the test above on Linux, with its first lines and most of the typed characters left out:
 
-Each line is a time in the test, what caused the speech (`load`, `focus`, `typed`), and the predicted words. In brackets is how often predictions of that kind of announcement matched real NVDA when it was measured. A line starting `typed` is the echo of one character.
+```
+test: example.spec.ts > sign up form
+agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 89.8% of 3468 units on 21 held-out pages, 2026-12-15; [...]
+
++0.22s  load    document | main landmark, heading, level 1, Sign up  [ROLE: 100.0% of 4]
++0.22s  focus   main landmark | Email, edit, invalid entry, m  [ROLE: 100.0% of 4]
++0.25s  typed   English, m  [shape not measured]
++0.26s  typed   e  [NAME: 97.0% of 67]
++0.26s  typed   at  [NAME: 97.0% of 67]
+[...]
++0.29s  focus   Create account, button  [NAME + ROLE: 89.0% of 553]
+
++0.22s  sweep (load) data:text/html,[...]: 1 headings, 2 formFields
+    headings: Sign up, heading, level 1
+    formFields: Email, edit, me at example dot com | Create account, button
+
+Flags: none
+```
+
+How to read it:
+
+- Each line is the time in the test, what caused the speech (`load`, `focus`, `typed`), and the predicted words. A `typed` line is the echo of one character; here the first also predicts the name of the language.
+- The brackets say how often predictions with the same make-up (a name, a role, a name and a role) matched real NVDA when measured, and out of how many. A unit is one thing NVDA said, and held-out pages are pages Foresay had not been tuned on.
+- `sweep (load)` lists what a screen-reader user could jump through on the page: its headings, form fields and so on.
+- `invalid entry, m` and the address already in the field are there because the test typed faster than a person, before the page was read. NVDA reading at a person's pace would hear an empty field.
+- The header of the attachment also names "Chromium 155 mapping tables". That is where Foresay's rules for Chromium's accessibility information came from, not the browser your test ran in.
 
 If something is missing or wrong, run `npx foresay doctor`, then see [Troubleshooting](#troubleshooting).
 
@@ -117,7 +142,7 @@ The details: [`supported-versions.json`](https://github.com/a11ign/announcement-
 
 ## What you get
 
-Two attachments on each test (the text and the JSON above), and up to three flags, shown as annotations:
+Two attachments on each test (the text and the JSON above), and three kinds of flag, shown as annotations:
 
 | flag | raised when |
 |---|---|
@@ -131,10 +156,10 @@ Two attachments on each test (the text and the JSON above), and up to three flag
 
 - **`page.setContent` loses what follows it.** Focus moves and typing after it are missing from the prediction, and the report does not count them as lost. Load the page with `page.goto` instead.
 - **Only Chromium.** Firefox and WebKit projects run as before, with no prediction.
-- **Only browsers Playwright launches from your config.** A browser a test starts itself (`chromium.launch`, `launchPersistentContext`) or connects to remotely is not observed, and neither is a test that replaces `launchOptions` with `test.use`.
-- **No Windows or Intel macOS.** There, a config wrapped in `withAnnouncements` stops with `no runtime bundle`. For a suite that also runs on such a machine, wrap conditionally: `process.platform === "win32" ? config : withAnnouncements(config)`.
+- **One browser for each worker.** A second browser launched while the first is running (`chromium.launch`, `launchPersistentContext`) is not observed. Neither is a browser you connect to remotely, or a test that replaces `launchOptions` with `test.use`.
+- **No Windows or Intel macOS.** There, a config wrapped in `withAnnouncements` stops with `no runtime bundle`. For a suite that also runs on such a machine, wrap only where there is a runtime: `process.platform === "linux" || (process.platform === "darwin" && process.arch === "arm64") ? withAnnouncements(config) : config`.
 - **English only.**
-- **A test is faster than a person.** The words for a focus move can describe the page a moment later, such as a field that already holds what was typed next.
+- **A test is faster than a person.** The words for a focus move, and the lists of the page, can describe it a moment later, such as a field that already holds what was typed next.
 - **Not every page is read in full.** Some speech is missing on some runs: a lost event, or a page whose load is not read or comes out empty. Very large pages are the slow case: a run over them can take minutes longer to end.
 - **Memory.** One reader process for each open page, up to 8 for each Playwright worker. Count on several extra GB for a suite with many large pages.
 
@@ -147,11 +172,11 @@ Two attachments on each test (the text and the JSON above), and up to three flag
 | `tar exited 2`, after `xz: Cannot exec` | Install `xz-utils`. |
 | `has sha256 ..., and this package pins ... Nothing was unpacked` | The download was damaged or is not the right file. It is deleted: retry, and if you use a mirror, check its copy. |
 | `getaddrinfo ENOTFOUND github.com`, a timeout, or `answered 404` | The machine cannot reach the release. Use a mirror: [`ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/usage.md#environment-variables). |
-| `Cannot use import statement outside a module` | On Node.js before 20.19 or 22.12, a CommonJS project cannot load Foresay. Set `"type": "module"` in `package.json`, name the config `playwright.config.mts`, or update Node.js. |
+| `Cannot use import statement outside a module`, or `require() of ES Module ... not supported` | On Node.js before 20.19 or 22.12, a CommonJS project cannot load Foresay. Set `"type": "module"` in `package.json`, name the config `playwright.config.mts`, or update Node.js. |
 | `chromium does not start` or `Executable doesn't exist` | Run `npx playwright install chromium` (on Linux with `--with-deps`). |
-| `agreement not measured for Chromium <build>` | Nothing is broken: this Playwright version has no measured figure. |
+| `agreement not measured for Chromium <build>` | There is no measured figure for this browser on this platform, and the speech is predicted all the same. If the line goes on to say `supported-versions.json` could not be read or is invalid, reinstall the package. |
 | Tests pass, but there is no `foresay:` line and no attachment | A `--reporter` flag on the command line replaces the reporters in your config, Foresay's too. Remove it and list reporters in the config. |
-| `(no speech was predicted while this test ran)` | Check the known limits above: `setContent`, a browser the test launched itself, or a non-Chromium project. |
+| `(no speech was predicted while this test ran)` | Check the known limits above: `setContent`, a second browser, `test.use` with `launchOptions`, or a non-Chromium project. |
 | `foresay: runtime 0 did not run (...)` | Read the log the message names, and run `npx foresay doctor`. |
 
 ## Licence and credit

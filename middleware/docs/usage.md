@@ -35,17 +35,18 @@ The package also exports the type `Options` and `LABEL`, the sentence every repo
 | command | |
 |---|---|
 | `npx foresay install` | Downloads the runtime this package version pins, checks its sha256 and unpacks it into the cache. It does nothing if it is there already |
-| `npx foresay test [playwright test arguments]` | Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c` or `--config` chooses the config |
-| `npx foresay doctor` | Prints your Playwright version, its Chromium build, whether that build has a measured figure, where the runtime is, and whether it starts |
+| `npx foresay test [playwright test arguments]` | Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config |
+| `npx foresay doctor` | Prints your Playwright version, its Chromium build, whether that build has a measured figure, where the runtime is, and whether the runtime's Python and Playwright's Chromium start. It does not start a run |
 
 `--reporter` on the command line replaces every reporter in the config, Foresay's too, so a run with it has no predicted speech.
 
 ## Which browsers are observed
 
 - **Chromium projects.** Firefox and WebKit projects run unchanged, with no prediction.
-- **The browser Playwright launches for your project**, whichever it is: its Chromium, the headless shell, a `channel` such as Chrome or Edge, or your own `executablePath`. Foresay downloads no browser.
+- **One browser in each worker**, whichever it is: Playwright's Chromium, the headless shell, a `channel` such as Chrome or Edge, or your own `executablePath`. Foresay downloads no browser.
 - **Contexts you open in it**, with `browser.newContext()`.
-- **Not** a browser your test starts itself (`chromium.launch`, `launchPersistentContext`), one you connect to remotely, or a test or project whose `test.use` replaces `launchOptions`: none of these gets the two launch arguments.
+- **Not** a second browser launched while the first is running (`chromium.launch`, `launchPersistentContext`): the two launch arguments name one port, and only the first browser holds it.
+- **Not** a browser you connect to remotely, or a test whose `test.use` replaces `launchOptions`: neither gets the arguments.
 
 ## Environment variables
 
@@ -80,9 +81,9 @@ In order: a header (the test, the NVDA release, and how well this browser build 
 ```
 
 - `+0.18s` is the time since the test began.
-- `focus` is what caused it: `load` (a page loaded), `focus` (focus moved), `typed` (the echo of a typed character), `live` (a live region changed).
+- `focus` is what caused it: `load` (a page loaded), `focus` (focus moved), `typed` (the echo of a typed character), `live` (a live region changed), `state` (the focused element changed).
 - `[NAME + ROLE: 89.0% of 553]` is the measured rate for this kind of announcement: of 553 measured with this shape (a name followed by a role), 89.0% matched real NVDA word for word. `, low confidence` marks a kind that is clearly weaker than the rest, and `shape not measured` one that never came up. There is no bracket when the browser build has no measured figure.
-- `|` separates what would be spoken as separate pieces.
+- `|` separates what would be spoken as separate pieces. The bracket then rates the first piece only.
 
 The header's agreement line also says what "the fleet agrees with itself on" is: the real Windows machines that run NVDA for the measurement read the same pages twice, and this is how often their two readings matched.
 
@@ -94,7 +95,7 @@ The header's agreement line also says what "the fleet agrees with itself on" is:
 | `test` | the test's title path |
 | `emulator` | the runtime's manifest: its NVDA release and commit, Python version, and so on |
 | `treeSource` | `devtools` |
-| `agreement` | `line` (the header's sentence), `measured`, `chromium`, and where measured `agreement`, `units`, `date`, `population`, `ceiling`, `shapes` |
+| `agreement` | `line` (the header's sentence), `measured`, `chromium`, `source`, and where measured `playwright`, `agreement`, `units`, `date`, `figure`, `population`, `ceiling`, `shapes` |
 | `predictedSpeech[]` | `atMs`, `cause`, `text`, `utterances`, `shape`, `shapeRate`, `lowConfidence`, `node` (role, name, whether it is in a dialog) and timing fields |
 | `sweeps[]` | `atMs`, `trigger`, `url`, `lists` (what each kind would read), `counts`, and `cutShort` where a list may be incomplete |
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
@@ -173,10 +174,10 @@ Two real misses from the latest measurement ([all of them](../results/agreement-
 
 ```
 NVDA said:  Interior Announces Establishment of Coltsville National Historical Park, link, focused, linked
-predicted:  Interior Announces Establishment of ﻿ ﻿Coltsville National Historical Park, link, focused, linked
+predicted:  Interior Announces Establishment of \ufeff \ufeffColtsville National Historical Park, link, focused, linked
 ```
 
-`﻿` is how the file writes an invisible character that the page's text holds. NVDA's text did not have it and the prediction's did. For you the words are the same: nothing to fix in the page.
+`\ufeff` is how the file writes an invisible character that the page's text holds. NVDA's text did not have it and the prediction's did. For you the words are the same: nothing to fix in the page.
 
 **A state that was not spoken** (a button on `https://www.house.gov/`):
 

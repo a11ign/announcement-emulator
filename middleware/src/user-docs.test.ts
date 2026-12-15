@@ -18,10 +18,12 @@ const withoutCodeBlocks = (text: string): string => text.replace(/^```[\s\S]*?^`
 const anchorOf = (heading: string): string => heading.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-");
 const anchorsIn = (file: string): string[] => [...withoutCodeBlocks(readFileSync(file, "utf8")).matchAll(/^#{1,6} (.+)$/gm)].map((match) => anchorOf(match[1]!));
 
+/** The target of each link: `[text](target "title")`, and `[name]: target` of a reference link. */
+const linksIn = (page: string): string[] => [...withoutCodeBlocks(read(page)).matchAll(/\]\(([^)\s]+)[^)]*\)|^\[[^\]]+\]:\s+(\S+)/gm)].map((match) => match[1] ?? match[2]!);
+
 /** Each link of a page that names something in this repository, as the file it names and the heading in it, if any. */
 function repositoryLinks(page: string): { link: string; file: string; anchor: string | undefined }[] {
-  const links = [...withoutCodeBlocks(read(page)).matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]!);
-  return links.filter((link) => link.startsWith(REPOSITORY_FILES) || !/^[a-z]+:/i.test(link)).map((link) => {
+  return linksIn(page).filter((link) => link.startsWith(REPOSITORY_FILES) || !/^[a-z]+:/i.test(link)).map((link) => {
     const [path, anchor] = link.split("#") as [string, string?];
     // No path is a link to a heading of the page itself.
     const file = link.startsWith(REPOSITORY_FILES) ? resolve(PACKAGE, "..", path.slice(REPOSITORY_FILES.length)) : resolve(PACKAGE, path ? join(dirname(page), path) : page);
@@ -30,7 +32,7 @@ function repositoryLinks(page: string): { link: string; file: string; anchor: st
 }
 
 test("the user pages name no ticket, decision record or person of the team, and no spike", () => {
-  const internal = [/\bA11-\d+\b/, /\ba11ign#\d+\b/, /chairman/i, /\bADR\b/, /\bspike\b/i, /\bthe owner\b/i];
+  const internal = [/\bA11-\d+\b/i, /\ba11ign#\d+\b/i, /chairman/i, /\bADR[ -]?\d*\b/i, /\bspikes?\b/i, /\bthe owner\b/i];
   for (const page of USER_PAGES) for (const pattern of internal) assert.doesNotMatch(read(page), pattern, page);
 });
 
@@ -45,9 +47,19 @@ test("the user pages say what Foresay is in the approved words, and that the spe
 
 test("the user pages claim no NVDA, endorsement or compatibility, and show no image or logo", () => {
   for (const page of USER_PAGES) {
-    assert.doesNotMatch(read(page), /NVDA[- ]compatible|endorsed by NV Access|NV Access endorses|\bis NVDA\b|official NVDA/i, page);
+    // Line breaks are spaces to a reader, so to the patterns too.
+    assert.doesNotMatch(read(page).replace(/\s+/g, " "), /NVDA[- ]compatible|compatible with NVDA|endorsed by NV Access|NV Access endorses|\bis NVDA\b|official NVDA/i, page);
     assert.doesNotMatch(read(page), /!\[|<img\b/i, page);
   }
+});
+
+test("the user pages hold no invisible character, which would make two different strings read the same", () => {
+  for (const page of USER_PAGES) assert.doesNotMatch(read(page), /[\u200B-\u200F\u2060\uFEFF]/, page);
+});
+
+test("the README shows what the output looks like", () => {
+  const section = read("README.md").split(/^### What the output looks like$/m)[1]?.split(/^## /m)[0];
+  assert.match(section ?? "", /^```\n[\s\S]*^\+\d+\.\d+s {2}focus [\s\S]*^```$/m);
 });
 
 test("every link of a user page into the repository names a file that is there, and a heading it has", () => {
@@ -61,18 +73,29 @@ test("every link of a user page into the repository names a file that is there, 
   }
 });
 
+test("a user page links to the repository's files at main, which is what the link check reads", () => {
+  for (const page of USER_PAGES) {
+    const elsewhere = linksIn(page).filter((link) => /github(usercontent)?\.com\/a11ign\/announcement-emulator\/(blob|tree|raw|main)\b/.test(link) && !link.startsWith(REPOSITORY_FILES));
+    assert.deepEqual(elsewhere, [], page);
+  }
+});
+
 test("the npm page links to nothing by a relative path, which would be broken on npm", () => {
-  const relative = [...withoutCodeBlocks(read("README.md")).matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]!).filter((link) => !/^(https?:|#)/.test(link));
+  const relative = linksIn("README.md").filter((link) => !/^(https?:|#)/.test(link));
   assert.deepEqual(relative, []);
 });
 
 /** The README's table row for a build, from the list's own figures. */
 function row(build: SupportedBuild): string {
   const linux = build.measured["devtools-linux"]!, macos = build.measured["devtools-macos"]!;
-  return `| ${build.playwright.join(", ")} | ${build.chromium} | ${percent(linux.agreement)} | ${percent(macos.agreement)} | ${linux.population!.pages}, ${macos.population!.pages} | ${linux.date} |`;
+  const dates = [...new Set([linux.date, macos.date])].join(", ");
+  return `| ${build.playwright.join(", ")} | ${build.chromium} | ${percent(linux.agreement)} | ${percent(macos.agreement)} | ${linux.population!.pages}, ${macos.population!.pages} | ${dates} |`;
 }
 
 test("the README's table of supported versions is supported-versions.json's, build for build", () => {
-  const rows = read("README.md").split("\n").filter((line) => /^\| \d+\.\d+\.\d+/.test(line));
+  const lines = read("README.md").split("\n");
+  assert.ok(lines.includes("| Playwright | Chromium | Linux | macOS | Pages compared (Linux, macOS) | Measured |"), "the columns are in the order the rows are checked in");
+  // Any table row that names a Chromium build, however it is written, so that a second table cannot hold other figures unseen.
+  const rows = lines.filter((line) => line.startsWith("|") && /\b\d+\.\d+\.\d+\.\d+\b/.test(line));
   assert.deepEqual(rows, readSupported().builds.map(row));
 });

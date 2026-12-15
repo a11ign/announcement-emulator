@@ -110,8 +110,8 @@ class Command(unittest.TestCase):
 
 
 class Stated(unittest.TestCase):
-    def test_the_readme_says_what_the_guard_keeps_out_and_names_it(self):
-        text = (ROOT / 'middleware/README.md').read_text()
+    def test_the_maintainers_page_says_what_the_guard_keeps_out_and_names_it(self):
+        text = (ROOT / 'middleware/docs/maintainers.md').read_text()
         self.assertIn('No browser, no browser library and no extension (`bundle/check_no_browser.py`, with `bundle/check_no_extension.py`)', text)
 
     def test_the_build_and_both_workflows_run_the_command_that_holds_the_rules(self):
