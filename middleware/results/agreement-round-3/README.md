@@ -157,7 +157,7 @@ The ubuntu-latest control compares 14 (160) and 18 (159). `not the same page` is
 * 129 of 448 readings record **no state** because the reading has no unit (the silent walks above); none of them is on a compared page's first reading (that is refused), and the second-run ones are the ones this round's gate change lists.
 * Capture protocol 24 records no `leftOpen`, as in round two: no page's stops were set aside for disclosures left open.
 * `round.py`'s "not in the figure" line counts the units of the other-page-state pages: 427 to 502 units per reading.
-* **A11-614** (a page behind a modal from its first read) cannot be told from the silent walks: no sweep carries `dialogOnly` or `nearlyEmpty` in any run, so this round shows **0** units for it, which is not a statement that it did not happen.
+* **A11-614** (a page behind a modal from its first read; its fix, pull request 78, merged on `main` after the freeze and is **not in these readings**) cannot be told from the silent walks: no sweep carries `dialogOnly` or `nearlyEmpty` in any run, so this round shows **0** units for it, which is not a statement that it did not happen.
 * The measure's out-of-figure units: `outside-page` 29 to 43 and `second-lap` 21 to 27 per listed reading (`sydney.edu.au`, `ucas.com`, `calculator.net`: the fleet's Tab walk left the page; `epa.gov`, `noaa.gov`, `archives.gov`: it went round again); `not-reached` 0.
 
 ## Rate per shape, and the low-confidence shapes
