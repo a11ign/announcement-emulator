@@ -323,7 +323,7 @@ class FirstLap(unittest.TestCase):
 
     def test_a_pages_own_controls_are_not_browser_ui_even_when_they_are_named_like_it(self):
         for phrase in ('Back, button, focused', 'Refresh, button, focused, linked', 'New Tab, button, focused', 'Search tabs, button, focused, expanded', 'Favourites, button, focused, collapsed',
-                       'Settings, button, focused', 'Profile, link, focused, linked', 'Rates, tab, focused, selected, 1 of 2', 'Input 1, tab, focused, selected, 1 of 2', 'Chat, button, focused', 'Install app, button, focused'):
+                       'Settings, button, focused', 'Profile, link, focused, linked', 'Rates, tab, focused, selected, 1 of 2', 'Input 1, tab, focused, selected, 1 of 2', 'Chat, button, focused', 'Install app, button, focused', 'Copilot menu, button, focused, collapsed'):
             self.assertFalse(measure.outside_page(phrase), phrase)
 
     def test_a_walk_that_is_all_browser_ui_has_no_lap(self):

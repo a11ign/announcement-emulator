@@ -67,7 +67,7 @@ BROWSER_UI = tuple(re.compile(pattern) for pattern in (
     r'Profile \d+ Profile, button, ',      # 5
     r'Settings and more \(Alt plus F\), button, ',      # 5
     r'Chat, button, focused, Copilot \(Ctrl plus Shift plus \.\)',      # 5
-    r'Copilot menu, button, focused',      # 5
+    r'Copilot menu, button, focused$',      # 5
 ))
 
 

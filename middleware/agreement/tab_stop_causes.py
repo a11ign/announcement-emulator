@@ -131,12 +131,12 @@ def units_of(round_dir):
     """Every miss of the two groups in the listed readings, with what its run did on the page. The grouping is round2_records's own."""
     walks, found = records.fleet_walks(round_dir), list(records.listed_misses(round_dir))
     missed = collections.defaultdict(set)
-    for build, reading, miss, _ in found:
+    for build, reading, miss, _, _ in found:
         if miss['channel'] == 'stops': missed[build, reading, miss['address']].add(miss['i'])
     out = []
-    for build, reading, miss, run in found:
+    for build, reading, miss, run, page in found:
         if miss['cause'] == 'page state': continue
-        group = records.group_of(miss, run, walks.get(miss['address'], []), missed.get((build, reading, miss['address']), set()))
+        group = records.group_of(miss, run, walks.get(miss['address'], []), missed.get((build, reading, miss['address']), set()), page)
         if group in (UNEXPLAINED, NO_COUNTERPART):
             out.append({'group': group, 'build': build, 'reading': reading, 'address': miss['address'], 'i': miss['i'], 'expected': miss['expected'], 'predicted': miss['predicted'],
                         'lost': run['lostEvents']['pages'].get(miss['address'], 0)})

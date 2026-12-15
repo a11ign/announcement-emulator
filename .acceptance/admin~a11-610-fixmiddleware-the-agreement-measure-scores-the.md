@@ -7,7 +7,7 @@ The block needs NVDA's source (`setup.sh`, or `EMU_DOWNLOADS`) for the `OutOfThe
 Acceptance:
 ```bash
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_*.py'
-python3 -c "import sys, unittest; sys.path.insert(0, 'middleware/agreement'); r = unittest.TextTestRunner().run(unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(n) for n in ('test_measure.FirstLap', 'test_measure.OutOfTheFigure', 'test_round2_records.Causes'))); sys.exit(not (r.wasSuccessful() and r.testsRun == 28 and not r.skipped))"
+python3 -c "import sys, unittest; sys.path.insert(0, 'middleware/agreement'); r = unittest.TextTestRunner().run(unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(n) for n in ('test_measure.FirstLap', 'test_measure.OutOfTheFigure', 'test_round2_records.Causes'))); sys.exit(not (r.wasSuccessful() and r.testsRun == 30 and not r.skipped))"
 git diff --exit-code origin/main -- middleware/results/agreement-round-2/held-out middleware/results/agreement-round-2/round.txt middleware/results/agreement-round-2/round.json middleware/supported-versions.json
 R=/home/agent/.local/share/a11ign/fleet-records/fj-20261214T233114Z-338ec5
 B=160.0.8195.19
