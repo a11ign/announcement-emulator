@@ -1,0 +1,1846 @@
+{
+ "rule": "results/agreement-round-4/rule.md",
+ "candidates": 198,
+ "excludedHosts": {
+  "all": [
+   "127.0.0.1",
+   "abc.net.au",
+   "abcnews.go.com",
+   "abebooks.co.uk",
+   "adobe.com",
+   "aljazeera.com",
+   "amtrak.com",
+   "anu.edu.au",
+   "apnews.com",
+   "archives.gov",
+   "argos.co.uk",
+   "arstechnica.com",
+   "asos.com",
+   "atlassian.com",
+   "ato.gov.au",
+   "australia.gov.au",
+   "base64decode.org",
+   "bathingwaters.sepa.org.uk",
+   "bbc.com",
+   "bestbuy.com",
+   "bhphotovideo.com",
+   "booking.com",
+   "boots.com",
+   "bristol.ac.uk",
+   "british-history.ac.uk",
+   "brown.edu",
+   "calculator.net",
+   "cam.ac.uk",
+   "canada.ca",
+   "caniuse.com",
+   "caselaw.nationalarchives.gov.uk",
+   "catalog.data.gov",
+   "cbc.ca",
+   "cbsnews.com",
+   "cdc.gov",
+   "census.gov",
+   "check-for-flooding.service.gov.uk",
+   "classes.berkeley.edu",
+   "cnbc.com",
+   "cnn.com",
+   "columbia.edu",
+   "congress.gov",
+   "consumerfinance.gov",
+   "convertio.co",
+   "cornell.edu",
+   "costco.com",
+   "coursera.org",
+   "cqc.org.uk",
+   "craigslist.org",
+   "crates.io",
+   "currys.co.uk",
+   "data.gov.uk",
+   "data.southwark.gov.uk",
+   "decathlon.co.uk",
+   "design-patterns.service.justice.gov.uk",
+   "design-system.service.gov.uk",
+   "desmos.com",
+   "devdocs.io",
+   "developer.mozilla.org",
+   "diffchecker.com",
+   "disinfectants.defra.gov.uk",
+   "dol.gov",
+   "dropbox.com",
+   "dw.com",
+   "ebay.co.uk",
+   "ed.ac.uk",
+   "edx.org",
+   "en.wikipedia.org",
+   "engadget.com",
+   "environment.data.gov.uk",
+   "epa.gov",
+   "etsy.com",
+   "euronews.com",
+   "european-union.europa.eu",
+   "events.bl.uk",
+   "excalidraw.com",
+   "expedia.com",
+   "fcc.gov",
+   "fda.gov",
+   "financial-ombudsman.org.uk",
+   "find-and-update.company-information.service.gov.uk",
+   "forms.charitycommission.gov.uk",
+   "foxnews.com",
+   "france24.com",
+   "github.com",
+   "gla.ac.uk",
+   "globalnews.ca",
+   "gov.ie",
+   "gov.scot",
+   "gov.sg",
+   "gov.uk",
+   "gov.wales",
+   "govt.nz",
+   "gutenberg.org",
+   "harvard.edu",
+   "healthcare.gov",
+   "historicenvironment.scot",
+   "hn.algolia.com",
+   "homedepot.com",
+   "hotels.com",
+   "hub.docker.com",
+   "hubspot.com",
+   "huffpost.com",
+   "ico.org.uk",
+   "ikea.com",
+   "imdb.com",
+   "imperial.ac.uk",
+   "independent.co.uk",
+   "irishtimes.com",
+   "irs.gov",
+   "jhu.edu",
+   "johnlewis.com",
+   "jsfiddle.net",
+   "jsonlint.com",
+   "justice.gov",
+   "kayak.co.uk",
+   "kcl.ac.uk",
+   "khanacademy.org",
+   "kohls.com",
+   "latimes.com",
+   "lbhf.gov.uk",
+   "leeds.ac.uk",
+   "legislation.gov.uk",
+   "lego.com",
+   "loc.gov",
+   "lowes.com",
+   "macys.com",
+   "mailchimp.com",
+   "manchester.ac.uk",
+   "marksandspencer.com",
+   "mygov.scot",
+   "nasa.gov",
+   "nationalarchives.gov.uk",
+   "nationalexpress.com",
+   "nationalrail.co.uk",
+   "nationwide.co.uk",
+   "nbcnews.com",
+   "networkrail.co.uk",
+   "newegg.com",
+   "news.google.com",
+   "news.ycombinator.com",
+   "newsweek.com",
+   "nhs.uk",
+   "nice.org.uk",
+   "nidirect.gov.uk",
+   "nih.gov",
+   "nike.com",
+   "nls.uk",
+   "noaa.gov",
+   "notion.com",
+   "npmjs.com",
+   "npr.org",
+   "nps.gov",
+   "nrscotland.gov.uk",
+   "nsw.gov.au",
+   "nypl.org",
+   "nytimes.com",
+   "ocw.mit.edu",
+   "ofgem.gov.uk",
+   "omnicalculator.com",
+   "online-convert.com",
+   "ons.gov.uk",
+   "ontario.ca",
+   "open.ac.uk",
+   "openlibrary.org",
+   "openstax.org",
+   "openstreetmap.org",
+   "overstock.com",
+   "ox.ac.uk",
+   "parliament.uk",
+   "pbs.org",
+   "politico.com",
+   "primary-authority.beis.gov.uk",
+   "princeton.edu",
+   "producthunt.com",
+   "pypi.org",
+   "rapidtables.com",
+   "ratings.food.gov.uk",
+   "regex101.com",
+   "regexr.com",
+   "reports.ofsted.gov.uk",
+   "rnz.co.nz",
+   "rome2rio.com",
+   "ryanair.com",
+   "sainsburys.co.uk",
+   "scotcourts.gov.uk",
+   "screwfix.com",
+   "sec.gov",
+   "service-manual.nhs.uk",
+   "servicesaustralia.gov.au",
+   "sheffield.ac.uk",
+   "skyscanner.net",
+   "slashdot.org",
+   "smh.com.au",
+   "speedtest.net",
+   "sportengland.org",
+   "ssa.gov",
+   "stackoverflow.com",
+   "stanford.edu",
+   "state.gov",
+   "straitstimes.com",
+   "study.ed.ac.uk",
+   "study.unimelb.edu.au",
+   "swissinfo.ch",
+   "sydney.edu.au",
+   "tablesgenerator.com",
+   "target.com",
+   "tcd.ie",
+   "techcrunch.com",
+   "telegraph.co.uk",
+   "tesco.com",
+   "tfl.gov.uk",
+   "the-internet.herokuapp.com",
+   "theconversation.com",
+   "theguardian.com",
+   "thehindu.com",
+   "thejournal.ie",
+   "thetrainline.com",
+   "theverge.com",
+   "timeanddate.com",
+   "toronto.ca",
+   "transport.gov.scot",
+   "travel.state.gov",
+   "ucas.com",
+   "ucl.ac.uk",
+   "ucla.edu",
+   "unitconverters.net",
+   "upenn.edu",
+   "upi.com",
+   "usa.gov",
+   "usatoday.com",
+   "usgs.gov",
+   "utoronto.ca",
+   "very.co.uk",
+   "voanews.com",
+   "vox.com",
+   "w3.org",
+   "walmart.com",
+   "washingtonpost.com",
+   "waterstones.com",
+   "wayfair.com",
+   "weather.gov",
+   "weather.metoffice.gov.uk",
+   "wired.com",
+   "wolframalpha.com",
+   "wordcounter.net",
+   "worldtimebuddy.com",
+   "xe.com",
+   "yale.edu",
+   "zappos.com"
+  ],
+  "candidatesDropped": {}
+ },
+ "short": [
+  "long lists"
+ ],
+ "sample": [
+  {
+   "url": "https://www.doi.gov/",
+   "address": "https://www.doi.gov/",
+   "category": "gov",
+   "order": 3,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 63,
+   "textFields": 2,
+   "title": "U.S. Department of the Interior"
+  },
+  {
+   "url": "https://www.cms.gov/",
+   "address": "https://www.cms.gov/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 61,
+   "textFields": 2,
+   "title": "Home - Centers for Medicare & Medicaid Services | CMS"
+  },
+  {
+   "url": "https://www.gao.gov/",
+   "address": "https://www.gao.gov/",
+   "category": "gov",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 82,
+   "textFields": 1,
+   "title": "U.S. Government Accountability Office (U.S. GAO)"
+  },
+  {
+   "url": "https://www.nist.gov/",
+   "address": "https://www.nist.gov/",
+   "category": "gov",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 66,
+   "textFields": 1,
+   "title": "National Institute of Standards and Technology"
+  },
+  {
+   "url": "https://www.energy.gov/",
+   "address": "https://www.energy.gov/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 55,
+   "textFields": 1,
+   "title": "Department of Energy"
+  },
+  {
+   "url": "https://www.hud.gov/",
+   "address": "https://www.hud.gov/",
+   "category": "gov",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 39,
+   "textFields": 3,
+   "title": "HUD Home | HUD.gov / U.S. Department of Housing and Urban Development (HUD)"
+  },
+  {
+   "url": "https://www.mcgill.ca/",
+   "address": "https://www.mcgill.ca/",
+   "category": "education",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 63,
+   "textFields": 1,
+   "title": "McGill University"
+  },
+  {
+   "url": "https://www.northwestern.edu/",
+   "address": "https://www.northwestern.edu/",
+   "category": "education",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 136,
+   "textFields": 2,
+   "title": "Northwestern University"
+  },
+  {
+   "url": "https://www.bu.edu/",
+   "address": "https://www.bu.edu/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 101,
+   "textFields": 1,
+   "title": "Homepage | Boston University"
+  },
+  {
+   "url": "https://www.purdue.edu/",
+   "address": "https://www.purdue.edu/",
+   "category": "education",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "Purdue University"
+  },
+  {
+   "url": "https://www.wisc.edu/",
+   "address": "https://www.wisc.edu/",
+   "category": "education",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 80,
+   "textFields": 1,
+   "title": "University of Wisconsin–Madison"
+  },
+  {
+   "url": "https://www.utexas.edu/",
+   "address": "https://www.utexas.edu/",
+   "category": "education",
+   "order": 16,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 50,
+   "textFields": 1,
+   "title": "The University of Texas at Austin"
+  },
+  {
+   "url": "https://www.barnesandnoble.com/",
+   "address": "https://www.barnesandnoble.com/",
+   "category": "commerce",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 745,
+   "textFields": 2,
+   "title": "Online Bookstore: Books, NOOK ebooks, Music, Movies & Toys | Barnes & Noble®"
+  },
+  {
+   "url": "https://www.aldi.us/",
+   "address": "https://www.aldi.us/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 110,
+   "textFields": 3,
+   "title": "ALDI Grocery Stores - Quality Food. Everyday Low Prices."
+  },
+  {
+   "url": "https://www.llbean.com/",
+   "address": "https://www.llbean.com/",
+   "category": "commerce",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 142,
+   "textFields": 2,
+   "title": "L.L.Bean International - The Outside Is Inside Everything We Make"
+  },
+  {
+   "url": "https://www.adafruit.com/",
+   "address": "https://www.adafruit.com/",
+   "category": "commerce",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 66,
+   "textFields": 1,
+   "title": "Adafruit Industries, Unique & fun DIY electronics and kits"
+  },
+  {
+   "url": "https://www.vitacost.com/",
+   "address": "https://www.vitacost.com/",
+   "category": "commerce",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 509,
+   "textFields": 1,
+   "title": "Vitamins, Supplements & Wellness Essentials | Vitacost"
+  },
+  {
+   "url": "https://www.eddiebauer.com/",
+   "address": "https://www.eddiebauer.com/",
+   "category": "commerce",
+   "order": 29,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 86,
+   "textFields": 2,
+   "title": "Eddie Bauer: Outdoor Apparel, Outerwear & Gear | Free Shipping $99+"
+  },
+  {
+   "url": "https://www.businessinsider.com/",
+   "address": "https://www.businessinsider.com/",
+   "category": "news",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 209,
+   "textFields": 1,
+   "title": "Business Insider - Latest News in Tech, Markets, Economy & Innovation"
+  },
+  {
+   "url": "https://www.slate.com/",
+   "address": "https://www.slate.com/",
+   "category": "news",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 175,
+   "textFields": 3,
+   "title": "Slate Magazine - Politics, Business, Technology, and the Arts"
+  },
+  {
+   "url": "https://www.bostonglobe.com/",
+   "address": "https://www.bostonglobe.com/",
+   "category": "news",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 232,
+   "textFields": 1,
+   "title": "The Boston Globe | New England news, weather and sports"
+  },
+  {
+   "url": "https://www.time.com/",
+   "address": "https://www.time.com/",
+   "category": "news",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 217,
+   "textFields": 1,
+   "title": "TIME | Current & Breaking News | National & World Updates"
+  },
+  {
+   "url": "https://www.motherjones.com/",
+   "address": "https://www.motherjones.com/",
+   "category": "news",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 182,
+   "textFields": 3,
+   "title": "Mother Jones – Smart, fearless journalism"
+  },
+  {
+   "url": "https://www.salon.com/",
+   "address": "https://www.salon.com/",
+   "category": "news",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 89,
+   "textFields": 1,
+   "title": "Salon.com - News, Politics, Culture, Science & Food"
+  },
+  {
+   "url": "https://www.tutorialspoint.com/",
+   "address": "https://www.tutorialspoint.com/",
+   "category": "app-like",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 202,
+   "textFields": 1,
+   "title": "Coding Practice Problems & Tutorials | TutorialsPoint"
+  },
+  {
+   "url": "https://www.dictionary.com/",
+   "address": "https://www.dictionary.com/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 56,
+   "textFields": 1,
+   "title": "Meanings & Definitions of English Words | Dictionary.com"
+  },
+  {
+   "url": "https://trello.com/",
+   "address": "https://trello.com/",
+   "category": "app-like",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 52,
+   "textFields": 2,
+   "title": "Capture, organize, and tackle your to-dos from anywhere"
+  },
+  {
+   "url": "https://www.netlify.com/",
+   "address": "https://www.netlify.com/",
+   "category": "app-like",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "Where apps come to life | Netlify"
+  },
+  {
+   "url": "https://www.w3schools.com/",
+   "address": "https://www.w3schools.com/",
+   "category": "app-like",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 182,
+   "textFields": 1,
+   "title": "W3Schools Online Web Tutorials"
+  },
+  {
+   "url": "https://www.thesaurus.com/",
+   "address": "https://www.thesaurus.com/",
+   "category": "app-like",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 56,
+   "textFields": 1,
+   "title": "Synonyms and Antonyms of Words | Thesaurus.com"
+  },
+  {
+   "url": "https://www.house.gov/",
+   "address": "https://www.house.gov/",
+   "category": "gov",
+   "order": 26,
+   "reason": "coverage: tables",
+   "features": [
+    "tables",
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 60,
+   "textFields": 3,
+   "title": "Homepage | house.gov"
+  },
+  {
+   "url": "https://www.staples.com/",
+   "address": "https://www.staples.com/",
+   "category": "commerce",
+   "order": 30,
+   "reason": "coverage: long lists",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 69,
+   "textFields": 1,
+   "title": "Staples® Official Online Store"
+  },
+  {
+   "url": "https://www.duckduckgo.com/",
+   "address": "https://www.duckduckgo.com/",
+   "category": "app-like",
+   "order": 15,
+   "reason": "coverage: tables",
+   "features": [
+    "tables",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 173,
+   "textFields": 2,
+   "title": "DuckDuckGo - Protection. Privacy. Peace of mind."
+  },
+  {
+   "url": "https://www.mapquest.com/",
+   "address": "https://www.mapquest.com/",
+   "category": "app-like",
+   "order": 39,
+   "reason": "coverage: long lists",
+   "features": [
+    "long lists",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 123,
+   "textFields": 1,
+   "title": "Official MapQuest - Maps, Driving Directions, Live Traffic"
+  }
+ ],
+ "rejected": [
+  {
+   "url": "https://www.fema.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 58,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ed.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ftc.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.cbo.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.hhs.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.transportation.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.bls.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 1,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.nrc.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 62,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.sba.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 52,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.usda.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.faa.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.nsf.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 75,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.treasury.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 96,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.fbi.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.senate.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.rutgers.edu/",
+   "category": "education",
+   "why": "not opened: page.goto: Timeout 60000ms exceeded."
+  },
+  {
+   "url": "https://www.ubc.ca/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 78,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.umich.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.osu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 83,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.cmu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 87,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.mit.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 62,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.northeastern.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 52,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.usc.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 91,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.dartmouth.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 129,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ucd.ie/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.uchicago.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 3,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.psu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 67,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.caltech.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 78,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.umn.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.monash.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.vanderbilt.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 75,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.duke.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 69,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.gatech.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 124,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.safeway.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.mouser.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.mouser.com/"
+  },
+  {
+   "url": "https://www.rei.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.rei.com/"
+  },
+  {
+   "url": "https://www.thriftbooks.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at https://www.thriftbooks.com/"
+  },
+  {
+   "url": "https://www.wegmans.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 159,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ulta.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 145,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.bookshop.org/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.hobbylobby.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.cvs.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 1,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.grainger.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.chewy.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 6,
+   "textFields": 1
+  },
+  {
+   "url": "https://www.jcpenney.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.powells.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.crateandbarrel.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.cabelas.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.tractorsupply.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.tractorsupply.com/"
+  },
+  {
+   "url": "https://www.zara.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.guitarcenter.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.guitarcenter.com/"
+  },
+  {
+   "url": "https://www.autozone.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.gap.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.patagonia.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 1,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.digikey.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.dickssportinggoods.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.hp.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 90,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.iherb.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.publix.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 6,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.dell.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.hm.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.sweetwater.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.dillards.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.kroger.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.kroger.com/"
+  },
+  {
+   "url": "https://www.michaels.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.uniqlo.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.harborfreight.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.samsclub.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 8,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.nordstrom.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 3,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.sephora.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.lushusa.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.petco.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.landsend.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.bjs.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.reverb.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.betterworldbooks.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.alibris.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.basspro.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.adorama.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.menards.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.crutchfield.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.backcountry.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.acehardware.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.officedepot.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.japantimes.co.jp/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.mashable.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 231,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.vice.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 220,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.thedailybeast.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.sciencenews.org/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.denverpost.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 193,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ft.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 9,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.smithsonianmag.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.seattletimes.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.chicagotribune.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.buzzfeed.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 275,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.forbes.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.sfchronicle.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 198,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.axios.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.newyorker.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 189,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.reuters.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.economist.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.cnet.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 232,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.bloomberg.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 6,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.nzherald.co.nz/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 413,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.wsj.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.theatlantic.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 3,
+   "textFields": 0
+  },
+  {
+   "url": "https://codepen.io/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.quora.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.indeed.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 10,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.weather.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 69,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.grammarly.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 132,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.digitalocean.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 138,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.goodreads.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://stackblitz.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 24,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.tripadvisor.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://vercel.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 101,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.photopea.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 17,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.merriam-webster.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://zoom.us/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 114,
+   "textFields": 0
+  },
+  {
+   "url": "https://monday.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 125,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ilovepdf.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 75,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.smartsheet.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 129,
+   "textFields": 0
+  },
+  {
+   "url": "https://figma.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 92,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.postman.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 162,
+   "textFields": 0
+  },
+  {
+   "url": "https://replit.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.accuweather.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.deepl.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 170,
+   "textFields": 0
+  },
+  {
+   "url": "https://canva.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 139,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.twilio.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 108,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.zillow.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.tinkercad.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 61,
+   "textFields": 0
+  },
+  {
+   "url": "https://slack.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 80,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.geeksforgeeks.org/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 115,
+   "textFields": 0
+  },
+  {
+   "url": "https://airtable.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 77,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.typeform.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 65,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.yelp.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.va.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.whitehouse.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.opm.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.usps.com/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.dhs.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.uscis.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.supremecourt.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.bea.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.washington.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.unsw.edu.au/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.rice.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.nyu.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.emory.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.berkeley.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.walgreens.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.zumiez.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.uline.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.mcmaster.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.sparkfun.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.lenovo.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.theintercept.com/",
+   "category": "news",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.propublica.org/",
+   "category": "news",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.mathsisfun.com/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.codecademy.com/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.freecodecamp.org/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://stripe.com/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://asana.com/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.pinterest.com/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  }
+ ]
+}

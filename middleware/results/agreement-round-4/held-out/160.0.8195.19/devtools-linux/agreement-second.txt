@@ -1,0 +1,212 @@
+tree source: devtools, second fleet capture against second run
+pages 34: comparable 21, other page state 5, no fleet reading 6, not comparable 2
+  unstable channels on https://www.doi.gov/: formFields
+  stops out of the figure on https://www.doi.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  formFields, graphics, links, lists, frames set aside on https://www.cms.gov/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more: 103 units not compared
+  unstable channels on https://www.cms.gov/: stops, typed
+  unstable channels on https://www.gao.gov/: title, stops, headings, landmarks, formFields, graphics, links, lists, frames
+  formFields, graphics, links, lists, frames set aside on https://www.nist.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here’s how you know, button, expanded: 70 units not compared
+  unstable channels on https://www.nist.gov/: title, landmarks, formFields, graphics
+  stops out of the figure on https://www.nist.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.energy.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Search keywords, combo box, expanded: 0 units not compared
+  unstable channels on https://www.energy.gov/: stops, field, headings, landmarks, formFields, links, lists, frames
+  stops out of the figure on https://www.energy.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.hud.gov/: title, stops, headings
+  stops out of the figure on https://www.hud.gov/: 15 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  unstable channels on https://www.mcgill.ca/: field, landmarks, formFields, links, lists
+  stops out of the figure on https://www.mcgill.ca/: 15 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.northwestern.edu/: title, stops, links
+  unstable channels on https://www.bu.edu/: title, stops
+  stops out of the figure on https://www.bu.edu/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.purdue.edu/: the banner was dismissed for the fleet and open for the passive browser: 73 units not compared
+  stops out of the figure on https://www.purdue.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.wisc.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.utexas.edu/: the fleet's form-field sweep pressed 5 disclosure(s) open before it read its lists: More Research and Innovation pages, button, expanded; More Campus Life pages, button, expanded; More Admission and Aid pages, button, expanded and 2 more: 70 units not compared
+  unstable channels on https://www.utexas.edu/: stops
+  stops out of the figure on https://www.utexas.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  other page state: https://www.barnesandnoble.com/: the banner was dismissed for the fleet and open for the passive browser: 52 units not compared
+  no fleet reading: https://www.aldi.us/ 
+  no fleet reading: https://www.llbean.com/ 
+  formFields, graphics, links, lists, frames set aside on https://www.adafruit.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: toggle menu, button, expanded: 14 units not compared
+  unstable channels on https://www.adafruit.com/: title, stops, landmarks, graphics, links
+  stops out of the figure on https://www.adafruit.com/: 15 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.vitacost.com/: headings, landmarks, formFields, graphics, links
+  no fleet reading: https://www.eddiebauer.com/ 
+  unstable channels on https://www.businessinsider.com/: title, stops, headings, landmarks, links, lists, frames
+  stops out of the figure on https://www.businessinsider.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  no fleet reading: https://www.slate.com/ 
+  other page state: https://www.bostonglobe.com/: the banner was dismissed for the fleet and open for the passive browser: 58 units not compared
+  stops out of the figure on https://www.bostonglobe.com/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 121 not reached (the test ended before its walk did)
+  no fleet reading: https://www.time.com/ 
+  unstable channels on https://www.motherjones.com/: title, stops, headings, landmarks, formFields, graphics, links, frames
+  other page state: https://www.salon.com/: the banner was open for the fleet and dismissed for the passive browser: 289 units not compared
+  stops out of the figure on https://www.salon.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 2 not reached (the test ended before its walk did)
+  not comparable: https://www.tutorialspoint.com/ {'title': ['c windows system 32 cmd exe', 'coding practice problems and tutorials t']}
+  unstable channels on https://www.dictionary.com/: title, stops, headings, formFields, graphics, links, frames
+  not comparable: https://trello.com/ {'title': ['official ryanair website book direct for', 'capture organize and tackle your to dos ']}
+  formFields, graphics, links, lists, frames set aside on https://www.netlify.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Open menu, button, expanded: 53 units not compared
+  unstable channels on https://www.netlify.com/: title, graphics, lists
+  stops out of the figure on https://www.netlify.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.w3schools.com/: the fleet's form-field sweep pressed 3 disclosure(s) open before it read its lists: - Precise geolocation data, and identification through device scanning, button, expanded; - Personalised advertising and content, advertising and content measurement, audience research and services development, button, expanded; - Store and slash or access information on a device, button, expanded: 211 units not compared
+  unstable channels on https://www.w3schools.com/: title, stops
+  unstable channels on https://www.thesaurus.com/: title, stops, headings, formFields, links, lists, frames
+  unstable channels on https://www.house.gov/: stops
+  stops out of the figure on https://www.house.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.staples.com/: the banner was open for the fleet and dismissed for the passive browser: 9 units not compared
+  stops out of the figure on https://www.staples.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 3 not reached (the test ended before its walk did)
+  no fleet reading: https://www.duckduckgo.com/ 
+  formFields, graphics, links, lists, frames set aside on https://www.mapquest.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Stream local radio stations on i Heart Radio, button, expanded: 0 units not compared
+  unstable channels on https://www.mapquest.com/: title, stops, headings, landmarks, formFields, graphics, links, lists, frames
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      6 / 8      75.0% |     8 / 8     100.0% |     8 / 8     100.0%  title
+    350 / 357    98.0% |   357 / 357   100.0% |   523 / 523   100.0%  stops
+      5 / 8      62.5% |     8 / 8     100.0% |    11 / 11    100.0%  field
+     54 / 54    100.0% |    54 / 54    100.0% |    72 / 72    100.0%  typed
+    241 / 245    98.4% |   245 / 245   100.0% |   248 / 248   100.0%  headings
+     80 / 85     94.1% |    85 / 85    100.0% |    87 / 87    100.0%  landmarks
+     70 / 78     89.7% |    78 / 78    100.0% |    71 / 71    100.0%  formFields
+    118 / 120    98.3% |   120 / 120   100.0% |   120 / 120   100.0%  graphics
+    332 / 334    99.4% |   334 / 334   100.0% |   334 / 334   100.0%  links
+     64 / 67     95.5% |    67 / 67    100.0% |    75 / 75    100.0%  lists
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    279 / 281    99.3% |   281 / 281   100.0% |   304 / 304   100.0%  NAME + ROLE + STATE + STATE
+    243 / 247    98.4% |   247 / 247   100.0% |   243 / 243   100.0%  NAME + ROLE
+     93 / 93    100.0% |    93 / 93    100.0% |    95 / 95    100.0%  NAME + ROLE + LEVEL
+     60 / 62     96.8% |    62 / 62    100.0% |    80 / 80    100.0%  NAME
+     50 / 50    100.0% |    50 / 50    100.0% |    50 / 50    100.0%  NAME + ROLE + ROLE + LEVEL
+     31 / 33     93.9% |    33 / 33    100.0% |    75 / 75    100.0%  NAME + ROLE + STATE
+     26 / 26    100.0% |    26 / 26    100.0% |    26 / 26    100.0%  NAME + ROLE + STATE + ROLE
+     25 / 25    100.0% |    25 / 25    100.0% |    30 / 30    100.0%  ROLE + COUNT + NAME + ROLE
+     22 / 22    100.0% |    22 / 22    100.0% |    22 / 22    100.0%  NAME + ROLE + NAME + ROLE + ROLE + LEVEL
+     20 / 20    100.0% |    20 / 20    100.0% |    21 / 21    100.0%  NAME + ROLE + NAME + ROLE + LEVEL
+
+all channels: 1320 of 1356 units agreed = 97.3%
+with the 0 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 1320 of 1356 units agreed = 97.3%
+figure with the 521 units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: 1729 of 1877 units agreed = 92.1%
+  pressed open on https://www.cms.gov/: formFields 24, graphics 5, links 65, lists 9
+  pressed open on https://www.nist.gov/: links 66, lists 3, frames 1
+  pressed open on https://www.utexas.edu/: formFields 9, graphics 8, links 49, lists 4
+  pressed open on https://www.adafruit.com/: formFields 7, lists 7
+  pressed open on https://www.netlify.com/: formFields 15, links 38
+  pressed open on https://www.w3schools.com/: formFields 51, graphics 7, links 151, lists 1, frames 1
+the 10 commonest shapes: 849 of 859 = 98.8%
+
+misses by cause (all channels): unexplained 22, no counterpart 9, prompt 4, history 1
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 34: comparable 21, other page state 5, no fleet reading 6, not comparable 2
+  unstable channels on https://www.doi.gov/: formFields
+  stops out of the figure on https://www.doi.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  formFields, graphics, links, lists, frames set aside on https://www.cms.gov/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more: 103 units not compared
+  unstable channels on https://www.cms.gov/: stops, typed
+  unstable channels on https://www.gao.gov/: title, stops, headings, landmarks, formFields, graphics, links, lists, frames
+  formFields, graphics, links, lists, frames set aside on https://www.nist.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here’s how you know, button, expanded: 90 units not compared
+  unstable channels on https://www.nist.gov/: title, landmarks, formFields, graphics
+  stops out of the figure on https://www.nist.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.energy.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Search keywords, combo box, expanded: 30 units not compared
+  unstable channels on https://www.energy.gov/: stops, field, headings, landmarks, formFields, links, lists, frames
+  stops out of the figure on https://www.energy.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.hud.gov/: title, stops, headings
+  stops out of the figure on https://www.hud.gov/: 15 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  unstable channels on https://www.mcgill.ca/: field, landmarks, formFields, links, lists
+  stops out of the figure on https://www.mcgill.ca/: 15 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.northwestern.edu/: title, stops, links
+  unstable channels on https://www.bu.edu/: title, stops
+  stops out of the figure on https://www.bu.edu/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.purdue.edu/: the banner was dismissed for the fleet and open for the passive browser: 177 units not compared
+  stops out of the figure on https://www.purdue.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.wisc.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.utexas.edu/: the fleet's form-field sweep pressed 5 disclosure(s) open before it read its lists: More Research and Innovation pages, button, expanded; More Campus Life pages, button, expanded; More Admission and Aid pages, button, expanded and 2 more: 70 units not compared
+  unstable channels on https://www.utexas.edu/: stops
+  stops out of the figure on https://www.utexas.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  other page state: https://www.barnesandnoble.com/: the banner was dismissed for the fleet and open for the passive browser: 398 units not compared
+  no fleet reading: https://www.aldi.us/ 
+  no fleet reading: https://www.llbean.com/ 
+  formFields, graphics, links, lists, frames set aside on https://www.adafruit.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: toggle menu, button, expanded: 105 units not compared
+  unstable channels on https://www.adafruit.com/: title, stops, landmarks, graphics, links
+  stops out of the figure on https://www.adafruit.com/: 15 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.vitacost.com/: headings, landmarks, formFields, graphics, links
+  no fleet reading: https://www.eddiebauer.com/ 
+  unstable channels on https://www.businessinsider.com/: title, stops, headings, landmarks, links, lists, frames
+  stops out of the figure on https://www.businessinsider.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  no fleet reading: https://www.slate.com/ 
+  other page state: https://www.bostonglobe.com/: the banner was dismissed for the fleet and open for the passive browser: 80 units not compared
+  stops out of the figure on https://www.bostonglobe.com/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 121 not reached (the test ended before its walk did)
+  no fleet reading: https://www.time.com/ 
+  unstable channels on https://www.motherjones.com/: title, stops, headings, landmarks, formFields, graphics, links, frames
+  other page state: https://www.salon.com/: the banner was open for the fleet and dismissed for the passive browser: 290 units not compared
+  stops out of the figure on https://www.salon.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 2 not reached (the test ended before its walk did)
+  not comparable: https://www.tutorialspoint.com/ {'title': ['c windows system 32 cmd exe', 'coding practice problems and tutorials t']}
+  unstable channels on https://www.dictionary.com/: title, stops, headings, formFields, graphics, links, frames
+  not comparable: https://trello.com/ {'title': ['official ryanair website book direct for', 'capture organize and tackle your to dos ']}
+  formFields, graphics, links, lists, frames set aside on https://www.netlify.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Open menu, button, expanded: 71 units not compared
+  unstable channels on https://www.netlify.com/: title, graphics, lists
+  stops out of the figure on https://www.netlify.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.w3schools.com/: the fleet's form-field sweep pressed 3 disclosure(s) open before it read its lists: - Precise geolocation data, and identification through device scanning, button, expanded; - Personalised advertising and content, advertising and content measurement, audience research and services development, button, expanded; - Store and slash or access information on a device, button, expanded: 211 units not compared
+  unstable channels on https://www.w3schools.com/: title, stops
+  unstable channels on https://www.thesaurus.com/: title, stops, headings, formFields, links, lists, frames
+  unstable channels on https://www.house.gov/: stops
+  stops out of the figure on https://www.house.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.staples.com/: the banner was open for the fleet and dismissed for the passive browser: 9 units not compared
+  stops out of the figure on https://www.staples.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 3 not reached (the test ended before its walk did)
+  no fleet reading: https://www.duckduckgo.com/ 
+  formFields, graphics, links, lists, frames set aside on https://www.mapquest.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Stream local radio stations on i Heart Radio, button, expanded: 174 units not compared
+  unstable channels on https://www.mapquest.com/: title, stops, headings, landmarks, formFields, graphics, links, lists, frames
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      6 / 8      75.0% |     8 / 21     38.1% |    21 / 21    100.0%  title
+   1050 / 1228   85.5% |  1228 / 1390   88.3% |  1940 / 1992   97.4%  stops
+      5 / 10     50.0% |    10 / 10    100.0% |    11 / 13     84.6%  field
+     59 / 59    100.0% |    59 / 59    100.0% |    78 / 78    100.0%  typed
+    505 / 547    92.3% |   547 / 592    92.4% |   599 / 603    99.3%  headings
+    180 / 202    89.1% |   202 / 227    89.0% |   226 / 231    97.8%  landmarks
+    172 / 194    88.7% |   194 / 208    93.3% |   210 / 222    94.6%  formFields
+    198 / 200    99.0% |   200 / 244    82.0% |   252 / 252   100.0%  graphics
+    869 / 945    92.0% |   945 / 993    95.2% |  1373 / 1389   98.8%  links
+     82 / 86     95.3% |    86 / 90     95.6% |    98 / 99     99.0%  lists
+     10 / 14     71.4% |    14 / 26     53.8% |    10 / 16     62.5%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    689 / 748    92.1% |   748 / 862    86.8% |  1091 / 1106   98.6%  NAME + ROLE + STATE + STATE
+    490 / 552    88.8% |   552 / 594    92.9% |   587 / 597    98.3%  NAME + ROLE
+    114 / 187    61.0% |   187 / 192    97.4% |   272 / 291    93.5%  NAME + ROLE + STATE + STATE + STATE
+    132 / 137    96.4% |   137 / 146    93.8% |   149 / 149   100.0%  NAME + ROLE + LEVEL
+    130 / 130   100.0% |   130 / 160    81.2% |   157 / 157   100.0%  NAME + ROLE + ROLE + LEVEL
+    101 / 107    94.4% |   107 / 107   100.0% |   124 / 127    97.6%  NAME + ROLE + LEVEL + ROLE
+     91 / 99     91.9% |    99 / 100    99.0% |   105 / 115    91.3%  NAME + ROLE + STATE + STATE + NAME
+     87 / 98     88.8% |    98 / 117    83.8% |   195 / 201    97.0%  NAME + ROLE + STATE
+     69 / 73     94.5% |    73 / 73    100.0% |    90 / 92     97.8%  ROLE + COUNT + NAME + ROLE
+     65 / 67     97.0% |    67 / 83     80.7% |    99 / 99    100.0%  NAME
+
+all channels: 3136 of 3493 units agreed = 89.8%
+with the 367 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 3297 of 3860 units agreed = 85.4%
+  fleet-differs on https://www.doi.gov/: formFields 1
+  fleet-differs on https://www.gao.gov/: title 1, stops 1, headings 2, landmarks 4, formFields 3, graphics 35, links 13, lists 4, frames 1
+  fleet-differs on https://www.nist.gov/: title 1
+  fleet-differs on https://www.energy.gov/: stops 5, headings 8, landmarks 11
+  fleet-differs on https://www.hud.gov/: title 1, stops 1, headings 1
+  fleet-differs on https://www.northwestern.edu/: title 1, stops 1, links 1
+  fleet-differs on https://www.bu.edu/: title 1
+  fleet-differs on https://www.adafruit.com/: title 1, stops 3, landmarks 1
+  fleet-differs on https://www.vitacost.com/: headings 5, landmarks 2, formFields 2
+  fleet-differs on https://www.businessinsider.com/: title 1, stops 1, headings 19, links 19, frames 1
+  fleet-differs on https://www.motherjones.com/: title 1, headings 2, landmarks 3, formFields 5, graphics 8, links 6, frames 3
+  fleet-differs on https://www.dictionary.com/: title 1, headings 1, formFields 2, graphics 1, links 7, frames 4
+  fleet-differs on https://www.netlify.com/: title 1
+  fleet-differs on https://www.w3schools.com/: title 1, stops 3
+  fleet-differs on https://www.thesaurus.com/: title 1, stops 23, formFields 1, links 2, frames 3
+  fleet-differs on https://www.mapquest.com/: title 1, stops 124, headings 7, landmarks 4
+figure with the 854 units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: 3775 of 4347 units agreed = 86.8%
+  pressed open on https://www.cms.gov/: formFields 24, graphics 5, links 65, lists 9
+  pressed open on https://www.nist.gov/: formFields 4, graphics 16, links 66, lists 3, frames 1
+  pressed open on https://www.energy.gov/: formFields 15, links 5, lists 9, frames 1
+  pressed open on https://www.utexas.edu/: formFields 9, graphics 8, links 49, lists 4
+  pressed open on https://www.adafruit.com/: formFields 7, graphics 15, links 76, lists 7
+  pressed open on https://www.netlify.com/: formFields 15, graphics 6, links 38, lists 12
+  pressed open on https://www.w3schools.com/: formFields 51, graphics 7, links 151, lists 1, frames 1
+  pressed open on https://www.mapquest.com/: formFields 17, graphics 7, links 134, lists 13, frames 3
+the 10 commonest shapes: 1968 of 2198 = 89.5%
+
+misses by cause (all channels): unexplained 193, no counterpart 158, prompt 5, history 1
