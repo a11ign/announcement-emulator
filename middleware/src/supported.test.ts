@@ -47,9 +47,16 @@ test("the list is read by build, and by the Playwright versions that ship it", (
 });
 
 test("a source is named by the operating system: the DevTools tree is the one source", () => {
-  assert.equal(sourceKey("linux"), "devtools-linux");
-  assert.equal(sourceKey("darwin"), "devtools-macos");
-  assert.equal(sourceKey("win32"), "devtools-windows");
+  assert.equal(sourceKey("linux", "x64"), "devtools-linux");
+  assert.equal(sourceKey("darwin", "arm64"), "devtools-macos");
+  assert.equal(sourceKey("win32", "x64"), "devtools-windows");
+});
+
+test("a run on Linux arm64 claims no figure: the Linux readings were measured on x64", () => {
+  const onArm = agreementFor(list, "156.0.8078.4", "linux", "arm64");
+  assert.equal(onArm.line, "agreement not measured for Chromium 156.0.8078.4");
+  assert.equal(onArm.measured, false);
+  assert.equal(agreementFor(list, "156.0.8078.4", "linux", "x64").measured, true);
 });
 
 test("the list has no figure for a tree source that no longer exists: an extension reading is not one of the keys", () => {

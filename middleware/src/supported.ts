@@ -32,7 +32,11 @@ export function readSupported(url = new URL("../supported-versions.json", import
 }
 
 const OS: Record<string, string> = { linux: "linux", darwin: "macos", win32: "windows" };
-export const sourceKey = (platform: string = process.platform): string => `devtools-${OS[platform] ?? platform}`;
+/** The reading that speaks for a run. The Linux figures were measured on x64, so another Linux architecture has a name of its own, which no list holds: its report says "not measured". */
+export function sourceKey(platform: string = process.platform, arch: string = process.arch): string {
+  const os = OS[platform] ?? platform;
+  return `devtools-${os === "linux" && arch !== "x64" ? `${os}-${arch}` : os}`;
+}
 
 export const buildFor = (list: SupportedVersions, chromium: string | null): SupportedBuild | undefined => list.builds.find((b) => b?.chromium === chromium);
 export const buildOfPlaywright = (list: SupportedVersions, version: string): SupportedBuild | undefined => list.builds.find((b) => b.playwright.includes(version));
@@ -104,8 +108,8 @@ export function shapeRateFor(agreement: Agreement | undefined, shape: unknown): 
  * The agreement of the build a run used, for the operating system it ran on (the tree source is the DevTools port on every one). A listed build with a figure for this platform says its rate; every other case says "not measured" and the run
  * goes on: an unlisted version still gets predicted speech.
  */
-export function agreementFor(list: SupportedVersions, chromium: string | null, platform: string = process.platform): Agreement {
-  const source = sourceKey(platform);
+export function agreementFor(list: SupportedVersions, chromium: string | null, platform: string = process.platform, arch: string = process.arch): Agreement {
+  const source = sourceKey(platform, arch);
   if (!chromium) return { line: "agreement not measured for Chromium (build unknown)", measured: false, chromium, source };
   const build = buildFor(list, chromium), figure = build?.measured?.[source];
   if (!build || !figure) return { line: `agreement not measured for Chromium ${chromium}`, measured: false, chromium, source };

@@ -110,7 +110,7 @@ The figures below say how often the prediction matched, word for word, what real
 
 - The figures for 1.63 and 1.64 are older: a much earlier Foresay, on only a few pages. Use a current Playwright.
 - The comparison leaves some things out: chiefly the words on which two NVDA readings of the same page disagreed with each other, pages that could not be compared (for one, a consent banner open on only one side), and, where a long page ran out of time, everything after the point reached. With the disagreed words counted, the 1.65 and 1.66 figures are 82% to 87%.
-- The Linux figures were measured on x64. None has been measured on Linux arm64.
+- The Linux figures were measured on x64. None has been measured on Linux arm64, and a report there says `agreement not measured`.
 - A Playwright version that is not listed still runs, and its report says `agreement not measured for Chromium <build>`.
 
 The details: [`supported-versions.json`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/supported-versions.json) and [the latest measurement](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/agreement-round-4/README.md).
