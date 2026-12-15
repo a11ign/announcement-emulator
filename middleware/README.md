@@ -90,6 +90,8 @@ For each test, two attachments (the HTML, JSON and any other report that is buil
 - `predicted NVDA speech`: the speech in time order (the page load, each focus move, the echo of typed characters, live-region changes), each sweep, and the flags;
 - `predicted-nvda-speech.json`: the same as data.
 
+When some of a test's events (keys, focus moves, live-region changes, dialog or error reports) could not be told, the report says so: the text attachment says how many and why, the JSON attachment lists them by cause and address under `lostEvents`, and `run.json` counts them for each worker and in total (a runtime that stops before the end of a run does not count them: its tests' reports say that events may be missing).
+
 At each new state the test reaches (a document, a route change, a dialog) the emulator's structural sweep runs over a snapshot of the page, with no test code: headings, landmarks, form fields,
 graphics, links, lists, frames. It sends no key to your browser.
 
