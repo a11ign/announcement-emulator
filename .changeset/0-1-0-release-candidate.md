@@ -15,7 +15,7 @@ It attaches to the Playwright tests you already have. Wrap your config once in `
 | 1.66.0 | 160.0.8195.19 | 89.8% of 3468 units on 21 pages | 86.6% of 3415 units on 20 pages |
 | 1.65.1, 1.65.2 | 159.0.8154.6 | 89.9% of 3468 units on 21 pages | 88.2% of 3535 units on 21 pages |
 
-The figures leave out the words on which two NVDA readings of the same page disagreed with each other (with those counted, they are 82% to 87%), the pages that could not be compared, and, where a long page ran out of time, everything after the point reached.
+The figures leave some things out, chiefly: the words on which two NVDA readings of the same page disagreed with each other (with those counted, they are 82% to 87%); the lists of a page that NVDA was read with while a control was pressed open (with those counted, 84% to 88%); pages, and parts of a page, that the two sides saw in a different state, such as a consent banner open on one side only; and, where a long page ran out of time, everything after the point reached.
 
 **Supported Playwright versions.** Measured with 1.63.0 (Chromium 153.0.8010.12), 1.64.0 and 1.64.1 (Chromium 156.0.8078.4), 1.65.1 and 1.65.2 (Chromium 159.0.8154.6) and 1.66.0 (Chromium 160.0.8195.19). The figures for 1.63 and 1.64 are older (2026-10-25, 4 to 5 pages, an earlier Foresay) and much lower: use a current Playwright. Another version from 1.40 still runs, and its report says `agreement not measured`.
 
