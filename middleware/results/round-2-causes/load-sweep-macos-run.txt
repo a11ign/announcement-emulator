@@ -1,0 +1,3 @@
+A11-606, diagnostic on seen pages (no figure): the three pages whose `load` sweep came back empty in round two, 5 runs on macos-latest and 1 on ubuntu-latest, Playwright 1.66.0, DevTools tree, two workers.
+Committing this file starts .github/workflows/load-sweep-macos.yml.
+pages: middleware/results/round-2-causes/load-sweep-macos-pages.json
