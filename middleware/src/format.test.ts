@@ -258,11 +258,11 @@ test("a sweep that did not find next to nothing says nothing of it", () => {
 });
 
 test("the row of a sweep says which trees it was made from, with the times of the test's own clock, and what ended its state", () => {
-  const record = { ...swept(1100), tree: tree(80, 1, 1050), fullest: tree(80, 1, 1050), last: tree(17, 3, 1900), trees: 3, endedBy: "quiet", retried: { sweptNodes: 15, sweptMs: 20, treeNodes: 78 } };
+  const record = { ...swept(1100), tree: tree(80, 1, 1050), fullest: tree(80, 1, 1050), last: tree(17, 3, 1900), trees: 3, endedBy: "quiet", retried: { sweptNodes: 15, treeNodes: 78 } };
   const row = (describe(w("t", 1000, 2000), [record], null).json.sweeps as Record<string, unknown>[])[0]!;
   assert.deepEqual(row.tree, { nodes: 80, content: 78, seq: 1, docLoaded: true, why: ["mutation"], atMs: 50 });
   assert.deepEqual(row.last, { nodes: 17, content: 15, seq: 3, docLoaded: true, why: ["mutation"], atMs: 900 });
-  assert.deepEqual([row.trees, row.endedBy, row.retried], [3, "quiet", { sweptNodes: 15, sweptMs: 20, treeNodes: 78 }]);
+  assert.deepEqual([row.trees, row.endedBy, row.retried], [3, "quiet", { sweptNodes: 15, treeNodes: 78 }]);
   assert.equal((row.fullest as { seq: number }).seq, 1);
 });
 

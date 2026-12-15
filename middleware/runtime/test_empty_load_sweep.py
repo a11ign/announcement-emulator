@@ -100,6 +100,10 @@ class TheTreeOfAState(StandInNvda):
         load = self.loaded(notice(1), notice(2))
         self.assertEqual(load['lists']['links'], ['More about cookies'])
 
+    def test_a_dialog_that_is_the_whole_page_after_a_tree_with_nothing_drawn_is_swept(self):
+        load = self.loaded(stub(1), notice(2))
+        self.assertEqual(load['lists']['links'], ['More about cookies'])
+
     def test_a_tree_after_the_dialog_is_closed_is_the_state_s_again(self):
         load = self.loaded(page(1), notice(2), page(3, links=61))
         self.assertEqual(len(load['lists']['links']), 61)
@@ -138,8 +142,12 @@ class TheNetForAnEmptySweep(StandInNvda):
     def test_and_says_that_it_did_and_of_what(self):
         (load,) = self.loaded(page(1, links=200), stub(2))
         self.assertEqual(load['tree']['seq'], 1)
-        self.assertEqual(load['retried'], {'sweptNodes': 2, 'sweptMs': load['retried']['sweptMs'], 'treeNodes': 203})
+        self.assertEqual(load['retried'], {'sweptNodes': 2, 'treeNodes': 203})
         self.assertNotIn('nearlyEmpty', load)
+
+    def test_the_fullest_tree_is_not_held_once_its_sweep_is_told(self):
+        self.loaded(page(1, links=200), page(2, links=199))
+        self.assertEqual([walk.fullest for page_ in self.predictor.pages.values() for walk in page_.swept.values()], [None])
 
     def test_a_state_whose_only_tree_has_nothing_is_told_so(self):
         (load,) = self.loaded(prose(1), prose(2))
@@ -199,6 +207,20 @@ class TheNetThroughTheSweeper(WithASweeper):
         loads = [r for r in self.records if r['kind'] == 'sweep']
         self.assertEqual([(r['trigger'], len(r['lists']['links']), r['tree']['seq'], r['retried']['sweptNodes']) for r in loads], [('load', 200, 1, 2)])
         self.assertEqual((len(stats['sweepMs']), stats['failedSweeps']), (2, 0))      # both sweeps were made, and only the second is told
+
+
+class TheNetWhenTheSecondSweepIsNotMade(WithASweeper):
+    def test_what_the_first_sweep_found_is_told(self):
+        child = ("import json, sys\nfor line in sys.stdin:\n    asked = json.loads(line)\n"
+                 "    if asked['id'] > 1: print(json.dumps({'id': asked['id'], 'error': 'boom'}), flush=True); continue\n"
+                 "    found = {'lists': {'links': [n['name'] for n in asked['snap']['nodes'] if n['role'] == 'link']}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'notDelivered': 0, 'ms': 7}\n"
+                 "    print(json.dumps({'id': asked['id'], 'found': found}), flush=True)\n")
+        self.predictor_with([sys.executable, '-c', child])
+        for snap in (page(1, links=200), stub(2)): self.see(snap)
+        self.predictor.finish()
+        loads = [r for r in self.records if r['kind'] == 'sweep']
+        self.assertEqual([(r['trigger'], r['lists']['links'], r['tree']['seq'], 'retried' in r) for r in loads], [('load', ['Skip to content'], 2, False)])
+        self.assertEqual([r for r in self.records if r['kind'] == 'sweep-skipped'], [])
 
 
 class TheRecordedSessionThroughNvda(unittest.TestCase):
