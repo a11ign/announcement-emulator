@@ -9,5 +9,5 @@ Acceptance:
 set -eu
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_*.py'
 # with the emulator's virtualenv and NVDA's source (setup.sh), the recording's replay is asserted too:
-"$EMU_DOWNLOADS/q2/venv/bin/python" -I -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_event_time.py'
+"${EMU_DOWNLOADS:-$HOME/spikes/announcement-emulator-5661}/q2/venv/bin/python" -I -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_event_time.py'
 ```
