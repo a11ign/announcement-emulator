@@ -1,0 +1,36 @@
+{
+ "about": "Round 4's six candidates that the fleet refused (A11-624) and the address the fleet's own browser showed for each: the final address in the failed captures' error of both fleet jobs (`the browser is showing <final>, not the page requested`; `fleet job status <id> --json`, failedCaptures). Read by test_select_round_pages.py. Candidates as middleware/results/agreement-round-4/candidates.json lists them.",
+ "source": "fleet jobs fj-20261215T190045Z-16f5b5 and fj-20261215T194350Z-33c480, label A11-624, every capture of these six, 12 of 12 jobs of the retake and 11 of 68 of the first",
+ "candidates": [
+  {
+   "url": "https://www.time.com/",
+   "category": "news",
+   "final": "https://time.com/"
+  },
+  {
+   "url": "https://www.slate.com/",
+   "category": "news",
+   "final": "https://slate.com/"
+  },
+  {
+   "url": "https://www.llbean.com/",
+   "category": "commerce",
+   "final": "https://global.llbean.com/?CORECRD=true&"
+  },
+  {
+   "url": "https://www.eddiebauer.com/",
+   "category": "commerce",
+   "final": "https://www.eddiebauer.eu/?geopro_redirect=instant&geopro_from=www.eddiebauer.com"
+  },
+  {
+   "url": "https://www.aldi.us/",
+   "category": "commerce",
+   "final": "https://www.aldi.us/store/aldi/storefront"
+  },
+  {
+   "url": "https://www.duckduckgo.com/",
+   "category": "app-like",
+   "final": "https://duckduckgo.com/"
+  }
+ ]
+}
