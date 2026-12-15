@@ -132,7 +132,7 @@ class Measure(unittest.TestCase):
         a = 'https://x.test/p'
         args = ([a], {measure.slug(a): [fleet_record(), fleet_record(stops=('Other, link',))]}, [{a: prediction()}, {a: prediction()}])
         rows, _ = measure.measure(*args, include_unstable=True)
-        stops = [r for r in rows if r['channel'] == 'stops' and r['kind'] == 'fleet-vs-passive']
+        stops = [r for r in rows if r['channel'] == 'stops' and r['kind'] in ('fleet-vs-passive', 'fleet-differs')]      # the second capture shares no stop with the first: all are `fleet-differs` (A11-621)
         self.assertTrue(stops and not any(r['stable'] for r in stops))
         self.assertNotIn('stops', ' '.join(l for l in measure.report(rows, {a: {'status': 'comparable', 'unstable': []}}).splitlines() if 'stops' in l and ' / ' in l))
 
@@ -230,7 +230,8 @@ class LeftOpen(unittest.TestCase):
     def test_the_oracle_capture_decides_and_not_the_second(self):
         opened = left_open_record(HIDE, stops=(HIDE,))
         rows, status = self.measure_page(left_open_record(), opened, include_unstable=True)
-        self.assertNotIn('setAside', status); self.assertIn('fleet-vs-passive', self.kinds(rows))
+        self.assertNotIn('setAside', status); self.assertEqual(self.kinds(rows), {'fleet-differs', 'fleet-vs-fleet', 'passive-vs-passive'})      # compared, and the fleet's own two captures disagree on every stop (A11-621)
+        self.assertIn('fleet-vs-passive', self.kinds(rows, 'links'))
         self.assertEqual([u['channel'] for u in status['unstable']], ['stops'])
         fleet, runs = measure.second_reading({measure.slug(PAGE): [left_open_record(), opened]}, [{PAGE: prediction()}, {PAGE: prediction()}])
         rows, status = measure.measure([PAGE], fleet, runs, include_unstable=True)
@@ -631,5 +632,118 @@ class UnfinishedWalk(unittest.TestCase):
             with open(f'{root}/156/ext-linux/agreement.json', 'w') as f: json.dump({'status': {PAGE: status}, 'rows': rows}, f)
             misses, aside = rnd.page_state_misses(root, '156', 'ext-linux')
         self.assertEqual((misses, aside), ([], {'units': 0, 'pages': 0}))
+
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
+class FleetDiffers(unittest.TestCase):
+    """A11-621: a unit the fleet's two captures disagree on is the page's own state, not the prediction's to get right: it is kept under `fleet-differs`, in no figure, and the figure is given both ways."""
+    LAP = ['Home, link', 'About, link', 'Contact, link', 'Search, edit, blank']
+    STOPS_OF_THE_SECOND = ['Home, link', 'About, link', 'Banner, link', 'Search, edit, blank']      # one stop of the page rotated
+    LINKS_OF_THE_FIRST = (*LINKS, 'Rotating, link')      # and one link of it was drawn after the second capture
+
+    def measure_page(self, f1, f2, **flags):
+        run = {PAGE: prediction(stops=self.LAP)}
+        rows, status = measure.measure([PAGE], {measure.slug(PAGE): [f1, f2]}, [run, run], **flags)
+        return rows, status
+
+    def moved(self):
+        """The page of two captures that disagree on one stop and on one link, and the rows of it."""
+        return self.measure_page(fleet_record(stops=self.LAP, links=self.LINKS_OF_THE_FIRST), fleet_record(stops=self.STOPS_OF_THE_SECOND, links=LINKS), include_unstable=True)
+
+    def units(self, rows, kind): return sorted((r['channel'], r['expected']) for r in rows if r['kind'] == kind)
+
+    def test_a_unit_the_fleets_second_capture_does_not_have_is_fleet_differs_and_out_of_the_figure(self):
+        rows, _ = self.moved()
+        self.assertEqual(self.units(rows, 'fleet-differs'), [('links', 'Rotating, link'), ('stops', 'Contact, link')])
+        self.assertNotIn(('links', 'Rotating, link'), self.units(rows, 'fleet-vs-passive'))
+        self.assertNotIn(('stops', 'Contact, link'), self.units(rows, 'fleet-vs-passive'))
+        self.assertEqual(self.units(rows, 'fleet-vs-passive').count(('stops', 'Home, link')), 1)
+
+    def test_a_fleet_differs_unit_keeps_what_the_prediction_did_with_it(self):
+        rows, _ = self.moved()
+        by_unit = {(r['channel'], r['expected']): r for r in rows if r['kind'] == 'fleet-differs'}
+        self.assertEqual((by_unit['stops', 'Contact, link']['ok'], by_unit['stops', 'Contact, link']['predicted'], by_unit['stops', 'Contact, link']['class']), (True, 'Contact, link', 'agree'))
+        self.assertEqual((by_unit['links', 'Rotating, link']['ok'], by_unit['links', 'Rotating, link']['predicted'], by_unit['links', 'Rotating, link']['class']), (False, None, 'no counterpart'))
+
+    def test_the_figure_with_them_is_the_figure_before_the_rule(self):
+        rows, _ = self.moved()
+        c1, p1 = measure.fleet_channels(fleet_record(stops=self.LAP, links=self.LINKS_OF_THE_FIRST)), measure.passive_channels(prediction(stops=self.LAP))[0]
+        before = [r for ch in measure.CHANNELS for r in measure.compare(ch, c1[ch], p1[ch])]      # every unit of the first capture against the run: what the figure was
+        main, differs = [r for r in rows if r['kind'] == 'fleet-vs-passive'], [r for r in rows if r['kind'] == 'fleet-differs']
+        self.assertEqual((len(main) + len(differs), sum(r['ok'] for r in main + differs)), (len(before), sum(r['ok'] for r in before)))
+        self.assertEqual((len(differs), len(main)), (2, len(before) - 2))
+        self.assertEqual(sum(r['ok'] for r in main), sum(r['ok'] for r in before) - 1)      # the stop was agreed, the link was missed
+
+    def test_the_report_gives_the_figure_without_them_then_with_them_and_counts_them_by_page_and_channel(self):
+        rows, status = self.moved()
+        main, differs = [r for r in rows if r['kind'] == 'fleet-vs-passive'], [r for r in rows if r['kind'] == 'fleet-differs']
+        ok, n = sum(r['ok'] for r in main), len(main)
+        lines = measure.report(rows, status, stable_only=False).split('\n')
+        at = lines.index(f'all channels: {ok} of {n} units agreed = {measure.rate(ok, n)}')
+        self.assertEqual(lines[at + 1], f"with the 2 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): {ok + 1} of {n + 2} units agreed = {measure.rate(ok + 1, n + 2)}")
+        self.assertEqual(lines[at + 2], f'  fleet-differs on {PAGE}: stops 1, links 1')
+
+    def test_the_report_of_a_page_the_fleet_agrees_with_itself_on_gives_one_figure_twice(self):
+        rows, status = self.measure_page(fleet_record(stops=self.LAP), fleet_record(stops=self.LAP))
+        self.assertEqual(self.units(rows, 'fleet-differs'), [])
+        main = [r for r in rows if r['kind'] == 'fleet-vs-passive']
+        text = measure.report(rows, status)
+        self.assertIn(f"all channels: {sum(r['ok'] for r in main)} of {len(main)} units agreed", text)
+        self.assertIn(f"with the 0 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): {sum(r['ok'] for r in main)} of {len(main)} units agreed", text)
+        self.assertNotIn('fleet-differs on', text)
+
+    def test_the_by_channel_table_counts_the_figure_and_the_ceiling_counts_every_unit(self):
+        rows, status = self.moved()
+        stops = [l for l in measure.report(rows, status, stable_only=False).split('\n') if l.endswith(' stops') and ' / ' in l]
+        self.assertEqual(len(stops), 1)
+        figure, ceiling, _ = [cell.split('/') for cell in stops[0].split(' | ')]
+        self.assertEqual(int(figure[1].split()[0]), len(self.LAP) - 1)      # the stop the fleet disagrees on is not a unit of the figure
+        self.assertEqual((int(ceiling[0]), int(ceiling[1].split()[0])), (len(self.LAP) - 1, len(self.LAP)))      # and it is a unit of the ceiling, which it misses
+
+    def test_a_page_with_one_fleet_capture_has_nothing_to_disagree_with_and_is_as_before(self):
+        rows, _ = self.measure_page(fleet_record(stops=self.LAP, links=self.LINKS_OF_THE_FIRST), None)
+        self.assertEqual(self.units(rows, 'fleet-differs'), [])
+        self.assertIn(('links', 'Rotating, link'), self.units(rows, 'fleet-vs-passive'))
+        self.assertFalse([r for r in rows if r['kind'] == 'fleet-vs-fleet'])
+
+    def test_a_stop_that_is_already_out_of_the_figure_is_not_also_fleet_differs(self):
+        walk = [*self.LAP, *UI_STOPS[:2], *self.LAP[:3]]      # the toolbar and a second lap, which the second capture does not have
+        rows, status = self.measure_page(fleet_record(stops=walk), fleet_record(stops=self.LAP))
+        self.assertEqual(self.units(rows, 'fleet-differs'), [])
+        self.assertEqual(status[PAGE]['outOfFigure'], {'outside-page': 2, 'second-lap': 3})
+        indexes = [r['i'] for r in rows if r['channel'] == 'stops' and r['kind'] in ('fleet-vs-passive', 'fleet-differs', 'outside-page', 'second-lap', 'not-reached')]
+        self.assertEqual(sorted(indexes), list(range(len(walk))))      # each stop of the record is in exactly one kind
+
+    def test_a_stop_not_reached_is_not_also_fleet_differs(self):
+        run = {PAGE: unfinished(prediction(stops=self.LAP[:2]))}
+        rows, _ = measure.measure([PAGE], {measure.slug(PAGE): [fleet_record(stops=self.LAP), fleet_record(stops=self.LAP)]}, [run, run])
+        self.assertEqual(self.units(rows, 'fleet-differs'), [])
+        self.assertEqual(self.units(rows, 'not-reached').count(('stops', 'Contact, link')), 1)
+
+    def test_a_page_in_another_state_stays_page_state_where_the_fleet_disagrees_too(self):
+        rows, status = self.measure_page(left_open_record(HIDE, stops=self.LAP), left_open_record(HIDE, stops=self.STOPS_OF_THE_SECOND), include_unstable=True)
+        self.assertEqual(status[PAGE]['setAside'], ASIDE)
+        self.assertEqual(self.units(rows, 'fleet-differs'), [])
+        self.assertEqual(self.units(rows, 'page-state').count(('stops', 'Contact, link')), 1)
+
+    def test_the_rows_of_a_channel_that_was_not_compared_are_not_fleet_differs(self):
+        rows, _ = self.measure_page(fleet_record(stops=self.LAP), fleet_record(stops=self.STOPS_OF_THE_SECOND))      # without include_unstable, a channel the captures disagree on is not compared at all
+        self.assertEqual([r for r in rows if r['kind'] == 'fleet-differs'], [])
+        self.assertEqual([r for r in rows if r['channel'] == 'stops'], [])
+
+    def test_the_second_reading_reads_the_disagreement_from_the_second_capture(self):
+        fleet, runs = measure.second_reading({measure.slug(PAGE): [fleet_record(stops=self.LAP), fleet_record(stops=self.STOPS_OF_THE_SECOND)]}, [{PAGE: prediction(stops=self.LAP)}, {PAGE: prediction(stops=self.LAP)}])
+        rows, _ = measure.measure([PAGE], fleet, runs, include_unstable=True)
+        self.assertEqual(self.units(rows, 'fleet-differs'), [('stops', 'Banner, link')])
+
+    def test_round_reads_fleet_differs_as_neither_a_miss_nor_page_state(self):
+        rows, status = self.moved()
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(f'{root}/156/ext-linux')
+            with open(f'{root}/156/ext-linux/agreement.json', 'w') as f: json.dump({'status': status, 'rows': rows}, f)
+            misses, aside = rnd.page_state_misses(root, '156', 'ext-linux')
+            differs = rnd.fleet_differs_of(root, '156', 'ext-linux')
+        self.assertEqual((misses, aside), ([], {'units': 0, 'pages': 0}))
+        self.assertEqual(differs, {'units': 2, 'agreed': 1, 'pages': 1})
+
 
 if __name__ == '__main__': unittest.main()

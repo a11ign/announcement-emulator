@@ -11,6 +11,8 @@ figures fill (middleware/results/agreement-round-1/rule.md).
 (A11-583, agreement/banner_state.py, measure.py's `banner`), or a fleet Tab walk that started with disclosures left open, which takes out only what the fleet read after its sweep pressed one and leaves that page's
 title, headings and landmarks in the figure (A11-595, A11-602, measure.py's `leftOpen`)). An `agreement.json` in which a compared page records no banner state is refused.
 A `page state` entry is not among the units a `misses.json` counts: the unit is out of the figure.
+A unit `measure.py` kept under the kind `fleet-differs` (A11-621, round four on: the fleet's two captures disagree on it) is in no figure and in no miss class: `rates.json` counts it as `fleetDiffers` and says the
+figure with those units as `headlineWithFleetDiffers`, and the text prints both figures.
 `report` writes, under `--out`, `<set>/<build>/<source>-<os>/{agreement.txt,misses.json,rates.json}` for every reading, `round.txt` and `round.json`; with `--list` it also writes the held-out figures into the
 supported-versions list, which this and compare_builds.py are the only things that fill. `--figure` is the directory the list names for a figure, with `{set}`, `{build}` and `{key}`: round one's by default, and a later round's own
 (A11-584). Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
@@ -100,6 +102,13 @@ def page_state_misses(set_dir, build, name):
     return misses, {'units': len(units), 'pages': len({r['address'] for r in units})}
 
 
+def fleet_differs_of(set_dir, build, name):
+    """{units, agreed, pages} of the units `measure.py` kept under the kind `fleet-differs`: the fleet's two captures disagree on them, so they are in no figure and are no miss. `agreed` is how many of them the prediction
+    matched all the same. A reading made before the rule (rounds one to three) has none."""
+    with open(os.path.join(set_dir, build, name, 'agreement.json')) as f: units = [r for r in json.load(f)['rows'] if r['kind'] == 'fleet-differs']
+    return {'units': len(units), 'agreed': sum(r['ok'] for r in units), 'pages': len({r['address'] for r in units})}
+
+
 def attribute_set(set_dir, notes=()):
     """({build: {reading: Reading}}, {build: {reading: [miss]}}, {build: {reading: set aside}}) of one set of pages: every miss has exactly one cause of the closed list."""
     builds, second = cb.load_builds(set_dir)
@@ -137,7 +146,10 @@ def without_pages(reading, addresses):
     return {'agreed': sum(r['ok'] for r in kept), 'units': len(kept)}
 
 
-def rates_of(reading, misses, held_out, aside=None):
+NO_FLEET_DIFFERS = {'units': 0, 'agreed': 0, 'pages': 0}
+
+
+def rates_of(reading, misses, held_out, aside=None, fleet_differs=None):
     """Everything a figure says by shape and by channel, the fleet against itself beside it: what is committed beside `agreement.txt` (`rates.json`) and what the list is filled from."""
     main, fleet = list(reading.main.values()), list(reading.fleet.values())
     agreed, units = cs.headline(reading)
@@ -147,13 +159,15 @@ def rates_of(reading, misses, held_out, aside=None):
     for m in misses: causes[' + '.join(m['shape'])][m['cause']] += 1
     overall = agreed / units if units else 0.0
     unread = banner_state.second_without_unit(reading.status)
+    differs = dict(fleet_differs or NO_FLEET_DIFFERS)      # a copy: each reading's rates are its own
     shapes = {s: {**pair(by_shape_main, s), 'ceiling': pair(by_shape_fleet, s), 'misses': dict(causes[s].most_common()),
                   'lowConfidence': low_confidence(*by_shape_main[s], overall, causes[s])} for s in sorted(by_shape_main, key=lambda s: (-by_shape_main[s][1], s))}
     return {'heldOut': held_out, 'pages': sum(s['status'] == 'comparable' for s in reading.status.values()), 'headline': {'agreed': agreed, 'units': units},
             'ceiling': {'agreed': sum(r['ok'] for r in fleet), 'units': len(fleet)},
             'byChannel': {ch: {**pair(by_channel_main, ch), 'ceiling': pair(by_channel_fleet, ch)} for ch in CHANNELS if ch in by_channel_main}, 'shapes': shapes,
             'causes': dict(collections.Counter(m['cause'] for m in misses).most_common()), 'otherPageState': aside or {'units': 0, 'pages': 0},
-            'secondRunUnread': {'pages': unread, 'headlineWithout': without_pages(reading, unread)}}
+            'secondRunUnread': {'pages': unread, 'headlineWithout': without_pages(reading, unread)},
+            'fleetDiffers': differs, 'headlineWithFleetDiffers': {'agreed': agreed + differs['agreed'], 'units': units + differs['units']}}
 
 
 def list_entry(rates, date, figure):
@@ -245,22 +259,27 @@ def render_reading(name, rates, previous):
     lines = []
     out = lines.append
     h, c = rates['headline'], rates['ceiling']
+    every_unit = rates.get('headlineWithFleetDiffers') or h      # the ceiling is over every unit, the ones the fleet disagrees on included (A11-621)
     out(f"  {name}: {h['agreed']} of {h['units']} units = {rate((h['agreed'], h['units']))} on {rates['pages']} pages; the fleet agrees with itself on {c['agreed']} of {c['units']} = {rate((c['agreed'], c['units']))}"
-        f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == h['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {h['units']}: a page lacks a second fleet capture"))
+        f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == every_unit['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {every_unit['units']}: a page lacks a second fleet capture"))
     other = rates['otherPageState']
     if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses")
+    differs, with_them = rates.get('fleetDiffers'), rates.get('headlineWithFleetDiffers')
+    if with_them:
+        out(f"    not in the figure: {differs['units']} units of {differs['pages']} pages that the fleet's two captures disagree on (`fleet-differs`, the page's own state and no miss); "
+            f"with them counted: {with_them['agreed']} of {with_them['units']} = {rate((with_them['agreed'], with_them['units']))}")
     unread = rates['secondRunUnread']
     if unread['pages']:
         w = unread['headlineWithout']
         out(f"    the second passive run recorded nothing for {len(unread['pages'])} compared pages; the figure leaves them in; with them left out: {w['agreed']} of {w['units']} = {rate((w['agreed'], w['units']))}")
     if previous:
-        before = previous['headline']
-        out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}): {points(before, (h['agreed'], h['units'])):+.1f} points, {movement(before, (h['agreed'], h['units']))}")
+        before, now = previous['headline'], (every_unit['agreed'], every_unit['units'])      # like for like: the previous figure counts every unit, so this one does too
+        out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}), counting the units the fleet disagrees on in both: {points(before, now):+.1f} points, {movement(before, now)}")
     out('    by channel (agreed / units, the fleet against itself beside it):')
     for ch, v in rates['byChannel'].items(): out(f"      {ch:<11} {v['agreed']:>4} / {v['units']:<4} {rate((v['agreed'], v['units'])):>6}   fleet {rate((v['ceiling']['agreed'], v['ceiling']['units'])):>6}")
     out('    by shape (the ten commonest; a flag is a low-confidence shape):')
     for s, v in list(rates['shapes'].items())[:cs.TOP]:
-        was = previous and previous['shapes'].get(s)
+        was = previous and not (differs and differs['units']) and previous['shapes'].get(s)      # the shapes are counted without those units, so there is no like-for-like previous rate where there are some
         move = f"   previous {rate(was)}: {movement(was, (v['agreed'], v['units']))}" if was else ''
         out(f"      {s[:52]:<52} {v['agreed']:>4} / {v['units']:<4} {rate((v['agreed'], v['units'])):>6}   fleet {rate((v['ceiling']['agreed'], v['ceiling']['units'])):>6}{move}{'   LOW CONFIDENCE' if v['lowConfidence'] else ''}")
     flagged = [s for s, v in rates['shapes'].items() if v['lowConfidence']]
@@ -273,12 +292,23 @@ def render_reading(name, rates, previous):
     return '\n'.join(lines)
 
 
+WITH_FLEET_DIFFERS = re.compile(r'^with the \d+ units .*?: (\d+) of (\d+) units agreed', re.M)
+
+
+def figure_with_fleet_differs(text):
+    """(agreed, units) of the figure with the units the fleet's two captures disagree on counted too, from an agreement.txt made under A11-621's rule; None for one made before it, whose `all channels` line is that figure."""
+    found = WITH_FLEET_DIFFERS.findall(text)
+    return (int(found[-1][0]), int(found[-1][1])) if found else None
+
+
 def previous_of(root, build, key):
-    """The previous round's figure for the reading, as `parse_figure` reads it, or None."""
+    """The previous round's figure for the reading, as `parse_figure` reads it, or None. Its headline is the figure with every unit counted, which is what a round made before the rule measured, so that the movement
+    against it is the prediction's and not the rule's."""
     path = os.path.join(root, build, key, 'agreement.txt') if root else None
     if not path or not os.path.exists(path): return None
-    with open(path) as f: agreed, units, shapes = parse_figure(f.read())
-    return {'headline': (agreed, units), 'shapes': shapes}
+    with open(path) as f: text = f.read()
+    agreed, units, shapes = parse_figure(text)
+    return {'headline': figure_with_fleet_differs(text) or (agreed, units), 'shapes': shapes}
 
 
 def write_reading(out, set_name, build, name, reading, misses, rates):
@@ -304,7 +334,7 @@ def report_set(set_name, set_dir, out, notes, previous):
         rates_by_build[build] = {}
         texts.append(f'### Chromium {build}')
         for name in (n for n in cs.READINGS if n in builds[build]):
-            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name])
+            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name], fleet_differs_of(set_dir, build, name))
             key, d = write_reading(out, set_name, build, name, builds[build][name], attributed[build][name], rates)
             for source, kept in ((os.path.join(set_dir, build, name, 'agreement.txt'), 'agreement.txt'), (os.path.join(set_dir, build, name + '-second', 'agreement.txt'), SECOND)):
                 if os.path.exists(source): shutil.copy(source, os.path.join(d, kept))
