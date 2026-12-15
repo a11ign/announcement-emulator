@@ -18,13 +18,13 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
   lap       of the fleet's `stops`, only the first lap of the page is compared. The second begins where the walk, with the stops outside the page taken out, is back on the control it started on and the rest
             of it repeats what followed that start, over at least `LAP_CONFIRM` stops with the returning one. The returning stop may read differently after its name. What is from there on is in no figure:
             kept under the kind `second-lap`. Both captures are cut this way before they are set beside anything; the predicted walk is not cut. `outside` and `lap` apply from round three (A11-610): round
-            two's figures stay as they were measured at `freeze.json`'s commit 940b32e.
+            two's figures stay as they were measured.
   not reached  of the fleet's `stops`, only those the test got to are compared when the test of the page did not finish (its last result is not `passed`: it hit its time limit or failed), as a test that ended says nothing
             of the stops it never pressed Tab for. The oracle-side run's walk is read as far as the last stop its prediction reached: the lap is cut at the longer of the predicted stops and the last of the
             fleet's stops matched in the order-preserving matching. The lap's stops from there on are in no figure: kept under the kind `not-reached`. The corpus test types only after its walk, so when
             the walk did not finish and the prediction has neither a `field` nor `typed`, the oracle's `field` and `typed` units are `not-reached` too. The two fleet captures are cut at the same stop, and the two
             passive runs are compared as far as the shorter went, so the ceiling counts the units the figure does. A prediction with no `finished` is a finished one. The corpus test's time limit is not raised
-            (A11-608): a user's suite sets its own, and a limit only moves the line. Applies from round three: round two's figures stay as they were measured at `freeze.json`'s commit 940b32e.
+            (A11-608): a user's suite sets its own, and a limit only moves the line. Applies from round three: round two's figures stay as they were measured.
   banner    each reading records whether a cookie-consent banner was open, dismissed or none, and how that was told (banner_state.py, A11-583). A page whose fleet reading and passive reading differ
             in that is `other page state`: none of its units is agreed or missed, and its rows are kept under the kind `page-state`, which round.py lists as misses of that cause.
   leftOpen  from capture protocol 25 the fleet's record names the disclosures that were not shown closed when its Tab walk started (`observed.focusOrder.leftOpen`, A11-595). The sweep presses
@@ -32,6 +32,9 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             `links`, `lists`, `frames`, `stops`, `field` and `typed` are kept under the kind `page-state` and are in no figure (A11-602). `title`, `headings` and `landmarks` are read before the
             first press and are still compared. An empty list says all were shown closed. An absent one (an earlier capture, or a walk with no sweep before it) says nothing, is not the same as empty, and
             changes nothing.
+  late      from round three, a page whose `load` went quiet and that then changed what a sweep lists (a widget drawn after the quiet, A11-609) is swept again, once: that sweep says `late` and has the load's
+            own time, and its lists are the page's, the last of them where there are several. A report without one is read as it always was: the first sweep stands, and round two's figures stay as they
+            were measured.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
   exact     byte-equal strings. (`title` is compared after the normal form q3/measure.py uses: the fleet's title is what NVDA spoke, "GOV dot UK", and the page's is "GOV.UK".)
   agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality (difflib, autojunk off), as q3/measure.py counts: one missing or extra
@@ -159,6 +162,8 @@ def passive_channels(prediction):
     swept = [s for s in prediction['sweeps'] if s['trigger'] == 'load']
     counted = [s for s in swept if any((s.get('census') or {}).values())]      # an empty document's sweep counts nothing
     sweep = (counted or swept or [None])[0]
+    again = [s for s in counted if s.get('late') and sweep and (s.get('url'), s.get('atMs')) == (sweep.get('url'), sweep.get('atMs'))]      # the same load, swept again after the page changed (`late`)
+    sweep = again[-1] if again else sweep
     out = {'title': [re.sub(r',? document$', '', loads[0]['utterances'][0])] if loads else [], 'stops': [s.get('repeatFocus', s['text']) for s in focus],
            'field': [field.get('repeatFocus', field['text'])] if field else [], 'typed': [s['text'] for s in speech if s['cause'] == 'typed']}
     out.update({ch: list(((sweep or {}).get('lists') or {}).get(ch, [])) for ch in LISTS})

@@ -43,6 +43,34 @@ def left_open_record(*phrases, **fields): return walked(fleet_record(**fields), 
 
 @unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
 class Measure(unittest.TestCase):
+    def late_sweep(self, links, url='http://x/', at=1000, **extra):
+        return {'trigger': 'load', 'url': url, 'atMs': at, 'late': {'quietNodes': 29}, 'lists': {**{c: list(u) for c, u in LISTED.items()}, 'headings': ['Tabs, heading, level 1'], 'links': list(links)}, 'census': {'heading': 1, 'link': len(links)}, **extra}
+
+    def test_a_load_that_was_swept_again_after_the_page_changed_is_read_from_the_later_sweep(self):
+        """A11-609: the page drew something after its `load` went quiet; the sweep that has it is the page's."""
+        report = prediction(); first = report['sweeps'][0]; first.update(url='http://x/', atMs=1000)
+        report['sweeps'].append(self.late_sweep(LINKS + ('Feedback, link',)))
+        passive, census = measure.passive_channels(report)
+        self.assertEqual(passive['links'], ['Home, link', 'About, link', 'Feedback, link'])
+        self.assertEqual(census['link'], 3)
+
+    def test_a_late_sweep_that_counted_nothing_does_not_replace_the_first(self):
+        report = prediction(); report['sweeps'][0].update(url='http://x/', atMs=1000)
+        report['sweeps'].append({**self.late_sweep(()), 'census': {'heading': 0, 'link': 0}})
+        passive, _ = measure.passive_channels(report)
+        self.assertEqual(passive['links'], list(LINKS))
+
+    def test_a_late_sweep_of_another_load_of_the_test_is_not_the_first_one_s(self):
+        report = prediction(); report['sweeps'][0].update(url='http://x/', atMs=1000)
+        report['sweeps'].append(self.late_sweep(('Other, link',), url='http://x/b', at=5000))
+        passive, _ = measure.passive_channels(report)
+        self.assertEqual(passive['links'], list(LINKS))
+
+    def test_a_report_with_no_late_sweep_is_read_by_its_first_load_sweep_as_before(self):
+        report = prediction(); report['sweeps'].append({**report['sweeps'][0], 'lists': {**report['sweeps'][0]['lists'], 'links': ['Later, link']}})
+        passive, _ = measure.passive_channels(report)
+        self.assertEqual(passive['links'], list(LINKS))
+
     def test_one_missing_element_costs_one_miss_and_not_every_one_after_it(self):
         rows = measure.compare('links', ['a, link', 'b, link', 'c, link'], ['a, link', 'c, link'])
         self.assertEqual([r['ok'] for r in rows], [True, False, True])
