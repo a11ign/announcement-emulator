@@ -13,8 +13,14 @@ export interface ShapeFigure { agreement: number; units: number; lowConfidence: 
  */
 export interface Figure { agreement: number; units: number; date: string; figure: string; population?: Population; ceiling?: Ceiling; shapes?: Record<string, ShapeFigure> }
 
-/** A Chromium build with a measured agreement rate, and the Playwright versions that ship that build. The build is what was measured, so it is the key. */
-export interface SupportedBuild { chromium: string; playwright: string[]; measured: Record<string, Figure> }
+/** The figures an earlier round measured for a build, kept as the record when a later round measures the same build again (A11-612): the round's number, as its folder `agreement-round-<n>` names it, and its figures by reading. */
+export interface EarlierRound { round: number; measured: Record<string, Figure> }
+
+/**
+ * A Chromium build with a measured agreement rate, and the Playwright versions that ship that build. The build is what was measured, so it is the key. `measured` is the latest round's figures and the only ones a run reads;
+ * `earlier` is the record of the rounds before it, newest first, which nothing reads at run time and which a round never drops (agreement/round.py `fill_list`).
+ */
+export interface SupportedBuild { chromium: string; playwright: string[]; measured: Record<string, Figure>; earlier?: EarlierRound[] }
 export interface SupportedVersions { builds: SupportedBuild[] }
 
 /** The readings a build can have: the DevTools tree, the one tree source, on an operating system. Windows has none, and says so by being "not measured". */
@@ -138,13 +144,29 @@ const figureProblems = (where: string, f: Figure): string[] => [
   ...(f.shapes === undefined ? [] : shapesProblems(`${where}.shapes`, f.shapes)),
 ];
 
+const measuredProblems = (where: string, measured: unknown): string[] => measured && typeof measured === "object" ? Object.entries(measured as Record<string, Figure>).flatMap(([key, f]) => [
+  ...((SOURCE_KEYS as readonly string[]).includes(key) ? [] : [`${where}.${key} is not one of ${SOURCE_KEYS.join(", ")}`]),
+  ...figureProblems(`${where}.${key}`, f),
+]) : [`${where} is missing`];
+
+const earlierProblems = (at: string, earlier: unknown): string[] => {
+  if (earlier === undefined) return [];
+  if (!Array.isArray(earlier)) return [`${at}.earlier is not a list of rounds`];
+  const rounds = (earlier as EarlierRound[]).map((r) => r?.round);
+  return [
+    ...(earlier as EarlierRound[]).flatMap((r, i) => [
+      ...(Number.isInteger(r?.round) && r.round > 0 ? [] : [`${at}.earlier[${i}].round is not a round number`]),
+      ...measuredProblems(`${at}.earlier[${i}].measured`, r?.measured),
+    ]),
+    ...(rounds.every((n, i) => i === 0 || (typeof n === "number" && typeof rounds[i - 1] === "number" && n < rounds[i - 1]!)) ? [] : [`${at}.earlier is not newest round first, one entry for each round`]),
+  ];
+};
+
 const buildProblems = (at: string, b: SupportedBuild): string[] => [
   ...(/^\d+\.\d+\.\d+\.\d+$/.test(b.chromium ?? "") ? [] : [`${at}.chromium is not a Chromium build (a.b.c.d)`]),
   ...(Array.isArray(b.playwright) && b.playwright.length && b.playwright.every((v) => /^\d+\.\d+\.\d+$/.test(v)) ? [] : [`${at}.playwright is not a list of Playwright versions`]),
-  ...(b.measured && typeof b.measured === "object" ? Object.entries(b.measured).flatMap(([key, f]) => [
-    ...((SOURCE_KEYS as readonly string[]).includes(key) ? [] : [`${at}.measured.${key} is not one of ${SOURCE_KEYS.join(", ")}`]),
-    ...figureProblems(`${at}.measured.${key}`, f),
-  ]) : [`${at}.measured is missing`]),
+  ...measuredProblems(`${at}.measured`, b.measured),
+  ...earlierProblems(at, b.earlier),
 ];
 
 /** What is wrong with a list, one line each: the schema the package's test holds `supported-versions.json` to. */

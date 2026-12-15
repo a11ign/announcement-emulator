@@ -1,0 +1,145 @@
+tree source: devtools, second fleet capture against second run
+pages 32: comparable 16, not comparable 2, other page state 2, no passive reading 10, no fleet reading 2
+  unstable channels on https://www.epa.gov/: stops
+  stops out of the figure on https://www.epa.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.healthcare.gov/: stops, headings, landmarks, formFields, graphics, links, lists, frames
+  stops out of the figure on https://www.healthcare.gov/: 0 outside the page (the browser's own UI), 93 after the walk's first lap
+  unstable channels on https://www.justice.gov/: stops, headings, formFields, graphics, links
+  unstable channels on https://www.nsw.gov.au/: stops, headings, links
+  not comparable: https://www.noaa.gov/ {'title': ['c windows system 32 cmd exe', 'national oceanic and atmospheric adminis'], 'link': [66, 65]}
+  unstable channels on https://www.archives.gov/: stops
+  stops out of the figure on https://www.archives.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.edx.org/: the banner was dismissed for the fleet and open for the passive browser: 68 units not compared
+  unstable channels on https://www.ucla.edu/: headings, landmarks, formFields, graphics, links
+  stops out of the figure on https://www.sydney.edu.au/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.ucas.com/: title, stops
+  stops out of the figure on https://www.ucas.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.kcl.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 200 units not compared
+  stops out of the figure on https://www.kcl.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  no passive reading: https://www.cornell.edu/ 
+  unstable channels on https://www.costco.com/: stops, headings, landmarks, formFields, graphics, links, lists
+  no passive reading: https://www.homedepot.com/ 
+  no passive reading: https://www.marksandspencer.com/ 
+  unstable channels on https://www.target.com/: stops, graphics, links, frames
+  no passive reading: https://www.zappos.com/ 
+  unstable channels on https://www.walmart.com/: stops, headings, landmarks, formFields, graphics, links, lists
+  stops out of the figure on https://www.walmart.com/: 15 outside the page (the browser's own UI), 3 after the walk's first lap
+  no passive reading: https://news.ycombinator.com/ 
+  unstable channels on https://www.nbcnews.com/: title, headings, formFields, graphics, links, lists
+  no passive reading: https://www.independent.co.uk/ 
+  unstable channels on https://slashdot.org/: stops, headings, landmarks, links, lists
+  no passive reading: https://techcrunch.com/ 
+  not comparable: https://www.vox.com/ {'title': ['the home depot', 'vox'], 'link': [126, 133]}
+  no fleet reading: https://www.craigslist.org/ 
+  unstable channels on https://www.diffchecker.com/: stops, graphics, links
+  stops out of the figure on https://www.diffchecker.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  no fleet reading: https://stackoverflow.com/questions 
+  no passive reading: https://www.calculator.net/ 
+  unstable channels on https://jsfiddle.net/: stops, formFields, graphics, links
+  no passive reading: https://www.tablesgenerator.com/ 
+  no passive reading: https://www.census.gov/ 
+  unstable channels on https://www.worldtimebuddy.com/: title, stops, field, typed, headings, formFields, graphics, links, lists, frames
+  stops out of the figure on https://www.worldtimebuddy.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      9 / 13     69.2% |    13 / 13    100.0% |    13 / 13    100.0%  title
+     98 / 100    98.0% |   100 / 100   100.0% |   112 / 112   100.0%  stops
+      5 / 7      71.4% |     7 / 7     100.0% |    10 / 10    100.0%  field
+     30 / 42     71.4% |    42 / 42    100.0% |    60 / 60    100.0%  typed
+     92 / 163    56.4% |   163 / 163   100.0% |   154 / 154   100.0%  headings
+     54 / 72     75.0% |    72 / 72    100.0% |    55 / 55    100.0%  landmarks
+     89 / 174    51.1% |   174 / 174   100.0% |   104 / 104   100.0%  formFields
+     41 / 49     83.7% |    49 / 49    100.0% |    41 / 41    100.0%  graphics
+    226 / 341    66.3% |   341 / 341   100.0% |   232 / 232   100.0%  links
+     77 / 126    61.1% |   126 / 126   100.0% |    80 / 80    100.0%  lists
+      0 / 1       0.0% |     1 / 1     100.0% |     1 / 1     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    165 / 288    57.3% |   288 / 288   100.0% |   175 / 175   100.0%  NAME + ROLE
+     35 / 81     43.2% |    81 / 81    100.0% |    75 / 75    100.0%  NAME + ROLE + LEVEL
+     52 / 71     73.2% |    71 / 71    100.0% |    52 / 52    100.0%  ROLE + COUNT + NAME + ROLE
+     65 / 65    100.0% |    65 / 65    100.0% |    71 / 71    100.0%  NAME + ROLE + STATE + STATE
+     40 / 56     71.4% |    56 / 56    100.0% |    74 / 74    100.0%  NAME
+     34 / 41     82.9% |    41 / 41    100.0% |    42 / 42    100.0%  NAME + ROLE + STATE
+     23 / 28     82.1% |    28 / 28    100.0% |    28 / 28    100.0%  NAME + ROLE + LEVEL + ROLE
+     10 / 26     38.5% |    26 / 26    100.0% |    10 / 10    100.0%  ROLE + COUNT + NAME
+     11 / 23     47.8% |    23 / 23    100.0% |    12 / 12    100.0%  ROLE + ROLE + COUNT + NAME + ROLE
+      7 / 21     33.3% |    21 / 21    100.0% |    14 / 14    100.0%  NAME + ROLE + STATE + ROLE + LEVEL
+
+all channels: 721 of 1088 units agreed = 66.3%
+the 10 commonest shapes: 442 of 700 = 63.1%
+
+misses by cause (all channels): no counterpart 339, unexplained 27, history 1
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 32: comparable 16, not comparable 2, other page state 2, no passive reading 10, no fleet reading 2
+  unstable channels on https://www.epa.gov/: stops
+  stops out of the figure on https://www.epa.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.healthcare.gov/: stops, headings, landmarks, formFields, graphics, links, lists, frames
+  stops out of the figure on https://www.healthcare.gov/: 0 outside the page (the browser's own UI), 93 after the walk's first lap
+  unstable channels on https://www.justice.gov/: stops, headings, formFields, graphics, links
+  unstable channels on https://www.nsw.gov.au/: stops, headings, links
+  not comparable: https://www.noaa.gov/ {'title': ['c windows system 32 cmd exe', 'national oceanic and atmospheric adminis'], 'link': [66, 65]}
+  unstable channels on https://www.archives.gov/: stops
+  stops out of the figure on https://www.archives.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.edx.org/: the banner was dismissed for the fleet and open for the passive browser: 227 units not compared
+  unstable channels on https://www.ucla.edu/: headings, landmarks, formFields, graphics, links
+  stops out of the figure on https://www.sydney.edu.au/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.ucas.com/: title, stops
+  stops out of the figure on https://www.ucas.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.kcl.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 200 units not compared
+  stops out of the figure on https://www.kcl.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  no passive reading: https://www.cornell.edu/ 
+  unstable channels on https://www.costco.com/: stops, headings, landmarks, formFields, graphics, links, lists
+  no passive reading: https://www.homedepot.com/ 
+  no passive reading: https://www.marksandspencer.com/ 
+  unstable channels on https://www.target.com/: stops, graphics, links, frames
+  no passive reading: https://www.zappos.com/ 
+  unstable channels on https://www.walmart.com/: stops, headings, landmarks, formFields, graphics, links, lists
+  stops out of the figure on https://www.walmart.com/: 15 outside the page (the browser's own UI), 3 after the walk's first lap
+  no passive reading: https://news.ycombinator.com/ 
+  unstable channels on https://www.nbcnews.com/: title, headings, formFields, graphics, links, lists
+  no passive reading: https://www.independent.co.uk/ 
+  unstable channels on https://slashdot.org/: stops, headings, landmarks, links, lists
+  no passive reading: https://techcrunch.com/ 
+  not comparable: https://www.vox.com/ {'title': ['the home depot', 'vox'], 'link': [126, 133]}
+  no fleet reading: https://www.craigslist.org/ 
+  unstable channels on https://www.diffchecker.com/: stops, graphics, links
+  stops out of the figure on https://www.diffchecker.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  no fleet reading: https://stackoverflow.com/questions 
+  no passive reading: https://www.calculator.net/ 
+  unstable channels on https://jsfiddle.net/: stops, formFields, graphics, links
+  no passive reading: https://www.tablesgenerator.com/ 
+  no passive reading: https://www.census.gov/ 
+  unstable channels on https://www.worldtimebuddy.com/: title, stops, field, typed, headings, formFields, graphics, links, lists, frames
+  stops out of the figure on https://www.worldtimebuddy.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     12 / 16     75.0% |    14 / 16     87.5% |    15 / 16     93.8%  title
+    524 / 830    63.1% |   732 / 830    88.2% |   842 / 989    85.1%  stops
+      5 / 7      71.4% |     7 / 7     100.0% |    10 / 10    100.0%  field
+     30 / 42     71.4% |    42 / 42    100.0% |    60 / 60    100.0%  typed
+    231 / 418    55.3% |   402 / 418    96.2% |   313 / 347    90.2%  headings
+     80 / 127    63.0% |   121 / 127    95.3% |    86 / 90     95.6%  landmarks
+    214 / 479    44.7% |   419 / 479    87.5% |   257 / 303    84.8%  formFields
+    117 / 262    44.7% |   241 / 262    92.0% |   148 / 167    88.6%  graphics
+    777 / 1268   61.3% |  1162 / 1268   91.6% |  1130 / 1315   85.9%  links
+     92 / 150    61.3% |   144 / 150    96.0% |   122 / 131    93.1%  lists
+      0 / 3       0.0% |     3 / 3     100.0% |     4 / 5      80.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    548 / 821    66.7% |   785 / 821    95.6% |   704 / 747    94.2%  NAME + ROLE
+    394 / 574    68.6% |   512 / 574    89.2% |   595 / 660    90.2%  NAME + ROLE + STATE + STATE
+    106 / 147    72.1% |   134 / 147    91.2% |   131 / 167    78.4%  NAME + ROLE + STATE
+     94 / 146    64.4% |   144 / 146    98.6% |   119 / 122    97.5%  ROLE + COUNT + NAME + ROLE
+     61 / 133    45.9% |   126 / 133    94.7% |   108 / 111    97.3%  NAME + ROLE + LEVEL
+     99 / 133    74.4% |   133 / 133   100.0% |   155 / 173    89.6%  NAME + ROLE + ROLE + LEVEL
+     44 / 132    33.3% |   130 / 132    98.5% |    77 / 86     89.5%  NAME + ROLE + ROLE
+     44 / 60     73.3% |    58 / 60     96.7% |    77 / 78     98.7%  NAME
+     23 / 59     39.0% |    52 / 59     88.1% |    31 / 41     75.6%  NAME + ROLE + NAME
+     23 / 52     44.2% |    50 / 52     96.2% |    43 / 44     97.7%  NAME + ROLE + STATE + STATE + STATE
+
+all channels: 2082 of 3602 units agreed = 57.8%
+the 10 commonest shapes: 1436 of 2257 = 63.6%
+
+misses by cause (all channels): no counterpart 1223, unexplained 286, history 7, prompt 4

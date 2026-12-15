@@ -1,13 +1,14 @@
-"""What round 2 of the agreement commits beside its figures (A11-584, results/agreement-round-2/rule.md): every fleet record the figures were scored against, the state of the page in every reading, and what each
-passive run was.
+"""What a round of the agreement (round 2: A11-584, round 3: A11-612) commits beside its figures (results/agreement-round-<n>/rule.md): every fleet record the figures were scored against, the state of the page in
+every reading, what each passive run was, and the owner's bars read off them. The name is round 2's, and the tool serves every later round as it is.
 
     python3 round2_records.py pack   <records dir> <round dir>          fleet-records.tar.gz, fleet-records.sha256 and fleet-job.json from the records measure.py read
     python3 round2_records.py unpack <round dir> <dir>                  checks the manifest and writes the records back under the names measure.py reads
     python3 round2_records.py banner <round dir>                        banner-states.json: every fleet record and passive run of every page
     python3 round2_records.py runs   <round dir> <where>=<dir> ...      passive-runs.json from the runs under each directory (run_round2_readings.sh and the workflow lay them out)
     python3 round2_records.py causes <round dir>                        the listed readings' misses in groups, by what the run did on the page: what the write-up's fix tickets are counted from
+    python3 round2_records.py bars   <round dir>                        for each build and listed reading: the figure against 90%, each class of `causes` against 2% of the units, the pages compared against 20, and the run-to-run spread
 
-`<round dir>` is middleware/results/agreement-round-2: it holds held-out-pages.json and, once round.py has written them, held-out/<build>/<reading>/misses.json. The archive is the same bytes each time it is made from
+`<round dir>` is a round's folder (middleware/results/agreement-round-3): it holds held-out-pages.json and, once round.py has written them, held-out/<build>/<reading>/misses.json. The archive is the same bytes each time it is made from
 the same records. A record that holds an IPv4 address, a Windows user's folder or a key named like a secret is refused: the repository is public."""
 import argparse, collections, gzip, hashlib, io, json, os, re, sys, tarfile
 
@@ -269,7 +270,9 @@ def causes(round_dir):
         if miss['cause'] == 'page state': set_aside += 1; continue
         rows[group_of(miss, run, walks.get(miss['address'], []), missed.get((build, reading, miss['address']), set()), page)].append({**miss, 'reading': f'{build} {reading}'})
     groups = [{'group': group, 'count': len(found), 'pages': dict(collections.Counter(m['address'] for m in found).most_common()),
-               'readings': dict(collections.Counter(m['reading'] for m in found)), 'examples': [found[0], found[len(found) // 2]]}
+               'readings': dict(collections.Counter(m['reading'] for m in found)),
+               'byReading': {reading: {'count': n, 'pages': dict(collections.Counter(m['address'] for m in found if m['reading'] == reading).most_common())} for reading, n in collections.Counter(m['reading'] for m in found).most_common()},
+               'examples': [found[0], found[len(found) // 2]]}
               for group, found in sorted(rows.items(), key=lambda g: (-len(g[1]), g[0]))]
     return {'misses': sum(g['count'] for g in groups), 'pageState': set_aside, 'groups': groups}
 
@@ -284,6 +287,81 @@ def causes_text(found, top=15):
     return '\n'.join(lines)
 
 
+# ---- the owner's bars
+
+FIGURE_BAR, CLASS_BAR, PAGES_BAR, SPREAD_BAR = 90, 2, 20, 2      # percent of units, percent of units, pages, points of a percent
+SECOND = scoring.SECOND      # round.py copies the second run's figure beside the first under this name
+
+
+def verdict(met): return 'met' if met else 'not met'
+
+
+def second_figure(folder):
+    """(agreed, units) of the second run's figure beside the first, or (0, 0) where there is none or it has no headline: the reading's spread is then not met, and the others are still told."""
+    try:
+        with open(os.path.join(folder, SECOND), encoding='utf-8') as f: return scoring.parse_figure(f.read())[:2]
+    except (FileNotFoundError, ValueError): return (0, 0)
+
+
+def reading_bar(round_dir, build, reading, found):
+    """One listed reading's bars: the figure against 90%, each class of `found` (`causes`) against 2% of the reading's units in the figure, the pages compared against 20, and the spread between the figure and the second
+    run's. The comparisons are on counts, so a rate that rounds to a bar's number on the page and is under it is not met."""
+    folder = os.path.join(round_dir, 'held-out', build, reading)
+    rates = load(os.path.join(folder, 'rates.json'))
+    agreed, units = rates['headline']['agreed'], rates['headline']['units']
+    second = second_figure(folder)
+    label = f'{build} {reading}'
+    classes = sorted(({'group': g['group'], 'count': g['byReading'][label]['count'], 'pages': g['byReading'][label]['pages']} for g in found['groups'] if label in g['byReading']), key=lambda c: (-c['count'], c['group']))
+    over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
+    spread = abs(scoring.points((agreed, units), second)) if units and second[1] else None      # None: one of the two has no units
+    return {'build': build, 'reading': reading, 'agreed': agreed, 'units': units, 'pages': rates['pages'], 'second': {'agreed': second[0], 'units': second[1]},
+            'figureMet': 100 * agreed >= FIGURE_BAR * units, 'pagesMet': rates['pages'] >= PAGES_BAR, 'classes': classes, 'over': over, 'classMet': not over,
+            'spread': spread, 'spreadMet': spread is not None and spread <= SPREAD_BAR}
+
+
+def bars(round_dir):
+    """The bars of every listed reading of every build the round measured, the newest build first."""
+    held = os.path.join(round_dir, 'held-out')
+    figures = [(build, reading) for build in sorted(os.listdir(held), reverse=True) for reading in LISTED if os.path.exists(os.path.join(held, build, reading, 'misses.json'))]
+    if not figures: sys.exit(f'round2_records.py: round.py has written no figure of a listed reading ({", ".join(LISTED)}) under {held}: no bar is met')
+    found = causes(round_dir)
+    return [reading_bar(round_dir, build, reading, found) for build, reading in figures]
+
+
+def share(count, units): return f'{100 * count / units:.1f}%' if units else 'n/a'
+
+
+def pages_text(pages, top=5):
+    return ', '.join(f'{address} ({n})' for address, n in list(pages.items())[:top]) + (f', and {len(pages) - top} more' if len(pages) > top else '')
+
+
+def reading_lines(b):
+    """The lines of one reading: the figure, the classes, the pages and the spread, each ending `met` or `not met`, and a `finding:` line under a spread above the bar."""
+    largest = b['classes'][0] if b['classes'] else None
+    named = f"largest class `{largest['group']}`, {largest['count']} units = {share(largest['count'], b['units'])} of the units, on {pages_text(largest['pages'])}" if largest else 'no class: no misses'
+    second = b['second']
+    spread = f"{b['spread']:.1f} points against {SPREAD_BAR}: {verdict(b['spreadMet'])}" if b['spread'] is not None else 'no second run to compare it with: not met'
+    lines = [f"{b['build']} {b['reading']}:",
+             f"  figure: {b['agreed']} of {b['units']} units = {share(b['agreed'], b['units'])} against {FIGURE_BAR}%: {verdict(b['figureMet'])}",
+             f"  class: {len(b['over'])} classes above {CLASS_BAR}% of {b['units']} units; {named}; against {CLASS_BAR}%: {verdict(b['classMet'])}",
+             *(f"    over {CLASS_BAR}%: `{c['group']}` {c['count']} units = {share(c['count'], b['units'])}, on {pages_text(c['pages'])}" for c in b['over']),
+             f"  pages: {b['pages']} compared against {PAGES_BAR}: {verdict(b['pagesMet'])}",
+             f"  spread: first run {share(b['agreed'], b['units'])}, second run {share(second['agreed'], second['units'])} ({second['agreed']} of {second['units']}): {spread}"]
+    if b['spread'] is not None and not b['spreadMet']: lines.append(f"  finding: the figure moved by {b['spread']:.1f} points between the two runs of the same build on the same pages, more than {SPREAD_BAR}")
+    return lines
+
+
+def summary_line(found):
+    """One line for the round: each bar as `met` only where every listed reading meets it, and on how many."""
+    bars_met = (('figure', f'{FIGURE_BAR}% figure bar', 'readings'), ('class', f'{CLASS_BAR}% class bar', None), ('pages', f'{PAGES_BAR} pages', None), ('spread', f'spread within {SPREAD_BAR} points', None))
+    return '; '.join(f"{label}: {verdict(all(x[key + 'Met'] for x in found))} (met on {sum(x[key + 'Met'] for x in found)} of {len(found)}{' ' + unit if unit else ''})" for key, label, unit in bars_met)
+
+
+def bars_text(found):
+    """What the write-up quotes: each reading's lines, then the round's."""
+    return '\n'.join([*(line for b in found for line in reading_lines(b)), '', summary_line(found)])
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('pack'); p.add_argument('records'); p.add_argument('round')
@@ -291,11 +369,13 @@ def main(argv):
     b = sub.add_parser('banner'); b.add_argument('round')
     r = sub.add_parser('runs'); r.add_argument('round'); r.add_argument('sources', nargs='+', metavar='WHERE=DIR')
     c = sub.add_parser('causes'); c.add_argument('round')
+    t = sub.add_parser('bars'); t.add_argument('round')
     a = ap.parse_args(argv)
     if a.command == 'pack': print(pack(a.records, a.round))
     elif a.command == 'unpack': print(unpack(a.round, a.out))
     elif a.command == 'banner': print(banner(a.round))
     elif a.command == 'causes': print(causes_text(causes(a.round)))
+    elif a.command == 'bars': print(bars_text(bars(a.round)))
     else: print(runs(a.round, [source.split('=', 1) for source in a.sources]))
     return 0
 

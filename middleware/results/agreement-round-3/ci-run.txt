@@ -1,0 +1,2 @@
+Committing this file starts .github/workflows/agreement-round-3.yml: the macOS and ubuntu-latest readings of the held-out pages (rule.md, "The readings").
+Fleet job fj-20261215T125522Z-003920, submitted 2026-12-15T12:55:22Z. Freeze: freeze.json.

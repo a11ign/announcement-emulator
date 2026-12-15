@@ -1,0 +1,4100 @@
+{
+ "rows": [
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 206 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 206 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 176 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 176 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 177 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 177 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 177 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 175 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 177 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 176 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 176 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 177 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 176 units"
+  },
+  {
+   "address": "https://www.epa.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 176 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 249 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 245 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 154 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 154 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 240 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 154 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 154 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 153 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 154 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 154 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 237 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 154 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 154 units"
+  },
+  {
+   "address": "https://www.healthcare.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 155 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 213 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 214 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 238 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 238 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 242 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 242 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 238 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 238 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 239 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 238 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 240 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 237 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 238 units"
+  },
+  {
+   "address": "https://www.justice.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 238 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 333 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 333 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 252 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 261 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 105 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 291 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 283 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 295 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 255 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 268 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 273 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 312 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 275 units"
+  },
+  {
+   "address": "https://www.nsw.gov.au/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 267 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 183 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 183 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 173 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 173 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 76 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 76 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 174 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 173 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 173 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 174 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 181 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 74 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 174 units"
+  },
+  {
+   "address": "https://www.noaa.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 173 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 187 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 187 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 187 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 188 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 187 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 187 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 187 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 188 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 187 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 187 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 187 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 188 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 187 units"
+  },
+  {
+   "address": "https://www.archives.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 187 units"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "no consent choice among 226 units, on a page that shows a banner",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "no consent choice among 226 units, on a page that shows a banner",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Decline Optional Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Decline Optional Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Decline Optional Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Decline Optional Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.edx.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "Cookie Policy, region, Cookie Policy, heading, level 2",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "Cookie Policy, region, Cookie Policy, heading, level 2",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 1 units"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "Cookie Policy, region, Cookie Policy, heading, level 2"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 1 units"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 1 units"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "Cookie Policy, region, Cookie Policy, heading, level 2"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "content info landmark, Cookie Policy, region, Cookie Policy, heading, level 2"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 1 units"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 1 units"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "content info landmark, Cookie Policy, region, Cookie Policy, heading, level 2"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "content info landmark, Cookie Policy, region, Cookie Policy, heading, level 2"
+  },
+  {
+   "address": "https://www.ucla.edu/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "Cookie Policy, region, Cookie Policy, heading, level 2"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "open",
+   "how": "speech",
+   "evidence": "Reject all, button, focused",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "open",
+   "how": "speech",
+   "evidence": "Reject all, button, focused",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.sydney.edu.au/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "open",
+   "how": "speech",
+   "evidence": "Reject all except necessary cookies, button, focused",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "open",
+   "how": "speech",
+   "evidence": "Reject all except necessary cookies, button, focused",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.ucas.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all except necessary cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "no consent choice among 196 units, on a page that shows a banner",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "no consent choice among 196 units, on a page that shows a banner",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept Cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.kcl.ac.uk/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 203 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 203 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.cornell.edu/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 267 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 268 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 514 units"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 311 units"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 294 units"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 528 units"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 445 units"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 357 units"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 455 units"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 290 units"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.costco.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 297 units"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 434 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 343 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 400 units"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 513 units"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.homedepot.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "no consent choice among 332 units, on a page that shows a banner",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "open",
+   "how": "speech",
+   "evidence": "Reject all cookies, button, focused",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://www.marksandspencer.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 342 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 342 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 324 units"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 389 units"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 340 units"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 13 units"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 13 units"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 328 units"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 324 units"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 390 units"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 337 units"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.target.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 19 units"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 298 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 281 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 432 units"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 445 units"
+  },
+  {
+   "address": "https://www.zappos.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 312 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 245 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 34 units"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 122 units"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 124 units"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 124 units"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 137 units"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 120 units"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.walmart.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 13 units"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 295 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 294 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 487 units"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 486 units"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 488 units"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 489 units"
+  },
+  {
+   "address": "https://news.ycombinator.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "Cookie banner, region, Privacy, dialog, We and our partners use cookies on this site to improve our service, perform analytics, personalize advertising, measure advertising performance, and remember website preferences. By using the site, you consent to these cookies. For more information on cookies including how to manage your consent visit our Cookie Policy.",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "Cookie banner, region, Privacy, dialog, We and our partners use cookies on this site to improve our service, perform analytics, personalize advertising, measure advertising performance, and remember website preferences. By using the site, you consent to these cookies. For more information on cookies including how to manage your consent visit our Cookie Policy.",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 588 units"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 589 units"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 590 units"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 283 units"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "Cookie banner, region, focused"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "Cookie banner, region, focused"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 588 units"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 590 units"
+  },
+  {
+   "address": "https://www.nbcnews.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 508 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 508 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 663 units"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 631 units"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 619 units"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.independent.co.uk/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 624 units"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 205 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 226 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 397 units"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 396 units"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 390 units"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 390 units"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 260 units"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 393 units"
+  },
+  {
+   "address": "https://slashdot.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "open",
+   "how": "speech",
+   "evidence": "Tech Crunch asks for your consent to use your personal data to:, dialog, focused",
+   "leftOpen": null
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "no consent choice among 339 units, on a page that shows a banner",
+   "leftOpen": null
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 416 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 416 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 420 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 409 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://techcrunch.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 357 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 366 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 338 units"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 348 units"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 354 units"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 340 units"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 340 units"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 348 units"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 353 units"
+  },
+  {
+   "address": "https://www.vox.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 341 units"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": null,
+   "how": null,
+   "evidence": "no reading of the page",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": null,
+   "how": null,
+   "evidence": "no reading of the page",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 388 units"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 387 units"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 382 units"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 393 units"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 387 units"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 389 units"
+  },
+  {
+   "address": "https://www.craigslist.org/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 391 units"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 178 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 182 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 140 units"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 136 units"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 136 units"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 135 units"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 137 units"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 137 units"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 137 units"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 138 units"
+  },
+  {
+   "address": "https://www.diffchecker.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 136 units"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": null,
+   "how": null,
+   "evidence": "no reading of the page",
+   "leftOpen": null
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": null,
+   "how": null,
+   "evidence": "no reading of the page",
+   "leftOpen": null
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 108 units"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 87 units"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 421 units"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 423 units"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 420 units"
+  },
+  {
+   "address": "https://stackoverflow.com/questions",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 423 units"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 155 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 155 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 144 units"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 141 units"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 140 units"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 148 units"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 141 units"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 138 units"
+  },
+  {
+   "address": "https://www.calculator.net/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 140 units"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 119 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 119 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 6 units"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 5 units"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 5 units"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 80 units"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 82 units"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 6 units"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 6 units"
+  },
+  {
+   "address": "https://jsfiddle.net/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 5 units"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 126 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 126 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 162 units"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 160 units"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 162 units"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 162 units"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 158 units"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 162 units"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 162 units"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 158 units"
+  },
+  {
+   "address": "https://www.tablesgenerator.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 158 units"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 304 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "none",
+   "how": "speech",
+   "evidence": "no consent choice among 304 units",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 290 units"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 267 units"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 266 units"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 288 units"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 229 units"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 301 units"
+  },
+  {
+   "address": "https://www.census.gov/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 271 units"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 1,
+   "state": "dismissed",
+   "how": "speech",
+   "evidence": "no consent choice among 53 units, on a page that shows a banner",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "fleet",
+   "build": null,
+   "run": 2,
+   "state": "open",
+   "how": "speech",
+   "evidence": "This site asks for consent to use your data, dialog, focused",
+   "leftOpen": null
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "This site asks for consent to use your data, dialog, focused"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "This site asks for consent to use your data, dialog, focused"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 45 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-linux",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "This site asks for consent to use your data, dialog, focused"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 43 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 45 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://www.worldtimebuddy.com/",
+   "reading": "devtools-ubuntu-ci",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 45 units, on a page that shows a banner"
+  }
+ ]
+}

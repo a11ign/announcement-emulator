@@ -108,12 +108,28 @@ class Required(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'records no banner state', msg=lacking): banner_state.require(self.status(**lacking))
         with self.assertRaises(ValueError): banner_state.require({CASELAW: {'status': 'other page state'}})
 
-    def test_a_second_reading_that_records_no_state_is_refused_too(self):
-        recorded, unread = {'state': 'none', 'how': 'speech', 'evidence': ''}, {'state': None, 'how': 'tree', 'evidence': ''}
-        for side in ('fleet', 'passive'):
-            with self.assertRaisesRegex(ValueError, f'{side} reading 2 records no banner state'):
-                banner_state.require(self.status(bannerState={'fleet': [recorded], 'passive': [recorded], side: [recorded, unread]}))
+    def test_a_second_fleet_reading_that_records_no_state_is_refused_too(self):
+        recorded, unread = {'state': 'none', 'how': 'speech', 'evidence': ''}, {'state': None, 'how': 'speech', 'evidence': ''}
+        with self.assertRaisesRegex(ValueError, 'fleet reading 2 records no banner state'):
+            banner_state.require(self.status(bannerState={'fleet': [recorded, unread], 'passive': [recorded]}))
+        with self.assertRaisesRegex(ValueError, 'passive reading 2 records no banner state'):
+            banner_state.require(self.status(bannerState={'fleet': [recorded], 'passive': [recorded, {'state': 'shut'}]}))
         banner_state.require(self.status(bannerState={'fleet': [recorded, None], 'passive': [recorded, None]}))      # there is no second reading
+
+    def test_a_second_passive_run_that_recorded_no_unit_is_accepted_and_listed(self):
+        recorded, unread = {'state': 'none', 'how': 'tree', 'evidence': ''}, {'state': None, 'how': 'tree', 'evidence': 'the reading has no unit'}
+        status = {CASELAW: {'status': 'comparable', 'bannerState': {'fleet': [recorded], 'passive': [recorded, unread]}},
+                  PLAIN: {'status': 'other page state', 'bannerState': {'fleet': [recorded], 'passive': [recorded, unread]}},
+                  NIDIRECT: {'status': 'comparable', 'bannerState': {'fleet': [recorded], 'passive': [recorded, recorded]}},
+                  MYGOV: {'status': 'no passive reading', 'bannerState': {'fleet': [recorded], 'passive': [unread, recorded]}}}
+        banner_state.require(status)
+        self.assertEqual(banner_state.second_without_unit(status), sorted([CASELAW, PLAIN]))
+
+    def test_a_first_passive_run_that_recorded_no_unit_is_still_refused(self):
+        recorded, unread = {'state': 'none', 'how': 'tree', 'evidence': ''}, {'state': None, 'how': 'tree', 'evidence': ''}
+        with self.assertRaisesRegex(ValueError, 'passive reading 1 records no banner state'):
+            banner_state.require(self.status(bannerState={'fleet': [recorded], 'passive': [unread, recorded]}))
+        self.assertEqual(banner_state.second_without_unit(self.status(bannerState={'fleet': [recorded], 'passive': [unread, recorded]})), [])
 
     def test_a_page_that_was_not_compared_has_nothing_to_record(self):
         banner_state.require({CASELAW: {'status': 'no fleet reading'}, PLAIN: {'status': 'not comparable'}})
@@ -185,11 +201,12 @@ class Measured(unittest.TestCase):
         self.assertEqual(status[CASELAW]['status'], 'comparable')
         self.assertEqual([(r['expected'], r['ok']) for r in rows if r['kind'] == 'fleet-vs-fleet' and r['channel'] == 'stops'], [('Accept cookies, button', False), ('Home, link', True)])
 
-    def test_a_second_run_that_recorded_nothing_is_measured_and_then_refused(self):
+    def test_a_second_run_that_recorded_nothing_is_measured_and_then_accepted(self):
         nothing = {'predictedSpeech': [], 'sweeps': []}
         rows, status = self.measure.measure([CASELAW], {self.measure.slug(CASELAW): [self.fleet('Home, link')] * 2}, [{CASELAW: self.passive('Home, link')}, {CASELAW: nothing}])
         self.assertEqual((status[CASELAW]['status'], status[CASELAW]['bannerState']['passive'][1]['state']), ('comparable', None))
-        with self.assertRaisesRegex(ValueError, 'passive reading 2 records no banner state'): banner_state.require(status)
+        banner_state.require(status)
+        self.assertEqual(banner_state.second_without_unit(status), [CASELAW])
 
     def test_a_first_reading_that_says_nothing_is_not_another_page_state(self):
         _, status = self.run_measure(self.fleet('Accept cookies, button'), self.passive())

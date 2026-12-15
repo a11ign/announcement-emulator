@@ -31,6 +31,7 @@ EXTRA_CAUSES = ('chromium build', 'test blocked', 'offscreen frame', 'page state
 FIGURE = 'middleware/results/agreement-round-1/{set}/{build}/{key}/'
 CHANNELS = cb.CHANNELS
 LISTED_FLAGS = 10   # how many low-confidence shapes the text names
+SECOND = 'agreement-second.txt'      # the second capture against the second run, copied beside each figure (it is a check, not the figure)
 
 
 def is_closed(cause): return cs.is_cause(cause) or cause in EXTRA_CAUSES
@@ -130,6 +131,12 @@ def tally(rows, keyf):
 def pair(t, label): return dict(zip(('agreed', 'units'), t.get(label, [0, 0])))
 
 
+def without_pages(reading, addresses):
+    """{agreed, units} of a reading's figure with the units of those pages left out."""
+    kept = [r for r in reading.main.values() if r['address'] not in addresses]
+    return {'agreed': sum(r['ok'] for r in kept), 'units': len(kept)}
+
+
 def rates_of(reading, misses, held_out, aside=None):
     """Everything a figure says by shape and by channel, the fleet against itself beside it: what is committed beside `agreement.txt` (`rates.json`) and what the list is filled from."""
     main, fleet = list(reading.main.values()), list(reading.fleet.values())
@@ -139,12 +146,14 @@ def rates_of(reading, misses, held_out, aside=None):
     causes = collections.defaultdict(collections.Counter)
     for m in misses: causes[' + '.join(m['shape'])][m['cause']] += 1
     overall = agreed / units if units else 0.0
+    unread = banner_state.second_without_unit(reading.status)
     shapes = {s: {**pair(by_shape_main, s), 'ceiling': pair(by_shape_fleet, s), 'misses': dict(causes[s].most_common()),
                   'lowConfidence': low_confidence(*by_shape_main[s], overall, causes[s])} for s in sorted(by_shape_main, key=lambda s: (-by_shape_main[s][1], s))}
     return {'heldOut': held_out, 'pages': sum(s['status'] == 'comparable' for s in reading.status.values()), 'headline': {'agreed': agreed, 'units': units},
             'ceiling': {'agreed': sum(r['ok'] for r in fleet), 'units': len(fleet)},
             'byChannel': {ch: {**pair(by_channel_main, ch), 'ceiling': pair(by_channel_fleet, ch)} for ch in CHANNELS if ch in by_channel_main}, 'shapes': shapes,
-            'causes': dict(collections.Counter(m['cause'] for m in misses).most_common()), 'otherPageState': aside or {'units': 0, 'pages': 0}}
+            'causes': dict(collections.Counter(m['cause'] for m in misses).most_common()), 'otherPageState': aside or {'units': 0, 'pages': 0},
+            'secondRunUnread': {'pages': unread, 'headlineWithout': without_pages(reading, unread)}}
 
 
 def list_entry(rates, date, figure):
@@ -157,12 +166,43 @@ def list_entry(rates, date, figure):
             'shapes': {s: {'agreement': round(v['agreed'] / v['units'], 3), 'units': v['units'], 'lowConfidence': v['lowConfidence']} for s, v in rates['shapes'].items() if v['units'] and s}}      # a unit whose words have no shape (an empty string) has no key a report could look up
 
 
+ROUND_OF_FIGURE = re.compile(r'(?:^|/)agreement-round-(\d+)/')
+
+
+def round_of(figure):
+    """The round a list entry's figure belongs to, from the folder it names (`middleware/results/agreement-round-<n>/...`)."""
+    found = ROUND_OF_FIGURE.search(figure.get('figure') or '')
+    if not found: raise ValueError(f"the figure {figure.get('figure')!r} names no agreement-round-<n> folder, so the round it would be kept under as the record is not known")
+    return int(found.group(1))
+
+
+def keep_earlier(earlier, replaced):
+    """`earlier` (newest round first) with the figures `replaced` ({key: figure}) added under the round each one names: nothing already kept is dropped, and a round's figures stay together."""
+    rounds = {e['round']: dict(e['measured']) for e in earlier}
+    for key, figure in replaced.items(): rounds.setdefault(round_of(figure), {})[key] = figure
+    return [{'round': n, 'measured': dict(sorted(rounds[n].items()))} for n in sorted(rounds, reverse=True)]
+
+
+def replaced_by_a_later_round(build, new):
+    """{key: figure} of the build's listed figures that the entries `new` replace with a figure of another round, which are the ones to keep as the record. A figure of the same round is the one filled again, and is not among them.
+    A figure of an older round than the one listed is refused: `measured` holds the latest round's."""
+    replaced = {key: old for key, old in build['measured'].items() if key in new and old != new[key] and round_of(old) != round_of(new[key])}
+    older = sorted(key for key, old in replaced.items() if round_of(old) > round_of(new[key]))
+    if older: raise ValueError(f"Chromium {build['chromium']}: {older} would be replaced by a figure of an older round than the one listed; the list holds the latest round's figures in `measured`")
+    return replaced
+
+
 def fill_list(listing, entries):
     """`listing` with each build's listed readings replaced by the round's: `entries` is {build: {key: list entry}}. A build the round did not measure is left as it is; so is a reading of a measured build that it
-    did not measure."""
+    did not measure. A figure that a round replaces is not dropped: it moves into the build's `earlier`, the record of the rounds before, under the round its path names (`agreement-round-<n>`); a figure of the same
+    round is the one filled again and is replaced, and a figure of an older round than the one listed is refused. The record is read by no run (supported.ts `agreementFor` reads `measured` only)."""
     builds = []
     for b in listing.get('builds', []):
-        if b['chromium'] in entries: b = {**b, 'measured': dict(sorted({**b['measured'], **entries[b['chromium']]}.items()))}
+        if b['chromium'] in entries:
+            new = entries[b['chromium']]
+            replaced = replaced_by_a_later_round(b, new)
+            b = {**b, 'measured': dict(sorted({**b['measured'], **new}.items()))}
+            if replaced or b.get('earlier'): b['earlier'] = keep_earlier(b.get('earlier', []), replaced)
         builds.append(b)
     unknown = [c for c in entries if c not in {b['chromium'] for b in builds}]
     if unknown: raise ValueError(f'the list does not name Chromium {unknown}: its Playwright versions are not known here (compare_builds.py --list adds a build)')
@@ -209,6 +249,10 @@ def render_reading(name, rates, previous):
         f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == h['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {h['units']}: a page lacks a second fleet capture"))
     other = rates['otherPageState']
     if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses")
+    unread = rates['secondRunUnread']
+    if unread['pages']:
+        w = unread['headlineWithout']
+        out(f"    the second passive run recorded nothing for {len(unread['pages'])} compared pages; the figure leaves them in; with them left out: {w['agreed']} of {w['units']} = {rate((w['agreed'], w['units']))}")
     if previous:
         before = previous['headline']
         out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}): {points(before, (h['agreed'], h['units'])):+.1f} points, {movement(before, (h['agreed'], h['units']))}")
@@ -262,8 +306,8 @@ def report_set(set_name, set_dir, out, notes, previous):
         for name in (n for n in cs.READINGS if n in builds[build]):
             rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name])
             key, d = write_reading(out, set_name, build, name, builds[build][name], attributed[build][name], rates)
-            src = os.path.join(set_dir, build, name, 'agreement.txt')
-            if os.path.exists(src): shutil.copy(src, os.path.join(d, 'agreement.txt'))
+            for source, kept in ((os.path.join(set_dir, build, name, 'agreement.txt'), 'agreement.txt'), (os.path.join(set_dir, build, name + '-second', 'agreement.txt'), SECOND)):
+                if os.path.exists(source): shutil.copy(source, os.path.join(d, kept))
             rates_by_build[build][key] = rates
             texts.append(render_reading(key, rates, None if set_name == 'held-out' else previous_of(previous, build, key)))
     return '\n'.join(texts), rates_by_build

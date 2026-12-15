@@ -84,6 +84,26 @@ test("the list ships in the package, beside pins.json", () => {
   assert.ok(existsSync(join(root, "supported-versions.json")));
 });
 
+test("a build keeps the figures of its earlier rounds as a record, newest round first, and the schema holds each to a figure's", () => {
+  const round = (n: number, keys: string[]) => ({ round: n, measured: Object.fromEntries(keys.map((k) => [k, figure(0.5, 100, k)])) });
+  const withEarlier = (earlier: unknown) => ({ builds: [{ ...list.builds[0]!, earlier }] }) as unknown as SupportedVersions;
+  assert.deepEqual(problemsIn(withEarlier([round(2, ["devtools-linux", "devtools-macos"]), round(1, ["devtools-linux"])])), []);
+  assert.deepEqual(problemsIn(withEarlier([])), []);
+  const bad = problemsIn(withEarlier([{ round: 0, measured: { "extension-linux": figure(0.5, 100, "x"), "devtools-linux": { agreement: 2, units: 0, date: "d", figure: "" } } }, { round: 1 }, round(1, [])]));
+  for (const wanted of ["builds[0].earlier[0].round is not a round number", "builds[0].earlier[0].measured.extension-linux is not one of", "builds[0].earlier[0].measured.devtools-linux.agreement", "builds[0].earlier[0].measured.devtools-linux.units",
+    "builds[0].earlier[1].measured is missing", "builds[0].earlier is not newest round first, one entry for each round"]) assert.ok(bad.some((p) => p.includes(wanted)), `${wanted}\n${bad.join("\n")}`);
+  assert.match(problemsIn(withEarlier({ round: 2 })).join(), /builds\[0\]\.earlier is not a list of rounds/);
+  assert.match(problemsIn(withEarlier([round(1, ["devtools-linux"]), round(2, ["devtools-linux"])])).join(), /earlier is not newest round first/);
+  assert.match(problemsIn(withEarlier([round(2, ["devtools-linux"]), round(2, ["devtools-macos"])])).join(), /earlier is not newest round first, one entry for each round/);
+});
+
+test("a run reads the latest round's figure and never an earlier one: the sentence, the rate and the shapes are the same with or without the record", () => {
+  const withRecord: SupportedVersions = { builds: [{ ...list.builds[0]!, earlier: [{ round: 1, measured: { "devtools-linux": figure(0.3, 50, "devtools-linux") } }] }, list.builds[1]!] };
+  for (const platform of ["linux", "darwin"]) assert.deepEqual(agreementFor(withRecord, "156.0.8078.4", platform), agreementFor(list, "156.0.8078.4", platform));
+  const only: SupportedVersions = { builds: [{ chromium: "156.0.8078.4", playwright: ["1.64.1"], measured: {}, earlier: [{ round: 1, measured: { "devtools-linux": figure(0.3, 50, "devtools-linux") } }] }] };
+  assert.equal(agreementFor(only, "156.0.8078.4", "linux").measured, false);
+});
+
 test("a list that cannot be read, or fails its schema, is said so and is not taken for a build that is merely not measured", () => {
   const missing = loadSupported(new URL("file:///no/such/list.json"));
   assert.deepEqual(missing.list, { builds: [] });
@@ -197,6 +217,23 @@ test("every figure the list ships is in the repository, and its agreement.txt gi
       assert.equal(`${headline![3]}%`, percent(figure.agreement), `${build.chromium} ${key}: the rate agreement.txt prints`);
       assert.ok(Math.abs(Number(headline![1]) / Number(headline![2]) - figure.agreement) <= 0.0005 + 1e-9, `${build.chromium} ${key}: the fraction is the one agreement.txt counts (to the tenth of a percent it prints)`);
       assert.ok(existsSync(join(repoRoot, figure.figure, "misses.json")), `${build.chromium} ${key}: misses.json, with a cause for each miss`);
+    }
+  }
+});
+
+test("every earlier round's figure the list keeps as the record is in the repository under its own round, and its agreement.txt gives the same rate and units", () => {
+  for (const build of shipped.builds) {
+    for (const [at, earlier] of (build.earlier ?? []).entries()) {
+      for (const [key, figure] of Object.entries(earlier.measured)) {
+        const where = `${build.chromium} earlier[${at}] (round ${earlier.round}) ${key}`;
+        assert.ok(figure.figure.includes(`/agreement-round-${earlier.round}/`) && figure.figure.includes(`/${build.chromium}/${key}/`), `${where}: the figure path names its round, build and reading (${figure.figure})`);
+        const lines = readFileSync(join(repoRoot, figure.figure, "agreement.txt"), "utf8").split("\n").filter((l) => l.startsWith("all channels: "));
+        const headline = /^all channels: (\d+) of (\d+) units agreed = ([\d.]+)%$/.exec(lines.at(-1) ?? "");
+        assert.ok(headline, `${where}: agreement.txt has a headline line`);
+        assert.equal(Number(headline![2]), figure.units, `${where}: units`);
+        assert.equal(`${headline![3]}%`, percent(figure.agreement), `${where}: the rate agreement.txt prints`);
+        assert.ok(existsSync(join(repoRoot, figure.figure, "misses.json")), `${where}: misses.json`);
+      }
     }
   }
 });

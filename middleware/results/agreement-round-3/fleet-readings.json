@@ -1,0 +1,990 @@
+[
+ {
+  "file": "jsfiddle-net-47eab744.f1.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-15T13:29:14.707Z",
+  "status": 200,
+  "transcriptLines": 13,
+  "focusStops": 30,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "jsfiddle-net-47eab744.f2.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-15T13:26:38.908Z",
+  "status": 200,
+  "transcriptLines": 13,
+  "focusStops": 30,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "news-ycombinator-com-0f63a2a5.f1.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-15T13:20:46.287Z",
+  "status": 200,
+  "transcriptLines": 195,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "news-ycombinator-com-0f63a2a5.f2.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-15T13:14:59.557Z",
+  "status": 200,
+  "transcriptLines": 195,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "slashdot-org-8f9bad4c.f1.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-15T13:32:33.148Z",
+  "status": 200,
+  "transcriptLines": 519,
+  "focusStops": 6,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "slashdot-org-8f9bad4c.f2.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-15T13:27:39.371Z",
+  "status": 200,
+  "transcriptLines": 519,
+  "focusStops": 27,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "stackoverflow-com-questions-2cbce95a.f1.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-15T13:46:07.686Z",
+  "status": 500,
+  "error": "the server answered HTTP 403 for \"https://stackoverflow.com/questions\", so the document captured is an error page rather than the page requested"
+ },
+ {
+  "file": "stackoverflow-com-questions-2cbce95a.f2.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-15T13:45:33.650Z",
+  "status": 500,
+  "error": "the server answered HTTP 403 for \"https://stackoverflow.com/questions\", so the document captured is an error page rather than the page requested"
+ },
+ {
+  "file": "techcrunch-com-b2f30b8c.f1.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-15T13:29:58.663Z",
+  "status": 200,
+  "transcriptLines": 15,
+  "focusStops": 9,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "techcrunch-com-b2f30b8c.f2.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-15T13:25:03.892Z",
+  "status": 200,
+  "transcriptLines": 536,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-archives-gov-bf080d59.f1.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-15T13:05:34.178Z",
+  "status": 200,
+  "transcriptLines": 83,
+  "focusStops": 82,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-archives-gov-bf080d59.f2.json",
+  "worker": "a11y-worker-13",
+  "capturedAt": "2026-12-15T12:59:55.652Z",
+  "status": 200,
+  "transcriptLines": 83,
+  "focusStops": 82,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-calculator-net-3d44faa5.f1.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-15T13:35:05.359Z",
+  "status": 200,
+  "transcriptLines": 121,
+  "focusStops": 75,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-calculator-net-3d44faa5.f2.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-15T13:25:25.724Z",
+  "status": 200,
+  "transcriptLines": 121,
+  "focusStops": 75,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-census-gov-d1c5238c.f1.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-15T13:38:24.599Z",
+  "status": 200,
+  "transcriptLines": 277,
+  "focusStops": 135,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-census-gov-d1c5238c.f2.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-15T13:40:31.313Z",
+  "status": 200,
+  "transcriptLines": 277,
+  "focusStops": 135,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-cornell-edu-a5a6b904.f1.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-15T13:17:53.852Z",
+  "status": 200,
+  "transcriptLines": 102,
+  "focusStops": 84,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-cornell-edu-a5a6b904.f2.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-15T13:12:29.812Z",
+  "status": 200,
+  "transcriptLines": 102,
+  "focusStops": 84,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-costco-com-1290248f.f1.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-15T13:20:19.390Z",
+  "status": 200,
+  "transcriptLines": 480,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-costco-com-1290248f.f2.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-15T13:16:30.561Z",
+  "status": 200,
+  "transcriptLines": 476,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-craigslist-org-00ee15bf.f1.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-15T13:53:52.070Z",
+  "status": 500,
+  "error": "the browser is showing \"https://www.homedepot.com/\", not the page requested (\"https://www.craigslist.org/\"), after waiting 30000 ms for it to navigate"
+ },
+ {
+  "file": "www-craigslist-org-00ee15bf.f2.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-15T13:46:05.681Z",
+  "status": 500,
+  "error": "the browser is showing \"https://www.craigslist.org/area/london\", not the page requested (\"https://www.craigslist.org/\"), after waiting 30000 ms for it to navigate"
+ },
+ {
+  "file": "www-diffchecker-com-04cf140a.f1.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-15T13:22:46.153Z",
+  "status": 200,
+  "transcriptLines": 2,
+  "focusStops": 49,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-diffchecker-com-04cf140a.f2.json",
+  "worker": "a11y-worker-13",
+  "capturedAt": "2026-12-15T13:24:22.293Z",
+  "status": 200,
+  "transcriptLines": 2,
+  "focusStops": 50,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-edx-org-125a32b6.f1.json",
+  "worker": "a11y-worker-13",
+  "capturedAt": "2026-12-15T13:05:21.029Z",
+  "status": 200,
+  "transcriptLines": 148,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-edx-org-125a32b6.f2.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-15T13:00:59.524Z",
+  "status": 200,
+  "transcriptLines": 148,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-epa-gov-1099372e.f1.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-15T13:00:44.962Z",
+  "status": 200,
+  "transcriptLines": 86,
+  "focusStops": 70,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-epa-gov-1099372e.f2.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-15T13:00:59.651Z",
+  "status": 200,
+  "transcriptLines": 85,
+  "focusStops": 70,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-healthcare-gov-6937244e.f1.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-15T13:06:58.234Z",
+  "status": 200,
+  "transcriptLines": 100,
+  "focusStops": 140,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-healthcare-gov-6937244e.f2.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-15T13:01:00.741Z",
+  "status": 200,
+  "transcriptLines": 82,
+  "focusStops": 150,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-homedepot-com-1ea66232.f1.json",
+  "worker": "a11y-worker-15",
+  "capturedAt": "2026-12-15T13:52:40.702Z",
+  "status": 200,
+  "transcriptLines": 27,
+  "focusStops": 58,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-homedepot-com-1ea66232.f2.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-15T13:53:18.036Z",
+  "status": 200,
+  "transcriptLines": 541,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-independent-co-uk-818f85d6.f1.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-15T13:27:40.412Z",
+  "status": 200,
+  "transcriptLines": 28,
+  "focusStops": 101,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-independent-co-uk-818f85d6.f2.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-15T13:25:15.039Z",
+  "status": 200,
+  "transcriptLines": 27,
+  "focusStops": 104,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-justice-gov-72546381.f1.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-15T13:06:39.689Z",
+  "status": 200,
+  "transcriptLines": 178,
+  "focusStops": 45,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-justice-gov-72546381.f2.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-15T13:01:27.660Z",
+  "status": 200,
+  "transcriptLines": 170,
+  "focusStops": 45,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-kcl-ac-uk-9484580b.f1.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-15T13:12:29.472Z",
+  "status": 200,
+  "transcriptLines": 132,
+  "focusStops": 78,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-kcl-ac-uk-9484580b.f2.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-15T13:11:59.094Z",
+  "status": 200,
+  "transcriptLines": 132,
+  "focusStops": 78,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-marksandspencer-com-32f91cce.f1.json",
+  "worker": "a11y-worker-15",
+  "capturedAt": "2026-12-15T13:16:41.544Z",
+  "status": 200,
+  "transcriptLines": 535,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-marksandspencer-com-32f91cce.f2.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-15T13:10:25.491Z",
+  "status": 200,
+  "transcriptLines": 126,
+  "focusStops": 7,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-nbcnews-com-81118a7b.f1.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-15T13:22:51.801Z",
+  "status": 200,
+  "transcriptLines": 505,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-nbcnews-com-81118a7b.f2.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-15T13:20:21.747Z",
+  "status": 200,
+  "transcriptLines": 494,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-noaa-gov-7e1f1f9c.f1.json",
+  "worker": "a11y-worker-15",
+  "capturedAt": "2026-12-15T13:08:08.939Z",
+  "status": 200,
+  "transcriptLines": 61,
+  "focusStops": 74,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-noaa-gov-7e1f1f9c.f2.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-15T13:01:04.744Z",
+  "status": 200,
+  "transcriptLines": 61,
+  "focusStops": 74,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-nsw-gov-au-7b8cfabc.f1.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-15T13:08:37.791Z",
+  "status": 200,
+  "transcriptLines": 185,
+  "focusStops": 141,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-nsw-gov-au-7b8cfabc.f2.json",
+  "worker": "a11y-worker-15",
+  "capturedAt": "2026-12-15T13:03:30.370Z",
+  "status": 200,
+  "transcriptLines": 185,
+  "focusStops": 141,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-sydney-edu-au-2f439402.f1.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-15T13:09:34.106Z",
+  "status": 200,
+  "transcriptLines": 138,
+  "focusStops": 118,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-sydney-edu-au-2f439402.f2.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-15T13:02:09.400Z",
+  "status": 200,
+  "transcriptLines": 138,
+  "focusStops": 117,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-tablesgenerator-com-59e33235.f1.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-15T13:30:09.534Z",
+  "status": 200,
+  "transcriptLines": 47,
+  "focusStops": 20,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-tablesgenerator-com-59e33235.f2.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-15T13:31:14.592Z",
+  "status": 200,
+  "transcriptLines": 47,
+  "focusStops": 20,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-target-com-562d46a4.f1.json",
+  "worker": "a11y-worker-7",
+  "capturedAt": "2026-12-15T13:17:50.405Z",
+  "status": 200,
+  "transcriptLines": 313,
+  "focusStops": 19,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-target-com-562d46a4.f2.json",
+  "worker": "a11y-worker-13",
+  "capturedAt": "2026-12-15T13:12:43.932Z",
+  "status": 200,
+  "transcriptLines": 313,
+  "focusStops": 19,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-ucas-com-88db9df6.f1.json",
+  "worker": "a11y-worker-8",
+  "capturedAt": "2026-12-15T13:09:06.204Z",
+  "status": 200,
+  "transcriptLines": 191,
+  "focusStops": 149,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-ucas-com-88db9df6.f2.json",
+  "worker": "a11y-worker-10",
+  "capturedAt": "2026-12-15T13:07:30.809Z",
+  "status": 200,
+  "transcriptLines": 191,
+  "focusStops": 135,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-ucla-edu-2347df49.f1.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-15T13:08:24.698Z",
+  "status": 200,
+  "transcriptLines": 360,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-ucla-edu-2347df49.f2.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-15T13:02:58.008Z",
+  "status": 200,
+  "transcriptLines": 362,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-vox-com-d13a7272.f1.json",
+  "worker": "a11y-worker-12",
+  "capturedAt": "2026-12-15T13:32:51.976Z",
+  "status": 200,
+  "transcriptLines": 541,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-vox-com-d13a7272.f2.json",
+  "worker": "a11y-worker-15",
+  "capturedAt": "2026-12-15T13:24:30.200Z",
+  "status": 200,
+  "transcriptLines": 539,
+  "focusStops": 0,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-walmart-com-f1cee2e3.f1.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-15T13:23:06.763Z",
+  "status": 200,
+  "transcriptLines": 366,
+  "focusStops": 43,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-walmart-com-f1cee2e3.f2.json",
+  "worker": "a11y-worker-9",
+  "capturedAt": "2026-12-15T13:14:49.533Z",
+  "status": 200,
+  "transcriptLines": 49,
+  "focusStops": 98,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-worldtimebuddy-com-7dae6093.f1.json",
+  "worker": "a11y-worker-16",
+  "capturedAt": "2026-12-15T13:43:21.373Z",
+  "status": 200,
+  "transcriptLines": 2,
+  "focusStops": 9,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-worldtimebuddy-com-7dae6093.f2.json",
+  "worker": "a11y-worker-6",
+  "capturedAt": "2026-12-15T13:32:16.407Z",
+  "status": 200,
+  "transcriptLines": 15,
+  "focusStops": 9,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-zappos-com-ae7d3fd2.f1.json",
+  "worker": "a11y-worker-13",
+  "capturedAt": "2026-12-15T13:20:03.900Z",
+  "status": 200,
+  "transcriptLines": 212,
+  "focusStops": 27,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ },
+ {
+  "file": "www-zappos-com-ae7d3fd2.f2.json",
+  "worker": "a11y-worker-14",
+  "capturedAt": "2026-12-15T13:15:44.251Z",
+  "status": 200,
+  "transcriptLines": 212,
+  "focusStops": 13,
+  "environment": {
+   "browserVersion": "156.0.4314.42",
+   "windowsVersion": "Microsoft Windows 11 Pro 10.0.26300",
+   "windowsBuild": "26300.9711",
+   "screenReaderVersion": "2026.1.1",
+   "workerCode": "47dcd71db00697b3",
+   "captureProtocol": 24
+  }
+ }
+]
