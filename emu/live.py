@@ -62,7 +62,9 @@ class LiveDoc:
         L.buffers[h].correct_selection(carried)      # storage.cpp:742-760: the caret goes to the deepest field it was in that is still there, not to the number it had
         self.root_obj = self.obj(root.ix)
         self.b.rootNVDAObject = self.root_obj; self.b.rootDocHandle = HWND; self.b.rootID = root.ix
-        treeInterceptorHandler.runningTable.add(self.b)
+        # This buffer alone is in the table. An object finds its tree interceptor there (by window and unique id, which every document here shares), and one of an earlier document answers with that document's
+        # address: NVDA+Tab then said "same page" of a link by the page read before this one (A11-607). NVDA on Windows drops the interceptor of a document that has gone (treeInterceptorHandler.cleanup).
+        treeInterceptorHandler.runningTable.clear(); treeInterceptorHandler.runningTable.add(self.b)
         self.b._emuLive = self
         return nodes
 

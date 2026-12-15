@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tab stop words</title></head>
+<body>
+<!-- A11-607: the shapes of round two's pages whose Tab stops were predicted with other words than NVDA says. Written for the faults; no held-out page is copied. -->
+<a href="#main">Skip to content</a>
+<main id="main">
+<h1>Tab stop words</h1>
+<label for="per-page">Show per page</label>
+<select id="per-page"><option>10</option><option selected>25</option><option>50</option><option>100</option></select>
+<label for="product">Product Type</label>
+<select id="product"><option selected>- Any -</option><option>Cosmetics</option><option>Devices</option><option>Dietary supplements</option><option>Drugs</option><option>Food</option><option>Tobacco</option><option>Veterinary</option><option>Biologics</option><option>Radiation</option></select>
+<input type="search" placeholder="Search Departments">
+<label for="email">Enter your email address</label>
+<input type="email" id="email" placeholder="Enter your email address">
+<a href="/index.html" title="How to contact Project Gutenberg">Contact Us</a>
+</main>
+<!-- For the follow-up on `off screen` (predict.py `focused_on`): placed outside anything that can be scrolled to, so focus does not bring them on screen. No test expects a word of them yet. -->
+<a href="#main" style="position:absolute;left:-9999px">Skip back to content</a>
+<nav aria-label="Off-canvas menu" style="position:fixed;top:0;left:-300px;width:200px"><a href="/index.html">Menu link</a></nav>
+</body></html>
