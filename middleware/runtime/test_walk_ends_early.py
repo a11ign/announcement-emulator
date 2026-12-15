@@ -72,6 +72,8 @@ class AMoveThatIsNoStop(Walking):
 
 
 class AFocusTheTreeToldFirst(Walking):
+    QUIET = ('Two',)
+
     def test_the_pages_own_report_of_it_is_the_same_stop_and_not_a_second_one(self):
         """A page whose `focusin` is not yet heard is told from the tree's own focus (`sampled_focus`); the `focusin` that follows is for the element that was told, and is not `lost`."""
         self.see(1, ('One', 10))
@@ -79,6 +81,13 @@ class AFocusTheTreeToldFirst(Walking):
         self.hear(focused(6, 'One', 10))
         self.see(100, ('One', 10))
         self.assertEqual(self.outcomes(), (['One'], []))
+
+    def test_one_that_nvda_said_nothing_for_is_lost_as_silent_when_the_pages_own_report_comes(self):
+        self.see(1, ('Two', 11))
+        self.see(5, ('Two', 11), focusIx=11)      # the tree's own focus is a button NVDA says nothing for: no stop is told
+        self.hear(focused(6, 'Two', 11))
+        self.see(100, ('Two', 11))
+        self.assertEqual(self.outcomes(), ([], [(6, 'silent')]))
 
     def test_a_second_report_of_it_is_lost_as_same_node(self):
         self.see(1, ('One', 10))
