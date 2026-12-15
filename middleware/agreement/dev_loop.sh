@@ -53,7 +53,7 @@ build_and_install() {
   rm -f "$HOME_DIR"/bundle/*.xz "$HOME_DIR"/bundle/*.sha256 "$HOME_DIR"/bundle/pin-*.json "$HOME_DIR"/pack/*.tgz
   stamp "bundle"; sh "$MW/bundle/build.sh" linux-x64 "$HOME_DIR/bundle" > "$OUT/build.log" 2>&1
   stamp "package"
-  (cd "$MW" && trap 'git checkout -- pins.json' EXIT
+  (cd "$MW" && trap 'git checkout -- pins.json' EXIT && trap 'exit 130' INT TERM      # a signal ends the subshell through its EXIT trap, so pins.json is restored then too
    node bundle/write-pins.mjs "$(node -p "require('./package.json').version")" "$HOME_DIR"/bundle/pin-*.json > "$HOME_DIR/pins.json.new" && cp "$HOME_DIR/pins.json.new" pins.json
    pnpm install --frozen-lockfile >> "$OUT/build.log" 2>&1 && pnpm run build >> "$OUT/build.log" 2>&1 && npm pack --pack-destination "$HOME_DIR/pack" >> "$OUT/build.log" 2>&1)
   version="$(node -p "require('$MW/package.json').version")"
@@ -62,6 +62,7 @@ build_and_install() {
   (cd "$HOME_DIR/mirror" && exec python3 -m http.server "$port" --bind 127.0.0.1 > /dev/null 2>&1) &
   mirror=$!
   trap 'kill "$mirror" 2>/dev/null || true' EXIT
+  trap 'exit 130' INT TERM
   sleep 1
   stamp "projects"
   for spec in $BUILDS; do
