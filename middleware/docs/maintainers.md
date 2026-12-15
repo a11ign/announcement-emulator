@@ -222,7 +222,7 @@ files attached) and the measured agreement into the release commit, the package 
 `v<version>` and its GitHub Release are made with the bundles and `SHA256SUMS` attached. The first `latest` needs NV Access to have been asked first (`../../docs/release-decisions.md`, "NV Access"); moving to it is an edit of `dist-tag` in
 `release.yml`. The `-preview.N` version suffix that decision defines is not built: the org's release workflow takes plain `MAJOR.MINOR.PATCH` only, so the first versions are plain `0.x.y` under the `preview` tag.
 
-**Before the first publish, a person sets up npm's side:** the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/announcement-emulator`
+**Before the first publish, a person sets up npm's side.** npm takes a trusted publisher only for a [package that already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust), so the person first publishes a placeholder version by hand. Then they set up the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/announcement-emulator`
 (the repository's name until it is renamed, and the entry names it too), workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.
 
 ## Licence and credit
