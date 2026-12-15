@@ -10,5 +10,5 @@ awk '/^## What you get/{on=1;next} /^## /{on=0} on' middleware/README.md | grep 
 awk '/^## What you get/{on=1;next} /^## /{on=0} on' middleware/README.md | grep -q 'run\.json'
 awk '/^## What you get/{on=1;next} /^## /{on=0} on' middleware/README.md | grep -qi 'could not be told'
 awk '/^## What you get/{on=1;next} /^## /{on=0} on' middleware/README.md | grep -q 'events may be missing'
-(cd middleware && pnpm install --frozen-lockfile && pnpm test package-files)
+(cd middleware && pnpm install --frozen-lockfile && pnpm exec rstest run src/package-files.test.ts)
 ```
