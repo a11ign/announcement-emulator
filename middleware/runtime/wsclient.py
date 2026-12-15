@@ -35,10 +35,13 @@ class WebSocket:
         self.sock.sendall(bytes(header) + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
 
     def _read(self, n):
-        while len(self._buffer) < n:
-            chunk = self.sock.recv(65536)
-            if not chunk: raise ConnectionError('the browser closed the connection')
-            self._buffer += chunk
+        if len(self._buffer) < n:      # the chunks are joined once: adding each to what has come copies it all every time, which for the tree of a large page is seconds under Python's lock (A11-598)
+            chunks = [self._buffer]; have = len(self._buffer)
+            while have < n:
+                chunk = self.sock.recv(65536)
+                if not chunk: raise ConnectionError('the browser closed the connection')
+                chunks.append(chunk); have += len(chunk)
+            self._buffer = b''.join(chunks)
         out, self._buffer = self._buffer[:n], self._buffer[n:]
         return out
 

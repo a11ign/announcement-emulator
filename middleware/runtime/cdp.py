@@ -196,7 +196,7 @@ class Cdp:
         self.port, self.on_event, self.on_attach, self.on_tree, self.on_connect = port, on_event, on_attach, on_tree, on_connect
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
-        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = False; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
+        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.tree_threads = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.thread = threading.Thread(target=self._run, daemon=True, name='cdp'); self.thread.start()
         self.trees = threading.Thread(target=self._trees, daemon=True, name='trees'); self.trees.start()
 
@@ -329,7 +329,7 @@ class Cdp:
         """Whether the browser's side still has something to give: an event that waits (for its own `Resolution`, or behind one), or a tree that is wanted or being read."""
         with self.out:
             if self.outbox: return True
-        with self.wake: return bool(self.wanted) or self.serving
+        with self.wake: return bool(self.wanted) or bool(self.serving)
 
     def undelivered(self):
         """Takes the events that have not been handed on, as they are."""
@@ -347,8 +347,8 @@ class Cdp:
         if not session: return
         with self.wake: self.wanted.setdefault(session, set()).add(why); self.wake.notify()
 
-    def _read(self, session, target, generation):
-        """The converted tree of one page. The page's reader (incremental.py) is taken before the read: a page that is closed while it is read forgets its reader (`Target.detachedFromTarget`), and a tree made by a new one
+    def _read(self, session, target, generation, cost=None):
+        """The converted tree of one page, with what reading it cost put into `cost`. The page's reader (incremental.py) is taken before the read: a page that is closed while it is read forgets its reader (`Target.detachedFromTarget`), and a tree made by a new one
         numbers every node again, which the predictor takes for a new document and speaks again."""
         import incremental
         reader = self.readers.get((generation, target)) or incremental.Reader(verify=self.verify, keep=self._keep if RAW_LOG else None)
@@ -365,15 +365,15 @@ class Cdp:
         self._account(target, reader, converted)
         if CONVERSATION_LOG: self._talk(target, reader, talk, contexts, converted, told)
         if session in self.target_of: self.readers.setdefault((generation, target), reader)      # a page that went while it was read leaves nothing behind
-        self.last_cost = dict(reader.cost)
+        if cost is not None: cost.update(reader.cost)
         return converted
 
     def wait_for_first_reads(self, limit=6.0):
-        """Returns when no page is being read for the first time, or `limit` seconds after the oldest such read began. The predictor's work (speech, sweeps) and the reading of a tree share one Python's lock: a page of twenty thousand
+        """Returns when no page is being read for the first time, but for those whose read began more than `limit` seconds ago: each is waited for by itself, so that a very large page does not end the wait for the page that came after it. The predictor's work (speech, sweeps) and the reading of a tree share one Python's lock: a page of twenty thousand
         nodes is read in 1.5 s alone and 4 s beside a sweep, which is longer than a test that walks it lasts, and a page that is closed before it has been read has no prediction at all."""
         while True:
-            since = min((r.urgent_since for r in list(self.reading.values()) if r.urgent_since is not None), default=None)
-            if since is None or time.time() - since > limit: return
+            began = [r.urgent_since for r in list(self.reading.values())]      # each read once: its own thread clears it
+            if not any(since is not None and time.time() - since <= limit for since in began): return
             time.sleep(0.02)
 
     def _tell(self, reader, session):
@@ -386,9 +386,12 @@ class Cdp:
 
     def _account(self, target, reader, converted):
         """The counts of the run's reads (the run summary's `treeReads`), and a record where `verify` found the incremental tree differ from a read from scratch."""
-        how = reader.cost.get('how'); self.reads[how] += 1; self.reads[how + 'Ms'] = round(self.reads[how + 'Ms'] + reader.cost.get('totalMs', 0), 1)
-        if reader.mismatches: self.reads['differing'] += 1; self.on_verify({'ok': False, 'page': target, 'diff': reader.mismatches, 'ax': reader.ax_found, 'nodes': len(converted['nodes'])})
-        elif self.verify and how == 'incremental' and reader.cost.get('verified') == 'same': self.reads['verified'] += 1
+        how = reader.cost.get('how')
+        with self.wake:      # the reads of several pages count into the same totals
+            self.reads[how] += 1; self.reads[how + 'Ms'] = round(self.reads[how + 'Ms'] + reader.cost.get('totalMs', 0), 1)
+            if reader.mismatches: self.reads['differing'] += 1
+            elif self.verify and how == 'incremental' and reader.cost.get('verified') == 'same': self.reads['verified'] += 1
+        if reader.mismatches: self.on_verify({'ok': False, 'page': target, 'diff': reader.mismatches, 'ax': reader.ax_found, 'nodes': len(converted['nodes'])})
 
     def _keep(self, raw):
         """AE_RAW=<file>: what each read was given, whole, one line each (as AE_RECORD keeps what the runtime was told), for the fixtures `test_axtree.py` converts."""
@@ -400,42 +403,57 @@ class Cdp:
         with self.out, open(CONVERSATION_LOG, 'a') as f:
             f.write(json.dumps({'page': target, 'how': reader.cost.get('how'), 'reason': reader.cost.get('reason'), 'verified': reader.cost.get('verified'), 'contexts': contexts, 'told': told, 'conversation': talk, 'tree': converted}, separators=(',', ':')) + '\n')
 
-    def _profile(self, page, why, took):
+    def _profile(self, page, why, took, cost):
         """AE_PROFILE=<file>: one line for each tree read, with what it cost."""
-        with self.out, open(PROFILE_LOG, 'a') as f: f.write(json.dumps({'at': round(time.time() * 1000), 'page': page, 'why': why, 'totalMs': round(took * 1000, 1), **self.last_cost}, separators=(',', ':')) + '\n')
+        with self.out, open(PROFILE_LOG, 'a') as f: f.write(json.dumps({'at': round(time.time() * 1000), 'page': page, 'why': why, 'totalMs': round(took * 1000, 1), **cost}, separators=(',', ':')) + '\n')
 
     def _trees(self):
-        """Reads the trees of the pages that have changed, one page at a time, and rests as long as a read took when that was more than a tenth of a second (so that reading is at most half the time of a busy page)."""
+        """Gives each page that has changed, and has none, a reader of its own (`_page_trees`), so that the first tree of one page is not waited for behind a slow read of another."""
         while not self.stopped:
             with self.wake:
-                while not self.wanted and not self.stopped: self.wake.wait(0.5)
-                session, why = next(iter(self.wanted.items())) if self.wanted else (None, None)
-                if session: self.wanted.pop(session, None); self.serving = True
-            if not session: continue
-            try: took = self._serve(session, why)
-            finally: self.serving = False      # after the tree has been handed on, so that `busy` holds until it has
-            if took > 0.1: time.sleep(min(took, 0.5))      # a page that is slow to read is not read more than half the time; a quick one is read again at once, because a test that is quick is closed in a few tens of milliseconds
+                unread = [session for session in self.wanted if session not in self.tree_threads]
+                if not unread: self.wake.wait(0.5)
+                for session in unread:
+                    self.tree_threads[session] = threading.Thread(target=self._page_trees, args=(session,), daemon=True, name='trees')
+                    self.tree_threads[session].start()
+
+    def _page_trees(self, session):
+        """Reads one page's tree until nothing more is wanted of it, one read at a time (its `incremental.Reader` holds what the last read left), and rests as long as a read took when that was more than a tenth of
+        a second (so that reading is at most half the time of a busy page)."""
+        try:
+            while not self.stopped:
+                with self.wake:
+                    why = self.wanted.pop(session, None)
+                    if why is None: return
+                    self.serving.add(session)
+                try: took = self._serve(session, why)
+                finally:
+                    with self.wake: self.serving.discard(session)      # after the tree has been handed on, so that `busy` holds until it has
+                if took > 0.1: time.sleep(min(took, 0.5))      # a page that is slow to read is not read more than half the time; a quick one is read again at once, because a test that is quick is closed in a few tens of milliseconds
+        finally:
+            with self.wake: self.tree_threads.pop(session, None); self.wake.notify()      # what was wanted of it since is for another reader to take
 
     def _serve(self, session, why):
         """Reads one page's tree and hands it on. Returns how long the read took, or 0 where there is no tree to hand on."""
         target = self.target_of.get(session)
         if target is None: return 0
-        started = time.time(); generation = self.generation
-        try: converted = self._read(session, target, generation)
+        started = time.time(); generation = self.generation; cost = {}
+        try: converted = self._read(session, target, generation, cost)
         except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError) as e: return self._read_failed(generation, target, e)      # the page is gone, or navigating: the next note reads it again
         except Exception as e:      # a tree this cannot convert is one tree lost, and not the end of the trees
             import traceback; traceback.print_exc(); return self._read_failed(generation, target, e)
         if generation != self.generation: return 0
         if len(converted['nodes']) <= 1: return 0      # a document with nothing in it yet (the blank page a navigation starts from): its language, which the page has not set yet, would be taken for the page's
-        self.seq += 1
         number = self._page_number(generation, target)
         took = time.time() - started
-        if PROFILE_LOG: self._profile(number, sorted(w for w in why if w), took)
-        self.on_tree({'kind': 'snap', 'seq': self.seq, 't': round(started * 1000), 'page': number, 'why': sorted(w for w in why if w), 'ms': round(took * 1000, 1), **converted})
+        if PROFILE_LOG: self._profile(number, sorted(w for w in why if w), took, cost)
+        with self.wake:      # numbered and handed on in one step: `Ordered` (main.py) starts from the first number it is given, and drops a lower one that comes after it
+            self.seq += 1
+            self.on_tree({'kind': 'snap', 'seq': self.seq, 't': round(started * 1000), 'page': number, 'why': sorted(w for w in why if w), 'ms': round(took * 1000, 1), **converted})
         return took
 
     def _read_failed(self, generation, target, error):
-        self.reads['failed'] += 1
+        with self.wake: self.reads['failed'] += 1
         self.on_read_failed({'t': round(time.time() * 1000), 'page': self._page_number(generation, target), 'url': self.url_of.get(target), 'error': f'{type(error).__name__}: {error}'})
         return 0
 

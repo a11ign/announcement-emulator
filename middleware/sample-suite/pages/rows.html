@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Rows</title></head>
+<body>
+<h1>Rows</h1>
+<table id="rows"><thead><tr><th>Item</th><th>Note</th></tr></thead></table>
+<script>
+  // `?rows=N` rows (6000 as it is: about 54,000 nodes in the accessibility tree), each with a link and a text field: a page whose tree takes seconds to read.
+  const count = Number(new URLSearchParams(location.search).get("rows") ?? 6000);
+  const rows = [];
+  for (let n = 1; n <= count; n++) rows.push(`<tr><td><a href="#item-${n}">Item ${n}</a></td><td><input type="text" aria-label="Note ${n}"></td></tr>`);
+  document.getElementById("rows").insertAdjacentHTML("beforeend", `<tbody>${rows.join("")}</tbody>`);
+</script>
+</body>
+</html>
