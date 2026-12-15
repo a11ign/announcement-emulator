@@ -32,6 +32,14 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             `links`, `lists`, `frames`, `stops`, `field` and `typed` are kept under the kind `page-state` and are in no figure (A11-602). `title`, `headings` and `landmarks` are read before the
             first press and are still compared. An empty list says all were shown closed. An absent one (an earlier capture, or a walk with no sweep before it) says nothing, is not the same as empty, and
             changes nothing.
+  pressed   from round four (A11-620), a first capture that says nothing of `leftOpen` (capture protocol 24 records none) and whose `interaction.stateChanges` has a press that read `expanded` afterwards has its `formFields`,
+            `graphics`, `links`, `lists` and `frames` kept under the kind `page-state` and in no figure: the sweep read them while that control was open. A press counts when the control that had the focus after it
+            says `expanded` and not `collapsed`, whatever its role: a combo box that Enter only focused reads `collapsed` (A11-601), and a tool tip or a menu item that took the focus says neither. `stops`, `field`
+            and `typed` stay compared: the probe closes most of what it presses before the Tab walk (of the 40 controls round three's first captures pressed to `expanded`, the same capture's walk reads 26 `collapsed`,
+            9 `expanded` and 5 not reached), so the walk is not shown to have found them open. The page stays `comparable`, and is a compared page in every count. The units are counted for the reading, and the figure is
+            given with and without them (`agreement.txt`, `rates.json`'s `pressedOpen` and `headlineWithPressedOpen`, `bars`). A `leftOpen` the record has, an empty list included, is read as it always was.
+            A record of capture protocol 25 or later is read from its `leftOpen` only, and a page whose banner was open on one side only keeps its own reason and has no press set aside.
+            Rounds one to three keep the figures they were measured with.
   late      from round three, a page whose `load` went quiet and that then changed what a sweep lists (a widget drawn after the quiet, A11-609) is swept again, once: that sweep says `late` and has the load's
             own time, and its lists are the page's, the last of them where there are several. A report without one is read as it always was: the first sweep stands, and round two's figures stay as they
             were measured.
@@ -62,6 +70,8 @@ LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'f
 CHANNELS = ('title', 'stops', 'field', 'typed') + LISTS
 # read after the sweep first presses a disclosure, by the order screenreader-worker reads in: `sweepEveryStructuralType` presses them during formFields and reads the extra lists next, then `runFocus`
 READ_AFTER_A_PRESS = ('stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames')
+READ_WHILE_OPEN = ('formFields', 'graphics', 'links', 'lists', 'frames')      # of those, the lists of the structure sweep: what a capture of protocol 24, which says what was pressed and not what stayed open, can be said to have read after a press (A11-620)
+EXPANDED, COLLAPSED, FOCUSED = 'expanded', 'collapsed', 'focused'      # the state words of a phrase, and the word `reportCurrentFocus` adds for the control that has the focus
 PHRASES_NAMED = 3      # of the disclosures left open, in a page's reason
 LAP_CONFIRM = 3        # as the corpus test's `CYCLE` and screenreader-worker's `FOCUS_CYCLE_CONFIRM`: the stops, with the returning one, that show a walk has come round
 # Edge's own controls, which a Tab walk reaches when it leaves the page. Read from round two's committed records (Edge 156.0.4314.42), each with the number of the 5 captures that walked out of the page (of 44) it is in. A record does not say
@@ -146,9 +156,31 @@ def left_open(record):
     return (observed.get('focusOrder') or {}).get('leftOpen')
 
 
+def pressed_open(record):
+    """The controls the fleet's probe pressed that then read `expanded`, by name and role and once each (A11-620): all that a capture of protocol 24 says of what its sweep opened, since it has no `leftOpen`. An entry of
+    `interaction.stateChanges` is the control that was pressed and `after`, the control that had the focus once the press was made (screenreader-worker's `probeDisclosure`): the press opened something when `after`
+    says `expanded` and not `collapsed`, whatever its role. A combo box that Enter only focused reads `collapsed` (A11-601), and a tool tip or a menu item that took the focus says neither. The probe closes
+    most of what it opens before the Tab walk (round three: 26 of the 40 controls the first captures pressed read `collapsed` in their own walk), so this says what was open while the sweep read its lists, and not what the walk found."""
+    if ((((record or {}).get('capture') or {}).get('environment') or {}).get('captureProtocol') or 0) >= 25: return []      # a later protocol says what was left open (`leftOpen`) and is read from that
+    changes = ((((record or {}).get('capture') or {}).get('interaction') or {}).get('stateChanges'))
+    found = {}
+    for change in changes if isinstance(changes, list) else []:
+        after = change.get('after') if isinstance(change, dict) else None
+        parts = after.split(', ') if isinstance(after, str) else []
+        if EXPANDED in parts and COLLAPSED not in parts:
+            heard = parts[:min(parts.index(word) for word in (FOCUSED, EXPANDED) if word in parts)]      # what is said before the focus and the state: the name and the role
+            found[', '.join([*heard, EXPANDED])] = True
+    return list(found)
+
+
 def left_open_reason(phrases):
     named, more = '; '.join(phrases[:PHRASES_NAMED]), len(phrases) - PHRASES_NAMED
     return f"the fleet's form-field sweep left {len(phrases)} disclosure(s) not shown closed: {named}" + (f' and {more} more' if more > 0 else '')
+
+
+def pressed_open_reason(phrases):
+    named, more = '; '.join(phrases[:PHRASES_NAMED]), len(phrases) - PHRASES_NAMED
+    return f"the fleet's form-field sweep pressed {len(phrases)} disclosure(s) open before it read its lists: {named}" + (f' and {more} more' if more > 0 else '')
 
 
 def blank_load(utterances):
@@ -262,9 +294,10 @@ def second_reading(fleet, runs):
     return {k: v[::-1] for k, v in fleet.items()}, runs[::-1]
 
 
-def compared_status(banner, walks_left_open):
+def compared_status(banner, walks_left_open, walks_pressed_open=(None, None)):
     """The status of a page whose two readings can be set beside each other: `comparable`, or `other page state`, saying both states, when the banner was open on one side only. `walks_left_open` is each
-    fleet capture's `left_open`: where the first one's is not empty, `setAside` names the channels read after the sweep pressed a disclosure. `reason` says each thing that set units aside."""
+    fleet capture's `left_open`: where the first one's is not empty, `setAside` names the channels read after the sweep pressed a disclosure. A capture that says nothing of it (protocol 24) has only what it
+    pressed (`walks_pressed_open`, `pressed_open`, A11-620), and `setAside` is then the sweep's lists. `reason` says each thing that set units aside."""
     status = {'status': 'comparable', 'unstable': [], 'bannerState': banner, 'leftOpen': {'fleet': walks_left_open}}
     fleet, passive, reasons = banner['fleet'][0], banner['passive'][0], []
     if banner_state.differ(fleet, passive):
@@ -273,6 +306,10 @@ def compared_status(banner, walks_left_open):
     if walks_left_open[0]:
         status['setAside'] = list(READ_AFTER_A_PRESS)
         reasons.append(left_open_reason(walks_left_open[0]))
+    elif walks_left_open[0] is None and walks_pressed_open[0] and status['status'] == 'comparable':      # a page whose whole reading is set aside for its banner has nothing more to say of its lists
+        status['pressedOpen'] = {'fleet': list(walks_pressed_open)}
+        status['setAside'] = list(READ_WHILE_OPEN)
+        reasons.append(pressed_open_reason(walks_pressed_open[0]))
     if reasons: status['reason'] = '; '.join(reasons)
     return status
 
@@ -373,7 +410,7 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         problems = comparable(f1, c1, p1, census1)
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
-        status[address] = compared_status(banner, [left_open(f1), left_open(f2)])
+        status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None])
         finished = preds[0].get('finished', True)      # the oracle side's run; an input that does not say finished one that did
         both_finished = finished and (len(preds) < 2 or (preds[1] or {}).get('finished', True))
         walk, walk2 = FleetWalk(c1['stops']), FleetWalk(c2['stops']) if c2 is not None else None
@@ -430,6 +467,24 @@ def fleet_differs_lines(rows, ok, n):
     return '\n'.join(lines)
 
 
+def pressed_open_units(rows, status):
+    """The units kept under `page-state` only because the fleet's probe pressed a control open on a page that is otherwise compared (A11-620): the page stays `comparable`, and only its lists are set aside."""
+    def pressed(address): return status.get(address, {}).get('status') == 'comparable' and 'pressedOpen' in status[address] and bool(status[address].get('setAside'))
+    return [r for r in rows if r['kind'] == 'page-state' and pressed(r['address'])]
+
+
+def pressed_open_lines(rows, status, ok, n):
+    """The lines after the figure for the units a press set aside (A11-620): the figure with them counted too, and the units by page and channel. Nothing for a reading with none."""
+    aside = pressed_open_units(rows, status)
+    if not aside: return ''
+    agreed = ok + sum(r['ok'] for r in aside)
+    pages = collections.OrderedDict()
+    for r in aside: pages.setdefault(r['address'], collections.Counter())[r['channel']] += 1
+    lines = [f"figure with the {len(aside)} units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: {agreed} of {n + len(aside)} units agreed = {rate(agreed, n + len(aside))}"]
+    lines += [f"  pressed open on {a}: " + ', '.join(f'{ch} {counts[ch]}' for ch in CHANNELS if counts[ch]) for a, counts in pages.items()]
+    return '\n'.join(lines)
+
+
 def report(rows, status, top=10, stable_only=True):
     rows = [r for r in rows if r.get('stable', True) or not stable_only]
     lines = []
@@ -461,6 +516,8 @@ def report(rows, status, top=10, stable_only=True):
     ok, n = sum(r['ok'] for r in main), len(main)
     out(f'\nall channels: {ok} of {n} units agreed = {rate(ok, n)}')
     out(fleet_differs_lines(rows, ok, n))
+    pressed_lines = pressed_open_lines(rows, status, ok, n)
+    if pressed_lines: out(pressed_lines)
     top_rows = [r for r in main if ' + '.join(r['shape']) in shapes]
     out(f'the {top} commonest shapes: {sum(r["ok"] for r in top_rows)} of {len(top_rows)} = {rate(sum(r["ok"] for r in top_rows), len(top_rows))}')
     out('\nmisses by cause (all channels): ' + ', '.join(f'{c} {v}' for c, v in collections.Counter(r['class'] for r in main if not r['ok']).most_common()))

@@ -325,6 +325,7 @@ def reading_bar(round_dir, build, reading, found):
     spread = abs(scoring.points((agreed, units), second)) if units and second[1] else None      # None: one of the two has no units
     with_them = rates.get('headlineWithFleetDiffers')      # a round made before A11-621's rule says none
     return {'build': build, 'reading': reading, 'agreed': agreed, 'units': units, 'withFleetDiffers': with_them, 'fleetDiffers': rates.get('fleetDiffers'),
+            'withPressedOpen': rates.get('headlineWithPressedOpen'), 'pressedOpen': rates.get('pressedOpen'),
             'pages': rates['pages'], 'second': {'agreed': second[0], 'units': second[1]},
             'figureMet': 100 * agreed >= FIGURE_BAR * units, 'pagesMet': rates['pages'] >= PAGES_BAR, 'classes': classes, 'over': over, 'classMet': not over,
             'spread': spread, 'spreadMet': spread is not None and spread <= SPREAD_BAR}
@@ -354,6 +355,14 @@ def with_fleet_differs_lines(b):
             " (the figure above is without them; the bar is read on it)"]
 
 
+def with_pressed_open_lines(b):
+    """The line giving the figure with the units a press set aside counted too (A11-620), or none for a reading with no such unit, or made before the rule."""
+    with_them, aside = b['withPressedOpen'], b['pressedOpen']
+    if not with_them or not aside or not aside['units']: return []
+    return [f"  figure with the {aside['units']} units set aside for controls the fleet's probe pressed open counted too: {with_them['agreed']} of {with_them['units']} = {share(with_them['agreed'], with_them['units'])}"
+            " (the figure above is without them; the bar is read on it)"]
+
+
 def reading_lines(b):
     """The lines of one reading: the figure, the classes, the pages and the spread, each ending `met` or `not met`, and a `finding:` line under a spread above the bar."""
     largest = b['classes'][0] if b['classes'] else None
@@ -363,6 +372,7 @@ def reading_lines(b):
     lines = [f"{b['build']} {b['reading']}:",
              f"  figure: {b['agreed']} of {b['units']} units = {share(b['agreed'], b['units'])} against {FIGURE_BAR}%: {verdict(b['figureMet'])}",
              *with_fleet_differs_lines(b),
+             *with_pressed_open_lines(b),
              f"  class: {len(b['over'])} classes above {CLASS_BAR}% of {b['units']} units; {named}; against {CLASS_BAR}%: {verdict(b['classMet'])}",
              *(f"    over {CLASS_BAR}%: `{c['group']}` {c['count']} units = {share(c['count'], b['units'])}, on {pages_text(c['pages'])}" for c in b['over']),
              f"  pages: {b['pages']} compared against {PAGES_BAR}: {verdict(b['pagesMet'])}",

@@ -349,6 +349,63 @@ class Previous(unittest.TestCase):
         self.assertEqual(rnd.movement((0, 0), (1, 1)), 'not compared')
 
 
+class PressedOpen(unittest.TestCase):
+    """A11-620 (the owner's decision, with its conditions): the lists a press set aside are counted for each reading, the figure is given with and without them, and the page stays a compared page."""
+    PAGE = 'https://www.epa.gov/'
+    LISTS = ['formFields', 'graphics', 'links', 'lists', 'frames']
+    PRESSED = {'status': 'comparable', 'unstable': [], 'bannerState': NO_BANNER, 'leftOpen': {'fleet': [None, None]}, 'pressedOpen': {'fleet': [['About EPA, button, expanded'], None]}, 'setAside': LISTS,
+               'reason': "the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: About EPA, button, expanded"}
+
+    def rows(self):
+        kept = [row(self.PAGE, 'stops', 0, 'a', 'a'), row(self.PAGE, 'stops', 1, 'b', 'c', klass='unexplained'), row(self.PAGE, 'stops', 0, 'a', 'a', 'fleet-vs-fleet'), row(self.PAGE, 'stops', 1, 'b', 'b', 'fleet-vs-fleet')]
+        aside = [row(self.PAGE, 'links', 0, 'x', 'x', 'page-state'), row(self.PAGE, 'links', 1, 'y', None, 'page-state', klass='no counterpart'), row(self.PAGE, 'graphics', 0, 'g', 'g', 'page-state')]
+        return kept + aside
+
+    def build(self, root):
+        d = f'{root}/held-out/156.0.8078.4'
+        for name in ('ext-linux', 'devtools-linux'):
+            for directory in (name, name + '-second'): write(d, directory, self.rows(), pages=(self.PAGE,), statuses={self.PAGE: self.PRESSED})
+            with open(f'{d}/{name}/blocked.json', 'w') as f: json.dump([], f)
+
+    def test_the_rates_count_the_units_set_aside_and_say_the_figure_with_them(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work')
+            _, all_rates = rnd.report(root + '/work', root + '/out')
+            r = all_rates['held-out']['156.0.8078.4']['extension-linux']
+            self.assertEqual(r['headline'], {'agreed': 1, 'units': 2})
+            self.assertEqual(r['pressedOpen'], {'units': 3, 'agreed': 2, 'pages': 1})
+            self.assertEqual(r['headlineWithPressedOpen'], {'agreed': 3, 'units': 5})
+
+    def test_the_page_stays_a_compared_page(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work')
+            _, all_rates = rnd.report(root + '/work', root + '/out')
+            self.assertEqual(all_rates['held-out']['156.0.8078.4']['extension-linux']['pages'], 1)
+
+    def test_the_text_gives_both_figures(self):
+        r = rnd.rates_of(reading([x for x in self.rows() if x['kind'] != 'page-state'], pages=(self.PAGE,)), [], True, pressed_open={'units': 3, 'agreed': 2, 'pages': 1})
+        self.assertIn('of them 3 units of 1 pages are lists the fleet\'s probe pressed a control open before it read (the pages stay compared); with them counted: 3 of 5 = 60.0%', rnd.render_reading('x', r, None))
+        self.assertIn('x: 1 of 2 units = 50.0%', rnd.render_reading('x', r, None))
+
+    def test_a_reading_with_none_is_the_same_figure_twice_and_says_nothing(self):
+        r = rnd.rates_of(reading(self.rows()[:4], pages=(self.PAGE,)), [], True)
+        self.assertEqual((r['pressedOpen'], r['headlineWithPressedOpen']), ({'units': 0, 'agreed': 0, 'pages': 0}, r['headline']))
+        self.assertNotIn('pressed a control open', rnd.render_reading('x', r, None))
+
+    def test_the_movement_against_the_previous_figure_counts_the_lists_a_press_set_aside_as_that_figure_did(self):
+        r = rnd.rates_of(reading([x for x in self.rows() if x['kind'] != 'page-state'], pages=(self.PAGE,)), [], True, pressed_open={'units': 3, 'agreed': 2, 'pages': 1})
+        text = rnd.render_reading('x', r, {'headline': (3, 5), 'shapes': {'NAME + ROLE': (1, 2)}})
+        self.assertIn('against the previous figure (3 of 5 = 60.0%), counting the units the fleet disagrees on in both and the lists a press set aside: +0.0 points', text)
+        self.assertNotIn('   previous ', text)      # the shapes are counted without them, so there is no like-for-like previous rate where there are some
+
+    def test_the_aside_misses_are_page_state_and_not_a_miss_of_the_figure(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work')
+            rnd.report(root + '/work', root + '/out')
+            with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/misses.json') as f: misses = json.load(f)['misses']
+            self.assertEqual([(m['cause'], m['channel']) for m in misses if m['cause'] == 'page state'], [('page state', 'links')])
+
+
 class FleetDiffers(unittest.TestCase):
     """A11-621: the units `measure.py` kept under `fleet-differs` are in no figure and no miss class, are counted in `rates.json`, and the text gives the figure with them beside the one without."""
     DIFFER = {'units': 2, 'agreed': 1, 'pages': 1}
