@@ -1,0 +1,158 @@
+{
+ "jobs": [
+  {
+   "job": "fj-20261215T125522Z-003920",
+   "label": "A11-612",
+   "submittedAt": "2026-12-15T12:55:26Z",
+   "names": {
+    "https://www.epa.gov/": {
+     "1": "www-epa-gov-1099372e.f1.json",
+     "2": "www-epa-gov-1099372e.f2.json"
+    },
+    "https://www.healthcare.gov/": {
+     "1": "www-healthcare-gov-6937244e.f1.json",
+     "2": "www-healthcare-gov-6937244e.f2.json"
+    },
+    "https://www.justice.gov/": {
+     "1": "www-justice-gov-72546381.f1.json",
+     "2": "www-justice-gov-72546381.f2.json"
+    },
+    "https://www.nsw.gov.au/": {
+     "1": "www-nsw-gov-au-7b8cfabc.f1.json",
+     "2": "www-nsw-gov-au-7b8cfabc.f2.json"
+    },
+    "https://www.noaa.gov/": {
+     "1": "www-noaa-gov-7e1f1f9c.f1.json",
+     "2": "www-noaa-gov-7e1f1f9c.f2.json"
+    },
+    "https://www.archives.gov/": {
+     "1": "www-archives-gov-bf080d59.f1.json",
+     "2": "www-archives-gov-bf080d59.f2.json"
+    },
+    "https://www.edx.org/": {
+     "1": "www-edx-org-125a32b6.f1.json",
+     "2": "www-edx-org-125a32b6.f2.json"
+    },
+    "https://www.ucla.edu/": {
+     "1": "www-ucla-edu-2347df49.f1.json",
+     "2": "www-ucla-edu-2347df49.f2.json"
+    },
+    "https://www.sydney.edu.au/": {
+     "1": "www-sydney-edu-au-2f439402.f1.json",
+     "2": "www-sydney-edu-au-2f439402.f2.json"
+    },
+    "https://www.ucas.com/": {
+     "1": "www-ucas-com-88db9df6.f1.json",
+     "2": "www-ucas-com-88db9df6.f2.json"
+    },
+    "https://www.kcl.ac.uk/": {
+     "1": "www-kcl-ac-uk-9484580b.f1.json",
+     "2": "www-kcl-ac-uk-9484580b.f2.json"
+    },
+    "https://www.cornell.edu/": {
+     "1": "www-cornell-edu-a5a6b904.f1.json",
+     "2": "www-cornell-edu-a5a6b904.f2.json"
+    },
+    "https://www.costco.com/": {
+     "1": "www-costco-com-1290248f.f1.json",
+     "2": "www-costco-com-1290248f.f2.json"
+    },
+    "https://www.homedepot.com/": {
+     "1": "www-homedepot-com-1ea66232.f1.json",
+     "2": "www-homedepot-com-1ea66232.f2.json"
+    },
+    "https://www.marksandspencer.com/": {
+     "1": "www-marksandspencer-com-32f91cce.f1.json",
+     "2": "www-marksandspencer-com-32f91cce.f2.json"
+    },
+    "https://www.target.com/": {
+     "1": "www-target-com-562d46a4.f1.json",
+     "2": "www-target-com-562d46a4.f2.json"
+    },
+    "https://www.zappos.com/": {
+     "1": "www-zappos-com-ae7d3fd2.f1.json",
+     "2": "www-zappos-com-ae7d3fd2.f2.json"
+    },
+    "https://www.walmart.com/": {
+     "1": "www-walmart-com-f1cee2e3.f1.json",
+     "2": "www-walmart-com-f1cee2e3.f2.json"
+    },
+    "https://news.ycombinator.com/": {
+     "1": "news-ycombinator-com-0f63a2a5.f1.json",
+     "2": "news-ycombinator-com-0f63a2a5.f2.json"
+    },
+    "https://www.nbcnews.com/": {
+     "1": "www-nbcnews-com-81118a7b.f1.json",
+     "2": "www-nbcnews-com-81118a7b.f2.json"
+    },
+    "https://www.independent.co.uk/": {
+     "1": "www-independent-co-uk-818f85d6.f1.json",
+     "2": "www-independent-co-uk-818f85d6.f2.json"
+    },
+    "https://slashdot.org/": {
+     "1": "slashdot-org-8f9bad4c.f1.json",
+     "2": "slashdot-org-8f9bad4c.f2.json"
+    },
+    "https://techcrunch.com/": {
+     "1": "techcrunch-com-b2f30b8c.f1.json",
+     "2": "techcrunch-com-b2f30b8c.f2.json"
+    },
+    "https://www.vox.com/": {
+     "1": "www-vox-com-d13a7272.f1.json",
+     "2": "www-vox-com-d13a7272.f2.json"
+    },
+    "https://www.craigslist.org/": {
+     "1": "www-craigslist-org-00ee15bf.f1.json",
+     "2": "www-craigslist-org-00ee15bf.f2.json"
+    },
+    "https://www.diffchecker.com/": {
+     "1": "www-diffchecker-com-04cf140a.f1.json",
+     "2": "www-diffchecker-com-04cf140a.f2.json"
+    },
+    "https://stackoverflow.com/questions": {
+     "1": "stackoverflow-com-questions-2cbce95a.f1.json",
+     "2": "stackoverflow-com-questions-2cbce95a.f2.json"
+    },
+    "https://www.calculator.net/": {
+     "1": "www-calculator-net-3d44faa5.f1.json",
+     "2": "www-calculator-net-3d44faa5.f2.json"
+    },
+    "https://jsfiddle.net/": {
+     "1": "jsfiddle-net-47eab744.f1.json",
+     "2": "jsfiddle-net-47eab744.f2.json"
+    },
+    "https://www.tablesgenerator.com/": {
+     "1": "www-tablesgenerator-com-59e33235.f1.json",
+     "2": "www-tablesgenerator-com-59e33235.f2.json"
+    },
+    "https://www.census.gov/": {
+     "1": "www-census-gov-d1c5238c.f1.json",
+     "2": "www-census-gov-d1c5238c.f2.json"
+    },
+    "https://www.worldtimebuddy.com/": {
+     "1": "www-worldtimebuddy-com-7dae6093.f1.json",
+     "2": "www-worldtimebuddy-com-7dae6093.f2.json"
+    }
+   }
+  },
+  {
+   "job": "fj-20261215T134527Z-1c0ea8",
+   "label": "A11-612",
+   "submittedAt": "2026-12-15T13:45:30Z",
+   "names": {
+    "https://www.homedepot.com/": {
+     "1": "www-homedepot-com-1ea66232.f1.json",
+     "2": "www-homedepot-com-1ea66232.f2.json"
+    },
+    "https://www.craigslist.org/": {
+     "1": "www-craigslist-org-00ee15bf.f1.json",
+     "2": "www-craigslist-org-00ee15bf.f2.json"
+    },
+    "https://stackoverflow.com/questions": {
+     "1": "stackoverflow-com-questions-2cbce95a.f1.json",
+     "2": "stackoverflow-com-questions-2cbce95a.f2.json"
+    }
+   }
+  }
+ ]
+}
