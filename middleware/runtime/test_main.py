@@ -2,7 +2,7 @@
 nothing it writes for the sequences recorded through the DevTools port.
 
 The second needs the emulator's virtualenv and NVDA's source (`setup.sh`, or the bundle) in $EMU_DOWNLOADS; skipped without them."""
-import glob, gzip, json, os, pathlib, socket, subprocess, sys, unittest, urllib.request
+import glob, gzip, json, os, pathlib, queue, socket, subprocess, sys, threading, unittest, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -34,6 +34,11 @@ class StartRecords(unittest.TestCase):
         self.assertIsNone(main.start_record('page', {}, 0))
 
 
+class Sweeps(unittest.TestCase):
+    def test_a_run_without_sweeps_starts_no_process_for_them(self):
+        self.assertIsNone(main.start_sweeper(False, queue.Queue()))
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0)); return s.getsockname()[1]
@@ -46,25 +51,48 @@ def without_timings(x):
     return x
 
 
-def run_through_the_runtime(name):
-    """The records `main.py` writes when it is told, over its collector, what a recording holds: the way the browser's side tells it, with no browser. The records are those of the whole process: its boot, the drain, the sweeps."""
+def sweeps_apart(records):
+    """The records of the runtime's own process in their order, and the sweeper's in theirs: a sweep comes back while speech is still being made (A11-598), so where it falls between the others is a matter of timing."""
+    return [r for r in records if r['kind'] != 'sweep'], [r for r in records if r['kind'] == 'sweep']
+
+
+def started_runtime():
+    """A `main.py` that is ready, and the port its collector listens on."""
     port = free_port()
     child = subprocess.Popen([str(PYTHON), '-I', str(HERE / 'main.py'), '--port', str(port)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
+    while json.loads(child.stdout.readline())['type'] != 'ready': pass
+    return child, port
+
+
+def tell(port, name):
+    """What a recording holds, told to a runtime over its collector: the way the browser's side tells it."""
+    with gzip.open(FIXTURES / f'{name}.jsonl.gz', 'rt') as f:
+        for row in map(json.loads, f):
+            urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/{row["k"]}', data=json.dumps(row['body']).encode(), method='POST'), timeout=10).read()
+
+
+def end(child):
+    """Asked to quit, and killed only if it does not: a runtime that is killed leaves NVDA's configuration directory behind (A11-279)."""
     try:
-        while json.loads(child.stdout.readline())['type'] != 'ready': pass
-        with gzip.open(FIXTURES / f'{name}.jsonl.gz', 'rt') as f:
-            for row in map(json.loads, f):
-                urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/{row["k"]}', data=json.dumps(row['body']).encode(), method='POST'), timeout=10).read()
+        child.stdin.write(json.dumps({'cmd': 'quit'}) + '\n'); child.stdin.close()
+        child.wait(10)
+    except (OSError, ValueError, subprocess.TimeoutExpired): child.kill(); child.wait()
+    child.stdout.close()
+
+
+def run_through_the_runtime(name):
+    """The records `main.py` writes when it is told, over its collector, what a recording holds, with no browser. The records are those of the whole process: its boot, the drain, the sweeps."""
+    child, port = started_runtime()
+    try:
+        tell(port, name)
         child.stdin.write(json.dumps({'cmd': 'drain', 'id': 1}) + '\n'); child.stdin.flush()
         records = []
         while True:
             message = json.loads(child.stdout.readline())
             if message['type'] == 'record': records.append(message['rec'])
             if message['type'] == 'drained': break
-        child.stdin.write(json.dumps({'cmd': 'quit'}) + '\n'); child.stdin.flush()
         return without_timings(records)
-    finally:
-        child.kill(); child.wait(); child.stdin.close(); child.stdout.close()
+    finally: end(child)
 
 
 def devtools_recordings():
@@ -97,7 +125,23 @@ class RecordedDevtoolsSequences(unittest.TestCase):
 
     def test_the_records_are_those_written_before_the_extension_was_removed(self):
         for name in devtools_recordings():
-            with self.subTest(name): self.assertEqual(run_through_the_runtime(name), self.golden[name])
+            with self.subTest(name):
+                records, sweeps = sweeps_apart(run_through_the_runtime(name)); golden, golden_sweeps = sweeps_apart(self.golden[name])
+                self.assertEqual(records, golden); self.assertEqual(sweeps, golden_sweeps)
+
+    def test_there_are_sweeps_to_compare(self):
+        self.assertTrue(any(r['kind'] == 'sweep' for records in self.golden.values() for r in records))
+
+    def test_a_sweep_comes_back_and_is_recorded_while_the_run_goes_on(self):
+        """No drain is asked for: the runtime sends a sweep when it is idle and records the result when the sweeper gives it (A11-598)."""
+        child, port = started_runtime()
+        deadline = threading.Timer(60, child.kill); deadline.start()      # a sweep that never comes fails the test, and does not hang it
+        try:
+            tell(port, next(name for name in devtools_recordings() if any(r['kind'] == 'sweep' for r in self.golden[name])))
+            for line in child.stdout:
+                if json.loads(line).get('rec', {}).get('kind') == 'sweep': return
+            self.fail('no sweep was recorded')
+        finally: deadline.cancel(); end(child)
 
     def test_there_is_speech_to_compare(self):
         self.assertTrue(all(any(r['kind'] == 'speech' for r in records) for records in self.golden.values()))

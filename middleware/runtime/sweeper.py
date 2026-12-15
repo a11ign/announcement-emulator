@@ -1,0 +1,101 @@
+"""The structure sweep of one tree (q3/sweep.py, unchanged), and the process of its own that the runtime runs it in (A11-598). A sweep holds Python's lock for seconds, and on a large page for minutes: in the
+runtime's own process that is time in which no tree is read, so a page that is closed meanwhile has no prediction.
+
+    python -I sweeper.py
+stdin:  {"id": n, "snap": {...}}                       one sweep a line
+stdout: {"id": n, "found": {...}} or {"id": n, "error": "..."}
+
+It boots an NVDA of its own, as the runtime does, and ends when its stdin does. `Sweeper` is the runtime's side of it.
+"""
+import atexit, json, os, queue, signal, subprocess, sys, threading, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
+GONE = {'gone': True}      # the last result there is: the process has ended, or says what is no result
+
+
+def sweep_snapshot(snap, modules, budget=120):
+    """What a sweep of one tree finds: the worker's structure sweep over a page whose browser takes no key. `modules` has NVDA's side (`predict.boot_nvda`).
+    Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md)."""
+    from predict import SnapshotSession      # predict.py imports this module
+    started = time.perf_counter()
+    session = SnapshotSession(snap)
+    doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
+    walker = modules.sweep.Walker(doc, modules.driver)
+    for key in ('escape', 'control+end'): walker.perform(key)      # the worker's sweeps begin where its read-through ended, at the bottom: previous-direction first collects the whole page
+    structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget)
+    ms = (time.perf_counter() - started) * 1000
+    counts = {k: len(v) for k, v in structure.items()}
+    census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
+    return {'lists': structure, 'counts': counts, 'census': census, 'keys': walker.actions, 'errors': walker.errors,
+            'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms)}
+
+
+class Sweeper:
+    """The sweeper process, started at once, so that its NVDA boots beside the runtime's. A result is put in `results` and then given to `deliver`, from a thread that reads the process."""
+    def __init__(self, deliver=lambda result: None, command=None):
+        self.deliver = deliver; self.results = queue.Queue()
+        self.child = subprocess.Popen(command or [sys.executable, '-I', os.path.join(HERE, 'sweeper.py')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8')
+        threading.Thread(target=self._read, daemon=True, name='sweeper').start()
+
+    def _read(self):
+        try:
+            for line in self.child.stdout: self._give(json.loads(line))
+        finally: self._give(GONE)      # also for a line that is no result: nothing that waits is left to wait for ever
+
+    def _give(self, result):
+        self.results.put(result); self.deliver(result)
+
+    def send(self, ident, snap):
+        """Asks for a sweep of a tree; False when the process takes no more."""
+        tree = {k: v for k, v in snap.items() if not k.startswith('_')}      # `_pos` and the like are index_children's (predict.py), made from the nodes, and many times their size
+        try: self.child.stdin.write(json.dumps({'id': ident, 'snap': tree}, separators=(',', ':')) + '\n'); self.child.stdin.flush()
+        except OSError: return False
+        return True
+
+    def next_result(self, wait):
+        """The next result that has not been taken; None where there is none and it is not to be waited for."""
+        try: return self.results.get(block=wait)
+        except queue.Empty: return None
+
+    def close(self, timeout=QUIT_WAIT):
+        try: self.child.stdin.close()
+        except OSError: pass
+        try: self.child.wait(timeout)
+        except subprocess.TimeoutExpired:      # a sweep is still being made: told to end (`leave`), and killed if it does not
+            self.child.terminate()
+            try: self.child.wait(TERM_WAIT)
+            except subprocess.TimeoutExpired: self.child.kill(); self.child.wait()
+
+
+def serve(lines, answer, sweep):
+    """A result for each sweep asked for in `lines`, in order. One that raises is told so, and the next is made."""
+    for line in lines:
+        asked = json.loads(line)
+        try: result = {'id': asked['id'], 'found': sweep(asked['snap'])}
+        except Exception as e:
+            import traceback; traceback.print_exc()
+            result = {'id': asked['id'], 'error': f'{type(e).__name__}: {e}'}
+        answer(json.dumps(result, separators=(',', ':')) + '\n')
+
+
+def leave(*_):
+    """Ends the process from wherever it is, with what was registered for its end done: NVDA's configuration directory is removed (A11-279). Not by an exception, which in the middle of a sweep is
+    taken for a key press that failed (q3/sweep.py `Walker.perform`)."""
+    atexit._run_exitfuncs()
+    os._exit(0)
+
+
+def main():
+    signal.signal(signal.SIGTERM, leave)
+    sys.path.insert(0, HERE)
+    import import_trace; import_trace.install()      # first, as main.py does: what this process reads from the bundle is traced too
+    protocol = os.fdopen(os.dup(1), 'w', buffering=1, encoding='utf-8'); os.dup2(2, 1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a result
+    import predict
+    modules = predict.boot_nvda()
+    def answer(line): protocol.write(line); protocol.flush()
+    try: serve(sys.stdin, answer, lambda snap: sweep_snapshot(snap, modules))
+    except BrokenPipeError: leave()      # the runtime has gone: there is no one to tell
+
+
+if __name__ == '__main__': main()

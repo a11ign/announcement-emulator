@@ -15,7 +15,7 @@ to the key. What that leaves out is listed in docs/playwright-middleware-spike.m
 
 Every record it emits is a prediction (ADR 0047): `kind` is `speech`, `observe`, `sweep` or `flag`, and none of them is named for an a11ign evidence field.
 """
-import collections, hashlib, json, os, re, sys, time
+import collections, hashlib, json, os, re, sys, time, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -23,6 +23,7 @@ for sub in ('emu', 'q3'): sys.path.insert(0, os.path.join(ROOT, sub))      # the
 os.environ.setdefault('EMU_NVDA_INI', os.path.join(ROOT, 'q3', 'nvda-fleet.ini'))      # the fleet's NVDA settings, as q3/emulate.py runs them
 os.environ.setdefault('EMU_FLEET_VOICES', '1')
 import flags
+from sweeper import sweep_snapshot
 
 SWEEP_LIMIT = 12      # sweeps per run: each costs seconds on a real page, and a run that reaches more states than this is not one a transcript is read for
 STATE_QUIET = 1.5      # seconds without a new tree after which the state of a page is taken as complete and swept
@@ -189,15 +190,23 @@ def focused_of(snap, fits):
     return next((n for n in fits if n['ix'] == snap['focusIx']), fits[0])
 
 
+def boot_nvda():
+    """NVDA and its stand-ins, and the emulator's modules that drive it; takes seconds. One to a process: the runtime's, and its sweeper's (sweeper.py)."""
+    import boot
+    boot.FAKE_APP_MODULE.__dict__.setdefault('_browseModeRememberedCaretPositions', {})      # what a buffer asks the app module for when a document first has the focus
+    import driver, live, livepage, sweep
+    return types.SimpleNamespace(boot=boot, driver=driver, live=live, livepage=livepage, sweep=sweep)
+
+
 class Predictor:
-    def __init__(self, emit, sweeps=True, report_focus=False):
-        import boot      # NVDA and its stand-ins; takes seconds
-        boot.FAKE_APP_MODULE.__dict__.setdefault('_browseModeRememberedCaretPositions', {})      # what a buffer asks the app module for when a document first has the focus
-        import driver, live, livepage, sweep
-        self.boot, self.driver, self.live, self.livepage, self.sweep = boot, driver, live, livepage, sweep
+    def __init__(self, emit, sweeps=True, report_focus=False, sweep_with=None):
+        """`sweep_with` is a `Sweeper` (sweeper.py), which sweeps in a process of its own; without one a sweep is made here, where nothing else is waiting for Python's lock (replay.py)."""
+        nvda = self.nvda = boot_nvda()
+        self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
+        self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
         self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.unfound = []      # `unfound`: focus moves given up on, each with its cause, until they are reported
         self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
-        self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0}
+        self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0}
 
     # ---- output
     def emit(self, record):
@@ -493,26 +502,51 @@ class Predictor:
         walk.requests.append(request)
         if walk.found: self.record_sweep(walk.found, request, ms=0)      # no time was spent on it: the walk was the dialog's
 
-    def run_sweep(self, budget=120):
-        """One pending sweep, over the snapshot it was scheduled with: the worker's structure sweep (q3/sweep.py, unchanged) over a page whose browser takes no key.
-        Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md)."""
-        if not self.pending_sweeps: return False
+    def run_sweep(self):
+        """One pending sweep, over the snapshot it was scheduled with: made here, or sent to the sweeper, which takes one at a time (`on_swept`)."""
+        if self.sweeper_lost: self.lose_sweeper()
+        if self.sweeping or not self.pending_sweeps: return False
         walk = self.pending_sweeps.pop(0); snap, walk.snap = walk.snap, None      # the tree is not held for the life of the page
-        t0 = time.perf_counter(); self.sweep_count += 1
-        session = SnapshotSession(snap)
-        doc = self.livepage.LivePage(session=session); doc.b._initialScrollObj = None
+        walk.url = snap['url']; self.sweep_count += 1
+        if self.sweeper:
+            self.sweeping[self.sweep_count] = walk
+            if not self.sweeper.send(self.sweep_count, snap): self.lose_sweeper()
+            return True
         self.doc = None; self.doc_page = None      # the buffer in use is replaced; the next event builds its own
-        w = self.sweep.Walker(doc, self.driver)
-        for key in ('escape', 'control+end'): w.perform(key)      # the worker's sweeps begin where its read-through ended, at the bottom: previous-direction first collects the whole page
-        structure, marks = self.sweep.structure_sweep(w, time.time() + budget)
-        ms = (time.perf_counter() - t0) * 1000
-        counts = {k: len(v) for k, v in structure.items()}
-        census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
-        self.stats['sweeps'].append(round(ms))
-        walk.found = {'page': walk.page_uid, 'url': snap['url'], 'lists': structure, 'counts': counts, 'census': census, 'keys': w.actions, 'errors': w.errors,
-                       'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'notDelivered': len(session.refused)}
-        for n, request in enumerate(walk.requests): self.record_sweep(walk.found, request, ms=round(ms) if n == 0 else 0)
+        self.record_walk(walk, sweep_snapshot(snap, self.nvda))
         return True
+
+    def collect_sweeps(self, wait=False):
+        """Records what the sweeper has sent back; with `wait`, until no sweep is out."""
+        while self.sweeping:
+            result = self.sweeper.next_result(wait)
+            if result is None: return
+            self.on_swept(result)
+
+    def on_swept(self, result):
+        """One result of the sweeper's: what a walk found, or why it has none; or that the sweeper has gone."""
+        if result.get('gone'): return self.lose_sweeper()
+        walk = self.sweeping.pop(result['id'])
+        if 'found' in result: return self.record_walk(walk, result['found'])
+        self.stats['failedSweeps'] += 1
+        self.sweeper_failed(f'a sweep failed: {result["error"]}')
+
+    def lose_sweeper(self):
+        """The sweeper takes and gives nothing more: the sweeps that are with it, and those that wait, are not made. Said once."""
+        lost = len(self.sweeping) + len(self.pending_sweeps)
+        self.stats['failedSweeps'] += lost; self.sweeping.clear(); self.pending_sweeps.clear()
+        if not self.sweeper_lost: self.sweeper_failed(f'the sweeper has ended: {lost} sweeps that waited for it are not made, nor is any after them')
+        self.sweeper_lost = True
+
+    def sweeper_failed(self, message):
+        self.emit({'kind': 'error', 't': round(time.time() * 1000), 'where': 'sweeper', 'message': message})
+
+    def record_walk(self, walk, found):
+        """What a sweep found, recorded for every request of its walk; the time it took is the first one's."""
+        found = dict(found); ms = found.pop('ms')
+        self.stats['sweeps'].append(ms)
+        walk.found = {'page': walk.page_uid, 'url': walk.url, **found}
+        for n, request in enumerate(walk.requests): self.record_sweep(walk.found, request, ms=ms if n == 0 else 0)
 
     def record_sweep(self, found, request, ms):
         self.emit({'kind': 'sweep', 't': request.t, 'treeAt': request.tree_at, 'trigger': request.trigger, **found, 'ms': ms})
@@ -530,7 +564,8 @@ class Predictor:
         self.events_until(float('inf'), final=True)
         self.report_lost()
         for page in self.pages.values(): self.end_state(page)
-        while self.run_sweep(): pass
+        while self.run_sweep() or self.sweeping: self.collect_sweeps(wait=True)      # the flags are derived from a run's records, every sweep's among them
         for f in flags.derive_flags(self.records): self.emit(f)
         return {'snapshots': self.stats['snapshots'], 'speechMs': round(self.stats['speechMs']), 'sweepMs': self.stats['sweeps'], 'keys': self.stats['keys'], 'focusEvents': self.stats['focusEvents'],
-                'unresolvedFocus': self.stats['unresolvedFocus'], 'earlierTreeFocus': self.stats['earlierTreeFocus'], 'skippedSweeps': self.skipped_sweeps, 'lostEvents': self.stats['lostEvents']}
+                'unresolvedFocus': self.stats['unresolvedFocus'], 'earlierTreeFocus': self.stats['earlierTreeFocus'], 'skippedSweeps': self.skipped_sweeps, 'lostEvents': self.stats['lostEvents'],
+                'failedSweeps': self.stats['failedSweeps']}

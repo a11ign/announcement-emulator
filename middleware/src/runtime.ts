@@ -7,7 +7,7 @@ import type { BrowserPorts } from "./launch.ts";
 
 /** One thing the runtime predicted or noticed. `kind` is speech, observe, sweep, flag, lost, error or verify; `t` is the page's clock in ms, as Playwright's is. */
 export interface RuntimeRecord { kind: string; t: number; [field: string]: unknown }
-export interface DrainStats { snapshots: number; speechMs: number; sweepMs: number[]; keys: number; skippedSweeps: number; lostSnapshots: number; lostEvents: number }
+export interface DrainStats { snapshots: number; speechMs: number; sweepMs: number[]; keys: number; skippedSweeps: number; lostSnapshots: number; lostEvents: number; failedSweeps?: number }
 
 /** The counts of a runtime that answered no drain. */
 const nothingDrained = (): DrainStats => ({ snapshots: 0, speechMs: 0, sweepMs: [], keys: 0, skippedSweeps: 0, lostSnapshots: 0, lostEvents: 0 });

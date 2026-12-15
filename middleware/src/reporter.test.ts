@@ -7,10 +7,10 @@ import AnnouncementsReporter from "./reporter.ts";
 import { ATTACH_TEXT } from "./label.ts";
 
 /** Ends a run of one test for each runtime, each runtime answering its drain with `lost` events and, where it failed, why. */
-async function endOfRun(workers: { lost?: number; failure?: string; bootMs?: number }[]) {
+async function endOfRun(workers: { lost?: number; failedSweeps?: number; failure?: string; bootMs?: number }[]) {
   const reporter = new AnnouncementsReporter({ bundle: "/no/bundle" });
   const dir = mkdtempSync(join(tmpdir(), "ae-reporter-"));
-  const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: [], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost }), stop: async () => {} }));
+  const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: [], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost, failedSweeps: worker.failedSweeps }), stop: async () => {} }));
   const results = workers.map(() => ({ attachments: [] as { name: string; body: Buffer }[] }));
   const seen = results.map((result, worker) => ({ test: { annotations: [] }, result, worker, window: { title: `t${worker}`, start: 0, end: 1 } }));
   Object.assign(reporter, { dir, runtimes, seen });
@@ -35,6 +35,11 @@ test("a run that lost nothing does not speak of loss", async () => {
 
 test("a runtime that counts no lost events, as one of an older bundle, leaves the total a number", async () => {
   assert.equal((await endOfRun([{}, { lost: 2 }])).run.lostEvents, 2);
+});
+
+test("the run's last line says how many sweeps were not made, with what else is missing (A11-598)", async () => {
+  assert.match((await endOfRun([{ lost: 0, failedSweeps: 2 }, { lost: 0, failedSweeps: 1 }])).said, /0 flags, 3 sweeps not made \(see run\.json\); the runtime waited/);
+  assert.match((await endOfRun([{ lost: 4, failedSweeps: 1 }])).said, /0 flags, 4 events not told, 1 sweeps not made \(see run\.json\);/);
 });
 
 test("a runtime that never ran is said not to have run", async () => {

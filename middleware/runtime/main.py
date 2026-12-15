@@ -6,6 +6,7 @@ stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "ready", "bootMs": n}                              once NVDA is up and the collector is listening
     {"type": "record", "rec": {...}}                            each prediction, as it is made: kind is speech, observe, sweep or flag
     {"type": "drained", "id": n, "stats": {...}}                the answer to a drain
+The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no-sweeps`: a sweep in this one would hold up the reading of every tree.
 stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags), {"cmd": "quit"}.
 
 This is GPL code, as the emulator is. The middleware that starts it is a separate program and never imports it (ADR 0047, Decision 3).
@@ -36,12 +37,19 @@ class Collector(http.server.ThreadingHTTPServer):
 
 
 def may_sweep(cdp_busy, awaiting_tree, held):
-    """A sweep holds Python's lock for seconds, and a page that is closed before its tree has been read has no prediction: none begins while a tree is wanted, or one is held for the one before it."""
+    """A tree sent to the sweeper is written out under Python's lock, and a page that is closed before its tree has been read has no prediction: none is sent while a tree is wanted, or one is held for the one before it."""
     return not (cdp_busy or awaiting_tree or held)
 
 
+def start_sweeper(sweeps, inbox):
+    """The process that makes the run's sweeps (sweeper.py), whose results come to the inbox like everything else; None for a run without sweeps."""
+    if not sweeps: return None
+    import sweeper
+    return sweeper.Sweeper(lambda result: inbox.put(('swept', result, time.time())))
+
+
 def idle(predictor, cdp_busy, held, now):
-    """What the runtime does when nothing has come: it answers what has waited long enough, and runs one sweep, between two events. Nothing is answered while the browser's side still has something to give:
+    """What the runtime does when nothing has come: it answers what has waited long enough, and runs or sends one sweep, between two events. Nothing is answered while the browser's side still has something to give:
     the tree being read may hold the element that the one before it does not."""
     if not (held or cdp_busy): predictor.settle_events(now)
     if not held: predictor.settle_states(now)
@@ -109,8 +117,9 @@ def main():
     server = Collector(('127.0.0.1', args.port), make_handler(inbox)); threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=lambda: [inbox.put(('cmd', json.loads(line), time.time())) for line in sys.stdin if line.strip()] or inbox.put(('cmd', {'cmd': 'quit'}, time.time())), daemon=True).start()
     t0 = time.time()
+    sweeper = start_sweeper(not args.no_sweeps, inbox)      # before the boot here, so that the two boot side by side
     import predict      # NVDA's boot: seconds
-    predictor = predict.Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus)
+    predictor = predict.Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper)
     cdp = None
     if args.cdp:
         import cdp as cdp_module
@@ -133,6 +142,7 @@ def main():
         try:
             if kind in ('snap', 'failed'): pass      # a failed read is for AE_DUMP alone: a later tree may still answer what waits
             elif kind == 'page': predictor.on_page_event(body)
+            elif kind == 'swept': predictor.collect_sweeps()
             elif kind in ('error', 'verify'): send({'type': 'record', 'rec': {'kind': kind, **body}})
             elif kind in ('ready', 'attached'): send({'type': 'record', 'rec': start_record(kind, body, arrived_at)})
         except BaseException as e:
@@ -178,6 +188,7 @@ def main():
                 send({'type': 'drained', 'id': body.get('id'), 'stats': stats})
         else: handle(kind, body, arrived)
     if cdp: cdp.stop()
+    if sweeper: sweeper.close()
     server.shutdown()
 
 

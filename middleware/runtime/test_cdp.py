@@ -1,6 +1,7 @@
 """The part of cdp.py that routes answers: commands sent together are answered in the order they were sent, and what waits for a page that is closed is told so and does not wait for the timeout (A11-208:
 a tree read of a page the test had just closed held the reading of every page after it for twenty seconds)."""
 import json, shutil, subprocess, threading, time, unittest
+from unittest import mock
 
 import cdp
 import predict
@@ -14,7 +15,7 @@ class FakeSocket:
 
 def reader():
     c = cdp.Cdp.__new__(cdp.Cdp)      # not connected: nothing is read from a browser
-    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.serving = False; c.page_numbers = {}; c.seq = 0; c.on_read_failed = lambda body: None; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock()
+    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.serving = set(); c.tree_threads = {}; c.page_numbers = {}; c.seq = 0; c.on_read_failed = lambda body: None; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock()
     return c
 
 
@@ -362,6 +363,15 @@ class WaitingForTheFirstTreeOfAPage(unittest.TestCase):
         c.reading = {'s': Reader()}
         started = time.time(); c.wait_for_first_reads(limit=6.0); self.assertLess(time.time() - started, 0.5)
 
+    def test_a_read_that_has_run_longer_than_the_limit_does_not_end_the_wait_for_one_that_has_just_begun(self):
+        """A11-598: pages are read side by side, so the first read of a very large page can still be running when the next page's begins."""
+        c = reader()
+        class Reader:
+            def __init__(self, since): self.urgent_since = since
+        large, small = Reader(time.time() - 7), Reader(time.time()); c.reading = {'large': large, 'small': small}
+        threading.Timer(0.3, lambda: setattr(small, 'urgent_since', None)).start()
+        started = time.time(); c.wait_for_first_reads(limit=6.0); self.assertGreaterEqual(time.time() - started, 0.25); self.assertLess(time.time() - started, 2)
+
     def test_a_page_is_registered_while_it_is_read_and_not_after(self):
         import incremental
         seen = []
@@ -458,10 +468,11 @@ class WhatTheBrowserStillHasToGive(unittest.TestCase):
 
     def test_it_is_busy_until_the_tree_being_read_has_been_handed_on(self):
         c = self.c; c.stopped = False; c.wanted = {'s': {'tick'}}; busy = []
-        c._read = lambda session, target, generation: (busy.append(c.busy()), {'nodes': [{}, {}]})[1]
+        c._read = lambda session, target, generation, cost: (busy.append(c.busy()), {'nodes': [{}, {}]})[1]
         def on_tree(snap): busy.append(c.busy()); c.stopped = True
         c.on_tree = on_tree
         reader_of_trees = threading.Thread(target=c._trees, daemon=True); reader_of_trees.start(); reader_of_trees.join(2); c.stopped = True      # a thread, so that a tree never handed on fails the test and does not hang it
+        for of_page in list(c.tree_threads.values()): of_page.join(2)
         self.assertEqual((busy, c.busy()), ([True, True], False))
 
     def test_what_is_not_delivered_is_taken_from_it(self):
@@ -473,7 +484,7 @@ class WhatTheBrowserStillHasToGive(unittest.TestCase):
 
     def test_an_event_carries_the_number_the_trees_of_its_page_carry(self):
         c = self.c; c.target_of = {'s': 't', 'z': 'u'}; trees = []; c.on_tree = trees.append
-        c._read = lambda session, target, generation: {'nodes': [{}, {}]}
+        c._read = lambda session, target, generation, cost: {'nodes': [{}, {}]}
         self.binding({'e': 'keydown', 'key': 'a'}, session='z'); self.binding({'e': 'keydown', 'key': 'b'})
         c._serve('s', {'keydown'}); c._serve('z', {'keydown'})
         self.assertEqual([e['page'] for e in self.told], [0, 1])
@@ -510,6 +521,100 @@ class WhatTheBrowserStillHasToGive(unittest.TestCase):
         c._connect = connect
         c._run()
         self.assertEqual([a['error']['message'] for a in answers], ['the browser went away'])
+
+
+class ReadingPagesSideBySide(unittest.TestCase):
+    """A11-598: one thread read every page's tree, so that a page whose read took seconds held back the first read of the pages after it, and a short test ended before there was a tree of its page."""
+    def setUp(self):
+        c = self.c = reader(); c.stopped = False; c.target_of = {'a': 'A', 'b': 'B', 'c': 'C'}; c.url_of = {}
+        self.trees = []; self.log = []; self.held = {}; self.takes = {}; c.on_tree = self.trees.append; c._read = self.read
+        self.dispatcher = threading.Thread(target=c._trees, daemon=True)
+
+    def tearDown(self):
+        self.c.stopped = True
+        for event in self.held.values(): event.set()
+        self.dispatcher.join(2)
+        for of_page in list(self.c.tree_threads.values()): of_page.join(2)
+
+    def read(self, session, *_):
+        self.log.append(('start', session))
+        if session in self.held: self.held[session].wait(10)
+        time.sleep(self.takes.get(session, 0))
+        self.log.append(('end', session))
+        return {'nodes': [{}, {}], 'of': session}
+
+    def hold(self, *sessions):
+        for session in sessions: self.held[session] = threading.Event()
+
+    def want(self, *sessions, why='tick'):
+        if not self.dispatcher.is_alive(): self.dispatcher.start()
+        for session in sessions: self.c._want(session, why)
+
+    def until(self, condition, limit=2.0):
+        deadline = time.time() + limit
+        while not condition() and time.time() < deadline: time.sleep(0.005)
+        return condition()
+
+    def read_of(self): return [tree['of'] for tree in self.trees]
+
+    def test_a_page_is_read_while_another_page_s_read_is_still_running(self):
+        self.hold('a'); self.want('a'); self.assertTrue(self.until(lambda: ('start', 'a') in self.log))
+        self.want('b')
+        self.assertTrue(self.until(lambda: self.read_of() == ['b'], limit=1), self.log)
+        self.assertNotIn(('end', 'a'), self.log)
+
+    def test_the_reads_of_one_page_stay_in_order(self):
+        self.hold('a'); self.want('a'); self.assertTrue(self.until(lambda: self.log == [('start', 'a')]))
+        self.want('a', why='focusin'); self.want('a', why='mutation'); time.sleep(0.2)
+        self.assertEqual(self.log, [('start', 'a')])      # not a second read of it at the same time
+        self.held['a'].set()
+        self.assertTrue(self.until(lambda: len(self.trees) == 2))
+        self.assertEqual(self.log, [('start', 'a'), ('end', 'a'), ('start', 'a'), ('end', 'a')])
+        self.assertEqual(self.trees[1]['why'], ['focusin', 'mutation'])
+
+    def test_trees_read_at_once_are_handed_on_in_the_order_of_their_numbers(self):
+        """`Ordered` (main.py) takes the first number it is given for the first there is: a lower one handed on after it is dropped, and with it a page's only tree."""
+        together = threading.Barrier(3, timeout=2)
+        self.c._read = lambda session, *_: (together.wait(), {'nodes': [{}, {}], 'of': session})[1]
+        first = threading.Event()
+        def on_tree(snap):
+            if not first.is_set(): first.set(); time.sleep(0.2)      # the first is slow to be taken: the others are numbered meanwhile
+            self.trees.append(snap)
+        self.c.on_tree = on_tree
+        self.want('a', 'b', 'c')
+        self.assertTrue(self.until(lambda: len(self.trees) == 3))
+        self.assertEqual([tree['seq'] for tree in self.trees], [1, 2, 3])
+        self.assertEqual(sorted(self.read_of()), ['a', 'b', 'c'])
+
+    def test_busy_holds_while_any_page_is_being_read(self):
+        self.hold('a', 'b'); self.want('a', 'b'); self.assertTrue(self.until(lambda: len(self.log) == 2))
+        self.assertTrue(self.c.busy())
+        self.held['a'].set(); self.assertTrue(self.until(lambda: self.read_of() == ['a'] and self.c.serving == {'b'}))
+        self.assertTrue(self.c.busy())
+        self.held['b'].set(); self.assertTrue(self.until(lambda: not self.c.busy()))
+        self.assertEqual(sorted(self.read_of()), ['a', 'b'])
+
+    def test_the_rest_after_a_slow_read_is_that_page_s_alone(self):
+        self.takes['a'] = 0.4; self.want('a'); self.assertTrue(self.until(lambda: self.read_of() == ['a']))
+        self.assertFalse(self.until(lambda: self.c.busy(), limit=0.05))      # resting is not reading
+        self.want('b', 'a')
+        self.assertTrue(self.until(lambda: 'b' in self.read_of(), limit=0.2), self.log)
+        self.assertEqual(self.read_of(), ['a', 'b'])      # `a` rests first
+        self.assertTrue(self.until(lambda: self.read_of() == ['a', 'b', 'a']))
+
+    def test_a_page_with_nothing_wanted_has_no_reader_and_gets_one_when_it_changes_again(self):
+        self.want('a'); self.assertTrue(self.until(lambda: self.read_of() == ['a'] and not self.c.tree_threads))
+        self.want('a'); self.assertTrue(self.until(lambda: self.read_of() == ['a', 'a']))
+
+    def test_a_reader_that_fails_leaves_its_page_to_be_read_again(self):
+        def on_tree(snap):
+            self.c.on_tree = self.trees.append
+            raise KeyError('not handed on')
+        self.c.on_tree = on_tree
+        with mock.patch.object(threading, 'excepthook', lambda args: None):
+            self.want('a'); self.assertTrue(self.until(lambda: not self.c.tree_threads and self.log))
+        self.assertFalse(self.c.busy())
+        self.want('a'); self.assertTrue(self.until(lambda: self.read_of() == ['a']))
 
 
 class Converting(unittest.TestCase):
