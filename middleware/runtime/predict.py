@@ -99,7 +99,7 @@ def describe_tree(snap):
 
 def behind_a_modal_dialog(snap):
     """Whether a tree is a dialog and nothing else. Chromium leaves every node outside an open modal dialog (`showModal()`) out of its accessibility tree (DevTools' `activeModalDialog`, a reason a node is ignored),
-    so a page that opens one, a consent notice, is read as the dialog alone from then on. Neither a screen reader on the page's own tree nor the fleet's NVDA, which lists the page behind the notice, reads it so."""
+    so a page that opens one, a consent notice, is read as the dialog alone from then on. A sweep of such a tree lists the notice and not the page: the page's own tree, before the notice, is the one a `load` is swept from (what the fleet's NVDA reads of a page behind a notice is not established)."""
     children = snap['_index'][snap['nodes'][0]['ix']]
     return len(children) == 1 and children[0]['role'] in MODAL_ROLES
 
