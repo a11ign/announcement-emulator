@@ -1,0 +1,134 @@
+{
+ "jobs": [
+  {
+   "job": "fj-20261214T233114Z-338ec5",
+   "label": "A11-584",
+   "submittedAt": "2026-12-14T23:31:18Z",
+   "names": {
+    "https://www.irs.gov/forms-instructions-and-publications": {
+     "1": "www-irs-gov-forms-instructions-and-publications-1b46b52c.f1.json",
+     "2": "www-irs-gov-forms-instructions-and-publications-1b46b52c.f2.json"
+    },
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": {
+     "1": "www-fda-gov-safety-recalls-market-withdrawals-safety-alerts-511f3478.f1.json",
+     "2": "www-fda-gov-safety-recalls-market-withdrawals-safety-alerts-511f3478.f2.json"
+    },
+    "https://www.nps.gov/findapark/index.htm": {
+     "1": "www-nps-gov-findapark-index-htm-990e4cee.f1.json",
+     "2": "www-nps-gov-findapark-index-htm-990e4cee.f2.json"
+    },
+    "https://www.canada.ca/en/services/taxes.html": {
+     "1": "www-canada-ca-en-services-taxes-html-c51aed46.f1.json",
+     "2": "www-canada-ca-en-services-taxes-html-c51aed46.f2.json"
+    },
+    "https://catalog.data.gov/dataset": {
+     "1": "catalog-data-gov-dataset-ea112886.f1.json",
+     "2": "catalog-data-gov-dataset-ea112886.f2.json"
+    },
+    "https://classes.berkeley.edu/search/class": {
+     "1": "classes-berkeley-edu-search-class-7c10f87c.f1.json",
+     "2": "classes-berkeley-edu-search-class-7c10f87c.f2.json"
+    },
+    "https://www.ed.ac.uk/studying/undergraduate/degrees": {
+     "1": "www-ed-ac-uk-studying-undergraduate-degrees-8ea6457b.f1.json",
+     "2": "www-ed-ac-uk-studying-undergraduate-degrees-8ea6457b.f2.json"
+    },
+    "https://ocw.mit.edu/search/": {
+     "1": "ocw-mit-edu-search-ae7a9805.f1.json",
+     "2": "ocw-mit-edu-search-ae7a9805.f2.json"
+    },
+    "https://www.tcd.ie/courses/": {
+     "1": "www-tcd-ie-courses-f43ae116.f1.json",
+     "2": "www-tcd-ie-courses-f43ae116.f2.json"
+    },
+    "https://www.gutenberg.org/ebooks/": {
+     "1": "www-gutenberg-org-ebooks-fc538ca0.f1.json",
+     "2": "www-gutenberg-org-ebooks-fc538ca0.f2.json"
+    },
+    "https://www.booking.com/": {
+     "1": "www-booking-com-10e1acb0.f1.json",
+     "2": "www-booking-com-10e1acb0.f2.json"
+    },
+    "https://www.amtrak.com/home.html": {
+     "1": "www-amtrak-com-home-html-30a5ad1e.f1.json",
+     "2": "www-amtrak-com-home-html-30a5ad1e.f2.json"
+    },
+    "https://www.ryanair.com/gb/en": {
+     "1": "www-ryanair-com-gb-en-49515402.f1.json",
+     "2": "www-ryanair-com-gb-en-49515402.f2.json"
+    },
+    "https://www.nationwide.co.uk/savings/": {
+     "1": "www-nationwide-co-uk-savings-51d809fd.f1.json",
+     "2": "www-nationwide-co-uk-savings-51d809fd.f2.json"
+    },
+    "https://www.abebooks.co.uk/": {
+     "1": "www-abebooks-co-uk-6046a523.f1.json",
+     "2": "www-abebooks-co-uk-6046a523.f2.json"
+    },
+    "https://www.euronews.com/": {
+     "1": "www-euronews-com-2471fce8.f1.json",
+     "2": "www-euronews-com-2471fce8.f2.json"
+    },
+    "https://www.abc.net.au/news": {
+     "1": "www-abc-net-au-news-51f448f3.f1.json",
+     "2": "www-abc-net-au-news-51f448f3.f2.json"
+    },
+    "https://www.voanews.com/": {
+     "1": "www-voanews-com-890106b1.f1.json",
+     "2": "www-voanews-com-890106b1.f2.json"
+    },
+    "https://www.pbs.org/newshour/": {
+     "1": "www-pbs-org-newshour-a65c2e32.f1.json",
+     "2": "www-pbs-org-newshour-a65c2e32.f2.json"
+    },
+    "https://www.aljazeera.com/": {
+     "1": "www-aljazeera-com-ba432065.f1.json",
+     "2": "www-aljazeera-com-ba432065.f2.json"
+    },
+    "https://www.timeanddate.com/worldclock/": {
+     "1": "www-timeanddate-com-worldclock-14cb8697.f1.json",
+     "2": "www-timeanddate-com-worldclock-14cb8697.f2.json"
+    },
+    "https://regex101.com/": {
+     "1": "regex101-com-33711997.f1.json",
+     "2": "regex101-com-33711997.f2.json"
+    },
+    "https://caniuse.com/": {
+     "1": "caniuse-com-3952e3aa.f1.json",
+     "2": "caniuse-com-3952e3aa.f2.json"
+    },
+    "https://crates.io/search?q=parser": {
+     "1": "crates-io-search-q-parser-531ce655.f1.json",
+     "2": "crates-io-search-q-parser-531ce655.f2.json"
+    },
+    "https://www.xe.com/currencyconverter/": {
+     "1": "www-xe-com-currencyconverter-81bada21.f1.json",
+     "2": "www-xe-com-currencyconverter-81bada21.f2.json"
+    }
+   }
+  },
+  {
+   "job": "fj-20261215T001159Z-29dfe0",
+   "label": "A11-584",
+   "submittedAt": "2026-12-15T00:11:59Z",
+   "names": {
+    "https://catalog.data.gov/dataset": {
+     "1": "catalog-data-gov-dataset-ea112886.f1.json",
+     "2": "catalog-data-gov-dataset-ea112886.f2.json"
+    },
+    "https://classes.berkeley.edu/search/class": {
+     "1": "classes-berkeley-edu-search-class-7c10f87c.f1.json",
+     "2": "classes-berkeley-edu-search-class-7c10f87c.f2.json"
+    },
+    "https://www.ed.ac.uk/studying/undergraduate/degrees": {
+     "1": "www-ed-ac-uk-studying-undergraduate-degrees-8ea6457b.f1.json",
+     "2": "www-ed-ac-uk-studying-undergraduate-degrees-8ea6457b.f2.json"
+    },
+    "https://www.abc.net.au/news": {
+     "1": "www-abc-net-au-news-51f448f3.f1.json",
+     "2": "www-abc-net-au-news-51f448f3.f2.json"
+    }
+   }
+  }
+ ]
+}

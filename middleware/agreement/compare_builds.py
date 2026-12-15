@@ -118,7 +118,7 @@ def load_builds(work):
     builds = {b: {n: r for n in cs.READINGS if (r := load(b, n))} for b in found}
     second = {b: {n: r for n in cs.READINGS if (r := load(b, f'{n}-second'))} for b in found}
     for b in found:
-        if 'ext-linux' not in builds[b] or 'devtools-linux' not in builds[b]: sys.exit(f'compare_builds.py: Chromium {b} needs ext-linux and devtools-linux in --work')
+        if 'devtools-linux' not in builds[b]: sys.exit(f'compare_builds.py: Chromium {b} needs devtools-linux in --work')      # `ext-linux` is read where a measurement made it (before A11-231)
     return builds, second
 
 
