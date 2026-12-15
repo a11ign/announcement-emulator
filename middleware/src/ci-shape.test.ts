@@ -265,7 +265,7 @@ test("the dry run is for a pull request that changes the release machinery, and 
 
 // ---- 5: the measurements run when somebody asks ---------------------------------------------------------------------------------------------------------------------------
 
-test("the nine measurement workflows are found, so that the tests below hold each of them", () => {
+test("the eight measurement workflows are found, so that the tests below hold each of them", () => {
   assert.deepEqual([...MEASUREMENTS].sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "tab-stops-macos.yml", "tree-source-agreement.yml"]);
 });
 
