@@ -85,7 +85,7 @@ In order: a header (the test, the NVDA release, and how well this browser build 
 - `[NAME + ROLE: 89.0% of 553]` is the measured rate for this kind of announcement: of 553 measured with this shape (a name followed by a role), 89.0% matched real NVDA word for word. `, low confidence` marks a kind that is clearly weaker than the rest, and `shape not measured` one that never came up. There is no bracket when the browser build has no measured figure.
 - `|` separates what would be spoken as separate pieces. The bracket then rates the first piece only.
 
-The header's agreement line ends by saying how often two NVDA readings of the same pages agreed with each other. The pages change between readings, so no prediction can be expected to match more closely than that.
+The header's agreement line ends by saying how often two NVDA readings of the same pages agreed with each other, counted over everything they read. The first figure in that line leaves out what those two readings disagreed on, which is why it can be the higher of the two.
 
 ### `predicted-nvda-speech.json`
 
