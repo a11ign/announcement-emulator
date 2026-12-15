@@ -67,6 +67,7 @@ class EventsThatCannotBeTold(Predicting):
         self.assertEqual(stats['lostEvents'], 1)
 
     def test_a_page_that_had_its_tree_loses_nothing(self):
+        self.predictor.speak = lambda *a, **k: {'kind': 'speech'}      # the stand-in NVDA says nothing, and a move it says nothing for is `lost` as `silent` (test_walk_ends_early.py)
         self.predictor.on_snapshot(element(page_tree(1), 'Open', 40))
         self.hear(key(20), focused(30, 'Open', 40))
         stats = self.predictor.finish()
@@ -145,7 +146,12 @@ class APageThatMoves(Predicting):
     def setUp(self):
         super().setUp()
         self.spoken = []
-        self.predictor.speak = lambda cause, t, page, node, action, **_: self.spoken.append((cause, t, node and node['name']))
+        self.predictor.speak = self.say
+
+    def say(self, cause, t, page, node, action, **_):
+        """What `Predictor.speak` does for something it tells: the stand-in notes it and returns a record, as the real one does (what says nothing returns None)."""
+        self.spoken.append((cause, t, node and node['name']))
+        return {'kind': 'speech', 'cause': cause, 't': t}
 
     def moves(self): return [s for s in self.spoken if s[0] == 'focus']
 

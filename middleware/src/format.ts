@@ -52,7 +52,11 @@ const LOSS_REASONS: Record<string, string> = {
   undelivered: "the browser's side had not delivered them when the run ended",
   "no-node": "the element that took the focus was not found in the accessibility tree",
   ignored: "the browser leaves the element that took the focus out of the accessibility tree",
+  silent: "NVDA said nothing when the focus moved to it",
+  "same-node": "the element that took the focus was the one that already had it",
 };
+/** The causes that name one focus move that is no stop of the predicted walk: what came after it was told. */
+const ONE_MOVE_CAUSES = new Set(["silent", "same-node"]);
 const EVENT_NAMES: Record<string, [string, string]> = {
   keydown: ["key", "keys"], focusin: ["focus move", "focus moves"], live: ["live-region change", "live-region changes"], observe: ["dialog or error report", "dialog or error reports"],
 };
@@ -161,7 +165,7 @@ function lossLine(cause: string, losses: Loss[]): string {
   const count = losses.reduce((sum, l) => sum + l.count, 0);
   const [events, them] = count === 1 ? ["1 event of this test was", "it"] : [`${count} events of this test were`, "them"];
   const reasons = distinct(losses.flatMap((l) => l.reasons ?? []));
-  return `${events} not told (${namedKinds(losses)}): ${LOSS_REASONS[cause] ?? cause}${reasons.length ? ` (${reasons.join(", ")})` : ""}. The predicted speech above is missing what came after ${them}.`;
+  return `${events} not told (${namedKinds(losses)}): ${LOSS_REASONS[cause] ?? cause}${reasons.length ? ` (${reasons.join(", ")})` : ""}. ${ONE_MOVE_CAUSES.has(cause) ? `${count === 1 ? "It is" : "They are"} not among the predicted stops.` : `The predicted speech above is missing what came after ${them}.`}`;
 }
 
 /** `3 keys, 1 focus move`. */

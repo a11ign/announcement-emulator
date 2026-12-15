@@ -172,6 +172,14 @@ test("a focus move whose element was not found is said to be that", () => {
   assert.match(text, /1 event of this test was not told \(1 focus move\): the element that took the focus was not found in the accessibility tree\./);
 });
 
+test("a focus move that is no stop of the predicted walk says which one, and not that what came after it is missing (A11-623)", () => {
+  const out = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "silent" }), lost(1210, { event: "focusin", cause: "same-node" }), lost(1220, { event: "focusin", cause: "same-node" })], null);
+  assert.deepEqual((out.json.lostEvents as { cause: string; count: number }[]).map((l) => [l.cause, l.count]), [["silent", 1], ["same-node", 2]]);
+  assert.match(out.text, /1 event of this test was not told \(1 focus move\): NVDA said nothing when the focus moved to it\. It is not among the predicted stops\.\n/);
+  assert.match(out.text, /2 events of this test were not told \(2 focus moves\): the element that took the focus was the one that already had it\. They are not among the predicted stops\.\n/);
+  assert.doesNotMatch(out.text, /missing what came after/);
+});
+
 test("a focus move on an element the browser leaves out of its tree is said to be that, with each of the browser's reasons once", () => {
   const hidden = (t: number, url: string, reasons: string[]) => lost(t, { event: "focusin", cause: "ignored", url, reasons });
   const records = [hidden(1200, "http://x/", ["notRendered"]), hidden(1210, "http://x/", ["notRendered", "uninteresting"]), hidden(1300, "http://y/", ["inertElement", "notRendered"])];

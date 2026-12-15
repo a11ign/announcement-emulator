@@ -9,7 +9,7 @@ RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'result
 
 def body(path):
     with open(path) as f: text = f.read()
-    return text[text.index('const MAX_STOPS'):]
+    return text[text.index('const TYPED'):]
 
 
 class SameWalk(unittest.TestCase):

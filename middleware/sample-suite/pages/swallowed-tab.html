@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Rotating notices - Example council</title></head>
+<body>
+<main>
+<h1>Rotating notices</h1>
+<!-- A made-up page. Its script does with a Tab that comes within 80 ms of the one before what a carousel's focus handling was seen to do on a real page (A11-623): nothing, and the focus stays where it was. -->
+<ul>
+  <li><a href="#one">Notice one</a></li>
+  <li><a href="#two">Notice two</a></li>
+  <li><a href="#three">Notice three</a></li>
+  <li><a href="#four">Notice four</a></li>
+  <li><a href="#five">Notice five</a></li>
+  <li><a href="#six">Notice six</a></li>
+</ul>
+<script>
+  let last = -Infinity;
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const now = performance.now();
+    if (now - last < 80) e.preventDefault();
+    last = now;
+  }, true);
+</script>
+</main>
+</body></html>

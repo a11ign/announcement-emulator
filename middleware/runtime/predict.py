@@ -208,7 +208,7 @@ class Walk:
 
 class Page:
     def __init__(self, uid):
-        self.uid = uid; self.last = None; self.root_uid = None; self.url = None; self.spoke_load = False; self.focus_uid = None
+        self.uid = uid; self.last = None; self.root_uid = None; self.url = None; self.spoke_load = False; self.focus_uid = None; self.focus_sampled = False      # `focus_sampled`: the focus was last told from a tree's own focus (`sampled_focus`), and the page's `focusin` for that element is still to come
         self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None
         self.later_sweeps = 0      # the walks scheduled for states other than a load, against PAGE_SWEEP_LIMIT
         self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
@@ -379,7 +379,7 @@ class Predictor:
         if new_document:
             self.end_state(page, 'document')
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.reports_focus = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_sampled = False; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.reports_focus = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         page.url = address_of(snap)
         loaded = root.get('docLoaded', True)
@@ -415,16 +415,17 @@ class Predictor:
 
     def sampled_focus(self, page, snap, t):
         f = focus_node(snap)
-        if f is not None and f['uid'] != page.focus_uid: self.move_focus(page, snap, f, t)
+        if f is not None and f['uid'] != page.focus_uid: self.move_focus(page, snap, f, t); page.focus_sampled = True
         else: self.speak('state', t, page, self.node_info(f), lambda: self.doc.settle(acted=True))
 
     def move_focus(self, page, snap, node, t, in_dialog=False):
         """NVDA's own event_gainFocus for `node`, as the focus of `snap`: the newest tree of the page, or an earlier one that still has the element."""
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
         self.read_from(focused_on(snap, node))
-        self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'])
+        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'])
         self.read_from(page.last)
         page.focus_uid = node['uid']
+        return told
 
     def load_speech(self, doc):
         """The document has loaded and has the focus: NVDA's treeInterceptor_gainFocus for the first time (browseMode.py:1639-1700), with the fleet's autoSayAllOnPageLoad off."""
@@ -517,9 +518,12 @@ class Predictor:
         waited = [(e, 'undelivered' if e.get('undelivered') else 'no-tree') for e in self.events if 'tries' not in e]
         given_up, self.events, self.unfound = self.unfound, [], []
         for e, cause in sorted(given_up + waited, key=lambda lost: lost[0]['t']):
-            if not tells_something(e): continue
-            self.stats['lostEvents'] += 1
-            self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause, **({'reasons': e['axIgnored']} if cause == 'ignored' else {})})
+            if tells_something(e): self.record_lost(e, cause)
+
+    def record_lost(self, e, cause):
+        """One `lost` record for an event that was not told, and what took it: the causes are `no-tree`, `undelivered`, `no-node`, `ignored` (`report_lost`), and, for a focus move that was answered and then not told as a stop, `silent` and `same-node` (`answer_focus`)."""
+        self.stats['lostEvents'] += 1
+        self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause, **({'reasons': e['axIgnored']} if cause == 'ignored' else {})})
 
     def answer(self, page, e, final):
         """Tell an event of a page. False for a focus move that a later tree may yet have the element of."""
@@ -554,7 +558,12 @@ class Predictor:
             return True
         page.reports_focus = True
         if snap is not page.last: self.stats['earlierTreeFocus'] += 1
-        if node['uid'] != page.focus_uid: self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog')))
+        if node['uid'] == page.focus_uid:
+            if page.focus_sampled: page.focus_sampled = False      # the tree's own focus told this element already (`sampled_focus`): the page's report of it is the same stop, not a second
+            else: self.record_lost(e, 'same-node')
+        else:
+            page.focus_sampled = False
+            if self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog'))) is None: self.record_lost(e, 'silent')
         return True
 
     def observed(self, page, e):

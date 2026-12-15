@@ -15,7 +15,13 @@ class Moving(Predicting):
     def setUp(self):
         super().setUp()
         self.moves = []      # (time of the move, name of the element, time of the earlier tree it was told from, or None)
-        self.predictor.speak = lambda cause, t, page, node, action, report=False, tree_at=None: self.moves.append((t, node['name'], tree_at)) if cause == 'focus' else None
+        self.predictor.speak = self.say
+
+    def say(self, cause, t, page, node, action, report=False, tree_at=None):
+        """What `Predictor.speak` does for a move that is told: the stand-in notes it and returns a record, as the real one does (a move that says nothing returns None, and is `lost` as `silent`)."""
+        if cause != 'focus': return None
+        self.moves.append((t, node['name'], tree_at))
+        return {'kind': 'speech', 'cause': cause, 't': t}
 
     def see(self, t, *holding, url='http://x/', root=0, **extra):
         """A tree read at `t` that holds buttons: (name, DOM node). Each has a uid of its own, as two elements of one tree do."""
