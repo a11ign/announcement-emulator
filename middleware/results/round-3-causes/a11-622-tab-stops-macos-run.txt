@@ -1,3 +1,2 @@
-Committing this file starts .github/workflows/tab-stops-macos.yml: the macOS reading of the pages of a11-622-pages.json, once in each of round three's two builds (A11-622, step 2).
-pages: middleware/results/round-3-causes/a11-622-pages.json
-Run again 2026-12-15 19:25: the first run (49623034777) never got a macOS runner (capacity).
+Committing this file starts .github/workflows/tab-stops-macos.yml: the macOS reading of the development pages of A11-627 (middleware/results/dev-loop/dev-pages.json), once in each of the two builds round three measured. Pass 0 of the development loop (middleware/results/dev-loop/README.md): the runtime is main's, unchanged. It is a development reading on seen pages and no figure.
+pages: middleware/results/dev-loop/dev-pages.json
