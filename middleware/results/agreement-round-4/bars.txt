@@ -1,0 +1,38 @@
+160.0.8195.19 devtools-linux:
+  figure: 3115 of 3468 units = 89.8% against 90%: not met
+  figure with the 723 units the fleet's two captures disagree on counted too: 3658 of 4191 = 87.3% (the figure above is without them; the bar is read on it)
+  figure with the 650 units set aside for controls the fleet's probe pressed open counted too: 3625 of 4118 = 88.0% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3468 units; largest class `unexplained, stops`, 116 units = 3.3% of the units, on https://www.bu.edu/ (48), https://www.adafruit.com/ (13), https://www.cms.gov/ (11), https://www.dictionary.com/ (9), https://www.thesaurus.com/ (9), and 9 more; against 2%: not met
+    over 2%: `unexplained, stops` 116 units = 3.3%, on https://www.bu.edu/ (48), https://www.adafruit.com/ (13), https://www.cms.gov/ (11), https://www.dictionary.com/ (9), https://www.thesaurus.com/ (9), and 9 more
+  pages: 21 compared against 20: met
+  spread: first run 89.8%, second run 89.8% (3136 of 3493): 0.0 points against 2: met
+160.0.8195.19 devtools-macos:
+  figure: 945 of 1171 units = 80.7% against 90%: not met
+  figure with the 74 units the fleet's two captures disagree on counted too: 967 of 1245 = 77.7% (the figure above is without them; the bar is read on it)
+  figure with the 314 units set aside for controls the fleet's probe pressed open counted too: 1098 of 1485 = 73.9% (the figure above is without them; the bar is read on it)
+  class: 3 classes above 2% of 1171 units; largest class `network/runner, stops`, 45 units = 3.8% of the units, on https://www.bu.edu/ (31), https://www.thesaurus.com/ (8), https://www.w3schools.com/ (6); against 2%: not met
+    over 2%: `network/runner, stops` 45 units = 3.8%, on https://www.bu.edu/ (31), https://www.thesaurus.com/ (8), https://www.w3schools.com/ (6)
+    over 2%: `unexplained, stops` 42 units = 3.6%, on https://www.bu.edu/ (18), https://www.cms.gov/ (11), https://www.bostonglobe.com/ (9), https://www.hud.gov/ (2), https://www.doi.gov/ (1), and 1 more
+    over 2%: `no counterpart, headings` 28 units = 2.4%, on https://www.vitacost.com/ (28)
+  pages: 9 compared against 20: not met
+  spread: first run 80.7%, second run 72.8% (1029 of 1413): 7.9 points against 2: not met
+  finding: the figure moved by 7.9 points between the two runs of the same build on the same pages, more than 2
+159.0.8154.6 devtools-linux:
+  figure: 3118 of 3468 units = 89.9% against 90%: not met
+  figure with the 723 units the fleet's two captures disagree on counted too: 3665 of 4191 = 87.4% (the figure above is without them; the bar is read on it)
+  figure with the 650 units set aside for controls the fleet's probe pressed open counted too: 3612 of 4118 = 87.7% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3468 units; largest class `unexplained, stops`, 102 units = 2.9% of the units, on https://www.bu.edu/ (47), https://www.cms.gov/ (11), https://www.dictionary.com/ (9), https://www.thesaurus.com/ (9), https://www.utexas.edu/ (6), and 9 more; against 2%: not met
+    over 2%: `unexplained, stops` 102 units = 2.9%, on https://www.bu.edu/ (47), https://www.cms.gov/ (11), https://www.dictionary.com/ (9), https://www.thesaurus.com/ (9), https://www.utexas.edu/ (6), and 9 more
+  pages: 21 compared against 20: met
+  spread: first run 89.9%, second run 91.0% (3180 of 3493): 1.1 points against 2: met
+159.0.8154.6 devtools-macos:
+  figure: 2806 of 3111 units = 90.2% against 90%: met
+  figure with the 498 units the fleet's two captures disagree on counted too: 3115 of 3609 = 86.3% (the figure above is without them; the bar is read on it)
+  figure with the 547 units set aside for controls the fleet's probe pressed open counted too: 3176 of 3658 = 86.8% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3111 units; largest class `network/runner, stops`, 65 units = 2.1% of the units, on https://www.bu.edu/ (31), https://www.businessinsider.com/ (27), https://www.w3schools.com/ (6), https://www.netlify.com/ (1); against 2%: not met
+    over 2%: `network/runner, stops` 65 units = 2.1%, on https://www.bu.edu/ (31), https://www.businessinsider.com/ (27), https://www.w3schools.com/ (6), https://www.netlify.com/ (1)
+  pages: 17 compared against 20: not met
+  spread: first run 90.2%, second run 88.1% (2742 of 3114): 2.1 points against 2: not met
+  finding: the figure moved by 2.1 points between the two runs of the same build on the same pages, more than 2
+
+90% figure bar: not met (met on 1 of 4 readings); 2% class bar: not met (met on 0 of 4); 20 pages: not met (met on 2 of 4); spread within 2 points: not met (met on 2 of 4)

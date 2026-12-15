@@ -67,16 +67,20 @@ This is a **preview, improved every release, with no fixed gate**: each release 
 with the number of pages it could compare, and with the **ceiling**, the fleet's NVDA read twice against itself on the same units (the oracle's own noise: a rate above it cannot be told from that noise). A shape is **low confidence** when
 the upper end of the 95% (Wilson) interval of its rate is below the reading's overall rate and some of its misses are the middleware's and not the oracle's (`results/agreement-round-1/rule.md`).
 
-The list starts with the current Playwright release and the one before it: Playwright 1.66.0 (Chromium 160.0.8195.19) and 1.65.1 and 1.65.2 (Chromium 159.0.8154.6; 1.65.2 was run, 1.65.1 ships the same Chromium). Round three ([`results/agreement-round-3/README.md`](results/agreement-round-3/README.md)) measured them on 2026-12-15
-on 32 new held-out pages (14 to 17 could be compared on a listed reading), after the fixes of A11-606 to A11-611, by the method of [`results/agreement-round-3/rule.md`](results/agreement-round-3/rule.md); it states plainly that the owner's 90% bar and 2% class bar are **not met** and that fewer than 20 pages compared. The list shows round three's figures; round two's
+The list starts with the current Playwright release and the one before it: Playwright 1.66.0 (Chromium 160.0.8195.19) and 1.65.1 and 1.65.2 (Chromium 159.0.8154.6; 1.65.2 was run, 1.65.1 ships the same Chromium). Round four ([`results/agreement-round-4/README.md`](results/agreement-round-4/README.md)) measured them on 2026-12-15
+on 34 new held-out pages (9 to 21 could be compared on a listed reading), after the fixes of A11-619 to A11-623, by the method of [`results/agreement-round-4/rule.md`](results/agreement-round-4/rule.md) (round three's, with the units the fleet's own two captures disagree on left out of the figure and counted apart). The figure is read **without** those units; the write-up gives it both ways. It states plainly that the owner's 90% bar is **not met** on a reading that compared 20 pages, that the 2% class bar is **not met** on any listed reading, and that the two macOS readings compared fewer than 20 pages (three of their CI jobs never got a runner). The list shows round four's figures; round three's ([`results/agreement-round-3/README.md`](results/agreement-round-3/README.md), 32 pages), round two's
 ([`results/agreement-round-2/README.md`](results/agreement-round-2/README.md), 25 held-out pages, 2026-12-14) stay under `earlier` in the file and in the table below, as does round one ([`results/agreement-round-1/README.md`](results/agreement-round-1/README.md), 2026-10-25, other pages and another runtime), as the record.
 
 | round | Playwright | Chromium | source | agreement | units | pages | the fleet against itself | date |
 |---|---|---|---|---|---|---|---|---|
-| 3 | 1.66.0 | 160.0.8195.19 | DevTools, Linux | 57.5% | 3845 | 14 | 89.3% | 2026-12-15 |
-| 3 | 1.66.0 | 160.0.8195.19 | DevTools, macOS | 56.1% | 4043 | 16 | 85.8% | 2026-12-15 |
-| 3 | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, Linux | 56.2% | 4243 | 17 | 89.1% | 2026-12-15 |
-| 3 | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, macOS | 64.3% | 4189 | 17 | 89.1% | 2026-12-15 |
+| 4 | 1.66.0 | 160.0.8195.19 | DevTools, Linux | 89.8% | 3468 | 21 | 82.7% | 2026-12-15 |
+| 4 | 1.66.0 | 160.0.8195.19 | DevTools, macOS | 80.7% | 1171 | 9 | 94.1% | 2026-12-15 |
+| 4 | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, Linux | 89.9% | 3468 | 21 | 82.7% | 2026-12-15 |
+| 4 | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, macOS | 90.2% | 3111 | 17 | 86.2% | 2026-12-15 |
+| 3 (record) | 1.66.0 | 160.0.8195.19 | DevTools, Linux | 57.5% | 3845 | 14 | 89.3% | 2026-12-15 |
+| 3 (record) | 1.66.0 | 160.0.8195.19 | DevTools, macOS | 56.1% | 4043 | 16 | 85.8% | 2026-12-15 |
+| 3 (record) | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, Linux | 56.2% | 4243 | 17 | 89.1% | 2026-12-15 |
+| 3 (record) | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, macOS | 64.3% | 4189 | 17 | 89.1% | 2026-12-15 |
 | 2 (record) | 1.66.0 | 160.0.8195.19 | DevTools, Linux | 62.4% | 3992 | 19 | 97.2% | 2026-12-14 |
 | 2 (record) | 1.66.0 | 160.0.8195.19 | DevTools, macOS | 62.8% | 3525 | 17 | 97.1% | 2026-12-14 |
 | 2 (record) | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, Linux | 55.9% | 3992 | 19 | 97.2% | 2026-12-14 |
@@ -86,8 +90,7 @@ on 32 new held-out pages (14 to 17 could be compared on a listed reading), after
 | 1 (record) | 1.63.0 | 153.0.8010.12 | DevTools, Linux | 48.7% | 1046 | 5 | 99.9% | 2026-10-25 |
 | 1 (record) | 1.63.0 | 153.0.8010.12 | DevTools, macOS | 44.6% | 945 | 4 | 99.9% | 2026-10-25 |
 
-**Read these figures as a wide band, and as below the owner's bar.** Round three's four listed readings are 56.1% to 64.3%, against a bar of 90%; no systematic class is under 2%; the same build on the same pages read 57.5% and 71.4% (Chromium 160, Linux) on two runs, a spread of up to 13.9 points. The largest reason is the runtime: in every run 7 to 15 of the 32 pages get no predicted speech at all
-and are not compared, and 2 to 5 more get speech and no load sweep. The write-up lists the causes by count, as tickets to file. Round two's figures (55.3% to 62.8%) were measured before A11-606 to A11-611, on other pages, and are not comparable one to one. To add a Playwright release, measure its Chromium by the round's rule and add it to the list; a measured figure it replaces is kept under `earlier`. Windows has no figure: it reads "not measured".
+**Read these figures as just under the owner's bar, and not as meeting it.** On the two Linux readings, 21 pages compared, round four reads 89.8% and 89.9% (7 and 4 units short of 90%); with the units the fleet itself disagrees on counted they read 87.3% and 87.4%, and the fleet against itself is 82.7%. The 2% class bar is not met: `unexplained, stops` is 2.9% to 3.3% of the Linux units (bu.edu alone is 48 of the 116 on Chromium 160). The two macOS readings compared 9 and 17 pages, not 20, because three of their eight CI jobs were cancelled for want of a runner; macOS 160 (80.7% on 9 pages) and the two macOS runs of the same build (72.8% against 80.7%, a spread of 7.9 points) are not a figure to rely on. A third of the Linux page-runs end at the corpus test's 180 s limit, so a compared page can be compared only as far as its prediction reached. Round three's figures (56.1% to 64.3%) were measured before A11-619 to A11-623, on other pages, with another measure, and are not comparable one to one. The write-up lists the causes by count, as tickets to file. To add a Playwright release, measure its Chromium by the round's rule and add it to the list; a measured figure it replaces is kept under `earlier`.
 
 Round one's readings are of the DevTools tree before A11-229 filled its missing fields and read it incrementally; the companion extension, which was the Linux source then, has been removed, and its readings stay under `results/` as the record.
 
