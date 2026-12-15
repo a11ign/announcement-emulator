@@ -23,7 +23,7 @@ BEFORE = ('prompt', 'language', 'history', 'page moved', 'quick test')
 
 def steady(name, k, readings, second):
     """Whether the second run of one build predicted for the unit at `k` what its first did. `readings` and `second` are {reading: Reading} of that build. A second reading that set the unit's channel aside
-    (its capture's Tab walk left something open, A11-595) has no row to ask: its status says whether the two runs gave the same list."""
+    (its capture's sweep left a disclosure open, A11-595, A11-602) has no row to ask: its status says whether the two runs gave the same list."""
     again = second.get(name)
     if again is None: return False
     if k in again.main: return again.main[k]['predicted'] == readings[name].main[k]['predicted']
