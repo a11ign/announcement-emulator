@@ -1,5 +1,6 @@
 {
  "writtenBefore": "any candidate was opened by a browser, the emulator or the fleet (A11-612); results/agreement-round-3/rule.md holds the rule it is read by",
+ "addedAfterTheFirstSelection": "20 candidates (the last 20 here) were added after the first selection took 28 pages (news 4 of 6, and `long lists` on two pages), in a second commit before the freeze and before the emulator or the fleet had read any page; they were judged by the DOM alone",
  "candidates": [
   {"url": "https://www.nasa.gov/", "category": "gov", "why": "a space agency portal: a site search and long link lists"},
   {"url": "https://www.cdc.gov/", "category": "gov", "why": "a health agency portal: a search field and topic menus"},
@@ -100,6 +101,26 @@
   {"url": "https://regexr.com/", "category": "app-like", "why": "a regular expression tool: editors, a library and dialogs"},
   {"url": "https://www.base64decode.org/", "category": "app-like", "why": "an encoder and decoder: text areas, selects and controls"},
   {"url": "https://www.tablesgenerator.com/", "category": "app-like", "why": "a table editor: a grid of fields, menus and dialogs"},
-  {"url": "https://www.convertio.co/", "category": "app-like", "why": "a file converter: a form with selects and long lists of formats"}
+  {"url": "https://www.convertio.co/", "category": "app-like", "why": "a file converter: a form with selects and long lists of formats"},
+  {"url": "https://www.cnbc.com/", "category": "news", "why": "a business news network: a search control and long lists of stories"},
+  {"url": "https://www.foxnews.com/", "category": "news", "why": "a news network: a search field and long lists of stories"},
+  {"url": "https://www.huffpost.com/", "category": "news", "why": "a news site: a search field and long lists of stories"},
+  {"url": "https://www.newsweek.com/", "category": "news", "why": "a news magazine: a search field and long lists of stories"},
+  {"url": "https://www.wired.com/", "category": "news", "why": "a technology magazine: a search control and long lists of stories"},
+  {"url": "https://techcrunch.com/", "category": "news", "why": "a technology news site: a search field and long lists of stories"},
+  {"url": "https://www.engadget.com/", "category": "news", "why": "a technology news site: a search field and long lists of stories"},
+  {"url": "https://www.vox.com/", "category": "news", "why": "an explanatory news site: a search control and long lists of stories"},
+  {"url": "https://www.state.gov/", "category": "gov", "why": "a foreign ministry: a search field and long lists of news and countries"},
+  {"url": "https://www.justice.gov/", "category": "gov", "why": "a justice department: a search field and long lists of news"},
+  {"url": "https://www.dol.gov/", "category": "gov", "why": "a labour department: a search field, menus and long lists"},
+  {"url": "https://www.jhu.edu/", "category": "education", "why": "a university home page: a search field and long lists of news"},
+  {"url": "https://www.upenn.edu/", "category": "education", "why": "a university home page: a search field and long lists"},
+  {"url": "https://www.brown.edu/", "category": "education", "why": "a university home page: a search field and long lists of news"},
+  {"url": "https://www.macys.com/", "category": "commerce", "why": "a department store: a search field, menus and long product lists"},
+  {"url": "https://www.kohls.com/", "category": "commerce", "why": "a department store: a search field, menus and long product lists"},
+  {"url": "https://www.overstock.com/", "category": "commerce", "why": "an online retailer: a search field, menus and long product lists"},
+  {"url": "https://www.producthunt.com/", "category": "app-like", "why": "a product directory: a search field and a long list"},
+  {"url": "https://www.craigslist.org/", "category": "app-like", "why": "a classified ads site: a search form and long lists"},
+  {"url": "https://www.imdb.com/", "category": "app-like", "why": "a film database: a search form with a select and long lists"}
  ]
 }
