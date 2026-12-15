@@ -30,9 +30,29 @@ env:
   SHARDS: 4
 
 jobs:
+  # A push has no pull request in its event, so a draft cannot be read from it: the branch's own is asked for (public data, which the token's `contents: read` can read). A stamp pushed to the branch of a
+  # draft pull request does not start the matrix (a dispatch is somebody asking for one). Where the answer cannot be had this job fails, and the matrix does not run.
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      draft: ${{ steps.ask.outputs.draft }}
+    steps:
+      - id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -eu
+          draft=$(gh api "repos/${REPOSITORY}/pulls?state=open&head=${OWNER}:${BRANCH}" --jq 'any(.[]; .draft)')
+          echo "draft=${draft}" >> "$GITHUB_OUTPUT"
+          echo "a pull request of ${BRANCH} is a draft: ${draft}"
   reading:
-    # a measurement is made on a branch, inside a capture window: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one)
-    if: github.event_name == 'workflow_dispatch' || github.ref_name != github.event.repository.default_branch
+    needs: draft
+    # a measurement is made on a branch, inside a capture window: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
+    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && needs.draft.outputs.draft != 'true')
     strategy:
       fail-fast: false
       matrix:
@@ -45,8 +65,8 @@ jobs:
           - { build: 159.0.8154.6, version: 1.65.2 }
         shard: [1, 2, 3, 4]
     runs-on: ${{ matrix.reading.runner }}
-    # a shard of about 9 pages, run twice, takes about 6 minutes and the setup about 8; a shard whose pages all ran to the corpus test's 180 s limit would take about 15 minutes a run, so the ceiling leaves room for that and is no target
-    timeout-minutes: 45
+    # a ceiling and no target: the longest of round four's 16 jobs took 25 minutes, setup included
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

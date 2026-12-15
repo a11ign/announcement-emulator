@@ -265,7 +265,7 @@ test("the dry run is for a pull request that changes the release machinery, and 
 
 // ---- 5: the measurements run when somebody asks ---------------------------------------------------------------------------------------------------------------------------
 
-test("the eight measurement workflows are found, so that the tests below hold each of them", () => {
+test("the nine measurement workflows are found, so that the tests below hold each of them", () => {
   assert.deepEqual([...MEASUREMENTS].sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "tab-stops-macos.yml", "tree-source-agreement.yml"]);
 });
 
@@ -292,8 +292,8 @@ test("a dispatch of a measurement is not refused by the guard that keeps the mer
   }
 });
 
-test("the macOS load sweep and the macOS Tab-stop reading are not started by a stamp pushed to the branch of a draft pull request, and a dispatch still is", () => {
-  for (const name of ["load-sweep-macos.yml", "tab-stops-macos.yml"]) {
+test("the macOS load sweep, the macOS Tab-stop reading and round four's readings are not started by a stamp pushed to the branch of a draft pull request, and a dispatch still is", () => {
+  for (const name of ["load-sweep-macos.yml", "tab-stops-macos.yml", "agreement-round-4.yml"]) {
     const load = workflow(name);
     const ask = stepsOf(load.jobs!.draft!)[0]!;
     assert.match(ask.run!, /gh api "repos\/\$\{REPOSITORY\}\/pulls\?state=open&head=\$\{OWNER\}:\$\{BRANCH\}" --jq 'any\(\.\[\]; \.draft\)'/, "it asks for the branch's own pull requests");
