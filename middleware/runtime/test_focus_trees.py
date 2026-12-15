@@ -69,6 +69,30 @@ class AnElementThatHasGone(Moving):
         self.see(10)
         self.assertEqual(self.told()[0], [(5, 'Reject', 1)])
 
+    def test_a_tree_begun_after_the_move_does_not_answer_where_none_was_in_force(self):
+        self.see(4, ('Reject', 7), ms=3)
+        self.hear(focused(2, 'Reject', 7))
+        self.see(10)
+        self.assertEqual(self.told(), ([], (1, 1, 0), [('no-node', None)]))
+
+    def test_a_tree_still_being_read_at_the_move_does_not_answer_where_none_was_in_force(self):
+        self.see(1, ('Reject', 7), ms=3)      # the document's first: no read had ended when the focus moved
+        self.hear(gone(2, 7))
+        self.see(10)
+        self.assertEqual(self.told(), ([], (1, 1, 0), [('ignored', ['notRendered'])]))
+
+    def test_where_none_was_in_force_no_namesake_in_a_later_tree_is_told_in_its_place(self):
+        self.see(4, ('Close', 7), ms=3)
+        self.hear(focused(2, 'Close', 7))
+        self.see(10, ('Close', 9))
+        self.assertEqual(self.told(), ([], (1, 1, 0), [('no-node', None)]))
+
+    def test_the_newest_tree_still_answers_where_it_holds_the_element_and_none_was_in_force(self):
+        """A Tab before the page's first read has ended: the element is still there, and no earlier tree is asked."""
+        self.see(4, ('Next', 7), ms=3)
+        self.hear(focused(2, 'Next', 7))
+        self.assertEqual(self.told(), ([(2, 'Next', None)], (1, 0, 0), []))
+
     def test_a_tree_older_than_the_one_in_force_does_not_answer(self):
         self.see(1, ('Reject', 7))
         self.see(3)
@@ -172,6 +196,14 @@ class TheTreesAPageKeeps(Moving):
         self.hear(focused(5, 'Never', 7, page=1))
         for t in range(10_000, 60_000, 10_000): self.see(t, url='http://x/next')
         self.assertEqual(self.trees(), [40_000, 50_000])
+
+    def test_one_that_was_in_force_counts_though_the_cap_has_dropped_it(self):
+        """A page that keeps changing and is quick to read is read many times before a late event comes."""
+        for t in range(1, 200, 10): self.see(t, ('Reject', 7))
+        self.see(201)
+        self.hear(gone(5, 7))
+        self.see(211)
+        self.assertEqual(self.told(), ([(5, 'Reject', 191)], (1, 0, 1), []))
 
     def test_only_those_a_late_event_may_need_when_none_waits(self):
         for t in (1, 2000, 4000, 5000): self.see(t)
