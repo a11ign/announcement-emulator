@@ -8,11 +8,20 @@ sys.path.insert(0, HERE)
 import tab_stop_causes as t      # noqa: E402
 
 ROUND = os.path.join(HERE, '..', 'results', 'agreement-round-2')
+ROUND3 = os.path.join(HERE, '..', 'results', 'agreement-round-3')
 PAGE = 'https://a.example/'
 
 
 def unit(expected, predicted=None, address=PAGE, i=0, lost=0, group=None, build='160', reading='devtools-linux'):
     return {'group': group or (t.UNEXPLAINED if predicted else t.NO_COUNTERPART), 'build': build, 'reading': reading, 'address': address, 'i': i, 'expected': expected, 'predicted': predicted, 'lost': lost}
+
+
+def rows_of_round(number): return [row for row in (*t.WHERE, *t.OTHER) if row.round == number]
+
+
+def stops_named(row, units):
+    """The stops of `units` that this very row (page and words) named."""
+    return {u['i'] for u in units if row.page in u['address'] and u['why'] == row.why}
 
 
 def one(*args, **kwargs):
@@ -88,6 +97,12 @@ class Records(unittest.TestCase):
                                   ('content differs', 'https://www.xe.com/currencyconverter/', 26), ('widget state', 'https://www.nps.gov/findapark/', 90)):
             with self.subTest(cause): self.assertEqual(one('a, link', 'b, link', address=page, i=stop), ('a', cause))
 
+    def test_a_row_names_only_the_units_of_its_own_round(self):
+        ucas = dict(address='https://www.ucas.com/', i=39)
+        self.assertEqual(one('Featured, list item, focused', 'list item, focused', **ucas)[1], 'other')
+        found, = t.attribute([{**unit('Featured, list item, focused', 'list item, focused', **ucas), 'round': 3}])
+        self.assertEqual(found['cause'], 'name on focus')
+
     def test_every_row_names_a_cause_of_the_closed_list(self):
         self.assertLessEqual({row.cause for row in (*t.WHERE, *t.OTHER)}, set(t.CAUSES))
 
@@ -111,12 +126,48 @@ class Committed(unittest.TestCase):
 
     def test_every_stop_number_of_every_row_names_a_unit(self):
         """A wrong number would name nothing, or a unit an earlier row or the words had taken."""
-        for row in (*t.WHERE, *t.OTHER):
-            named = {u['i'] for u in self.units if row.page in u['address'] and u['why'] == row.why}
-            with self.subTest((row.cause, row.page)): self.assertEqual(sorted(row.stops - named), [])
+        for row in rows_of_round(2):
+            with self.subTest((row.cause, row.page)): self.assertEqual(sorted(row.stops - stops_named(row, self.units)), [])
 
     def test_the_write_up_holds_the_tables_the_script_prints(self):
         with open(os.path.join(HERE, '..', 'results', 'tab-stop-causes', 'README.md'), encoding='utf-8') as f: written = f.read()
+        self.assertIn(t.text(self.units), written)
+
+
+class Round3(unittest.TestCase):
+    """A11-622: the units of round 3's two groups (A11-612), each with one cause and, where it is `other`, a row that says what is seen of it."""
+    @classmethod
+    def setUpClass(cls):
+        cls.units = t.attribute(t.units_of(ROUND3))
+        cls.round2 = t.attribute(t.units_of(ROUND))
+
+    def test_the_units_are_the_325_and_153_of_the_write_up(self):
+        self.assertEqual(len(self.units), 325 + 153)
+        self.assertEqual(sum(u['group'] == t.UNEXPLAINED for u in self.units), 325)
+        self.assertEqual(sum(u['group'] == t.NO_COUNTERPART for u in self.units), 153)
+
+    def test_every_unit_has_a_cause_of_the_closed_list_and_an_other_unit_says_what_is_seen_of_it(self):
+        self.assertTrue(all(u['cause'] in t.CAUSES for u in self.units))
+        self.assertEqual([(u['address'], u['i']) for u in self.units if u['cause'] == 'other' and not u['why']], [])
+
+    def test_a_row_of_round_3_names_a_unit_of_round_3_and_none_of_round_2(self):
+        for row in rows_of_round(3):
+            with self.subTest((row.cause, row.page)):
+                self.assertEqual(sorted(row.stops - stops_named(row, self.units)), [])
+                self.assertEqual(stops_named(row, self.round2), set())
+
+    def test_the_list_items_that_have_a_name_only_while_focused_are_the_name_on_focus_cause(self):
+        named = [u for u in self.units if u['cause'] == 'name on focus' and 'ucas.com' in u['address']]
+        self.assertEqual(len(named), 56)
+        self.assertTrue(all('list item' in u['expected'] and u['group'] == t.UNEXPLAINED for u in named))
+
+    def test_the_causes_of_the_325_are_the_ones_the_write_up_counts(self):
+        counted = {c: sum(u['group'] == t.UNEXPLAINED and u['cause'] == c for u in self.units) for c in t.CAUSES}
+        self.assertEqual({c: n for c, n in counted.items() if n},
+                         {'off screen on focus': 128, 'lost focus move': 82, 'name on focus': 60, 'content differs': 33, 'left open': 16, 'other': 6})
+
+    def test_the_write_up_holds_the_tables_the_script_prints(self):
+        with open(os.path.join(HERE, '..', 'results', 'round-3-causes', 'a11-622-tab-stops.md'), encoding='utf-8') as f: written = f.read()
         self.assertIn(t.text(self.units), written)
 
 
