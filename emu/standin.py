@@ -266,6 +266,16 @@ class PN:
         if r in ('menuListPopup', 'menuListOption'): out &= ~CONST['IA2_STATE_EDITABLE']
         return out
 
+    def size_and_position_in_set(self):
+        """(set size, position in it) as IAccessible2 gives them, 0 for none, in `groupPosition` and in the attributes. A native <select> (and a pop-up button) has none: NVDA says no "1 of 4" on one (none of
+        the 43 combo box Tab stops in round two's fleet records has one, A11-607), though the tree holds the selected option's position, as the extension's did. The options of its list keep theirs."""
+        if self.role in ('comboBoxSelect', 'popUpButton'): return 0, 0
+        return self.raw.get('setSize') or 0, self.raw.get('posInSet') or 0
+
+    def group_position(self):
+        """IAccessible2::groupPosition: (level, set size, position in the set)."""
+        return (self.raw.get('hierarchicalLevel') or 0, *self.size_and_position_in_set())
+
     def ia2_attrs(self):
         """ComputeAttributes in ax_platform_node_base.cc, for the attributes the chrome.automation node carries.
         NOT AVAILABLE from the API: xml-roles (author role string), and any attribute drawn from htmlAttributes."""
@@ -278,11 +288,12 @@ class PN:
         if self.role == 'layoutTable': a['layout-guess'] = 'true'      # ax_platform_node_base.cc:1342
         if raw.get('display'): a['display'] = raw['display']
         if raw.get('htmlTag'): a['tag'] = raw['htmlTag']
-        if raw.get('placeholder'): a['placeholder'] = raw['placeholder']
+        if raw.get('placeholder') and raw.get('nameFrom') != 'placeholder': a['placeholder'] = raw['placeholder']      # Chromium's Placeholder(name_from), ax_object.cc:1843: none where the placeholder is the name, else NVDA says it twice (ia2Web.py:178)
         if raw.get('roleDescription'): a['roledescription'] = raw['roleDescription']
         if raw.get('hierarchicalLevel'): a['level'] = str(raw['hierarchicalLevel'])
-        if raw.get('setSize'): a['setsize'] = str(raw['setSize'])
-        if raw.get('posInSet'): a['posinset'] = str(raw['posInSet'])
+        size, position = self.size_and_position_in_set()
+        if size: a['setsize'] = str(size)
+        if position: a['posinset'] = str(position)
         if raw.get('checked') is not None: a['checkable'] = 'true'
         if self.state.get('invisible'): a['hidden'] = 'true'
         if raw.get('ariaCurrentState') in ('false', 'true', 'page', 'step', 'location', 'date', 'time'): a['current'] = raw['ariaCurrentState']      # ax_platform_node_base.cc:1301

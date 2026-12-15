@@ -71,6 +71,9 @@ def devtools_recordings():
     return sorted(os.path.relpath(p, FIXTURES)[:-len('.jsonl.gz')] for p in glob.glob(str(FIXTURES / '**' / 'devtools-*.jsonl.gz'), recursive=True))
 
 
+MADE_SINCE = {'misses/devtools-tab-stop-words'}      # recorded after the extension was removed (A11-607): the golden holds what `main.py` wrote when each was added, without the extension's two fields
+
+
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class RecordedDevtoolsSequences(unittest.TestCase):
     """`fixtures/devtools-main-records.json.gz` is what `main.py` wrote for each recording through the DevTools port (`fixtures/**/devtools-*.jsonl.gz`) when the extension was still a tree source, the commit
@@ -79,9 +82,9 @@ class RecordedDevtoolsSequences(unittest.TestCase):
     def setUpClass(cls):
         with gzip.open(GOLDEN, 'rt') as f: cls.golden = json.load(f)
         cls.emptied = []
-        for records in cls.golden.values():
+        for name, records in cls.golden.items():
             for r in records:
-                if r['kind'] == 'start' and r['what'] == 'tree-source': cls.emptied.append((r.pop('desktopChildren'), r.pop('documents')))      # see test_the_one_difference...
+                if name not in MADE_SINCE and r['kind'] == 'start' and r['what'] == 'tree-source': cls.emptied.append((r.pop('desktopChildren'), r.pop('documents')))      # see test_the_one_difference...
 
     def test_the_one_difference_is_two_empty_fields_of_the_start_record_that_only_the_extension_filled(self):
         """The record that says the port came up carried `desktopChildren` and `documents`, which the extension's `ready` filled and which were `null` for the port. They are not written now, and nothing read them for the port:

@@ -74,7 +74,7 @@ class Facade(boot._IAccessible2_2, boot.IUnknown):
         p = self.pn.parent
         return p.pkids.index(self.pn) if p else -1
     @property
-    def groupPosition(self): return (self.pn.raw.get('hierarchicalLevel') or 0, self.pn.raw.get('setSize') or 0, self.pn.raw.get('posInSet') or 0)
+    def groupPosition(self): return self.pn.group_position()
     @property
     def nRelations(self): return 0
     SUPPORTED = ('_IAccessible', '_IAccessible2', '_IAccessible2_2', 'IAccessible', 'IAccessible2', 'IAccessible2_2', 'IServiceProvider', '_IAccessibleText', 'IAccessibleText')
