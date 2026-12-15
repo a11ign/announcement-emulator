@@ -1,0 +1,34 @@
+160.0.8195.19 devtools-linux:
+  figure: 3115 of 3468 units = 89.8% against 90%: not met
+  figure with the 723 units the fleet's two captures disagree on counted too: 3658 of 4191 = 87.3% (the figure above is without them; the bar is read on it)
+  figure with the 650 units set aside for controls the fleet's probe pressed open counted too: 3625 of 4118 = 88.0% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3468 units; largest class `unexplained, stops`, 116 units = 3.3% of the units, on https://www.bu.edu/ (48), https://www.adafruit.com/ (13), https://www.cms.gov/ (11), https://www.dictionary.com/ (9), https://www.thesaurus.com/ (9), and 9 more; against 2%: not met
+    over 2%: `unexplained, stops` 116 units = 3.3%, on https://www.bu.edu/ (48), https://www.adafruit.com/ (13), https://www.cms.gov/ (11), https://www.dictionary.com/ (9), https://www.thesaurus.com/ (9), and 9 more
+  pages: 21 compared against 20: met
+  spread: first run 89.8%, second run 89.8% (3136 of 3493): 0.0 points against 2: met
+160.0.8195.19 devtools-macos:
+  figure: 2959 of 3415 units = 86.6% against 90%: not met
+  figure with the 565 units the fleet's two captures disagree on counted too: 3274 of 3980 = 82.3% (the figure above is without them; the bar is read on it)
+  figure with the 650 units set aside for controls the fleet's probe pressed open counted too: 3416 of 4065 = 84.0% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3415 units; largest class `macos: name, stops`, 75 units = 2.2% of the units, on https://www.businessinsider.com/ (74), https://www.mcgill.ca/ (1); against 2%: not met
+    over 2%: `macos: name, stops` 75 units = 2.2%, on https://www.businessinsider.com/ (74), https://www.mcgill.ca/ (1)
+  pages: 20 compared against 20: met
+  spread: first run 86.6%, second run 83.1% (3040 of 3657): 3.5 points against 2: not met
+  finding: the figure moved by 3.5 points between the two runs of the same build on the same pages, more than 2
+159.0.8154.6 devtools-linux:
+  figure: 3118 of 3468 units = 89.9% against 90%: not met
+  figure with the 723 units the fleet's two captures disagree on counted too: 3665 of 4191 = 87.4% (the figure above is without them; the bar is read on it)
+  figure with the 650 units set aside for controls the fleet's probe pressed open counted too: 3612 of 4118 = 87.7% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3468 units; largest class `unexplained, stops`, 102 units = 2.9% of the units, on https://www.bu.edu/ (47), https://www.cms.gov/ (11), https://www.dictionary.com/ (9), https://www.thesaurus.com/ (9), https://www.utexas.edu/ (6), and 9 more; against 2%: not met
+    over 2%: `unexplained, stops` 102 units = 2.9%, on https://www.bu.edu/ (47), https://www.cms.gov/ (11), https://www.dictionary.com/ (9), https://www.thesaurus.com/ (9), https://www.utexas.edu/ (6), and 9 more
+  pages: 21 compared against 20: met
+  spread: first run 89.9%, second run 91.0% (3180 of 3493): 1.1 points against 2: met
+159.0.8154.6 devtools-macos:
+  figure: 3119 of 3535 units = 88.2% against 90%: not met
+  figure with the 571 units the fleet's two captures disagree on counted too: 3447 of 4106 = 84.0% (the figure above is without them; the bar is read on it)
+  figure with the 650 units set aside for controls the fleet's probe pressed open counted too: 3564 of 4185 = 85.2% (the figure above is without them; the bar is read on it)
+  class: 0 classes above 2% of 3535 units; largest class `network/runner, stops`, 68 units = 1.9% of the units, on https://www.bu.edu/ (31), https://www.businessinsider.com/ (27), https://www.w3schools.com/ (6), https://www.hud.gov/ (1), https://www.dictionary.com/ (1), and 2 more; against 2%: met
+  pages: 21 compared against 20: met
+  spread: first run 88.2%, second run 87.1% (2973 of 3415): 1.2 points against 2: met
+
+90% figure bar: not met (met on 0 of 4 readings); 2% class bar: not met (met on 1 of 4); 20 pages: met (met on 4 of 4); spread within 2 points: not met (met on 3 of 4)

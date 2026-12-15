@@ -1,0 +1,2 @@
+Committing this file starts .github/workflows/agreement-round-4.yml: the macOS and ubuntu-latest readings of the held-out pages, in 4 shards (rule.md, "The readings").
+Fleet job fj-20261215T190045Z-16f5b5 (retake fj-20261215T194350Z-33c480). Freeze 1: freeze.json. Freeze 2: freeze-readings.json, at 404660d.
