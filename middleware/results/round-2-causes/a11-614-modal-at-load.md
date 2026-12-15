@@ -96,6 +96,17 @@ The same as the first run: **1 of 5**. Over the two runs, 2 of 10 macOS runs had
 
 **What this means for the Done-when "matches on ryanair in 5 of 5 macOS runs".** It is met in every run that is the state the ticket is about (a modal open before the first read: 2 of 2) and cannot be shown in 5 of 5, because ryanair's page state now varies from run to run (A11-606's run had it in 5 of 5). In the other 8 runs the `load` sweep is of the page the runtime read before the notice opened (A11-606's `keep_in_state`, unchanged by this change), and the fleet's records are of the notice alone: whether `load` should be of the notice in that case depends on when the notice opens against when NVDA reads, which the runtime has no clock for. That rule changes output on other pages, so it is not changed here (found on the path, with the fleet evidence of this file).
 
+**The case, scored against the fleet's NVDA, with the evidence cited.** For the state the ticket is about (a modal open before the first read), the prediction agrees with the fleet's NVDA by matching, not by re-scoring a sweep that lists nothing:
+
+| reading | headings | links | form fields | landmarks | record or run |
+|---|---|---|---|---|---|
+| fleet NVDA 2026.1.1, a11y-worker-13 | 1 | 2 | 3 (buttons) | 0 | `www-ryanair-com-gb-en-49515402.f1.json` |
+| fleet NVDA 2026.1.1, a11y-worker-14 | 1 | 2 | 3 (buttons) | 0 | `www-ryanair-com-gb-en-49515402.f2.json` |
+| Foresay's `load` sweep, macOS 1 of run 49546849682 | 1 | 2 | 3 | 0 | `tree.dialogOnly`, no `nearlyEmpty` |
+| Foresay's `load` sweep, macOS 1 of run 49550423459 | 1 | 2 | 3 | 0 | `tree.dialogOnly`, no `nearlyEmpty` |
+
+The counts agree in each of the two qualifying runs; the words of the lists were not compared, since the macOS reports hold the page's speech and were deleted once read (this repository is public). The other 8 runs are not scored as agreeing: their `load` sweep is of a page and the fleet's records are of the notice alone, so they would not agree, and scoring them as agreeing would hide that.
+
 ## No change on round two's other pages (a diagnostic on seen pages, no figure)
 
 Round two's 25 pages (`../agreement-round-2/held-out-pages.json`) are **seen** pages. The diagnostic below is no figure of agreement. Each page was read once on the agents host (Linux, Chromium 160.0.8195.19 of Playwright 1.66.0, `main.py` over the DevTools port with `AE_RECORD`, 15 s after the address was opened; the sample suite's `corpus` project was not run, so no test's Tab walk is in the recordings), and each recording was replayed through real NVDA (`replay.py`) on `origin/main` (`f4344e8`) and on this branch. The recordings hold third-party pages and are not committed; they were deleted once compared.
