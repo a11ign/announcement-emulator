@@ -232,6 +232,58 @@ test("gather.sh fails for a bundle that has no pin and for a pin that is not its
   assert.match(done.stderr, /linux-x64 pins/);
 });
 
+// ---- install-check.sh, with npm and Playwright stubbed -----------------------------------------------------------------------------------------------------------------------------------
+
+/** `uname -s` and `uname -m` on each platform that has a bundle. */
+const MACHINES = { "linux-x64": ["Linux", "x86_64"], "linux-arm64": ["Linux", "aarch64"], "darwin-arm64": ["Darwin", "arm64"] } as const;
+const [NEWEST] = (JSON.parse(read("middleware/supported-versions.json")) as { builds: { chromium: string }[] }).builds;
+
+/** The steps of the check in the order they must run; `expectation` is what the sample suite's report is held to. */
+const steps = (expectation: string) => ["npx foresay install", "npx foresay doctor", "npx playwright test --project=fixtures", `node check-report.mjs ${expectation} ${NEWEST!.chromium}`];
+
+/**
+ * Runs install-check.sh on `platform` with npm, npx, uname and the suite's checker stubbed: each call is recorded, and the call named `failing` exits 1. The mirror and the curl that waits for it are real, on this machine.
+ * `playwright test` and the checker also fail outside a copy of the sample suite.
+ */
+function installCheck({ platform = "linux-x64" as keyof typeof MACHINES, failing = "" } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "ae-install-"));
+  const bin = join(root, "bin"), dry = join(root, "dry"), files = join(root, "files"), calls = join(root, "calls"), log = join(root, "log");
+  for (const dir of [bin, dry, join(files, "assets")]) mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dry, "version"), "1.2.3\n"); writeFileSync(join(files, "assets", "SHA256SUMS"), "");
+  const stub = (name: string, body: string) => writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  const record = (name: string) => `call="${name} $*"; echo "$call" >> "${calls}"; [ "$call" != "${failing}" ] || exit 1`;
+  const [system, machine] = MACHINES[platform];
+  stub("uname", `[ "$1" = -s ] && echo ${system} || echo ${machine}`);
+  stub("npm", record("npm"));
+  stub("npx", `${record("npx")}
+case "$call" in
+  "npx foresay install") echo "sha256 ${"a".repeat(64)} matches the pin" ;;
+  "npx playwright test"*) [ -d tests/fixtures ] ;;
+esac`);
+  stub("node", `[ "$1" = check-report.mjs ] || exec "${process.execPath}" "$@"\n${record("node")}\n[ -f check-report.mjs ]`);
+  const done = spawnSync("sh", [join(REPOSITORY, "middleware/release/install-check.sh"), dry, files, log], { encoding: "utf8", env: { ...process.env, MIRROR_PORT: "", PATH: `${bin}:${process.env.PATH}` } });
+  return { done, calls: readFileSync(calls, "utf8").trim().split("\n") };
+}
+
+test("install-check.sh installs the packed package and then runs the sample suite's fixtures project and its check of the report, on every platform with a bundle", () => {
+  for (const platform of Object.keys(MACHINES) as (keyof typeof MACHINES)[]) {
+    const { done, calls } = installCheck({ platform });
+    assert.equal(done.status, 0, `${platform}: ${done.stderr}${done.stdout}`);
+    // the Linux figures are x64 readings: a report on Linux arm64 says "not measured", and the check holds it to that
+    const expected = steps(platform === "linux-arm64" ? "--expect-unmeasured" : "--expect-measured");
+    assert.deepEqual(calls.filter((call) => expected.includes(call)), expected, platform);
+    assert.ok(calls.some((call) => /^npm i -D .*\/\*-1\.2\.3\.tgz @playwright\/test@/.test(call)), calls.join("\n"));
+  }
+});
+
+test("install-check.sh fails when any step fails, so that a later step that passes cannot hide it", () => {
+  for (const failing of steps("--expect-measured")) {
+    const { done, calls } = installCheck({ failing });
+    assert.notEqual(done.status, 0, `${failing} failed and the check passed`);
+    assert.equal(calls.at(-1), failing, "nothing runs after the step that failed");
+  }
+});
+
 test("the release scripts are executable", () => {
   for (const script of ["after-version.sh", "dry-run.sh", "gather.sh", "install-check.sh"]) assert.doesNotThrow(() => accessSync(join(REPOSITORY, "middleware/release", script), constants.X_OK), script);
 });
