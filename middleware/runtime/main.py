@@ -4,7 +4,7 @@
 
 stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "ready", "bootMs": n}                              once NVDA is up and the collector is listening
-    {"type": "record", "rec": {...}}                            each prediction, as it is made: kind is speech, observe, sweep or flag
+    {"type": "record", "rec": {...}}                            each prediction, as it is made: kind is speech, observe, sweep, sweep-skipped or flag
     {"type": "drained", "id": n, "stats": {...}}                the answer to a drain
 The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no-sweeps`: a sweep in this one would hold up the reading of every tree.
 stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags), {"cmd": "quit"}.

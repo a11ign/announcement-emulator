@@ -116,10 +116,10 @@ class TheNamesOfAWalk(StandInNvda):
         self.assertEqual([trigger for trigger, *_ in self.swept()], ['load', 'route'])
 
     def test_a_tree_the_limit_refused_is_refused_once_and_owes_no_name(self):
-        with mock.patch.object(predict, 'SWEEP_LIMIT', 0):
-            self.see(tree(1), dialog_report(1))
-            stats = self.predictor.finish()
-        self.assertEqual((self.swept(), stats['skippedSweeps']), ([], 1))
+        with mock.patch.object(predict, 'PAGE_SWEEP_LIMIT', 0):
+            self.see(tree(1), dialog_report(1))      # the dialog's alone: the load's state is not over, and a load is never refused
+        self.assertEqual((self.swept(), self.predictor.skipped_sweeps, self.predictor.pending_sweeps), ([], 1, []))
+        self.assertEqual([r['trigger'] for r in self.records if r['kind'] == 'sweep-skipped'], ['dialog'])
 
 
 class TheRecordedSessionThroughNvda(unittest.TestCase):

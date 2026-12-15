@@ -5,7 +5,7 @@ import { dirname } from "node:path";
 import { layout } from "./bundle.ts";
 import type { BrowserPorts } from "./launch.ts";
 
-/** One thing the runtime predicted or noticed. `kind` is speech, observe, sweep, flag, lost, error or verify; `t` is the page's clock in ms, as Playwright's is. */
+/** One thing the runtime predicted or noticed. `kind` is speech, observe, sweep, sweep-skipped, flag, lost, error or verify; `t` is the page's clock in ms, as Playwright's is. */
 export interface RuntimeRecord { kind: string; t: number; [field: string]: unknown }
 export interface DrainStats { snapshots: number; speechMs: number; sweepMs: number[]; keys: number; skippedSweeps: number; lostSnapshots: number; lostEvents: number; failedSweeps?: number }
 

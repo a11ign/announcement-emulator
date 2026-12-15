@@ -59,6 +59,20 @@ const EVENT_NAMES: Record<string, [string, string]> = {
 
 const distinct = (values: string[]) => [...new Set(values)];
 
+/** The ways one direction of a sweep ends before its kind is listed to the end (q3/sweep.py `sweep_in_direction`). The others are how a whole list ends, or how the fleet's own sweep ends early too. */
+const CUT_SHORT_STOPS: Record<string, string> = { deadline: "the sweep's time ran out", error: "a key of the sweep failed" };
+
+/** Kinds a sweep may not have listed to the end, and why. */
+export interface CutShort { reason: string; kinds: string[] }
+
+function cutShort(r: RuntimeRecord): CutShort[] {
+  const stops = Object.entries((r.stops ?? {}) as Record<string, string[]>);
+  return Object.entries(CUT_SHORT_STOPS).flatMap(([stop, reason]) => {
+    const kinds = stops.filter(([, ends]) => ends.includes(stop)).map(([kind]) => `${kind}s`);
+    return kinds.length ? [{ reason, kinds }] : [];
+  });
+}
+
 /** The runtime's `lost` records of one test, one for each event (predict.py `report_lost`), added up by address and cause. */
 function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
   const losses = new Map<string, Loss>();
@@ -88,13 +102,17 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
     const rate = shapeRateFor(note.agreement, r.shape);
     return { atMs: ms(r.t, w), cause: r.cause, text: r.text, utterances: r.utterances, shape: r.shape, ...(rate ? { shapeRate: rate } : {}), ...(rate?.lowConfidence ? { lowConfidence: true } : {}), node: r.node, runtimeMs: r.ms, ...(r.treeAt === undefined ? {} : { treeAtMs: ms(r.treeAt as number, w) }), ...(r.repeatFocus === undefined ? {} : { repeatFocus: r.repeatFocus, repeatFocusShape: r.repeatFocusShape }) };
   });
-  const sweepRows = sweeps.map((r) => ({ atMs: ms(r.t, w), trigger: r.trigger, url: r.url, lists: r.lists, counts: r.counts, census: r.census, keysSent: r.keys, notDelivered: r.notDelivered, runtimeMs: r.ms }));
+  const sweepRows = sweeps.map((r) => {
+    const cut = cutShort(r);
+    return { atMs: ms(r.t, w), trigger: r.trigger, url: r.url, lists: r.lists, counts: r.counts, census: r.census, keysSent: r.keys, notDelivered: r.notDelivered, runtimeMs: r.ms, ...(cut.length ? { cutShort: cut } : {}) };
+  });
+  const sweepsNotMade = mine.filter((r) => r.kind === "sweep-skipped").map((r) => ({ atMs: ms(r.t, w), trigger: r.trigger, url: r.url, reason: r.reason }));
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
   const lostEvents = lossesIn(w, mine);
   const json = {
     label: LABEL, test: w.title, emulator, treeSource: "devtools", ...(note.agreement ? { agreement: note.agreement } : {}),
     notes: [TREE_NOTE],
-    predictedSpeech: predicted, sweeps: sweepRows, flags: flagRows, lostEvents,
+    predictedSpeech: predicted, sweeps: sweepRows, sweepsNotMade, flags: flagRows, lostEvents,
     ...(note.runtimeFailure ? { runtimeFailure: note.runtimeFailure } : {}),
   };
   return { text: textOf(w, mine, emulator, note), json, flags: flagRows.map(({ flag, detail }) => ({ flag, detail })) };
@@ -113,8 +131,11 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
     lines.push(`${seconds(r.t, w)}  ${String(r.cause).padEnd(6)}  ${r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`);
   }
   lines.push(...lossLines(losses));
-  if (note.runtimeFailure) lines.push("", `The runtime did not reach the end of the run (${note.runtimeFailure}): events of this test may be missing from the predicted speech, and they were not counted.`);
-  for (const r of mine.filter((x) => x.kind === "sweep")) lines.push("", ...sweepLines(r, w));
+  if (note.runtimeFailure) lines.push("", `The runtime did not reach the end of the run (${note.runtimeFailure}): events of this test may be missing from the predicted speech, and they were not counted. Sweeps of its pages may be missing too.`);
+  for (const r of mine) {
+    if (r.kind === "sweep") lines.push("", ...sweepLines(r, w));
+    if (r.kind === "sweep-skipped") lines.push("", `${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: not made: ${r.reason}`);
+  }
   const flags = mine.filter((r) => r.kind === "flag");
   lines.push("", flags.length ? "Flags:" : "Flags: none");
   for (const f of flags) lines.push(`  ${seconds(f.t, w)}  ${f.flag}: ${f.detail}`);
@@ -145,6 +166,7 @@ function sweepLines(r: RuntimeRecord, w: Window): string[] {
   const lists = r.lists as Record<string, string[]>;
   const out = [`${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: ${Object.entries(r.counts as Record<string, number>).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing found"}`];
   for (const [kind, items] of Object.entries(lists)) if (items.length) out.push(`    ${kind}: ${items.join(" | ")}`);
+  for (const { reason, kinds } of cutShort(r)) out.push(`    cut short, so these may be incomplete: ${kinds.join(", ")} (${reason})`);
   return out;
 }
 

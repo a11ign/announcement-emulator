@@ -202,3 +202,40 @@ test("a test of a runtime that did not reach the end of the run says its events 
   assert.match(out.text, /^The runtime did not reach the end of the run \(the runtime exited 1\): events of this test may be missing/m);
   assert.equal(out.json.runtimeFailure, "the runtime exited 1");
 });
+
+const notMade = (t: number, page: number, url: string): RuntimeRecord => ({ kind: "sweep-skipped", t, treeAt: t, page, url, trigger: "route", reason: "the sweep failed: boom" });
+const swept = (t: number, stops: Record<string, string[]> = {}): RuntimeRecord => ({ kind: "sweep", t, page: 1, trigger: "load", url: "http://x/", lists: {}, counts: {}, stops, keys: 3, notDelivered: 0, ms: 30 });
+
+test("a sweep that was not made is told in the report of the test whose page it was, with why (A11-611)", () => {
+  const first = w("first", 1000, 2000), second = w("second", 4000, 5000);
+  const { byWindow } = assign([notMade(1500, 1, "http://x/a"), notMade(4500, 2, "http://x/b")], [first, second]);
+  const out = describe(first, byWindow.get(first)!, null);
+  assert.deepEqual(out.json.sweepsNotMade, [{ atMs: 500, trigger: "route", url: "http://x/a", reason: "the sweep failed: boom" }]);
+  assert.match(out.text, /^\+0\.50s {2}sweep \(route\) http:\/\/x\/a: not made: the sweep failed: boom$/m);
+  assert.doesNotMatch(out.text, /x\/b/);
+  assert.deepEqual(out.json.sweeps, []);
+  assert.deepEqual(evidenceFieldsIn(out.json), []);
+});
+
+test("a sweep that was not made stands among the sweeps in time order", () => {
+  const out = describe(w("t", 1000, 2000), [swept(1600), notMade(1300, 1, "http://x/a"), swept(1100)], null);
+  assert.deepEqual(out.text.match(/sweep \(\w+\) \S+: (not made|nothing found)/g), ["sweep (load) http://x/: nothing found", "sweep (route) http://x/a: not made", "sweep (load) http://x/: nothing found"]);
+});
+
+test("a sweep that was cut short says which kinds may be incomplete, and why (A11-611)", () => {
+  const stops = { heading: ["exhausted", "silent"], link: ["exhausted", "deadline"], list: ["deadline", "deadline"], frame: ["error", "exhausted"] };
+  const out = describe(w("t", 1000, 2000), [swept(1100, stops)], null);
+  assert.deepEqual((out.json.sweeps as { cutShort?: unknown }[])[0]!.cutShort, [{ reason: "the sweep's time ran out", kinds: ["links", "lists"] }, { reason: "a key of the sweep failed", kinds: ["frames"] }]);
+  assert.match(out.text, /^ {4}cut short, so these may be incomplete: links, lists \(the sweep's time ran out\)$/m);
+  assert.match(out.text, /^ {4}cut short, so these may be incomplete: frames \(a key of the sweep failed\)$/m);
+});
+
+test("a sweep that came to the end of its lists is not said to be cut short", () => {
+  const out = describe(w("t", 1000, 2000), [swept(1100, { heading: ["exhausted", "silent"], link: ["repeat", "cap"] })], null);
+  assert.ok(!("cutShort" in (out.json.sweeps as object[])[0]!));
+  assert.doesNotMatch(out.text, /cut short/);
+});
+
+test("a test of a runtime that did not reach the end of the run says its sweeps may be missing too (A11-611)", () => {
+  assert.match(describe(w("t", 0, 1), [], null, { runtimeFailure: "the runtime exited 1" }).text, /Sweeps of its pages may be missing too\./);
+});
