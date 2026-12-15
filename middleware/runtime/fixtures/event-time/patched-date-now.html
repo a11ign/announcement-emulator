@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Course finder - Example college</title>
+<script>
+  // A made-up page (no third party's text). Like old pages that stand in for a browser that had no `Date.now`, it gives `Date.now` a shim that returns a Date, and not a number (cornell.edu does). The runtime's
+  // listener runs in the page, after this, with the page's own `Date.now` and `JSON.stringify`, and so tells each event's time (`t`) as a date: `"2026-12-15T14:50:17.867Z"`.
+  Date.now = function () { return new Date(); };
+</script>
+</head>
+<body>
+<header><nav aria-label="Main"><a href="#courses">Courses</a> <a href="#fees">Fees</a> <a href="#contact">Contact</a></nav></header>
+<main>
+  <h1>Course finder</h1>
+  <form role="search" onsubmit="return false">
+    <label for="q">Search courses</label>
+    <input id="q" type="search">
+    <button type="submit">Search</button>
+  </form>
+  <h2 id="courses">Courses</h2>
+  <ul>
+    <li><a href="#law">Law</a></li>
+    <li><a href="#history">History</a></li>
+    <li><a href="#physics">Physics</a></li>
+  </ul>
+  <h2 id="fees">Fees</h2>
+  <p>Fees are set each year. <a href="#fee-table">See the table</a>.</p>
+  <button type="button">Apply now</button>
+</main>
+</body>
+</html>
