@@ -139,8 +139,8 @@ Request = collections.namedtuple('Request', 'trigger t tree_at about', defaults=
 class Walk:
     """One sweep of one tree of a page, and the names it is recorded under. A load and a route are states of the page and a dialog is not, so a tree walked for a dialog alone is still owed to the state it is
     (A11-582: a page with a dialog open as it loads had no `load` sweep). The state takes the dialog's walk only of the very same tree: a record's lists are what a walk of the tree at its `treeAt` says."""
-    def __init__(self, page_uid, snap, request, key, fullest=None):
-        self.page_uid, self.url, self.snap, self.digest = page_uid, snap['url'], snap, tree_digest(snap)
+    def __init__(self, page, snap, request, key, fullest=None):
+        self.page, self.page_uid, self.url, self.snap, self.digest = page, page.uid, snap['url'], snap, tree_digest(snap)      # the page itself, and not its number: a runtime that is restarted numbers its pages again
         self.tree = describe_tree(snap)      # what its records say of the tree
         self.key = key      # what `Page.swept` holds it under
         self.fullest = fullest      # the fullest tree of the state a `load` is swept for, where it is not the one walked: it is walked in its place if this finds next to nothing (`retried`). Dropped with the result
@@ -542,7 +542,8 @@ class Predictor:
         """`state` is the state of the page that ended, for a `load` or a route, and `ended_by` what ended it; `about` is given where a request is made again over another tree (`retried`)."""
         if not self.sweeps: return
         key = (page.url, tree_signature(snap))
-        request = Request(trigger, t, snap['t'], about if about is not None else about_state(state, snap, ended_by) if state else {})
+        if about is None: about = about_state(state, snap, ended_by) if state else {}
+        request = Request(trigger, t, snap['t'], about)
         if key in page.swept:
             walk = page.swept[key]      # None: the limit refused this tree, which was told then. A load is never refused
             if walk is None:
@@ -554,7 +555,7 @@ class Predictor:
                 self.refuse_sweep(page, key, snap, request); return
             page.later_sweeps += 1
         fuller = state['fullest'] if state and trigger == 'load' and state['fullest'] is not snap else None
-        page.swept[key] = walk = Walk(page.uid, snap, request, key, fuller)
+        page.swept[key] = walk = Walk(page, snap, request, key, fuller)
         self.pending_sweeps.append(walk)
 
     def refuse_sweep(self, page, key, snap, request):
@@ -628,9 +629,9 @@ class Predictor:
 
     def retried(self, walk, ms):
         """A `load` that found next to nothing of a page that had a fuller tree (A11-606): that tree is swept in its place, once, and the result is the page's `load`. The first sweep is told by the second's `retried`,
-        and is no record of its own. Of a walk for another state as well, which the fuller tree is not of, nothing is done: it is told as it is, `nearlyEmpty` if it is."""
-        page, request = self.pages.get(walk.page_uid), walk.requests[0]
-        if walk.fullest is None or page is None or len(walk.requests) != 1 or request.trigger != 'load': return False
+        and is no record of its own. A walk that more than one request waits for (a dialog's, which the load shares) is told as it is, `nearlyEmpty` if it is: the dialog's record is of the tree it asked for."""
+        page, request = walk.page, walk.requests[0]
+        if walk.fullest is None or len(walk.requests) != 1 or request.trigger != 'load': return False
         if not nearly_empty(walk.found, request.about) or tree_digest(walk.fullest) == walk.digest: return False
         taken = page.swept.get((page.url, tree_signature(walk.fullest)))
         if taken is not None and not taken.owes('load'): return False      # the fuller tree has been swept for a state, and a request of a `load` is not told over it (`schedule_sweep`)
