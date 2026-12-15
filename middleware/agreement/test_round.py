@@ -159,25 +159,57 @@ class Rates(unittest.TestCase):
         self.assertEqual(set(e['shapes']), {'NAME + ROLE', 'NAME + ROLE + LEVEL'})
 
 
+def figure_of(n, key='extension-linux', agreement=0.8, build='156.0.8078.4'):
+    return {'agreement': agreement, 'units': 10 * n, 'date': 'd', 'figure': f'middleware/results/agreement-round-{n}/held-out/{build}/{key}/'}
+
+
 class List(unittest.TestCase):
     def listing(self):
-        return {'builds': [{'chromium': '156.0.8078.4', 'playwright': ['1.64.1'], 'measured': {'extension-linux': {'agreement': 0.8, 'units': 10, 'date': 'd', 'figure': 'old'}, 'devtools-macos': {'agreement': 0.7, 'units': 5, 'date': 'd', 'figure': 'm'}}},
-                           {'chromium': '153.0.8010.12', 'playwright': ['1.63.0'], 'measured': {'extension-linux': {'agreement': 0.6, 'units': 10, 'date': 'd', 'figure': 'o153'}}}]}
+        return {'builds': [{'chromium': '156.0.8078.4', 'playwright': ['1.64.1'], 'measured': {'extension-linux': figure_of(1), 'devtools-macos': figure_of(1, 'devtools-macos', 0.7)}},
+                           {'chromium': '153.0.8010.12', 'playwright': ['1.63.0'], 'measured': {'extension-linux': figure_of(1, build='153.0.8010.12', agreement=0.6)}}]}
 
     def test_a_measured_reading_is_replaced_and_every_other_is_left(self):
-        out = rnd.fill_list(self.listing(), {'156.0.8078.4': {'extension-linux': {'agreement': 0.9, 'units': 20, 'date': 'n', 'figure': 'new'}}})
+        out = rnd.fill_list(self.listing(), {'156.0.8078.4': {'extension-linux': figure_of(2, agreement=0.9)}})
         b156, b153 = out['builds']
-        self.assertEqual(b156['measured']['extension-linux']['figure'], 'new')
-        self.assertEqual(b156['measured']['devtools-macos']['figure'], 'm')
+        self.assertEqual(b156['measured']['extension-linux'], figure_of(2, agreement=0.9))
+        self.assertEqual(b156['measured']['devtools-macos'], figure_of(1, 'devtools-macos', 0.7))
         self.assertEqual(b153, self.listing()['builds'][1])
         self.assertEqual(b156['playwright'], ['1.64.1'])
+
+    def test_a_replaced_figure_moves_into_earlier_under_its_own_round_and_none_is_dropped(self):
+        # A11-612: round three measures the builds round two did, and round two's figures stay as the record
+        once = rnd.fill_list(self.listing(), {'156.0.8078.4': {'extension-linux': figure_of(2, agreement=0.9), 'devtools-macos': figure_of(2, 'devtools-macos', 0.95)}})
+        self.assertEqual(once['builds'][0]['earlier'], [{'round': 1, 'measured': {'devtools-macos': figure_of(1, 'devtools-macos', 0.7), 'extension-linux': figure_of(1)}}])
+        twice = rnd.fill_list(once, {'156.0.8078.4': {'extension-linux': figure_of(3, agreement=0.99)}})
+        b = twice['builds'][0]
+        self.assertEqual([(e['round'], sorted(e['measured'])) for e in b['earlier']], [(2, ['extension-linux']), (1, ['devtools-macos', 'extension-linux'])])
+        self.assertEqual(b['earlier'][0]['measured']['extension-linux'], figure_of(2, agreement=0.9))
+        self.assertEqual(b['measured']['extension-linux'], figure_of(3, agreement=0.99))
+        self.assertEqual(b['measured']['devtools-macos'], figure_of(2, 'devtools-macos', 0.95))      # not measured again: left as it is, and not moved
+        every = [f for e in b['earlier'] for f in e['measured'].values()] + list(b['measured'].values())
+        self.assertEqual(len(every), 5)      # the five figures the three fills brought in and replaced
+        self.assertNotIn('earlier', twice['builds'][1])
+
+    def test_a_figure_of_the_same_round_filled_again_is_replaced_and_not_kept_as_an_earlier_round(self):
+        out = rnd.fill_list(self.listing(), {'156.0.8078.4': {'extension-linux': figure_of(1, agreement=0.85)}})
+        self.assertEqual(out['builds'][0]['measured']['extension-linux']['agreement'], 0.85)
+        self.assertNotIn('earlier', out['builds'][0])
+
+    def test_a_replaced_figure_that_names_no_round_is_refused_and_not_dropped(self):
+        listing = self.listing()
+        listing['builds'][0]['measured']['extension-linux']['figure'] = 'old'
+        with self.assertRaisesRegex(ValueError, 'names no agreement-round'): rnd.fill_list(listing, {'156.0.8078.4': {'extension-linux': figure_of(2)}})
+
+    def test_a_reading_that_replaces_nothing_adds_no_record(self):
+        out = rnd.fill_list(self.listing(), {'156.0.8078.4': {'devtools-linux': figure_of(2, 'devtools-linux')}})
+        self.assertNotIn('earlier', out['builds'][0])
 
     def test_a_build_the_list_does_not_name_is_refused(self):
         with self.assertRaises(ValueError): rnd.fill_list(self.listing(), {'150.0.0.1': {}})
 
     def test_the_input_is_not_changed(self):
         before = self.listing()
-        rnd.fill_list(before, {'156.0.8078.4': {'extension-linux': {}}})
+        rnd.fill_list(before, {'156.0.8078.4': {'extension-linux': figure_of(2)}})
         self.assertEqual(before, self.listing())
 
 
@@ -330,7 +362,7 @@ class Whole(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             self.build(root + '/work', 'held-out')
             rnd.report(root + '/work', root + '/out')
-            self.assertEqual(sorted(os.listdir(f'{root}/out/held-out/156.0.8078.4/devtools-linux')), ['agreement.txt', 'misses.json', 'rates.json'])
+            self.assertEqual(sorted(os.listdir(f'{root}/out/held-out/156.0.8078.4/devtools-linux')), ['agreement-second.txt', 'agreement.txt', 'misses.json', 'rates.json'])
 
     def test_the_fitted_set_is_labelled_not_held_out_and_its_rates_say_so(self):
         with tempfile.TemporaryDirectory() as root:

@@ -118,6 +118,61 @@ class Selection(unittest.TestCase):
         self.assertTrue(short)
 
 
+class LaterRound(unittest.TestCase):
+    """Round 3 (A11-612) reads the same rule with its own folder, a quota of six and a cap of thirty-five."""
+    ROUND_3 = 'middleware/results/agreement-round-3'
+
+    def root(self, files):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        for path in (*sr.FITTED_ON, *files):
+            full = os.path.join(d.name, path); os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, 'w') as f: f.write(json.dumps(files.get(path, [])))
+        return d.name
+
+    def test_a_later_round_excludes_the_pages_and_candidates_of_the_earlier_ones_and_not_its_own(self):
+        root = self.root({'middleware/results/agreement-round-1/held-out-pages.json': {'sample': [{'url': 'https://one.example/'}]},
+                          'middleware/results/agreement-round-2/candidates.json': {'candidates': [{'url': 'https://two-candidate.example/'}]},
+                          'middleware/results/agreement-round-2/held-out-pages.json': {'sample': [{'url': 'https://two.example/'}]},
+                          f'{self.ROUND_3}/candidates.json': {'candidates': [{'url': 'https://three.example/'}]}})
+        hosts = sr.excluded_hosts(root, self.ROUND_3)
+        self.assertTrue({'one.example', 'two.example', 'two-candidate.example'} <= set(hosts), hosts)
+        self.assertNotIn('three.example', hosts)
+
+    def test_round_twos_own_folder_still_excludes_nothing_by_default(self):
+        root = self.root({'middleware/results/agreement-round-2/candidates.json': {'candidates': [{'url': 'https://two.example/'}]},
+                          f'{self.ROUND_3}/candidates.json': {'candidates': [{'url': 'https://three.example/'}]}})
+        hosts = sr.excluded_hosts(root)
+        self.assertNotIn('two.example', hosts)
+        self.assertIn('three.example', hosts)
+
+    def test_the_repositorys_committed_round_two_hosts_are_excluded_from_round_three(self):
+        hosts = sr.excluded_hosts(sr.ROOT, self.ROUND_3)
+        with open(os.path.join(sr.ROOT, sr.ROUND, 'held-out-pages.json'), encoding='utf-8') as f: pages = [p['url'] for p in json.load(f)['sample']]
+        self.assertTrue(pages and all(sr.host_of(p) in hosts for p in pages))
+
+    def test_a_quota_of_six_takes_thirty_pages_and_the_cap_of_thirty_five_stops_coverage(self):
+        candidates, _, checks = world(per_category=12, features=lambda category, place: [sr.FEATURES[(sr.CATEGORIES.index(category) + place) % 5]] if place >= 6 else [])
+        sample, _, short = sr.select(candidates, {}, checks, 6, 35)
+        self.assertEqual(len(sample), 35)
+        self.assertEqual(sum(p['reason'] == 'quota' for p in sample), 30)
+        self.assertEqual([sum(p['category'] == c and p['reason'] == 'quota' for p in sample) for c in sr.CATEGORIES], [6] * 5)
+        self.assertTrue(short)      # five more pages cannot give five features three pages each: the cap holds, and the shortfall is recorded
+
+    def test_the_defaults_are_round_twos_five_and_thirty(self):
+        candidates, _, checks = world(per_category=12)
+        self.assertEqual(len(sr.select(candidates, {}, checks)[0]), 25)
+
+    def test_a_round_folder_is_found_from_the_root_from_middleware_or_as_an_absolute_path(self):
+        want = 'middleware/results/agreement-round-2'
+        self.assertEqual(sr.round_dir_of(os.path.join(sr.ROOT, want)), want)
+        self.assertEqual(sr.round_dir_of(want), want)
+        with self.assertRaisesRegex(ValueError, 'no round folder'): sr.round_dir_of('results/no-such-round')
+
+    def test_the_rule_the_sample_names_is_the_rounds_own(self):
+        self.assertEqual(sr.rule_of(self.ROUND_3), 'results/agreement-round-3/rule.md')
+        self.assertEqual(sr.rule_of(sr.ROUND), 'results/agreement-round-2/rule.md')
+
+
 class Check(unittest.TestCase):
     def test_a_page_that_fails_the_dom_test_is_not_read_for_its_features(self):
         asked = []

@@ -203,6 +203,88 @@ class Causes(Base):
         self.assertEqual(self.causes_of_a_walk(['a, link'] * 4, [7], passive_stops=2, page=self.LAP_RULE), {r2.PAST_FINISHED: 1})
 
 
+def figure_text(agreed, units):
+    return f'tree source: devtools\nall channels: {agreed} of {units} units agreed = {100 * agreed / units:.1f}%\n'
+
+
+class Bars(Base):
+    """A11-612: the owner's bars read off a round's figures: 90% of units, no class above 2% of them, 20 pages, and a spread of at most 2 points between the two runs."""
+    CHROMIUM = '160.0.0.0'
+
+    def figure(self, reading, agreed, units, second, pages=20, misses=(), build=None):
+        """The figure of one listed reading: `agreed` of `units` (the second run's `second` of `second_units`, a pair), `misses` the listed readings' misses."""
+        build = build or self.CHROMIUM
+        folder = os.path.join(self.round, 'held-out', build, reading)
+        self.write(os.path.join(folder, 'rates.json'), {'headline': {'agreed': agreed, 'units': units}, 'pages': pages})
+        self.write(os.path.join(folder, 'misses.json'), {'status': {}, 'misses': list(misses)})
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, r2.SECOND), 'w') as f: f.write(figure_text(*second))
+        self.write(os.path.join(self.round, r2.RUNS), {f'linux/held-out/{build}/devtools-1': {'reading': 'devtools-linux', 'chromium': build, 'run': 1, 'sweeps': {'skipped': 0, 'noSweep': [], 'emptyLoad': []}, 'stops': {}, 'unfinished': []},
+                                                        f'macos/held-out/{build}/devtools-1': {'reading': 'devtools-macos', 'chromium': build, 'run': 1, 'sweeps': {'skipped': 0, 'noSweep': [], 'emptyLoad': []}, 'stops': {}, 'unfinished': []}})
+
+    def bars(self, **figure):
+        r2.pack(self.records, self.round)
+        self.figure('devtools-linux', **figure)
+        return r2.bars(self.round)[0]
+
+    def test_the_figure_is_met_at_ninety_percent_of_its_units_and_not_below_it(self):
+        self.assertTrue(self.bars(agreed=900, units=1000, second=(900, 1000))['figureMet'])
+        # 8996 of 10000 prints as 90.0% and is under the bar
+        self.assertFalse(self.bars(agreed=8996, units=10000, second=(8996, 10000))['figureMet'])
+
+    def test_a_class_is_over_the_bar_above_two_percent_of_the_readings_units_and_not_at_it(self):
+        twenty = [miss(A, 'links', i) for i in range(20)]
+        at = self.bars(agreed=950, units=1000, second=(950, 1000), misses=twenty)
+        self.assertEqual((at['classMet'], at['over']), (True, []))
+        over = self.bars(agreed=950, units=1000, second=(950, 1000), misses=[*twenty, miss(B, 'links', 0)])
+        self.assertFalse(over['classMet'])
+        self.assertEqual([(c['group'], c['count'], c['pages']) for c in over['over']], [('no counterpart, links', 21, {A: 20, B: 1})])
+
+    def test_a_class_is_counted_in_its_own_reading_and_divided_by_that_readings_units(self):
+        # 15 misses in the Linux reading and 15 in the macOS one of the same class: neither is over 2% of 1000, and their sum would be
+        r2.pack(self.records, self.round)
+        self.figure('devtools-linux', 950, 1000, (950, 1000), misses=[miss(A, 'links', i) for i in range(15)])
+        self.write(os.path.join(self.round, 'held-out', self.CHROMIUM, 'devtools-macos', 'misses.json'), {'status': {}, 'misses': [miss(B, 'links', i) for i in range(15)]})
+        self.write(os.path.join(self.round, 'held-out', self.CHROMIUM, 'devtools-macos', 'rates.json'), {'headline': {'agreed': 950, 'units': 1000}, 'pages': 20})
+        with open(os.path.join(self.round, 'held-out', self.CHROMIUM, 'devtools-macos', r2.SECOND), 'w') as f: f.write(figure_text(950, 1000))
+        got = r2.bars(self.round)
+        self.assertEqual([(b['reading'], [c['count'] for c in b['classes']], b['classMet']) for b in got], [('devtools-linux', [15], True), ('devtools-macos', [15], True)])
+
+    def test_a_page_state_miss_is_outside_the_figure_and_is_not_a_class(self):
+        got = self.bars(agreed=950, units=1000, second=(950, 1000), misses=[miss(A, 'links', i, 'page state') for i in range(30)])
+        self.assertEqual((got['classes'], got['classMet']), ([], True))
+
+    def test_the_spread_is_met_up_to_two_points_between_the_first_and_the_second_run(self):
+        self.assertEqual((self.bars(agreed=900, units=1000, second=(880, 1000))['spread'], self.bars(agreed=900, units=1000, second=(880, 1000))['spreadMet']), (2.0, True))
+        got = self.bars(agreed=900, units=1000, second=(879, 1000))
+        self.assertEqual((round(got['spread'], 1), got['spreadMet']), (2.1, False))
+        got = self.bars(agreed=800, units=1000, second=(9000, 10000))      # the second run's figure may be over other units; only the rates are compared, both ways
+        self.assertEqual((round(got['spread'], 1), got['spreadMet']), (10.0, False))
+
+    def test_twenty_pages_are_met_and_nineteen_are_not(self):
+        self.assertTrue(self.bars(agreed=900, units=1000, second=(900, 1000), pages=20)['pagesMet'])
+        self.assertFalse(self.bars(agreed=900, units=1000, second=(900, 1000), pages=19)['pagesMet'])
+
+    def test_every_line_of_a_bar_ends_met_or_not_met_and_a_spread_over_two_points_is_a_finding(self):
+        r2.pack(self.records, self.round)
+        self.figure('devtools-linux', 800, 1000, (900, 1000), pages=19, misses=[miss(A, 'links', i) for i in range(30)])
+        text = r2.bars_text(r2.bars(self.round))
+        lines = text.splitlines()
+        for kind in ('  figure:', '  class:', '  pages:', '  spread:'): self.assertRegex(next(line for line in lines if line.startswith(kind)), r': (met|not met)$')
+        self.assertIn('  figure: 800 of 1000 units = 80.0% against 90%: not met', lines)
+        self.assertIn('  pages: 19 compared against 20: not met', lines)
+        self.assertIn('  spread: first run 80.0%, second run 90.0% (900 of 1000): 10.0 points against 2: not met', lines)
+        self.assertIn('  finding: the figure moved by 10.0 points between the two runs of the same build on the same pages, more than 2', lines)
+        self.assertIn('class: 1 classes above 2% of 1000 units; largest class `no counterpart, links`, 30 units = 3.0% of the units, on ' + A + ' (30); against 2%: not met', text.replace('  class: ', 'class: ').replace('\n', ' '))
+
+    def test_a_reading_that_meets_every_bar_says_so_and_has_no_finding(self):
+        r2.pack(self.records, self.round)
+        self.figure('devtools-linux', 950, 1000, (948, 1000), pages=22, misses=[miss(A, 'links', i) for i in range(10)])
+        text = r2.bars_text(r2.bars(self.round))
+        self.assertNotIn('finding:', text)
+        self.assertTrue(text.endswith('90% figure bar: met (met on 1 of 1 readings); 2% class bar: met (met on 1 of 1); 20 pages: met (met on 1 of 1); spread within 2 points: met (met on 1 of 1)'), text)
+
+
 @unittest.skipUnless(os.path.exists(os.path.join(ROUND, 'round.json')), "round 2's results are not committed yet")
 class Committed(unittest.TestCase):
     def test_every_page_round_2_compared_has_both_records_in_the_archive_and_the_manifest_names_them_all(self):

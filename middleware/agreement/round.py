@@ -31,6 +31,7 @@ EXTRA_CAUSES = ('chromium build', 'test blocked', 'offscreen frame', 'page state
 FIGURE = 'middleware/results/agreement-round-1/{set}/{build}/{key}/'
 CHANNELS = cb.CHANNELS
 LISTED_FLAGS = 10   # how many low-confidence shapes the text names
+SECOND = 'agreement-second.txt'      # the second capture against the second run, copied beside each figure (it is a check, not the figure)
 
 
 def is_closed(cause): return cs.is_cause(cause) or cause in EXTRA_CAUSES
@@ -157,12 +158,34 @@ def list_entry(rates, date, figure):
             'shapes': {s: {'agreement': round(v['agreed'] / v['units'], 3), 'units': v['units'], 'lowConfidence': v['lowConfidence']} for s, v in rates['shapes'].items() if v['units'] and s}}      # a unit whose words have no shape (an empty string) has no key a report could look up
 
 
+ROUND_OF_FIGURE = re.compile(r'(?:^|/)agreement-round-(\d+)/')
+
+
+def round_of(figure):
+    """The round a list entry's figure belongs to, from the folder it names (`middleware/results/agreement-round-<n>/...`)."""
+    found = ROUND_OF_FIGURE.search(figure.get('figure') or '')
+    if not found: raise ValueError(f"the figure {figure.get('figure')!r} names no agreement-round-<n> folder, so the round it would be kept under as the record is not known")
+    return int(found.group(1))
+
+
+def keep_earlier(earlier, replaced):
+    """`earlier` (newest round first) with the figures `replaced` ({key: figure}) added under the round each one names: nothing already kept is dropped, and a round's figures stay together."""
+    rounds = {e['round']: dict(e['measured']) for e in earlier}
+    for key, figure in replaced.items(): rounds.setdefault(round_of(figure), {})[key] = figure
+    return [{'round': n, 'measured': dict(sorted(rounds[n].items()))} for n in sorted(rounds, reverse=True)]
+
+
 def fill_list(listing, entries):
     """`listing` with each build's listed readings replaced by the round's: `entries` is {build: {key: list entry}}. A build the round did not measure is left as it is; so is a reading of a measured build that it
-    did not measure."""
+    did not measure. A figure that a round replaces is not dropped: it moves into the build's `earlier`, the record of the rounds before, under the round its path names (`agreement-round-<n>`), and a figure of the same
+    round is the one filled again and is replaced. The record is read by no run (supported.ts `agreementFor` reads `measured` only)."""
     builds = []
     for b in listing.get('builds', []):
-        if b['chromium'] in entries: b = {**b, 'measured': dict(sorted({**b['measured'], **entries[b['chromium']]}.items()))}
+        if b['chromium'] in entries:
+            new = entries[b['chromium']]
+            replaced = {key: old for key, old in b['measured'].items() if key in new and old != new[key] and round_of(old) != round_of(new[key])}
+            b = {**b, 'measured': dict(sorted({**b['measured'], **new}.items()))}
+            if replaced or b.get('earlier'): b['earlier'] = keep_earlier(b.get('earlier', []), replaced)
         builds.append(b)
     unknown = [c for c in entries if c not in {b['chromium'] for b in builds}]
     if unknown: raise ValueError(f'the list does not name Chromium {unknown}: its Playwright versions are not known here (compare_builds.py --list adds a build)')
@@ -262,8 +285,8 @@ def report_set(set_name, set_dir, out, notes, previous):
         for name in (n for n in cs.READINGS if n in builds[build]):
             rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name])
             key, d = write_reading(out, set_name, build, name, builds[build][name], attributed[build][name], rates)
-            src = os.path.join(set_dir, build, name, 'agreement.txt')
-            if os.path.exists(src): shutil.copy(src, os.path.join(d, 'agreement.txt'))
+            for source, kept in ((os.path.join(set_dir, build, name, 'agreement.txt'), 'agreement.txt'), (os.path.join(set_dir, build, name + '-second', 'agreement.txt'), SECOND)):
+                if os.path.exists(source): shutil.copy(source, os.path.join(d, kept))
             rates_by_build[build][key] = rates
             texts.append(render_reading(key, rates, None if set_name == 'held-out' else previous_of(previous, build, key)))
     return '\n'.join(texts), rates_by_build
