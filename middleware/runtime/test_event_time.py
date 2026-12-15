@@ -8,11 +8,10 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'emu'))
 import cdp, main, predict
 from test_cdp import reader
 from test_main import FIXTURES, HAVE, PYTHON, end, started_runtime
-from paths import DOWNLOADS
+from paths import DOWNLOADS      # test_main puts the emulator's `emu` directory on the path
 from test_lost_events import Predicting, key, focus, page_tree
 from test_node_loss import StandInNvda
 
