@@ -35,7 +35,7 @@ The package also exports the type `Options` and `LABEL`, the sentence every repo
 | command | |
 |---|---|
 | `npx foresay install` | Downloads the runtime this package version pins, checks its sha256 and unpacks it into the cache. It does nothing if it is there already |
-| `npx foresay test [playwright test arguments]` | Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config |
+| `npx foresay test [playwright test arguments]` | Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config; a directory means the config in it |
 | `npx foresay doctor` | Prints your Playwright version, its Chromium build, whether that build has a measured figure, where the runtime is, and whether the runtime's Python and Playwright's Chromium start. It does not start a run |
 
 `--reporter` on the command line replaces every reporter in the config, Foresay's too, so a run with it has no predicted speech.
