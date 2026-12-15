@@ -1,0 +1,505 @@
+"""A11-630: frozen pages. A page is saved once (frozen_record.mjs, a Playwright HAR) and served byte for byte the same to the fleet's Edge and to Foresay's Chromium, so that a miss is a prediction difference (or the
+page's own randomness, which the fleet's self-agreement on the frozen page measures) and not the live page having changed between the two readings. Figures made on these pages are DEVELOPMENT figures on SEEN pages.
+
+    python3 frozen_pages.py dev       <dev-pages.json> <round dir> ... [--captured-only <round name>]   the development pages: the committed rounds' pages, in the order the rounds are given
+    python3 frozen_pages.py build     <har> <snapshot dir> [--address <url>]        one HAR as a snapshot: the response bodies and index.json (METHOD URL -> status, content type, file)
+    python3 frozen_pages.py build-all <har dir> <snapshots dir>                     `build` for every page frozen_record.mjs recorded (<har dir>/census.json)
+    python3 frozen_pages.py serve     <snapshots dir> --bind <address> --base-port <port> --out <serve.json>     one server for each page, page i on base port + i, until SIGINT or SIGTERM
+    python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
+    python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>]     the frozen pages file, its host written as `capture-host`
+    python3 frozen_pages.py live-pages <frozen-pages.json> <out.json>               the same pages at their live addresses
+    python3 frozen_pages.py collect   <fetched job dir> <records dir>               `fleet job fetch` output as the <slug>.f<k>.json files measure.py reads
+    python3 frozen_pages.py name-report <report.json> <host> <out.json>             `capture-host` for the host in a Foresay report
+    python3 frozen_pages.py sides     <frozen-pages.json> <results dir> <frozen records dir> <score dir>          the two round folders to score: the frozen pages, and the same pages live with their committed records
+    python3 frozen_pages.py figures   <frozen-pages.json> <score dir> <figures.json>   both sides' figures, read from the scored folders
+
+The snapshot holds third parties' pages: it is never committed (the repository is public, ADR 0047), and the server's real address is not written into anything that is."""
+import argparse, base64, functools, hashlib, http.server, json, os, re, signal, sys, threading, urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
+import capture_fleet                    # noqa: E402
+import fleet_capture as fc             # noqa: E402
+import measure                         # noqa: E402
+import round2_records as records       # noqa: E402
+
+PREFIX = '/__o/'                        # where another host's files are served from
+READING = 'devtools-linux'
+FIGURE_SIDES = ('live', 'frozen')
+WITHIN = 0.2                            # the fidelity gate: how far a heading or link count may be from the live load's
+MAX_REDIRECTS = 10
+# Ours, and the only policy the served page has: nothing outside the snapshot's own origin is fetched, so neither side reads the live web where the page builds an address the rewriting did not see.
+CONTENT_SECURITY_POLICY = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:"
+HTML_TYPES = ('text/html', 'application/xhtml+xml')
+REWRITTEN_TYPES = HTML_TYPES + ('text/css', 'text/javascript', 'application/javascript', 'application/x-javascript', 'application/json')
+EVERY_INTERFACE = ('', '0.0.0.0', '::', '*')
+NOTE = 'Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.'
+
+
+def load(path):
+    with open(path, encoding='utf-8') as f: return json.load(f)
+
+
+def write_json(path, value):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f: json.dump(value, f, indent=1, ensure_ascii=False); f.write('\n')
+
+
+# ---- the development pages
+
+def captured(record_bytes): return record_bytes is not None and measure.fleet_channels(json.loads(record_bytes)) is not None
+
+
+def dev_pages(round_dirs, captured_only=()):
+    """{rule, sample}: each round's pages in the order the rounds are given, tagged with their round. Of a round named in `captured_only`, a page none of whose committed records holds a capture is left out. An
+    address that two rounds hold is refused, as it would count twice."""
+    sample, seen = [], {}
+    for round_dir in round_dirs:
+        name = os.path.basename(os.path.normpath(round_dir))
+        found = records.records_in(round_dir) if name in captured_only else None
+        for page in load(os.path.join(round_dir, records.PAGES))['sample']:
+            if found is not None and not any(captured(found.get(n)) for n in records.names_of(page['url'])): continue
+            if page['address'] in seen: raise ValueError(f"{page['address']} is in {seen[page['address']]} and in {name}")
+            seen[page['address']] = name
+            sample.append({**page, 'round': name})
+    return {'rule': NOTE, 'sample': sample}
+
+
+# ---- the snapshot: rewriting
+
+def without_fragment(url): return urllib.parse.urldefrag(url)[0]
+
+
+def origin_of(url):
+    parts = urllib.parse.urlsplit(url)
+    return f'{parts.scheme}://{parts.netloc}'
+
+
+def path_of(url):
+    parts = urllib.parse.urlsplit(url)
+    return (parts.path or '/') + (f'?{parts.query}' if parts.query else '')
+
+
+def reference_pattern(hosts):
+    """`https://<host>`, `//<host>` and the same with JSON's escaped slashes, for the hosts given (a longer host first, so that a port or a subdomain is not cut off)."""
+    alternatives = '|'.join(re.escape(h) for h in sorted(hosts, key=len, reverse=True))
+    return re.compile(rf'(?:(?:https?|wss?):)?(?P<slashes>//|\\/\\/)(?P<host>{alternatives})(?::(?:443|80))?(?![A-Za-z0-9.-]|:\d)', re.I)
+
+
+# What a reference is written after: a quote, `url(`, `=`, a srcset's comma, or a quote written as an entity. A `//host` after anything else is a comment or running text, and rewriting it would turn a
+# script's comment into code.
+BEFORE_A_REFERENCE = re.compile(r'(?:["\'`(=]|,\s*|&(?:quot|apos|#34|#39|#x22|#x27);)$')
+
+
+def starts_a_value(match): return bool(BEFORE_A_REFERENCE.search(match.string[max(0, match.start() - 8):match.start()]))
+
+
+def own_reference(match):
+    """What the page's own origin becomes: nothing, so the path is served at the root; `/` where nothing follows to make a path of it."""
+    text, start, end = match.string, match.start(), match.end()
+    if match['slashes'] != '//': return '' if text.startswith('\\/', end) else match[0]      # in a script's pattern an empty `\/\/` would start a comment
+    if text.startswith('//', end): return '/.'                                                # `//path` alone would name another host
+    if text[start - 2:start] in ('="', "='") and text.startswith(text[start - 1], end): return '/'
+    return '/' if text[end:end + 1] in ('?', '#') else ''
+
+
+def rewrite_references(text, own_hosts, other_hosts):
+    hosts = [*own_hosts, *other_hosts]
+    if not hosts: return text
+    own = {h.lower() for h in own_hosts}
+
+    def replace(match):
+        if not starts_a_value(match): return match[0]
+        host = match['host'].lower()
+        if host in own: return own_reference(match)
+        prefix = PREFIX if match['slashes'] == '//' else PREFIX.replace('/', '\\/')
+        return prefix + host
+
+    return reference_pattern(hosts).sub(replace, text)
+
+
+def shim(own_hosts, other_hosts):
+    """The script put first in <head>: the same rewriting for `fetch` and XMLHttpRequest at run time, and a fixed seed for Math.random (rotating content). Date is left alone: a page that animates on it would stall.
+    An address the rewriting made root-relative or empty is one `new URL` refuses without a base, so the page's origin is its base."""
+    hosts = json.dumps({'own': sorted(own_hosts), 'other': sorted(other_hosts)})
+    return ('<script>(function(){var H=' + hosts + ';'
+            'function fix(u){try{var p=new URL(u,location.href),h=p.host.toLowerCase();'
+            'if(!/^https?:$/.test(p.protocol))return u;'
+            'if(H.own.indexOf(h)>=0)return p.pathname+p.search+p.hash;'
+            'if(h==="__o")return"/__o"+p.pathname+p.search+p.hash;'      # a script put a scheme before a rewritten address
+            'if(H.other.indexOf(h)>=0)return "' + PREFIX + '"+h+p.pathname+p.search+p.hash;return u}catch(e){return u}}'
+            'var U=window.URL;window.URL=class URL extends U{constructor(u,b){'
+            'if(b===""||b===undefined&&(u===""||typeof u==="string"&&u.charAt(0)==="/"))b=location.origin+"/";'
+            'if(b===undefined)super(u);else super(u,b)}};'
+            'var s=630;Math.random=function(){s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};'
+            'var f=window.fetch;if(f)window.fetch=function(i,o){'
+            'if(typeof i==="string"||i instanceof URL)i=fix(String(i));'
+            'else if(i&&i.url){var n=fix(i.url);if(n!==i.url)i=new Request(n,i)}return f.call(this,i,o)};'
+            'var x=window.XMLHttpRequest&&XMLHttpRequest.prototype.open;if(x)XMLHttpRequest.prototype.open=function(){'
+            'var a=Array.prototype.slice.call(arguments);a[1]=fix(String(a[1]));return x.apply(this,a)};'
+            '})();</script>')
+
+
+def insert_first_in_head(html, script):
+    """`script` as the first child of <head>, or where a head would start. A fragment (no head, html or doctype) is left as it is."""
+    for pattern in (r'<head(?=[\s/>])[^>]*>', r'<html(?=[\s/>])[^>]*>', r'<!doctype[^>]*>'):
+        found = re.search(pattern, html, re.I)
+        if found: return html[:found.end()] + script + html[found.end():]
+    return html
+
+
+def unchecked_html(html):
+    """The HTML without what would refuse the rewritten files: a <meta> content security policy, and the integrity hashes of scripts and style sheets."""
+    html = re.sub(r'<meta\b[^>]*http-equiv\s*=\s*["\']?content-security-policy[^>]*>', '', html, flags=re.I)
+    return re.sub(r'<(?:script|link)\b[^>]*>', lambda tag: re.sub(r'\sintegrity\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)', '', tag[0], flags=re.I), html, flags=re.I)
+
+
+def rewritten(text, mime, own_hosts, other_hosts):
+    if mime in HTML_TYPES: return insert_first_in_head(rewrite_references(unchecked_html(text), own_hosts, other_hosts), shim(own_hosts, other_hosts))
+    return rewrite_references(text, own_hosts, other_hosts)
+
+
+def is_rewritten(mime): return mime in REWRITTEN_TYPES or mime.endswith('+json')
+
+
+def mime_of(content_type): return content_type.split(';')[0].strip().lower()
+
+
+# ---- the snapshot: from a HAR
+
+def content_type_of(response):
+    header = next((h['value'] for h in response.get('headers', []) if h['name'].lower() == 'content-type'), None)
+    return header or response.get('content', {}).get('mimeType') or 'application/octet-stream'
+
+
+def body_of(response):
+    content = response.get('content', {})
+    text = content.get('text')
+    if text is None: return b''
+    return base64.b64decode(text) if content.get('encoding') == 'base64' else text.encode('utf-8', 'surrogateescape')
+
+
+def first_responses(entries):
+    """{(method, url): entry} of the answered requests: where one was made twice, the first answer. A partial answer (206) is not a file."""
+    found = {}
+    for entry in entries:
+        status = entry['response'].get('status', 0)
+        if status >= 100 and status != 206: found.setdefault((entry['request']['method'], without_fragment(entry['request']['url'])), entry)
+    return found
+
+
+def final_entry(found, method, url):
+    """(url, entry) a request ends at once its redirects are followed, or (url, None) where the recording does not hold the end of them."""
+    for _ in range(MAX_REDIRECTS):
+        entry = found.get((method, url))
+        if entry is None or not 300 <= entry['response']['status'] < 400: return url, entry
+        target = entry['response'].get('redirectURL') or next((h['value'] for h in entry['response'].get('headers', []) if h['name'].lower() == 'location'), '')
+        if not target: return url, None
+        url = without_fragment(urllib.parse.urljoin(url, target))
+    return url, None
+
+
+def build(har_path, out, address=None):
+    """One HAR as a snapshot directory. The first request of the HAR is the page's navigation."""
+    entries = load(har_path)['log']['entries']
+    found = first_responses(entries)
+    if not entries: raise ValueError(f'{har_path}: no request was recorded')
+    requested = without_fragment(entries[0]['request']['url'])
+    final, document = final_entry(found, 'GET', requested)
+    if document is None or mime_of(content_type_of(document['response'])) not in HTML_TYPES: raise ValueError(f'{har_path}: the page {requested} has no HTML answer')
+    own = list(dict.fromkeys([origin_of(final), origin_of(requested)]))
+    own_hosts = {urllib.parse.urlsplit(o).netloc.lower() for o in own}
+    other_hosts = {urllib.parse.urlsplit(url).netloc.lower() for _, url in found if url.startswith(('http://', 'https://'))} - own_hosts
+    os.makedirs(out, exist_ok=True)
+    index = {}
+    for method, url in found:
+        _, entry = final_entry(found, method, url)
+        if entry is None: continue
+        response = entry['response']
+        content_type, body = content_type_of(response), body_of(response)
+        mime = mime_of(content_type)
+        if is_rewritten(mime):
+            body = rewritten(body.decode('utf-8', 'surrogateescape'), mime, own_hosts, other_hosts).encode('utf-8', 'surrogateescape')
+            content_type = f'{mime}; charset=utf-8'      # the recording holds text as UTF-8, whatever the page declared
+        name = hashlib.sha256(body).hexdigest()
+        with open(os.path.join(out, name), 'wb') as f: f.write(body)
+        index[f'{method} {url}'] = {'status': response['status'], 'contentType': content_type, 'file': name}
+    write_json(os.path.join(out, 'index.json'), {'address': address or requested, 'path': path_of(final), 'origins': own, 'entries': index})
+    return len(index)
+
+
+def build_all(har_dir, out):
+    """A snapshot for each page frozen_record.mjs recorded, named as its HAR is. Returns [(address, why not)] of the pages that have none."""
+    failed = []
+    for page in load(os.path.join(har_dir, 'census.json'))['pages']:
+        if page.get('error'): failed.append((page['address'], page['error'])); continue
+        try: build(os.path.join(har_dir, page['har']), os.path.join(out, os.path.splitext(page['har'])[0]), page['address'])
+        except (ValueError, OSError) as e: failed.append((page['address'], str(e)))
+    return failed
+
+
+# ---- serving
+
+def recorded_urls(index, raw_path):
+    """The recorded addresses a request path can be: another host's under /__o/<host>, else the page's own origins."""
+    if not raw_path.startswith(PREFIX): return [origin + raw_path for origin in index['origins']]
+    host, rest = re.match(r'([^/?]*)(.*)', raw_path[len(PREFIX):], re.S).groups()
+    rest = rest if rest.startswith('/') else '/' + rest
+    return [f'{scheme}://{host}{rest}' for scheme in ('https', 'http')]
+
+
+class SnapshotHandler(http.server.BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+
+    def __init__(self, *args, snapshot, index, **kwargs):
+        self.snapshot, self.index = snapshot, index
+        super().__init__(*args, **kwargs)
+
+    def answer(self):
+        length = int(self.headers.get('Content-Length') or 0)
+        if length: self.rfile.read(length)
+        method = 'GET' if self.command == 'HEAD' else self.command
+        entry = next((e for e in (self.index['entries'].get(f'{method} {url}') for url in recorded_urls(self.index, self.path)) if e), None)
+        body = b''
+        if entry:
+            with open(os.path.join(self.snapshot, entry['file']), 'rb') as f: body = f.read()
+        self.send_response(entry['status'] if entry else 404)
+        if entry: self.send_header('Content-Type', entry['contentType'])
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Security-Policy', CONTENT_SECURITY_POLICY)
+        self.end_headers()
+        if self.command != 'HEAD': self.wfile.write(body)
+
+    do_GET = do_HEAD = do_POST = do_OPTIONS = do_PUT = answer
+
+
+class SnapshotServer(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128      # a browser opens many connections at once; the default of 5 drops some
+
+
+def snapshot_dirs(root):
+    return sorted(os.path.join(root, d) for d in os.listdir(root) if os.path.exists(os.path.join(root, d, 'index.json')))
+
+
+def servers_for(root, bind, base_port):
+    """[(server, {address, port, path, url})] for each snapshot under `root`, page i on base_port + i (0: an ephemeral port each)."""
+    if bind in EVERY_INTERFACE: raise ValueError(f'--bind {bind!r} is every interface: name the one address the fleet reaches')
+    found = []
+    for i, directory in enumerate(snapshot_dirs(root)):
+        index = load(os.path.join(directory, 'index.json'))
+        handler = functools.partial(SnapshotHandler, snapshot=directory, index=index)
+        server = SnapshotServer((bind, base_port + i if base_port else 0), handler)
+        port = server.server_address[1]
+        found.append((server, {'address': index['address'], 'port': port, 'path': index['path'], 'url': f'http://{bind}:{port}{index["path"]}'}))
+    if not found: raise ValueError(f'no snapshot under {root}')
+    return found
+
+
+def serve(root, bind, base_port, out):
+    stop = threading.Event()
+    for name in (signal.SIGINT, signal.SIGTERM): signal.signal(name, lambda *_: stop.set())
+    found = servers_for(root, bind, base_port)
+    for server, _ in found: threading.Thread(target=server.serve_forever, daemon=True).start()
+    write_json(out, {'bind': bind, 'pages': [page for _, page in found]})
+    print(f'ready {len(found)} pages', flush=True)
+    stop.wait()
+    for server, _ in found: server.shutdown(); server.server_close()
+
+
+# ---- the fidelity gate and the pages file
+
+def off_by_too_much(live, snapshot): return abs(snapshot - live) > WITHIN * live
+
+
+def fidelity_problem(live, snapshot):
+    """Why a snapshot is not a copy of the page as it was loaded live, or None."""
+    for side, census in (('the live load', live), ('the snapshot load', snapshot)):
+        if census is None or census.get('error'): return f'{side} failed: {(census or {}).get("error", "no reading")}'
+    if live['title'].strip() != snapshot['title'].strip(): return f'the title is {snapshot["title"]!r}, live {live["title"]!r}'
+    wrong = [f'{k} {snapshot[k]}, live {live[k]}' for k in ('headings', 'links') if off_by_too_much(live[k], snapshot[k])]
+    return f'more than {WITHIN:.0%} from the live load: ' + '; '.join(wrong) if wrong else None
+
+
+def check(live, snapshot):
+    """{kept: [address], dropped: [{address, reason}]} over every page of the live census."""
+    served = {p['address']: p for p in snapshot['pages']}
+    kept, dropped = [], []
+    for page in live['pages']:
+        reason = fidelity_problem(page, served.get(page['address']))
+        if reason: dropped.append({'address': page['address'], 'reason': reason})
+        else: kept.append(page['address'])
+    return {'kept': kept, 'dropped': dropped}
+
+
+def frozen_pages(dev, served, kept=None):
+    """(the pages file with `capture-host` for the server's address, the same with the real one). A page with no snapshot, or one the gate dropped, is in neither."""
+    by_address = {p['address']: p for p in served['pages']}
+    named, real = [], []
+    for page in dev['sample']:
+        found = by_address.get(page['address'])
+        if not found or (kept is not None and page['address'] not in kept): continue
+        for sample, host in ((named, fc.SERVER_NAME), (real, served['bind'])):
+            url = f'http://{host}:{found["port"]}{found["path"]}'
+            sample.append({**page, 'url': url, 'address': url, 'live': page['address']})
+    return {'rule': NOTE, 'sample': named}, {'rule': NOTE, 'sample': real}
+
+
+def live_pages(frozen):
+    """The frozen pages file's pages at their live addresses: the other side of the same set."""
+    return {'rule': NOTE, 'sample': [{**p, 'url': p['live'], 'address': p['live']} for p in frozen['sample']]}
+
+
+# ---- the fleet's records and Foresay's report
+
+def collect(job_dir, out):
+    """The records of a fetched job under the names measure.py reads, and what `round2_records.py pack` needs to know of the job. Nothing is written where the boxes did not agree on every version."""
+    manifest = load(os.path.join(job_dir, 'manifest.json'))
+    agreement = manifest['agreement']
+    if not agreement['consistent']:
+        sys.exit(f'{manifest["job"]}: the boxes do not agree on every version, so no record is written:\n  ' + '\n  '.join(agreement['mismatches'] or ['(no mismatch was named)']))
+    names, written = {}, []
+    os.makedirs(out, exist_ok=True)
+    for entry in (e for e in manifest['captures'] if e['status'] in ('done', 'failed')):
+        page = fc.named(entry['page'], [entry['page']])
+        name = capture_fleet.file_name(page, entry['pass'])
+        record = json.loads(fc.named(json.dumps(fc.record_of(entry, job_dir)), manifest['pages']))
+        fc.write_record(out, name, record)
+        names.setdefault(page, {})[str(entry['pass'])] = name
+        written.append((entry['box'], entry['pass'], page, record['status']))
+    fc.write_pending(out, manifest['job'], manifest['label'], names)
+    return written
+
+
+def name_report(text, host): return re.sub(rf'(?<![\d.]){re.escape(host)}(?!\.?\d)', fc.SERVER_NAME, text)
+
+
+# ---- the two sides
+
+def round_dirs(score_dir, side): return tuple(os.path.join(score_dir, side, name) for name in ('round', 'records'))
+
+
+def make_sides(pages_file, results, frozen_records, score_dir):
+    """`<score>/frozen/round` and `<score>/live/round`, each with its pages file and packed records, as round2_records.py reads a round. The live side is the same pages at their live addresses, with the records
+    their rounds committed."""
+    frozen = load(pages_file)
+    frozen_round, _ = round_dirs(score_dir, 'frozen')
+    write_json(os.path.join(frozen_round, records.PAGES), frozen)
+    records.pack(frozen_records, frozen_round)
+    records.unpack(frozen_round, round_dirs(score_dir, 'frozen')[1])      # measure.py reads each side's records from its own folder
+    live_round, live_records = round_dirs(score_dir, 'live')
+    write_json(os.path.join(live_round, records.PAGES), live_pages(frozen))
+    for name in sorted({p['round'] for p in frozen['sample']}):
+        round_dir = os.path.join(results, name)
+        records.unpack(round_dir, live_records)
+        for job in load(os.path.join(round_dir, records.JOBS))['jobs']:
+            write_json(os.path.join(live_records, records.PENDING, job['job'] + '.json'), job)
+    records.pack(live_records, live_round)
+
+
+def share(agreed, units): return {'agreed': agreed, 'units': units, 'rate': round(100 * agreed / units, 1) if units else None}
+
+
+def compared_pages(agreement): return {address for address, status in agreement['status'].items() if status['status'] == 'comparable'}
+
+
+def units_of(agreement, addresses):
+    rows = [r for r in agreement['rows'] if r['kind'] == 'fleet-vs-passive' and r['address'] in addresses]
+    return share(sum(r['ok'] for r in rows), len(rows))
+
+
+def side_figures(score_dir, side):
+    """{build: the figure, the figure with `fleet-differs`, the fleet against itself and the classes} of one scored side."""
+    round_dir, _ = round_dirs(score_dir, side)
+    out = {}
+    for bar in records.bars(round_dir):
+        ceiling = load(os.path.join(round_dir, 'held-out', bar['build'], bar['reading'], 'rates.json'))['ceiling']
+        with_them = bar['withFleetDiffers']
+        out[bar['build']] = {'pages': bar['pages'], **share(bar['agreed'], bar['units']), 'withFleetDiffers': share(with_them['agreed'], with_them['units']),
+                             'fleetSelf': share(ceiling['agreed'], ceiling['units']), 'classes': [{**c, 'share': share(c['count'], bar['units'])['rate']} for c in bar['classes']]}
+    return out
+
+
+def figures(pages_file, score_dir):
+    """Both sides' figures for each build, and each side's over the pages compared on BOTH (a page one side could not compare would otherwise move one figure and not the other)."""
+    live_of = {p['address']: p['live'] for p in load(pages_file)['sample']}
+    sides = {side: side_figures(score_dir, side) for side in FIGURE_SIDES}
+    same = {}
+    for build in sides['frozen']:
+        found = {side: load(os.path.join(score_dir, side, 'work', 'held-out', build, READING, 'agreement.json')) for side in FIGURE_SIDES}
+        live_pages = compared_pages(found['live'])
+        both = {frozen for frozen in compared_pages(found['frozen']) if live_of[frozen] in live_pages}
+        same[build] = {'pages': len(both), 'live': units_of(found['live'], {live_of[a] for a in both}), 'frozen': units_of(found['frozen'], both)}
+    return {'note': NOTE, 'sides': sides, 'samePages': same}
+
+
+def table(found):
+    """The figures as the write-up's table."""
+    def cell(s): return f'{s["rate"]}% ({s["agreed"]} of {s["units"]})' if s['units'] else 'n/a'
+    lines = ['| Chromium build | pages | pages compared | figure | with `fleet-differs` | the fleet agrees with itself |', '|---|---|---|---|---|---|']
+    lines += [f'| {build} | {side} | {f["pages"]} | {cell(f)} | {cell(f["withFleetDiffers"])} | {cell(f["fleetSelf"])} |'
+              for build in found['samePages'] for side in FIGURE_SIDES for f in [found['sides'][side][build]]]
+    lines += ['', '| Chromium build | pages compared on both sides | live | frozen |', '|---|---|---|---|']
+    lines += [f'| {build} | {s["pages"]} | {cell(s["live"])} | {cell(s["frozen"])} |' for build, s in found['samePages'].items()]
+    return '\n'.join(lines)
+
+
+# ---- the command line
+
+def parser():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
+    def command(name, *positionals):
+        p = sub.add_parser(name)
+        for positional in positionals: p.add_argument(positional)
+        return p
+    d = command('dev', 'out'); d.add_argument('rounds', nargs='+'); d.add_argument('--captured-only', action='append', default=[])
+    command('build', 'har', 'out').add_argument('--address')
+    command('build-all', 'hars', 'out')
+    s = command('serve', 'snapshots'); s.add_argument('--bind', required=True); s.add_argument('--base-port', type=int, required=True); s.add_argument('--out', required=True)
+    command('check', 'live', 'snapshot', 'out')
+    p = command('pages', 'dev', 'served', 'out'); p.add_argument('--real'); p.add_argument('--check')
+    command('live-pages', 'pages', 'out')
+    command('collect', 'job', 'out')
+    command('name-report', 'report', 'host', 'out')
+    command('sides', 'pages', 'results', 'records', 'score')
+    command('figures', 'pages', 'score', 'out')
+    return ap
+
+
+def run_pages(a):
+    kept = set(load(a.check)['kept']) if a.check else None
+    named, real = frozen_pages(load(a.dev), load(a.served), kept)
+    write_json(a.out, named)
+    if a.real: write_json(a.real, real)
+    print(f'{len(named["sample"])} frozen pages')
+
+
+def main(argv):
+    a = parser().parse_args(argv)
+    if a.command == 'dev':
+        dev = dev_pages(a.rounds, a.captured_only); write_json(a.out, dev)
+        print(f'{len(dev["sample"])} development pages')
+    elif a.command == 'build': print(f'{build(a.har, a.out, a.address)} responses')
+    elif a.command == 'build-all':
+        for address, why in build_all(a.hars, a.out): print(f'no snapshot of {address}: {why}')
+        print(f'{len(snapshot_dirs(a.out))} snapshots')
+    elif a.command == 'serve': serve(a.snapshots, a.bind, a.base_port, a.out)
+    elif a.command == 'check':
+        result = check(load(a.live), load(a.snapshot)); write_json(a.out, result)
+        for page in result['dropped']: print(f'dropped {page["address"]}: {page["reason"]}')
+        print(f'{len(result["kept"])} pages kept, {len(result["dropped"])} dropped')
+    elif a.command == 'pages': run_pages(a)
+    elif a.command == 'live-pages': write_json(a.out, live_pages(load(a.pages)))
+    elif a.command == 'collect':
+        for row in collect(a.job, a.out): print(*row)
+    elif a.command == 'name-report':
+        with open(a.report, encoding='utf-8') as f: text = f.read()
+        with open(a.out, 'w', encoding='utf-8') as f: f.write(name_report(text, a.host))
+    elif a.command == 'sides': make_sides(a.pages, a.results, a.records, a.score)
+    else:
+        found = figures(a.pages, a.score); write_json(a.out, found); print(table(found))
+    return 0
+
+
+if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

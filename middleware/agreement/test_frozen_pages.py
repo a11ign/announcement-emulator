@@ -1,0 +1,330 @@
+"""python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
+
+frozen_pages.py on a HAR, a fleet job and censuses made up for the purpose (no third party's content): a page served the same twice, and what the two sides are made from."""
+import contextlib, io, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, unittest, urllib.error, urllib.request
+from unittest import mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import frozen_pages as fp
+
+TOOL = os.path.join(HERE, 'frozen_pages.py')
+NODE = shutil.which('node')
+PAGE = 'https://www.example.test/guide?lang=en'
+BOX_HOST = '192.168.50.7'
+# the served bytes, not a redirect or a cached copy, are what both sides read
+PNG = b'\x89PNG\r\n\x1a\n\x00\xff'
+
+HTML = '''<!doctype html><html lang="en"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src https://www.example.test">
+<title>A guide</title>
+<link rel="stylesheet" href="https://cdn.example.test/site.css" integrity="sha384-abc" crossorigin="anonymous">
+</head><body>
+<a href="https://www.example.test">Home</a>
+<a href="https://www.example.test/next">Next</a>
+<img src="//cdn.example.test/logo.png" alt="Logo">
+<a href="https://elsewhere.test/away">Away</a>
+<script>var api = "https:\\/\\/api.example.test\\/v1"; var lookalike = "https://cdn.example.test.evil.test/x";</script>
+</body></html>'''
+
+
+def entry(url, status=200, mime='text/html', body='', method='GET', headers=(), redirect='', base64=False):
+    content = {'mimeType': mime, 'text': body, **({'encoding': 'base64'} if base64 else {})}
+    return {'request': {'method': method, 'url': url}, 'response': {'status': status, 'redirectURL': redirect, 'content': content,
+                                                                     'headers': [{'name': 'Content-Type', 'value': mime}, *({'name': k, 'value': v} for k, v in headers)]}}
+
+
+def har():
+    import base64 as b64
+    return {'log': {'entries': [
+        entry(PAGE, 301, redirect='https://www.example.test/guide/?lang=en'),
+        entry('https://www.example.test/guide/?lang=en', body=HTML, headers=[('Set-Cookie', 'id=1'), ('Cache-Control', 'max-age=3600'), ('Content-Security-Policy', "default-src 'none'")]),
+        entry('https://cdn.example.test/site.css', mime='text/css', body='body { background: url(https://cdn.example.test/bg.png) }'),
+        entry('https://cdn.example.test/logo.png', mime='image/png', body=b64.b64encode(PNG).decode(), base64=True),
+        entry('https://api.example.test/v1', 302, redirect='/v2', mime='application/json'),
+        entry('https://api.example.test/v2', mime='application/json', body='{"home": "https://www.example.test/next"}'),
+        entry('https://api.example.test/search', method='POST', mime='application/json', body='[1]'),
+        entry('https://cdn.example.test/gone', 302, redirect='https://cdn.example.test/never-recorded', mime='text/plain'),
+        entry('https://cdn.example.test/failed', -1, mime='x-unknown'),
+    ]}}
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.root = d.name
+
+    def path(self, *parts): return os.path.join(self.root, *parts)
+
+    def write(self, relative, value):
+        fp.write_json(self.path(relative), value); return self.path(relative)
+
+    def built(self):
+        out = self.path('snapshots', 'page-000')
+        fp.build(self.write('page-000.har', har()), out, PAGE)
+        return out, fp.load(os.path.join(out, 'index.json'))
+
+    def body(self, out, index, key):
+        with open(os.path.join(out, index['entries'][key]['file']), 'rb') as f: return f.read().decode('utf-8', 'replace')
+
+
+class Build(Base):
+    def test_the_pages_own_origin_is_served_at_the_root_and_another_hosts_under_its_name(self):
+        out, index = self.built()
+        html = self.body(out, index, 'GET https://www.example.test/guide/?lang=en')
+        self.assertIn('<a href="/">Home</a>', html)
+        self.assertIn('<a href="/next">Next</a>', html)
+        self.assertIn('src="/__o/cdn.example.test/logo.png"', html)
+        self.assertIn('href="/__o/cdn.example.test/site.css"', html)
+        self.assertIn(r'"\/__o\/api.example.test\/v1"', html)
+        self.assertIn('https://elsewhere.test/away', html)      # a host the recording does not hold is not ours to serve
+        self.assertIn('https://cdn.example.test.evil.test/x', html)      # nor is one that only begins like one it holds
+        self.assertEqual(self.body(out, index, 'GET https://cdn.example.test/site.css'), 'body { background: url(/__o/cdn.example.test/bg.png) }')
+        self.assertEqual(self.body(out, index, 'GET https://api.example.test/v2'), '{"home": "/next"}')
+
+    def test_the_shim_is_first_in_the_head_and_what_would_refuse_the_rewritten_files_is_gone(self):
+        out, index = self.built()
+        html = self.body(out, index, 'GET https://www.example.test/guide/?lang=en')
+        self.assertIn('<head><script>(function(){var H=', html)
+        self.assertNotIn('Content-Security-Policy', html)
+        self.assertNotIn('integrity', html)
+        self.assertEqual(index['entries']['GET https://cdn.example.test/logo.png']['contentType'], 'image/png')
+
+    def test_a_redirect_is_resolved_to_its_final_answer_and_one_with_no_recorded_end_is_left_out(self):
+        out, index = self.built()
+        entries = index['entries']
+        self.assertEqual(index['path'], '/guide/?lang=en')
+        self.assertEqual(entries[f'GET {PAGE}']['file'], entries['GET https://www.example.test/guide/?lang=en']['file'])
+        self.assertEqual(entries['GET https://api.example.test/v1']['file'], entries['GET https://api.example.test/v2']['file'])
+        self.assertEqual({e['status'] for e in entries.values()}, {200})
+        self.assertNotIn('GET https://cdn.example.test/gone', entries)
+        self.assertNotIn('GET https://cdn.example.test/failed', entries)
+
+    def test_a_page_with_no_html_answer_has_no_snapshot(self):
+        with self.assertRaisesRegex(ValueError, 'no HTML answer'):
+            fp.build(self.write('broken.har', {'log': {'entries': [entry(PAGE, -1)]}}), self.path('nothing'))
+
+    def test_build_all_names_each_page_it_could_not_save(self):
+        self.write('hars/page-000.har', har())
+        self.write('hars/census.json', {'pages': [{'address': PAGE, 'har': 'page-000.har'}, {'address': 'https://down.test/', 'har': 'page-001.har', 'error': 'the page answered 403'}]})
+        self.assertEqual(fp.build_all(self.path('hars'), self.path('snapshots')), [('https://down.test/', 'the page answered 403')])
+        self.assertEqual(fp.snapshot_dirs(self.path('snapshots')), [self.path('snapshots', 'page-000')])
+
+
+class Rewriting(unittest.TestCase):
+    def rewrite(self, text): return fp.rewrite_references(text, {'own.test'}, {'cdn.test'})
+
+    def test_only_where_a_value_begins_so_that_a_scripts_comment_stays_a_comment(self):
+        left = 'x();//cdn.test/lib.js\n  // see https://own.test/a\n<p>Visit https://own.test today</p>'
+        self.assertEqual(self.rewrite(left), left)
+        self.assertEqual(self.rewrite('srcset="//cdn.test/a 1x, //cdn.test/b 2x" url(//cdn.test/c) data-x="&quot;https://cdn.test/d&quot;"'),
+                         'srcset="/__o/cdn.test/a 1x, /__o/cdn.test/b 2x" url(/__o/cdn.test/c) data-x="&quot;/__o/cdn.test/d&quot;"')
+
+    def test_an_own_origin_with_nothing_after_it(self):
+        self.assertEqual(self.rewrite('base="https://own.test"'), 'base="/"')                       # an attribute's whole value
+        self.assertEqual(self.rewrite('fetch("https://own.test" + path)'), 'fetch("" + path)')      # a script's prefix
+        self.assertEqual(self.rewrite('"https://own.test?q=1"'), '"/?q=1"')
+        self.assertEqual(self.rewrite('"https://own.test//a"'), '"/.//a"')
+
+    def test_an_escaped_own_origin_that_nothing_follows_is_left_so_that_a_pattern_is_not_made_a_comment(self):
+        self.assertEqual(self.rewrite(r'"https:\/\/own.test"'), r'"https:\/\/own.test"')
+        self.assertEqual(self.rewrite(r'"https:\/\/own.test\/a"'), r'"\/a"')
+
+    def test_a_default_port_is_the_same_origin_and_another_port_is_not(self):
+        self.assertEqual(self.rewrite('"https://cdn.test:443/a" "https://cdn.test:8443/a"'), '"/__o/cdn.test/a" "https://cdn.test:8443/a"')
+
+
+@unittest.skipUnless(NODE, 'node is not on this host')
+class Shim(unittest.TestCase):
+    def run_shim(self):
+        script = fp.shim({'own.test'}, {'cdn.test'}).removeprefix('<script>').removesuffix('</script>')
+        program = '''const vm = require("vm"); const asked = [];
+        class XHR { open(m, u) { asked.push(u); } }
+        const context = { fetch: (i) => asked.push(typeof i === "string" ? i : i.url), XMLHttpRequest: XHR, URL, Request, location: new URL("http://capture-host:18100/p"), JSON };
+        context.window = context;      // as in a browser, the global is the window
+        vm.createContext(context); vm.runInContext(process.argv[1], context);
+        for (const u of ["https://own.test/a?b=1", "https://cdn.test/c", "https://other.test/d", "e", "https:/__o/cdn.test/f"]) { context.fetch(u); new XHR().open("GET", u); }
+        const urls = vm.runInContext(`[new URL("").href, new URL("/__o/cdn.test/x").href, new URL("y", "").href, new URL("https://other.test/z").href, (() => { try { return new URL("relative").href; } catch { return "refused"; } })(), new URL("/a") instanceof URL, typeof URL.createObjectURL]`, context);
+        console.log(JSON.stringify({ asked, urls, random: vm.runInContext("[Math.random(), Math.random(), Math.random()]", context) }));'''
+        return json.loads(subprocess.run([NODE, '-e', program, script], capture_output=True, text=True, check=True).stdout)
+
+    def test_fetch_and_xhr_are_rewritten_as_the_served_text_is_and_random_is_the_same_each_load(self):
+        first, second = self.run_shim(), self.run_shim()
+        expected = ['/a?b=1', '/__o/cdn.test/c', 'https://other.test/d', 'e', '/__o/cdn.test/f']
+        self.assertEqual(first['asked'], [u for u in expected for _ in range(2)])
+        self.assertEqual(first['random'], second['random'])
+        self.assertEqual(len(set(first['random'])), 3)
+
+    def test_new_url_takes_what_the_rewriting_left_with_no_origin_and_still_refuses_a_relative_path(self):
+        self.assertEqual(self.run_shim()['urls'], ['http://capture-host:18100/', 'http://capture-host:18100/__o/cdn.test/x', 'http://capture-host:18100/y', 'https://other.test/z', 'refused', True, 'function'])
+
+
+class Serve(Base):
+    def start(self):
+        self.built()
+        served = self.path('serve.json')
+        server = subprocess.Popen([sys.executable, TOOL, 'serve', self.path('snapshots'), '--bind', '127.0.0.1', '--base-port', '0', '--out', served], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        def stop():
+            if server.poll() is None: server.kill(); server.wait()
+            server.stdout.close()
+        self.addCleanup(stop)
+        self.assertEqual(server.stdout.readline().strip(), 'ready 1 pages')
+        return server, fp.load(served)['pages'][0]
+
+    def get(self, port, path, method='GET', data=None):
+        request = urllib.request.Request(f'http://127.0.0.1:{port}{path}', method=method, data=data)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as r: return r.status, r.headers, r.read()
+        except urllib.error.HTTPError as e:
+            with e: return e.code, e.headers, e.read()
+
+    def test_the_same_bytes_twice_404_for_what_was_not_recorded_no_redirect_and_it_stops_on_sigterm(self):
+        server, page = self.start()
+        self.assertEqual(page['address'], PAGE)
+        self.assertEqual(page['path'], '/guide/?lang=en')
+        first, second = self.get(page['port'], page['path']), self.get(page['port'], page['path'])
+        self.assertEqual(first[0], 200)
+        self.assertEqual(first[2], second[2])
+        self.assertIn(b'<title>A guide</title>', first[2])
+        for header in ('Set-Cookie', 'Strict-Transport-Security'): self.assertIsNone(first[1][header])
+        self.assertEqual(first[1]['Cache-Control'], 'no-store')
+        self.assertEqual(first[1]['Content-Security-Policy'], fp.CONTENT_SECURITY_POLICY)
+        self.assertEqual(self.get(page['port'], '/guide?lang=en')[::2], (200, first[2]))      # the recorded redirect, answered with its end
+        self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/logo.png')[::2], (200, PNG))
+        self.assertEqual(self.get(page['port'], '/__o/api.example.test/search', 'POST', b'q=1')[::2], (200, b'[1]'))
+        for missing in ('/nothing', '/__o/cdn.example.test/gone', '/__o/elsewhere.test/away'):
+            self.assertEqual(self.get(page['port'], missing)[::2], (404, b''))
+        server.send_signal(signal.SIGTERM)
+        self.assertEqual(server.wait(timeout=10), 0)
+        with self.assertRaises(OSError): socket.create_connection(('127.0.0.1', page['port']), timeout=2).close()
+
+    def test_every_interface_is_refused(self):
+        self.built()
+        for bind in ('0.0.0.0', '::', ''):
+            with self.assertRaisesRegex(ValueError, 'every interface'): fp.servers_for(self.path('snapshots'), bind, 0)
+
+
+class Gate(unittest.TestCase):
+    def page(self, address, title='T', headings=10, links=100, **more): return {'address': address, 'title': title, 'headings': headings, 'links': links, **more}
+
+    def test_kept_within_20_percent_and_dropped_beyond_it_or_with_another_title(self):
+        live = {'pages': [self.page(a) for a in ('edge', 'headings', 'links', 'title', 'unserved')] + [{'address': 'down', 'error': 'the page answered 503'}, self.page('none', headings=0)]}
+        snapshot = {'pages': [self.page('edge', headings=8, links=120), self.page('headings', headings=13), self.page('links', links=79), self.page('title', title='Just a moment'), self.page('down'), self.page('none', headings=1)]}
+        result = fp.check(live, snapshot)
+        self.assertEqual(result['kept'], ['edge'])
+        reasons = {d['address']: d['reason'] for d in result['dropped']}
+        self.assertEqual(sorted(reasons), ['down', 'headings', 'links', 'none', 'title', 'unserved'])
+        self.assertIn('headings 13, live 10', reasons['headings'])
+        self.assertIn('links 79, live 100', reasons['links'])
+        self.assertIn('the live load failed: the page answered 503', reasons['down'])
+
+
+DEV = {'sample': [{'url': PAGE, 'address': PAGE, 'round': 'agreement-round-2', 'title': 'A guide'}, {'url': 'https://b.test/', 'address': 'https://b.test/', 'round': 'agreement-round-3'}]}
+SERVED = {'bind': BOX_HOST, 'pages': [{'address': PAGE, 'port': 18100, 'path': '/guide/?lang=en'}, {'address': 'https://b.test/', 'port': 18101, 'path': '/'}]}
+
+
+class DevPages(Base):
+    def round(self, name, pages):
+        """A committed round: {address: whether the fleet captured it}."""
+        round_dir, records_dir = self.path(name), self.path(f'{name}-records')
+        fp.write_json(os.path.join(round_dir, fp.records.PAGES), {'sample': [{'url': a, 'address': a} for a in pages]})
+        names = {a: fp.records.names_of(a) for a in pages}
+        for address, ok in pages.items():
+            for n in names[address]: self.write(f'{name}-records/{n}', {'status': 200, 'capture': {'structure': {}}} if ok else {'status': 500, 'capture': {'error': 'no page'}})
+        self.write(f'{name}-records/{fp.records.PENDING}/fj-20261215T000000Z-abc123.json', {'job': 'fj-20261215T000000Z-abc123', 'submittedAt': '2026-12-15T00:00:00Z', 'names': {a: dict(zip('12', n)) for a, n in names.items()}})
+        fp.records.pack(records_dir, round_dir)
+        return round_dir
+
+    def test_each_rounds_pages_in_the_order_given_and_only_the_captured_ones_of_a_round_so_named(self):
+        four = self.round('agreement-round-4', {'https://d.test/': True, 'https://lost.test/': False})
+        two = self.round('agreement-round-2', {'https://b.test/': True, 'https://failed.test/': False})
+        found = fp.dev_pages([four, two], ['agreement-round-4'])['sample']
+        self.assertEqual([(p['address'], p['round']) for p in found],
+                         [('https://d.test/', 'agreement-round-4'), ('https://b.test/', 'agreement-round-2'), ('https://failed.test/', 'agreement-round-2')])
+        with self.assertRaisesRegex(ValueError, 'is in agreement-round-2 and in agreement-round-2'): fp.dev_pages([two, two])
+
+
+class Pages(unittest.TestCase):
+    def test_the_committed_file_says_capture_host_keeps_the_live_address_and_holds_the_kept_pages_only(self):
+        named, real = fp.frozen_pages(DEV, SERVED, kept={PAGE})
+        [page], [actual] = named['sample'], real['sample']
+        self.assertEqual((page['url'], page['address'], page['live'], page['round'], page['title']),
+                         ('http://capture-host:18100/guide/?lang=en',) * 2 + (PAGE, 'agreement-round-2', 'A guide'))
+        self.assertEqual(actual['url'], f'http://{BOX_HOST}:18100/guide/?lang=en')
+        self.assertNotIn(BOX_HOST, json.dumps(named))
+        self.assertEqual([(p['url'], p['address']) for p in fp.live_pages(named)['sample']], [(PAGE, PAGE)])
+        self.assertEqual(len(fp.frozen_pages(DEV, SERVED)[0]['sample']), 2)
+
+
+class NameReport(unittest.TestCase):
+    def test_only_the_given_host_is_renamed(self):
+        text = f'keyboard walk of http://{BOX_HOST}:18100/ {BOX_HOST}0 1{BOX_HOST} {BOX_HOST}.4 https://b.test/ at {BOX_HOST}.'
+        self.assertEqual(fp.name_report(text, BOX_HOST), f'keyboard walk of http://capture-host:18100/ {BOX_HOST}0 1{BOX_HOST} {BOX_HOST}.4 https://b.test/ at capture-host.')
+
+
+class Collect(Base):
+    REAL = f'http://{BOX_HOST}:18100/'
+    NAMED = 'http://capture-host:18100/'
+
+    def job(self, consistent=True):
+        captures = []
+        for k in (1, 2):
+            self.write(f'job/p{k}.json', {'capturedAt': '2026-12-15T00:00:00.000Z', 'worker': f'a11y-worker-{k}', 'status': 200, 'capture': {'url': self.REAL}})
+            captures.append({'page': self.REAL, 'pass': k, 'box': f'a11y-worker-{k}', 'status': 'done', 'file': f'p{k}.json'})
+        self.write('job/manifest.json', {'job': 'fj-20261215T000000Z-abc123', 'label': 'A11-630', 'pages': [self.REAL], 'captures': captures,
+                                          'agreement': {'consistent': consistent, 'mismatches': [] if consistent else ['edge differs']}})
+        return self.path('job')
+
+    def test_each_pass_under_the_name_measure_py_reads_for_the_named_address(self):
+        fp.collect(self.job(), self.path('records'))
+        names = fp.records.names_of(self.NAMED)
+        self.assertEqual(sorted(n for n in os.listdir(self.path('records')) if n.endswith('.json')), sorted(names))
+        with open(self.path('records', names[0])) as f: self.assertNotIn(BOX_HOST, f.read())
+        pending = fp.load(self.path('records', fp.records.PENDING, 'fj-20261215T000000Z-abc123.json'))
+        self.assertEqual(pending['names'], {self.NAMED: {'1': names[0], '2': names[1]}})
+
+    def test_a_job_whose_boxes_disagreed_writes_nothing(self):
+        with self.assertRaisesRegex(SystemExit, 'do not agree on every version'): fp.collect(self.job(consistent=False), self.path('records'))
+        self.assertFalse(os.path.exists(self.path('records')))
+
+
+class Sides(Base):
+    def test_the_frozen_round_and_the_live_round_of_the_same_pages_with_their_committed_records(self):
+        named, _ = fp.frozen_pages(DEV, SERVED, kept={PAGE})
+        pages = self.write('frozen-pages.json', named)
+        for folder, address, job in (('frozen', named['sample'][0]['address'], 'fj-20261215T000000Z-aaa111'), ('round', PAGE, 'fj-20261214T000000Z-bbb222')):
+            names = fp.records.names_of(address)
+            for name in names: self.write(f'{folder}-records/{name}', {'status': 200, 'capture': {'side': folder}})
+            self.write(f'{folder}-records/{fp.records.PENDING}/{job}.json', {'job': job, 'label': 'A11-1', 'submittedAt': '2026-12-14T00:00:00Z', 'names': {address: dict(zip('12', names))}})
+        committed = self.path('results', 'agreement-round-2')
+        fp.write_json(os.path.join(committed, fp.records.PAGES), {'sample': [{'url': PAGE}]})
+        fp.records.pack(self.path('round-records'), committed)
+        fp.make_sides(pages, self.path('results'), self.path('frozen-records'), self.path('score'))
+        for side, address in (('frozen', named['sample'][0]['url']), ('live', PAGE)):
+            round_dir, records_dir = fp.round_dirs(self.path('score'), side)
+            self.assertEqual(fp.records.pages_of(round_dir), [address])
+            self.assertEqual(sorted(fp.records.records_in(round_dir)), sorted(fp.records.names_of(address)))
+            self.assertTrue(all(os.path.exists(os.path.join(records_dir, n)) for n in fp.records.names_of(address)))
+
+
+class Figures(Base):
+    def test_each_side_and_the_pages_compared_on_both(self):
+        named, _ = fp.frozen_pages(DEV, SERVED)
+        pages = self.write('frozen-pages.json', named)
+        a, b = (p['address'] for p in named['sample'])
+        def agreement(first, second, comparable):
+            rows = [{'address': first, 'kind': 'fleet-vs-passive', 'ok': True}, {'address': first, 'kind': 'fleet-vs-passive', 'ok': False}, {'address': first, 'kind': 'fleet-differs', 'ok': False},
+                    {'address': second, 'kind': 'fleet-vs-passive', 'ok': True}]
+            return {'status': {first: {'status': 'comparable'}, second: {'status': 'comparable' if comparable else 'not comparable'}}, 'rows': rows}
+        self.write('score/live/work/held-out/160/devtools-linux/agreement.json', agreement(PAGE, 'https://b.test/', False))
+        self.write('score/frozen/work/held-out/160/devtools-linux/agreement.json', agreement(a, b, True))
+        for side in fp.FIGURE_SIDES: self.write(f'score/{side}/round/held-out/160/devtools-linux/rates.json', {'ceiling': {'agreed': 9, 'units': 10}})
+        bar = {'build': '160', 'reading': 'devtools-linux', 'pages': 2, 'agreed': 2, 'units': 3, 'withFleetDiffers': {'agreed': 2, 'units': 4}, 'classes': [{'group': 'unexplained, stops', 'count': 1, 'pages': {a: 1}}]}
+        with mock.patch.object(fp.records, 'bars', return_value=[bar]): found = fp.figures(pages, self.path('score'))
+        frozen = found['sides']['frozen']['160']
+        self.assertEqual((frozen['rate'], frozen['withFleetDiffers']['rate'], frozen['fleetSelf']['rate'], frozen['classes'][0]['share']), (66.7, 50.0, 90.0, 33.3))
+        same = found['samePages']['160']
+        self.assertEqual((same['pages'], same['live'], same['frozen']), (1, fp.share(1, 2), fp.share(1, 2)))
+        self.assertIn('| 160 | frozen | 2 | 66.7% (2 of 3) | 50.0% (2 of 4) | 90.0% (9 of 10) |', fp.table(found))
+
+
+if __name__ == '__main__': unittest.main()
