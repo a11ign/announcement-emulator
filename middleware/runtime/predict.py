@@ -13,7 +13,7 @@ change instead (cdp.py reads it through the browser's DevTools port, axtree.py c
 What the test's keys do is not modelled: they reach Chrome over the DevTools protocol and not through NVDA, so this is NVDA's answer to the browser's events, and not NVDA's answer
 to the key. What that leaves out is listed in docs/playwright-middleware-spike.md.
 
-Every record it emits is a prediction (ADR 0047): `kind` is `speech`, `observe`, `sweep` or `flag`, and none of them is named for an a11ign evidence field.
+Every record it emits is a prediction (ADR 0047): `kind` is `speech`, `observe`, `sweep`, `sweep-skipped` or `flag`, and none of them is named for an a11ign evidence field.
 """
 import collections, hashlib, json, os, re, sys, time, types
 
@@ -25,7 +25,7 @@ os.environ.setdefault('EMU_FLEET_VOICES', '1')
 import flags
 from sweeper import sweep_snapshot
 
-SWEEP_LIMIT = 12      # sweeps per run: each costs seconds on a real page, and a run that reaches more states than this is not one a transcript is read for
+PAGE_SWEEP_LIMIT = 6      # the most sweeps of one page's later states (a route, a dialog): each costs seconds on a real page, and a page can change state without end. A `load` is always swept, and is not counted
 STATE_QUIET = 1.5      # seconds without a new tree after which the state of a page is taken as complete and swept
 SETTLE_MS = 400      # an event of the page that no later tree has come to answer, after this long, is answered with the tree there is
 AWAIT_TREE_MS = 6000      # how long after an event its page's first tree is still expected (what `Cdp.wait_for_first_reads` gives a read): a page closed before it was read gets none, and sweeps do not wait for it for ever
@@ -104,9 +104,10 @@ class Walk:
     """One sweep of one tree of a page, and the names it is recorded under. A load and a route are states of the page and a dialog is not, so a tree walked for a dialog alone is still owed to the state it is
     (A11-582: a page with a dialog open as it loads had no `load` sweep). The state takes the dialog's walk only of the very same tree: a record's lists are what a walk of the tree at its `treeAt` says."""
     def __init__(self, page_uid, snap, request):
-        self.page_uid, self.snap, self.digest = page_uid, snap, tree_digest(snap)
+        self.page_uid, self.url, self.snap, self.digest = page_uid, snap['url'], snap, tree_digest(snap)
         self.requests = [request]      # one record is made for each
         self.found = None      # what the sweep found, once the tree has been walked
+        self.not_made = None      # why the tree will never be walked, once that is known
 
     def owes(self, trigger): return trigger != 'dialog' and all(request.trigger == 'dialog' for request in self.requests)
 
@@ -115,6 +116,7 @@ class Page:
     def __init__(self, uid):
         self.uid = uid; self.last = None; self.root_uid = None; self.url = None; self.spoke_load = False; self.focus_uid = None
         self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None
+        self.later_sweeps = 0      # the walks scheduled for states other than a load, against PAGE_SWEEP_LIMIT
         self.trees = []      # the loaded trees of the current document that a focus move may still be answered from, in the order they were read
         self.first_read_end = None      # when the read of the current document's first tree ended: from then on a tree of it was in force, whether or not it is still kept
 
@@ -490,24 +492,35 @@ class Predictor:
         if not self.sweeps: return
         key = (page.url, tree_signature(snap)); request = Request(trigger, t, snap['t'])
         if key in page.swept:
-            walk = page.swept[key]      # None: the limit refused this tree
-            if not walk or not walk.owes(trigger): return
-            if walk.digest == tree_digest(snap): self.share_walk(walk, request); return
-        if self.sweep_count + len(self.pending_sweeps) >= SWEEP_LIMIT: self.skipped_sweeps += 1; page.swept[key] = None; return
+            walk = page.swept[key]      # None: the limit refused this tree, which was told then. A load is never refused
+            if walk is None:
+                if trigger != 'load': return
+            elif not walk.owes(trigger): return
+            elif walk.digest == tree_digest(snap): self.share_walk(walk, request); return
+        if trigger != 'load':
+            if page.later_sweeps >= PAGE_SWEEP_LIMIT:
+                self.refuse_sweep(page, key, snap, request); return
+            page.later_sweeps += 1
         page.swept[key] = walk = Walk(page.uid, snap, request)
         self.pending_sweeps.append(walk)
+
+    def refuse_sweep(self, page, key, snap, request):
+        """The bound keeps this state of the page from being swept: told now, and not again for the same tree (`schedule_sweep`)."""
+        page.swept[key] = None; self.skipped_sweeps += 1
+        self.record_not_made(page.uid, snap['url'], request, f"this page already had {PAGE_SWEEP_LIMIT} sweeps of later states (the limit protects the run's time)")
 
     def share_walk(self, walk, request):
         """Record a walk for one more request."""
         walk.requests.append(request)
-        if walk.found: self.record_sweep(walk.found, request, ms=0)      # no time was spent on it: the walk was the dialog's
+        if walk.not_made: self.record_not_made(walk.page_uid, walk.url, request, walk.not_made)
+        elif walk.found: self.record_sweep(walk.found, request, ms=0)      # no time was spent on it: the walk was the dialog's
 
     def run_sweep(self):
         """One pending sweep, over the snapshot it was scheduled with: made here, or sent to the sweeper, which takes one at a time (`on_swept`)."""
         if self.sweeper_lost: self.lose_sweeper()
         if self.sweeping or not self.pending_sweeps: return False
         walk = self.pending_sweeps.pop(0); snap, walk.snap = walk.snap, None      # the tree is not held for the life of the page
-        walk.url = snap['url']; self.sweep_count += 1
+        self.sweep_count += 1
         if self.sweeper:
             self.sweeping[self.sweep_count] = walk
             if not self.sweeper.send(self.sweep_count, snap): self.lose_sweeper()
@@ -530,16 +543,27 @@ class Predictor:
         if 'found' in result: return self.record_walk(walk, result['found'])
         self.stats['failedSweeps'] += 1
         self.sweeper_failed(f'a sweep failed: {result["error"]}')
+        self.fail_walk(walk, f'the sweep failed: {result["error"]}')
 
     def lose_sweeper(self):
         """The sweeper takes and gives nothing more: the sweeps that are with it, and those that wait, are not made. Said once."""
-        lost = len(self.sweeping) + len(self.pending_sweeps)
-        self.stats['failedSweeps'] += lost; self.sweeping.clear(); self.pending_sweeps.clear()
-        if not self.sweeper_lost: self.sweeper_failed(f'the sweeper has ended: {lost} sweeps that waited for it are not made, nor is any after them')
+        lost = [*self.sweeping.values(), *self.pending_sweeps]
+        self.stats['failedSweeps'] += len(lost); self.sweeping.clear(); self.pending_sweeps.clear()
+        if not self.sweeper_lost: self.sweeper_failed(f'the sweeper has ended: {len(lost)} sweeps that waited for it are not made, nor is any after them')
         self.sweeper_lost = True
+        for walk in lost: self.fail_walk(walk, 'the sweeper process ended before this state was swept')
 
     def sweeper_failed(self, message):
         self.emit({'kind': 'error', 't': round(time.time() * 1000), 'where': 'sweeper', 'message': message})
+
+    def fail_walk(self, walk, reason):
+        """A walk that will not be made: each request of it is told so, and so is each that comes to it later (`share_walk`)."""
+        walk.not_made = reason; walk.snap = None
+        for request in walk.requests: self.record_not_made(walk.page_uid, walk.url, request, reason)
+
+    def record_not_made(self, page_uid, url, request, reason):
+        """A state of a page that has no sweep. Its own kind, and not a `sweep` without lists: a reader of the records takes any `sweep` for one that was made (agreement/measure.py)."""
+        self.emit({'kind': 'sweep-skipped', 't': request.t, 'treeAt': request.tree_at, 'page': page_uid, 'url': url, 'trigger': request.trigger, 'reason': reason})
 
     def record_walk(self, walk, found):
         """What a sweep found, recorded for every request of its walk; the time it took is the first one's."""

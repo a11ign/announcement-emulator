@@ -93,8 +93,8 @@ export default class AnnouncementsReporter implements Reporter {
     const lostEvents = stats.reduce((sum, s) => sum + (s.lostEvents ?? 0), 0);      // a runtime bundle of before counts none
     const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure ? { failure: r.failure } : {}) })), tests: this.seen.length, flags: flagged, lostEvents, recordsOutsideAnyTest: unassigned };
     writeFileSync(join(this.dir, "run.json"), JSON.stringify(run, null, 2));
-    const failedSweeps = stats.reduce((sum, s) => sum + (s.failedSweeps ?? 0), 0);
-    const gaps = [lostEvents ? `${lostEvents} events not told` : "", failedSweeps ? `${failedSweeps} sweeps not made` : ""].filter(Boolean);
+    const sweepsNotMade = stats.reduce((sum, s) => sum + (s.failedSweeps ?? 0) + (s.skippedSweeps ?? 0), 0);      // failed, and refused by the runtime's bound
+    const gaps = [lostEvents ? `${lostEvents} events not told` : "", sweepsNotMade ? `${sweepsNotMade} sweeps not made` : ""].filter(Boolean);
     const notTold = gaps.length ? `, ${gaps.join(", ")} (see run.json)` : "";
     console.log(`foresay: predicted NVDA speech attached to ${this.seen.length} tests, ${flagged} flags${notTold}; the runtime waited ${drainMs} ms at the end (${join(this.dir, "run.json")})`);
   }
