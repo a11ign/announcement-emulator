@@ -99,6 +99,12 @@ def devtools_recordings():
     return sorted(os.path.relpath(p, FIXTURES)[:-len('.jsonl.gz')] for p in glob.glob(str(FIXTURES / '**' / 'devtools-*.jsonl.gz'), recursive=True))
 
 
+SINCE_THE_GOLDEN = ('tree', 'fullest', 'last', 'trees', 'endedBy', 'retried', 'nearlyEmpty')      # what a sweep's record says of the trees it was made from (A11-606): the golden is of before, and what a sweep found in it is compared all the same
+
+
+def as_before(sweep): return {k: v for k, v in sweep.items() if k not in SINCE_THE_GOLDEN}
+
+
 MADE_SINCE = {'misses/devtools-tab-stop-words'}      # recorded after the extension was removed (A11-607): the golden holds what `main.py` wrote when each was added, without the extension's two fields
 
 
@@ -127,7 +133,7 @@ class RecordedDevtoolsSequences(unittest.TestCase):
         for name in devtools_recordings():
             with self.subTest(name):
                 records, sweeps = sweeps_apart(run_through_the_runtime(name)); golden, golden_sweeps = sweeps_apart(self.golden[name])
-                self.assertEqual(records, golden); self.assertEqual(sweeps, golden_sweeps)
+                self.assertEqual(records, golden); self.assertEqual([as_before(sweep) for sweep in sweeps], golden_sweeps)
 
     def test_there_are_sweeps_to_compare(self):
         self.assertTrue(any(r['kind'] == 'sweep' for records in self.golden.values() for r in records))
