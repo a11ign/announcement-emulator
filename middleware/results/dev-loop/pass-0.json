@@ -1,0 +1,1816 @@
+{
+ "note": "Development figure on SEEN pages (rounds the fleet read before this loop began), never the production figure; the final exam is a fresh held-out round.",
+ "readings": [
+  {
+   "build": "159.0.8154.6",
+   "reading": "devtools-linux",
+   "agreed": 4224,
+   "units": 6152,
+   "pages": 44,
+   "rounds": {
+    "agreement-round-2": {
+     "agreed": 1993,
+     "units": 2690,
+     "pages": 20
+    },
+    "agreement-round-3": {
+     "agreed": 2231,
+     "units": 3462,
+     "pages": 24
+    }
+   },
+   "fleetDiffers": 702,
+   "rate": 68.66,
+   "figureMet": false,
+   "classes": [
+    {
+     "group": "no counterpart, links",
+     "count": 355,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 144,
+      "https://news.ycombinator.com/": 64,
+      "https://slashdot.org/": 37,
+      "https://www.walmart.com/": 28,
+      "https://crates.io/search?q=parser": 27,
+      "https://www.abebooks.co.uk/": 22,
+      "https://www.zappos.com/": 20,
+      "https://www.voanews.com/": 9,
+      "https://caniuse.com/": 2,
+      "https://www.xe.com/currencyconverter/": 2
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 282,
+     "pages": {
+      "https://news.ycombinator.com/": 93,
+      "https://www.independent.co.uk/": 32,
+      "https://www.voanews.com/": 32,
+      "https://jsfiddle.net/": 26,
+      "https://www.nps.gov/findapark/index.htm": 23,
+      "https://regex101.com/": 10,
+      "https://www.epa.gov/": 10,
+      "https://www.healthcare.gov/": 9,
+      "https://www.target.com/": 8,
+      "https://www.cornell.edu/": 7,
+      "https://www.xe.com/currencyconverter/": 7,
+      "https://caniuse.com/": 6,
+      "https://www.diffchecker.com/": 5,
+      "https://catalog.data.gov/dataset": 3,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "https://www.nsw.gov.au/": 2,
+      "https://www.tablesgenerator.com/": 2,
+      "https://www.walmart.com/": 2,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.justice.gov/": 1
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 185,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 56,
+      "https://www.abebooks.co.uk/": 37,
+      "https://news.ycombinator.com/": 29,
+      "https://www.zappos.com/": 20,
+      "https://slashdot.org/": 15,
+      "https://www.voanews.com/": 10,
+      "https://www.walmart.com/": 10,
+      "https://caniuse.com/": 5,
+      "https://www.cornell.edu/": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.tcd.ie/courses/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 160,
+     "pages": {
+      "https://www.independent.co.uk/": 51,
+      "https://www.nbcnews.com/": 38,
+      "https://slashdot.org/": 14,
+      "https://www.booking.com/": 13,
+      "https://www.costco.com/": 11,
+      "https://www.ucla.edu/": 8,
+      "https://www.voanews.com/": 7,
+      "https://jsfiddle.net/": 4,
+      "https://www.epa.gov/": 4,
+      "https://www.nsw.gov.au/": 2,
+      "https://crates.io/search?q=parser": 1,
+      "https://ocw.mit.edu/search/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.homedepot.com/": 1,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 146,
+     "pages": {
+      "https://www.costco.com/": 63,
+      "https://regex101.com/": 45,
+      "https://www.zappos.com/": 21,
+      "https://www.xe.com/currencyconverter/": 8,
+      "https://www.walmart.com/": 4,
+      "https://crates.io/search?q=parser": 3,
+      "https://caniuse.com/": 1,
+      "https://news.ycombinator.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 143,
+     "pages": {
+      "https://www.diffchecker.com/": 48,
+      "https://www.costco.com/": 26,
+      "https://www.nbcnews.com/": 23,
+      "https://www.independent.co.uk/": 20,
+      "https://www.tablesgenerator.com/": 8,
+      "https://www.zappos.com/": 6,
+      "https://www.booking.com/": 5,
+      "https://www.target.com/": 2,
+      "https://www.voanews.com/": 2,
+      "https://www.epa.gov/": 1,
+      "https://www.homedepot.com/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, stops",
+     "count": 130,
+     "pages": {
+      "https://www.independent.co.uk/": 20,
+      "https://www.census.gov/": 15,
+      "https://www.walmart.com/": 12,
+      "https://www.nsw.gov.au/": 9,
+      "https://www.voanews.com/": 8,
+      "https://caniuse.com/": 7,
+      "https://www.diffchecker.com/": 7,
+      "https://www.nps.gov/findapark/index.htm": 7,
+      "https://www.healthcare.gov/": 6,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 5,
+      "https://news.ycombinator.com/": 4,
+      "https://www.euronews.com/": 4,
+      "https://www.xe.com/currencyconverter/": 4,
+      "https://www.target.com/": 3,
+      "https://www.tcd.ie/courses/": 3,
+      "https://regex101.com/": 2,
+      "https://www.epa.gov/": 2,
+      "https://www.irs.gov/forms-instructions-and-publications": 2,
+      "https://www.justice.gov/": 2,
+      "https://www.noaa.gov/": 2,
+      "https://www.sydney.edu.au/": 2,
+      "https://catalog.data.gov/dataset": 1,
+      "https://crates.io/search?q=parser": 1,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1
+     }
+    },
+    {
+     "group": "chromium build, links",
+     "count": 79,
+     "pages": {
+      "https://www.voanews.com/": 32,
+      "https://news.ycombinator.com/": 24,
+      "https://www.zappos.com/": 19,
+      "https://www.tcd.ie/courses/": 4
+     }
+    },
+    {
+     "group": "no counterpart, graphics",
+     "count": 73,
+     "pages": {
+      "https://www.costco.com/": 50,
+      "https://www.walmart.com/": 13,
+      "https://slashdot.org/": 5,
+      "https://www.timeanddate.com/worldclock/": 3,
+      "https://www.voanews.com/": 2
+     }
+    },
+    {
+     "group": "chromium build, stops",
+     "count": 58,
+     "pages": {
+      "https://www.voanews.com/": 20,
+      "https://news.ycombinator.com/": 18,
+      "https://www.census.gov/": 8,
+      "https://www.healthcare.gov/": 5,
+      "https://www.ucas.com/": 3,
+      "https://www.nps.gov/findapark/index.htm": 2,
+      "https://www.justice.gov/": 1,
+      "https://www.sydney.edu.au/": 1
+     }
+    },
+    {
+     "group": "past the end of the predicted walk, the test finished",
+     "count": 55,
+     "pages": {
+      "https://www.diffchecker.com/": 32,
+      "https://www.nsw.gov.au/": 22,
+      "https://jsfiddle.net/": 1
+     }
+    },
+    {
+     "group": "unexplained, formFields",
+     "count": 42,
+     "pages": {
+      "https://www.costco.com/": 21,
+      "https://www.xe.com/currencyconverter/": 5,
+      "https://regex101.com/": 4,
+      "https://www.euronews.com/": 4,
+      "https://www.ryanair.com/gb/en": 3,
+      "https://www.abebooks.co.uk/": 2,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "chromium build, headings",
+     "count": 38,
+     "pages": {
+      "https://www.voanews.com/": 26,
+      "https://slashdot.org/": 4,
+      "https://www.costco.com/": 3,
+      "https://www.nbcnews.com/": 2,
+      "https://www.canada.ca/en/services/taxes.html": 1,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.zappos.com/": 1
+     }
+    },
+    {
+     "group": "chromium build, formFields",
+     "count": 36,
+     "pages": {
+      "https://www.zappos.com/": 30,
+      "https://crates.io/search?q=parser": 3,
+      "https://www.timeanddate.com/worldclock/": 2,
+      "https://www.costco.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, landmarks",
+     "count": 20,
+     "pages": {
+      "https://www.booking.com/": 10,
+      "https://slashdot.org/": 2,
+      "https://caniuse.com/": 1,
+      "https://regex101.com/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.healthcare.gov/": 1,
+      "https://www.independent.co.uk/": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, lists",
+     "count": 19,
+     "pages": {
+      "https://crates.io/search?q=parser": 9,
+      "https://slashdot.org/": 4,
+      "https://www.voanews.com/": 4,
+      "https://www.abebooks.co.uk/": 2
+     }
+    },
+    {
+     "group": "no counterpart, landmarks",
+     "count": 16,
+     "pages": {
+      "https://www.target.com/": 8,
+      "https://www.costco.com/": 6,
+      "https://www.walmart.com/": 1,
+      "https://www.zappos.com/": 1
+     }
+    },
+    {
+     "group": "chromium build, graphics",
+     "count": 15,
+     "pages": {
+      "https://www.costco.com/": 15
+     }
+    },
+    {
+     "group": "no counterpart, typed",
+     "count": 12,
+     "pages": {
+      "https://www.diffchecker.com/": 6,
+      "https://www.tablesgenerator.com/": 6
+     }
+    },
+    {
+     "group": "chromium build, lists",
+     "count": 11,
+     "pages": {
+      "https://www.zappos.com/": 7,
+      "https://www.tcd.ie/courses/": 3,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, lists",
+     "count": 10,
+     "pages": {
+      "https://www.zappos.com/": 9,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, graphics",
+     "count": 9,
+     "pages": {
+      "https://www.voanews.com/": 3,
+      "https://slashdot.org/": 2,
+      "https://caniuse.com/": 1,
+      "https://www.costco.com/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.zappos.com/": 1
+     }
+    },
+    {
+     "group": "chromium build, landmarks",
+     "count": 8,
+     "pages": {
+      "https://www.costco.com/": 3,
+      "https://www.zappos.com/": 3,
+      "https://www.tcd.ie/courses/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "unexplained, title",
+     "count": 6,
+     "pages": {
+      "https://jsfiddle.net/": 1,
+      "https://news.ycombinator.com/": 1,
+      "https://www.calculator.net/": 1,
+      "https://www.sydney.edu.au/": 1,
+      "https://www.ucla.edu/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "history, headings",
+     "count": 4,
+     "pages": {
+      "https://slashdot.org/": 3,
+      "https://regex101.com/": 1
+     }
+    },
+    {
+     "group": "history, links",
+     "count": 4,
+     "pages": {
+      "https://regex101.com/": 4
+     }
+    },
+    {
+     "group": "history, stops",
+     "count": 2,
+     "pages": {
+      "https://regex101.com/": 2
+     }
+    },
+    {
+     "group": "no counterpart, field",
+     "count": 2,
+     "pages": {
+      "https://www.diffchecker.com/": 1,
+      "https://www.tablesgenerator.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, frames",
+     "count": 2,
+     "pages": {
+      "https://caniuse.com/": 2
+     }
+    },
+    {
+     "group": "prompt, graphics",
+     "count": 2,
+     "pages": {
+      "https://news.ycombinator.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "unexplained, field",
+     "count": 2,
+     "pages": {
+      "https://www.census.gov/": 1,
+      "https://www.cornell.edu/": 1
+     }
+    },
+    {
+     "group": "history, graphics",
+     "count": 1,
+     "pages": {
+      "https://www.costco.com/": 1
+     }
+    },
+    {
+     "group": "history, landmarks",
+     "count": 1,
+     "pages": {
+      "https://regex101.com/": 1
+     }
+    }
+   ],
+   "over": [
+    {
+     "group": "no counterpart, links",
+     "count": 355,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 144,
+      "https://news.ycombinator.com/": 64,
+      "https://slashdot.org/": 37,
+      "https://www.walmart.com/": 28,
+      "https://crates.io/search?q=parser": 27,
+      "https://www.abebooks.co.uk/": 22,
+      "https://www.zappos.com/": 20,
+      "https://www.voanews.com/": 9,
+      "https://caniuse.com/": 2,
+      "https://www.xe.com/currencyconverter/": 2
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 282,
+     "pages": {
+      "https://news.ycombinator.com/": 93,
+      "https://www.independent.co.uk/": 32,
+      "https://www.voanews.com/": 32,
+      "https://jsfiddle.net/": 26,
+      "https://www.nps.gov/findapark/index.htm": 23,
+      "https://regex101.com/": 10,
+      "https://www.epa.gov/": 10,
+      "https://www.healthcare.gov/": 9,
+      "https://www.target.com/": 8,
+      "https://www.cornell.edu/": 7,
+      "https://www.xe.com/currencyconverter/": 7,
+      "https://caniuse.com/": 6,
+      "https://www.diffchecker.com/": 5,
+      "https://catalog.data.gov/dataset": 3,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "https://www.nsw.gov.au/": 2,
+      "https://www.tablesgenerator.com/": 2,
+      "https://www.walmart.com/": 2,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.justice.gov/": 1
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 185,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 56,
+      "https://www.abebooks.co.uk/": 37,
+      "https://news.ycombinator.com/": 29,
+      "https://www.zappos.com/": 20,
+      "https://slashdot.org/": 15,
+      "https://www.voanews.com/": 10,
+      "https://www.walmart.com/": 10,
+      "https://caniuse.com/": 5,
+      "https://www.cornell.edu/": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.tcd.ie/courses/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 160,
+     "pages": {
+      "https://www.independent.co.uk/": 51,
+      "https://www.nbcnews.com/": 38,
+      "https://slashdot.org/": 14,
+      "https://www.booking.com/": 13,
+      "https://www.costco.com/": 11,
+      "https://www.ucla.edu/": 8,
+      "https://www.voanews.com/": 7,
+      "https://jsfiddle.net/": 4,
+      "https://www.epa.gov/": 4,
+      "https://www.nsw.gov.au/": 2,
+      "https://crates.io/search?q=parser": 1,
+      "https://ocw.mit.edu/search/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.homedepot.com/": 1,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 146,
+     "pages": {
+      "https://www.costco.com/": 63,
+      "https://regex101.com/": 45,
+      "https://www.zappos.com/": 21,
+      "https://www.xe.com/currencyconverter/": 8,
+      "https://www.walmart.com/": 4,
+      "https://crates.io/search?q=parser": 3,
+      "https://caniuse.com/": 1,
+      "https://news.ycombinator.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 143,
+     "pages": {
+      "https://www.diffchecker.com/": 48,
+      "https://www.costco.com/": 26,
+      "https://www.nbcnews.com/": 23,
+      "https://www.independent.co.uk/": 20,
+      "https://www.tablesgenerator.com/": 8,
+      "https://www.zappos.com/": 6,
+      "https://www.booking.com/": 5,
+      "https://www.target.com/": 2,
+      "https://www.voanews.com/": 2,
+      "https://www.epa.gov/": 1,
+      "https://www.homedepot.com/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, stops",
+     "count": 130,
+     "pages": {
+      "https://www.independent.co.uk/": 20,
+      "https://www.census.gov/": 15,
+      "https://www.walmart.com/": 12,
+      "https://www.nsw.gov.au/": 9,
+      "https://www.voanews.com/": 8,
+      "https://caniuse.com/": 7,
+      "https://www.diffchecker.com/": 7,
+      "https://www.nps.gov/findapark/index.htm": 7,
+      "https://www.healthcare.gov/": 6,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 5,
+      "https://news.ycombinator.com/": 4,
+      "https://www.euronews.com/": 4,
+      "https://www.xe.com/currencyconverter/": 4,
+      "https://www.target.com/": 3,
+      "https://www.tcd.ie/courses/": 3,
+      "https://regex101.com/": 2,
+      "https://www.epa.gov/": 2,
+      "https://www.irs.gov/forms-instructions-and-publications": 2,
+      "https://www.justice.gov/": 2,
+      "https://www.noaa.gov/": 2,
+      "https://www.sydney.edu.au/": 2,
+      "https://catalog.data.gov/dataset": 1,
+      "https://crates.io/search?q=parser": 1,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1
+     }
+    }
+   ],
+   "overProduction": [
+    {
+     "group": "no counterpart, links",
+     "count": 355,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 144,
+      "https://news.ycombinator.com/": 64,
+      "https://slashdot.org/": 37,
+      "https://www.walmart.com/": 28,
+      "https://crates.io/search?q=parser": 27,
+      "https://www.abebooks.co.uk/": 22,
+      "https://www.zappos.com/": 20,
+      "https://www.voanews.com/": 9,
+      "https://caniuse.com/": 2,
+      "https://www.xe.com/currencyconverter/": 2
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 282,
+     "pages": {
+      "https://news.ycombinator.com/": 93,
+      "https://www.independent.co.uk/": 32,
+      "https://www.voanews.com/": 32,
+      "https://jsfiddle.net/": 26,
+      "https://www.nps.gov/findapark/index.htm": 23,
+      "https://regex101.com/": 10,
+      "https://www.epa.gov/": 10,
+      "https://www.healthcare.gov/": 9,
+      "https://www.target.com/": 8,
+      "https://www.cornell.edu/": 7,
+      "https://www.xe.com/currencyconverter/": 7,
+      "https://caniuse.com/": 6,
+      "https://www.diffchecker.com/": 5,
+      "https://catalog.data.gov/dataset": 3,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "https://www.nsw.gov.au/": 2,
+      "https://www.tablesgenerator.com/": 2,
+      "https://www.walmart.com/": 2,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.justice.gov/": 1
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 185,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 56,
+      "https://www.abebooks.co.uk/": 37,
+      "https://news.ycombinator.com/": 29,
+      "https://www.zappos.com/": 20,
+      "https://slashdot.org/": 15,
+      "https://www.voanews.com/": 10,
+      "https://www.walmart.com/": 10,
+      "https://caniuse.com/": 5,
+      "https://www.cornell.edu/": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.tcd.ie/courses/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 160,
+     "pages": {
+      "https://www.independent.co.uk/": 51,
+      "https://www.nbcnews.com/": 38,
+      "https://slashdot.org/": 14,
+      "https://www.booking.com/": 13,
+      "https://www.costco.com/": 11,
+      "https://www.ucla.edu/": 8,
+      "https://www.voanews.com/": 7,
+      "https://jsfiddle.net/": 4,
+      "https://www.epa.gov/": 4,
+      "https://www.nsw.gov.au/": 2,
+      "https://crates.io/search?q=parser": 1,
+      "https://ocw.mit.edu/search/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.homedepot.com/": 1,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 146,
+     "pages": {
+      "https://www.costco.com/": 63,
+      "https://regex101.com/": 45,
+      "https://www.zappos.com/": 21,
+      "https://www.xe.com/currencyconverter/": 8,
+      "https://www.walmart.com/": 4,
+      "https://crates.io/search?q=parser": 3,
+      "https://caniuse.com/": 1,
+      "https://news.ycombinator.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 143,
+     "pages": {
+      "https://www.diffchecker.com/": 48,
+      "https://www.costco.com/": 26,
+      "https://www.nbcnews.com/": 23,
+      "https://www.independent.co.uk/": 20,
+      "https://www.tablesgenerator.com/": 8,
+      "https://www.zappos.com/": 6,
+      "https://www.booking.com/": 5,
+      "https://www.target.com/": 2,
+      "https://www.voanews.com/": 2,
+      "https://www.epa.gov/": 1,
+      "https://www.homedepot.com/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, stops",
+     "count": 130,
+     "pages": {
+      "https://www.independent.co.uk/": 20,
+      "https://www.census.gov/": 15,
+      "https://www.walmart.com/": 12,
+      "https://www.nsw.gov.au/": 9,
+      "https://www.voanews.com/": 8,
+      "https://caniuse.com/": 7,
+      "https://www.diffchecker.com/": 7,
+      "https://www.nps.gov/findapark/index.htm": 7,
+      "https://www.healthcare.gov/": 6,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 5,
+      "https://news.ycombinator.com/": 4,
+      "https://www.euronews.com/": 4,
+      "https://www.xe.com/currencyconverter/": 4,
+      "https://www.target.com/": 3,
+      "https://www.tcd.ie/courses/": 3,
+      "https://regex101.com/": 2,
+      "https://www.epa.gov/": 2,
+      "https://www.irs.gov/forms-instructions-and-publications": 2,
+      "https://www.justice.gov/": 2,
+      "https://www.noaa.gov/": 2,
+      "https://www.sydney.edu.au/": 2,
+      "https://catalog.data.gov/dataset": 1,
+      "https://crates.io/search?q=parser": 1,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1
+     }
+    }
+   ],
+   "classMet": false,
+   "top": [
+    {
+     "group": "no counterpart, links",
+     "count": 355,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 144,
+      "https://news.ycombinator.com/": 64,
+      "https://slashdot.org/": 37,
+      "https://www.walmart.com/": 28,
+      "https://crates.io/search?q=parser": 27,
+      "https://www.abebooks.co.uk/": 22,
+      "https://www.zappos.com/": 20,
+      "https://www.voanews.com/": 9,
+      "https://caniuse.com/": 2,
+      "https://www.xe.com/currencyconverter/": 2
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 282,
+     "pages": {
+      "https://news.ycombinator.com/": 93,
+      "https://www.independent.co.uk/": 32,
+      "https://www.voanews.com/": 32,
+      "https://jsfiddle.net/": 26,
+      "https://www.nps.gov/findapark/index.htm": 23,
+      "https://regex101.com/": 10,
+      "https://www.epa.gov/": 10,
+      "https://www.healthcare.gov/": 9,
+      "https://www.target.com/": 8,
+      "https://www.cornell.edu/": 7,
+      "https://www.xe.com/currencyconverter/": 7,
+      "https://caniuse.com/": 6,
+      "https://www.diffchecker.com/": 5,
+      "https://catalog.data.gov/dataset": 3,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "https://www.nsw.gov.au/": 2,
+      "https://www.tablesgenerator.com/": 2,
+      "https://www.walmart.com/": 2,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.justice.gov/": 1
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 185,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 56,
+      "https://www.abebooks.co.uk/": 37,
+      "https://news.ycombinator.com/": 29,
+      "https://www.zappos.com/": 20,
+      "https://slashdot.org/": 15,
+      "https://www.voanews.com/": 10,
+      "https://www.walmart.com/": 10,
+      "https://caniuse.com/": 5,
+      "https://www.cornell.edu/": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.tcd.ie/courses/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 160,
+     "pages": {
+      "https://www.independent.co.uk/": 51,
+      "https://www.nbcnews.com/": 38,
+      "https://slashdot.org/": 14,
+      "https://www.booking.com/": 13,
+      "https://www.costco.com/": 11,
+      "https://www.ucla.edu/": 8,
+      "https://www.voanews.com/": 7,
+      "https://jsfiddle.net/": 4,
+      "https://www.epa.gov/": 4,
+      "https://www.nsw.gov.au/": 2,
+      "https://crates.io/search?q=parser": 1,
+      "https://ocw.mit.edu/search/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.homedepot.com/": 1,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 146,
+     "pages": {
+      "https://www.costco.com/": 63,
+      "https://regex101.com/": 45,
+      "https://www.zappos.com/": 21,
+      "https://www.xe.com/currencyconverter/": 8,
+      "https://www.walmart.com/": 4,
+      "https://crates.io/search?q=parser": 3,
+      "https://caniuse.com/": 1,
+      "https://news.ycombinator.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 143,
+     "pages": {
+      "https://www.diffchecker.com/": 48,
+      "https://www.costco.com/": 26,
+      "https://www.nbcnews.com/": 23,
+      "https://www.independent.co.uk/": 20,
+      "https://www.tablesgenerator.com/": 8,
+      "https://www.zappos.com/": 6,
+      "https://www.booking.com/": 5,
+      "https://www.target.com/": 2,
+      "https://www.voanews.com/": 2,
+      "https://www.epa.gov/": 1,
+      "https://www.homedepot.com/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, stops",
+     "count": 130,
+     "pages": {
+      "https://www.independent.co.uk/": 20,
+      "https://www.census.gov/": 15,
+      "https://www.walmart.com/": 12,
+      "https://www.nsw.gov.au/": 9,
+      "https://www.voanews.com/": 8,
+      "https://caniuse.com/": 7,
+      "https://www.diffchecker.com/": 7,
+      "https://www.nps.gov/findapark/index.htm": 7,
+      "https://www.healthcare.gov/": 6,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 5,
+      "https://news.ycombinator.com/": 4,
+      "https://www.euronews.com/": 4,
+      "https://www.xe.com/currencyconverter/": 4,
+      "https://www.target.com/": 3,
+      "https://www.tcd.ie/courses/": 3,
+      "https://regex101.com/": 2,
+      "https://www.epa.gov/": 2,
+      "https://www.irs.gov/forms-instructions-and-publications": 2,
+      "https://www.justice.gov/": 2,
+      "https://www.noaa.gov/": 2,
+      "https://www.sydney.edu.au/": 2,
+      "https://catalog.data.gov/dataset": 1,
+      "https://crates.io/search?q=parser": 1,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1
+     }
+    },
+    {
+     "group": "chromium build, links",
+     "count": 79,
+     "pages": {
+      "https://www.voanews.com/": 32,
+      "https://news.ycombinator.com/": 24,
+      "https://www.zappos.com/": 19,
+      "https://www.tcd.ie/courses/": 4
+     }
+    },
+    {
+     "group": "no counterpart, graphics",
+     "count": 73,
+     "pages": {
+      "https://www.costco.com/": 50,
+      "https://www.walmart.com/": 13,
+      "https://slashdot.org/": 5,
+      "https://www.timeanddate.com/worldclock/": 3,
+      "https://www.voanews.com/": 2
+     }
+    },
+    {
+     "group": "chromium build, stops",
+     "count": 58,
+     "pages": {
+      "https://www.voanews.com/": 20,
+      "https://news.ycombinator.com/": 18,
+      "https://www.census.gov/": 8,
+      "https://www.healthcare.gov/": 5,
+      "https://www.ucas.com/": 3,
+      "https://www.nps.gov/findapark/index.htm": 2,
+      "https://www.justice.gov/": 1,
+      "https://www.sydney.edu.au/": 1
+     }
+    }
+   ]
+  },
+  {
+   "build": "160.0.8195.19",
+   "reading": "devtools-linux",
+   "agreed": 4225,
+   "units": 6152,
+   "pages": 44,
+   "rounds": {
+    "agreement-round-2": {
+     "agreed": 1969,
+     "units": 2690,
+     "pages": 20
+    },
+    "agreement-round-3": {
+     "agreed": 2256,
+     "units": 3462,
+     "pages": 24
+    }
+   },
+   "fleetDiffers": 702,
+   "rate": 68.68,
+   "figureMet": false,
+   "classes": [
+    {
+     "group": "no counterpart, links",
+     "count": 343,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 144,
+      "https://news.ycombinator.com/": 51,
+      "https://slashdot.org/": 37,
+      "https://www.walmart.com/": 29,
+      "https://crates.io/search?q=parser": 27,
+      "https://www.abebooks.co.uk/": 22,
+      "https://www.zappos.com/": 20,
+      "https://www.voanews.com/": 9,
+      "https://caniuse.com/": 2,
+      "https://www.xe.com/currencyconverter/": 2
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 283,
+     "pages": {
+      "https://news.ycombinator.com/": 94,
+      "https://www.independent.co.uk/": 32,
+      "https://www.voanews.com/": 32,
+      "https://jsfiddle.net/": 26,
+      "https://www.nps.gov/findapark/index.htm": 23,
+      "https://regex101.com/": 10,
+      "https://www.epa.gov/": 10,
+      "https://www.healthcare.gov/": 10,
+      "https://www.target.com/": 8,
+      "https://www.cornell.edu/": 7,
+      "https://www.xe.com/currencyconverter/": 7,
+      "https://caniuse.com/": 6,
+      "https://www.diffchecker.com/": 5,
+      "https://catalog.data.gov/dataset": 3,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "https://www.tablesgenerator.com/": 2,
+      "https://www.walmart.com/": 2,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.justice.gov/": 1,
+      "https://www.nsw.gov.au/": 1
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 197,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 56,
+      "https://news.ycombinator.com/": 42,
+      "https://www.abebooks.co.uk/": 37,
+      "https://www.zappos.com/": 20,
+      "https://slashdot.org/": 15,
+      "https://www.voanews.com/": 10,
+      "https://www.walmart.com/": 9,
+      "https://caniuse.com/": 5,
+      "https://www.cornell.edu/": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.tcd.ie/courses/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 165,
+     "pages": {
+      "https://www.diffchecker.com/": 48,
+      "https://www.costco.com/": 34,
+      "https://www.nbcnews.com/": 23,
+      "https://www.independent.co.uk/": 20,
+      "https://www.booking.com/": 18,
+      "https://www.tablesgenerator.com/": 8,
+      "https://www.zappos.com/": 6,
+      "https://www.homedepot.com/": 2,
+      "https://www.target.com/": 2,
+      "https://www.voanews.com/": 2,
+      "https://www.epa.gov/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 165,
+     "pages": {
+      "https://www.independent.co.uk/": 51,
+      "https://www.nbcnews.com/": 38,
+      "https://www.booking.com/": 22,
+      "https://slashdot.org/": 14,
+      "https://www.costco.com/": 8,
+      "https://www.ucla.edu/": 8,
+      "https://www.voanews.com/": 7,
+      "https://jsfiddle.net/": 4,
+      "https://www.epa.gov/": 4,
+      "https://www.nsw.gov.au/": 2,
+      "https://crates.io/search?q=parser": 1,
+      "https://ocw.mit.edu/search/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 140,
+     "pages": {
+      "https://www.costco.com/": 68,
+      "https://regex101.com/": 45,
+      "https://www.zappos.com/": 10,
+      "https://www.xe.com/currencyconverter/": 8,
+      "https://www.walmart.com/": 4,
+      "https://crates.io/search?q=parser": 3,
+      "https://caniuse.com/": 1,
+      "https://news.ycombinator.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, stops",
+     "count": 130,
+     "pages": {
+      "https://www.independent.co.uk/": 20,
+      "https://www.census.gov/": 15,
+      "https://www.walmart.com/": 12,
+      "https://www.nsw.gov.au/": 9,
+      "https://www.voanews.com/": 8,
+      "https://caniuse.com/": 7,
+      "https://www.diffchecker.com/": 7,
+      "https://www.nps.gov/findapark/index.htm": 7,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 5,
+      "https://www.healthcare.gov/": 5,
+      "https://www.xe.com/currencyconverter/": 5,
+      "https://www.euronews.com/": 4,
+      "https://news.ycombinator.com/": 3,
+      "https://www.noaa.gov/": 3,
+      "https://www.target.com/": 3,
+      "https://www.tcd.ie/courses/": 3,
+      "https://regex101.com/": 2,
+      "https://www.epa.gov/": 2,
+      "https://www.irs.gov/forms-instructions-and-publications": 2,
+      "https://www.justice.gov/": 2,
+      "https://www.sydney.edu.au/": 2,
+      "https://catalog.data.gov/dataset": 1,
+      "https://crates.io/search?q=parser": 1,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, graphics",
+     "count": 73,
+     "pages": {
+      "https://www.costco.com/": 50,
+      "https://www.walmart.com/": 13,
+      "https://slashdot.org/": 5,
+      "https://www.timeanddate.com/worldclock/": 3,
+      "https://www.voanews.com/": 2
+     }
+    },
+    {
+     "group": "chromium build, links",
+     "count": 63,
+     "pages": {
+      "https://www.voanews.com/": 33,
+      "https://news.ycombinator.com/": 24,
+      "https://www.zappos.com/": 5,
+      "https://www.canada.ca/en/services/taxes.html": 1
+     }
+    },
+    {
+     "group": "chromium build, stops",
+     "count": 58,
+     "pages": {
+      "https://www.voanews.com/": 19,
+      "https://news.ycombinator.com/": 13,
+      "https://www.nsw.gov.au/": 10,
+      "https://www.census.gov/": 5,
+      "https://www.ucas.com/": 4,
+      "https://www.healthcare.gov/": 3,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.justice.gov/": 1,
+      "https://www.nps.gov/findapark/index.htm": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "past the end of the predicted walk, the test finished",
+     "count": 56,
+     "pages": {
+      "https://www.diffchecker.com/": 32,
+      "https://www.nsw.gov.au/": 23,
+      "https://jsfiddle.net/": 1
+     }
+    },
+    {
+     "group": "unexplained, formFields",
+     "count": 43,
+     "pages": {
+      "https://www.costco.com/": 16,
+      "https://www.zappos.com/": 6,
+      "https://www.xe.com/currencyconverter/": 5,
+      "https://regex101.com/": 4,
+      "https://www.euronews.com/": 4,
+      "https://www.ryanair.com/gb/en": 3,
+      "https://www.abebooks.co.uk/": 2,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "chromium build, headings",
+     "count": 37,
+     "pages": {
+      "https://www.voanews.com/": 26,
+      "https://slashdot.org/": 4,
+      "https://www.costco.com/": 3,
+      "https://www.canada.ca/en/services/taxes.html": 2,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.nbcnews.com/": 1
+     }
+    },
+    {
+     "group": "chromium build, formFields",
+     "count": 27,
+     "pages": {
+      "https://www.zappos.com/": 20,
+      "https://crates.io/search?q=parser": 6,
+      "https://www.costco.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, landmarks",
+     "count": 19,
+     "pages": {
+      "https://www.booking.com/": 9,
+      "https://slashdot.org/": 2,
+      "https://caniuse.com/": 1,
+      "https://regex101.com/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.healthcare.gov/": 1,
+      "https://www.independent.co.uk/": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, lists",
+     "count": 19,
+     "pages": {
+      "https://crates.io/search?q=parser": 9,
+      "https://slashdot.org/": 4,
+      "https://www.voanews.com/": 4,
+      "https://www.abebooks.co.uk/": 2
+     }
+    },
+    {
+     "group": "chromium build, graphics",
+     "count": 18,
+     "pages": {
+      "https://www.costco.com/": 18
+     }
+    },
+    {
+     "group": "no counterpart, landmarks",
+     "count": 18,
+     "pages": {
+      "https://www.target.com/": 8,
+      "https://www.costco.com/": 6,
+      "https://www.booking.com/": 2,
+      "https://www.walmart.com/": 1,
+      "https://www.zappos.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, typed",
+     "count": 12,
+     "pages": {
+      "https://www.diffchecker.com/": 6,
+      "https://www.tablesgenerator.com/": 6
+     }
+    },
+    {
+     "group": "chromium build, landmarks",
+     "count": 11,
+     "pages": {
+      "https://www.irs.gov/forms-instructions-and-publications": 4,
+      "https://www.costco.com/": 3,
+      "https://www.zappos.com/": 3,
+      "https://www.canada.ca/en/services/taxes.html": 1
+     }
+    },
+    {
+     "group": "no counterpart, lists",
+     "count": 10,
+     "pages": {
+      "https://www.zappos.com/": 9,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, graphics",
+     "count": 9,
+     "pages": {
+      "https://www.voanews.com/": 3,
+      "https://slashdot.org/": 2,
+      "https://caniuse.com/": 1,
+      "https://www.costco.com/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.zappos.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, title",
+     "count": 6,
+     "pages": {
+      "https://jsfiddle.net/": 1,
+      "https://news.ycombinator.com/": 1,
+      "https://www.calculator.net/": 1,
+      "https://www.sydney.edu.au/": 1,
+      "https://www.ucla.edu/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "chromium build, lists",
+     "count": 5,
+     "pages": {
+      "https://www.zappos.com/": 3,
+      "https://www.voanews.com/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "history, headings",
+     "count": 4,
+     "pages": {
+      "https://slashdot.org/": 3,
+      "https://regex101.com/": 1
+     }
+    },
+    {
+     "group": "history, links",
+     "count": 4,
+     "pages": {
+      "https://regex101.com/": 4
+     }
+    },
+    {
+     "group": "history, stops",
+     "count": 2,
+     "pages": {
+      "https://regex101.com/": 2
+     }
+    },
+    {
+     "group": "no counterpart, field",
+     "count": 2,
+     "pages": {
+      "https://www.diffchecker.com/": 1,
+      "https://www.tablesgenerator.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, frames",
+     "count": 2,
+     "pages": {
+      "https://caniuse.com/": 2
+     }
+    },
+    {
+     "group": "prompt, graphics",
+     "count": 2,
+     "pages": {
+      "https://news.ycombinator.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "unexplained, field",
+     "count": 2,
+     "pages": {
+      "https://www.census.gov/": 1,
+      "https://www.cornell.edu/": 1
+     }
+    },
+    {
+     "group": "history, graphics",
+     "count": 1,
+     "pages": {
+      "https://www.costco.com/": 1
+     }
+    },
+    {
+     "group": "history, landmarks",
+     "count": 1,
+     "pages": {
+      "https://regex101.com/": 1
+     }
+    }
+   ],
+   "over": [
+    {
+     "group": "no counterpart, links",
+     "count": 343,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 144,
+      "https://news.ycombinator.com/": 51,
+      "https://slashdot.org/": 37,
+      "https://www.walmart.com/": 29,
+      "https://crates.io/search?q=parser": 27,
+      "https://www.abebooks.co.uk/": 22,
+      "https://www.zappos.com/": 20,
+      "https://www.voanews.com/": 9,
+      "https://caniuse.com/": 2,
+      "https://www.xe.com/currencyconverter/": 2
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 283,
+     "pages": {
+      "https://news.ycombinator.com/": 94,
+      "https://www.independent.co.uk/": 32,
+      "https://www.voanews.com/": 32,
+      "https://jsfiddle.net/": 26,
+      "https://www.nps.gov/findapark/index.htm": 23,
+      "https://regex101.com/": 10,
+      "https://www.epa.gov/": 10,
+      "https://www.healthcare.gov/": 10,
+      "https://www.target.com/": 8,
+      "https://www.cornell.edu/": 7,
+      "https://www.xe.com/currencyconverter/": 7,
+      "https://caniuse.com/": 6,
+      "https://www.diffchecker.com/": 5,
+      "https://catalog.data.gov/dataset": 3,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "https://www.tablesgenerator.com/": 2,
+      "https://www.walmart.com/": 2,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.justice.gov/": 1,
+      "https://www.nsw.gov.au/": 1
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 197,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 56,
+      "https://news.ycombinator.com/": 42,
+      "https://www.abebooks.co.uk/": 37,
+      "https://www.zappos.com/": 20,
+      "https://slashdot.org/": 15,
+      "https://www.voanews.com/": 10,
+      "https://www.walmart.com/": 9,
+      "https://caniuse.com/": 5,
+      "https://www.cornell.edu/": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.tcd.ie/courses/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 165,
+     "pages": {
+      "https://www.diffchecker.com/": 48,
+      "https://www.costco.com/": 34,
+      "https://www.nbcnews.com/": 23,
+      "https://www.independent.co.uk/": 20,
+      "https://www.booking.com/": 18,
+      "https://www.tablesgenerator.com/": 8,
+      "https://www.zappos.com/": 6,
+      "https://www.homedepot.com/": 2,
+      "https://www.target.com/": 2,
+      "https://www.voanews.com/": 2,
+      "https://www.epa.gov/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 165,
+     "pages": {
+      "https://www.independent.co.uk/": 51,
+      "https://www.nbcnews.com/": 38,
+      "https://www.booking.com/": 22,
+      "https://slashdot.org/": 14,
+      "https://www.costco.com/": 8,
+      "https://www.ucla.edu/": 8,
+      "https://www.voanews.com/": 7,
+      "https://jsfiddle.net/": 4,
+      "https://www.epa.gov/": 4,
+      "https://www.nsw.gov.au/": 2,
+      "https://crates.io/search?q=parser": 1,
+      "https://ocw.mit.edu/search/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 140,
+     "pages": {
+      "https://www.costco.com/": 68,
+      "https://regex101.com/": 45,
+      "https://www.zappos.com/": 10,
+      "https://www.xe.com/currencyconverter/": 8,
+      "https://www.walmart.com/": 4,
+      "https://crates.io/search?q=parser": 3,
+      "https://caniuse.com/": 1,
+      "https://news.ycombinator.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, stops",
+     "count": 130,
+     "pages": {
+      "https://www.independent.co.uk/": 20,
+      "https://www.census.gov/": 15,
+      "https://www.walmart.com/": 12,
+      "https://www.nsw.gov.au/": 9,
+      "https://www.voanews.com/": 8,
+      "https://caniuse.com/": 7,
+      "https://www.diffchecker.com/": 7,
+      "https://www.nps.gov/findapark/index.htm": 7,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 5,
+      "https://www.healthcare.gov/": 5,
+      "https://www.xe.com/currencyconverter/": 5,
+      "https://www.euronews.com/": 4,
+      "https://news.ycombinator.com/": 3,
+      "https://www.noaa.gov/": 3,
+      "https://www.target.com/": 3,
+      "https://www.tcd.ie/courses/": 3,
+      "https://regex101.com/": 2,
+      "https://www.epa.gov/": 2,
+      "https://www.irs.gov/forms-instructions-and-publications": 2,
+      "https://www.justice.gov/": 2,
+      "https://www.sydney.edu.au/": 2,
+      "https://catalog.data.gov/dataset": 1,
+      "https://crates.io/search?q=parser": 1,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1
+     }
+    }
+   ],
+   "overProduction": [
+    {
+     "group": "no counterpart, links",
+     "count": 343,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 144,
+      "https://news.ycombinator.com/": 51,
+      "https://slashdot.org/": 37,
+      "https://www.walmart.com/": 29,
+      "https://crates.io/search?q=parser": 27,
+      "https://www.abebooks.co.uk/": 22,
+      "https://www.zappos.com/": 20,
+      "https://www.voanews.com/": 9,
+      "https://caniuse.com/": 2,
+      "https://www.xe.com/currencyconverter/": 2
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 283,
+     "pages": {
+      "https://news.ycombinator.com/": 94,
+      "https://www.independent.co.uk/": 32,
+      "https://www.voanews.com/": 32,
+      "https://jsfiddle.net/": 26,
+      "https://www.nps.gov/findapark/index.htm": 23,
+      "https://regex101.com/": 10,
+      "https://www.epa.gov/": 10,
+      "https://www.healthcare.gov/": 10,
+      "https://www.target.com/": 8,
+      "https://www.cornell.edu/": 7,
+      "https://www.xe.com/currencyconverter/": 7,
+      "https://caniuse.com/": 6,
+      "https://www.diffchecker.com/": 5,
+      "https://catalog.data.gov/dataset": 3,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "https://www.tablesgenerator.com/": 2,
+      "https://www.walmart.com/": 2,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.justice.gov/": 1,
+      "https://www.nsw.gov.au/": 1
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 197,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 56,
+      "https://news.ycombinator.com/": 42,
+      "https://www.abebooks.co.uk/": 37,
+      "https://www.zappos.com/": 20,
+      "https://slashdot.org/": 15,
+      "https://www.voanews.com/": 10,
+      "https://www.walmart.com/": 9,
+      "https://caniuse.com/": 5,
+      "https://www.cornell.edu/": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.tcd.ie/courses/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 165,
+     "pages": {
+      "https://www.diffchecker.com/": 48,
+      "https://www.costco.com/": 34,
+      "https://www.nbcnews.com/": 23,
+      "https://www.independent.co.uk/": 20,
+      "https://www.booking.com/": 18,
+      "https://www.tablesgenerator.com/": 8,
+      "https://www.zappos.com/": 6,
+      "https://www.homedepot.com/": 2,
+      "https://www.target.com/": 2,
+      "https://www.voanews.com/": 2,
+      "https://www.epa.gov/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 165,
+     "pages": {
+      "https://www.independent.co.uk/": 51,
+      "https://www.nbcnews.com/": 38,
+      "https://www.booking.com/": 22,
+      "https://slashdot.org/": 14,
+      "https://www.costco.com/": 8,
+      "https://www.ucla.edu/": 8,
+      "https://www.voanews.com/": 7,
+      "https://jsfiddle.net/": 4,
+      "https://www.epa.gov/": 4,
+      "https://www.nsw.gov.au/": 2,
+      "https://crates.io/search?q=parser": 1,
+      "https://ocw.mit.edu/search/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 140,
+     "pages": {
+      "https://www.costco.com/": 68,
+      "https://regex101.com/": 45,
+      "https://www.zappos.com/": 10,
+      "https://www.xe.com/currencyconverter/": 8,
+      "https://www.walmart.com/": 4,
+      "https://crates.io/search?q=parser": 3,
+      "https://caniuse.com/": 1,
+      "https://news.ycombinator.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, stops",
+     "count": 130,
+     "pages": {
+      "https://www.independent.co.uk/": 20,
+      "https://www.census.gov/": 15,
+      "https://www.walmart.com/": 12,
+      "https://www.nsw.gov.au/": 9,
+      "https://www.voanews.com/": 8,
+      "https://caniuse.com/": 7,
+      "https://www.diffchecker.com/": 7,
+      "https://www.nps.gov/findapark/index.htm": 7,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 5,
+      "https://www.healthcare.gov/": 5,
+      "https://www.xe.com/currencyconverter/": 5,
+      "https://www.euronews.com/": 4,
+      "https://news.ycombinator.com/": 3,
+      "https://www.noaa.gov/": 3,
+      "https://www.target.com/": 3,
+      "https://www.tcd.ie/courses/": 3,
+      "https://regex101.com/": 2,
+      "https://www.epa.gov/": 2,
+      "https://www.irs.gov/forms-instructions-and-publications": 2,
+      "https://www.justice.gov/": 2,
+      "https://www.sydney.edu.au/": 2,
+      "https://catalog.data.gov/dataset": 1,
+      "https://crates.io/search?q=parser": 1,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1
+     }
+    }
+   ],
+   "classMet": false,
+   "top": [
+    {
+     "group": "no counterpart, links",
+     "count": 343,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 144,
+      "https://news.ycombinator.com/": 51,
+      "https://slashdot.org/": 37,
+      "https://www.walmart.com/": 29,
+      "https://crates.io/search?q=parser": 27,
+      "https://www.abebooks.co.uk/": 22,
+      "https://www.zappos.com/": 20,
+      "https://www.voanews.com/": 9,
+      "https://caniuse.com/": 2,
+      "https://www.xe.com/currencyconverter/": 2
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 283,
+     "pages": {
+      "https://news.ycombinator.com/": 94,
+      "https://www.independent.co.uk/": 32,
+      "https://www.voanews.com/": 32,
+      "https://jsfiddle.net/": 26,
+      "https://www.nps.gov/findapark/index.htm": 23,
+      "https://regex101.com/": 10,
+      "https://www.epa.gov/": 10,
+      "https://www.healthcare.gov/": 10,
+      "https://www.target.com/": 8,
+      "https://www.cornell.edu/": 7,
+      "https://www.xe.com/currencyconverter/": 7,
+      "https://caniuse.com/": 6,
+      "https://www.diffchecker.com/": 5,
+      "https://catalog.data.gov/dataset": 3,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "https://www.tablesgenerator.com/": 2,
+      "https://www.walmart.com/": 2,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.census.gov/": 1,
+      "https://www.justice.gov/": 1,
+      "https://www.nsw.gov.au/": 1
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 197,
+     "pages": {
+      "https://www.timeanddate.com/worldclock/": 56,
+      "https://news.ycombinator.com/": 42,
+      "https://www.abebooks.co.uk/": 37,
+      "https://www.zappos.com/": 20,
+      "https://slashdot.org/": 15,
+      "https://www.voanews.com/": 10,
+      "https://www.walmart.com/": 9,
+      "https://caniuse.com/": 5,
+      "https://www.cornell.edu/": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.tcd.ie/courses/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 165,
+     "pages": {
+      "https://www.diffchecker.com/": 48,
+      "https://www.costco.com/": 34,
+      "https://www.nbcnews.com/": 23,
+      "https://www.independent.co.uk/": 20,
+      "https://www.booking.com/": 18,
+      "https://www.tablesgenerator.com/": 8,
+      "https://www.zappos.com/": 6,
+      "https://www.homedepot.com/": 2,
+      "https://www.target.com/": 2,
+      "https://www.voanews.com/": 2,
+      "https://www.epa.gov/": 1,
+      "https://www.walmart.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 165,
+     "pages": {
+      "https://www.independent.co.uk/": 51,
+      "https://www.nbcnews.com/": 38,
+      "https://www.booking.com/": 22,
+      "https://slashdot.org/": 14,
+      "https://www.costco.com/": 8,
+      "https://www.ucla.edu/": 8,
+      "https://www.voanews.com/": 7,
+      "https://jsfiddle.net/": 4,
+      "https://www.epa.gov/": 4,
+      "https://www.nsw.gov.au/": 2,
+      "https://crates.io/search?q=parser": 1,
+      "https://ocw.mit.edu/search/": 1,
+      "https://www.euronews.com/": 1,
+      "https://www.irs.gov/forms-instructions-and-publications": 1,
+      "https://www.ryanair.com/gb/en": 1,
+      "https://www.target.com/": 1,
+      "https://www.timeanddate.com/worldclock/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 140,
+     "pages": {
+      "https://www.costco.com/": 68,
+      "https://regex101.com/": 45,
+      "https://www.zappos.com/": 10,
+      "https://www.xe.com/currencyconverter/": 8,
+      "https://www.walmart.com/": 4,
+      "https://crates.io/search?q=parser": 3,
+      "https://caniuse.com/": 1,
+      "https://news.ycombinator.com/": 1
+     }
+    },
+    {
+     "group": "unexplained, stops",
+     "count": 130,
+     "pages": {
+      "https://www.independent.co.uk/": 20,
+      "https://www.census.gov/": 15,
+      "https://www.walmart.com/": 12,
+      "https://www.nsw.gov.au/": 9,
+      "https://www.voanews.com/": 8,
+      "https://caniuse.com/": 7,
+      "https://www.diffchecker.com/": 7,
+      "https://www.nps.gov/findapark/index.htm": 7,
+      "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 5,
+      "https://www.healthcare.gov/": 5,
+      "https://www.xe.com/currencyconverter/": 5,
+      "https://www.euronews.com/": 4,
+      "https://news.ycombinator.com/": 3,
+      "https://www.noaa.gov/": 3,
+      "https://www.target.com/": 3,
+      "https://www.tcd.ie/courses/": 3,
+      "https://regex101.com/": 2,
+      "https://www.epa.gov/": 2,
+      "https://www.irs.gov/forms-instructions-and-publications": 2,
+      "https://www.justice.gov/": 2,
+      "https://www.sydney.edu.au/": 2,
+      "https://catalog.data.gov/dataset": 1,
+      "https://crates.io/search?q=parser": 1,
+      "https://www.cornell.edu/": 1,
+      "https://www.ucas.com/": 1
+     }
+    },
+    {
+     "group": "no counterpart, graphics",
+     "count": 73,
+     "pages": {
+      "https://www.costco.com/": 50,
+      "https://www.walmart.com/": 13,
+      "https://slashdot.org/": 5,
+      "https://www.timeanddate.com/worldclock/": 3,
+      "https://www.voanews.com/": 2
+     }
+    },
+    {
+     "group": "chromium build, links",
+     "count": 63,
+     "pages": {
+      "https://www.voanews.com/": 33,
+      "https://news.ycombinator.com/": 24,
+      "https://www.zappos.com/": 5,
+      "https://www.canada.ca/en/services/taxes.html": 1
+     }
+    },
+    {
+     "group": "chromium build, stops",
+     "count": 58,
+     "pages": {
+      "https://www.voanews.com/": 19,
+      "https://news.ycombinator.com/": 13,
+      "https://www.nsw.gov.au/": 10,
+      "https://www.census.gov/": 5,
+      "https://www.ucas.com/": 4,
+      "https://www.healthcare.gov/": 3,
+      "https://www.abebooks.co.uk/": 1,
+      "https://www.justice.gov/": 1,
+      "https://www.nps.gov/findapark/index.htm": 1,
+      "https://www.walmart.com/": 1
+     }
+    }
+   ]
+  }
+ ],
+ "met": false
+}

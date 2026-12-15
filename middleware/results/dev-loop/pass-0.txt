@@ -1,0 +1,45 @@
+Development figure on SEEN pages (rounds the fleet read before this loop began), never the production figure; the final exam is a fresh held-out round.
+
+159.0.8154.6 devtools-linux: 4224 of 6152 units = 68.7% against 93%: not met (44 pages compared)
+  by round: agreement-round-2 74.1% (1993/2690), agreement-round-3 64.4% (2231/3462)
+  classes over 1.5%: 7; over 2%: 7: not met
+    over 1.5%: `no counterpart, links` 355 units = 5.8%, on https://www.timeanddate.com/worldclock/ (144), https://news.ycombinator.com/ (64), https://slashdot.org/ (37), https://www.walmart.com/ (28), and 6 more
+    over 1.5%: `no counterpart, stops` 282 units = 4.6%, on https://news.ycombinator.com/ (93), https://www.independent.co.uk/ (32), https://www.voanews.com/ (32), https://jsfiddle.net/ (26), and 17 more
+    over 1.5%: `unexplained, links` 185 units = 3.0%, on https://www.timeanddate.com/worldclock/ (56), https://www.abebooks.co.uk/ (37), https://news.ycombinator.com/ (29), https://www.zappos.com/ (20), and 7 more
+    over 1.5%: `unexplained, headings` 160 units = 2.6%, on https://www.independent.co.uk/ (51), https://www.nbcnews.com/ (38), https://slashdot.org/ (14), https://www.booking.com/ (13), and 14 more
+    over 1.5%: `no counterpart, formFields` 146 units = 2.4%, on https://www.costco.com/ (63), https://regex101.com/ (45), https://www.zappos.com/ (21), https://www.xe.com/currencyconverter/ (8), and 4 more
+    over 1.5%: `no counterpart, headings` 143 units = 2.3%, on https://www.diffchecker.com/ (48), https://www.costco.com/ (26), https://www.nbcnews.com/ (23), https://www.independent.co.uk/ (20), and 8 more
+    over 1.5%: `unexplained, stops` 130 units = 2.1%, on https://www.independent.co.uk/ (20), https://www.census.gov/ (15), https://www.walmart.com/ (12), https://www.nsw.gov.au/ (9), and 21 more
+  top 10 miss causes:
+      355   5.8%  no counterpart, links, on https://www.timeanddate.com/worldclock/ (144), https://news.ycombinator.com/ (64), https://slashdot.org/ (37), and 7 more
+      282   4.6%  no counterpart, stops, on https://news.ycombinator.com/ (93), https://www.independent.co.uk/ (32), https://www.voanews.com/ (32), and 18 more
+      185   3.0%  unexplained, links, on https://www.timeanddate.com/worldclock/ (56), https://www.abebooks.co.uk/ (37), https://news.ycombinator.com/ (29), and 8 more
+      160   2.6%  unexplained, headings, on https://www.independent.co.uk/ (51), https://www.nbcnews.com/ (38), https://slashdot.org/ (14), and 15 more
+      146   2.4%  no counterpart, formFields, on https://www.costco.com/ (63), https://regex101.com/ (45), https://www.zappos.com/ (21), and 5 more
+      143   2.3%  no counterpart, headings, on https://www.diffchecker.com/ (48), https://www.costco.com/ (26), https://www.nbcnews.com/ (23), and 9 more
+      130   2.1%  unexplained, stops, on https://www.independent.co.uk/ (20), https://www.census.gov/ (15), https://www.walmart.com/ (12), and 22 more
+       79   1.3%  chromium build, links, on https://www.voanews.com/ (32), https://news.ycombinator.com/ (24), https://www.zappos.com/ (19), and 1 more
+       73   1.2%  no counterpart, graphics, on https://www.costco.com/ (50), https://www.walmart.com/ (13), https://slashdot.org/ (5), and 2 more
+       58   0.9%  chromium build, stops, on https://www.voanews.com/ (20), https://news.ycombinator.com/ (18), https://www.census.gov/ (8), and 5 more
+
+160.0.8195.19 devtools-linux: 4225 of 6152 units = 68.7% against 93%: not met (44 pages compared)
+  by round: agreement-round-2 73.2% (1969/2690), agreement-round-3 65.2% (2256/3462)
+  classes over 1.5%: 7; over 2%: 7: not met
+    over 1.5%: `no counterpart, links` 343 units = 5.6%, on https://www.timeanddate.com/worldclock/ (144), https://news.ycombinator.com/ (51), https://slashdot.org/ (37), https://www.walmart.com/ (29), and 6 more
+    over 1.5%: `no counterpart, stops` 283 units = 4.6%, on https://news.ycombinator.com/ (94), https://www.independent.co.uk/ (32), https://www.voanews.com/ (32), https://jsfiddle.net/ (26), and 17 more
+    over 1.5%: `unexplained, links` 197 units = 3.2%, on https://www.timeanddate.com/worldclock/ (56), https://news.ycombinator.com/ (42), https://www.abebooks.co.uk/ (37), https://www.zappos.com/ (20), and 7 more
+    over 1.5%: `no counterpart, headings` 165 units = 2.7%, on https://www.diffchecker.com/ (48), https://www.costco.com/ (34), https://www.nbcnews.com/ (23), https://www.independent.co.uk/ (20), and 8 more
+    over 1.5%: `unexplained, headings` 165 units = 2.7%, on https://www.independent.co.uk/ (51), https://www.nbcnews.com/ (38), https://www.booking.com/ (22), https://slashdot.org/ (14), and 13 more
+    over 1.5%: `no counterpart, formFields` 140 units = 2.3%, on https://www.costco.com/ (68), https://regex101.com/ (45), https://www.zappos.com/ (10), https://www.xe.com/currencyconverter/ (8), and 4 more
+    over 1.5%: `unexplained, stops` 130 units = 2.1%, on https://www.independent.co.uk/ (20), https://www.census.gov/ (15), https://www.walmart.com/ (12), https://www.nsw.gov.au/ (9), and 21 more
+  top 10 miss causes:
+      343   5.6%  no counterpart, links, on https://www.timeanddate.com/worldclock/ (144), https://news.ycombinator.com/ (51), https://slashdot.org/ (37), and 7 more
+      283   4.6%  no counterpart, stops, on https://news.ycombinator.com/ (94), https://www.independent.co.uk/ (32), https://www.voanews.com/ (32), and 18 more
+      197   3.2%  unexplained, links, on https://www.timeanddate.com/worldclock/ (56), https://news.ycombinator.com/ (42), https://www.abebooks.co.uk/ (37), and 8 more
+      165   2.7%  no counterpart, headings, on https://www.diffchecker.com/ (48), https://www.costco.com/ (34), https://www.nbcnews.com/ (23), and 9 more
+      165   2.7%  unexplained, headings, on https://www.independent.co.uk/ (51), https://www.nbcnews.com/ (38), https://www.booking.com/ (22), and 14 more
+      140   2.3%  no counterpart, formFields, on https://www.costco.com/ (68), https://regex101.com/ (45), https://www.zappos.com/ (10), and 5 more
+      130   2.1%  unexplained, stops, on https://www.independent.co.uk/ (20), https://www.census.gov/ (15), https://www.walmart.com/ (12), and 22 more
+       73   1.2%  no counterpart, graphics, on https://www.costco.com/ (50), https://www.walmart.com/ (13), https://slashdot.org/ (5), and 2 more
+       63   1.0%  chromium build, links, on https://www.voanews.com/ (33), https://news.ycombinator.com/ (24), https://www.zappos.com/ (5), and 1 more
+       58   0.9%  chromium build, stops, on https://www.voanews.com/ (19), https://news.ycombinator.com/ (13), https://www.nsw.gov.au/ (10), and 7 more
