@@ -145,7 +145,7 @@ class APageThatMoves(Predicting):
     def setUp(self):
         super().setUp()
         self.spoken = []
-        self.predictor.speak = lambda cause, t, page, node, action, report=False: self.spoken.append((cause, t, node and node['name']))
+        self.predictor.speak = lambda cause, t, page, node, action, **_: self.spoken.append((cause, t, node and node['name']))
 
     def moves(self): return [s for s in self.spoken if s[0] == 'focus']
 

@@ -32,8 +32,9 @@ export function withAnnouncements<T extends PlaywrightTestConfig>(config: T, opt
   return {
     ...config,
     reporter: [[reporter, { bundle, ...options }], ...reportersOf(config)],
-    use: config.use ? attach(config.use, undefined, run) : config.use,
-    projects: config.projects?.map((project) => (project.use ? { ...project, use: attach(project.use, config.use, run) } : project)),
+    // With no projects the config's `use` is the only place for the flags, whether or not the config has one; a project with none of either is given its own, so that a firefox project beside it inherits none.
+    use: config.use || !config.projects ? attach(config.use ?? {}, undefined, run) : config.use,
+    projects: config.projects?.map((project) => (project.use || !config.use ? { ...project, use: attach(project.use ?? {}, config.use, run) } : project)),
   };
 }
 
