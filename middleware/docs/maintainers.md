@@ -213,7 +213,7 @@ Each version is a GitHub Release `v<version>` of this repository (`middleware/re
 **Nothing is published yet.** The name, the licence and the NV Access question are decided (`../../docs/release-decisions.md`), and the package stays `"private": true` in `package.json` until a person chooses to publish a first release.
 That field is the one switch between a dry run and a release, and it has two guards behind it: `.github/workflows/release.yml` stops at its `plan` job with a dry-run message while the package is private (no bundle is built, nothing is
 versioned), and the org's release workflow never publishes a private package. Until then `.github/workflows/release-dry-run.yml` rehearses a release on every pull request that changes one, and nightly: it builds the bundles,
-versions this branch's changesets on a scratch copy, packs the package and installs it with its bundle through the mirror variable on each platform, and shows every file with its size and sum. The same rehearsal runs on your
+versions this branch's changesets on a scratch copy, packs the package, installs it with its bundle through the mirror variable on each platform and runs the sample suite's `fixtures` project with it (`sample-suite/check-report.mjs` reads the report), and shows every file with its size and sum. The same rehearsal runs on your
 machine with `middleware/release/dry-run.sh <release-files> <out>` (and `install-check.sh`) after `release-bundles.yml`'s legs are gathered by `middleware/release/gather.sh`.
 
 **What a release does, once the field is dropped.** `release.yml` runs on a push to `main` that carries a changeset no tag has consumed (there is no dispatch, on purpose). It builds the bundles (`release-bundles.yml`) and runs the full spike
