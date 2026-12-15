@@ -136,8 +136,7 @@ def units_of(round_dir):
     out = []
     for build, reading, miss, run in found:
         if miss['cause'] == 'page state': continue
-        tail = records.tail_start(missed.get((build, reading, miss['address']), ()), walks.get(miss['address'], 0))
-        group = records.group_of(miss, run, tail)
+        group = records.group_of(miss, run, walks.get(miss['address'], []), missed.get((build, reading, miss['address']), set()))
         if group in (UNEXPLAINED, NO_COUNTERPART):
             out.append({'group': group, 'build': build, 'reading': reading, 'address': miss['address'], 'i': miss['i'], 'expected': miss['expected'], 'predicted': miss['predicted'],
                         'lost': run['lostEvents']['pages'].get(miss['address'], 0)})

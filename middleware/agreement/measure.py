@@ -14,6 +14,11 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
               title     the document's title as spoken at the load (`documentReady`) against the first utterance of the predicted load;
               headings, landmarks, formFields, graphics, links, lists, frames
                         the lists of the fleet's structure sweep (`structure`) against the lists of the first sweep the middleware ran, over the tree at the load.
+  outside   a stop of the fleet's Tab walk on one of Edge's own controls (`BROWSER_UI`): the walk left the page for the toolbar. It is not the page's, and is in no figure: kept under the kind `outside-page`.
+  lap       of the fleet's `stops`, only the first lap of the page is compared. The second begins where the walk, with the stops outside the page taken out, is back on the control it started on and the rest
+            of it repeats what followed that start, over at least `LAP_CONFIRM` stops with the returning one. The returning stop may read differently after its name. What is from there on is in no figure:
+            kept under the kind `second-lap`. Both captures are cut this way before they are set beside anything; the predicted walk is not cut. `outside` and `lap` apply from round three (A11-610): round
+            two's figures stay as they were measured at `freeze.json`'s commit 940b32e.
   banner    each reading records whether a cookie-consent banner was open, dismissed or none, and how that was told (banner_state.py, A11-583). A page whose fleet reading and passive reading differ
             in that is `other page state`: none of its units is agreed or missed, and its rows are kept under the kind `page-state`, which round.py lists as misses of that cause.
   leftOpen  from capture protocol 25 the fleet's record names the disclosures that were not shown closed when its Tab walk started (`observed.focusOrder.leftOpen`, A11-595). The sweep presses
@@ -43,6 +48,27 @@ CHANNELS = ('title', 'stops', 'field', 'typed') + LISTS
 # read after the sweep first presses a disclosure, by the order screenreader-worker reads in: `sweepEveryStructuralType` presses them during formFields and reads the extra lists next, then `runFocus`
 READ_AFTER_A_PRESS = ('stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames')
 PHRASES_NAMED = 3      # of the disclosures left open, in a page's reason
+LAP_CONFIRM = 3        # as the corpus test's `CYCLE` and screenreader-worker's `FOCUS_CYCLE_CONFIRM`: the stops, with the returning one, that show a walk has come round
+# Edge's own controls, which a Tab walk reaches when it leaves the page. Read from round two's committed records (Edge 156.0.4314.42), each with the number of those 44 captures it is in. A record does not say
+# whether a stop was in the document, so the list is closed, and each pattern takes enough of Edge's wording that a page's own "Back" or "Refresh" button is not one.
+BROWSER_UI = tuple(re.compile(pattern) for pattern in (
+    r'Search tabs, button, focused, collapsed$',      # 6
+    r'.+ - Memory usage - [\d.]+ [KMG]B, tab, ',      # 6: the page's own tab in the tab strip
+    r'New Tab, button, focused, New tab \(Ctrl plus T\)',      # 6
+    r'Back, button, focused, Press to go back \(Alt plus Left arrow\)',      # 6
+    r'Refresh, button, focused, (collapsed, )?Refresh (\(Ctrl plus R\)|this page, hold to see more options)',      # 6
+    r'View site information, button, focused, ',      # 6
+    r'Address and search bar, search landmark, focused, ',      # 6
+    r'App available\. Install .+, button, ',      # 1: the address bar's offer to install a site as an app
+    r'Enter Reading mode \(F 9\), button, ',      # 2
+    r'Add this page to favourites \(Ctrl plus D\), button, ',      # 6
+    r'Control your music, videos and more, button, ',      # 5
+    r'Favourites, button, focused, Favourites \(Ctrl plus Shift plus O\)',      # 5
+    r'Profile \d+ Profile, button, ',      # 5
+    r'Settings and more \(Alt plus F\), button, ',      # 5
+    r'Chat, button, focused, Copilot \(Ctrl plus Shift plus \.\)',      # 5
+    r'Copilot menu, button, focused',      # 5
+))
 
 
 def slug(address): return re.sub(r'[^a-z0-9]+', '-', re.sub(r'^https?://', '', address.lower())).strip('-')[:80] + '-' + hashlib.sha256(address.encode()).hexdigest()[:8]
@@ -51,6 +77,32 @@ def slug(address): return re.sub(r'[^a-z0-9]+', '-', re.sub(r'^https?://', '', a
 def norm(title):
     """q3/measure.py's normal form of a title."""
     return re.sub(r'[^a-z0-9]+', ' ', re.sub(r'\bdot\b', ' ', (title or '').lower().replace('​', ''))).strip()
+
+
+# ---- the fleet's Tab walk: its first lap of the page (A11-610)
+
+def outside_page(phrase): return any(pattern.match(phrase) for pattern in BROWSER_UI)
+
+
+def control_name(phrase):
+    """What a stop is called, before its role and states: the part of a phrase that stays when a control reads differently."""
+    return phrase.split(', ')[0]
+
+
+def lap_end(phrases):
+    """Where the second lap of a walk of these phrases begins, or their number where it never comes round."""
+    for start in range(1, len(phrases) - LAP_CONFIRM + 1):
+        returned = control_name(phrases[start]) == control_name(phrases[0])      # a walk stuck on its second stop repeats too, and has not come back to anything
+        if returned and phrases[start + 1:] == phrases[1:len(phrases) - start]: return start
+    return len(phrases)
+
+
+def first_lap(stops):
+    """(first lap, what follows it, stops outside the page) of a Tab walk, each a list of (index in `stops`, phrase)."""
+    inside, outside = [], []
+    for index, phrase in enumerate(stops): (outside if outside_page(phrase) else inside).append((index, phrase))
+    end = lap_end([phrase for _, phrase in inside])
+    return inside[:end], inside[end:], outside
 
 
 # ---- what each side said, as lists per channel
@@ -207,6 +259,29 @@ def compared_status(banner, walks_left_open):
     return status
 
 
+class FleetWalk:
+    """One capture's Tab walk, split into what is compared and what is not."""
+
+    def __init__(self, stops):
+        self.lap, self.second_lap, self.outside = first_lap(stops)
+
+    def phrases(self): return [phrase for _, phrase in self.lap]
+
+    def numbered_as_recorded(self, rows):
+        """`rows` of `compare` over the lap, with each `i` the stop's index in the record's `focusOrder`."""
+        return [{**row, 'i': self.lap[row['i']][0]} for row in rows]
+
+    def left_out(self):
+        """{kind: stops} of what is not compared."""
+        return {'outside-page': self.outside, 'second-lap': self.second_lap}
+
+
+def rows_left_out(address, walk, stable):
+    """The rows listing a walk's stops that are in no figure, one for each, under the kind that says why. They are never agreed."""
+    return [{'address': address, 'kind': kind, 'stable': stable, 'channel': 'stops', 'i': i, 'expected': phrase, 'predicted': None, 'ok': False, 'shape': list(shape_of(phrase))}
+            for kind, stops in walk.left_out().items() for i, phrase in stops]
+
+
 def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False):
     """rows, per-page status. `fleet[slug] = [f1, f2]` records; `passive_runs = [{address: prediction}, {address: prediction}]`."""
     rows, status = [], {}
@@ -226,19 +301,26 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
         status[address] = compared_status(banner, [left_open(f1), left_open(f2)])
+        walk = FleetWalk(c1['stops'])
+        c1 = {**c1, 'stops': walk.phrases()}
+        if c2 is not None: c2 = {**c2, 'stops': FleetWalk(c2['stops']).phrases()}
+        left_out = {kind: len(stops) for kind, stops in walk.left_out().items()}
+        if any(left_out.values()): status[address]['outOfFigure'] = left_out
         other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
         for ch in CHANNELS:
             aside = other or ch in status[address].get('setAside', ())
             stable_fleet = c2 is None or c1[ch] == c2[ch]
             stable_passive = p2 is None or p1[ch] == p2[ch]
             stable = stable_fleet and stable_passive
+            if ch == 'stops': rows += rows_left_out(address, walk, stable)
+            renumbered = walk.numbered_as_recorded if ch == 'stops' else list
             if not stable:
                 status[address]['unstable'].append({'channel': ch, 'fleet': stable_fleet, 'passive': stable_passive})
                 if not include_unstable: continue
-            for r in compare(ch, c1[ch], p1[ch]): rows.append({'address': address, 'kind': 'page-state' if aside else 'fleet-vs-passive', 'stable': stable, **r})
+            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': 'page-state' if aside else 'fleet-vs-passive', 'stable': stable, **r})
             if aside: continue
             if c2 is not None:
-                for r in compare(ch, c1[ch], c2[ch]): rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
+                for r in renumbered(compare(ch, c1[ch], c2[ch])): rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:
                 for r in compare(ch, p1[ch], p2[ch]): rows.append({'address': address, 'kind': 'passive-vs-passive', 'stable': stable, **r})
     for r in rows: r['class'] = 'agree' if r['ok'] else classify(r)
@@ -270,6 +352,8 @@ def report(rows, status, top=10, stable_only=True):
         else:
             if s.get('setAside'): out(f"  {', '.join(s['setAside'])} set aside on {a}: {s['reason']}: {not_compared(a)}")
             if s['unstable']: out(f"  unstable channels on {a}: {', '.join(u['channel'] for u in s['unstable'])}")
+        if s.get('outOfFigure'):
+            out(f"  stops out of the figure on {a}: {s['outOfFigure']['outside-page']} outside the page (the browser's own UI), {s['outOfFigure']['second-lap']} after the walk's first lap")
     main = [r for r in rows if r['kind'] == 'fleet-vs-passive']
     ranked = collections.Counter(' + '.join(r['shape']) for r in main).most_common()
     shapes = [s for s, _ in ranked[:top]]

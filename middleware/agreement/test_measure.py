@@ -7,8 +7,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'emu'))
 from paths import DOWNLOADS
 HAVE = (DOWNLOADS / 'nvda-src' / 'source').is_dir()
+import measure      # reads NVDA's source only when it names a shape
 if HAVE:
-    import measure
     import round as rnd
 
 
@@ -244,6 +244,188 @@ class LeftOpen(unittest.TestCase):
         self.assertEqual([(m['cause'], m['channel'], m['expected'], m['reason']) for m in misses], [('page state', 'stops', 'Search, edit, blank', reason), ('page state', 'links', 'Clear filters, link', reason)])
         self.assertEqual(aside, {'units': sum(r['kind'] == 'page-state' for r in rows), 'pages': 1})
         self.assertFalse([r for r in rows if r['kind'] == 'fleet-vs-passive' and r['channel'] in ASIDE])
+
+
+# Edge 156's own controls, as round two's committed records have them
+UI_STOPS = (
+    'Search tabs, button, focused, collapsed',
+    'Search Project Gutenberg - Memory usage - 97.9 MB, tab, focused, selected, gutenberg dot org, 1 of 1',
+    'New Tab, button, focused, New tab (Ctrl plus T), Ctrl plus, T',
+    'Back, button, focused, Press to go back (Alt plus Left arrow), or open context menu to see history',
+    'Refresh, button, focused, Refresh this page, hold to see more options',
+    'View site information, button, focused, collapsed, Secure',
+    'Address and search bar, search landmark, focused, collapsed, Search or enter web address, Ctrl plus, L, selected https: slash slash www dot gutenberg dot org slash ebooks',
+    'Enter Reading mode (F 9), button, focused',
+    'Add this page to favourites (Ctrl plus D), button, focused, collapsed',
+    'Favourites, button, focused, Favourites (Ctrl plus Shift plus O)',
+    'Profile 1 Profile, button, focused, collapsed, Profile 1',
+    'Settings and more (Alt plus F), button, focused',
+    'Chat, button, focused, Copilot (Ctrl plus Shift plus .)',
+    'Copilot menu, button, focused')
+# the same controls as other captures of round two read them
+OTHER_UI_WORDINGS = (
+    'Refresh, button, focused, Refresh (Ctrl plus R)',
+    'Refresh, button, focused, collapsed, Refresh this page, hold to see more options',
+    'App available. Install regex 101, button, focused, collapsed',
+    'Control your music, videos and more, button, focused')
+SEARCH, SUBMIT, DONATE, END = ('Search books, edit, focused, Quick search, blank', 'Go!, button, focused', 'Donate via Pay Pal, button, focused', 'Project Gutenberg, link, focused, linked')
+CRATES_FIELD, CRATES_FIELD_AGAIN = 'Search, edit, focused, required, parser', 'Search, edit, focused, required, selected parser'
+
+
+def lap_of(stops): return [phrase for _, phrase in measure.first_lap(stops)[0]]
+
+
+class FirstLap(unittest.TestCase):
+    """A11-610: the fleet's walk is scored to the end of its first lap of the page. These need no NVDA source."""
+
+    def test_a_second_lap_is_cut_where_the_walk_repeats_from_its_start(self):
+        stops = list('abcdabcdab')
+        lap, second, outside = measure.first_lap(stops)
+        self.assertEqual(([p for _, p in lap], [(i, p) for i, p in second], outside), (list('abcd'), [(4, 'a'), (5, 'b'), (6, 'c'), (7, 'd'), (8, 'a'), (9, 'b')], []))
+
+    def test_the_three_stops_a_walk_ends_on_when_it_comes_round_are_the_second_lap(self):
+        # screenreader-worker stops when the last three stops equal the first three: the returning stop and two more
+        self.assertEqual(lap_of(list('abcdeabc')), list('abcde'))
+        self.assertEqual(measure.first_lap(list('abcdeabc'))[1], [(5, 'a'), (6, 'b'), (7, 'c')])
+
+    def test_fewer_than_three_stops_of_return_do_not_end_the_lap(self):
+        self.assertEqual(lap_of(list('abcdeab')), list('abcdeab'))
+
+    def test_the_return_to_the_first_stop_may_read_differently(self):
+        # crates.io: the search field is selected on the return, so the walk's own check never fires
+        stops = [CRATES_FIELD, 'Search, button, focused', 'Change color scheme, button, focused', 'crates dot io, link, focused, linked', CRATES_FIELD_AGAIN, 'Search, button, focused', 'Change color scheme, button, focused']
+        self.assertEqual(lap_of(stops), stops[:4])
+
+    def test_a_walk_stuck_on_its_second_stop_has_come_back_to_nothing(self):
+        stops = ['Skip, link, focused', 'Editor, edit, focused', 'Editor, edit, focused', 'Editor, edit, focused']
+        self.assertEqual(lap_of(stops), stops)
+
+    def test_a_repeated_name_inside_the_lap_does_not_end_it(self):
+        copy, repo = 'Copy Cargo dot toml snippet, button, focused', 'Repository, link, focused, linked'
+        stops = [CRATES_FIELD, copy, repo, 'Docs, link', copy, repo, 'Owners, link', 'End, link', CRATES_FIELD_AGAIN, copy, repo, 'Docs, link', copy, repo, 'Owners, link']
+        self.assertEqual(lap_of(stops), stops[:8])
+
+    def test_a_walk_with_no_return_is_one_lap(self):
+        stops = list('abcdefgh')
+        self.assertEqual(measure.first_lap(stops), ([(i, p) for i, p in enumerate(stops)], [], []))
+        self.assertEqual(measure.first_lap([]), ([], [], []))
+
+    def test_browser_ui_stops_are_outside_the_page_and_the_walk_rejoins_after_them(self):
+        # gutenberg's first capture: the walk left the page at its end, went through the toolbar and came back
+        page = [SEARCH, SUBMIT, DONATE, 'ibiblio, link, focused, linked']
+        stops = [*page, *UI_STOPS, END, SEARCH, SUBMIT, DONATE]
+        lap, second, outside = measure.first_lap(stops)
+        self.assertEqual([p for _, p in lap], [*page, END])
+        self.assertEqual(([i for i, _ in lap], [i for i, _ in second], [i for i, _ in outside]), ([0, 1, 2, 3, 4 + len(UI_STOPS)], [5 + len(UI_STOPS), 6 + len(UI_STOPS), 7 + len(UI_STOPS)], list(range(4, 4 + len(UI_STOPS)))))
+
+    def test_every_control_of_edge_in_round_twos_records_is_outside_the_page(self):
+        for phrase in (*UI_STOPS, *OTHER_UI_WORDINGS): self.assertTrue(measure.outside_page(phrase), phrase)
+
+    def test_a_pages_own_controls_are_not_browser_ui_even_when_they_are_named_like_it(self):
+        for phrase in ('Back, button, focused', 'Refresh, button, focused, linked', 'New Tab, button, focused', 'Search tabs, button, focused, expanded', 'Favourites, button, focused, collapsed',
+                       'Settings, button, focused', 'Profile, link, focused, linked', 'Rates, tab, focused, selected, 1 of 2', 'Input 1, tab, focused, selected, 1 of 2', 'Chat, button, focused', 'Install app, button, focused'):
+            self.assertFalse(measure.outside_page(phrase), phrase)
+
+    def test_a_walk_that_is_all_browser_ui_has_no_lap(self):
+        self.assertEqual(measure.first_lap(list(UI_STOPS))[0], [])
+
+
+def stops_of(rows, kind): return [(r['i'], r['expected']) for r in rows if r['channel'] == 'stops' and r['kind'] == kind]
+
+
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
+class OutOfTheFigure(unittest.TestCase):
+    """A11-610: what is past the fleet's first lap, and what is the browser's own, is in no figure and is listed."""
+    LAP = ['Home, link', 'About, link', 'Contact, link', 'Search, edit, blank']
+
+    def measure_page(self, f1, f2=None, predicted=None, **flags):
+        run = {PAGE: predicted or prediction(stops=self.LAP)}
+        rows, status = measure.measure([PAGE], {measure.slug(PAGE): [f1, f2 or f1]}, [run, run], **flags)
+        return rows, status[PAGE]
+
+    def test_a_second_lap_is_listed_and_not_compared(self):
+        walk = [*self.LAP, *self.LAP[:3]]
+        rows, status = self.measure_page(fleet_record(stops=walk))
+        self.assertEqual(stops_of(rows, 'fleet-vs-passive'), [(i, p) for i, p in enumerate(self.LAP)])
+        self.assertEqual(stops_of(rows, 'second-lap'), [(4, 'Home, link'), (5, 'About, link'), (6, 'Contact, link')])
+        self.assertEqual(status['outOfFigure'], {'outside-page': 0, 'second-lap': 3})
+        self.assertEqual({(r['ok'], r['predicted'], r['channel']) for r in rows if r['kind'] == 'second-lap'}, {(False, None, 'stops')})
+
+    def test_the_fleets_own_stops_are_not_compared_past_the_lap_either(self):
+        rows, _ = self.measure_page(fleet_record(stops=[*self.LAP, *self.LAP[:3]]))
+        self.assertEqual(stops_of(rows, 'fleet-vs-fleet'), [(i, p) for i, p in enumerate(self.LAP)])
+
+    def test_browser_ui_stops_are_outside_the_page_and_the_rows_after_them_keep_the_records_index(self):
+        walk = [*self.LAP[:2], *UI_STOPS[:3], *self.LAP[2:]]
+        rows, status = self.measure_page(fleet_record(stops=walk))
+        self.assertEqual(stops_of(rows, 'outside-page'), [(2, UI_STOPS[0]), (3, UI_STOPS[1]), (4, UI_STOPS[2])])
+        self.assertEqual(stops_of(rows, 'fleet-vs-passive'), [(0, 'Home, link'), (1, 'About, link'), (5, 'Contact, link'), (6, 'Search, edit, blank')])
+        self.assertEqual(stops_of(rows, 'fleet-vs-fleet'), stops_of(rows, 'fleet-vs-passive'))
+        self.assertEqual(status['outOfFigure'], {'outside-page': 3, 'second-lap': 0})
+
+    def test_the_report_lists_each_page_with_stops_out_of_the_figure(self):
+        rows, status = self.measure_page(fleet_record(stops=[*self.LAP[:2], *UI_STOPS[:3], *self.LAP[2:], *self.LAP[:3]]))
+        self.assertIn(f"  stops out of the figure on {PAGE}: 3 outside the page (the browser's own UI), 3 after the walk's first lap", measure.report(rows, {PAGE: status}))
+        rows, status = self.measure_page(fleet_record(stops=self.LAP))
+        self.assertNotIn('out of the figure', measure.report(rows, {PAGE: status}))
+
+    def test_a_page_with_nothing_out_of_the_figure_has_no_such_status_and_no_such_rows(self):
+        rows, status = self.measure_page(fleet_record(stops=self.LAP))
+        self.assertNotIn('outOfFigure', status)
+        self.assertEqual({r['kind'] for r in rows}, {'fleet-vs-passive', 'fleet-vs-fleet', 'passive-vs-passive'})
+        self.assertEqual(stops_of(rows, 'fleet-vs-passive'), [(i, p) for i, p in enumerate(self.LAP)])
+
+    def test_two_captures_that_differ_only_by_the_browsers_toolbar_are_one_reading(self):
+        walked_out = fleet_record(stops=[*self.LAP, *UI_STOPS, *self.LAP[:3]])
+        rows, status = self.measure_page(walked_out, fleet_record(stops=self.LAP))
+        self.assertEqual(status['unstable'], [])
+        self.assertTrue(all(r['stable'] for r in rows if r['channel'] == 'stops'))
+        self.assertEqual(status['outOfFigure'], {'outside-page': len(UI_STOPS), 'second-lap': 3})
+
+    def test_a_cut_stop_is_listed_though_its_channel_is_not_compared(self):
+        rows, status = self.measure_page(fleet_record(stops=[*self.LAP, *self.LAP[:3]]), fleet_record(stops=['Other, link']))
+        self.assertEqual([u['channel'] for u in status['unstable']], ['stops'])
+        self.assertFalse(stops_of(rows, 'fleet-vs-passive'))
+        self.assertEqual(len(stops_of(rows, 'second-lap')), 3)
+
+    def test_the_first_lap_decides_the_figure_and_nothing_after_it_does(self):
+        # the prediction has the lap and the three stops it confirmed the return with; the fleet's walk went round again to its limit
+        predicted = prediction(stops=[*self.LAP, *self.LAP[:3]])
+        rows, _ = self.measure_page(fleet_record(stops=[*self.LAP, *self.LAP, *self.LAP]), predicted=predicted)
+        self.assertEqual(sum(r['ok'] for r in rows if r['kind'] == 'fleet-vs-passive' and r['channel'] == 'stops'), len(self.LAP))
+        self.assertEqual([r for r in rows if r['kind'] == 'fleet-vs-passive' and r['channel'] == 'stops' and not r['ok']], [])
+
+    def test_a_miss_in_the_lap_is_still_a_miss(self):
+        rows, _ = self.measure_page(fleet_record(stops=[*self.LAP, *self.LAP[:3]]), predicted=prediction(stops=self.LAP[:2]))
+        self.assertEqual([(r['i'], r['expected'], r['class']) for r in rows if r['kind'] == 'fleet-vs-passive' and r['channel'] == 'stops' and not r['ok']],
+                         [(2, 'Contact, link', 'no counterpart'), (3, 'Search, edit, blank', 'no counterpart')])
+
+    def test_what_page_state_sets_aside_is_the_lap_and_the_cut_stops_keep_their_kinds(self):
+        rows, status = self.measure_page(left_open_record(HIDE, stops=[*self.LAP, *UI_STOPS[:2], *self.LAP[:3]]))
+        self.assertEqual(stops_of(rows, 'page-state'), [(i, p) for i, p in enumerate(self.LAP)])
+        self.assertEqual((len(stops_of(rows, 'outside-page')), len(stops_of(rows, 'second-lap'))), (2, 3))
+        self.assertEqual(status['outOfFigure'], {'outside-page': 2, 'second-lap': 3})
+
+    def test_a_page_in_another_banner_state_lists_its_cut_stops_too(self):
+        rows, status = self.measure_page(fleet_record(stops=[*self.LAP, *self.LAP[:3]]), predicted=prediction(stops=('Accept cookies, button',)))
+        self.assertEqual(status['status'], 'other page state')
+        self.assertEqual(status['outOfFigure'], {'outside-page': 0, 'second-lap': 3})
+        self.assertIn('stops out of the figure', measure.report(rows, {PAGE: status}))
+
+    def test_the_second_reading_cuts_the_second_capture_as_the_oracle(self):
+        walked = fleet_record(stops=[*self.LAP, *self.LAP[:3]])
+        fleet, runs = measure.second_reading({measure.slug(PAGE): [fleet_record(stops=self.LAP), walked]}, [{PAGE: prediction(stops=self.LAP)}, {PAGE: prediction(stops=self.LAP)}])
+        rows, status = measure.measure([PAGE], fleet, runs)
+        self.assertEqual(status[PAGE]['outOfFigure'], {'outside-page': 0, 'second-lap': 3})
+        self.assertEqual(stops_of(rows, 'fleet-vs-passive'), [(i, p) for i, p in enumerate(self.LAP)])
+
+    def test_round_reads_the_new_kinds_as_neither_a_miss_nor_page_state(self):
+        rows, status = self.measure_page(fleet_record(stops=[*self.LAP, *UI_STOPS[:2], *self.LAP[:3]]))
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(f'{root}/156/ext-linux')
+            with open(f'{root}/156/ext-linux/agreement.json', 'w') as f: json.dump({'status': {PAGE: status}, 'rows': rows}, f)
+            misses, aside = rnd.page_state_misses(root, '156', 'ext-linux')
+        self.assertEqual((misses, aside), ([], {'units': 0, 'pages': 0}))
 
 
 if __name__ == '__main__': unittest.main()

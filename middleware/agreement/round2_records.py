@@ -210,14 +210,15 @@ def runs(round_dir, sources):
 
 # ---- the misses in groups
 
-def group_of(miss, run, tail):
-    """The group of one miss, from the miss and from what its run did on the page. A group is not a cause: each miss keeps the one cause round.py gave it. `tail`: where the fleet's last unbroken run of missed stops
-    on this page begins. A miss's `i` numbers the fleet's stops, so a stop is past the predicted walk only in that run and at or past the walk's length."""
+def group_of(miss, run, walk, missed):
+    """The group of one miss, from the miss and from what its run did on the page. A group is not a cause: each miss keeps the one cause round.py gave it. `walk` is the fleet's Tab stops on the page and `missed`
+    the indexes of those its reading missed. A stop is past the predicted walk only in the unbroken run of misses that ends at the last stop the figure scored, and at or past the walk's length."""
     address, channel = miss['address'], miss['channel']
     if channel in measure.LISTS and address in run['sweeps']['noSweep']: return NO_SWEEP
     if channel in measure.LISTS and address in run['sweeps']['emptyLoad']: return EMPTY_SWEEP
-    if channel == 'stops' and miss['cause'] == 'no counterpart' and miss['i'] >= max(tail, run['stops'].get(address, 0)):
-        return PAST_UNFINISHED if address in run['unfinished'] else PAST_FINISHED
+    if channel == 'stops' and miss['cause'] == 'no counterpart':
+        scored = scored_stops(walk, missed)
+        if scored.index(miss['i']) >= max(tail_start(missed, scored), run['stops'].get(address, 0)): return PAST_UNFINISHED if address in run['unfinished'] else PAST_FINISHED
     return f"{miss['cause']}, {channel}"
 
 
@@ -233,16 +234,23 @@ def listed_misses(round_dir):
 
 
 def fleet_walks(round_dir):
-    """{address: the number of Tab stops} of each page's first capture, the one the first run is compared with."""
+    """{address: the Tab stops} of each page's first capture, the one the first run is compared with."""
     records = records_in(round_dir)
     captured = {address: measure.fleet_channels(json.loads(records.get(names_of(address)[0], b'null'))) for address in pages_of(round_dir)}
-    return {address: len(channels['stops']) for address, channels in captured.items() if channels}
+    return {address: channels['stops'] for address, channels in captured.items() if channels}
 
 
-def tail_start(missed, walked):
-    """The first index of the unbroken run of missed stops that ends at the fleet's last; `walked`, the number of its stops, where the last one was matched."""
-    start = walked
-    while start - 1 in missed: start -= 1
+def scored_stops(walk, missed):
+    """The indexes in `walk` of the stops that the figure with these misses scored: the first lap inside the page (measure.py, A11-610), or every stop for a figure made before that rule, which missed some
+    beyond it."""
+    lap = [i for i, _ in measure.first_lap(walk)[0]]
+    return lap if set(missed) <= set(lap) else list(range(len(walk)))
+
+
+def tail_start(missed, scored):
+    """The place in `scored` where the unbroken run of missed stops that ends at its last begins; the number of scored stops where the last one was matched."""
+    start = len(scored)
+    while start and scored[start - 1] in missed: start -= 1
     return start
 
 
@@ -255,8 +263,7 @@ def causes(round_dir):
         if miss['channel'] == 'stops': missed[build, reading, miss['address']].add(miss['i'])
     for build, reading, miss, run in listed:
         if miss['cause'] == 'page state': set_aside += 1; continue
-        tail = tail_start(missed.get((build, reading, miss['address']), ()), walks.get(miss['address'], 0))
-        rows[group_of(miss, run, tail)].append({**miss, 'reading': f'{build} {reading}'})
+        rows[group_of(miss, run, walks.get(miss['address'], []), missed.get((build, reading, miss['address']), set()))].append({**miss, 'reading': f'{build} {reading}'})
     groups = [{'group': group, 'count': len(found), 'pages': dict(collections.Counter(m['address'] for m in found).most_common()),
                'readings': dict(collections.Counter(m['reading'] for m in found)), 'examples': [found[0], found[len(found) // 2]]}
               for group, found in sorted(rows.items(), key=lambda g: (-len(g[1]), g[0]))]
