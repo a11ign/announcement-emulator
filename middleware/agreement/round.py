@@ -131,6 +131,12 @@ def tally(rows, keyf):
 def pair(t, label): return dict(zip(('agreed', 'units'), t.get(label, [0, 0])))
 
 
+def without_pages(reading, addresses):
+    """{agreed, units} of a reading's figure with the units of those pages left out."""
+    kept = [r for r in reading.main.values() if r['address'] not in addresses]
+    return {'agreed': sum(r['ok'] for r in kept), 'units': len(kept)}
+
+
 def rates_of(reading, misses, held_out, aside=None):
     """Everything a figure says by shape and by channel, the fleet against itself beside it: what is committed beside `agreement.txt` (`rates.json`) and what the list is filled from."""
     main, fleet = list(reading.main.values()), list(reading.fleet.values())
@@ -140,12 +146,14 @@ def rates_of(reading, misses, held_out, aside=None):
     causes = collections.defaultdict(collections.Counter)
     for m in misses: causes[' + '.join(m['shape'])][m['cause']] += 1
     overall = agreed / units if units else 0.0
+    unread = banner_state.second_without_unit(reading.status)
     shapes = {s: {**pair(by_shape_main, s), 'ceiling': pair(by_shape_fleet, s), 'misses': dict(causes[s].most_common()),
                   'lowConfidence': low_confidence(*by_shape_main[s], overall, causes[s])} for s in sorted(by_shape_main, key=lambda s: (-by_shape_main[s][1], s))}
     return {'heldOut': held_out, 'pages': sum(s['status'] == 'comparable' for s in reading.status.values()), 'headline': {'agreed': agreed, 'units': units},
             'ceiling': {'agreed': sum(r['ok'] for r in fleet), 'units': len(fleet)},
             'byChannel': {ch: {**pair(by_channel_main, ch), 'ceiling': pair(by_channel_fleet, ch)} for ch in CHANNELS if ch in by_channel_main}, 'shapes': shapes,
-            'causes': dict(collections.Counter(m['cause'] for m in misses).most_common()), 'otherPageState': aside or {'units': 0, 'pages': 0}}
+            'causes': dict(collections.Counter(m['cause'] for m in misses).most_common()), 'otherPageState': aside or {'units': 0, 'pages': 0},
+            'secondRunUnread': {'pages': unread, 'headlineWithout': without_pages(reading, unread)}}
 
 
 def list_entry(rates, date, figure):
@@ -241,6 +249,10 @@ def render_reading(name, rates, previous):
         f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == h['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {h['units']}: a page lacks a second fleet capture"))
     other = rates['otherPageState']
     if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses")
+    unread = rates['secondRunUnread']
+    if unread['pages']:
+        w = unread['headlineWithout']
+        out(f"    the second passive run recorded nothing for {len(unread['pages'])} compared pages; the figure leaves them in; with them left out: {w['agreed']} of {w['units']} = {rate((w['agreed'], w['units']))}")
     if previous:
         before = previous['headline']
         out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}): {points(before, (h['agreed'], h['units'])):+.1f} points, {movement(before, (h['agreed'], h['units']))}")

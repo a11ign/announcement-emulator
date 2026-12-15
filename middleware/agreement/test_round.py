@@ -144,6 +144,17 @@ class Rates(unittest.TestCase):
         self.assertEqual(r['byChannel']['stops'], {'agreed': 2, 'units': 2, 'ceiling': {'agreed': 1, 'units': 2}})
         self.assertEqual(r['causes'], {'emulator': 1})
 
+    def test_the_figure_is_given_with_and_without_the_pages_whose_second_run_recorded_nothing(self):
+        other = 'https://example.test/other'
+        unread = {'fleet': [{'state': 'none', 'how': 'speech', 'evidence': ''}], 'passive': [{'state': 'none', 'how': 'tree', 'evidence': ''}, {'state': None, 'how': 'tree', 'evidence': ''}]}
+        rows = [row(GOV, 'stops', 0, 'a', 'a'), row(GOV, 'stops', 1, 'b', 'b'), row(other, 'stops', 0, 'c', 'x'), row(other, 'stops', 1, 'd', 'd')]
+        rd = cs.Reading('r', agreement(rows, (GOV, other), {other: {'status': 'comparable', 'unstable': [], 'bannerState': unread}}))
+        r = rnd.rates_of(rd, [], True)
+        self.assertEqual(r['headline'], {'agreed': 3, 'units': 4})
+        self.assertEqual(r['secondRunUnread'], {'pages': [other], 'headlineWithout': {'agreed': 2, 'units': 2}})
+        self.assertIn('with them left out: 2 of 2 = 100.0%', rnd.render_reading('x', r, None))
+        self.assertEqual(rnd.rates_of(reading(self.rows()), [], True)['secondRunUnread'], {'pages': [], 'headlineWithout': {'agreed': 3, 'units': 4}})
+
     def test_the_shapes_are_in_the_order_of_their_units(self):
         r = rnd.rates_of(reading(self.rows() + [row(GOV, 'links', i, 'l', 'l', shape=('NAME', 'ROLE', 'STATE')) for i in range(5)]), [], False)
         self.assertEqual(next(iter(r['shapes'])), 'NAME + ROLE + STATE')

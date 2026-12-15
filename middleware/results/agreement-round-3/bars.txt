@@ -1,0 +1,45 @@
+160.0.8195.19 devtools-linux:
+  figure: 2210 of 3845 units = 57.5% against 90%: not met
+  class: 7 classes above 2% of 3845 units; largest class `no load sweep was made of the page`, 459 units = 11.9% of the units, on https://www.ucla.edu/ (318), https://www.ucas.com/ (141); against 2%: not met
+    over 2%: `no load sweep was made of the page` 459 units = 11.9%, on https://www.ucla.edu/ (318), https://www.ucas.com/ (141)
+    over 2%: `no counterpart, links` 133 units = 3.5%, on https://www.target.com/ (43), https://www.walmart.com/ (36), https://www.noaa.gov/ (32), https://www.epa.gov/ (21), https://www.independent.co.uk/ (1)
+    over 2%: `past the end of the predicted walk, the test finished` 130 units = 3.4%, on https://www.nsw.gov.au/ (79), https://www.ucas.com/ (42), https://www.walmart.com/ (9)
+    over 2%: `unexplained, stops` 125 units = 3.3%, on https://www.independent.co.uk/ (86), https://www.ucas.com/ (13), https://www.healthcare.gov/ (5), https://www.noaa.gov/ (4), https://www.walmart.com/ (4), and 5 more
+    over 2%: `no counterpart, formFields` 121 units = 3.1%, on https://www.costco.com/ (54), https://www.target.com/ (39), https://www.sydney.edu.au/ (14), https://www.justice.gov/ (6), https://www.walmart.com/ (5), and 2 more
+    over 2%: `page moved, stops` 113 units = 2.9%, on https://www.healthcare.gov/ (84), https://www.walmart.com/ (22), https://www.justice.gov/ (4), https://www.nsw.gov.au/ (2), https://www.independent.co.uk/ (1)
+    over 2%: `no counterpart, graphics` 99 units = 2.6%, on https://www.costco.com/ (53), https://www.target.com/ (24), https://www.walmart.com/ (12), https://www.epa.gov/ (5), https://www.noaa.gov/ (4), and 1 more
+  pages: 14 compared against 20: not met
+  spread: first run 57.5%, second run 71.4% (2735 of 3831): 13.9 points against 2: not met
+  finding: the figure moved by 13.9 points between the two runs of the same build on the same pages, more than 2
+160.0.8195.19 devtools-macos:
+  figure: 2269 of 4043 units = 56.1% against 90%: not met
+  class: 3 classes above 2% of 4043 units; largest class `no load sweep was made of the page`, 759 units = 18.8% of the units, on https://www.ucla.edu/ (318), https://www.nsw.gov.au/ (192), https://www.ucas.com/ (141), https://www.noaa.gov/ (108); against 2%: not met
+    over 2%: `no load sweep was made of the page` 759 units = 18.8%, on https://www.ucla.edu/ (318), https://www.nsw.gov.au/ (192), https://www.ucas.com/ (141), https://www.noaa.gov/ (108)
+    over 2%: `page moved, links` 180 units = 4.5%, on https://www.homedepot.com/ (124), https://www.nbcnews.com/ (47), https://www.healthcare.gov/ (4), https://www.justice.gov/ (4), https://www.diffchecker.com/ (1)
+    over 2%: `no counterpart, formFields` 88 units = 2.2%, on https://www.target.com/ (37), https://www.homedepot.com/ (18), https://www.sydney.edu.au/ (14), https://www.nbcnews.com/ (9), https://www.diffchecker.com/ (7), and 2 more
+  pages: 16 compared against 20: not met
+  spread: first run 56.1%, second run 60.4% (2307 of 3821): 4.3 points against 2: not met
+  finding: the figure moved by 4.3 points between the two runs of the same build on the same pages, more than 2
+159.0.8154.6 devtools-linux:
+  figure: 2386 of 4243 units = 56.2% against 90%: not met
+  class: 7 classes above 2% of 4243 units; largest class `no load sweep was made of the page`, 459 units = 10.8% of the units, on https://www.ucla.edu/ (318), https://www.ucas.com/ (141); against 2%: not met
+    over 2%: `no load sweep was made of the page` 459 units = 10.8%, on https://www.ucla.edu/ (318), https://www.ucas.com/ (141)
+    over 2%: `past the end of the predicted walk, the test finished` 153 units = 3.6%, on https://www.nsw.gov.au/ (78), https://www.ucas.com/ (42), https://www.diffchecker.com/ (32), https://jsfiddle.net/ (1)
+    over 2%: `no counterpart, formFields` 143 units = 3.4%, on https://www.costco.com/ (51), https://www.target.com/ (39), https://www.nbcnews.com/ (15), https://www.sydney.edu.au/ (14), https://www.diffchecker.com/ (7), and 5 more
+    over 2%: `no counterpart, links` 127 units = 3.0%, on https://www.target.com/ (43), https://www.noaa.gov/ (32), https://www.walmart.com/ (28), https://www.epa.gov/ (21), https://jsfiddle.net/ (3)
+    over 2%: `page moved, stops` 114 units = 2.7%, on https://www.healthcare.gov/ (84), https://www.walmart.com/ (22), https://www.justice.gov/ (4), https://www.nsw.gov.au/ (2), https://www.diffchecker.com/ (1), and 1 more
+    over 2%: `no counterpart, graphics` 113 units = 2.7%, on https://www.costco.com/ (63), https://www.target.com/ (22), https://www.walmart.com/ (13), https://www.epa.gov/ (5), https://www.noaa.gov/ (4), and 3 more
+    over 2%: `page moved, links` 110 units = 2.6%, on https://www.walmart.com/ (55), https://www.nbcnews.com/ (45), https://www.healthcare.gov/ (4), https://www.justice.gov/ (4), https://www.diffchecker.com/ (1), and 1 more
+  pages: 17 compared against 20: not met
+  spread: first run 56.2%, second run 57.8% (2082 of 3602): 1.6 points against 2: met
+159.0.8154.6 devtools-macos:
+  figure: 2695 of 4189 units = 64.3% against 90%: not met
+  class: 4 classes above 2% of 4189 units; largest class `no load sweep was made of the page`, 141 units = 3.4% of the units, on https://www.ucas.com/ (141); against 2%: not met
+    over 2%: `no load sweep was made of the page` 141 units = 3.4%, on https://www.ucas.com/ (141)
+    over 2%: `no counterpart, formFields` 122 units = 2.9%, on https://www.costco.com/ (47), https://www.target.com/ (37), https://www.sydney.edu.au/ (14), https://www.nbcnews.com/ (9), https://www.diffchecker.com/ (7), and 4 more
+    over 2%: `page moved, links` 111 units = 2.6%, on https://www.walmart.com/ (55), https://www.nbcnews.com/ (47), https://www.healthcare.gov/ (4), https://www.justice.gov/ (4), https://www.diffchecker.com/ (1)
+    over 2%: `no counterpart, graphics` 107 units = 2.6%, on https://www.costco.com/ (63), https://www.target.com/ (20), https://www.walmart.com/ (13), https://www.epa.gov/ (5), https://www.noaa.gov/ (4), and 2 more
+  pages: 17 compared against 20: not met
+  spread: first run 64.3%, second run 63.3% (2160 of 3413): 1.0 points against 2: met
+
+90% figure bar: not met (met on 0 of 4 readings); 2% class bar: not met (met on 0 of 4); 20 pages: not met (met on 0 of 4); spread within 2 points: not met (met on 2 of 4)

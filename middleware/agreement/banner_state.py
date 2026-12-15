@@ -69,12 +69,28 @@ def differ(a, b):
     return len(states) == 2 and states.count(OPEN) == 1
 
 
+COMPARED = ('comparable', OTHER_PAGE_STATE)
+
+
+def unread_second(record, number):
+    """Whether a reading is a second one that recorded no unit at all (A11-612). On the passive side it is accepted: the figure reads the first reading of each side only, so such a run says nothing of the page's state and nothing is lost by it."""
+    return number > 1 and bool(record) and record.get('state') is None
+
+
+def second_without_unit(status):
+    """The compared pages (sorted addresses) whose second passive reading recorded no unit, in a measurement's per-page status (`agreement.json`)."""
+    return sorted(address for address, page in status.items() if page['status'] in COMPARED
+                  and any(unread_second(record, number) for number, record in enumerate((page.get('bannerState') or {}).get('passive') or [], 1)))
+
+
 def require(status):
-    """Refuse a measurement's per-page status (`agreement.json`) in which a reading of a compared page records no banner state: the first of each side, and the second where there is one."""
+    """Refuse a measurement's per-page status (`agreement.json`) in which a reading of a compared page records no banner state: the first of each side, and the second where there is one. A passive second
+    run that recorded no unit is accepted (`second_without_unit` lists those pages): the figure does not read it (A11-612)."""
     for address, page in status.items():
-        if page['status'] not in ('comparable', OTHER_PAGE_STATE): continue
+        if page['status'] not in COMPARED: continue
         for side in ('fleet', 'passive'):
             records = (page.get('bannerState') or {}).get(side) or [None]
             for number, record in enumerate(records, 1):
                 if record is None and number > 1: continue      # there is no second reading
+                if side == 'passive' and unread_second(record, number): continue
                 if not record or record.get('state') not in STATES: raise ValueError(f'{address}: {side} reading {number} records no banner state (agreement/banner_state.py): measure it again')
