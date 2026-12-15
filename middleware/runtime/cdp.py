@@ -4,9 +4,13 @@ The middleware adds `--remote-debugging-port` beside Playwright's pipe, and this
 each trusted `keydown`, each `focusin`, each live region that changed and a note that something did, for the tree to be read again after (`Cdp`, incremental.py, axtree.py). The page itself sees every focus move and every key, which a tree
 that is read after the fact does not: a test that presses Tab three times in ten milliseconds leaves one tree update for the three. Nothing is sent to a page but that listener, and, for each `focusin`, questions that change nothing:
 which DOM node the element is and what the browser calls it (`Resolution`).
+
+Each page's tree is read and converted in a process of its own (page_reader.py, A11-613), so that a very large page does not hold back the events and trees of the others; what the page says is heard here.
 """
-import json, os, re, threading, time, urllib.request
-from wsclient import WebSocket
+import json, os, re, sys, threading, time
+
+import page_reader
+from devtools import Devtools, connect
 
 LISTENER = r"""(() => {
   if (window.__aeKeys) return; window.__aeKeys = true;
@@ -185,62 +189,36 @@ def browser_build(version):
     return found.group(1) if found else None
 
 
-class Cdp:
+class Cdp(Devtools):
     """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser listening on `port`. Reconnects when the browser is launched again (a Playwright worker is restarted).
 
     It is also where the trees come from (axtree.py, the only tree source): each note that a page changed makes it read the page's accessibility tree and
     DOM through the same port (incremental.py: whole, or from what changed when only the focus did), and `on_tree(snapshot)` is called with the node list the emulator reads. With `verify`, each incremental read is
     checked against one from scratch, and `on_verify(record)` is called where they differ. `on_connect()` is called each time the browser is reached (the first, and again after a launch),
-    and `on_read_failed(body)` for each tree read that raised. Each event carries the number of its page, which is the one its trees carry (`page`)."""
+    and `on_read_failed(body)` for each tree read that raised. Each event carries the number of its page, which is the one its trees carry (`page`).
+
+    A page is read by a process of its own (`page_reader.PageReaders`). It is read here instead where no process can be had for it, and in a run that keeps what each read was given (AE_RAW, AE_CONVERSATION), which
+    is written from this process; `reads['inProcess']` counts the trees read here."""
     def __init__(self, port, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None):
         self.port, self.on_event, self.on_attach, self.on_tree, self.on_connect = port, on_event, on_attach, on_tree, on_connect
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
-        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.tree_threads = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
+        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.tree_threads = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
+        self.page_readers = None if RAW_LOG or CONVERSATION_LOG else page_reader.PageReaders(page_reader.command(port, verify))
         self.thread = threading.Thread(target=self._run, daemon=True, name='cdp'); self.thread.start()
         self.trees = threading.Thread(target=self._trees, daemon=True, name='trees'); self.trees.start()
 
-    def _send(self, method, params=None, session=None):
-        with self.lock:
-            self.next_id += 1
-            message = {'id': self.next_id, 'method': method, 'params': params or {}}
-            if session: message['sessionId'] = session
-            self.ws.send(json.dumps(message))
-            return self.next_id
-
-    def _post(self, method, params, session, then=None):
-        """Sends a command that is answered into a slot (`replies`), under the lock that numbers them; `then(message)` is called from the thread that reads the socket when the answer comes. Returns the command's number and its slot."""
-        with self.lock:
-            self.next_id += 1
-            slot = {'event': threading.Event(), 'session': session, **({'then': then} if then else {})}; self.replies[self.next_id] = slot
-            message = {'id': self.next_id, 'method': method, 'params': params or {}}
-            if session: message['sessionId'] = session
-            self.ws.send(json.dumps(message))
-            return self.next_id, slot
-
-    def call_many(self, commands, session=None, timeout=20):
-        """Commands sent at once, and their answers in the order they were sent: one round trip to the browser and not one for each. Called by a thread other than the one that reads the socket (`_run`, which hands the answers over)."""
-        slots = [(method, *self._post(method, params, session)) for method, params in commands]
-        out = []
-        for method, ident, slot in slots:
-            if not slot['event'].wait(timeout): self.replies.pop(ident, None); raise TimeoutError(f'{method} did not answer in {timeout} s')
-            if 'error' in slot['message']: raise RuntimeError(f'{method}: {slot["message"]["error"].get("message")}')
-            out.append(slot['message']['result'])
-        return out
-
     def _connect(self):
-        while not self.stopped:
-            try:
-                version = json.load(urllib.request.urlopen(f'http://127.0.0.1:{self.port}/json/version', timeout=1))
-                self.browser = browser_build(version.get('Browser'))      # the build that is running, which is not always the one Playwright's browsers.json names (a team's channel or executablePath)
-                return WebSocket(version['webSocketDebuggerUrl'])
-            except (OSError, ValueError, KeyError): time.sleep(0.02)      # Playwright makes its first page a few hundred ms after the browser starts; this is there before it
+        ws, version = connect(self.port, lambda: self.stopped)
+        if ws: self.browser = browser_build(version.get('Browser'))      # the build that is running, which is not always the one Playwright's browsers.json names (a team's channel or executablePath)
+        return ws
 
     def _run(self):
         while not self.stopped:
             self.ws = self._connect()
             if self.ws is None: return
             self.installed.clear(); self.target_of.clear(); self.url_of.clear(); self.generation += 1
+            if self.page_readers and self.generation > 1: self.page_readers.restart()      # the first browser is the one the spare is connecting to
             with self.wake: self.wanted.clear()      # the tree reader takes from it under this lock
             try:
                 self.on_connect()
@@ -251,16 +229,8 @@ class Cdp:
             except (ConnectionError, OSError): pass
             finally: self.ws.close(); self._abandon_replies()
 
-    def _abandon_replies(self):
-        """Told as soon as the browser is gone, and not when another comes: at the end of a run none does, and a read in flight would be waited for until its timeout."""
-        gone = list(self.replies.values()); self.replies.clear()
-        for slot in gone: self._complete(slot, {'error': {'message': 'the browser went away'}})
-
     def _handle(self, m):
-        if 'id' in m:
-            slot = self.replies.pop(m['id'], None)
-            if slot: self._complete(slot, m)
-            return
+        if 'id' in m: return self._answered(m)
         method = m.get('method')
         if method == 'Target.targetInfoChanged' and m['params']['targetInfo']['type'] == 'page': self.url_of[m['params']['targetInfo']['targetId']] = m['params']['targetInfo']['url']
         if method == 'Target.attachedToTarget' and m['params']['targetInfo']['type'] != 'page' and m['params'].get('waitingForDebugger'):
@@ -272,21 +242,12 @@ class Cdp:
             self._send('Target.attachToTarget', {'targetId': m['params']['targetInfo']['targetId'], 'flatten': True})
         elif method == 'Target.detachedFromTarget':      # a page that is closed answers nothing more: what is waiting for it is told so
             gone = m['params'].get('sessionId')
-            self.readers.pop((self.generation, self.target_of.pop(gone, None)), None)      # its uids are of no use to a page that is gone
+            page = (self.generation, self.target_of.pop(gone, None))
+            self.readers.pop(page, None)      # its uids are of no use to a page that is gone
+            if self.page_readers: self.page_readers.drop(page)
             with self.wake: self.wanted.pop(gone, None)
-            for ident, slot in list(self.replies.items()):
-                if slot.get('session') == gone: self.replies.pop(ident, None); self._complete(slot, {'error': {'message': 'the page was closed'}})
-        elif method == 'Runtime.executionContextCreated':      # the script context of each frame: the probe of incremental.py is asked in it
-            context = m['params']['context']; frame = (context.get('auxData') or {}).get('frameId')
-            if frame and (context.get('auxData') or {}).get('isDefault'):
-                with self.wake: self.contexts.setdefault(m.get('sessionId'), {})[frame] = context['id']
-        elif method == 'Runtime.executionContextDestroyed':
-            with self.wake:
-                for held in self.contexts.values():
-                    for frame, ident in list(held.items()):
-                        if ident == m['params'].get('executionContextId'): del held[frame]
-        elif method == 'Runtime.executionContextsCleared':
-            with self.wake: self.contexts.pop(m.get('sessionId'), None)
+            self._fail_session(gone)
+        elif method in ('Runtime.executionContextCreated', 'Runtime.executionContextDestroyed', 'Runtime.executionContextsCleared'): self._track_context(m)
         elif method == 'Accessibility.nodesUpdated':      # a node the reader asked after has changed, whatever raised no event of the page's (a CSS rule, the browser's own state): read again, with what the browser says
             session = m.get('sessionId')
             with self.wake: self.hints.setdefault(session, []).append(m['params'].get('nodes') or [])
@@ -305,13 +266,6 @@ class Cdp:
             if target is not None: event['page'] = self._page_number(self.generation, target)
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
             else: self._deliver(event); self._want(session, event.get('e'))
-
-    @staticmethod
-    def _complete(slot, message):
-        slot['message'] = message; slot['event'].set()
-        if slot.get('then'):
-            try: slot['then'](message)
-            except Exception: import traceback; traceback.print_exc()      # the reader of the socket must outlive what an answer is used for
 
     def _deliver(self, event, pending=False):
         """Hands an event to `on_event` in the order the page made them: one that waits for the browser's answer (a `focusin`, see `Resolution`) holds back the events after it, so that a key typed after a focus move is heard after it. Returns the entry to `_release`."""
@@ -348,7 +302,31 @@ class Cdp:
         with self.wake: self.wanted.setdefault(session, set()).add(why); self.wake.notify()
 
     def _read(self, session, target, generation, cost=None):
-        """The converted tree of one page, with what reading it cost put into `cost`. The page's reader (incremental.py) is taken before the read: a page that is closed while it is read forgets its reader (`Target.detachedFromTarget`), and a tree made by a new one
+        """The converted tree of one page, with what reading it cost put into `cost`: read by the page's own process, or here where it has none."""
+        process = self._process_of(session, target, generation)
+        if process:
+            try: return self._read_apart(process, session, target, cost)
+            except page_reader.Died as e:
+                if self.stopped: raise RuntimeError(f'the run ended while the page was read: {e}')      # the process was ended by `stop`: not a read to make again here
+                print(f'the reader process of a page is given up, and the page read in the runtime: {e}', file=sys.stderr)
+                self.page_readers.give_up((generation, target))
+        return self._read_here(session, target, generation, cost)
+
+    def _process_of(self, session, target, generation):
+        if not self.page_readers or session not in self.target_of: return None
+        return self.page_readers.of((generation, target), target, lambda why: self._want(session, why))
+
+    def _read_apart(self, process, session, target, cost):
+        _, visits, loaded = self._heard(session)      # the browser tells this connection of no node it has not been asked about: what it says of the page's nodes, the process hears itself
+        self.reading[session] = process
+        try: answer = process.read(visits, loaded)
+        finally: self.reading.pop(session, None)
+        self._account(target, answer, answer.tree)
+        if cost is not None: cost.update(answer.cost)
+        return answer.tree
+
+    def _read_here(self, session, target, generation, cost):
+        """The page's reader (incremental.py) is taken before the read: a page that is closed while it is read forgets its reader (`Target.detachedFromTarget`), and a tree made by a new one
         numbers every node again, which the predictor takes for a new document and speaks again."""
         import incremental
         reader = self.readers.get((generation, target)) or incremental.Reader(verify=self.verify, keep=self._keep if RAW_LOG else None)
@@ -358,11 +336,12 @@ class Cdp:
             answers = self.call_many(commands, session)
             if CONVERSATION_LOG and not reader.checking: talk.append([commands, answers])      # what `verify` asks for itself is not part of the read
             return answers
-        with self.wake: contexts = dict(self.contexts.get(session, {}))      # the socket's reader changes them while this reads
+        contexts = self._contexts_of(session)
         self.reading[session] = reader
         try: converted = reader.read(ask, contexts.get)
         finally: self.reading.pop(session, None)
         self._account(target, reader, converted)
+        with self.wake: self.reads['inProcess'] += 1
         if CONVERSATION_LOG: self._talk(target, reader, talk, contexts, converted, told)
         if session in self.target_of: self.readers.setdefault((generation, target), reader)      # a page that went while it was read leaves nothing behind
         if cost is not None: cost.update(reader.cost)
@@ -378,11 +357,15 @@ class Cdp:
 
     def _tell(self, reader, session):
         """What the browser said of the page since its last read, given to the reader (and returned as it was said, for AE_CONVERSATION)."""
-        with self.wake: hints = self.hints.pop(session, ()); visits = self.visited.pop(session, ()); loaded = session in self.loaded; self.loaded.discard(session)      # what the reader of the socket has put down since the last read
-        for nodes in hints: reader.updated(nodes)
-        reader.visited(visits)
-        if loaded: reader.loaded()
-        return {'hints': list(hints), 'visits': sorted(visits), 'loaded': loaded}
+        hints, visits, loaded = self._heard(session)
+        page_reader.tell(reader, hints, visits, loaded)
+        return {'hints': hints, 'visits': visits, 'loaded': loaded}
+
+    def _heard(self, session):
+        """What the reader of the socket has put down of a page since its last read: the nodes said to have changed, the elements the focus has been on, and whether a document has loaded. It is told once."""
+        with self.wake:
+            hints = self.hints.pop(session, []); visits = self.visited.pop(session, ()); loaded = session in self.loaded; self.loaded.discard(session)
+        return list(hints), sorted(visits), loaded
 
     def _account(self, target, reader, converted):
         """The counts of the run's reads (the run summary's `treeReads`), and a record where `verify` found the incremental tree differ from a read from scratch."""
@@ -471,6 +454,7 @@ class Cdp:
     def stop(self):
         self.stopped = True
         with self.wake: self.wake.notify()
+        if self.page_readers: self.page_readers.close()
         if self.ws: self.ws.close()
 
 

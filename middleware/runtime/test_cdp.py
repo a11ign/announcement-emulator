@@ -15,7 +15,7 @@ class FakeSocket:
 
 def reader():
     c = cdp.Cdp.__new__(cdp.Cdp)      # not connected: nothing is read from a browser
-    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.serving = set(); c.tree_threads = {}; c.page_numbers = {}; c.seq = 0; c.on_read_failed = lambda body: None; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock()
+    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.serving = set(); c.tree_threads = {}; c.page_numbers = {}; c.seq = 0; c.on_read_failed = lambda body: None; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.page_readers = None; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock()
     return c
 
 

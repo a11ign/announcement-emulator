@@ -58,14 +58,25 @@ class Sweeper:
         try: return self.results.get(block=wait)
         except queue.Empty: return None
 
-    def close(self, timeout=QUIT_WAIT):
-        try: self.child.stdin.close()
+    def close(self, timeout=QUIT_WAIT): end_children([self.child], timeout)
+
+
+def end_children(children, timeout=QUIT_WAIT):
+    """Ends processes of the runtime's that end when their input does: all are given the same `timeout` seconds, one still at work then is told to end (`leave`), and killed if it does not."""
+    for child in children:
+        try: child.stdin.close()
         except OSError: pass
-        try: self.child.wait(timeout)
-        except subprocess.TimeoutExpired:      # a sweep is still being made: told to end (`leave`), and killed if it does not
-            self.child.terminate()
-            try: self.child.wait(TERM_WAIT)
-            except subprocess.TimeoutExpired: self.child.kill(); self.child.wait()
+    for child in _still_running(children, timeout): child.terminate()
+    for child in _still_running(children, TERM_WAIT): child.kill(); child.wait()
+
+
+def _still_running(children, wait):
+    """The processes that have not ended `wait` seconds from now."""
+    deadline = time.time() + wait; out = []
+    for child in children:
+        try: child.wait(max(0, deadline - time.time()))
+        except subprocess.TimeoutExpired: out.append(child)
+    return out
 
 
 def serve(lines, answer, sweep):
