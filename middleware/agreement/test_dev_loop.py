@@ -105,13 +105,13 @@ class PrimaryAndSecondary(unittest.TestCase):
     ROUNDS = [('r4', [bar(A, 'devtools-linux', 90, 100)]), ('r2', [bar(A, 'devtools-linux', 50, 100)])]
 
     def test_a_round_that_is_secondary_is_not_in_the_readings_a_fix_is_judged_on(self):
-        primary, apart, _ = dl.figures_of(self.ROUNDS, ['r2'])
+        primary, secondary, _ = dl.figures_of(self.ROUNDS, ['r2'])
         self.assertEqual([(r['agreed'], r['units']) for r in primary], [(90, 100)])
-        self.assertEqual([(r['agreed'], r['units']) for r in apart], [(50, 100)])
+        self.assertEqual([(r['agreed'], r['units']) for r in secondary], [(50, 100)])
 
     def test_with_no_secondary_round_every_round_is_primary_as_before(self):
-        primary, apart, text = dl.figures_of(self.ROUNDS)
-        self.assertEqual([(r['agreed'], r['units']) for r in primary], [(140, 200)]); self.assertEqual(apart, [])
+        primary, secondary, text = dl.figures_of(self.ROUNDS)
+        self.assertEqual([(r['agreed'], r['units']) for r in primary], [(140, 200)]); self.assertEqual(secondary, [])
         self.assertNotIn('SECONDARY', text)
 
     def test_the_text_says_which_set_is_which_and_that_the_secondary_never_judges_a_fix(self):

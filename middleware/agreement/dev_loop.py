@@ -150,14 +150,17 @@ def class_regressions(before, after):
     return reasons
 
 
+def rounds_of(reading_): return ', '.join(sorted(reading_['rounds']))
+
+
 def keep_decision(before, after):
     """(keep, reasons): keep a fix only when the Linux figure rises on at least one build and falls on neither, and no class's share of a reading's units rises by more than BAND points. `before` and `after` are
     the readings of two dev-figure.json files. A reading only one side has is not compared."""
     b, a = by_reading(before), by_reading(after)
     shared = sorted(k for k in b if k in a and k[1] == LINUX)
     if not shared: return False, ['no Linux reading is in both figures']
-    apart = next(((set(b[k]['rounds']), set(a[k]['rounds'])) for k in shared if set(b[k]['rounds']) != set(a[k]['rounds'])), None)
-    if apart: return False, [f"the figures are of different rounds ({'; '.join(', '.join(sorted(names)) for names in apart)}): they are not compared"]
+    other_pages = next((k for k in shared if rounds_of(b[k]) != rounds_of(a[k])), None)
+    if other_pages: return False, [f'the figures are of different rounds ({rounds_of(b[other_pages])}; {rounds_of(a[other_pages])}): they are not compared']
     moves = {k: rate(a[k]['agreed'], a[k]['units']) - rate(b[k]['agreed'], b[k]['units']) for k in shared}
     reasons = [f'{k[0]} {k[1]} fell by {-m:.2f} points' for k, m in moves.items() if m < 0]
     if not any(m > 0 for m in moves.values()): reasons.append('the figure rose on no Linux build')
@@ -211,18 +214,18 @@ def table_row(number, cause, pr, before, after, workers, wall):
 def figures_of(rounds, secondary=()):
     """(primary readings, secondary readings, text) of [(round name, bars)]: the rounds named in `secondary` are summed apart and reported after the others, which are the set a fix is judged on (the owner's decision of
     2026-12-15: the older rounds' captures are stale, so they are reported and never accept or reject a fix)."""
-    primary = [r for r in rounds if r[0] not in secondary]; later = [r for r in rounds if r[0] in secondary]
-    readings = dev_figure(primary); apart = dev_figure(later)
-    text = figure_text(readings, f"PRIMARY set ({', '.join(name for name, _ in primary)}), the one a fix is judged on:" if later else '')
-    if later: text += '\n\n' + figure_text(apart, f"SECONDARY set ({', '.join(name for name, _ in later)}): reported, never used to accept or reject a fix:", headline=False)
-    return readings, apart, text
+    judged = [r for r in rounds if r[0] not in secondary]; reported = [r for r in rounds if r[0] in secondary]
+    primary_readings, secondary_readings = dev_figure(judged), dev_figure(reported)
+    text = figure_text(primary_readings, f"PRIMARY set ({', '.join(name for name, _ in judged)}), the one a fix is judged on:" if reported else '')
+    if reported: text += '\n\n' + figure_text(secondary_readings, f"SECONDARY set ({', '.join(name for name, _ in reported)}): reported, never used to accept or reject a fix:", headline=False)
+    return primary_readings, secondary_readings, text
 
 
 def figure_command(out_dir, scored, secondary=()):
     """Sums the scored rounds, writes <out>/dev-figure.json (`readings` are the primary set's, `secondary` the others') and dev-figure.txt, and returns the text."""
-    readings, apart, text = figures_of([(name, records.bars(path)) for name, path in scored], secondary)
+    readings, secondary_readings, text = figures_of([(name, records.bars(path)) for name, path in scored], secondary)
     os.makedirs(out_dir, exist_ok=True)
-    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': apart, 'met': met(readings)})
+    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings)})
     with open(os.path.join(out_dir, 'dev-figure.txt'), 'w', encoding='utf-8') as f: f.write(text + '\n')
     return text
 
