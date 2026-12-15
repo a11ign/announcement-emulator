@@ -17,9 +17,9 @@ GONE = {'gone': True}      # the last result there is: the process has ended, or
 def sweep_snapshot(snap, modules, budget=120):
     """What a sweep of one tree finds: the worker's structure sweep over a page whose browser takes no key. `modules` has NVDA's side (`predict.boot_nvda`).
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md)."""
-    from predict import SnapshotSession      # predict.py imports this module
+    from predict import SweepSession      # predict.py imports this module
     started = time.perf_counter()
-    session = SnapshotSession(snap)
+    session = SweepSession(snap)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
     walker = modules.sweep.Walker(doc, modules.driver)
     for key in ('escape', 'control+end'): walker.perform(key)      # the worker's sweeps begin where its read-through ended, at the bottom: previous-direction first collects the whole page

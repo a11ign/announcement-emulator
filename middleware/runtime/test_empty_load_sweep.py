@@ -145,11 +145,13 @@ class TheNetForAnEmptySweep(StandInNvda):
         self.assertEqual(load['retried'], {'sweptNodes': 2, 'treeNodes': 203})
         self.assertNotIn('nearlyEmpty', load)
 
-    def test_a_page_that_was_a_modal_dialog_from_the_first_tree_is_told_so(self):
-        words = lambda t: snapshot([root([1]), node(1, 'dialog', 'Cookie settings', childrenIx=[2]), node(2, 'paragraph', 'We use cookies')], t)      # what real NVDA lists of a dialog alone: nothing
+    def test_a_page_that_was_a_modal_dialog_from_the_first_tree_is_not_told_to_be_nearly_empty(self):
+        """NVDA reads only the dialog (A11-614): a dialog with nothing a sweep lists in it lists nothing, and that is the reading."""
+        words = lambda t: snapshot([root([1]), node(1, 'dialog', 'Cookie settings', childrenIx=[2]), node(2, 'paragraph', 'We use cookies')], t)
         (load,) = self.loaded(words(1), words(2))      # a notice open before the first tree was read: no tree has the page, and the tree is far under PAGE_CONTENT_NODES
         self.assertEqual(sum(len(kind) for kind in load['lists'].values()), 0)
-        self.assertEqual(load['nearlyEmpty'], {'treeNodes': 3, 'dialogOnly': True})
+        self.assertNotIn('nearlyEmpty', load)
+        self.assertEqual(load['tree']['dialogOnly'], True)
         self.assertNotIn('retried', load)
 
     def test_a_small_page_that_is_not_a_dialog_is_not_told_so(self):
@@ -240,7 +242,9 @@ class TheRecordedSessionThroughNvda(unittest.TestCase):
         sweeps = {r['trigger']: r for r in replay_file(FIXTURE)['records'] if r['kind'] == 'sweep'}
         self.assertEqual(sweeps['load']['census'], {'heading': 5, 'link': 10, 'graphic': 0, 'landmark': 3})
         self.assertGreater(sum(sweeps['load']['counts'].values()), 20)
-        self.assertEqual(sum(sweeps['dialog']['counts'].values()), 0)      # the notice alone: the sweep of a tree that is only a dialog finds nothing (the census holds its heading and link)
+        self.assertEqual(sweeps['dialog']['lists']['headings'], ['Cookies, heading, level 2'])      # the notice alone: NVDA lists a dialog that is the whole page from the dialog (A11-614), as the census counts it
+        self.assertEqual(sweeps['dialog']['lists']['links'], ['More about cookies, link'])
+        self.assertEqual(sweeps['dialog']['lists']['formFields'], ['Accept all, button', 'Reject all, button'])
         self.assertNotIn('nearlyEmpty', sweeps['load'])
 
 

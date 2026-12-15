@@ -175,13 +175,14 @@ function notMadeLine(r: RuntimeRecord, w: Window): string {
   return `${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: not made: ${r.reason}`;
 }
 
+/** The page's tree was a modal dialog and nothing else, as the fleet's NVDA reads it: a sweep lists the dialog, and a reader would otherwise wonder why its lists are short (A11-614). */
+const DIALOG_ONLY_NOTE = "the page was behind a modal dialog from its first read: like NVDA, only the dialog is listed";
+
 function sweepLines(r: RuntimeRecord, w: Window): string[] {
   const lists = r.lists as Record<string, string[]>;
   const out = [`${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: ${Object.entries(r.counts as Record<string, number>).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing found"}`];
-  if (r.nearlyEmpty) {
-    const { treeNodes, dialogOnly } = r.nearlyEmpty as { treeNodes: number; dialogOnly?: boolean };
-    out.push(`    almost nothing found on a page whose tree had ${treeNodes} nodes${dialogOnly ? ", all of them in a modal dialog that hides the page from the tree" : ""}: this page's lists are not a prediction of it`);
-  }
+  if (r.nearlyEmpty) out.push(`    almost nothing found on a page whose tree had ${(r.nearlyEmpty as { treeNodes: number }).treeNodes} nodes: this page's lists are not a prediction of it`);
+  if (r.trigger === "load" && (r.tree as { dialogOnly?: boolean } | undefined)?.dialogOnly) out.push(`    ${DIALOG_ONLY_NOTE}`);
   if (r.late) out.push(`    the page changed after its load went quiet (it had ${(r.late as { quietNodes: number }).quietNodes} nodes then): this is its load swept again, and the one before it is of the page as it was`);
   for (const [kind, items] of Object.entries(lists)) if (items.length) out.push(`    ${kind}: ${items.join(" | ")}`);
   for (const { reason, kinds } of cutShort(r)) out.push(`    cut short, so these may be incomplete: ${kinds.join(", ")} (${reason})`);
