@@ -222,6 +222,24 @@
   },
   {
    "address": "https://www.cms.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 191 units"
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 183 units"
+  },
+  {
+   "address": "https://www.cms.gov/",
    "reading": "devtools-ubuntu-ci",
    "build": "159.0.8154.6",
    "run": 1,
@@ -270,6 +288,24 @@
   {
    "address": "https://www.gao.gov/",
    "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 253 units"
+  },
+  {
+   "address": "https://www.gao.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 253 units"
+  },
+  {
+   "address": "https://www.gao.gov/",
+   "reading": "devtools-macos",
    "build": "160.0.8195.19",
    "run": 2,
    "state": "none",
@@ -385,6 +421,24 @@
    "state": "none",
    "how": "tree",
    "evidence": "no consent choice among 183 units"
+  },
+  {
+   "address": "https://www.nist.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 182 units"
+  },
+  {
+   "address": "https://www.nist.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 182 units"
   },
   {
    "address": "https://www.nist.gov/",
@@ -680,6 +734,24 @@
   },
   {
    "address": "https://www.hud.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 103 units"
+  },
+  {
+   "address": "https://www.hud.gov/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 103 units"
+  },
+  {
+   "address": "https://www.hud.gov/",
    "reading": "devtools-ubuntu-ci",
    "build": "159.0.8154.6",
    "run": 1,
@@ -728,6 +800,24 @@
   {
    "address": "https://www.mcgill.ca/",
    "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.mcgill.ca/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept all, button, focused"
+  },
+  {
+   "address": "https://www.mcgill.ca/",
+   "reading": "devtools-macos",
    "build": "160.0.8195.19",
    "run": 2,
    "state": "open",
@@ -838,6 +928,24 @@
   {
    "address": "https://www.northwestern.edu/",
    "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept All, button, focused"
+  },
+  {
+   "address": "https://www.northwestern.edu/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept All, button, focused"
+  },
+  {
+   "address": "https://www.northwestern.edu/",
+   "reading": "devtools-macos",
    "build": "160.0.8195.19",
    "run": 2,
    "state": "open",
@@ -1138,6 +1246,24 @@
   },
   {
    "address": "https://www.purdue.edu/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "REJECT ALL, button, focused"
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "REJECT ALL, button, focused"
+  },
+  {
+   "address": "https://www.purdue.edu/",
    "reading": "devtools-ubuntu-ci",
    "build": "159.0.8154.6",
    "run": 1,
@@ -1186,6 +1312,24 @@
   {
    "address": "https://www.wisc.edu/",
    "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 221 units"
+  },
+  {
+   "address": "https://www.wisc.edu/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 221 units"
+  },
+  {
+   "address": "https://www.wisc.edu/",
+   "reading": "devtools-macos",
    "build": "160.0.8195.19",
    "run": 2,
    "state": "none",
@@ -1296,6 +1440,24 @@
   {
    "address": "https://www.utexas.edu/",
    "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 141 units"
+  },
+  {
+   "address": "https://www.utexas.edu/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 141 units"
+  },
+  {
+   "address": "https://www.utexas.edu/",
+   "reading": "devtools-macos",
    "build": "160.0.8195.19",
    "run": 2,
    "state": "none",
@@ -1596,6 +1758,24 @@
   },
   {
    "address": "https://www.aldi.us/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 14 units"
+  },
+  {
+   "address": "https://www.aldi.us/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 14 units"
+  },
+  {
+   "address": "https://www.aldi.us/",
    "reading": "devtools-ubuntu-ci",
    "build": "159.0.8154.6",
    "run": 1,
@@ -1649,6 +1829,24 @@
    "state": "none",
    "how": "tree",
    "evidence": "no consent choice among 370 units"
+  },
+  {
+   "address": "https://www.llbean.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 329 units"
+  },
+  {
+   "address": "https://www.llbean.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 329 units"
   },
   {
    "address": "https://www.llbean.com/",
@@ -1754,6 +1952,24 @@
   {
    "address": "https://www.adafruit.com/",
    "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 264 units"
+  },
+  {
+   "address": "https://www.adafruit.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 264 units"
+  },
+  {
+   "address": "https://www.adafruit.com/",
+   "reading": "devtools-macos",
    "build": "160.0.8195.19",
    "run": 2,
    "state": "none",
@@ -2054,6 +2270,24 @@
   },
   {
    "address": "https://www.eddiebauer.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject All, button, focused"
+  },
+  {
+   "address": "https://www.eddiebauer.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject All, button, focused"
+  },
+  {
+   "address": "https://www.eddiebauer.com/",
    "reading": "devtools-ubuntu-ci",
    "build": "159.0.8154.6",
    "run": 1,
@@ -2107,6 +2341,24 @@
    "state": "none",
    "how": "tree",
    "evidence": "no consent choice among 369 units"
+  },
+  {
+   "address": "https://www.businessinsider.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 483 units"
+  },
+  {
+   "address": "https://www.businessinsider.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 468 units"
   },
   {
    "address": "https://www.businessinsider.com/",
@@ -2217,6 +2469,24 @@
    "state": "open",
    "how": "tree",
    "evidence": "Reject All, button, focused"
+  },
+  {
+   "address": "https://www.slate.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 546 units"
+  },
+  {
+   "address": "https://www.slate.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 544 units"
   },
   {
    "address": "https://www.slate.com/",
@@ -2512,6 +2782,24 @@
   },
   {
    "address": "https://www.time.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Accept All, button, focused"
+  },
+  {
+   "address": "https://www.time.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 306 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://www.time.com/",
    "reading": "devtools-ubuntu-ci",
    "build": "159.0.8154.6",
    "run": 1,
@@ -2568,6 +2856,24 @@
   },
   {
    "address": "https://www.motherjones.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 632 units"
+  },
+  {
+   "address": "https://www.motherjones.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 632 units"
+  },
+  {
+   "address": "https://www.motherjones.com/",
    "reading": "devtools-ubuntu-ci",
    "build": "160.0.8195.19",
    "run": 1,
@@ -2675,6 +2981,24 @@
    "state": "dismissed",
    "how": "tree",
    "evidence": "no consent choice among 281 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://www.salon.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 282 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://www.salon.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 282 units, on a page that shows a banner"
   },
   {
    "address": "https://www.salon.com/",
@@ -2970,6 +3294,24 @@
   },
   {
    "address": "https://www.dictionary.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 165 units"
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": null,
+   "how": "tree",
+   "evidence": "the reading has no unit"
+  },
+  {
+   "address": "https://www.dictionary.com/",
    "reading": "devtools-ubuntu-ci",
    "build": "159.0.8154.6",
    "run": 1,
@@ -3023,6 +3365,24 @@
    "state": "open",
    "how": "tree",
    "evidence": "Reject all cookies, button, focused"
+  },
+  {
+   "address": "https://trello.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 116 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://trello.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 113 units, on a page that shows a banner"
   },
   {
    "address": "https://trello.com/",
@@ -3128,6 +3488,24 @@
   {
    "address": "https://www.netlify.com/",
    "reading": "devtools-linux",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject All, button, focused"
+  },
+  {
+   "address": "https://www.netlify.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "open",
+   "how": "tree",
+   "evidence": "Reject All, button, focused"
+  },
+  {
+   "address": "https://www.netlify.com/",
+   "reading": "devtools-macos",
    "build": "160.0.8195.19",
    "run": 2,
    "state": "open",
@@ -3428,6 +3806,24 @@
   },
   {
    "address": "https://www.thesaurus.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 166 units"
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 166 units"
+  },
+  {
+   "address": "https://www.thesaurus.com/",
    "reading": "devtools-ubuntu-ci",
    "build": "159.0.8154.6",
    "run": 1,
@@ -3481,6 +3877,24 @@
    "state": "none",
    "how": "tree",
    "evidence": "no consent choice among 318 units"
+  },
+  {
+   "address": "https://www.house.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 316 units"
+  },
+  {
+   "address": "https://www.house.gov/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "none",
+   "how": "tree",
+   "evidence": "no consent choice among 316 units"
   },
   {
    "address": "https://www.house.gov/",
@@ -3591,6 +4005,24 @@
    "state": "dismissed",
    "how": "tree",
    "evidence": "no consent choice among 99 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://www.staples.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 1 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://www.staples.com/",
+   "reading": "devtools-macos",
+   "build": "160.0.8195.19",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 1 units, on a page that shows a banner"
   },
   {
    "address": "https://www.staples.com/",
@@ -3883,6 +4315,24 @@
    "state": "open",
    "how": "tree",
    "evidence": "Reject All, button, focused"
+  },
+  {
+   "address": "https://www.mapquest.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 1,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 318 units, on a page that shows a banner"
+  },
+  {
+   "address": "https://www.mapquest.com/",
+   "reading": "devtools-macos",
+   "build": "159.0.8154.6",
+   "run": 2,
+   "state": "dismissed",
+   "how": "tree",
+   "evidence": "no consent choice among 10 units, on a page that shows a banner"
   },
   {
    "address": "https://www.mapquest.com/",

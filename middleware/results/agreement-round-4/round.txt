@@ -50,56 +50,56 @@
       NAME + ROLE + STATE                                  page state 34, no counterpart 8, unexplained 4
       ROLE + COUNT + NAME + ROLE                           unexplained 4, page state 2
       NAME                                                 page state 8, unexplained 2
-  devtools-macos: 945 of 1171 units = 80.7% on 9 pages; the fleet agrees with itself on 1171 of 1245 = 94.1% (the ceiling: agreement above it cannot be told from the oracle's noise)
-    not in the figure: 901 units of 5 pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses
-      of them 314 units of 2 pages are lists the fleet's probe pressed a control open before it read (the pages stay compared); with them counted: 1098 of 1485 = 73.9%
-    not in the figure: 74 units of 9 pages that the fleet's two captures disagree on (`fleet-differs`, the page's own state and no miss); with them counted: 967 of 1245 = 77.7%
+  devtools-macos: 2959 of 3415 units = 86.6% on 20 pages; the fleet agrees with itself on 3415 of 3980 = 85.8% (the ceiling: agreement above it cannot be told from the oracle's noise)
+    not in the figure: 1642 units of 11 pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses
+      of them 650 units of 6 pages are lists the fleet's probe pressed a control open before it read (the pages stay compared); with them counted: 3416 of 4065 = 84.0%
+    not in the figure: 565 units of 16 pages that the fleet's two captures disagree on (`fleet-differs`, the page's own state and no miss); with them counted: 3274 of 3980 = 82.3%
     by channel (agreed / units, the fleet against itself beside it):
-      title          4 / 5     80.0%   fleet  55.6%
-      stops        281 / 396   71.0%   fleet  96.8%
-      field          2 / 3     66.7%   fleet 100.0%
-      typed         17 / 17   100.0%   fleet  94.4%
-      headings     212 / 247   85.8%   fleet  98.0%
-      landmarks    116 / 133   87.2%   fleet  98.5%
-      formFields    91 / 103   88.3%   fleet  90.4%
-      graphics      34 / 38    89.5%   fleet  58.5%
-      links        170 / 206   82.5%   fleet  98.1%
-      lists         13 / 15    86.7%   fleet  93.8%
-      frames         5 / 8     62.5%   fleet  57.1%
+      title          7 / 9     77.8%   fleet  45.0%
+      stops        952 / 1190  80.0%   fleet  80.2%
+      field          5 / 9     55.6%   fleet 100.0%
+      typed         53 / 53   100.0%   fleet  98.1%
+      headings     500 / 556   89.9%   fleet  95.4%
+      landmarks    178 / 201   88.6%   fleet  94.4%
+      formFields   171 / 193   88.6%   fleet  90.6%
+      graphics     189 / 202   93.6%   fleet  76.8%
+      links        820 / 908   90.3%   fleet  87.9%
+      lists         79 / 86    91.9%   fleet  93.5%
+      frames         5 / 8     62.5%   fleet  50.0%
     by shape (the ten commonest; a flag is a low-confidence shape):
-      NAME + ROLE + STATE + STATE                           159 / 185   85.9%   fleet  96.9%
-      NAME + ROLE                                           104 / 124   83.9%   fleet  87.3%
-      NAME + ROLE + LEVEL                                    74 / 79    93.7%   fleet  98.8%
-      NAME + ROLE + STATE + STATE + STATE                    12 / 73    16.4%   fleet 100.0%   LOW CONFIDENCE
+      NAME + ROLE + STATE + STATE                           687 / 739   93.0%   fleet  87.8%
+      NAME + ROLE                                           460 / 524   87.8%   fleet  94.6%
+      NAME + ROLE + STATE + STATE + STATE                    33 / 165   20.0%   fleet  62.5%   LOW CONFIDENCE
+      NAME + ROLE + LEVEL                                   156 / 162   96.3%   fleet  98.8%
+      NAME + ROLE + ROLE + LEVEL                            126 / 126  100.0%   fleet  88.7%
+      NAME + ROLE + STATE + STATE + NAME                     92 / 98    93.9%   fleet  95.1%
+      NAME + ROLE + STATE                                    89 / 97    91.8%   fleet  86.6%
+      NAME + ROLE + LEVEL + ROLE                             79 / 90    87.8%   fleet  95.7%
+      ROLE + COUNT + NAME + ROLE                             69 / 71    97.2%   fleet  95.9%
       STATE + ROLE + NAME + NAME + NAME + ROLE               63 / 66    95.5%   fleet 100.0%
-      NAME + ROLE + STATE + STATE + NAME                     61 / 65    93.8%   fleet 100.0%
-      STATE + ROLE + NAME + NAME + NAME + NAME + ROLE        50 / 55    90.9%   fleet 100.0%
-      NAME + ROLE + ROLE + LEVEL                             41 / 41   100.0%   fleet 100.0%
-      NAME + ROLE + STATE                                    26 / 31    83.9%   fleet  88.6%
-      STATE + NAME + NAME + NAME + ROLE + LEVEL + ROLE       14 / 28    50.0%   fleet  87.5%   LOW CONFIDENCE
-    low-confidence shapes: 20 of 123 (all in rates.json); the commonest:
-      NAME + ROLE + STATE + STATE + STATE                    12 / 73    16.4%
+    low-confidence shapes: 31 of 240 (all in rates.json); the commonest:
+      NAME + ROLE + STATE + STATE + STATE                    33 / 165   20.0%
       STATE + NAME + NAME + NAME + ROLE + LEVEL + ROLE       14 / 28    50.0%
+      NAME + ROLE + STATE + STATE + STATE + NAME              5 / 15    33.3%
+      NAME + ROLE + STATE + STATE + STATE + STATE             0 / 7      0.0%
       NAME + ROLE + LEVEL + NAME + ROLE                       0 / 6      0.0%
       NAME + ROLE + STATE + STATE + POSITION + LEVEL          0 / 6      0.0%
+      ROLE + STATE + STATE                                    3 / 6     50.0%
+      NAME + NAME + ROLE + STATE + STATE + STATE              0 / 5      0.0%
+      NAME + ROLE + STATE + STATE + NAME + NAME               2 / 4     50.0%
       ROLE + STATE + STATE + NAME                             0 / 4      0.0%
-      ROLE + ROLE + ROLE + COUNT + ROLE + NAME + NAME + NA    0 / 2      0.0%
-      NAME + NAME + NAME                                      0 / 1      0.0%
-      NAME + NAME + NAME + NAME + ROLE + LEVEL + NAME + RO    0 / 1      0.0%
-      NAME + ROLE + LEVEL + NAME + NAME + ROLE                0 / 1      0.0%
-      NAME + ROLE + STATE + STATE + NAME + NAME + NAME        0 / 1      0.0%
-    every miss has one cause: page state 363, no counterpart 75, unexplained 72, network/runner 64, prompt 6, macos: state 4, chromium build 2, macos: name+role+state 1, quick test 1, macos: name 1
+    every miss has one cause: page state 530, macos: name 108, unexplained 99, no counterpart 79, network/runner 73, macos: node 51, chromium build 10, macos: state 9, prompt 6, macos: name+role 4, macos: clickable+landmark+name+role 3, macos: landmark+name 3, macos: clickable+name+role 3, macos: name+role+state 1, macos: name+state 1, quick test 1, macos: level+name+role 1, macos: landmark+level+name+role 1, macos: clickable+level+name+role 1, macos: landmark+name+role+set size 1, history 1
     causes by shape (the ten commonest):
-      NAME + ROLE + STATE + STATE                          page state 23, unexplained 8, network/runner 8, no counterpart 6, macos: state 4
-      NAME + ROLE                                          page state 91, unexplained 12, network/runner 7, no counterpart 1
-      NAME + ROLE + LEVEL                                  page state 26, no counterpart 4, unexplained 1
-      NAME + ROLE + STATE + STATE + STATE                  network/runner 32, unexplained 18, no counterpart 10, page state 4, quick test 1
-      STATE + ROLE + NAME + NAME + NAME + ROLE             no counterpart 3
-      NAME + ROLE + STATE + STATE + NAME                   page state 17, unexplained 3, no counterpart 1
-      STATE + ROLE + NAME + NAME + NAME + NAME + ROLE      no counterpart 5
+      NAME + ROLE + STATE + STATE                          page state 24, macos: node 12, unexplained 11, network/runner 8, macos: state 6, macos: name 6, no counterpart 6, chromium build 2, macos: name+role 1
+      NAME + ROLE                                          page state 117, macos: node 23, macos: name 13, unexplained 12, network/runner 7, no counterpart 2, macos: name+role 2, macos: clickable+name+role 2, macos: landmark+name 2, macos: clickable+level+name+role 1
+      NAME + ROLE + STATE + STATE + STATE                  macos: name 57, network/runner 36, unexplained 27, no counterpart 10, page state 9, quick test 1, macos: name+role 1
+      NAME + ROLE + LEVEL                                  page state 27, no counterpart 4, unexplained 1, macos: node 1
       NAME + ROLE + ROLE + LEVEL                           page state 3
-      NAME + ROLE + STATE                                  page state 29, unexplained 3, no counterpart 2
-      STATE + NAME + NAME + NAME + ROLE + LEVEL + ROLE     no counterpart 14
+      NAME + ROLE + STATE + STATE + NAME                   page state 17, unexplained 5, no counterpart 1
+      NAME + ROLE + STATE                                  page state 51, no counterpart 3, unexplained 3, network/runner 1, macos: state 1
+      NAME + ROLE + LEVEL + ROLE                           page state 56, macos: node 6, macos: name 3, network/runner 2
+      ROLE + COUNT + NAME + ROLE                           network/runner 2, page state 2
+      STATE + ROLE + NAME + NAME + NAME + ROLE             no counterpart 3
   devtools-ubuntu-ci: 3140 of 3542 units = 88.7% on 21 pages; the fleet agrees with itself on 3542 of 4113 = 86.1% (the ceiling: agreement above it cannot be told from the oracle's noise)
     not in the figure: 1643 units of 11 pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses
       of them 650 units of 6 pages are lists the fleet's probe pressed a control open before it read (the pages stay compared); with them counted: 3587 of 4192 = 85.6%
@@ -201,54 +201,56 @@
       NAME + ROLE + STATE                                  page state 34, no counterpart 8, unexplained 3
       ROLE + COUNT + NAME + ROLE                           unexplained 4, page state 2
       NAME                                                 page state 8, unexplained 2
-  devtools-macos: 2806 of 3111 units = 90.2% on 17 pages; the fleet agrees with itself on 3111 of 3609 = 86.2% (the ceiling: agreement above it cannot be told from the oracle's noise)
-    not in the figure: 1363 units of 9 pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses
-      of them 547 units of 5 pages are lists the fleet's probe pressed a control open before it read (the pages stay compared); with them counted: 3176 of 3658 = 86.8%
-    not in the figure: 498 units of 13 pages that the fleet's two captures disagree on (`fleet-differs`, the page's own state and no miss); with them counted: 3115 of 3609 = 86.3%
+  devtools-macos: 3119 of 3535 units = 88.2% on 21 pages; the fleet agrees with itself on 3535 of 4106 = 86.1% (the ceiling: agreement above it cannot be told from the oracle's noise)
+    not in the figure: 1643 units of 11 pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses
+      of them 650 units of 6 pages are lists the fleet's probe pressed a control open before it read (the pages stay compared); with them counted: 3564 of 4185 = 85.2%
+    not in the figure: 571 units of 17 pages that the fleet's two captures disagree on (`fleet-differs`, the page's own state and no miss); with them counted: 3447 of 4106 = 84.0%
+    the second passive run recorded nothing for 1 compared pages; the figure leaves them in; with them left out: 3032 of 3405 = 89.0%
     by channel (agreed / units, the fleet against itself beside it):
-      title          6 / 8     75.0%   fleet  47.1%
-      stops        889 / 1092  81.4%   fleet  81.6%
-      field          2 / 7     28.6%   fleet 100.0%
-      typed         42 / 42   100.0%   fleet 100.0%
-      headings     468 / 502   93.2%   fleet  95.1%
-      landmarks    159 / 177   89.8%   fleet  93.7%
-      formFields   167 / 182   91.8%   fleet  93.3%
-      graphics     194 / 197   98.5%   fleet  76.4%
-      links        797 / 819   97.3%   fleet  87.1%
-      lists         82 / 84    97.6%   fleet  93.3%
-      frames         0 / 1      0.0%   fleet  25.0%
+      title          7 / 9     77.8%   fleet  42.9%
+      stops        962 / 1208  79.6%   fleet  81.2%
+      field          3 / 9     33.3%   fleet 100.0%
+      typed         53 / 53   100.0%   fleet  98.1%
+      headings     538 / 580   92.8%   fleet  95.4%
+      landmarks    183 / 205   89.3%   fleet  94.5%
+      formFields   182 / 204   89.2%   fleet  90.7%
+      graphics     198 / 202   98.0%   fleet  76.2%
+      links        906 / 962   94.2%   fleet  87.5%
+      lists         84 / 88    95.5%   fleet  93.6%
+      frames         3 / 15    20.0%   fleet  57.7%
     by shape (the ten commonest; a flag is a low-confidence shape):
-      NAME + ROLE + STATE + STATE                           650 / 688   94.5%   fleet  88.9%
-      NAME + ROLE                                           441 / 455   96.9%   fleet  94.8%
-      NAME + ROLE + STATE + STATE + STATE                    28 / 154   18.2%   fleet  66.1%   LOW CONFIDENCE
-      NAME + ROLE + LEVEL                                   136 / 140   97.1%   fleet  99.3%
-      NAME + ROLE + ROLE + LEVEL                            119 / 119  100.0%   fleet  88.1%
-      NAME + ROLE + STATE + STATE + NAME                     89 / 92    96.7%   fleet  94.8%
-      NAME + ROLE + STATE                                    82 / 90    91.1%   fleet  88.2%
-      NAME + ROLE + LEVEL + ROLE                             73 / 73   100.0%   fleet  94.8%
-      ROLE + COUNT + NAME + ROLE                             69 / 69   100.0%   fleet  95.8%
+      NAME + ROLE + STATE + STATE                           696 / 750   92.8%   fleet  87.7%
+      NAME + ROLE                                           533 / 566   94.2%   fleet  93.9%
+      NAME + ROLE + STATE + STATE + STATE                    31 / 166   18.7%   fleet  67.5%   LOW CONFIDENCE
+      NAME + ROLE + LEVEL                                   160 / 165   97.0%   fleet  98.2%
+      NAME + ROLE + ROLE + LEVEL                            130 / 130  100.0%   fleet  89.0%
+      NAME + ROLE + LEVEL + ROLE                            102 / 107   95.3%   fleet  96.4%
+      NAME + ROLE + STATE                                    91 / 100   91.0%   fleet  87.0%
+      NAME + ROLE + STATE + STATE + NAME                     91 / 99    91.9%   fleet  95.2%
+      ROLE + COUNT + NAME + ROLE                             69 / 73    94.5%   fleet  96.1%
       STATE + ROLE + NAME + NAME + NAME + ROLE               63 / 66    95.5%   fleet 100.0%
-    low-confidence shapes: 26 of 226 (all in rates.json); the commonest:
-      NAME + ROLE + STATE + STATE + STATE                    28 / 154   18.2%
+    low-confidence shapes: 31 of 240 (all in rates.json); the commonest:
+      NAME + ROLE + STATE + STATE + STATE                    31 / 166   18.7%
       STATE + NAME + NAME + NAME + ROLE + LEVEL + ROLE       14 / 28    50.0%
-      ROLE + NAME + ROLE + LEVEL                             12 / 16    75.0%
-      NAME + ROLE + STATE + STATE + STATE + NAME              4 / 14    28.6%
+      ROLE + NAME                                            15 / 24    62.5%
+      NAME + ROLE + STATE + STATE + STATE + NAME              5 / 15    33.3%
+      NAME + ROLE + LEVEL + NAME + ROLE                       0 / 10     0.0%
+      NAME + ROLE + STATE + NAME + NAME                       5 / 9     55.6%
+      ROLE + STATE + STATE                                    6 / 9     66.7%
+      NAME + ROLE + STATE + STATE + POSITION + LEVEL          0 / 6      0.0%
       NAME + NAME + ROLE + STATE + STATE + STATE              0 / 5      0.0%
       NAME + ROLE + STATE + STATE + STATE + STATE             0 / 5      0.0%
-      NAME + ROLE + STATE + STATE + NAME + NAME               1 / 4     25.0%
-      STATE + NAME + NAME + NAME + NAME + NAME + NAME + RO    2 / 4     50.0%
-      ROLE + ROLE + ROLE + COUNT + ROLE + NAME + NAME + NA    0 / 2      0.0%
-      ROLE + STATE + STATE + NAME                             0 / 2      0.0%
-    every miss has one cause: page state 424, unexplained 86, no counterpart 75, network/runner 71, macos: name 59, macos: state 4, prompt 4, macos: name+state 3, quick test 1, history 1, chromium build 1
+    every miss has one cause: page state 539, no counterpart 108, unexplained 97, macos: name 90, network/runner 78, macos: node 16, chromium build 7, prompt 6, macos: state 4, macos: name+state 3, macos: name+role+state 3, macos: landmark+name+role 1, macos: landmark+level+name+role 1, quick test 1, history 1
     causes by shape (the ten commonest):
-      NAME + ROLE + STATE + STATE                          no counterpart 18, unexplained 11, network/runner 7, page state 2, macos: name 1, macos: state 1
-      NAME + ROLE                                          page state 104, unexplained 12, macos: name 1, no counterpart 1
-      NAME + ROLE + STATE + STATE + STATE                  network/runner 49, macos: name 44, unexplained 24, no counterpart 8, page state 5, quick test 1
-      NAME + ROLE + LEVEL                                  page state 24, no counterpart 4
+      NAME + ROLE + STATE + STATE                          page state 24, no counterpart 21, unexplained 12, macos: name 9, network/runner 7, macos: node 3, macos: state 1, chromium build 1
+      NAME + ROLE                                          page state 116, unexplained 12, no counterpart 8, macos: name 7, macos: node 3, network/runner 3
+      NAME + ROLE + STATE + STATE + STATE                  network/runner 52, macos: name 44, unexplained 25, no counterpart 11, page state 9, chromium build 1, macos: name+role+state 1, quick test 1
+      NAME + ROLE + LEVEL                                  page state 27, no counterpart 4, unexplained 1
       NAME + ROLE + ROLE + LEVEL                           page state 3
-      NAME + ROLE + STATE + STATE + NAME                   unexplained 3
-      NAME + ROLE + STATE                                  page state 36, no counterpart 3, unexplained 3, network/runner 1, macos: state 1
-      NAME + ROLE + LEVEL + ROLE                           page state 56
+      NAME + ROLE + LEVEL + ROLE                           page state 56, macos: name 3, network/runner 1, macos: node 1
+      NAME + ROLE + STATE                                  page state 54, no counterpart 3, unexplained 3, macos: name+role+state 1, network/runner 1, macos: state 1
+      NAME + ROLE + STATE + STATE + NAME                   page state 17, unexplained 5, no counterpart 2, chromium build 1
+      ROLE + COUNT + NAME + ROLE                           macos: name 4, page state 2
       STATE + ROLE + NAME + NAME + NAME + ROLE             no counterpart 3
   devtools-ubuntu-ci: 3234 of 3653 units = 88.5% on 21 pages; the fleet agrees with itself on 3653 of 4276 = 85.4% (the ceiling: agreement above it cannot be told from the oracle's noise)
     not in the figure: 1643 units of 11 pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses

@@ -55,7 +55,44 @@
    "notReachedFrom": null
   },
   "https://www.cms.gov/": {
-   "status": "no passive reading",
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "stops",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "field",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "typed",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "headings",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "landmarks",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "formFields",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "lists",
+     "fleet": true,
+     "passive": false
+    }
+   ],
    "bannerState": {
     "fleet": [
      {
@@ -70,10 +107,54 @@
      }
     ],
     "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 191 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 183 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
      null,
      null
     ]
-   }
+   },
+   "pressedOpen": {
+    "fleet": [
+     [
+      " Hide links, button, expanded",
+      "Innovation Center, button, expanded",
+      "Medicare Drug Price Negotiation, button, expanded",
+      "Crushing Fraud, Waste, and Abuse, button, expanded",
+      "Health Technology Ecosystem, button, expanded",
+      "Rural Health Transformation Program, button, expanded",
+      "Here's how you know, button, expanded"
+     ],
+     [
+      " Hide links, button, expanded",
+      "Innovation Center, button, expanded",
+      "Medicare Drug Price Negotiation, button, expanded",
+      "Crushing Fraud, Waste, and Abuse, button, expanded",
+      "Health Technology Ecosystem, button, expanded",
+      "Rural Health Transformation Program, button, expanded",
+      "Here's how you know, button, expanded"
+     ]
+    ]
+   },
+   "setAside": [
+    "formFields",
+    "graphics",
+    "links",
+    "lists",
+    "frames"
+   ],
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more"
   },
   "https://www.gao.gov/": {
    "status": "comparable",
@@ -312,7 +393,24 @@
    }
   },
   "https://www.hud.gov/": {
-   "status": "no passive reading",
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "title",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "stops",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "headings",
+     "fleet": false,
+     "passive": true
+    }
+   ],
    "bannerState": {
     "fleet": [
      {
@@ -327,10 +425,31 @@
      }
     ],
     "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 103 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 103 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
      null,
      null
     ]
-   }
+   },
+   "outOfFigure": {
+    "outside-page": 0,
+    "second-lap": 3,
+    "not-reached": 7
+   },
+   "finished": false,
+   "notReachedFrom": null
   },
   "https://www.mcgill.ca/": {
    "status": "comparable",
@@ -499,24 +618,70 @@
    "notReachedFrom": null
   },
   "https://www.purdue.edu/": {
-   "status": "no passive reading",
+   "status": "other page state",
+   "unstable": [
+    {
+     "channel": "title",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "stops",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "field",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "landmarks",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "formFields",
+     "fleet": true,
+     "passive": false
+    }
+   ],
    "bannerState": {
     "fleet": [
      {
-      "state": "none",
+      "state": "dismissed",
       "how": "speech",
-      "evidence": "no consent choice among 187 units"
+      "evidence": "no consent choice among 187 units, on a page that shows a banner"
      },
      {
-      "state": "none",
+      "state": "dismissed",
       "how": "speech",
-      "evidence": "no consent choice among 173 units"
+      "evidence": "no consent choice among 173 units, on a page that shows a banner"
      }
     ],
     "passive": [
+     {
+      "state": "open",
+      "how": "tree",
+      "evidence": "REJECT ALL, button, focused"
+     },
+     {
+      "state": "open",
+      "how": "tree",
+      "evidence": "REJECT ALL, button, focused"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
      null,
      null
     ]
+   },
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "outOfFigure": {
+    "outside-page": 14,
+    "second-lap": 3
    }
   },
   "https://www.wisc.edu/": {
@@ -715,8 +880,16 @@
      null
     ],
     "passive": [
-     null,
-     null
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 14 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 14 units"
+     }
     ]
    }
   },
@@ -900,8 +1073,16 @@
      null
     ],
     "passive": [
-     null,
-     null
+     {
+      "state": "open",
+      "how": "tree",
+      "evidence": "Reject All, button, focused"
+     },
+     {
+      "state": "open",
+      "how": "tree",
+      "evidence": "Reject All, button, focused"
+     }
     ]
    }
   },
@@ -1087,8 +1268,16 @@
      null
     ],
     "passive": [
-     null,
-     null
+     {
+      "state": "open",
+      "how": "tree",
+      "evidence": "Accept All, button, focused"
+     },
+     {
+      "state": "dismissed",
+      "how": "tree",
+      "evidence": "no consent choice among 306 units, on a page that shows a banner"
+     }
     ]
    }
   },
@@ -1291,7 +1480,64 @@
    }
   },
   "https://www.dictionary.com/": {
-   "status": "no passive reading",
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "title",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "stops",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "field",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "typed",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "headings",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "landmarks",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "formFields",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "graphics",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "links",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "lists",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "frames",
+     "fleet": false,
+     "passive": false
+    }
+   ],
    "bannerState": {
     "fleet": [
      {
@@ -1306,6 +1552,20 @@
      }
     ],
     "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 165 units"
+     },
+     {
+      "state": null,
+      "how": "tree",
+      "evidence": "the reading has no unit"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
      null,
      null
     ]
@@ -1542,7 +1802,54 @@
    "reason": "the fleet's form-field sweep pressed 3 disclosure(s) open before it read its lists: - Precise geolocation data, and identification through device scanning, button, expanded; - Personalised advertising and content, advertising and content measurement, audience research and services development, button, expanded; - Store and slash or access information on a device, button, expanded"
   },
   "https://www.thesaurus.com/": {
-   "status": "no passive reading",
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "title",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "stops",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "field",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "typed",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "headings",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "formFields",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "links",
+     "fleet": false,
+     "passive": false
+    },
+    {
+     "channel": "lists",
+     "fleet": true,
+     "passive": false
+    },
+    {
+     "channel": "frames",
+     "fleet": false,
+     "passive": false
+    }
+   ],
    "bannerState": {
     "fleet": [
      {
@@ -1557,10 +1864,31 @@
      }
     ],
     "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 166 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 166 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
      null,
      null
     ]
-   }
+   },
+   "outOfFigure": {
+    "outside-page": 0,
+    "second-lap": 0,
+    "not-reached": 7
+   },
+   "finished": false,
+   "notReachedFrom": null
   },
   "https://www.house.gov/": {
    "status": "comparable",
@@ -1667,7 +1995,21 @@
    }
   },
   "https://www.mapquest.com/": {
-   "status": "no passive reading",
+   "status": "not comparable",
+   "problems": {
+    "title": [
+     "salon at salon slash x and 1 more page p",
+     "official map quest maps driving directio"
+    ],
+    "heading": [
+     9,
+     8
+    ],
+    "link": [
+     112,
+     114
+    ]
+   },
    "bannerState": {
     "fleet": [
      {
@@ -1682,56 +2024,64 @@
      }
     ],
     "passive": [
-     null,
-     null
+     {
+      "state": "dismissed",
+      "how": "tree",
+      "evidence": "no consent choice among 318 units, on a page that shows a banner"
+     },
+     {
+      "state": "dismissed",
+      "how": "tree",
+      "evidence": "no consent choice among 10 units, on a page that shows a banner"
+     }
     ]
    }
   }
  },
  "units": {
   "field": [
-   2,
-   7
+   3,
+   9
   ],
   "formFields": [
-   167,
-   182
+   182,
+   204
   ],
   "frames": [
-   0,
-   1
+   3,
+   15
   ],
   "graphics": [
-   194,
-   197
+   198,
+   202
   ],
   "headings": [
-   468,
-   502
+   538,
+   580
   ],
   "landmarks": [
-   159,
-   177
+   183,
+   205
   ],
   "links": [
-   797,
-   819
+   906,
+   962
   ],
   "lists": [
-   82,
-   84
+   84,
+   88
   ],
   "stops": [
-   889,
-   1092
+   962,
+   1208
   ],
   "title": [
-   6,
-   8
+   7,
+   9
   ],
   "typed": [
-   42,
-   42
+   53,
+   53
   ]
  },
  "misses": [
@@ -1785,6 +2135,291 @@
     "NAME",
     "ROLE",
     "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 4,
+   "expected": "Search, edit, focused, Search for topics or resources, blank",
+   "predicted": "Search, button, focused, editable, blank",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Search, edit, focused, Search for topics or resources, blank' -> 'Search, button, focused, editable, blank'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 5,
+   "expected": "Physician Fee Schedule , list item, focused, read only, 1 of 6, level 1",
+   "predicted": "Search , button, focused",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Physician Fee Schedule \\uf178, list item, focused, read only, 1 o' -> 'Search \\uf002, button, focused'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "POSITION",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 6,
+   "expected": "Local Coverage Determination , list item, focused, read only, 2 of 6, level 1",
+   "predicted": "Rural Health Transformation Program, button, focused, collapsed",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Local Coverage Determination \\uf178, list item, focused, read onl' -> 'Rural Health Transformation Program, button, focused, collap'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "POSITION",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 7,
+   "expected": "Medically Unlikely Edits , list item, focused, read only, 3 of 6, level 1",
+   "predicted": "Health Technology Ecosystem, button, focused, collapsed",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Medically Unlikely Edits \\uf178, list item, focused, read only, 3' -> 'Health Technology Ecosystem, button, focused, collapsed'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "POSITION",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 8,
+   "expected": "Telehealth , list item, focused, read only, 4 of 6, level 1",
+   "predicted": "Crushing Fraud, Waste, and Abuse, button, focused, collapsed",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Telehealth \\uf178, list item, focused, read only, 4 of 6, level 1' -> 'Crushing Fraud, Waste, and Abuse, button, focused, collapsed'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "POSITION",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 9,
+   "expected": "Covid-19 , list item, focused, read only, 5 of 6, level 1",
+   "predicted": "Medicare Drug Price Negotiation, button, focused, collapsed",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Covid-19 \\uf178, list item, focused, read only, 5 of 6, level 1' -> 'Medicare Drug Price Negotiation, button, focused, collapsed'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "POSITION",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 10,
+   "expected": "Agents and Brokers , list item, focused, read only, 6 of 6, level 1",
+   "predicted": "Innovation Center, button, focused, collapsed",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Agents and Brokers \\uf178, list item, focused, read only, 6 of 6,' -> 'Innovation Center, button, focused, collapsed'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "POSITION",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 11,
+   "expected": "Search, button, focused, expanded",
+   "predicted": " Show links, button, focused, collapsed",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Search, button, focused, expanded' -> '\\uf078 Show links, button, focused, collapsed'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 12,
+   "expected": "Close Site Search, menu button, focused, expanded, sub Menu",
+   "predicted": " Show links, button, focused, collapsed",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Close Site Search, menu button, focused, expanded, sub Menu' -> '\\uf078 Show links, button, focused, collapsed'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 13,
+   "expected": "Close Site Search, menu button, focused, expanded, sub Menu",
+   "predicted": " Show links, button, focused, collapsed",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Close Site Search, menu button, focused, expanded, sub Menu' -> '\\uf078 Show links, button, focused, collapsed'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "stops",
+   "i": 14,
+   "expected": "Close Site Search, menu button, focused, expanded, sub Menu",
+   "predicted": " Show links, button, focused, collapsed",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Close Site Search, menu button, focused, expanded, sub Menu' -> '\\uf078 Show links, button, focused, collapsed'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "field",
+   "i": 0,
+   "expected": "Search, edit, focused, Search for topics or resources, blank",
+   "predicted": "Search, edit, focused, blank",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "landmarks",
+   "i": 12,
+   "expected": "Site header, banner landmark, Official website of the United States government, region, An official website of the United States government",
+   "predicted": "Site header, banner landmark, header site search, search landmark, section, Search",
+   "measureClass": "unexplained",
+   "cause": "macos: landmark+name+role",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "landmarks",
+   "i": 14,
+   "expected": "Official website of the United States government, region, An official website of the United States government",
+   "predicted": "header site search, search landmark, Search CMS dot gov, heading, level 2",
+   "measureClass": "unexplained",
+   "cause": "macos: landmark+level+name+role",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "landmarks",
+   "i": 16,
+   "expected": "section, Search",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME"
    ],
    "stable": false
   },
@@ -1938,6 +2573,154 @@
     "NAME"
    ],
    "stable": false
+  },
+  {
+   "address": "https://www.hud.gov/",
+   "channel": "stops",
+   "i": 12,
+   "expected": "Read More, link, focused, linked, off screen",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "chromium build",
+   "reason": "Chromium 159.0.8154.6 predicted None; Chromium 160.0.8195.19 predicted 'Read More, link, focused, linked, off screen' and agrees",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.hud.gov/",
+   "channel": "stops",
+   "i": 15,
+   "expected": "Learn More, link, focused, linked, off screen",
+   "predicted": "Read More, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "network/runner",
+   "reason": "macOS and the control predict the same string, and this host another",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.hud.gov/",
+   "channel": "stops",
+   "i": 16,
+   "expected": "Sign Up, edit, focused, Email address, blank",
+   "predicted": "Learn More, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "macos: name+role+state",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.hud.gov/",
+   "channel": "stops",
+   "i": 17,
+   "expected": "Sign Up, button, focused",
+   "predicted": "Sign Up, edit, focused, off screen, Email address, blank",
+   "measureClass": "unexplained",
+   "cause": "macos: name+role+state",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.hud.gov/",
+   "channel": "stops",
+   "i": 18,
+   "expected": "Helping Americans, link, focused, linked, off screen",
+   "predicted": "Sign Up, button, focused, off screen",
+   "measureClass": "unexplained",
+   "cause": "macos: name+role+state",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.hud.gov/",
+   "channel": "stops",
+   "i": 38,
+   "expected": "vote dot gov, link, focused, linked, off screen",
+   "predicted": "vote dot gov, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'vote dot gov, link, focused, linked, off screen' -> 'vote dot gov, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.hud.gov/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "Opportunity Zones, heading, level 2",
+   "predicted": "English, Opportunity Zones, heading, level 2",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Opportunity Zones, heading, level 2' -> 'English, Opportunity Zones, heading, level 2'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.hud.gov/",
+   "channel": "landmarks",
+   "i": 1,
+   "expected": "content info landmark, U dot S. Department of Housing and Urban Development, same page, link, U dot S. Department of Housing and Urban Development",
+   "predicted": "content info landmark, U dot S. Department of Housing and Urban Development, same page, link, U dot S. Department of Housing and Urban Development, The White House, link, Fair Housing slash Equal Opportunity, link, USA Gov",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'content info landmark, U dot S. Department of Housing and Ur' -> 'content info landmark, U dot S. Department of Housing and Ur'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "STATE",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
   },
   {
    "address": "https://www.mcgill.ca/",
@@ -3587,8 +4370,8 @@
    "expected": "Two people smiling and making the Hook em, Horns hand sign while holding up white socks with colorful geometric patterns. The UT Kinesiology Lab Creating a Performance-Enhancing Sock, link, focused, linked",
    "predicted": "Two people smiling and making the Hook em, Horns hand sign while holding up white socks with colorful geometric patterns. The UT Kinesiology Lab Creating a Performance-Enhancing Sock, link, focused, linked, off screen",
    "measureClass": "unexplained",
-   "cause": "unexplained",
-   "reason": "'Two people smiling and making the Hook em, Horns hand sign w' -> 'Two people smiling and making the Hook em, Horns hand sign w'; no reading of the other source",
+   "cause": "chromium build",
+   "reason": "Chromium 159.0.8154.6 predicted 'Two people smiling and making the Hook em, Horns hand sign while holding up white socks with colorful geometric patterns. The UT Kinesiology Lab Creating a Performance-Enhancing Sock, link, focused, linked, off screen'; Chromium 160.0.8195.19 predicted 'Two people smiling and making the Hook em, Horns hand sign while holding up white socks with colorful geometric patterns. The UT Kinesiology Lab Creating a Performance-Enhancing Sock, link, focused, linked' and agrees",
    "read": false,
    "shape": [
     "NAME",
@@ -7100,8 +7883,8 @@
    "expected": "list, with 1 item, search landmark, Search for:, edit, Search...",
    "predicted": "list, with 1 item, search landmark, edit, Search...",
    "measureClass": "unexplained",
-   "cause": "unexplained",
-   "reason": "'list, with 1 item, search landmark, Search for:, edit, Searc' -> 'list, with 1 item, search landmark, edit, Search...'; no reading of the other source",
+   "cause": "chromium build",
+   "reason": "Chromium 159.0.8154.6 predicted 'list, with 1 item, search landmark, edit, Search...'; Chromium 160.0.8195.19 predicted 'list, with 1 item, search landmark, edit, Search..., Search for:' and does not agree either",
    "read": false,
    "shape": [
     "ROLE",
@@ -7112,6 +7895,750 @@
     "NAME"
    ],
    "stable": true
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 0,
+   "expected": "Open site navigation menu, menu button, focused, collapsed, sub Menu",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 1,
+   "expected": "Dictionary dot com, link, focused, linked, same page",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 2,
+   "expected": "Thesaurus dot com, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 4,
+   "expected": "Skip to content, link, focused, linked, same page",
+   "predicted": "Skip to content, link, focused, linked, off screen, same page",
+   "measureClass": "unexplained",
+   "cause": "network/runner",
+   "reason": "macOS and the control predict the same string, and this host another",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 7,
+   "expected": "upstander, link, focused, linked",
+   "predicted": "glampsite, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 8,
+   "expected": "amateur, link, focused, linked",
+   "predicted": "TIL, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 9,
+   "expected": "hopefully, link, focused, linked",
+   "predicted": "shojo, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 10,
+   "expected": "ubiquitous, link, focused, linked",
+   "predicted": "conundrum, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 11,
+   "expected": "superstardom, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "stops",
+   "i": 12,
+   "expected": "GOAT, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "main landmark, Leeroy Jenkins video game person facepalming, heading, level 3, link",
+   "predicted": "main landmark, shadow docket bust in silhouette balance scale ️, heading, level 3, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "headings",
+   "i": 1,
+   "expected": "March Madness basketball calendar, heading, level 3, link",
+   "predicted": "brainrot brain wastebasket ️, heading, level 3, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "headings",
+   "i": 2,
+   "expected": "Uttarayan kite om ️, heading, level 3, link",
+   "predicted": "PSL jack-o-lantern hot beverage, heading, level 3, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "headings",
+   "i": 3,
+   "expected": "aromantic prohibited kiss, heading, level 3, link",
+   "predicted": "yassification nail polish sparkles, heading, level 3, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "main landmark, clickable, Up Next, button",
+   "predicted": "main landmark, clickable, Play Video, button",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, Up Next, button' -> 'main landmark, clickable, Play Video, button'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "formFields",
+   "i": 1,
+   "expected": ", Rewind 10 Seconds, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "formFields",
+   "i": 2,
+   "expected": ", Pause, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "formFields",
+   "i": 3,
+   "expected": ", Fullscreen, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "formFields",
+   "i": 4,
+   "expected": ", Advanced Settings, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "formFields",
+   "i": 5,
+   "expected": "clickable, Unmute, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "formFields",
+   "i": 11,
+   "expected": "Up Next, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 18,
+   "expected": "list, with 7 items, GOAT, link",
+   "predicted": "list, with 7 items, conundrum, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 19,
+   "expected": "superstardom, link",
+   "predicted": "shojo, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 20,
+   "expected": "ubiquitous, link",
+   "predicted": "TIL, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 21,
+   "expected": "hopefully, link",
+   "predicted": "glampsite, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 22,
+   "expected": "amateur, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 23,
+   "expected": "upstander, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 28,
+   "expected": "Privacy, same page, link",
+   "predicted": "list, with 7 items, nauseous, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 29,
+   "expected": "list, with 7 items, under the weather, link",
+   "predicted": "conundrum, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 30,
+   "expected": "GOAT, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "network/runner",
+   "reason": "macOS and the control predict the same string, and this host another",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 36,
+   "expected": "aromantic prohibited kiss, heading, level 3, Love? Sure. Romance? Not so much. Learn why., link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 37,
+   "expected": "Uttarayan kite om ️, heading, level 3, Let's go fly a kite!, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 38,
+   "expected": "March Madness basketball calendar, heading, level 3, It's not just basketball — it's a whole frenzy., link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 39,
+   "expected": "Leeroy Jenkins video game person facepalming, heading, level 3, One shout. One charge. One internet legend., link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 40,
+   "expected": "content info landmark, WORD OF THE DAY, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "links",
+   "i": 41,
+   "expected": "tramontane, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "lists",
+   "i": 0,
+   "expected": "banner landmark, list, with 7 items, under the weather, link",
+   "predicted": "list, with 7 items, nauseous, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "frames",
+   "i": 4,
+   "expected": "frame",
+   "predicted": "frame, https: slash slash user-sync-api dot anyclip dot com slash setuid bidder equals neustar and uid equals 205400905827002443213",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "frames",
+   "i": 5,
+   "expected": "frame, frame, https: slash slash user-sync-api dot anyclip dot com slash setuid bidder equals onetag and gdpr equals and gdpr consent equals and us privacy equals and uid equals",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "frames",
+   "i": 6,
+   "expected": "frame, https: slash slash ssum-sec dot casalemedia dot com slash usermatch s equals 184674 and gdpr equals and gdpr consent equals and us privacy equals and cb equals https percent 3A percent 2F percent 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "frames",
+   "i": 7,
+   "expected": "frame, https: slash slash ads dot pubmatic dot com slash Ad Server slash js slash user sync dot html gdpr equals and gdpr consent equals and us privacy equals and predirect equals https percent",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "frames",
+   "i": 8,
+   "expected": "frame, https: slash slash pixel dot mathtag dot com slash sync slash iframe gdpr equals and gdpr consent equals and exsync equals https percent 3A percent 2F percent 2Fuser-sync-api dot anyclip",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.dictionary.com/",
+   "channel": "frames",
+   "i": 9,
+   "expected": "frame, https: slash slash u dot openx dot net slash w slash 1.0 slash cm id equals 891039ac-a 916-42bb-a 651-4be 9e 3b 201da and ph equals a 3aece 0c-9e 80-4316-8deb-faf 8",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
   },
   {
    "address": "https://www.netlify.com/",
@@ -7409,14 +8936,820 @@
    "stable": true
   },
   {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 0,
+   "expected": "Open site navigation menu, menu button, focused, collapsed, sub Menu",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 1,
+   "expected": "Thesaurus dot com, link, focused, linked, same page",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 2,
+   "expected": "Dictionary dot com, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 4,
+   "expected": "Skip to content, link, focused, linked, same page",
+   "predicted": "Skip to content, link, focused, linked, off screen, same page",
+   "measureClass": "unexplained",
+   "cause": "network/runner",
+   "reason": "macOS and the control predict the same string, and this host another",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 6,
+   "expected": "dirty, link, focused, linked",
+   "predicted": "handsome, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 7,
+   "expected": "make, link, focused, linked",
+   "predicted": "right, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 8,
+   "expected": "wild, link, focused, linked",
+   "predicted": "city, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 10,
+   "expected": "say, link, focused, linked",
+   "predicted": "student, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "chromium build",
+   "reason": "Chromium 159.0.8154.6 predicted 'student, link, focused, linked'; Chromium 160.0.8195.19 predicted 'slowly, link, focused, linked' and does not agree either",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 11,
+   "expected": "idea, link, focused, linked",
+   "predicted": "beg, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 12,
+   "expected": "leader, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 21,
+   "expected": "Synonyms and Antonyms of Words Thesaurus dot com, document, focused, read only",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 22,
+   "expected": "document, focused, read only, blank",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 25,
+   "expected": "link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 28,
+   "expected": "link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 29,
+   "expected": "Why this ad?, link, focused, linked, off screen",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "stops",
+   "i": 30,
+   "expected": "document, focused, read only, blank",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "main landmark, PSL jack-o-lantern hot beverage, heading, level 3, link",
+   "predicted": "main landmark, brat woman tipping hand ️ green square, heading, level 3, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "headings",
+   "i": 2,
+   "expected": "delulu zany face cyclone, heading, level 3, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "network/runner",
+   "reason": "macOS and the control predict the same string, and this host another",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "headings",
+   "i": 3,
+   "expected": "Schrödinger's cat package cat face, heading, level 3, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "graphics",
+   "i": 0,
+   "expected": "main landmark, To get missing image descriptions, open the context menu., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 9,
+   "expected": "list, with 7 items, leader, link",
+   "predicted": "list, with 7 items, beg, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 10,
+   "expected": "idea, link",
+   "predicted": "student, link",
+   "measureClass": "unexplained",
+   "cause": "network/runner",
+   "reason": "macOS and the control predict the same string, and this host another",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 11,
+   "expected": "say, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 13,
+   "expected": "wild, link",
+   "predicted": "house, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 14,
+   "expected": "make, link",
+   "predicted": "city, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 15,
+   "expected": "dirty, link",
+   "predicted": "right, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 19,
+   "expected": "Privacy, same page, link",
+   "predicted": "list, with 7 items, handsome, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 20,
+   "expected": "list, with 7 items, dirty, link",
+   "predicted": "beg, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 21,
+   "expected": "leader, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "network/runner",
+   "reason": "macOS and the control predict the same string, and this host another",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 24,
+   "expected": "To get missing image descriptions, open the context menu., Unlabelled graphic, LANGUAGE, heading, level 3, British Terms That Flummox Americans, heading, level 4, From jumpers to biscuits, certain British terms can leave Americans confused. Here are a few everyday expressions from across the pond and the American words they correspond to., link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 26,
+   "expected": "WORD USAGE, heading, level 3, Beeves and Other Plural Words You May Not Know Existed, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 27,
+   "expected": "WRITING TIPS, heading, level 3, Emotional Words We Should Have in English, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 28,
+   "expected": "SYNONYMS, heading, level 3, Are You Driving Down a Street or Thoroughfare?, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 30,
+   "expected": "Schrödinger's cat package cat face, heading, level 3, The cat is both dead and alive, but it's not a vampire. Find out what we mean., link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 31,
+   "expected": "delulu zany face cyclone, heading, level 3, Feeling delulu? This slang word is everywhere., link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 32,
+   "expected": "kawaii cat face sparkling heart, heading, level 3, Read up on Japan's obsession with all things cute., link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 33,
+   "expected": "PSL jack-o-lantern hot beverage, heading, level 3, Is it a cult drink or a cultural cliché?, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 35,
+   "expected": "content info landmark, WORD OF THE DAY, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "links",
+   "i": 36,
+   "expected": "tramontane, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "lists",
+   "i": 0,
+   "expected": "banner landmark, list, with 7 items, dirty, link",
+   "predicted": "list, with 7 items, handsome, link",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "frames",
+   "i": 7,
+   "expected": "frame, frame, https: slash slash user-sync-api dot anyclip dot com slash setuid bidder equals onetag and gdpr equals and gdpr consent equals and us privacy equals and uid equals",
+   "predicted": "frame, frame, https: slash slash user-sync-api dot anyclip dot com slash setuid bidder equals neustar and uid equals 205570905827002447395",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "frames",
+   "i": 8,
+   "expected": "frame, https: slash slash ssum-sec dot casalemedia dot com slash usermatch s equals 184674 and gdpr equals and gdpr consent equals and us privacy equals and cb equals https percent 3A percent 2F percent 2",
+   "predicted": "frame, https: slash slash user-sync-api dot anyclip dot com slash setuid bidder equals ttd and uid equals 6307c 410-3d 55-40af-bbff-bc 56f 3213223",
+   "measureClass": "unexplained",
+   "cause": "macos: name",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "frames",
+   "i": 9,
+   "expected": "frame, https: slash slash ads dot pubmatic dot com slash Ad Server slash js slash user sync dot html gdpr equals and gdpr consent equals and us privacy equals and predirect equals https percent",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "frames",
+   "i": 10,
+   "expected": "frame, https: slash slash pixel dot mathtag dot com slash sync slash iframe gdpr equals and gdpr consent equals and exsync equals https percent 3A percent 2F percent 2Fuser-sync-api dot anyclip",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.thesaurus.com/",
+   "channel": "frames",
+   "i": 11,
+   "expected": "frame, https: slash slash u dot openx dot net slash w slash 1.0 slash cm id equals 891039ac-a 916-42bb-a 651-4be 9e 3b 201da and ph equals a 3aece 0c-9e 80-4316-8deb-faf 8",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "macos: node",
+   "reason": "macOS and the control predict different strings",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
    "address": "https://www.house.gov/",
    "channel": "stops",
    "i": 15,
    "expected": "Watch Live House Floor Proceedings, link, focused, linked, Link to live dot house dot gov",
    "predicted": "Watch Live House Floor Proceedings (link is external), link, focused, linked, Link to live dot house dot gov (opens in a new window)",
    "measureClass": "unexplained",
-   "cause": "unexplained",
-   "reason": "'Watch Live House Floor Proceedings, link, focused, linked, L' -> 'Watch Live House Floor Proceedings (link is external), link,'; no reading of the other source",
+   "cause": "chromium build",
+   "reason": "Chromium 159.0.8154.6 predicted 'Watch Live House Floor Proceedings (link is external), link, focused, linked, Link to live dot house dot gov (opens in a new window)'; Chromium 160.0.8195.19 predicted 'Watch Live House Floor Proceedings, link, focused, linked, Link to live dot house dot gov' and agrees",
    "read": false,
    "shape": [
     "NAME",
@@ -7526,8 +9859,8 @@
    "expected": "Watch Live House Floor Proceedings, link, Link to live dot house dot gov",
    "predicted": "Watch Live House Floor Proceedings, (link is external), link, Link to live dot house dot gov (opens in a new window)",
    "measureClass": "unexplained",
-   "cause": "unexplained",
-   "reason": "'Watch Live House Floor Proceedings, link, Link to live dot h' -> 'Watch Live House Floor Proceedings, (link is external), link'; no reading of the other source",
+   "cause": "chromium build",
+   "reason": "Chromium 159.0.8154.6 predicted 'Watch Live House Floor Proceedings, (link is external), link, Link to live dot house dot gov (opens in a new window)'; Chromium 160.0.8195.19 predicted 'Watch Live House Floor Proceedings, link, Link to live dot house dot gov' and agrees",
    "read": false,
    "shape": [
     "NAME",
@@ -7535,6 +9868,499 @@
     "NAME"
    ],
    "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 1,
+   "expected": "Enter your email address:, edit, required, you at example dot com",
+   "predicted": "Email, edit, required, you at example dot com",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 3,
+   "expected": "Innovation Center, button, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 4,
+   "expected": "Medicare Drug Price Negotiation, button, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 5,
+   "expected": "Crushing Fraud, Waste, and Abuse, button, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 6,
+   "expected": "Health Technology Ecosystem, button, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 7,
+   "expected": "Rural Health Transformation Program, button, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 8,
+   "expected": "hero site search, search landmark, section, Search, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 9,
+   "expected": "button, editable, Search for keywords, topics or resources",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 10,
+   "expected": "Site header, banner landmark, Open Site Search, menu button, collapsed, sub Menu",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 13,
+   "expected": "header site search, search landmark, section, Search, edit, Search for topics or resources",
+   "predicted": "header site search, search landmark, section, Search, edit, 1234",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 18,
+   "expected": "Rural Health Transformation Program, button, expanded",
+   "predicted": "Rural Health Transformation Program, button, collapsed",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 19,
+   "expected": "Health Technology Ecosystem, button, expanded",
+   "predicted": "Health Technology Ecosystem, button, collapsed",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 20,
+   "expected": "Crushing Fraud, Waste, and Abuse, button, expanded",
+   "predicted": "Crushing Fraud, Waste, and Abuse, button, collapsed",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 21,
+   "expected": "Medicare Drug Price Negotiation, button, expanded",
+   "predicted": "Medicare Drug Price Negotiation, button, collapsed",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 22,
+   "expected": "Innovation Center, button, expanded",
+   "predicted": "Innovation Center, button, collapsed",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "formFields",
+   "i": 23,
+   "expected": "Hide links, button, expanded",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 8,
+   "expected": "Privacy Settings, visited, same page, link, Privacy settings",
+   "predicted": "Privacy Settings, same page, link, Privacy settings",
+   "measureClass": "history",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "STATE",
+    "STATE",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 37,
+   "expected": "list, with 5 items, National Provider Identifier (NPI) application slash update form, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 38,
+   "expected": "Become a medicare provider or supplier, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 39,
+   "expected": "Transmittals, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 40,
+   "expected": "Internet Only Manuals, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 41,
+   "expected": "CMS Forms list, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 42,
+   "expected": ", region, See what's new, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 43,
+   "expected": ", region, Learn more, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 46,
+   "expected": "list, with 5 items, CMS Forms list, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "links",
+   "i": 47,
+   "expected": "National Provider Identifier (NPI) application slash update form, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "lists",
+   "i": 1,
+   "expected": "main landmark, list, with 5 items, CMS Forms list, link",
+   "predicted": "main landmark, list, with 6 items, 23",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.cms.gov/",
+   "channel": "lists",
+   "i": 2,
+   "expected": "list, with 6 items, 23",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists:  Hide links, button, expanded; Innovation Center, button, expanded; Medicare Drug Price Negotiation, button, expanded and 4 more",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "NAME"
+   ],
+   "stable": false
   },
   {
    "address": "https://www.nist.gov/",
@@ -7831,6 +10657,1589 @@
     "STATE",
     "ROLE",
     "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "title",
+   "i": 0,
+   "expected": "purdue university profile 1 microsoft edge",
+   "predicted": "purdue university",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 0,
+   "expected": "Purdue University Home, link, focused, linked, same page",
+   "predicted": "Cookie consent, section, focused",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 1,
+   "expected": "Search and menu, button, focused, opens dialog",
+   "predicted": "Cookies Settings, Opens the preference center dialog, button, focused, opens dialog",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 2,
+   "expected": "Pause Slideshow, button, focused",
+   "predicted": "REJECT ALL, button, focused",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 3,
+   "expected": "APPLY NOW, link, focused, linked",
+   "predicted": "ACCEPT ALL COOKIES, button, focused",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 4,
+   "expected": "FIND YOUR MAJOR, link, focused, linked",
+   "predicted": "Close, button, focused",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 5,
+   "expected": "SCHEDULE A VISIT, link, focused, linked",
+   "predicted": "Cookies Settings, Opens the preference center dialog, button, focused, opens dialog",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 6,
+   "expected": "TUITION and COSTS, link, focused, linked",
+   "predicted": "REJECT ALL, button, focused",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 7,
+   "expected": "Search for:, edit, focused, Indian, blank",
+   "predicted": "ACCEPT ALL COOKIES, button, focused",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 8,
+   "expected": "Indianapolis, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 9,
+   "expected": "Housing, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 10,
+   "expected": "Academic Calendar, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 11,
+   "expected": "Online Programs, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 12,
+   "expected": "Graduate Programs, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 13,
+   "expected": "BOILER UP!, button, focused, collapsed, opens dialog",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 14,
+   "expected": "Request Information Opens in a new tab, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 15,
+   "expected": "Make your gift by December 31!, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 16,
+   "expected": "Open Built for Boilermakers Open Places on the patio, section, focused, current",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 17,
+   "expected": "Open Built for Boilermakers, button, focused, opens dialog",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 18,
+   "expected": "Open Places on the patio, button, focused, opens dialog",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 19,
+   "expected": "previous, button, focused",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 20,
+   "expected": "slide 1, button, focused, current",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 21,
+   "expected": "slide 2, button, focused",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 22,
+   "expected": "slide 3, button, focused",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 23,
+   "expected": "slide 4, button, focused",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 24,
+   "expected": "next, button, focused",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 25,
+   "expected": "New space telescope data decodes death throes of stars NOVEMBER 23, 2026, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 26,
+   "expected": "Research advances quantum computing that harnesses speed of light NOVEMBER 12, 2026, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 27,
+   "expected": "Purdue drone research advances frontiers of autonomous aviation NOVEMBER 17, 2026, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 28,
+   "expected": "Lilly Endowment awards Purdue $25M to advance AI and critical thinking efforts across campus NOVEMBER 30, 2026, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 29,
+   "expected": "MORE NEWS, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 30,
+   "expected": "Back to Top Button, button, focused",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 31,
+   "expected": "Purdue Logo, link, focused, linked, same page",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 32,
+   "expected": "Purdue University 610 Purdue Mall West Lafayette, IN 47907, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 33,
+   "expected": "765-494-4600, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 34,
+   "expected": "Facebook, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 35,
+   "expected": "Twitter, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 36,
+   "expected": "Linked In, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 37,
+   "expected": "Instagram, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 38,
+   "expected": "Youtube, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 39,
+   "expected": "tiktok, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 40,
+   "expected": "snapchat, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 41,
+   "expected": "SYSTEMWIDE OPTIONS, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 42,
+   "expected": "EXPLORE, button, focused, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 43,
+   "expected": "INFORMATION, button, focused, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 44,
+   "expected": "RESOURCES, button, focused, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 45,
+   "expected": "COMMUNICATION, button, focused, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 46,
+   "expected": "Copyright, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 47,
+   "expected": "Trademark Statement, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 48,
+   "expected": "Accessibility, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 49,
+   "expected": "EA slash EO University, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 50,
+   "expected": "Integrity Statement, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 51,
+   "expected": "Free Expression, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 52,
+   "expected": "College Scorecard (ed dot gov), link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 53,
+   "expected": "Privacy Policy, link, focused, linked, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 54,
+   "expected": "Contact Us, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 55,
+   "expected": "Cookies Settings, button, focused, opens dialog",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "stops",
+   "i": 70,
+   "expected": "Skip to content, link, focused, linked, same page",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "field",
+   "i": 0,
+   "expected": "Search for:, edit, focused, Housing, blank",
+   "predicted": "Search for:, edit, focused, In, blank",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 1,
+   "expected": "Start Your Search, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 2,
+   "expected": "EXPLORE LIFE AT PURDUE, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 3,
+   "expected": "SEE OUR IMPACT, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 4,
+   "expected": "New space telescope data decodes death throes of stars, heading, level 3, link, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 5,
+   "expected": "Research advances quantum computing that harnesses speed of light, heading, level 3, link, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 6,
+   "expected": "Purdue drone research advances frontiers of autonomous aviation, heading, level 3, link, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 7,
+   "expected": "Lilly Endowment awards Purdue $25M to advance AI and critical thinking efforts across campus, heading, level 3, link, Opens in a new tab",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 8,
+   "expected": "content info landmark, FOLLOW US, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 9,
+   "expected": "EXPLORE, button, collapsed, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 10,
+   "expected": "INFORMATION, button, collapsed, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 11,
+   "expected": "RESOURCES, button, collapsed, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "headings",
+   "i": 12,
+   "expected": "COMMUNICATION, button, collapsed, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "landmarks",
+   "i": 0,
+   "expected": "main landmark, section, Search for:, edit, Housing",
+   "predicted": "main landmark, section, Search for:, edit, In",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "landmarks",
+   "i": 1,
+   "expected": "Two women type on laptops and a man holds a notebook., graphic, clickable",
+   "predicted": "P Uedu-Top Slider-evergreen-P Uin..., graphic, clickable",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "formFields",
+   "i": 10,
+   "expected": "section, Search for:, edit, Indian",
+   "predicted": "section, Search for:, edit, In",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "formFields",
+   "i": 13,
+   "expected": "BOILER UP!, button, expanded, opens dialog",
+   "predicted": "clickable, current, Open Built for Boilermakers, button, opens dialog",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "formFields",
+   "i": 18,
+   "expected": "Cookies Settings, button, opens dialog",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "graphics",
+   "i": 0,
+   "expected": "content info landmark, Purdue Logo, graphic, clickable, same page, link",
+   "predicted": "Purdue Logo, graphic, clickable, same page, link",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "graphics",
+   "i": 1,
+   "expected": "main landmark, band in front of fireworks, graphic, clickable",
+   "predicted": "main landmark, milisavljevic-supernovajwst, graphic, clickable",
+   "measureClass": "unexplained",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "links",
+   "i": 33,
+   "expected": "COMMUNICATION, list, with 8 items, Annual Security Report, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "links",
+   "i": 34,
+   "expected": "Construction, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "links",
+   "i": 35,
+   "expected": "Emergency, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "links",
+   "i": 36,
+   "expected": "Information Technology, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "links",
+   "i": 37,
+   "expected": "Marketing and Communications, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "links",
+   "i": 38,
+   "expected": "Purdue News, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "links",
+   "i": 39,
+   "expected": "Purdue Hotline, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "links",
+   "i": 40,
+   "expected": "Timely Warnings, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "https://www.purdue.edu/",
+   "channel": "lists",
+   "i": 3,
+   "expected": "COMMUNICATION, list, with 8 items, Annual Security Report, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "page state",
+   "reason": "the banner was dismissed for the fleet and open for the passive browser",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
    ],
    "stable": true
   },

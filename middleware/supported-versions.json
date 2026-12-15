@@ -1209,48 +1209,73 @@
           }
         },
         "devtools-macos": {
-          "agreement": 0.807,
-          "units": 1171,
+          "agreement": 0.866,
+          "units": 3415,
           "date": "2026-12-15",
           "figure": "middleware/results/agreement-round-4/held-out/160.0.8195.19/devtools-macos/",
           "population": {
-            "pages": 9,
+            "pages": 20,
             "heldOut": true,
-            "units": 1171
+            "units": 3415
           },
           "ceiling": {
-            "agreement": 0.941,
-            "units": 1245
+            "agreement": 0.858,
+            "units": 3980
           },
           "shapes": {
             "NAME + ROLE + STATE + STATE": {
-              "agreement": 0.859,
-              "units": 185,
+              "agreement": 0.93,
+              "units": 739,
               "lowConfidence": false
             },
             "NAME + ROLE": {
-              "agreement": 0.839,
-              "units": 124,
-              "lowConfidence": false
-            },
-            "NAME + ROLE + LEVEL": {
-              "agreement": 0.937,
-              "units": 79,
+              "agreement": 0.878,
+              "units": 524,
               "lowConfidence": false
             },
             "NAME + ROLE + STATE + STATE + STATE": {
-              "agreement": 0.164,
-              "units": 73,
+              "agreement": 0.2,
+              "units": 165,
               "lowConfidence": true
+            },
+            "NAME + ROLE + LEVEL": {
+              "agreement": 0.963,
+              "units": 162,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 126,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE + STATE + NAME": {
+              "agreement": 0.939,
+              "units": 98,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE": {
+              "agreement": 0.918,
+              "units": 97,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 0.878,
+              "units": 90,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + ROLE": {
+              "agreement": 0.972,
+              "units": 71,
+              "lowConfidence": false
             },
             "STATE + ROLE + NAME + NAME + NAME + ROLE": {
               "agreement": 0.955,
               "units": 66,
               "lowConfidence": false
             },
-            "NAME + ROLE + STATE + STATE + NAME": {
-              "agreement": 0.938,
-              "units": 65,
+            "NAME": {
+              "agreement": 0.968,
+              "units": 62,
               "lowConfidence": false
             },
             "STATE + ROLE + NAME + NAME + NAME + NAME + ROLE": {
@@ -1258,14 +1283,39 @@
               "units": 55,
               "lowConfidence": false
             },
-            "NAME + ROLE + ROLE + LEVEL": {
+            "NAME + ROLE + ROLE": {
               "agreement": 1.0,
-              "units": 41,
+              "units": 45,
               "lowConfidence": false
             },
-            "NAME + ROLE + STATE": {
-              "agreement": 0.839,
-              "units": 31,
+            "NAME + ROLE + NAME": {
+              "agreement": 0.955,
+              "units": 44,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + ROLE + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 42,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + NAME": {
+              "agreement": 0.905,
+              "units": 42,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 0.784,
+              "units": 37,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + ROLE + ROLE + NAME": {
+              "agreement": 0.867,
+              "units": 30,
+              "lowConfidence": false
+            },
+            "NAME + STATE + ROLE": {
+              "agreement": 0.786,
+              "units": 28,
               "lowConfidence": false
             },
             "STATE + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
@@ -1273,19 +1323,54 @@
               "units": 28,
               "lowConfidence": true
             },
-            "STATE + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
-              "agreement": 0.815,
+            "NAME + NAME + ROLE": {
+              "agreement": 0.889,
               "units": 27,
               "lowConfidence": false
             },
             "NAME + ROLE + STATE + ROLE": {
               "agreement": 1.0,
+              "units": 27,
+              "lowConfidence": false
+            },
+            "STATE + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 0.815,
+              "units": 27,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + ROLE + ROLE": {
+              "agreement": 1.0,
               "units": 26,
               "lowConfidence": false
             },
-            "NAME": {
-              "agreement": 0.955,
+            "NAME + ROLE + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 24,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + ROLE": {
+              "agreement": 0.75,
+              "units": 24,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + ROLE": {
+              "agreement": 0.87,
+              "units": 23,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + ROLE + ROLE + LEVEL": {
+              "agreement": 1.0,
               "units": 22,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 20,
+              "lowConfidence": false
+            },
+            "ROLE + NAME": {
+              "agreement": 0.947,
+              "units": 19,
               "lowConfidence": false
             },
             "STATE + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE": {
@@ -1293,29 +1378,54 @@
               "units": 19,
               "lowConfidence": false
             },
-            "NAME + ROLE + LEVEL + ROLE": {
-              "agreement": 0.889,
-              "units": 18,
-              "lowConfidence": false
-            },
             "NAME + ROLE + LEVEL + ROLE + NAME": {
               "agreement": 1.0,
+              "units": 17,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + ROLE + LEVEL": {
+              "agreement": 0.706,
+              "units": 17,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE + NAME": {
+              "agreement": 0.8,
               "units": 15,
               "lowConfidence": false
             },
-            "ROLE + NAME": {
-              "agreement": 0.929,
-              "units": 14,
+            "NAME + ROLE + STATE + STATE + STATE + NAME": {
+              "agreement": 0.333,
+              "units": 15,
+              "lowConfidence": true
+            },
+            "NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 0.923,
+              "units": 13,
               "lowConfidence": false
             },
-            "NAME + STATE + ROLE": {
-              "agreement": 0.833,
-              "units": 12,
+            "NAME + NAME + ROLE + STATE + STATE": {
+              "agreement": 1.0,
+              "units": 13,
               "lowConfidence": false
             },
-            "ROLE + COUNT + NAME + ROLE + ROLE + LEVEL": {
+            "NAME + NAME + ROLE + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 12,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + COUNT + NAME + ROLE": {
+              "agreement": 0.917,
+              "units": 12,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 11,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + ROLE + NAME": {
+              "agreement": 0.9,
+              "units": 10,
               "lowConfidence": false
             },
             "STATE + NAME + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
@@ -1323,24 +1433,64 @@
               "units": 10,
               "lowConfidence": false
             },
-            "NAME + ROLE + NAME": {
+            "STATE + NAME + ROLE + NAME + ROLE + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 10,
+              "lowConfidence": false
+            },
+            "NAME + NAME + NAME + ROLE + ROLE + NAME": {
               "agreement": 1.0,
               "units": 9,
               "lowConfidence": false
             },
-            "NAME + ROLE + NAME + ROLE + LEVEL": {
-              "agreement": 1.0,
-              "units": 9,
-              "lowConfidence": false
-            },
-            "ROLE + NAME + ROLE": {
+            "NAME + ROLE + STATE + NAME + NAME": {
               "agreement": 0.778,
               "units": 9,
               "lowConfidence": false
             },
-            "ROLE + NAME + ROLE + LEVEL": {
+            "STATE + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 9,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 8,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 0.75,
+              "units": 8,
+              "lowConfidence": false
+            },
+            "NAME + NAME + NAME + ROLE": {
+              "agreement": 0.857,
+              "units": 7,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE + STATE + STATE + STATE": {
+              "agreement": 0.0,
+              "units": 7,
+              "lowConfidence": true
+            },
+            "ROLE + NAME + ROLE + NAME": {
               "agreement": 0.714,
               "units": 7,
+              "lowConfidence": false
+            },
+            "STATE + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 7,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 1.0,
+              "units": 6,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 6,
               "lowConfidence": false
             },
             "NAME + ROLE + LEVEL + NAME + ROLE": {
@@ -1348,33 +1498,38 @@
               "units": 6,
               "lowConfidence": true
             },
-            "NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
-              "agreement": 1.0,
-              "units": 6,
-              "lowConfidence": false
-            },
-            "NAME + ROLE + STATE + NAME": {
-              "agreement": 0.833,
-              "units": 6,
-              "lowConfidence": false
-            },
             "NAME + ROLE + STATE + STATE + POSITION + LEVEL": {
               "agreement": 0.0,
               "units": 6,
               "lowConfidence": true
+            },
+            "ROLE + COUNT + NAME + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 6,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 6,
+              "lowConfidence": false
             },
             "ROLE + COUNT + NAME + ROLE + STATE + ROLE": {
               "agreement": 1.0,
               "units": 6,
               "lowConfidence": false
             },
-            "ROLE + ROLE + COUNT + NAME + ROLE": {
-              "agreement": 0.833,
+            "ROLE + ROLE + NAME + ROLE": {
+              "agreement": 0.667,
               "units": 6,
               "lowConfidence": false
             },
             "ROLE + STATE + STATE": {
               "agreement": 0.5,
+              "units": 6,
+              "lowConfidence": true
+            },
+            "STATE + NAME + ROLE + NAME + ROLE + ROLE": {
+              "agreement": 1.0,
               "units": 6,
               "lowConfidence": false
             },
@@ -1383,43 +1538,83 @@
               "units": 5,
               "lowConfidence": false
             },
-            "NAME + NAME + ROLE": {
-              "agreement": 0.6,
-              "units": 5,
-              "lowConfidence": false
-            },
-            "NAME + ROLE + STATE + NAME + NAME": {
-              "agreement": 0.6,
-              "units": 5,
-              "lowConfidence": false
-            },
-            "NAME + ROLE + STATE + STATE + STATE + NAME": {
-              "agreement": 0.2,
-              "units": 5,
-              "lowConfidence": false
-            },
-            "STATE + NAME + ROLE + LEVEL": {
+            "NAME + NAME + NAME + ROLE + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 5,
               "lowConfidence": false
             },
-            "NAME + ROLE + NAME + ROLE": {
+            "NAME + NAME + NAME + ROLE + STATE + STATE": {
+              "agreement": 1.0,
+              "units": 5,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + STATE + STATE + STATE": {
+              "agreement": 0.0,
+              "units": 5,
+              "lowConfidence": true
+            },
+            "ROLE + NAME + ROLE + ROLE": {
+              "agreement": 1.0,
+              "units": 5,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + NAME": {
+              "agreement": 0.8,
+              "units": 5,
+              "lowConfidence": false
+            },
+            "NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 4,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + NAME + ROLE + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 4,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + ROLE + STATE": {
               "agreement": 0.75,
               "units": 4,
               "lowConfidence": false
             },
-            "ROLE + COUNT + NAME + ROLE + LEVEL": {
+            "NAME + ROLE + STATE + STATE + NAME + NAME": {
+              "agreement": 0.5,
+              "units": 4,
+              "lowConfidence": true
+            },
+            "NAME + ROLE + STATE + STATE + STATE + NAME + NAME": {
               "agreement": 1.0,
               "units": 4,
               "lowConfidence": false
             },
-            "ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+            "NAME + STATE + ROLE + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 4,
               "lowConfidence": false
             },
-            "ROLE + NAME + ROLE + NAME": {
+            "ROLE + COUNT + ROLE + COUNT + NAME + ROLE + ROLE + NAME": {
               "agreement": 0.75,
+              "units": 4,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 4,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE": {
+              "agreement": 0.75,
+              "units": 4,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + ROLE + COUNT + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 4,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + STATE": {
+              "agreement": 1.0,
               "units": 4,
               "lowConfidence": false
             },
@@ -1431,30 +1626,55 @@
             "STATE + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
               "agreement": 0.5,
               "units": 4,
-              "lowConfidence": false
+              "lowConfidence": true
             },
             "STATE + ROLE + NAME + NAME + NAME + NAME + NAME + NAME + ROLE": {
               "agreement": 0.75,
               "units": 4,
               "lowConfidence": false
             },
-            "NAME + NAME + ROLE + STATE + STATE": {
+            "NAME + NAME + NAME + ROLE + NAME": {
               "agreement": 1.0,
               "units": 3,
               "lowConfidence": false
             },
-            "NAME + ROLE + NAME + ROLE + STATE": {
+            "NAME + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 3,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + ROLE": {
+              "agreement": 1.0,
+              "units": 3,
+              "lowConfidence": false
+            },
+            "ROLE": {
+              "agreement": 1.0,
+              "units": 3,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 3,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + NAME + ROLE + ROLE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 3,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + NAME + ROLE + ROLE + LEVEL": {
               "agreement": 0.667,
               "units": 3,
               "lowConfidence": false
             },
-            "NAME + ROLE + ROLE": {
+            "ROLE + NAME + ROLE + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 3,
               "lowConfidence": false
             },
-            "NAME + ROLE + STATE + STATE + STATE + NAME + NAME": {
-              "agreement": 1.0,
+            "ROLE + NAME + STATE + ROLE + NAME": {
+              "agreement": 0.667,
               "units": 3,
               "lowConfidence": false
             },
@@ -1463,37 +1683,107 @@
               "units": 3,
               "lowConfidence": false
             },
-            "ROLE + ROLE + NAME + ROLE": {
-              "agreement": 0.667,
-              "units": 3,
-              "lowConfidence": false
-            },
-            "ROLE + ROLE + ROLE + COUNT + NAME + ROLE": {
+            "ROLE + ROLE + ROLE + NAME + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 3,
               "lowConfidence": false
             },
-            "NAME + NAME + NAME + ROLE": {
-              "agreement": 0.5,
-              "units": 2,
-              "lowConfidence": false
-            },
-            "NAME + NAME + NAME + ROLE + ROLE + LEVEL": {
+            "NAME + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
             },
-            "NAME + NAME + NAME + ROLE + STATE + STATE": {
+            "NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
             },
-            "NAME + NAME + ROLE + ROLE + LEVEL": {
+            "NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + NAME + NAME + NAME + NAME + ROLE + STATE + STATE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + NAME + NAME + ROLE + STATE + STATE + STATE": {
+              "agreement": 0.0,
+              "units": 2,
+              "lowConfidence": true
+            },
+            "NAME + NAME + ROLE + LEVEL + ROLE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + ROLE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + STATE + STATE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + NAME + ROLE + ROLE": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
             },
             "NAME + ROLE + NAME + ROLE + STATE + NAME": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + STATE + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + COUNT + NAME + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + COUNT + NAME + STATE + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + COUNT + ROLE + COUNT + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE + NAME + NAME + NAME": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
@@ -1508,22 +1798,47 @@
               "units": 2,
               "lowConfidence": false
             },
-            "NAME + ROLE + STATE + STATE + NAME + NAME": {
+            "NAME + ROLE + STATE + STATE + NAME + NAME + NAME": {
+              "agreement": 0.5,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE + STATE + POSITION": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
             },
-            "NAME + STATE + ROLE + ROLE + LEVEL": {
+            "NAME + STATE + ROLE + NAME": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
             },
-            "ROLE + COUNT + NAME + ROLE": {
-              "agreement": 0.0,
+            "ROLE + COUNT + NAME + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
             },
             "ROLE + COUNT + NAME + ROLE + STATE + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + STATE + ROLE": {
+              "agreement": 0.5,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + ROLE + COUNT + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + ROLE + COUNT + NAME + ROLE + NAME": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
@@ -1533,22 +1848,47 @@
               "units": 2,
               "lowConfidence": false
             },
-            "ROLE + NAME + NAME + ROLE + ROLE + LEVEL": {
-              "agreement": 0.5,
-              "units": 2,
-              "lowConfidence": false
-            },
-            "ROLE + NAME + ROLE + ROLE + LEVEL": {
+            "ROLE + COUNT + STATE + NAME + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
             },
-            "ROLE + NAME + STATE + ROLE + NAME": {
+            "ROLE + NAME + NAME + NAME + ROLE": {
               "agreement": 0.5,
               "units": 2,
               "lowConfidence": false
             },
+            "ROLE + NAME + ROLE + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + ROLE + STATE + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + STATE + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
             "ROLE + NAME + STATE + ROLE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + STATE + ROLE + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 0.5,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + COUNT + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
@@ -1573,6 +1913,11 @@
               "units": 2,
               "lowConfidence": false
             },
+            "ROLE + ROLE + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
             "ROLE + ROLE + ROLE + COUNT + NAME + ROLE + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 2,
@@ -1588,11 +1933,6 @@
               "units": 2,
               "lowConfidence": false
             },
-            "ROLE + ROLE + STATE": {
-              "agreement": 1.0,
-              "units": 2,
-              "lowConfidence": false
-            },
             "ROLE + ROLE + STATE + ROLE + NAME + ROLE": {
               "agreement": 1.0,
               "units": 2,
@@ -1603,7 +1943,32 @@
               "units": 2,
               "lowConfidence": false
             },
+            "STATE + NAME + ROLE + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "STATE + NAME + ROLE + ROLE": {
+              "agreement": 0.5,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "STATE + NAME + ROLE + STATE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
             "NAME + NAME + NAME": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": true
+            },
+            "NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + NAME + NAME + NAME + NAME + NAME + ROLE + STATE + STATE + STATE": {
               "agreement": 0.0,
               "units": 1,
               "lowConfidence": true
@@ -1613,17 +1978,117 @@
               "units": 1,
               "lowConfidence": true
             },
+            "NAME + NAME + NAME + NAME + ROLE + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": true
+            },
+            "NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + NAME + NAME + ROLE + LEVEL + NAME + NAME + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + NAME + NAME + ROLE + LEVEL + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE + STATE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + NAME + STATE + ROLE + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
             "NAME + ROLE + LEVEL + NAME + NAME + ROLE": {
               "agreement": 0.0,
               "units": 1,
               "lowConfidence": true
+            },
+            "NAME + ROLE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + NAME + ROLE + LEVEL": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": true
+            },
+            "NAME + ROLE + NAME + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + ROLE + LEVEL + NAME": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": true
+            },
+            "NAME + ROLE + NAME + ROLE + LEVEL + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
             },
             "NAME + ROLE + NAME + ROLE + NAME": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
             },
-            "NAME + ROLE + ROLE + NAME": {
+            "NAME + ROLE + NAME + ROLE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + STATE + STATE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + COUNT + NAME + ROLE + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + COUNT + NAME + STATE + ROLE + NAME + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + COUNT + ROLE + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + NAME + NAME": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
@@ -1633,8 +2098,28 @@
               "units": 1,
               "lowConfidence": false
             },
+            "NAME + ROLE + ROLE + NAME + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
             "NAME + ROLE + ROLE + NAME + ROLE": {
               "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + NAME + ROLE + NAME + STATE + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + NAME + ROLE + ROLE + COUNT + NAME + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + ROLE + NAME + ROLE + STATE + NAME + NAME": {
+              "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
             },
@@ -1642,11 +2127,6 @@
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
-            },
-            "NAME + ROLE + STATE + STATE + NAME + NAME + NAME": {
-              "agreement": 0.0,
-              "units": 1,
-              "lowConfidence": true
             },
             "NAME + ROLE + STATE + STATE + ROLE": {
               "agreement": 1.0,
@@ -1658,7 +2138,12 @@
               "units": 1,
               "lowConfidence": false
             },
-            "NAME + ROLE + STATE + STATE + STATE + STATE": {
+            "NAME + ROLE + STATE + STATE + STATE + POSITION": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE + STATE + STATE + STATE + NAME": {
               "agreement": 0.0,
               "units": 1,
               "lowConfidence": true
@@ -1673,12 +2158,52 @@
               "units": 1,
               "lowConfidence": true
             },
-            "ROLE": {
+            "ROLE + COUNT + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": true
+            },
+            "ROLE + COUNT + NAME + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
             },
             "ROLE + COUNT + ROLE + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + ROLE + NAME + ROLE + NAME": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + COUNT + STATE + NAME + NAME + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
@@ -1698,12 +2223,17 @@
               "units": 1,
               "lowConfidence": false
             },
-            "ROLE + NAME + NAME + NAME + ROLE": {
-              "agreement": 0.0,
-              "units": 1,
-              "lowConfidence": true
-            },
             "ROLE + NAME + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + NAME + ROLE + NAME": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
@@ -1713,7 +2243,32 @@
               "units": 1,
               "lowConfidence": false
             },
+            "ROLE + NAME + ROLE + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
             "ROLE + NAME + ROLE + NAME + ROLE + NAME + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + ROLE + NAME + STATE + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + ROLE + NAME + STATE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + ROLE + ROLE + NAME + ROLE": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
@@ -1722,6 +2277,11 @@
               "agreement": 0.0,
               "units": 1,
               "lowConfidence": true
+            },
+            "ROLE + NAME + ROLE + STATE + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
             },
             "ROLE + NAME + ROLE + STATE + ROLE + ROLE + LEVEL": {
               "agreement": 1.0,
@@ -1733,12 +2293,12 @@
               "units": 1,
               "lowConfidence": false
             },
-            "ROLE + ROLE": {
+            "ROLE + ROLE + COUNT + NAME + ROLE + NAME": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
             },
-            "ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+            "ROLE + ROLE + COUNT + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
@@ -1748,15 +2308,25 @@
               "units": 1,
               "lowConfidence": false
             },
+            "ROLE + ROLE + COUNT + NAME + STATE + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
             "ROLE + ROLE + COUNT + ROLE + NAME + NAME + NAME": {
               "agreement": 0.0,
               "units": 1,
               "lowConfidence": true
             },
-            "ROLE + ROLE + NAME": {
-              "agreement": 0.0,
+            "ROLE + ROLE + COUNT + ROLE + NAME + ROLE": {
+              "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
+            },
+            "ROLE + ROLE + COUNT + ROLE + NAME + ROLE + NAME": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": true
             },
             "ROLE + ROLE + NAME + ROLE + LEVEL": {
               "agreement": 1.0,
@@ -1774,11 +2344,6 @@
               "lowConfidence": false
             },
             "ROLE + ROLE + NAME + ROLE + NAME + NAME": {
-              "agreement": 1.0,
-              "units": 1,
-              "lowConfidence": false
-            },
-            "ROLE + ROLE + ROLE": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
@@ -1803,6 +2368,11 @@
               "units": 1,
               "lowConfidence": false
             },
+            "ROLE + ROLE + STATE + STATE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
             "ROLE + ROLE + STATE + STATE + NAME": {
               "agreement": 1.0,
               "units": 1,
@@ -1810,6 +2380,11 @@
             },
             "ROLE + ROLE + STATE + STATE + STATE + NAME": {
               "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + STATE + NAME + ROLE": {
+              "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
             },
@@ -1828,8 +2403,18 @@
               "units": 1,
               "lowConfidence": true
             },
-            "STATE + NAME + ROLE + ROLE": {
-              "agreement": 0.0,
+            "STATE + NAME + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "STATE + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "STATE + NAME + ROLE + STATE + STATE": {
+              "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
             },
@@ -9622,63 +10207,63 @@
           }
         },
         "devtools-macos": {
-          "agreement": 0.902,
-          "units": 3111,
+          "agreement": 0.882,
+          "units": 3535,
           "date": "2026-12-15",
           "figure": "middleware/results/agreement-round-4/held-out/159.0.8154.6/devtools-macos/",
           "population": {
-            "pages": 17,
+            "pages": 21,
             "heldOut": true,
-            "units": 3111
+            "units": 3535
           },
           "ceiling": {
-            "agreement": 0.862,
-            "units": 3609
+            "agreement": 0.861,
+            "units": 4106
           },
           "shapes": {
             "NAME + ROLE + STATE + STATE": {
-              "agreement": 0.945,
-              "units": 688,
+              "agreement": 0.928,
+              "units": 750,
               "lowConfidence": false
             },
             "NAME + ROLE": {
-              "agreement": 0.969,
-              "units": 455,
+              "agreement": 0.942,
+              "units": 566,
               "lowConfidence": false
             },
             "NAME + ROLE + STATE + STATE + STATE": {
-              "agreement": 0.182,
-              "units": 154,
+              "agreement": 0.187,
+              "units": 166,
               "lowConfidence": true
             },
             "NAME + ROLE + LEVEL": {
-              "agreement": 0.971,
-              "units": 140,
+              "agreement": 0.97,
+              "units": 165,
               "lowConfidence": false
             },
             "NAME + ROLE + ROLE + LEVEL": {
               "agreement": 1.0,
-              "units": 119,
-              "lowConfidence": false
-            },
-            "NAME + ROLE + STATE + STATE + NAME": {
-              "agreement": 0.967,
-              "units": 92,
-              "lowConfidence": false
-            },
-            "NAME + ROLE + STATE": {
-              "agreement": 0.911,
-              "units": 90,
+              "units": 130,
               "lowConfidence": false
             },
             "NAME + ROLE + LEVEL + ROLE": {
-              "agreement": 1.0,
-              "units": 73,
+              "agreement": 0.953,
+              "units": 107,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE": {
+              "agreement": 0.91,
+              "units": 100,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE + STATE + NAME": {
+              "agreement": 0.919,
+              "units": 99,
               "lowConfidence": false
             },
             "ROLE + COUNT + NAME + ROLE": {
-              "agreement": 1.0,
-              "units": 69,
+              "agreement": 0.945,
+              "units": 73,
               "lowConfidence": false
             },
             "STATE + ROLE + NAME + NAME + NAME + ROLE": {
@@ -9686,19 +10271,24 @@
               "units": 66,
               "lowConfidence": false
             },
+            "NAME": {
+              "agreement": 0.968,
+              "units": 62,
+              "lowConfidence": false
+            },
             "STATE + ROLE + NAME + NAME + NAME + NAME + ROLE": {
               "agreement": 0.909,
               "units": 55,
               "lowConfidence": false
             },
-            "NAME": {
-              "agreement": 0.96,
-              "units": 50,
-              "lowConfidence": false
-            },
             "NAME + ROLE + ROLE": {
               "agreement": 1.0,
               "units": 45,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + NAME": {
+              "agreement": 0.932,
+              "units": 44,
               "lowConfidence": false
             },
             "NAME + ROLE + NAME + ROLE + ROLE + LEVEL": {
@@ -9708,22 +10298,27 @@
             },
             "NAME + ROLE + ROLE + NAME": {
               "agreement": 1.0,
-              "units": 41,
-              "lowConfidence": false
-            },
-            "NAME + ROLE + NAME": {
-              "agreement": 0.943,
-              "units": 35,
+              "units": 42,
               "lowConfidence": false
             },
             "ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
               "agreement": 1.0,
-              "units": 33,
+              "units": 41,
+              "lowConfidence": false
+            },
+            "NAME + STATE + ROLE": {
+              "agreement": 0.867,
+              "units": 30,
               "lowConfidence": false
             },
             "ROLE + COUNT + NAME + ROLE + ROLE + NAME": {
               "agreement": 1.0,
               "units": 30,
+              "lowConfidence": false
+            },
+            "NAME + NAME + ROLE": {
+              "agreement": 0.893,
+              "units": 28,
               "lowConfidence": false
             },
             "STATE + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
@@ -9736,14 +10331,14 @@
               "units": 27,
               "lowConfidence": false
             },
-            "STATE + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
-              "agreement": 0.815,
+            "ROLE + NAME + ROLE": {
+              "agreement": 0.889,
               "units": 27,
               "lowConfidence": false
             },
-            "NAME + NAME + ROLE": {
-              "agreement": 0.885,
-              "units": 26,
+            "STATE + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 0.815,
+              "units": 27,
               "lowConfidence": false
             },
             "NAME + ROLE + NAME + ROLE + ROLE": {
@@ -9751,12 +10346,17 @@
               "units": 26,
               "lowConfidence": false
             },
-            "NAME + ROLE + NAME + ROLE": {
-              "agreement": 0.913,
-              "units": 23,
+            "NAME + ROLE + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 24,
               "lowConfidence": false
             },
-            "NAME + STATE + ROLE": {
+            "ROLE + NAME": {
+              "agreement": 0.625,
+              "units": 24,
+              "lowConfidence": true
+            },
+            "NAME + ROLE + NAME + ROLE": {
               "agreement": 0.913,
               "units": 23,
               "lowConfidence": false
@@ -9764,16 +10364,6 @@
             "ROLE + COUNT + NAME + ROLE + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 22,
-              "lowConfidence": false
-            },
-            "ROLE + NAME + ROLE": {
-              "agreement": 0.952,
-              "units": 21,
-              "lowConfidence": false
-            },
-            "NAME + ROLE + NAME + ROLE + LEVEL": {
-              "agreement": 1.0,
-              "units": 20,
               "lowConfidence": false
             },
             "NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
@@ -9786,19 +10376,24 @@
               "units": 19,
               "lowConfidence": false
             },
+            "ROLE + NAME + ROLE + LEVEL": {
+              "agreement": 0.778,
+              "units": 18,
+              "lowConfidence": false
+            },
             "NAME + ROLE + LEVEL + ROLE + NAME": {
               "agreement": 1.0,
               "units": 17,
               "lowConfidence": false
             },
-            "ROLE + NAME + ROLE + LEVEL": {
-              "agreement": 0.75,
+            "NAME + ROLE + STATE + NAME": {
+              "agreement": 0.812,
               "units": 16,
-              "lowConfidence": true
+              "lowConfidence": false
             },
             "NAME + ROLE + STATE + STATE + STATE + NAME": {
-              "agreement": 0.286,
-              "units": 14,
+              "agreement": 0.333,
+              "units": 15,
               "lowConfidence": true
             },
             "NAME + NAME + ROLE + ROLE + NAME": {
@@ -9806,22 +10401,17 @@
               "units": 13,
               "lowConfidence": false
             },
-            "NAME + ROLE + STATE + NAME": {
-              "agreement": 0.769,
+            "NAME + NAME + ROLE + STATE + STATE": {
+              "agreement": 0.846,
+              "units": 13,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + COUNT + NAME + ROLE": {
+              "agreement": 0.846,
               "units": 13,
               "lowConfidence": false
             },
             "NAME + NAME + ROLE + ROLE + LEVEL": {
-              "agreement": 1.0,
-              "units": 12,
-              "lowConfidence": false
-            },
-            "NAME + NAME + ROLE + STATE + STATE": {
-              "agreement": 0.833,
-              "units": 12,
-              "lowConfidence": false
-            },
-            "ROLE + NAME": {
               "agreement": 1.0,
               "units": 12,
               "lowConfidence": false
@@ -9831,10 +10421,10 @@
               "units": 11,
               "lowConfidence": false
             },
-            "ROLE + ROLE + COUNT + NAME + ROLE": {
-              "agreement": 1.0,
-              "units": 11,
-              "lowConfidence": false
+            "NAME + ROLE + LEVEL + NAME + ROLE": {
+              "agreement": 0.0,
+              "units": 10,
+              "lowConfidence": true
             },
             "ROLE + COUNT + NAME + ROLE + NAME": {
               "agreement": 1.0,
@@ -9856,6 +10446,21 @@
               "units": 9,
               "lowConfidence": false
             },
+            "NAME + ROLE + STATE + NAME + NAME": {
+              "agreement": 0.556,
+              "units": 9,
+              "lowConfidence": true
+            },
+            "ROLE + STATE + STATE": {
+              "agreement": 0.667,
+              "units": 9,
+              "lowConfidence": true
+            },
+            "STATE + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 9,
+              "lowConfidence": false
+            },
             "NAME + NAME + ROLE + NAME + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 8,
@@ -9866,13 +10471,18 @@
               "units": 8,
               "lowConfidence": false
             },
+            "STATE + NAME + ROLE": {
+              "agreement": 0.875,
+              "units": 8,
+              "lowConfidence": false
+            },
             "NAME + NAME + NAME + ROLE": {
               "agreement": 0.857,
               "units": 7,
               "lowConfidence": false
             },
-            "STATE + NAME + ROLE": {
-              "agreement": 1.0,
+            "ROLE + NAME + ROLE + NAME": {
+              "agreement": 0.714,
               "units": 7,
               "lowConfidence": false
             },
@@ -9882,6 +10492,16 @@
               "lowConfidence": false
             },
             "NAME + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 6,
+              "lowConfidence": false
+            },
+            "NAME + ROLE + STATE + STATE + POSITION + LEVEL": {
+              "agreement": 0.0,
+              "units": 6,
+              "lowConfidence": true
+            },
+            "NAME + STATE + ROLE + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 6,
               "lowConfidence": false
@@ -9901,7 +10521,7 @@
               "units": 6,
               "lowConfidence": false
             },
-            "ROLE + NAME + ROLE + NAME": {
+            "ROLE + ROLE + NAME": {
               "agreement": 0.667,
               "units": 6,
               "lowConfidence": false
@@ -9911,14 +10531,14 @@
               "units": 6,
               "lowConfidence": false
             },
-            "STATE + NAME + ROLE + LEVEL": {
+            "STATE + NAME + ROLE + NAME + ROLE + ROLE": {
               "agreement": 1.0,
               "units": 6,
               "lowConfidence": false
             },
-            "STATE + NAME + ROLE + NAME + ROLE + ROLE": {
+            "NAME + NAME + NAME + ROLE + LEVEL": {
               "agreement": 1.0,
-              "units": 6,
+              "units": 5,
               "lowConfidence": false
             },
             "NAME + NAME + NAME + ROLE + ROLE + LEVEL": {
@@ -9935,11 +10555,6 @@
               "agreement": 0.0,
               "units": 5,
               "lowConfidence": true
-            },
-            "NAME + ROLE + STATE + NAME + NAME": {
-              "agreement": 0.8,
-              "units": 5,
-              "lowConfidence": false
             },
             "NAME + ROLE + STATE + STATE + STATE + STATE": {
               "agreement": 0.0,
@@ -9976,6 +10591,11 @@
               "units": 4,
               "lowConfidence": false
             },
+            "ROLE": {
+              "agreement": 0.75,
+              "units": 4,
+              "lowConfidence": false
+            },
             "ROLE + COUNT + ROLE + COUNT + NAME + ROLE + ROLE + NAME": {
               "agreement": 1.0,
               "units": 4,
@@ -9986,7 +10606,12 @@
               "units": 4,
               "lowConfidence": false
             },
-            "ROLE + ROLE + NAME": {
+            "ROLE + NAME + ROLE + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 4,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE": {
               "agreement": 1.0,
               "units": 4,
               "lowConfidence": false
@@ -9995,6 +10620,21 @@
               "agreement": 1.0,
               "units": 4,
               "lowConfidence": false
+            },
+            "ROLE + ROLE + STATE": {
+              "agreement": 1.0,
+              "units": 4,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + STATE + ROLE + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 4,
+              "lowConfidence": false
+            },
+            "ROLE + STATE + STATE + NAME": {
+              "agreement": 0.0,
+              "units": 4,
+              "lowConfidence": true
             },
             "STATE + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
               "agreement": 0.5,
@@ -10021,6 +10661,11 @@
               "units": 3,
               "lowConfidence": false
             },
+            "NAME + ROLE + NAME + ROLE + STATE + NAME": {
+              "agreement": 1.0,
+              "units": 3,
+              "lowConfidence": false
+            },
             "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
               "agreement": 1.0,
               "units": 3,
@@ -10036,7 +10681,12 @@
               "units": 3,
               "lowConfidence": false
             },
-            "ROLE + ROLE": {
+            "ROLE + NAME + STATE + ROLE + NAME": {
+              "agreement": 0.667,
+              "units": 3,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
               "agreement": 1.0,
               "units": 3,
               "lowConfidence": false
@@ -10047,11 +10697,6 @@
               "lowConfidence": false
             },
             "ROLE + ROLE + ROLE + NAME + ROLE + LEVEL": {
-              "agreement": 1.0,
-              "units": 3,
-              "lowConfidence": false
-            },
-            "ROLE + ROLE + STATE": {
               "agreement": 1.0,
               "units": 3,
               "lowConfidence": false
@@ -10077,11 +10722,6 @@
               "lowConfidence": false
             },
             "NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
-              "agreement": 1.0,
-              "units": 2,
-              "lowConfidence": false
-            },
-            "NAME + NAME + NAME + ROLE + LEVEL": {
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
@@ -10181,16 +10821,6 @@
               "units": 2,
               "lowConfidence": false
             },
-            "NAME + STATE + ROLE + ROLE + LEVEL": {
-              "agreement": 1.0,
-              "units": 2,
-              "lowConfidence": false
-            },
-            "ROLE": {
-              "agreement": 1.0,
-              "units": 2,
-              "lowConfidence": false
-            },
             "ROLE + COUNT + NAME + NAME + ROLE + LEVEL + ROLE": {
               "agreement": 1.0,
               "units": 2,
@@ -10230,6 +10860,16 @@
               "agreement": 1.0,
               "units": 2,
               "lowConfidence": false
+            },
+            "ROLE + NAME + NAME + NAME + ROLE": {
+              "agreement": 0.5,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + NAME + ROLE + LEVEL + ROLE": {
+              "agreement": 0.0,
+              "units": 2,
+              "lowConfidence": true
             },
             "ROLE + NAME + ROLE + NAME + ROLE + LEVEL": {
               "agreement": 1.0,
@@ -10276,6 +10916,11 @@
               "units": 2,
               "lowConfidence": false
             },
+            "ROLE + ROLE + NAME + ROLE + STATE + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
+            },
             "ROLE + ROLE + ROLE": {
               "agreement": 1.0,
               "units": 2,
@@ -10296,10 +10941,20 @@
               "units": 2,
               "lowConfidence": false
             },
-            "ROLE + STATE + STATE + NAME": {
-              "agreement": 0.0,
+            "ROLE + STATE": {
+              "agreement": 0.5,
               "units": 2,
-              "lowConfidence": true
+              "lowConfidence": false
+            },
+            "ROLE + STATE + NAME + ROLE": {
+              "agreement": 0.5,
+              "units": 2,
+              "lowConfidence": false
+            },
+            "ROLE + STATE + ROLE + NAME + STATE + ROLE": {
+              "agreement": 1.0,
+              "units": 2,
+              "lowConfidence": false
             },
             "STATE + NAME + ROLE + NAME + ROLE": {
               "agreement": 1.0,
@@ -10330,6 +10985,11 @@
               "agreement": 0.0,
               "units": 1,
               "lowConfidence": false
+            },
+            "NAME + NAME + NAME + NAME + ROLE + LEVEL + NAME + ROLE + LEVEL + NAME + NAME + ROLE": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": true
             },
             "NAME + NAME + NAME + NAME + ROLE + ROLE": {
               "agreement": 1.0,
@@ -10366,6 +11026,11 @@
               "units": 1,
               "lowConfidence": false
             },
+            "NAME + ROLE + LEVEL + NAME + NAME + ROLE": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": true
+            },
             "NAME + ROLE + NAME + NAME": {
               "agreement": 1.0,
               "units": 1,
@@ -10400,6 +11065,11 @@
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
+            },
+            "NAME + ROLE + NAME + ROLE + NAME": {
+              "agreement": 0.0,
+              "units": 1,
+              "lowConfidence": true
             },
             "NAME + ROLE + NAME + ROLE + NAME + NAME": {
               "agreement": 1.0,
@@ -10544,7 +11214,7 @@
             "ROLE + COUNT + ROLE + NAME + ROLE + NAME": {
               "agreement": 0.0,
               "units": 1,
-              "lowConfidence": true
+              "lowConfidence": false
             },
             "ROLE + COUNT + STATE + NAME + NAME + ROLE + LEVEL": {
               "agreement": 1.0,
@@ -10563,11 +11233,6 @@
             },
             "ROLE + NAME + NAME + NAME + NAME + ROLE + LEVEL": {
               "agreement": 0.0,
-              "units": 1,
-              "lowConfidence": false
-            },
-            "ROLE + NAME + NAME + NAME + ROLE": {
-              "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
             },
@@ -10611,11 +11276,6 @@
               "units": 1,
               "lowConfidence": false
             },
-            "ROLE + NAME + ROLE + ROLE + LEVEL": {
-              "agreement": 1.0,
-              "units": 1,
-              "lowConfidence": false
-            },
             "ROLE + NAME + ROLE + ROLE + NAME + ROLE": {
               "agreement": 1.0,
               "units": 1,
@@ -10637,16 +11297,6 @@
               "lowConfidence": false
             },
             "ROLE + NAME + ROLE + STATE + STATE + ROLE": {
-              "agreement": 1.0,
-              "units": 1,
-              "lowConfidence": false
-            },
-            "ROLE + NAME + STATE + ROLE + NAME": {
-              "agreement": 1.0,
-              "units": 1,
-              "lowConfidence": false
-            },
-            "ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
@@ -10686,7 +11336,22 @@
               "units": 1,
               "lowConfidence": true
             },
+            "ROLE + ROLE + NAME + ROLE + LEVEL": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
             "ROLE + ROLE + NAME + ROLE + LEVEL + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + NAME + ROLE + NAME": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
+            "ROLE + ROLE + NAME + ROLE + NAME + NAME": {
               "agreement": 1.0,
               "units": 1,
               "lowConfidence": false
@@ -10706,6 +11371,11 @@
               "units": 1,
               "lowConfidence": false
             },
+            "ROLE + ROLE + STATE + NAME + ROLE": {
+              "agreement": 1.0,
+              "units": 1,
+              "lowConfidence": false
+            },
             "ROLE + ROLE + STATE + STATE": {
               "agreement": 1.0,
               "units": 1,
@@ -10721,22 +11391,7 @@
               "units": 1,
               "lowConfidence": false
             },
-            "ROLE + STATE": {
-              "agreement": 0.0,
-              "units": 1,
-              "lowConfidence": true
-            },
-            "ROLE + STATE + NAME + ROLE": {
-              "agreement": 1.0,
-              "units": 1,
-              "lowConfidence": false
-            },
             "ROLE + STATE + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE": {
-              "agreement": 0.0,
-              "units": 1,
-              "lowConfidence": true
-            },
-            "ROLE + STATE + STATE": {
               "agreement": 0.0,
               "units": 1,
               "lowConfidence": true

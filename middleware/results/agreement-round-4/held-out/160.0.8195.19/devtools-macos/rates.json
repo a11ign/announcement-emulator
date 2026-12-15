@@ -1,93 +1,93 @@
 {
  "heldOut": true,
- "pages": 9,
+ "pages": 20,
  "headline": {
-  "agreed": 945,
-  "units": 1171
+  "agreed": 2959,
+  "units": 3415
  },
  "ceiling": {
-  "agreed": 1171,
-  "units": 1245
+  "agreed": 3415,
+  "units": 3980
  },
  "byChannel": {
   "title": {
-   "agreed": 4,
-   "units": 5,
+   "agreed": 7,
+   "units": 9,
    "ceiling": {
-    "agreed": 5,
-    "units": 9
+    "agreed": 9,
+    "units": 20
    }
   },
   "stops": {
-   "agreed": 281,
-   "units": 396,
+   "agreed": 952,
+   "units": 1190,
    "ceiling": {
-    "agreed": 396,
-    "units": 409
+    "agreed": 1190,
+    "units": 1484
    }
   },
   "field": {
-   "agreed": 2,
-   "units": 3,
+   "agreed": 5,
+   "units": 9,
    "ceiling": {
-    "agreed": 3,
-    "units": 3
+    "agreed": 9,
+    "units": 9
    }
   },
   "typed": {
-   "agreed": 17,
-   "units": 17,
+   "agreed": 53,
+   "units": 53,
    "ceiling": {
-    "agreed": 17,
-    "units": 18
+    "agreed": 53,
+    "units": 54
    }
   },
   "headings": {
-   "agreed": 212,
-   "units": 247,
+   "agreed": 500,
+   "units": 556,
    "ceiling": {
-    "agreed": 247,
-    "units": 252
+    "agreed": 556,
+    "units": 583
    }
   },
   "landmarks": {
-   "agreed": 116,
-   "units": 133,
+   "agreed": 178,
+   "units": 201,
    "ceiling": {
-    "agreed": 133,
-    "units": 135
+    "agreed": 201,
+    "units": 213
    }
   },
   "formFields": {
-   "agreed": 91,
-   "units": 103,
+   "agreed": 171,
+   "units": 193,
    "ceiling": {
-    "agreed": 103,
-    "units": 114
+    "agreed": 193,
+    "units": 213
    }
   },
   "graphics": {
-   "agreed": 34,
-   "units": 38,
+   "agreed": 189,
+   "units": 202,
    "ceiling": {
-    "agreed": 38,
-    "units": 65
+    "agreed": 202,
+    "units": 263
    }
   },
   "links": {
-   "agreed": 170,
-   "units": 206,
+   "agreed": 820,
+   "units": 908,
    "ceiling": {
-    "agreed": 206,
-    "units": 210
+    "agreed": 908,
+    "units": 1033
    }
   },
   "lists": {
-   "agreed": 13,
-   "units": 15,
+   "agreed": 79,
+   "units": 86,
    "ceiling": {
-    "agreed": 15,
-    "units": 16
+    "agreed": 86,
+    "units": 92
    }
   },
   "frames": {
@@ -95,71 +95,154 @@
    "units": 8,
    "ceiling": {
     "agreed": 8,
-    "units": 14
+    "units": 16
    }
   }
  },
  "shapes": {
   "NAME + ROLE + STATE + STATE": {
-   "agreed": 159,
-   "units": 185,
+   "agreed": 687,
+   "units": 739,
    "ceiling": {
-    "agreed": 185,
-    "units": 191
+    "agreed": 739,
+    "units": 842
    },
    "misses": {
-    "page state": 23,
-    "unexplained": 8,
+    "page state": 24,
+    "macos: node": 12,
+    "unexplained": 11,
     "network/runner": 8,
+    "macos: state": 6,
+    "macos: name": 6,
     "no counterpart": 6,
-    "macos: state": 4
+    "chromium build": 2,
+    "macos: name+role": 1
    },
    "lowConfidence": false
   },
   "NAME + ROLE": {
-   "agreed": 104,
-   "units": 124,
+   "agreed": 460,
+   "units": 524,
    "ceiling": {
-    "agreed": 124,
-    "units": 142
+    "agreed": 524,
+    "units": 554
    },
    "misses": {
-    "page state": 91,
+    "page state": 117,
+    "macos: node": 23,
+    "macos: name": 13,
     "unexplained": 12,
     "network/runner": 7,
-    "no counterpart": 1
-   },
-   "lowConfidence": false
-  },
-  "NAME + ROLE + LEVEL": {
-   "agreed": 74,
-   "units": 79,
-   "ceiling": {
-    "agreed": 79,
-    "units": 80
-   },
-   "misses": {
-    "page state": 26,
-    "no counterpart": 4,
-    "unexplained": 1
+    "no counterpart": 2,
+    "macos: name+role": 2,
+    "macos: clickable+name+role": 2,
+    "macos: landmark+name": 2,
+    "macos: clickable+level+name+role": 1
    },
    "lowConfidence": false
   },
   "NAME + ROLE + STATE + STATE + STATE": {
-   "agreed": 12,
-   "units": 73,
+   "agreed": 33,
+   "units": 165,
    "ceiling": {
-    "agreed": 73,
-    "units": 73
+    "agreed": 165,
+    "units": 264
    },
    "misses": {
-    "network/runner": 32,
-    "unexplained": 18,
+    "macos: name": 57,
+    "network/runner": 36,
+    "unexplained": 27,
     "no counterpart": 10,
-    "page state": 4,
-    "quick test": 1
+    "page state": 9,
+    "quick test": 1,
+    "macos: name+role": 1
    },
    "lowConfidence": true
+  },
+  "NAME + ROLE + LEVEL": {
+   "agreed": 156,
+   "units": 162,
+   "ceiling": {
+    "agreed": 162,
+    "units": 164
+   },
+   "misses": {
+    "page state": 27,
+    "no counterpart": 4,
+    "unexplained": 1,
+    "macos: node": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 126,
+   "units": 126,
+   "ceiling": {
+    "agreed": 126,
+    "units": 142
+   },
+   "misses": {
+    "page state": 3
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + NAME": {
+   "agreed": 92,
+   "units": 98,
+   "ceiling": {
+    "agreed": 98,
+    "units": 103
+   },
+   "misses": {
+    "page state": 17,
+    "unexplained": 5,
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE": {
+   "agreed": 89,
+   "units": 97,
+   "ceiling": {
+    "agreed": 97,
+    "units": 112
+   },
+   "misses": {
+    "page state": 51,
+    "no counterpart": 3,
+    "unexplained": 3,
+    "network/runner": 1,
+    "macos: state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 79,
+   "units": 90,
+   "ceiling": {
+    "agreed": 90,
+    "units": 94
+   },
+   "misses": {
+    "page state": 56,
+    "macos: node": 6,
+    "macos: name": 3,
+    "network/runner": 2
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE": {
+   "agreed": 69,
+   "units": 71,
+   "ceiling": {
+    "agreed": 71,
+    "units": 74
+   },
+   "misses": {
+    "network/runner": 2,
+    "page state": 2
+   },
+   "lowConfidence": false
   },
   "STATE + ROLE + NAME + NAME + NAME + ROLE": {
    "agreed": 63,
@@ -173,17 +256,16 @@
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE + STATE + NAME": {
-   "agreed": 61,
-   "units": 65,
+  "NAME": {
+   "agreed": 60,
+   "units": 62,
    "ceiling": {
-    "agreed": 65,
-    "units": 65
+    "agreed": 62,
+    "units": 75
    },
    "misses": {
-    "page state": 17,
-    "unexplained": 3,
-    "no counterpart": 1
+    "page state": 3,
+    "unexplained": 2
    },
    "lowConfidence": false
   },
@@ -199,29 +281,95 @@
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + ROLE + LEVEL": {
-   "agreed": 41,
-   "units": 41,
+  "NAME + ROLE + ROLE": {
+   "agreed": 45,
+   "units": 45,
    "ceiling": {
-    "agreed": 41,
-    "units": 41
+    "agreed": 45,
+    "units": 78
    },
    "misses": {
-    "page state": 3
+    "page state": 17
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE": {
-   "agreed": 26,
-   "units": 31,
+  "NAME + ROLE + NAME": {
+   "agreed": 42,
+   "units": 44,
    "ceiling": {
-    "agreed": 31,
-    "units": 35
+    "agreed": 44,
+    "units": 48
    },
    "misses": {
-    "page state": 29,
-    "unexplained": 3,
-    "no counterpart": 2
+    "page state": 38,
+    "unexplained": 1,
+    "macos: node": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 42,
+   "units": 42,
+   "ceiling": {
+    "agreed": 42,
+    "units": 42
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + NAME": {
+   "agreed": 38,
+   "units": 42,
+   "ceiling": {
+    "agreed": 42,
+    "units": 42
+   },
+   "misses": {
+    "macos: name": 3,
+    "macos: node": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 29,
+   "units": 37,
+   "ceiling": {
+    "agreed": 37,
+    "units": 39
+   },
+   "misses": {
+    "macos: name": 5,
+    "macos: node": 2,
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + ROLE + NAME": {
+   "agreed": 26,
+   "units": 30,
+   "ceiling": {
+    "agreed": 30,
+    "units": 30
+   },
+   "misses": {
+    "macos: name": 3,
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + STATE + ROLE": {
+   "agreed": 22,
+   "units": 28,
+   "ceiling": {
+    "agreed": 28,
+    "units": 30
+   },
+   "misses": {
+    "macos: name": 2,
+    "network/runner": 2,
+    "macos: node": 1,
+    "unexplained": 1,
+    "page state": 1
    },
    "lowConfidence": false
   },
@@ -237,6 +385,30 @@
    },
    "lowConfidence": true
   },
+  "NAME + NAME + ROLE": {
+   "agreed": 24,
+   "units": 27,
+   "ceiling": {
+    "agreed": 27,
+    "units": 31
+   },
+   "misses": {
+    "unexplained": 2,
+    "macos: name": 1,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + ROLE": {
+   "agreed": 27,
+   "units": 27,
+   "ceiling": {
+    "agreed": 27,
+    "units": 27
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
   "STATE + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
    "agreed": 22,
    "units": 27,
@@ -249,26 +421,89 @@
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE + ROLE": {
+  "NAME + ROLE + NAME + ROLE + ROLE": {
    "agreed": 26,
    "units": 26,
    "ceiling": {
     "agreed": 26,
     "units": 26
    },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 24,
+   "units": 24,
+   "ceiling": {
+    "agreed": 24,
+    "units": 25
+   },
    "misses": {},
    "lowConfidence": false
   },
-  "NAME": {
-   "agreed": 21,
+  "ROLE + NAME + ROLE": {
+   "agreed": 18,
+   "units": 24,
+   "ceiling": {
+    "agreed": 24,
+    "units": 25
+   },
+   "misses": {
+    "macos: clickable+landmark+name+role": 3,
+    "page state": 3,
+    "unexplained": 1,
+    "macos: clickable+name+role": 1,
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE": {
+   "agreed": 20,
+   "units": 23,
+   "ceiling": {
+    "agreed": 23,
+    "units": 31
+   },
+   "misses": {
+    "page state": 4,
+    "chromium build": 1,
+    "no counterpart": 1,
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 22,
    "units": 22,
    "ceiling": {
     "agreed": 22,
-    "units": 27
+    "units": 22
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 20,
+   "units": 20,
+   "ceiling": {
+    "agreed": 20,
+    "units": 20
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME": {
+   "agreed": 18,
+   "units": 19,
+   "ceiling": {
+    "agreed": 19,
+    "units": 19
    },
    "misses": {
-    "unexplained": 1,
-    "page state": 1
+    "page state": 5,
+    "macos: name": 1
    },
    "lowConfidence": false
   },
@@ -284,66 +519,128 @@
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + LEVEL + ROLE": {
-   "agreed": 16,
-   "units": 18,
-   "ceiling": {
-    "agreed": 18,
-    "units": 18
-   },
-   "misses": {
-    "network/runner": 2,
-    "page state": 1
-   },
-   "lowConfidence": false
-  },
   "NAME + ROLE + LEVEL + ROLE + NAME": {
-   "agreed": 15,
-   "units": 15,
+   "agreed": 17,
+   "units": 17,
    "ceiling": {
-    "agreed": 15,
-    "units": 15
+    "agreed": 17,
+    "units": 17
    },
    "misses": {
     "page state": 4
    },
    "lowConfidence": false
   },
-  "ROLE + NAME": {
-   "agreed": 13,
-   "units": 14,
+  "ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 12,
+   "units": 17,
    "ceiling": {
-    "agreed": 14,
-    "units": 14
+    "agreed": 17,
+    "units": 17
+   },
+   "misses": {
+    "unexplained": 3,
+    "page state": 2,
+    "no counterpart": 1,
+    "macos: level+name+role": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + NAME": {
+   "agreed": 12,
+   "units": 15,
+   "ceiling": {
+    "agreed": 15,
+    "units": 17
    },
    "misses": {
     "page state": 5,
-    "macos: name": 1
+    "unexplained": 1,
+    "macos: name+state": 1,
+    "macos: state": 1
    },
    "lowConfidence": false
   },
-  "NAME + STATE + ROLE": {
-   "agreed": 10,
-   "units": 12,
+  "NAME + ROLE + STATE + STATE + STATE + NAME": {
+   "agreed": 5,
+   "units": 15,
    "ceiling": {
-    "agreed": 12,
-    "units": 12
+    "agreed": 15,
+    "units": 56
    },
    "misses": {
-    "unexplained": 1,
-    "network/runner": 1,
-    "page state": 1
+    "macos: name": 6,
+    "network/runner": 4
+   },
+   "lowConfidence": true
+  },
+  "NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 12,
+   "units": 13,
+   "ceiling": {
+    "agreed": 13,
+    "units": 13
+   },
+   "misses": {
+    "macos: node": 1
    },
    "lowConfidence": false
   },
-  "ROLE + COUNT + NAME + ROLE + ROLE + LEVEL": {
+  "NAME + NAME + ROLE + STATE + STATE": {
+   "agreed": 13,
+   "units": 13,
+   "ceiling": {
+    "agreed": 13,
+    "units": 18
+   },
+   "misses": {
+    "page state": 14
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + ROLE + LEVEL": {
    "agreed": 12,
    "units": 12,
    "ceiling": {
     "agreed": 12,
-    "units": 12
+    "units": 17
    },
    "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 11,
+   "units": 12,
+   "ceiling": {
+    "agreed": 12,
+    "units": 15
+   },
+   "misses": {
+    "page state": 5,
+    "network/runner": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + LEVEL": {
+   "agreed": 11,
+   "units": 11,
+   "ceiling": {
+    "agreed": 11,
+    "units": 11
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME": {
+   "agreed": 9,
+   "units": 10,
+   "ceiling": {
+    "agreed": 10,
+    "units": 11
+   },
+   "misses": {
+    "macos: node": 1
+   },
    "lowConfidence": false
   },
   "STATE + NAME + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
@@ -358,19 +655,17 @@
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + NAME": {
-   "agreed": 9,
-   "units": 9,
+  "STATE + NAME + ROLE + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 10,
+   "units": 10,
    "ceiling": {
-    "agreed": 9,
+    "agreed": 10,
     "units": 10
    },
-   "misses": {
-    "page state": 37
-   },
+   "misses": {},
    "lowConfidence": false
   },
-  "NAME + ROLE + NAME + ROLE + LEVEL": {
+  "NAME + NAME + NAME + ROLE + ROLE + NAME": {
    "agreed": 9,
    "units": 9,
    "ceiling": {
@@ -380,7 +675,7 @@
    "misses": {},
    "lowConfidence": false
   },
-  "ROLE + NAME + ROLE": {
+  "NAME + ROLE + STATE + NAME + NAME": {
    "agreed": 7,
    "units": 9,
    "ceiling": {
@@ -388,24 +683,118 @@
     "units": 9
    },
    "misses": {
-    "page state": 3,
+    "page state": 2,
     "unexplained": 1,
-    "no counterpart": 1
+    "macos: name+role+state": 1
    },
    "lowConfidence": false
   },
-  "ROLE + NAME + ROLE + LEVEL": {
-   "agreed": 5,
+  "STATE + NAME + ROLE + LEVEL": {
+   "agreed": 9,
+   "units": 9,
+   "ceiling": {
+    "agreed": 9,
+    "units": 9
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 8,
+   "units": 8,
+   "ceiling": {
+    "agreed": 8,
+    "units": 8
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 6,
+   "units": 8,
+   "ceiling": {
+    "agreed": 8,
+    "units": 8
+   },
+   "misses": {
+    "macos: name": 1,
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE": {
+   "agreed": 6,
    "units": 7,
    "ceiling": {
     "agreed": 7,
     "units": 7
    },
    "misses": {
-    "unexplained": 1,
-    "no counterpart": 1,
-    "page state": 1
+    "unexplained": 1
    },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + STATE + STATE": {
+   "agreed": 0,
+   "units": 7,
+   "ceiling": {
+    "agreed": 7,
+    "units": 9
+   },
+   "misses": {
+    "unexplained": 4,
+    "no counterpart": 1,
+    "macos: name": 1,
+    "history": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + NAME + ROLE + NAME": {
+   "agreed": 5,
+   "units": 7,
+   "ceiling": {
+    "agreed": 7,
+    "units": 9
+   },
+   "misses": {
+    "page state": 2,
+    "macos: landmark+name": 1,
+    "network/runner": 1
+   },
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE": {
+   "agreed": 7,
+   "units": 7,
+   "ceiling": {
+    "agreed": 7,
+    "units": 19
+   },
+   "misses": {
+    "page state": 10
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 6,
+   "units": 6,
+   "ceiling": {
+    "agreed": 6,
+    "units": 6
+   },
+   "misses": {
+    "page state": 7
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + NAME": {
+   "agreed": 6,
+   "units": 6,
+   "ceiling": {
+    "agreed": 6,
+    "units": 6
+   },
+   "misses": {},
    "lowConfidence": false
   },
   "NAME + ROLE + LEVEL + NAME + ROLE": {
@@ -420,7 +809,19 @@
    },
    "lowConfidence": true
   },
-  "NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+  "NAME + ROLE + STATE + STATE + POSITION + LEVEL": {
+   "agreed": 0,
+   "units": 6,
+   "ceiling": {
+    "agreed": 6,
+    "units": 8
+   },
+   "misses": {
+    "unexplained": 6
+   },
+   "lowConfidence": true
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE": {
    "agreed": 6,
    "units": 6,
    "ceiling": {
@@ -430,30 +831,15 @@
    "misses": {},
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE + NAME": {
-   "agreed": 5,
-   "units": 6,
-   "ceiling": {
-    "agreed": 6,
-    "units": 7
-   },
-   "misses": {
-    "page state": 4,
-    "unexplained": 1
-   },
-   "lowConfidence": false
-  },
-  "NAME + ROLE + STATE + STATE + POSITION + LEVEL": {
-   "agreed": 0,
+  "ROLE + COUNT + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 6,
    "units": 6,
    "ceiling": {
     "agreed": 6,
     "units": 6
    },
-   "misses": {
-    "unexplained": 6
-   },
-   "lowConfidence": true
+   "misses": {},
+   "lowConfidence": false
   },
   "ROLE + COUNT + NAME + ROLE + STATE + ROLE": {
    "agreed": 6,
@@ -465,15 +851,16 @@
    "misses": {},
    "lowConfidence": false
   },
-  "ROLE + ROLE + COUNT + NAME + ROLE": {
-   "agreed": 5,
+  "ROLE + ROLE + NAME + ROLE": {
+   "agreed": 4,
    "units": 6,
    "ceiling": {
     "agreed": 6,
-    "units": 7
+    "units": 8
    },
    "misses": {
-    "network/runner": 1,
+    "macos: landmark+level+name+role": 1,
+    "no counterpart": 1,
     "page state": 1
    },
    "lowConfidence": false
@@ -489,6 +876,16 @@
     "no counterpart": 2,
     "unexplained": 1
    },
+   "lowConfidence": true
+  },
+  "STATE + NAME + ROLE + NAME + ROLE + ROLE": {
+   "agreed": 6,
+   "units": 6,
+   "ceiling": {
+    "agreed": 6,
+    "units": 6
+   },
+   "misses": {},
    "lowConfidence": false
   },
   "NAME + NAME + NAME + ROLE + LEVEL": {
@@ -503,98 +900,183 @@
    },
    "lowConfidence": false
   },
-  "NAME + NAME + ROLE": {
-   "agreed": 3,
+  "NAME + NAME + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 5,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 6
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + STATE + STATE": {
+   "agreed": 5,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 9
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + STATE + STATE + STATE": {
+   "agreed": 0,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 10
+   },
+   "misses": {
+    "macos: name": 3,
+    "unexplained": 1,
+    "network/runner": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + NAME + ROLE + ROLE": {
+   "agreed": 5,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 20
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME": {
+   "agreed": 4,
    "units": 5,
    "ceiling": {
     "agreed": 5,
     "units": 6
    },
    "misses": {
-    "unexplained": 2
+    "network/runner": 1
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE + NAME + NAME": {
-   "agreed": 3,
-   "units": 5,
+  "NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 4,
+   "units": 4,
    "ceiling": {
-    "agreed": 5,
-    "units": 5
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + STATE": {
+   "agreed": 3,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
    },
    "misses": {
-    "page state": 2,
     "unexplained": 1,
-    "macos: name+role+state": 1
-   },
-   "lowConfidence": false
-  },
-  "NAME + ROLE + STATE + STATE + STATE + NAME": {
-   "agreed": 1,
-   "units": 5,
-   "ceiling": {
-    "agreed": 5,
-    "units": 5
-   },
-   "misses": {
-    "network/runner": 4
-   },
-   "lowConfidence": false
-  },
-  "STATE + NAME + ROLE + LEVEL": {
-   "agreed": 5,
-   "units": 5,
-   "ceiling": {
-    "agreed": 5,
-    "units": 5
-   },
-   "misses": {},
-   "lowConfidence": false
-  },
-  "NAME + ROLE + NAME + ROLE": {
-   "agreed": 3,
-   "units": 4,
-   "ceiling": {
-    "agreed": 4,
-    "units": 4
-   },
-   "misses": {
-    "page state": 2,
-    "unexplained": 1
-   },
-   "lowConfidence": false
-  },
-  "ROLE + COUNT + NAME + ROLE + LEVEL": {
-   "agreed": 4,
-   "units": 4,
-   "ceiling": {
-    "agreed": 4,
-    "units": 4
-   },
-   "misses": {},
-   "lowConfidence": false
-  },
-  "ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
-   "agreed": 4,
-   "units": 4,
-   "ceiling": {
-    "agreed": 4,
-    "units": 4
-   },
-   "misses": {},
-   "lowConfidence": false
-  },
-  "ROLE + NAME + ROLE + NAME": {
-   "agreed": 3,
-   "units": 4,
-   "ceiling": {
-    "agreed": 4,
-    "units": 4
-   },
-   "misses": {
-    "network/runner": 1,
     "page state": 1
    },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + NAME + NAME": {
+   "agreed": 2,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 5
+   },
+   "misses": {
+    "unexplained": 2
+   },
+   "lowConfidence": true
+  },
+  "NAME + ROLE + STATE + STATE + STATE + NAME + NAME": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + STATE + ROLE + ROLE + LEVEL": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + ROLE + COUNT + NAME + ROLE + ROLE + NAME": {
+   "agreed": 3,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {
+    "macos: name": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE": {
+   "agreed": 3,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {
+    "macos: landmark+name+role+set size": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {
+    "page state": 2
+   },
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + STATE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
    "lowConfidence": false
   },
   "ROLE + STATE + STATE + NAME": {
@@ -620,7 +1102,7 @@
    "misses": {
     "no counterpart": 2
    },
-   "lowConfidence": false
+   "lowConfidence": true
   },
   "STATE + ROLE + NAME + NAME + NAME + NAME + NAME + NAME + ROLE": {
    "agreed": 3,
@@ -634,7 +1116,7 @@
    },
    "lowConfidence": false
   },
-  "NAME + NAME + ROLE + STATE + STATE": {
+  "NAME + NAME + NAME + ROLE + NAME": {
    "agreed": 3,
    "units": 3,
    "ceiling": {
@@ -644,7 +1126,59 @@
    "misses": {},
    "lowConfidence": false
   },
-  "NAME + ROLE + NAME + ROLE + STATE": {
+  "NAME + NAME + ROLE + LEVEL": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {
+    "page state": 2
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 5
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE + ROLE + NAME + NAME": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + NAME + ROLE + ROLE + LEVEL": {
    "agreed": 2,
    "units": 3,
    "ceiling": {
@@ -652,31 +1186,30 @@
     "units": 3
    },
    "misses": {
-    "unexplained": 1,
-    "page state": 1
+    "unexplained": 1
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + ROLE": {
+  "ROLE + NAME + ROLE + ROLE + LEVEL": {
    "agreed": 3,
    "units": 3,
    "ceiling": {
     "agreed": 3,
-    "units": 4
+    "units": 7
    },
-   "misses": {
-    "page state": 17
-   },
+   "misses": {},
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE + STATE + STATE + NAME + NAME": {
-   "agreed": 3,
+  "ROLE + NAME + STATE + ROLE + NAME": {
+   "agreed": 2,
    "units": 3,
    "ceiling": {
     "agreed": 3,
     "units": 3
    },
-   "misses": {},
+   "misses": {
+    "unexplained": 1
+   },
    "lowConfidence": false
   },
   "ROLE + ROLE + COUNT + ROLE + NAME": {
@@ -689,19 +1222,7 @@
    "misses": {},
    "lowConfidence": false
   },
-  "ROLE + ROLE + NAME + ROLE": {
-   "agreed": 2,
-   "units": 3,
-   "ceiling": {
-    "agreed": 3,
-    "units": 3
-   },
-   "misses": {
-    "no counterpart": 1
-   },
-   "lowConfidence": false
-  },
-  "ROLE + ROLE + ROLE + COUNT + NAME + ROLE": {
+  "ROLE + ROLE + ROLE + NAME + ROLE + LEVEL": {
    "agreed": 3,
    "units": 3,
    "ceiling": {
@@ -711,19 +1232,80 @@
    "misses": {},
    "lowConfidence": false
   },
-  "NAME + NAME + NAME + ROLE": {
-   "agreed": 1,
+  "NAME + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 2,
    "units": 2,
    "ceiling": {
     "agreed": 2,
     "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + NAME + ROLE + STATE + STATE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + STATE + STATE + STATE": {
+   "agreed": 0,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 5
    },
    "misses": {
-    "unexplained": 1
+    "macos: state": 1,
+    "network/runner": 1
    },
-   "lowConfidence": false
+   "lowConfidence": true
   },
-  "NAME + NAME + NAME + ROLE + ROLE + LEVEL": {
+  "NAME + NAME + ROLE + LEVEL + ROLE + NAME + NAME": {
    "agreed": 2,
    "units": 2,
    "ceiling": {
@@ -733,7 +1315,7 @@
    "misses": {},
    "lowConfidence": false
   },
-  "NAME + NAME + NAME + ROLE + STATE + STATE": {
+  "NAME + NAME + ROLE + ROLE + NAME + NAME": {
    "agreed": 2,
    "units": 2,
    "ceiling": {
@@ -743,7 +1325,17 @@
    "misses": {},
    "lowConfidence": false
   },
-  "NAME + NAME + ROLE + ROLE + LEVEL": {
+  "NAME + NAME + ROLE + STATE + STATE + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME + ROLE + ROLE": {
    "agreed": 2,
    "units": 2,
    "ceiling": {
@@ -763,6 +1355,86 @@
    "misses": {
     "page state": 1
    },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + STATE + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + STATE + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + NAME + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
    "lowConfidence": false
   },
   "NAME + ROLE + STATE + NAME + ROLE": {
@@ -785,40 +1457,91 @@
    "misses": {},
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE + STATE + NAME + NAME": {
-   "agreed": 2,
+  "NAME + ROLE + STATE + STATE + NAME + NAME + NAME": {
+   "agreed": 1,
    "units": 2,
    "ceiling": {
     "agreed": 2,
     "units": 2
-   },
-   "misses": {},
-   "lowConfidence": false
-  },
-  "NAME + STATE + ROLE + ROLE + LEVEL": {
-   "agreed": 2,
-   "units": 2,
-   "ceiling": {
-    "agreed": 2,
-    "units": 2
-   },
-   "misses": {},
-   "lowConfidence": false
-  },
-  "ROLE + COUNT + NAME + ROLE": {
-   "agreed": 0,
-   "units": 2,
-   "ceiling": {
-    "agreed": 2,
-    "units": 3
    },
    "misses": {
-    "network/runner": 2,
-    "page state": 2
+    "unexplained": 1
    },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + POSITION": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + STATE + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
    "lowConfidence": false
   },
   "ROLE + COUNT + NAME + ROLE + STATE + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + STATE + ROLE": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "network/runner": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + ROLE + COUNT + NAME + ROLE + NAME": {
    "agreed": 2,
    "units": 2,
    "ceiling": {
@@ -838,19 +1561,7 @@
    "misses": {},
    "lowConfidence": false
   },
-  "ROLE + NAME + NAME + ROLE + ROLE + LEVEL": {
-   "agreed": 1,
-   "units": 2,
-   "ceiling": {
-    "agreed": 2,
-    "units": 2
-   },
-   "misses": {
-    "unexplained": 1
-   },
-   "lowConfidence": false
-  },
-  "ROLE + NAME + ROLE + ROLE + LEVEL": {
+  "ROLE + COUNT + STATE + NAME + ROLE + LEVEL": {
    "agreed": 2,
    "units": 2,
    "ceiling": {
@@ -860,7 +1571,7 @@
    "misses": {},
    "lowConfidence": false
   },
-  "ROLE + NAME + STATE + ROLE + NAME": {
+  "ROLE + NAME + NAME + NAME + ROLE": {
    "agreed": 1,
    "units": 2,
    "ceiling": {
@@ -868,11 +1579,75 @@
     "units": 2
    },
    "misses": {
-    "unexplained": 1
+    "prompt": 1
    },
    "lowConfidence": false
   },
+  "ROLE + NAME + ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + STATE + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + STATE + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
   "ROLE + NAME + STATE + ROLE + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + STATE + ROLE + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
    "agreed": 2,
    "units": 2,
    "ceiling": {
@@ -922,6 +1697,16 @@
    "misses": {},
    "lowConfidence": false
   },
+  "ROLE + ROLE + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
   "ROLE + ROLE + ROLE + COUNT + NAME + ROLE + ROLE + LEVEL": {
    "agreed": 2,
    "units": 2,
@@ -954,16 +1739,6 @@
    "misses": {},
    "lowConfidence": false
   },
-  "ROLE + ROLE + STATE": {
-   "agreed": 2,
-   "units": 2,
-   "ceiling": {
-    "agreed": 2,
-    "units": 2
-   },
-   "misses": {},
-   "lowConfidence": false
-  },
   "ROLE + ROLE + STATE + ROLE + NAME + ROLE": {
    "agreed": 2,
    "units": 2,
@@ -986,6 +1761,39 @@
    },
    "lowConfidence": false
   },
+  "STATE + NAME + ROLE + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 7
+   },
+   "misses": {
+    "page state": 31,
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + STATE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
   "NAME + NAME + NAME": {
    "agreed": 0,
    "units": 1,
@@ -996,6 +1804,28 @@
    "misses": {
     "prompt": 1,
     "page state": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + NAME + NAME + ROLE + STATE + STATE + STATE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 2
+   },
+   "misses": {
+    "macos: name": 1
    },
    "lowConfidence": true
   },
@@ -1011,7 +1841,124 @@
    },
    "lowConfidence": true
   },
+  "NAME + NAME + NAME + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "macos: node": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + NAME + NAME + ROLE + LEVEL + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + NAME + NAME + ROLE + LEVEL + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "page state": 2
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + STATE + ROLE + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
   "NAME + ROLE + LEVEL + NAME + NAME + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "no counterpart": 1,
+    "page state": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + ROLE + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 8
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME + ROLE + LEVEL": {
    "agreed": 0,
    "units": 1,
    "ceiling": {
@@ -1023,7 +1970,7 @@
    },
    "lowConfidence": true
   },
-  "NAME + ROLE + NAME + ROLE + NAME": {
+  "NAME + ROLE + NAME + NAME + ROLE + NAME": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
@@ -1033,7 +1980,101 @@
    "misses": {},
    "lowConfidence": false
   },
-  "NAME + ROLE + ROLE + NAME": {
+  "NAME + ROLE + NAME + ROLE + LEVEL + NAME": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + ROLE + NAME + ROLE + LEVEL + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + STATE + STATE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + STATE + ROLE + NAME + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + NAME + NAME": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
@@ -1055,6 +2096,16 @@
    },
    "lowConfidence": false
   },
+  "NAME + ROLE + ROLE + NAME + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
   "NAME + ROLE + ROLE + NAME + ROLE": {
    "agreed": 0,
    "units": 1,
@@ -1068,7 +2119,7 @@
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE + ROLE + ROLE + LEVEL": {
+  "NAME + ROLE + ROLE + NAME + ROLE + NAME + STATE + ROLE": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
@@ -1078,17 +2129,35 @@
    "misses": {},
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE + STATE + NAME + NAME + NAME": {
-   "agreed": 0,
+  "NAME + ROLE + ROLE + NAME + ROLE + ROLE + COUNT + NAME + NAME + ROLE": {
+   "agreed": 1,
    "units": 1,
    "ceiling": {
     "agreed": 1,
     "units": 1
    },
-   "misses": {
-    "unexplained": 1
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + NAME + ROLE + STATE + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
    },
-   "lowConfidence": true
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + ROLE + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
   },
   "NAME + ROLE + STATE + STATE + ROLE": {
    "agreed": 1,
@@ -1112,15 +2181,25 @@
    },
    "lowConfidence": false
   },
-  "NAME + ROLE + STATE + STATE + STATE + STATE": {
+  "NAME + ROLE + STATE + STATE + STATE + POSITION": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + STATE + STATE + NAME": {
    "agreed": 0,
    "units": 1,
    "ceiling": {
     "agreed": 1,
-    "units": 2
+    "units": 1
    },
    "misses": {
-    "no counterpart": 1
+    "macos: name": 1
    },
    "lowConfidence": true
   },
@@ -1146,7 +2225,71 @@
    },
    "lowConfidence": true
   },
-  "ROLE": {
+  "ROLE + COUNT + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + ROLE + ROLE + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "macos: node": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
@@ -1157,6 +2300,28 @@
    "lowConfidence": false
   },
   "ROLE + COUNT + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + ROLE + NAME + ROLE + NAME": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + STATE + NAME + NAME + ROLE + LEVEL": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
@@ -1202,24 +2367,32 @@
    },
    "lowConfidence": false
   },
-  "ROLE + NAME + NAME + NAME + ROLE": {
-   "agreed": 0,
-   "units": 1,
-   "ceiling": {
-    "agreed": 1,
-    "units": 1
-   },
-   "misses": {
-    "prompt": 1
-   },
-   "lowConfidence": true
-  },
   "ROLE + NAME + NAME + ROLE": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
     "agreed": 1,
     "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + NAME + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 2
    },
    "misses": {},
    "lowConfidence": false
@@ -1236,7 +2409,57 @@
    },
    "lowConfidence": false
   },
+  "ROLE + NAME + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
   "ROLE + NAME + ROLE + NAME + ROLE + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME + STATE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME + STATE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + ROLE + NAME + ROLE": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
@@ -1258,6 +2481,16 @@
     "page state": 1
    },
    "lowConfidence": true
+  },
+  "ROLE + NAME + ROLE + STATE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
   },
   "ROLE + NAME + ROLE + STATE + ROLE + ROLE + LEVEL": {
    "agreed": 1,
@@ -1281,17 +2514,19 @@
    },
    "lowConfidence": false
   },
-  "ROLE + ROLE": {
+  "ROLE + ROLE + COUNT + NAME + ROLE + NAME": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
     "agreed": 1,
     "units": 1
    },
-   "misses": {},
+   "misses": {
+    "page state": 1
+   },
    "lowConfidence": false
   },
-  "ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+  "ROLE + ROLE + COUNT + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
@@ -1302,6 +2537,16 @@
    "lowConfidence": false
   },
   "ROLE + ROLE + COUNT + NAME + ROLE + STATE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + STATE + ROLE": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
@@ -1323,7 +2568,17 @@
    },
    "lowConfidence": true
   },
-  "ROLE + ROLE + NAME": {
+  "ROLE + ROLE + COUNT + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + ROLE + NAME + ROLE + NAME": {
    "agreed": 0,
    "units": 1,
    "ceiling": {
@@ -1331,9 +2586,9 @@
     "units": 1
    },
    "misses": {
-    "network/runner": 1
+    "unexplained": 1
    },
-   "lowConfidence": false
+   "lowConfidence": true
   },
   "ROLE + ROLE + NAME + ROLE + LEVEL": {
    "agreed": 1,
@@ -1368,16 +2623,6 @@
    "lowConfidence": false
   },
   "ROLE + ROLE + NAME + ROLE + NAME + NAME": {
-   "agreed": 1,
-   "units": 1,
-   "ceiling": {
-    "agreed": 1,
-    "units": 1
-   },
-   "misses": {},
-   "lowConfidence": false
-  },
-  "ROLE + ROLE + ROLE": {
    "agreed": 1,
    "units": 1,
    "ceiling": {
@@ -1427,6 +2672,16 @@
    "misses": {},
    "lowConfidence": false
   },
+  "ROLE + ROLE + STATE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
   "ROLE + ROLE + STATE + STATE + NAME": {
    "agreed": 1,
    "units": 1,
@@ -1447,6 +2702,16 @@
    "misses": {
     "chromium build": 1
    },
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 2
+   },
+   "misses": {},
    "lowConfidence": false
   },
   "ROLE + STATE + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE": {
@@ -1483,16 +2748,35 @@
    },
    "lowConfidence": true
   },
-  "STATE + NAME + ROLE + ROLE": {
-   "agreed": 0,
+  "STATE + NAME + NAME + ROLE": {
+   "agreed": 1,
    "units": 1,
    "ceiling": {
     "agreed": 1,
-    "units": 5
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + STATE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
    },
    "misses": {
-    "page state": 31,
-    "chromium build": 1
+    "page state": 1
    },
    "lowConfidence": false
   },
@@ -1510,44 +2794,55 @@
   }
  },
  "causes": {
-  "page state": 363,
-  "no counterpart": 75,
-  "unexplained": 72,
-  "network/runner": 64,
+  "page state": 530,
+  "macos: name": 108,
+  "unexplained": 99,
+  "no counterpart": 79,
+  "network/runner": 73,
+  "macos: node": 51,
+  "chromium build": 10,
+  "macos: state": 9,
   "prompt": 6,
-  "macos: state": 4,
-  "chromium build": 2,
+  "macos: name+role": 4,
+  "macos: clickable+landmark+name+role": 3,
+  "macos: landmark+name": 3,
+  "macos: clickable+name+role": 3,
   "macos: name+role+state": 1,
+  "macos: name+state": 1,
   "quick test": 1,
-  "macos: name": 1
+  "macos: level+name+role": 1,
+  "macos: landmark+level+name+role": 1,
+  "macos: clickable+level+name+role": 1,
+  "macos: landmark+name+role+set size": 1,
+  "history": 1
  },
  "otherPageState": {
-  "units": 901,
-  "pages": 5
+  "units": 1642,
+  "pages": 11
  },
  "secondRunUnread": {
   "pages": [],
   "headlineWithout": {
-   "agreed": 945,
-   "units": 1171
+   "agreed": 2959,
+   "units": 3415
   }
  },
  "fleetDiffers": {
-  "units": 74,
-  "agreed": 22,
-  "pages": 9
+  "units": 565,
+  "agreed": 315,
+  "pages": 16
  },
  "headlineWithFleetDiffers": {
-  "agreed": 967,
-  "units": 1245
+  "agreed": 3274,
+  "units": 3980
  },
  "pressedOpen": {
-  "units": 314,
-  "agreed": 153,
-  "pages": 2
+  "units": 650,
+  "agreed": 457,
+  "pages": 6
  },
  "headlineWithPressedOpen": {
-  "agreed": 1098,
-  "units": 1485
+  "agreed": 3416,
+  "units": 4065
  }
 }
