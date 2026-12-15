@@ -6,7 +6,7 @@ Round three (`../agreement-round-3/`, A11-612) has 478 misses in the two Tab-sto
 
 **These are not agreement figures.** Round three's pages are *seen* now, as round two's were: they were used to find causes and are not a score. The score is round four's (A11-624), which measures after step 2 of this ticket.
 
-**Two steps.** Step 1 (pull request 83) named every unit's cause and decided whose each is. Step 2 (this file's later sections) makes the fixes in `middleware/runtime/predict.py` (A11-623 held it in step 1), with a test each, and re-scores round three's records on the two Linux readings. The two macOS readings are **not re-scored** here (see "The macOS readings").
+**Two steps.** Step 1 (pull request 83) named every unit's cause and decided whose each is. Step 2 (this file's later sections) makes the fixes in `middleware/runtime/predict.py` (A11-623 held it in step 1), with a test each, and re-scores round three's records on the two Linux readings. The macOS readings are round 4's (see "The macOS readings").
 
 ## What is whose, and what is done about it
 
@@ -76,15 +76,15 @@ A passive run of the 32 pages with `main`'s runtime (A11-619 and A11-623 in it),
 
 Round three's runs lost 10 to 63 events on census.gov and 1 on the others. The remaining ones are a focus move to an element that no tree of the page holds (`no-node`). They are 1 move a page, a cause this run does not settle (the reports hold the count and the cause, not the element), and no fix is made on a guess. Whether the 82 units fell to these is read in the re-score table below (census.gov 29 to 21 on 159 Linux; 160 Linux has no committed units).
 
-## The macOS readings: not re-scored
+## The macOS readings: round 4's, by the ticket's Decision
 
-`.github/workflows/tab-stops-macos.yml` reads the 12 pages of `a11-622-pages.json` on `macos-latest`, once in each build, and is started by committing `a11-622-tab-stops-macos-run.txt`. It was started twice. The first run (49623034777) failed for the infrastructure's reason: GitHub could not acquire a macOS runner ("Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times"), and no step ran. The second (49626624788) was cancelled before it started, because two macOS jobs of about 25 minutes weigh about 500 CI minutes and the ticket had spent more than its 300 (the board holds a run at 600). So:
+The ticket's Decisions (Owner, 2026-12-15) replace the macOS part of the done-when: "The macOS part of the done-when is replaced by round 4 (A11-624): it reads both macOS builds on fresh held-out pages after this PR merges, which is the stronger test, so the macOS re-score of round 3's pages is NOT needed before or after merge, and no person needs to dispatch it." So:
 
-* **160 macOS (1.66% as committed) and 159 macOS (1.17%) were not read again.** Both are under 2% as committed; the fixes could add units there (on Linux, healthcare.gov and nsw.gov.au score more stops than in round three), so "under 2% on every listed reading" is **verified on the two Linux readings only**.
-* **`macos: node` (113 units) is not established**, as step 1 left it: no record shows a node the macOS tree lacks, and no fix is made on a guess. It is for the macOS readings to settle.
+* **160 macOS (1.66% as committed) and 159 macOS (1.17%) are not read again here, and nothing after merge re-reads them.** Round 4 (A11-624) reads both macOS builds on fresh held-out pages after this change.
+* **`macos: node` (113 units, below the 2% bar in round 3) is left "not established"**, as step 1 left it: no record shows a node the macOS tree lacks, and no fix is made on a guess. The owner reads it in round 4's causes and files it if it is over 2% there.
+* **The Linux re-score meets the class bar for this change** (below: 1.82% and 1.91%).
 
-**After merge, who and how.** The board's `agent` verifier run (an After-merge check, started once this change is in a release installed on the host) reads the two macOS readings, by the steps in the header of `agreement/check_round3_macos.sh`: push a branch with a new line in the stamp file (that starts the workflow; a dispatch is a person's), when its run has finished download the two artifacts and delete them, then run `sh middleware/agreement/check_round3_macos.sh <dir>`. **Pass:** exit 0 and "both readings are under 2% with the pages read again" (it exits 1 when a reading is over, and 2 when a report is missing; tried here on the Linux reports, `... <dir> devtools-linux`, which gives the Linux figures above). The verifier also reads the stops of the four pages of `macos: node` (healthcare.gov, census.gov, nsw.gov.au, target.com) in those reports against the fleet's, and says which of the walk, a modal or the matcher the units are; if they are the runtime's, that is the ticket filed through `found-on-path.json` (2).
-
+(For the record: a macOS reading of the 12 pages was started twice from `.github/workflows/tab-stops-macos.yml`. The first run, 49623034777, got no macOS runner; the second was cancelled before it started, to stay inside the CI budget. The workflow stays in the repository as a tool and never runs on the default branch.)
 
 ## Re-score
 
