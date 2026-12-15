@@ -6,7 +6,7 @@ Kinds: (a) another control stands where NVDA's stop is, (b) the same control wit
 agreeing. So a unit that lacks both `off screen` and `same page` is `off screen on focus`, and the causes this ticket fixes (`FIXED`) hold only units whose words differ by that alone.
 
 A cause is told by the page and the index of the unit where a row of `WHERE` names them, else by the words of the two strings where they are enough, else by a row of `OTHER`, else by what the run did on the page
-(passive-runs.json's lost events). Nothing is read from a browser: what was looked at live, to write a row, is said in the write-up, and is not an input here."""
+(passive-runs.json's lost events). Round 3's rows are A11-622's (`Row.round` is 3): a row reads only its own round's pages. Nothing is read from a browser: what was looked at live, to write a row, is said in the write-up, and is not an input here."""
 import argparse, collections, os, re, sys, typing
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,7 +16,7 @@ import round2_records as records      # noqa: E402
 UNEXPLAINED, NO_COUNTERPART = 'unexplained, stops', 'no counterpart, stops'
 KINDS = {'a': 'another control', 'b': 'the same control, other words', 'c': 'no counterpart'}
 FIXED = ('same page', 'combo box position', 'placeholder repeated')
-CAUSES = FIXED + ('off screen on focus', 'selected text', 'lost focus move', 'opened by the focus', 'visited', 'left open', 'walk start', 'consent dialog', 'content differs', 'widget state', 'other')
+CAUSES = FIXED + ('off screen on focus', 'name on focus', 'selected text', 'lost focus move', 'opened by the focus', 'visited', 'left open', 'walk start', 'consent dialog', 'content differs', 'widget state', 'other')
 
 STATE_WORDS = {'focused', 'off screen', 'same page', 'visited', 'linked', 'expanded', 'collapsed', 'current page'}
 POSITION = re.compile(r'\d+ of \d+$')
@@ -28,11 +28,12 @@ def span(first, last): return set(range(first, last + 1))
 
 
 class Row(typing.NamedTuple):
-    """A cause told by where the unit is: the page, and the fleet's numbers of its stops there. `why` is what in the records shows it."""
+    """A cause told by where the unit is: the page, and the fleet's numbers of its stops there. `why` is what in the records shows it. `round` is the round whose pages the row names: a row never reads another round's units."""
     cause: str
     page: str
     stops: set
     why: str
+    round: int = 2
 
 
 # Read before the words, which would name these units wrongly or not at all: a page or a walk that was not the same for both, and moves the records show were matched to another element.
@@ -53,6 +54,19 @@ WHERE = (
     Row('content differs', 'timeanddate.com', {10, 12}, "the world clocks name other cities (`London` for `New York`)"),
     Row('lost focus move', 'timeanddate.com', {3, 4, 6}, "Linux only: the macOS readings of the same builds have NVDA's words (`Home slash`). The element was matched by the page script's name (`Home`, without the CSS-generated `/`)"),
     Row('lost focus move', 'canada.ca', {62}, "the prediction's `current page` link is the page's other `Taxes` link (the fleet's stop 15): the move was matched by name"),
+    # Round 3 (A11-622): the held-out pages of A11-612. Each row says what the fleet's two captures, or a read of the page on the agents host on 2026-12-15, show; results/round-3-causes/a11-622-tab-stops.md has the evidence.
+    Row('name on focus', 'ucas.com', {39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87},
+        "a focusable list item of the featured providers' carousel: NVDA says its content as its name (`Featured Favourite this event ...`), the prediction says none. Blink names a focusable list item from its content only while it has the focus "
+        "(`AXObject::SupportsNameFromContents`), so a tree read while it had not names it `''`; the page's own `focusin` event carries the name the browser gave it (`axName`)", 3),
+    Row('name on focus', 'noaa.gov', {17}, "a focusable `section` (`Find your local weather `): NVDA says its content as its name, the prediction says none; the rule of the list items of ucas.com", 3),
+    Row('left open', 'epa.gov', {0, 7, *span(8, 16)}, "the record's `interaction.stateChanges` has `Here's how you know` and `About EPA` pressed (`collapsed`, then `expanded`, `afterSource: focus`): the fleet says `expanded` and walks the open menu's nine links (8-16)", 3),
+    Row('left open', 'noaa.gov', {16}, "the record's `interaction.stateChanges` has `Here's how you know` pressed (`collapsed`, then `expanded`): the fleet says `expanded`, the prediction `collapsed`", 3),
+    Row('left open', 'healthcare.gov', {0}, "the record's `interaction.stateChanges` has `Here's how you know` pressed (`collapsed`, then `expanded`): the fleet's walk starts on it `expanded`", 3),
+    Row('left open', 'justice.gov', {0}, "the record's `interaction.stateChanges` has `Here's how you know` pressed (`collapsed`, then `expanded`): the fleet's walk starts on it `expanded`; the prediction's starts at the skip link, or says `collapsed`", 3),
+    Row('content differs', 'nsw.gov.au', {2, 3}, "the fleet's page has the wide layout's search field (`Search, combo box`, then `Search, button`) from the first control of its record, and the prediction's the narrow one's `Show Search` button: no press is in the record, so the page differs", 3),
+    Row('content differs', 'nsw.gov.au', {57}, "the news list names other stories in the two readings (`Snowy Mountain's new Mountain Bike and Adventure Park` for the fleet)", 3),
+    Row('content differs', 'walmart.com', {1, 7, *span(9, 20)},
+        "the fleet's page has a row of category links (`Rollbacks and More`, `Pharmacy`, `Holiday Shop`) and delivery controls (`How do you want your items? Sacramento, 95829`) of which a read of the page on 2026-12-15 has no node named; the prediction's walk goes on to the hero carousel's controls (`Play carousel`, `Next carousel card`: the 159 readings) or to a dialog's `Close dialog` (160 Linux)", 3),
 )
 # Read after the words: units whose cause is not established, with what is seen of each.
 OTHER = (
@@ -60,6 +74,14 @@ OTHER = (
     Row('other', 'canada.ca', {48, 49}, "the feedback buttons `Yes` and `No` are in the fleet's walk and not the prediction's"),
     Row('other', 'caniuse.com', {24}, "`Next, button` is predicted as an unnamed `section`, on the Linux readings only"),
     Row('other', 'abebooks.co.uk', {27, 30}, "a focused carousel slide is predicted as a bare `section` where NVDA says all it holds, or not at all; why is not established"),
+    # Round 3 (A11-622)
+    Row('other', 'independent.co.uk', {3, 5}, "the prediction adds `same page` to the links `The Independent` and `News`; NVDA does not say it. Why the page's address and the link's differ for the fleet is not established (160 Linux only)", 3),
+    Row('other', 'nsw.gov.au', {60, 61}, "the last headlines of the news list: the fleet's `Westbound overpass of the New England Highway...` and `Read all ministerial media releases` have no prediction (the walk of the prediction goes on elsewhere); why is not established", 3),
+    Row('other', 'noaa.gov', {68}, "`Back to top` has no prediction on 159 Linux: the prediction's walk is one stop short here; why is not established", 3),
+    Row('other', 'target.com', {8, 9, 18}, "on all four readings: `Ask Target` and `Account, sign in` (8, 9) have no prediction, and `Previous Page, button` (18) is predicted as `New Arrivals, link`; why is not established", 3),
+    Row('other', 'tablesgenerator.com', {18}, "`Cell editor, edit, focused, multi line, blank` has no prediction on three readings: the page's editable cell is a canvas-drawn widget the tree may not hold; not established", 3),
+    Row('other', 'ucas.com', {89}, "`Bournemouth University, link` is the first stop after the carousel's list items; it has no prediction on 160 Linux, where the walk of the page ends one stop short", 3),
+    Row('other', 'jsfiddle.net', {*span(0, 23), *span(25, 26)}, "159 Linux only: every stop of the fleet's walk has no prediction. jsfiddle.net is one of the pages whose passive runs recorded no speech before A11-619 (`results/agreement-round-3/README.md`, item 9); a run on main now speaks", 3),
 )
 
 
@@ -111,7 +133,7 @@ def by_words(expected, predicted):
     return None
 
 
-def listed(rows, unit): return next((row for row in rows if row.page in unit['address'] and unit['i'] in row.stops), None)
+def listed(rows, unit): return next((row for row in rows if row.round == unit.get('round', 2) and row.page in unit['address'] and unit['i'] in row.stops), None)
 
 
 def cause_of(unit, twin):
@@ -130,6 +152,7 @@ def cause_of(unit, twin):
 def units_of(round_dir):
     """Every miss of the two groups in the listed readings, with what its run did on the page. The grouping is round2_records's own."""
     walks, found = records.fleet_walks(round_dir), list(records.listed_misses(round_dir))
+    number = int(re.search(r'round-(\d+)', os.path.abspath(round_dir)).group(1))      # the round whose rows may name these units
     missed = collections.defaultdict(set)
     for build, reading, miss, _, _ in found:
         if miss['channel'] == 'stops': missed[build, reading, miss['address']].add(miss['i'])
@@ -138,7 +161,7 @@ def units_of(round_dir):
         if miss['cause'] == 'page state': continue
         group = records.group_of(miss, run, walks.get(miss['address'], []), missed.get((build, reading, miss['address']), set()), page)
         if group in (UNEXPLAINED, NO_COUNTERPART):
-            out.append({'group': group, 'build': build, 'reading': reading, 'address': miss['address'], 'i': miss['i'], 'expected': miss['expected'], 'predicted': miss['predicted'],
+            out.append({'round': number, 'group': group, 'build': build, 'reading': reading, 'address': miss['address'], 'i': miss['i'], 'expected': miss['expected'], 'predicted': miss['predicted'],
                         'lost': run['lostEvents']['pages'].get(miss['address'], 0)})
     return out
 

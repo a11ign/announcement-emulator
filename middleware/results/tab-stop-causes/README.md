@@ -4,6 +4,8 @@ Round two (`../agreement-round-2/`) has 621 misses in two groups of the four lis
 
     python3 agreement/tab_stop_causes.py results/agreement-round-2
 
+Round three's Tab stops have their own write-up, with the same script and a cause for each of its 478 units: [`../round-3-causes/a11-622-tab-stops.md`](../round-3-causes/a11-622-tab-stops.md) (A11-622).
+
 **These are not agreement figures.** Round two's 25 pages are *seen* now. They were used to find causes and to take NVDA's strings, never as a score. The next held-out figure is round three's (A11-612).
 
 **How far to trust a cause.** Round two's passive reports are not committed, so a cause rests on the fleet's strings, the unmatched predicted strings (`misses.json`) and each run's lost events (`passive-runs.json`). Where a row of the script names a page and stop numbers, the last table says what shows it. `lost focus move` with no row is every stop not named otherwise, on a run that lost events on its page: it is inferred, not seen unit by unit.
