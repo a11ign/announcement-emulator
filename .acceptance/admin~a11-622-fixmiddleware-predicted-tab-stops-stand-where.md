@@ -1,10 +1,15 @@
-# A11-622 (step 1 of 2): every Tab-stop miss of round 3 has a named cause, and each cause is the fleet's or the prediction's
+# A11-622 (step 2 of 2): the predicted Tab stops say the name and `off screen` of the focused element as NVDA does, and round 3's `unexplained, stops` class is re-scored
 
-Round 3 counts 325 `unexplained, stops` units and 153 `no counterpart, stops` (A11-612). `middleware/agreement/tab_stop_causes.py` now names each of the 478 with one cause of its closed list, with rows for round 3's pages (`Row.round` is 3; a row never reads another round's pages), and a new cause, `name on focus`. Round 2's printed tables are unchanged byte for byte (`test_tab_stop_causes.Committed`). The write-up `middleware/results/round-3-causes/a11-622-tab-stops.md` says whose each cause is and what shows it, and holds the tables the script prints (held by a test). No runtime code changes: every fix the evidence asks for is in `predict.py`, which A11-623 holds, so it is step 2's.
+Two causes of round 3's 325 `unexplained, stops` units are the prediction's, and `predict.py` has a fix for each, with tests (`middleware/runtime/test_round3_tab_stops.py`, a recording of a made-up page, `fixtures/misses/devtools-round3-tab-stops.jsonl.gz`): a focusable list item the tree read without a name is told with the `axName` of its `focusin` (`name on focus`, 60), and a focused node that was off the screen before the move and after it, with nothing scrolled between, is told `off screen` (`off screen on focus`, 128). `lost focus move` (82) needs no code (read from a run on `main`, A11-619 and A11-623 ended its losses) and is told in `middleware/results/round-3-causes/a11-622-tab-stops.md`, which holds the re-score of the two Linux readings (`agreement/rescore_pages.py` prints it, `check_round3_tab_stops.sh` checks it); the macOS readings are round 4's, by the ticket's Decision, and the write-up says so.
 
 Acceptance:
 ```bash
 set -eu
-python3 middleware/agreement/tab_stop_causes.py middleware/results/agreement-round-3 | head -3
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_rescore_pages.py'
+sh middleware/agreement/check_round3_tab_stops.sh      # prints the Linux re-score, or says that it skipped where the passive reports are not on the host
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_tab_stop_causes.py'
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_pure.py'
+# with the emulator's virtualenv and NVDA's source (setup.sh), the recording's replay and the golden records are asserted too:
+"${EMU_DOWNLOADS:-$HOME/spikes/announcement-emulator-5661}/q2/venv/bin/python" -I -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_round3_tab_stops.py'
+"${EMU_DOWNLOADS:-$HOME/spikes/announcement-emulator-5661}/q2/venv/bin/python" -I -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_main.py'
 ```

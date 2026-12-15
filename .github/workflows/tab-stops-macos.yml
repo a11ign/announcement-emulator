@@ -1,0 +1,101 @@
+# The Tab stops of round three's pages, read again on macOS with the runtime of the branch (A11-622, middleware/results/round-3-causes/a11-622-tab-stops.md): the sample suite's `corpus` project over the pages
+# of `a11-622-pages.json`, once in each of the two builds round three measured (Playwright 1.66.0's Chromium 160.0.8195.19 and 1.65.2's 159.0.8154.6) on a `macos-latest` runner, the DevTools port as the
+# tree source and two workers, as round three ran (agreement-round-3.yml). `middleware/agreement/rescore_pages.py` puts each page's rows in place of round three's for the listed macOS readings. A diagnostic on pages
+# round three has already measured, and no figure: round four's is A11-624's.
+#
+# It is started by committing middleware/results/round-3-causes/a11-622-tab-stops-macos-run.txt. Its `pages:` line names the pages file to run (default: a11-622-pages.json). It never runs on the default branch.
+#
+# The reports hold the predicted speech of third-party pages and this repository is public: they go to an artifact kept one day, are downloaded with `gh run download`, and the artifact is deleted once
+# downloaded. Only counts are committed or quoted.
+name: tab-stops-macos
+
+on:
+  push:
+    paths:
+      - middleware/results/round-3-causes/a11-622-tab-stops-macos-run.txt
+  # By hand, from a branch.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tab-stops-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  STAMP: middleware/results/round-3-causes/a11-622-tab-stops-macos-run.txt
+  DEFAULT_PAGES: middleware/results/round-3-causes/a11-622-pages.json
+
+jobs:
+  # A push has no pull request in its event, so a draft cannot be read from it: the branch's own is asked for (public data, which the token's `contents: read` can read). A stamp pushed to the branch of a
+  # draft pull request does not start the macOS matrix (a dispatch is somebody asking for one). Where the answer cannot be had this job fails, and the matrix does not run.
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      draft: ${{ steps.ask.outputs.draft }}
+    steps:
+      - id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -eu
+          draft=$(gh api "repos/${REPOSITORY}/pulls?state=open&head=${OWNER}:${BRANCH}" --jq 'any(.[]; .draft)')
+          echo "draft=${draft}" >> "$GITHUB_OUTPUT"
+          echo "a pull request of ${BRANCH} is a draft: ${draft}"
+  reading:
+    needs: draft
+    # a measurement is made on a branch: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
+    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && needs.draft.outputs.draft != 'true')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chromium: "160.0.8195.19", playwright: "1.66.0" }
+          - { chromium: "159.0.8154.6", playwright: "1.65.2" }
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with: { package_json_file: middleware/package.json }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      # the runtime bundle holds no browser: the Chromium sources and NVDA's are read at their pins, and nothing is installed on the runner for it
+      - run: middleware/bundle/build.sh darwin-arm64 "$RUNNER_TEMP/bundle"
+      # The package is built here and packed as `npm pack` packs it; the pin it carries is the sha256 of the bundle just built (agreement-round-3.yml does the same).
+      - run: |
+          node bundle/write-pins.mjs "$(node -p "require('./package.json').version")" "$RUNNER_TEMP"/bundle/pin-*.json > pins.json
+          pnpm install --frozen-lockfile && pnpm run build && npm pack --pack-destination "$RUNNER_TEMP"
+        working-directory: middleware
+      - run: |
+          mkdir "$RUNNER_TEMP/mirror" && ln -s "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/mirror/v$(node -p "require('./middleware/package.json').version")"      # a mirror lays a Release out as <host>/v<version>/<file>
+          (cd "$RUNNER_TEMP/mirror" && python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 2
+          cp -R middleware/sample-suite "$RUNNER_TEMP/project"
+          cd "$RUNNER_TEMP/project"
+          npm i -D "$RUNNER_TEMP"/a11ign-foresay-*.tgz "@playwright/test@${{ matrix.playwright }}"
+          npx playwright install chromium
+          ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099 npx foresay install
+      # The corpus project over the pages the stamp names, once. A test that fails is a reading too. The report is kept as <chromium>/report.json, with the run's own summary.
+      - run: |
+          pages="$(sed -n 's/^pages: *//p' "$STAMP" | head -1)"; pages="${pages:-$DEFAULT_PAGES}"
+          case "$pages" in middleware/results/*.json) ;; *) echo "the stamp's pages file is not a json file under middleware/results: $pages" >&2; exit 2 ;; esac
+          pages="$GITHUB_WORKSPACE/$pages"
+          export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
+          mkdir -p "$RUNNER_TEMP/runs/${{ matrix.chromium }}"
+          cd "$RUNNER_TEMP/project"
+          CORPUS_PAGES="$pages" npx playwright test --project=corpus || true
+          cp test-results/report.json "$RUNNER_TEMP/runs/${{ matrix.chromium }}/report.json"
+          cp test-results/announcement-emulator/run.json "$RUNNER_TEMP/runs/${{ matrix.chromium }}/run.json"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tab-stops-macos-${{ matrix.chromium }}
+          path: ${{ runner.temp }}/runs
+          retention-days: 1
+          if-no-files-found: error
