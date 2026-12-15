@@ -83,7 +83,8 @@ Round three's runs lost 10 to 63 events on census.gov and 1 on the others. The r
 * **160 macOS (1.66% as committed) and 159 macOS (1.17%) were not read again.** Both are under 2% as committed; the fixes could add units there (on Linux, healthcare.gov and nsw.gov.au score more stops than in round three), so "under 2% on every listed reading" is **verified on the two Linux readings only**.
 * **`macos: node` (113 units) is not established**, as step 1 left it: no record shows a node the macOS tree lacks, and no fix is made on a guess. It is for the macOS readings to settle.
 
-The workflow and its stamp are in place: a dispatch of it from this branch (a person's to press) produces the readings, and `rescore_pages.py` scores them (`rescore_pages.py results/agreement-round-3 160.0.8195.19/devtools-macos=<agreement.json> ...`).
+**After merge, who and how.** The board's `agent` verifier run (an After-merge check, started once this change is in a release installed on the host) reads the two macOS readings, by the steps in the header of `agreement/check_round3_macos.sh`: push a branch with a new line in the stamp file (that starts the workflow; a dispatch is a person's), when its run has finished download the two artifacts and delete them, then run `sh middleware/agreement/check_round3_macos.sh <dir>`. **Pass:** exit 0 and "both readings are under 2% with the pages read again" (it exits 1 when a reading is over, and 2 when a report is missing; tried here on the Linux reports, `... <dir> devtools-linux`, which gives the Linux figures above). The verifier also reads the stops of the four pages of `macos: node` (healthcare.gov, census.gov, nsw.gov.au, target.com) in those reports against the fleet's, and says which of the walk, a modal or the matcher the units are; if they are the runtime's, that is the ticket filed through `found-on-path.json` (2).
+
 
 ## Re-score
 
