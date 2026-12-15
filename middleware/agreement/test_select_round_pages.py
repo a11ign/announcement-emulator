@@ -243,6 +243,17 @@ class Redirects(unittest.TestCase):
         self.assertIn('shop.example', hosts)
         self.assertNotIn('global.shop.example', hosts)
 
+    def test_the_whole_rule_resolves_each_candidate_once_and_reads_each_final_address_once(self):
+        candidates = [candidate(c, n) for c in sr.CATEGORIES for n in range(7)]
+        finals = {candidates[0]['url']: 'https://www.gov0.example/index.html'}
+        asked, read = [], []
+        def resolve(address): asked.append(address); return finals.get(address, address)
+        def read_page(address): read.append(address); return checked()
+        sample, rejected, _, redirects = sr.run(candidates, {}, resolve, read_page)
+        self.assertEqual(sorted(asked), sorted(c['url'] for c in candidates))
+        self.assertEqual(len(read), len(set(read)))
+        self.assertEqual((len(sample) + len(rejected), redirects), (len(candidates), {'kept': 1, 'dropped': 0}))
+
     def test_every_candidate_is_asked_once_and_an_excluded_host_is_not_asked(self):
         (_, _, _), asked, _ = self.run_select([('https://www.news3.example/', 'news'), ('https://fitted2.example/', 'gov')], {}, {'fitted2.example': 'x'})
         self.assertEqual(asked, ['https://www.news3.example/'])

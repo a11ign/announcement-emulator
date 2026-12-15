@@ -185,17 +185,27 @@ def cover(kept, taken, checks, most=MOST):
     return added
 
 
+def resolved_in_order(candidates, excluded, resolve):
+    """(`in_order`'s candidates with their final addresses made their `url` by `follow`, [the rejected so far], the counts of `follow`, {final address: its place in the order of the nominated addresses}). Asks `resolve` once for each candidate."""
+    open_to, rejected = in_order(candidates, excluded)
+    nominated_place = {c['url']: place for listed in open_to.values() for place, c in enumerate(listed, 1)}
+    followed, moved_away, counts = follow(open_to, excluded, resolve)
+    return followed, rejected + moved_away, counts, {c['url']: nominated_place[c['candidate']] for listed in followed.values() for c in listed}
+
+
 def select(candidates, excluded, checks, quota=QUOTA, most=MOST, resolve=lambda address: address):
     """(sample, rejected, the features still short). `checks` is {address: what dom_check.mjs and dom_features.mjs read, or {'error': ...}} for the final address of every candidate that is on a host that is not excluded and did not
     redirect away. `resolve` is address -> final address: the sample lists the final one, in the place of the one nominated."""
-    open_to, rejected = in_order(candidates, excluded)
-    nominated_place = {c['url']: place for listed in open_to.values() for place, c in enumerate(listed, 1)}
-    open_to, moved_away, _ = follow(open_to, excluded, resolve)
-    rejected += moved_away
-    kept, places = {category: [] for category in CATEGORIES}, {}
+    open_to, rejected, _, places = resolved_in_order(candidates, excluded, resolve)
+    return take(open_to, rejected, places, checks, quota, most)
+
+
+def take(open_to, rejected, places, checks, quota=QUOTA, most=MOST):
+    """(sample, rejected, the features still short) of candidates already in order and resolved (`resolved_in_order`'s first three results and its places)."""
+    rejected = list(rejected)
+    kept = {category: [] for category in CATEGORIES}
     for category, listed in open_to.items():
         for c in listed:
-            places[c['url']] = nominated_place[c['candidate']]
             why = refusal(checks[c['url']])
             if why: rejected.append({'url': c['candidate'], 'category': category, 'why': why, **{k: checks[c['url']][k] for k in ('tabStops', 'textFields') if k in checks[c['url']]}})
             else: kept[category].append(c)
@@ -250,6 +260,14 @@ def resolve_all(addresses, at_once, resolve=resolve_address):
     return lookup
 
 
+def run(candidates, excluded, resolve, read_page, quota=QUOTA, most=MOST, at_once=4):
+    """(sample, rejected, the features still short, the redirect counts): the whole rule. Each candidate is resolved once and its final address read once, by `read_page` (address -> `check`)."""
+    open_to, rejected, redirects, places = resolved_in_order(candidates, excluded, resolve)
+    addresses = [c['url'] for listed in open_to.values() for c in listed]
+    with concurrent.futures.ThreadPoolExecutor(at_once) as pool: checks = dict(zip(addresses, pool.map(read_page, addresses)))
+    return (*take(open_to, rejected, places, checks, quota, most), redirects)
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); ap.add_argument('chrome'); ap.add_argument('out'); ap.add_argument('--round', default=ROUND, help="the round's folder"); ap.add_argument('--candidates', help="default: the round's candidates.json")
     ap.add_argument('--quota', type=int, default=QUOTA); ap.add_argument('--most', type=int, default=MOST); ap.add_argument('--at-once', type=int, default=4)
@@ -264,10 +282,7 @@ def main(argv):
         table = load_resolved(a.resolved, nominated)
         resolve, resolved_from = table.__getitem__, f'fleet box {a.box}, {a.resolved}' if a.box else f'fleet box, {a.resolved}'
     else: resolve, resolved_from = resolve_all(nominated, a.at_once), 'agents host'
-    followed, _, redirects = follow(open_to, excluded, resolve)
-    addresses = [c['url'] for listed in followed.values() for c in listed]
-    with concurrent.futures.ThreadPoolExecutor(a.at_once) as pool: checks = dict(zip(addresses, pool.map(lambda address: check(address, a.chrome), addresses)))
-    sample, rejected, short = select(candidates, excluded, checks, a.quota, a.most, resolve)
+    sample, rejected, short, redirects = run(candidates, excluded, resolve, lambda address: check(address, a.chrome), a.quota, a.most, a.at_once)
     used = {host: excluded[host] for host in sorted({host_of(c['url']) for c in candidates} & set(excluded))}
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump({'rule': rule_of(round_dir), 'candidates': len(candidates), 'excludedHosts': {'all': sorted(excluded), 'candidatesDropped': used},
