@@ -10,7 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cdp, main, predict
 from test_cdp import reader
-from test_main import FIXTURES, HAVE, end, started_runtime
+from test_main import FIXTURES, HAVE, PYTHON, end, started_runtime
+from paths import DOWNLOADS      # test_main puts the emulator's `emu` directory on the path
 from test_lost_events import Predicting, key, focus, page_tree
 from test_node_loss import StandInNvda
 
@@ -95,6 +96,36 @@ class AnEventOfNoTimeNeverEntersTheList(Predicting):
         self.predictor.settle_events(1000)
         self.predictor.restart()
         self.assertEqual(self.predictor.finish()['lostEvents'], 1)      # the one with a number, that no tree was read for: told by `restart`, and the other is not one
+
+
+class TheTimeOfARefusedEventIsThePagesAndNotTheWallClock(Predicting):
+    """A11-625: the `error` record of a refused event was dated by the wall clock at replay time, so two replays of one recording differed in its `t` (the `transcripts` check, which compares the full bundle's replay with the lean one's byte for byte)."""
+    def refused(self, wall, *steps):
+        self.records.clear(); self.predictor = predict.Predictor(self.records.append)
+        with mock.patch('predict.time.time', return_value=wall):
+            for step in steps: step()
+        return [r for r in self.records if r['kind'] == 'error' and r['where'] == 'page-event']
+
+    def test_it_is_dated_by_the_latest_time_the_page_gave_and_is_the_same_on_two_replays(self):
+        steps = (lambda: self.predictor.on_snapshot(page_tree(40)), lambda: self.hear(key(50)), lambda: self.hear(key('x')))
+        first, second = self.refused(1000.0, *steps), self.refused(2000.0, *steps)
+        self.assertEqual([r['t'] for r in first], [50]); self.assertEqual(first, second)
+
+    def test_it_is_not_made_earlier_by_an_event_or_a_tree_that_came_before_a_later_one(self):
+        steps = (lambda: self.hear(key(70)), lambda: self.predictor.on_snapshot(page_tree(40)), lambda: self.hear(key('x')))
+        self.assertEqual([r['t'] for r in self.refused(1000.0, *steps)], [70])
+
+    def test_an_event_that_was_refused_does_not_date_the_next_one(self):
+        steps = (lambda: self.hear(key(50)), lambda: self.hear(key('99')), lambda: self.hear(key(float('inf'), url='http://y/'), focus({})))      # three refusals, each of its own kind of event and address
+        self.assertEqual([r['t'] for r in self.refused(1000.0, *steps)], [50, 50, 50])
+
+    def test_a_tree_alone_dates_it(self):
+        steps = (lambda: self.predictor.on_snapshot(page_tree(40)), lambda: self.hear(key('x')))
+        self.assertEqual([r['t'] for r in self.refused(1000.0, *steps)], [40])
+
+    def test_the_wall_clock_is_the_time_when_the_page_has_given_none(self):
+        self.assertEqual([r['t'] for r in self.refused(1000.0, lambda: self.hear(key('x')))], [1000000])
+        self.assertEqual([r['t'] for r in self.refused(2000.0, lambda: self.hear(key('x')))], [2000000])
 
 
 class ADrainThatFailsStillAnswers(StandInNvda):
@@ -207,6 +238,20 @@ def through_the_runtime(rows):
     finally: end(child)
 
 
+REPLAY_WITH_A_CLOCK = (
+    "import json, sys, time\n"
+    "sys.path.insert(0, sys.argv[1]); real = time.time; offset = float(sys.argv[3]); time.time = lambda: real() + offset\n"      # a wall clock that is another one on each replay, and still goes forward
+    "import replay\n"
+    "print(json.dumps(replay.replay(sys.argv[2])[0]))\n")
+
+
+def replayed_with_clock(path, offset):
+    """The records of `replay.replay(path)` in a process whose wall clock is `offset` seconds ahead of the machine's (NVDA loads only in the emulator's virtualenv)."""
+    out = subprocess.run([str(PYTHON), '-I', '-c', REPLAY_WITH_A_CLOCK, HERE, str(path), str(offset)], capture_output=True, text=True, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)}, timeout=300)
+    if out.returncode: raise RuntimeError(out.stderr[-2000:])
+    return json.loads(out.stdout)
+
+
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class ThePageThatGivesDateNowADate(unittest.TestCase):
     """`fixtures/event-time/patched-date-now.html` (a made-up page: its script makes `Date.now` return a Date, as cornell.edu's does) as the runtime was told of it, with the DevTools port, Chromium 160.0.8195.19 and
@@ -247,6 +292,18 @@ class ThePageThatGivesDateNowADate(unittest.TestCase):
     def test_the_events_that_cdp_gives_it_are_all_told(self):
         self.assertEqual([r for r in self.records(self.stamped) if r['kind'] in ('error', 'lost')], [])
         self.assertEqual(sum(1 for r in self.records(self.stamped) if r['kind'] == 'speech' and r['cause'] == 'focus'), 9)
+
+    def test_the_refusals_are_dated_by_a_tree_of_the_recording_and_two_replays_agree(self):
+        """A11-625: `replay.py` gives the events as recorded, so the predictor refuses both. Each record was dated by the wall clock at replay time, and the `transcripts` check saw two replays differ in `t`."""
+        path = FIXTURES / 'event-time' / 'patched-date-now.jsonl.gz'
+        first, second = replayed_with_clock(path, 3600), replayed_with_clock(path, 86400)      # clocks an hour and a day ahead of the machine's
+        told = [r for r in first if r['kind'] == 'error']
+        self.assertEqual(len(told), 2)
+        self.assertEqual(told, [r for r in second if r['kind'] == 'error'])
+        timed = ('ms', 'speechMs', 'sweepMs')      # what `compare_bundles.py` leaves out: how long NVDA took
+        self.assertEqual(*[[{k: v for k, v in r.items() if k not in timed} for r in run] for run in (first, second)])
+        trees = {row['body']['t'] for row in self.rows if row['k'] == 'snap'}
+        self.assertTrue(all(r['t'] in trees for r in told), [r['t'] for r in told])      # a time of the page's clock: not either of the replays'
 
 
 if __name__ == '__main__': unittest.main()

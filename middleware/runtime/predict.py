@@ -303,7 +303,7 @@ class Predictor:
         self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
         self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
         self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.unfound = []      # `unfound`: focus moves given up on, each with its cause, until they are reported
-        self.refused_events = set(); self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
+        self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0}
 
     # ---- output
@@ -371,6 +371,7 @@ class Predictor:
         self.stats['snapshots'] += 1
         index_children(snap)
         t = snap['t']
+        self.note_page_time(t)
         page = self.pages.setdefault(snap['page'], Page(snap['page']))
         if page.spoke_load and without_fragment(address_of(snap)) != without_fragment(page.url): self.answer_before_leaving(page, snap)
         root = snap['nodes'][0]
@@ -443,17 +444,24 @@ class Predictor:
     def on_page_event(self, event):
         """A trusted `focusin` or `keydown` from a page. It waits for the first tree at or after its time: the tree is what NVDA's answer is made from."""
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
+        self.note_page_time(event['t'])
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
             if page: page.quiet = None
 
+    def note_page_time(self, t):
+        """The latest time the pages have given the predictor (a tree's, or an accepted event's), as the recording or the runtime dated it: what `refuse_event` dates its record by."""
+        if is_time(t) and (self.page_time is None or t > self.page_time): self.page_time = t
+
     def refuse_event(self, event):
-        """An event whose time is no number (cdp.py gives one a number before it comes here, so this is for a recording, or any other way in): not kept, and told once for each kind of event and address."""
+        """An event whose time is no number (cdp.py gives one a number before it comes here, so this is for a recording, or any other way in): not kept, and told once for each kind of event and address.
+        The record is dated by the latest time the pages have given (`page_time`: a time the run was given, and never the replay's wall clock), so that a replay of the same recording tells the same time (A11-625); the wall clock only when nothing has been given yet."""
         key = (event.get('e'), event.get('pageUrl') or event.get('url'))
         if key in self.refused_events: return
         self.refused_events.add(key)
-        self.emit({'kind': 'error', 't': round(time.time() * 1000), 'where': 'page-event', 'message': f'a {key[0]} event of {key[1]} was dropped: its time is {type(event.get("t")).__name__} {event.get("t")!r}, and not a number'})
+        t = self.page_time if self.page_time is not None else round(time.time() * 1000)
+        self.emit({'kind': 'error', 't': t, 'where': 'page-event', 'message': f'a {key[0]} event of {key[1]} was dropped: its time is {type(event.get("t")).__name__} {event.get("t")!r}, and not a number'})
 
     def page_at(self, url, uid=None):
         pages = [p for p in self.pages.values() if p.spoke_load and p.last is not None and uid in (None, p.uid) and without_fragment(p.url) == without_fragment(url)]
