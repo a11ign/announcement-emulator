@@ -5,8 +5,8 @@
 // at least one of the flags it is built to raise. Which flags are raised for a quick test depends on how soon the browser's answer comes: one may be missing, and one a test is not built to raise may appear (counted and
 // printed, not a failure). A run that read nothing predicts no page load, and fails.
 // --expect-unmeasured <build> holds every test, and the run summary of every worker, to the Chromium <build> the team's Playwright installed and to the sentence "agreement not measured for Chromium <build>": the build
-// is not on the supported list (A11-230). --expect-measured <build> holds them to the sentence of a listed build, "agreement measured for Chromium <build> (Playwright ...), devtools: <rate>% of <units> units[ on <pages> held-out pages], <date>[; the fleet
-// agrees with itself on <ceiling>%] (<figure>)": the part in brackets is there when the figure says what it was measured on and what the oracle's own noise puts as the ceiling (A11-234).
+// is not on the supported list (A11-230). --expect-measured <build> holds them to the sentence of a listed build, "agreement measured for Chromium <build> (Playwright ...), devtools: <rate>% of <units> units[ on <pages> held-out pages], <date>[; two NVDA
+// readings of the same pages agree on <ceiling>%] (<figure>)": the part in brackets is there when the figure says what it was measured on and what the oracle's own noise puts as the ceiling (A11-234).
 // --expect-shape-rates holds every predicted utterance to what the figure says of its shape (A11-234): where the build's figure has the rates of shapes, each utterance carries its shape's rate in the json (`shapeRate`) and in the text
 // (`[NAME + ROLE: 86.0% of 57]`, `, low confidence` where the figure marks the shape weak, or `[shape not measured]`); where it has none (a build that is not measured, or a figure from before shapes), no utterance carries one.
 // Any other option is refused (exit 2), so that a misspelt one cannot turn a check off, and neither can one that went with the extension (`--expect-no-tree`, `--lower-fidelity`).
