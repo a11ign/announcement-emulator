@@ -8,6 +8,9 @@ import round as rnd
 
 TFL = 'https://tfl.gov.uk/plan-a-journey/'
 GOV = 'https://design-system.service.gov.uk/components/tabs/'
+LEFT_OPEN_PAGE = 'https://www.nationalarchives.gov.uk/'
+DISCLOSURE = 'Menu, button, expanded'
+LEFT_OPEN_REASON = f"the fleet's Tab walk started with 1 disclosure(s) not shown closed: {DISCLOSURE}"
 
 
 def row(address, channel, i, expected, predicted, kind='fleet-vs-passive', shape=('NAME', 'ROLE'), klass=None):
@@ -19,16 +22,16 @@ def row(address, channel, i, expected, predicted, kind='fleet-vs-passive', shape
 NO_BANNER = {'fleet': [{'state': 'none', 'how': 'speech', 'evidence': ''}], 'passive': [{'state': 'none', 'how': 'tree', 'evidence': ''}]}
 
 
-def agreement(rows, pages=(GOV,)):
-    return {'status': {a: {'status': 'comparable', 'unstable': [], 'bannerState': NO_BANNER} for a in pages}, 'rows': rows}
+def agreement(rows, pages=(GOV,), statuses=None):
+    return {'status': {**{a: {'status': 'comparable', 'unstable': [], 'bannerState': NO_BANNER} for a in pages}, **(statuses or {})}, 'rows': rows}
 
 
 def reading(rows, pages=(GOV,)): return cs.Reading('r', agreement(rows, pages))
 
 
-def write(root, name, rows, pages=(GOV,)):
+def write(root, name, rows, pages=(GOV,), statuses=None):
     os.makedirs(root + '/' + name, exist_ok=True)
-    with open(f'{root}/{name}/agreement.json', 'w') as f: json.dump(agreement(rows, pages), f)
+    with open(f'{root}/{name}/agreement.json', 'w') as f: json.dump(agreement(rows, pages, statuses), f)
     with open(f'{root}/{name}/agreement.txt', 'w') as f: f.write('all channels: 1 of 2 units agreed = 50.0%\n')
 
 
@@ -216,7 +219,8 @@ class Refusals(unittest.TestCase):
 
 
 class PageState(unittest.TestCase):
-    """A11-583: a page whose two sides had the cookie banner in different states is not in the figure, and what differs on it is a miss of `page state`, never of the emulator."""
+    """What `measure.py` kept under the kind `page-state` is not in the figure, and what differs there is a miss of `page state`, never of the emulator: a whole page whose two sides had the cookie banner in
+    different states (A11-583), and only the Tab stops of a page whose fleet walk started with disclosures left open (A11-595)."""
 
     def build(self, root, state=True):
         d = f'{root}/held-out/156.0.8078.4'
@@ -244,6 +248,30 @@ class PageState(unittest.TestCase):
             aside = [m for m in misses if m['address'] == TFL]
             self.assertEqual([(m['cause'], m['reason'], m['expected']) for m in aside], [('page state', 'the banner was dismissed for the fleet and open for the passive browser', 'd')])
             self.assertIn('not in the figure: 2 units of 1 pages in another page state (a cookie banner open on one side only, or a Tab walk the fleet started with disclosures left open)', text)
+
+    def build_left_open(self, root):
+        d = f'{root}/held-out/156.0.8078.4'
+        kept = [row(GOV, 'stops', 0, 'a', 'a'), row(GOV, 'stops', 1, 'b', 'c', klass='unexplained'), row(GOV, 'stops', 0, 'a', 'a', 'fleet-vs-fleet'), row(GOV, 'stops', 1, 'b', 'b', 'fleet-vs-fleet'),
+                row(LEFT_OPEN_PAGE, 'headings', 0, 'h', 'h'), row(LEFT_OPEN_PAGE, 'headings', 0, 'h', 'h', 'fleet-vs-fleet')]
+        aside = [row(LEFT_OPEN_PAGE, 'stops', 0, 'f', 'g', 'page-state'), row(LEFT_OPEN_PAGE, 'stops', 1, 'i', 'i', 'page-state')]
+        left_open = {'status': 'comparable', 'unstable': [], 'bannerState': NO_BANNER, 'leftOpen': {'fleet': [[DISCLOSURE], [DISCLOSURE]]}, 'setAside': ['stops'], 'reason': LEFT_OPEN_REASON}
+        for name in ('ext-linux', 'devtools-linux'):
+            for directory in (name, name + '-second'): write(d, directory, kept + aside, pages=(GOV, LEFT_OPEN_PAGE), statuses={LEFT_OPEN_PAGE: left_open})
+            with open(f'{d}/{name}/blocked.json', 'w') as f: json.dump([], f)
+
+    def test_a_walk_left_open_sets_only_the_pages_stops_out_of_the_figure(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build_left_open(root + '/work')
+            text, all_rates = rnd.report(root + '/work', root + '/out')
+            r = all_rates['held-out']['156.0.8078.4']['extension-linux']
+            self.assertEqual(r['otherPageState'], {'units': 2, 'pages': 1})
+            self.assertEqual(r['headline'], {'agreed': 2, 'units': 3})
+            self.assertEqual(r['pages'], 2)
+            self.assertEqual(r['causes'], {'emulator': 1, 'page state': 1})
+            with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/misses.json') as f: misses = json.load(f)['misses']
+            aside = [m for m in misses if m['address'] == LEFT_OPEN_PAGE]
+            self.assertEqual([(m['cause'], m['reason'], m['expected']) for m in aside], [('page state', LEFT_OPEN_REASON, 'f')])
+            self.assertIn('not in the figure: 2 units of 1 pages in another page state (a cookie banner open on one side only, or a Tab walk the fleet started with disclosures left open); the ones that differ are the `page state` misses', text)
 
     def test_a_page_that_records_no_banner_state_is_refused(self):
         with tempfile.TemporaryDirectory() as root:
