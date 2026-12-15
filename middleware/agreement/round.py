@@ -7,9 +7,10 @@ figures fill (middleware/results/agreement-round-1/rule.md).
 `<dir>/<held-out|fitted>/<build>/<reading>/agreement.json` is what `measure.py --include-unstable --tolerate-census --out` wrote for the reading (`ext-linux`, `devtools-linux`, `devtools-macos`, the control
 `devtools-ubuntu-ci`), `<reading>-second/` the same with `--second` (agreement/measure_round.sh makes both), and `<reading>/blocked.json` the pages whose corpus test did not finish in the reading's first run
 (`round.py blocked`). The attribution is compare_builds.py's, which is compare_sources.py's with `chromium build` added, and three causes are added to its closed list here: `test blocked`, `offscreen frame` and `page state`
-(A11-583: the cookie banner was open for one side and not for the other, so the page's units are not agreed or missed, and each one that differs is listed under that cause; agreement/banner_state.py). An
-`agreement.json` in which a compared page records no banner state is refused.
-A `page state` entry is not among the units a `misses.json` counts: its page is out of the figure.
+(the page was in another state on one side, so units of it are not agreed or missed, and each one that differs is listed under that cause: a cookie banner open on one side only, which takes the whole page out
+(A11-583, agreement/banner_state.py, measure.py's `banner`), or a fleet Tab walk that started with disclosures left open, which takes only that page's `stops` out and leaves its other channels in the figure
+(A11-595, measure.py's `leftOpen`)). An `agreement.json` in which a compared page records no banner state is refused.
+A `page state` entry is not among the units a `misses.json` counts: the unit is out of the figure.
 `report` writes, under `--out`, `<set>/<build>/<source>-<os>/{agreement.txt,misses.json,rates.json}` for every reading, `round.txt` and `round.json`; with `--list` it also writes the held-out figures into the
 supported-versions list, which this and compare_builds.py are the only things that fill. `--figure` is the directory the list names for a figure, with `{set}`, `{build}` and `{key}`: round one's by default, and a later round's own
 (A11-584). Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
@@ -88,8 +89,8 @@ def retag(miss, name, blocked):
 
 
 def page_state_misses(set_dir, build, name):
-    """(the units of the pages the reading's banner state kept out of the comparison, as misses of `page state` where the two sides differ; how many units and pages those are). The reading is refused when a page
-    it compared records no banner state (banner_state.require)."""
+    """(the units `measure.py` kept under the kind `page-state`, which are a whole page with a banner open on one side only or only the `stops` of a page whose Tab walk started with disclosures left open, as misses
+    of `page state` where the two sides differ; how many units and pages those are). The reading is refused when a page it compared records no banner state (banner_state.require)."""
     with open(os.path.join(set_dir, build, name, 'agreement.json')) as f: agreement = json.load(f)
     banner_state.require(agreement['status'])
     units = [r for r in agreement['rows'] if r['kind'] == 'page-state']
