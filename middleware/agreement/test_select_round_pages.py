@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 The rule of middleware/results/agreement-round-2/rule.md on candidates and DOM readings made up for the purpose."""
-import glob, json, os, subprocess, sys, tempfile, unittest, urllib.parse
+import glob, http.server, json, os, subprocess, sys, tempfile, threading, unittest, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -171,6 +171,128 @@ class LaterRound(unittest.TestCase):
     def test_the_rule_the_sample_names_is_the_rounds_own(self):
         self.assertEqual(sr.rule_of(self.ROUND_3), 'results/agreement-round-3/rule.md')
         self.assertEqual(sr.rule_of(sr.ROUND), 'results/agreement-round-2/rule.md')
+
+
+class Redirects(unittest.TestCase):
+    """A11-626: a page is listed under its final address, and a candidate that redirects away is dropped. No network: `resolve` is a lookup."""
+    def run_select(self, nominated, finals, excluded=None, checks=None):
+        """select() on `nominated` (a list of (address, category)), with `finals` ({address: final}); every kept page passes the DOM test unless `checks` says otherwise."""
+        candidates = [{'url': u, 'category': c, 'why': 'made up'} for u, c in nominated]
+        asked = []
+        def resolve(address): asked.append(address); return finals.get(address, address)
+        seen = set()
+        class Checks(dict):
+            def __missing__(self, address): seen.add(address); return checked()
+        got = sr.select(candidates, excluded or {}, Checks(checks or {}), resolve=resolve)
+        return got, asked, seen
+
+    def test_a_www_to_apex_redirect_is_kept_under_its_final_address_and_the_nominated_one_is_kept_beside_it(self):
+        (sample, rejected, _), _, seen = self.run_select([('https://www.news1.example/', 'news')], {'https://www.news1.example/': 'https://news1.example/'})
+        self.assertEqual([(p['url'], p['address'], p['candidate']) for p in sample], [('https://news1.example/', 'https://news1.example/', 'https://www.news1.example/')])
+        self.assertEqual((rejected, seen), ([], {'https://news1.example/'}))
+
+    def test_a_redirect_to_another_host_is_dropped_with_the_final_address_and_its_dom_is_never_read(self):
+        (sample, rejected, _), _, seen = self.run_select([('https://www.shop1.example/', 'commerce')], {'https://www.shop1.example/': 'https://global.shop1.example/'})
+        self.assertEqual((sample, seen), ([], set()))
+        self.assertEqual(rejected, [{'url': 'https://www.shop1.example/', 'category': 'commerce', 'final': 'https://global.shop1.example/', 'why': 'redirects to https://global.shop1.example/: another host'}])
+
+    def test_a_redirect_to_another_path_of_the_host_is_dropped(self):
+        (sample, rejected, _), _, seen = self.run_select([('https://www.shop2.example/', 'commerce')], {'https://www.shop2.example/': 'https://www.shop2.example/store/shop2/storefront'})
+        self.assertEqual((sample, seen), ([], set()))
+        self.assertIn('another page of its site', rejected[0]['why'])
+
+    def test_what_the_fleet_does_not_count_as_another_page_is_kept(self):
+        for final in ('https://www.a.example/index.html', 'https://www.a.example', 'https://a.example/index', 'http://a.example/?utm=1#top', 'https://A.example/'):
+            with self.subTest(final=final):
+                (sample, rejected, _), _, _ = self.run_select([('https://www.a.example/', 'gov')], {'https://www.a.example/': final})
+                self.assertEqual((len(sample), rejected), (1, []))
+        self.assertTrue(sr.same_path('/a/b.HTM', '/a/b/'))
+        self.assertFalse(sr.same_path('/a/b', '/a/c'))
+
+    def test_the_order_is_that_of_the_nominated_address_whatever_the_final_one(self):
+        nominated = [(f'https://www.gov{n}.example/', 'gov') for n in range(6)]
+        by_nominated = sorted((u for u, _ in nominated), key=sr.order)
+        finals = {u: u.replace('www.', '') for u, _ in nominated}      # the apex addresses, which the hash orders differently
+        self.assertNotEqual(sorted(finals, key=lambda u: sr.order(finals[u])), by_nominated)
+        (sample, _, _), _, _ = self.run_select(nominated, finals)
+        self.assertEqual([p['candidate'] for p in sample], by_nominated[:5])
+        self.assertEqual([p['order'] for p in sample], [1, 2, 3, 4, 5])
+
+    def test_a_final_host_that_is_an_excluded_host_is_dropped_with_the_exclusions_reason(self):
+        (sample, rejected, _), _, _ = self.run_select([('https://www.news2.example/', 'news')], {'https://www.news2.example/': 'https://fitted.example/'}, {'fitted.example': 'q3/results/corpus.json'})
+        self.assertEqual(sample, [])
+        self.assertIn('q3/results/corpus.json', rejected[0]['why'])
+        self.assertIn('redirects to https://fitted.example/', rejected[0]['why'])
+
+    def test_a_candidate_that_cannot_be_resolved_is_dropped_and_says_why(self):
+        def resolve(address): raise OSError('timed out')
+        sample, rejected, _ = sr.select([{'url': 'https://www.gone.example/', 'category': 'gov'}], {}, {}, resolve=resolve)
+        self.assertEqual((sample, [r['why'] for r in rejected]), ([], ['not resolved: timed out']))
+
+    def test_the_place_is_in_the_order_of_the_nominated_candidates_a_dropped_one_included(self):
+        nominated = [(f'https://www.gov{n}.example/', 'gov') for n in range(6)]
+        second = sorted((u for u, _ in nominated), key=sr.order)[1]
+        (sample, _, _), _, _ = self.run_select(nominated, {second: 'https://global.example/'})
+        self.assertEqual([p['order'] for p in sample], [1, 3, 4, 5, 6])
+
+    def test_where_a_candidate_was_sent_does_not_exclude_that_host_from_a_later_round(self):
+        root = Excluded.root(self, {'middleware/results/agreement-round-4/held-out-pages.json': {'sample': [{'url': 'https://kept.example/'}], 'rejected': [
+            {'url': 'https://www.shop.example/', 'final': 'https://global.shop.example/', 'why': 'redirects to https://global.shop.example/: another host'}]}})
+        hosts = sr.excluded_hosts(root, 'middleware/results/agreement-round-5')
+        self.assertIn('kept.example', hosts)
+        self.assertIn('shop.example', hosts)
+        self.assertNotIn('global.shop.example', hosts)
+
+    def test_every_candidate_is_asked_once_and_an_excluded_host_is_not_asked(self):
+        (_, _, _), asked, _ = self.run_select([('https://www.news3.example/', 'news'), ('https://fitted2.example/', 'gov')], {}, {'fitted2.example': 'x'})
+        self.assertEqual(asked, ['https://www.news3.example/'])
+
+    def test_the_counts_are_the_kept_under_another_address_and_the_dropped_for_a_redirect(self):
+        candidates = [candidate('news', n) for n in range(5)]
+        finals = {candidates[0]['url']: 'https://www.news0.example/', candidates[1]['url']: 'https://news1.example/other', candidates[2]['url']: 'https://elsewhere.example/', candidates[3]['url']: 'https://news3.example/index.html'}
+        open_to, _ = sr.in_order(candidates, {})
+        followed, rejected, counts = sr.follow(open_to, {}, lambda a: finals.get(a, a))
+        self.assertEqual(counts, {'kept': 2, 'dropped': 2})
+        self.assertEqual(sorted(c['url'] for c in followed['news']), sorted(['https://www.news0.example/', 'https://news3.example/index.html', candidates[4]['url']]))
+        self.assertEqual(len(rejected), 2)
+
+    def test_a_resolved_file_that_misses_a_candidate_fails_and_names_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'resolved.json')
+            with open(path, 'w') as f: json.dump({'https://a.example/': 'https://a.example/'}, f)
+            self.assertEqual(sr.load_resolved(path, ['https://a.example/']), {'https://a.example/': 'https://a.example/'})
+            with self.assertRaisesRegex(ValueError, r'does not resolve: https://b\.example/, https://c\.example/'): sr.load_resolved(path, ['https://a.example/', 'https://b.example/', 'https://c.example/'])
+
+    def test_resolving_from_this_machine_follows_redirects_and_a_failure_is_raised_from_the_lookup(self):
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == '/start': self.send_response(302); self.send_header('Location', '/end'); self.end_headers()
+                else: self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
+            def log_message(self, *args): pass
+        server = http.server.HTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        base = f'http://127.0.0.1:{server.server_port}'
+        lookup = sr.resolve_all([f'{base}/start', 'http://127.0.0.1:1/'], 2, lambda a: sr.resolve_address(a, timeout=5))
+        self.assertEqual(lookup(f'{base}/start'), f'{base}/end')
+        with self.assertRaises(OSError): lookup('http://127.0.0.1:1/')
+
+    def test_round_fours_six_lost_pages_three_are_kept_at_their_apex_address_and_three_are_dropped(self):
+        with open(os.path.join(HERE, 'fixtures/round-4-redirects.json'), encoding='utf-8') as f: six = json.load(f)['candidates']
+        self.assertEqual(len(six), 6)
+        finals = {c['url']: c['final'] for c in six}
+        (sample, rejected, _), _, _ = self.run_select([(c['url'], c['category']) for c in six], finals)
+        self.assertEqual({p['candidate']: p['url'] for p in sample}, {'https://www.slate.com/': 'https://slate.com/', 'https://www.time.com/': 'https://time.com/', 'https://www.duckduckgo.com/': 'https://duckduckgo.com/'})
+        self.assertEqual(sorted(r['url'] for r in rejected), ['https://www.aldi.us/', 'https://www.eddiebauer.com/', 'https://www.llbean.com/'])
+        self.assertTrue(all(r['why'].startswith('redirects to ') for r in rejected))
+
+
+class RuleTemplate(unittest.TestCase):
+    def test_the_template_says_a_url_mismatch_is_not_retried_and_the_script_names_the_template(self):
+        with open(os.path.join(HERE, 'rule-template.md'), encoding='utf-8') as f: text = f.read()
+        self.assertIn('is not retaken', text)
+        self.assertIn('not the page requested', text)
+        self.assertIn('rule-template.md', sr.__doc__)
 
 
 class Check(unittest.TestCase):
