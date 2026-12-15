@@ -12,8 +12,14 @@ if HAVE:
     import round as rnd
 
 
-def fleet_record(stops=('Home, link', 'Search, edit, blank'), echoed='1 2 3', field='Search, edit, blank', headings=('Tabs, heading, level 1',), title='Tabs GOV dot UK', census=(1, 2), status=200):
-    return {'status': status, 'capture': {'structure': {**{c: [] for c in measure.LISTS}, 'headings': list(headings), 'links': ['Home, link', 'About, link']}, 'interaction': {'focusOrder': list(stops), 'typedFeedback': {'typed': True, 'focusBefore': field, 'echoed': echoed}},
+LINKS = ('Home, link', 'About, link')
+# one unit for each list that `fleet_record` and `prediction` take no argument for, the same on both sides, so that every channel has a row
+LISTED = {'landmarks': ('main landmark',), 'formFields': ('Search, edit, blank',), 'graphics': ('graphic, Logo',), 'lists': ('list, with 2 items',), 'frames': ('Map, frame',)}
+
+
+def fleet_record(stops=('Home, link', 'Search, edit, blank'), echoed='1 2 3', field='Search, edit, blank', headings=('Tabs, heading, level 1',), title='Tabs GOV dot UK', census=(1, 2), status=200, links=LINKS):
+    lists = {c: list(LISTED.get(c, ())) for c in measure.LISTS}
+    return {'status': status, 'capture': {'structure': {**lists, 'headings': list(headings), 'links': list(links)}, 'interaction': {'focusOrder': list(stops), 'typedFeedback': {'typed': True, 'focusBefore': field, 'echoed': echoed}},
             'diagnostics': [{'event': 'documentReady', 'title': title}, {'event': 'structureCensus', 'heading': census[0], 'link': census[1]}]}}
 
 
@@ -22,7 +28,8 @@ def prediction(stops=('Home, link', 'Search, edit, blank'), typed='123', field='
     speech += [{'cause': 'focus', 'text': s, 'repeatFocus': s} for s in stops]
     speech += [{'cause': 'focus', 'text': field, 'repeatFocus': field}]
     speech += [{'cause': 'typed', 'text': c} for c in typed]
-    return {'predictedSpeech': speech, 'sweeps': [{'trigger': 'load', 'lists': {'headings': list(headings), 'links': ['Home, link', 'About, link']}, 'census': {'heading': census[0], 'link': census[1]}}]}
+    lists = {**{c: list(units) for c, units in LISTED.items()}, 'headings': list(headings), 'links': list(LINKS)}
+    return {'predictedSpeech': speech, 'sweeps': [{'trigger': 'load', 'lists': lists, 'census': {'heading': census[0], 'link': census[1]}}]}
 
 
 def walked(record, **focus_order):
@@ -153,13 +160,15 @@ class Measure(unittest.TestCase):
 
 
 HIDE, FILTERS = 'Hide filters, button, expanded', 'Apply filters, button, collapsed'
-STARTED = "the fleet's Tab walk started with"
+STARTED = "the fleet's form-field sweep left"
 PAGE = 'https://x.test/p'
+ASIDE = ['stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames']      # read after the sweep pressed a disclosure
+AS_LOADED = ('title', 'headings', 'landmarks')      # read before it
 
 
 @unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
 class LeftOpen(unittest.TestCase):
-    """A11-595: a Tab walk that started with disclosures not shown closed was not a walk of the page as loaded."""
+    """A11-595, A11-602: what the fleet read after its sweep left a disclosure not shown closed was not read of the page as loaded."""
 
     def measure_page(self, f1, f2, predicted=None, **flags):
         run = {PAGE: predicted or prediction(stops=('Home, link',))}
@@ -168,19 +177,19 @@ class LeftOpen(unittest.TestCase):
 
     def kinds(self, rows, channel='stops'): return {r['kind'] for r in rows if r['channel'] == channel}
 
-    def test_the_stops_of_a_walk_that_started_changed_are_page_state_and_in_no_figure(self):
+    def test_what_was_read_after_the_press_is_page_state_and_in_no_figure(self):
         rows, status = self.measure_page(left_open_record(HIDE), left_open_record(HIDE))
-        self.assertEqual(self.kinds(rows), {'page-state'})
+        for channel in ASIDE: self.assertEqual(self.kinds(rows, channel), {'page-state'}, channel)
         self.assertEqual([(r['expected'], r['ok']) for r in rows if r['channel'] == 'stops'], [('Home, link', True), ('Search, edit, blank', False)])
-        self.assertEqual((status['status'], status['setAside'], status['leftOpen']), ('comparable', ['stops'], {'fleet': [[HIDE], [HIDE]]}))
+        self.assertEqual((status['status'], status['setAside'], status['leftOpen']), ('comparable', ASIDE, {'fleet': [[HIDE], [HIDE]]}))
         self.assertEqual(status['reason'], f'{STARTED} 1 disclosure(s) not shown closed: {HIDE}')
 
-    def test_the_other_channels_are_compared_as_before(self):
-        others = lambda rows: [r for r in rows if r['channel'] != 'stops']      # noqa: E731
+    def test_what_was_read_before_the_press_is_compared_as_on_the_page_as_loaded(self):
+        before = lambda rows: [r for r in rows if r['channel'] in AS_LOADED]      # noqa: E731
         rows, _ = self.measure_page(left_open_record(HIDE), left_open_record(HIDE))
         as_loaded, _ = self.measure_page(fleet_record(), fleet_record())
-        self.assertEqual(others(rows), others(as_loaded))
-        for channel in ('title', 'headings', 'links'): self.assertEqual(self.kinds(rows, channel), {'fleet-vs-passive', 'fleet-vs-fleet', 'passive-vs-passive'}, channel)
+        self.assertEqual(before(rows), before(as_loaded))
+        for channel in AS_LOADED: self.assertEqual(self.kinds(rows, channel), {'fleet-vs-passive', 'fleet-vs-fleet', 'passive-vs-passive'}, channel)
 
     def test_a_walk_with_nothing_left_open_or_no_list_is_compared_and_says_which(self):
         as_loaded, _ = self.measure_page(fleet_record(), fleet_record())
@@ -197,7 +206,8 @@ class LeftOpen(unittest.TestCase):
         self.assertEqual([u['channel'] for u in status['unstable']], ['stops'])
         fleet, runs = measure.second_reading({measure.slug(PAGE): [left_open_record(), opened]}, [{PAGE: prediction()}, {PAGE: prediction()}])
         rows, status = measure.measure([PAGE], fleet, runs, include_unstable=True)
-        self.assertEqual(status[PAGE]['setAside'], ['stops']); self.assertEqual(self.kinds(rows), {'page-state'})
+        self.assertEqual(status[PAGE]['setAside'], ASIDE)
+        for channel in ASIDE: self.assertEqual(self.kinds(rows, channel), {'page-state'}, channel)
 
     def test_a_page_in_another_banner_state_gives_both_reasons(self):
         rows, status = self.measure_page(left_open_record(HIDE), left_open_record(HIDE), prediction(stops=('Accept cookies, button',)))
@@ -217,18 +227,23 @@ class LeftOpen(unittest.TestCase):
     def test_the_report_names_the_set_aside_walk_and_its_unstable_channels(self):
         rows, status = self.measure_page(left_open_record(HIDE, FILTERS), left_open_record(HIDE, FILTERS, headings=()))
         text = measure.report(rows, {PAGE: status})
-        self.assertIn(f"  stops set aside on {PAGE}: {status['reason']}: 2 units not compared", text)
+        units = sum(r['kind'] == 'page-state' for r in rows)
+        self.assertEqual({r['channel'] for r in rows if r['kind'] == 'page-state'}, set(ASIDE))
+        self.assertIn(f"  stops, field, typed, formFields, graphics, links, lists, frames set aside on {PAGE}: {status['reason']}: {units} units not compared", text)
         self.assertIn(f'  unstable channels on {PAGE}: headings', text)
         self.assertIn('pages 1: comparable 1', text)
 
-    def test_round_reads_each_set_aside_stop_that_differs_as_a_page_state_miss(self):
-        rows, status = self.measure_page(left_open_record(HIDE), left_open_record(HIDE))
+    def test_round_reads_each_set_aside_unit_that_differs_as_a_page_state_miss(self):
+        opened = left_open_record(HIDE, links=(*LINKS, 'Clear filters, link'))      # a link only the opened disclosure shows
+        rows, status = self.measure_page(opened, opened)
         with tempfile.TemporaryDirectory() as root:
             os.makedirs(f'{root}/156/ext-linux')
             with open(f'{root}/156/ext-linux/agreement.json', 'w') as f: json.dump({'status': {PAGE: status}, 'rows': rows}, f)
             misses, aside = rnd.page_state_misses(root, '156', 'ext-linux')
-        self.assertEqual([(m['cause'], m['expected'], m['reason']) for m in misses], [('page state', 'Search, edit, blank', f'{STARTED} 1 disclosure(s) not shown closed: {HIDE}')])
-        self.assertEqual(aside, {'units': 2, 'pages': 1})
+        reason = f'{STARTED} 1 disclosure(s) not shown closed: {HIDE}'
+        self.assertEqual([(m['cause'], m['channel'], m['expected'], m['reason']) for m in misses], [('page state', 'stops', 'Search, edit, blank', reason), ('page state', 'links', 'Clear filters, link', reason)])
+        self.assertEqual(aside, {'units': sum(r['kind'] == 'page-state' for r in rows), 'pages': 1})
+        self.assertFalse([r for r in rows if r['kind'] == 'fleet-vs-passive' and r['channel'] in ASIDE])
 
 
 if __name__ == '__main__': unittest.main()

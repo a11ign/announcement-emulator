@@ -16,9 +16,11 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
                         the lists of the fleet's structure sweep (`structure`) against the lists of the first sweep the middleware ran, over the tree at the load.
   banner    each reading records whether a cookie-consent banner was open, dismissed or none, and how that was told (banner_state.py, A11-583). A page whose fleet reading and passive reading differ
             in that is `other page state`: none of its units is agreed or missed, and its rows are kept under the kind `page-state`, which round.py lists as misses of that cause.
-  leftOpen  from capture protocol 25 the fleet's record names the disclosures that were not shown closed when its Tab walk started (`observed.focusOrder.leftOpen`, A11-595). A list that is not empty
-            on the oracle capture says the walk was not of the page as loaded: that page's `stops`, and no other channel, are kept under the kind `page-state` and are in no figure. An empty list says
-            all were shown closed. An absent one (an earlier capture, or a walk with no sweep before it) says nothing, is not the same as empty, and changes nothing.
+  leftOpen  from capture protocol 25 the fleet's record names the disclosures that were not shown closed when its Tab walk started (`observed.focusOrder.leftOpen`, A11-595). The sweep presses
+            them while it reads the form fields, so a list that is not empty on the oracle capture says that what was read from then on was not of the page as loaded: that page's `formFields`, `graphics`,
+            `links`, `lists`, `frames`, `stops`, `field` and `typed` are kept under the kind `page-state` and are in no figure (A11-602). `title`, `headings` and `landmarks` are read before the
+            first press and are still compared. An empty list says all were shown closed. An absent one (an earlier capture, or a walk with no sweep before it) says nothing, is not the same as empty, and
+            changes nothing.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
   exact     byte-equal strings. (`title` is compared after the normal form q3/measure.py uses: the fleet's title is what NVDA spoke, "GOV dot UK", and the page's is "GOV.UK".)
   agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality (difflib, autojunk off), as q3/measure.py counts: one missing or extra
@@ -38,6 +40,8 @@ from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source
 
 LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
 CHANNELS = ('title', 'stops', 'field', 'typed') + LISTS
+# read after the sweep first presses a disclosure, by the order screenreader-worker reads in: `sweepEveryStructuralType` presses them during formFields and reads the extra lists next, then `runFocus`
+READ_AFTER_A_PRESS = ('stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames')
 PHRASES_NAMED = 3      # of the disclosures left open, in a page's reason
 
 
@@ -77,7 +81,7 @@ def left_open(record):
 
 def left_open_reason(phrases):
     named, more = '; '.join(phrases[:PHRASES_NAMED]), len(phrases) - PHRASES_NAMED
-    return f"the fleet's Tab walk started with {len(phrases)} disclosure(s) not shown closed: {named}" + (f' and {more} more' if more > 0 else '')
+    return f"the fleet's form-field sweep left {len(phrases)} disclosure(s) not shown closed: {named}" + (f' and {more} more' if more > 0 else '')
 
 
 def blank_load(utterances):
@@ -190,14 +194,14 @@ def second_reading(fleet, runs):
 
 def compared_status(banner, walks_left_open):
     """The status of a page whose two readings can be set beside each other: `comparable`, or `other page state`, saying both states, when the banner was open on one side only. `walks_left_open` is each
-    fleet capture's `left_open`: where the first one's is not empty, `setAside` names the channel its walk feeds. `reason` says each thing that set units aside."""
+    fleet capture's `left_open`: where the first one's is not empty, `setAside` names the channels read after the sweep pressed a disclosure. `reason` says each thing that set units aside."""
     status = {'status': 'comparable', 'unstable': [], 'bannerState': banner, 'leftOpen': {'fleet': walks_left_open}}
     fleet, passive, reasons = banner['fleet'][0], banner['passive'][0], []
     if banner_state.differ(fleet, passive):
         status['status'] = banner_state.OTHER_PAGE_STATE
         reasons.append(f"the banner was {fleet['state']} for the fleet and {passive['state']} for the passive browser")
     if walks_left_open[0]:
-        status['setAside'] = ['stops']
+        status['setAside'] = list(READ_AFTER_A_PRESS)
         reasons.append(left_open_reason(walks_left_open[0]))
     if reasons: status['reason'] = '; '.join(reasons)
     return status
