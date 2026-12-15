@@ -1,0 +1,1194 @@
+{
+ "linux/held-out/159.0.8154.6/devtools-1": {
+  "reading": "devtools-linux",
+  "set": "held-out",
+  "chromium": "159.0.8154.6",
+  "run": 1,
+  "startedAt": "2026-12-14T23:47:51Z",
+  "finishedAt": "2026-12-15T00:03:46Z",
+  "playwright": "1.65.2",
+  "where": "linux",
+  "tests": 25,
+  "wallMs": 951571,
+  "workers": [
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   },
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   }
+  ],
+  "lostEvents": {
+   "total": 125,
+   "byCause": {
+    "no-node": 100,
+    "no-tree": 25
+   },
+   "pages": {
+    "https://www.irs.gov/forms-instructions-and-publications": 11,
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 12,
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 14,
+    "https://www.tcd.ie/courses/": 6,
+    "https://www.gutenberg.org/ebooks/": 2,
+    "https://www.booking.com/": 25,
+    "https://www.abebooks.co.uk/": 2,
+    "https://www.euronews.com/": 1,
+    "https://www.abc.net.au/news": 34,
+    "https://www.pbs.org/newshour/": 8,
+    "https://www.aljazeera.com/": 3,
+    "https://www.timeanddate.com/worldclock/": 4,
+    "https://regex101.com/": 1
+   }
+  },
+  "sweeps": {
+   "skipped": 7,
+   "noSweep": [
+    "https://caniuse.com/",
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.timeanddate.com/worldclock/",
+    "https://www.voanews.com/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.booking.com/"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 139,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 78,
+   "https://www.nps.gov/findapark/index.htm": 68,
+   "https://www.canada.ca/en/services/taxes.html": 87,
+   "https://catalog.data.gov/dataset": 126,
+   "https://classes.berkeley.edu/search/class": 89,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 3,
+   "https://ocw.mit.edu/search/": 149,
+   "https://www.tcd.ie/courses/": 33,
+   "https://www.gutenberg.org/ebooks/": 39,
+   "https://www.booking.com/": 0,
+   "https://www.amtrak.com/home.html": 9,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 122,
+   "https://www.euronews.com/": 149,
+   "https://www.abc.net.au/news": 117,
+   "https://www.voanews.com/": 107,
+   "https://www.pbs.org/newshour/": 142,
+   "https://www.aljazeera.com/": 119,
+   "https://www.timeanddate.com/worldclock/": 146,
+   "https://regex101.com/": 98,
+   "https://caniuse.com/": 64,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 145
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "linux/held-out/159.0.8154.6/devtools-2": {
+  "reading": "devtools-linux",
+  "set": "held-out",
+  "chromium": "159.0.8154.6",
+  "run": 2,
+  "startedAt": "2026-12-15T00:45:05Z",
+  "finishedAt": "2026-12-15T01:01:27Z",
+  "playwright": "1.65.2",
+  "where": "linux",
+  "tests": 25,
+  "wallMs": 959208,
+  "workers": [
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   },
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   }
+  ],
+  "lostEvents": {
+   "total": 210,
+   "byCause": {
+    "no-node": 182,
+    "no-tree": 28
+   },
+   "pages": {
+    "https://www.irs.gov/forms-instructions-and-publications": 8,
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 12,
+    "https://www.canada.ca/en/services/taxes.html": 2,
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 13,
+    "https://ocw.mit.edu/search/": 6,
+    "https://www.tcd.ie/courses/": 6,
+    "https://www.gutenberg.org/ebooks/": 2,
+    "https://www.booking.com/": 28,
+    "https://www.abebooks.co.uk/": 1,
+    "https://www.euronews.com/": 3,
+    "https://www.abc.net.au/news": 33,
+    "https://www.voanews.com/": 13,
+    "https://www.pbs.org/newshour/": 9,
+    "https://www.aljazeera.com/": 66,
+    "https://www.timeanddate.com/worldclock/": 4,
+    "https://regex101.com/": 1,
+    "https://caniuse.com/": 1
+   }
+  },
+  "sweeps": {
+   "skipped": 7,
+   "noSweep": [
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.pbs.org/newshour/",
+    "https://www.timeanddate.com/worldclock/"
+   ],
+   "emptyLoad": [
+    "https://www.booking.com/"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 110,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 79,
+   "https://www.nps.gov/findapark/index.htm": 67,
+   "https://www.canada.ca/en/services/taxes.html": 80,
+   "https://catalog.data.gov/dataset": 126,
+   "https://classes.berkeley.edu/search/class": 89,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 3,
+   "https://ocw.mit.edu/search/": 143,
+   "https://www.tcd.ie/courses/": 33,
+   "https://www.gutenberg.org/ebooks/": 39,
+   "https://www.booking.com/": 0,
+   "https://www.amtrak.com/home.html": 9,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 143,
+   "https://www.euronews.com/": 146,
+   "https://www.abc.net.au/news": 118,
+   "https://www.voanews.com/": 89,
+   "https://www.pbs.org/newshour/": 141,
+   "https://www.aljazeera.com/": 75,
+   "https://www.timeanddate.com/worldclock/": 146,
+   "https://regex101.com/": 98,
+   "https://caniuse.com/": 63,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 145
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "linux/held-out/160.0.8195.19/devtools-1": {
+  "reading": "devtools-linux",
+  "set": "held-out",
+  "chromium": "160.0.8195.19",
+  "run": 1,
+  "startedAt": "2026-12-14T23:31:29Z",
+  "finishedAt": "2026-12-14T23:47:50Z",
+  "playwright": "1.66.0",
+  "where": "linux",
+  "tests": 25,
+  "wallMs": 977588,
+  "workers": [
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   },
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   }
+  ],
+  "lostEvents": {
+   "total": 171,
+   "byCause": {
+    "no-node": 116,
+    "no-tree": 55
+   },
+   "pages": {
+    "https://www.irs.gov/forms-instructions-and-publications": 3,
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 12,
+    "https://www.canada.ca/en/services/taxes.html": 1,
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 13,
+    "https://ocw.mit.edu/search/": 5,
+    "https://www.tcd.ie/courses/": 6,
+    "https://www.gutenberg.org/ebooks/": 2,
+    "https://www.booking.com/": 1,
+    "https://www.euronews.com/": 2,
+    "https://www.abc.net.au/news": 35,
+    "https://www.voanews.com/": 17,
+    "https://www.pbs.org/newshour/": 9,
+    "https://www.aljazeera.com/": 1,
+    "https://www.timeanddate.com/worldclock/": 5,
+    "https://regex101.com/": 1,
+    "https://caniuse.com/": 1,
+    "https://www.xe.com/currencyconverter/": 55
+   }
+  },
+  "sweeps": {
+   "skipped": 8,
+   "noSweep": [
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.timeanddate.com/worldclock/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.booking.com/"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 147,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 79,
+   "https://www.nps.gov/findapark/index.htm": 68,
+   "https://www.canada.ca/en/services/taxes.html": 81,
+   "https://catalog.data.gov/dataset": 136,
+   "https://classes.berkeley.edu/search/class": 89,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 3,
+   "https://ocw.mit.edu/search/": 144,
+   "https://www.tcd.ie/courses/": 33,
+   "https://www.gutenberg.org/ebooks/": 39,
+   "https://www.booking.com/": 7,
+   "https://www.amtrak.com/home.html": 9,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 143,
+   "https://www.euronews.com/": 147,
+   "https://www.abc.net.au/news": 115,
+   "https://www.voanews.com/": 85,
+   "https://www.pbs.org/newshour/": 141,
+   "https://www.aljazeera.com/": 130,
+   "https://www.timeanddate.com/worldclock/": 145,
+   "https://regex101.com/": 98,
+   "https://caniuse.com/": 63,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 113
+  },
+  "unfinished": [
+   "https://www.irs.gov/forms-instructions-and-publications",
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "linux/held-out/160.0.8195.19/devtools-2": {
+  "reading": "devtools-linux",
+  "set": "held-out",
+  "chromium": "160.0.8195.19",
+  "run": 2,
+  "startedAt": "2026-12-15T00:03:46Z",
+  "finishedAt": "2026-12-15T00:19:40Z",
+  "playwright": "1.66.0",
+  "where": "linux",
+  "tests": 25,
+  "wallMs": 949357,
+  "workers": [
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   },
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   }
+  ],
+  "lostEvents": {
+   "total": 175,
+   "byCause": {
+    "no-node": 168,
+    "no-tree": 7
+   },
+   "pages": {
+    "https://www.irs.gov/forms-instructions-and-publications": 7,
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 14,
+    "https://www.tcd.ie/courses/": 6,
+    "https://www.gutenberg.org/ebooks/": 2,
+    "https://www.booking.com/": 7,
+    "https://www.euronews.com/": 1,
+    "https://www.abc.net.au/news": 33,
+    "https://www.voanews.com/": 15,
+    "https://www.pbs.org/newshour/": 8,
+    "https://www.aljazeera.com/": 67,
+    "https://www.timeanddate.com/worldclock/": 4,
+    "https://regex101.com/": 1,
+    "https://caniuse.com/": 1,
+    "https://www.xe.com/currencyconverter/": 7
+   }
+  },
+  "sweeps": {
+   "skipped": 8,
+   "noSweep": [
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.nationwide.co.uk/savings/",
+    "https://www.pbs.org/newshour/",
+    "https://www.timeanddate.com/worldclock/"
+   ],
+   "emptyLoad": []
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 111,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 92,
+   "https://www.nps.gov/findapark/index.htm": 68,
+   "https://www.canada.ca/en/services/taxes.html": 84,
+   "https://catalog.data.gov/dataset": 126,
+   "https://classes.berkeley.edu/search/class": 89,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 3,
+   "https://ocw.mit.edu/search/": 149,
+   "https://www.tcd.ie/courses/": 33,
+   "https://www.gutenberg.org/ebooks/": 39,
+   "https://www.booking.com/": 2,
+   "https://www.amtrak.com/home.html": 9,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 137,
+   "https://www.euronews.com/": 149,
+   "https://www.abc.net.au/news": 118,
+   "https://www.voanews.com/": 87,
+   "https://www.pbs.org/newshour/": 142,
+   "https://www.aljazeera.com/": 74,
+   "https://www.timeanddate.com/worldclock/": 146,
+   "https://regex101.com/": 98,
+   "https://caniuse.com/": 63,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 133
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "macos/held-out/159.0.8154.6/devtools-1": {
+  "reading": "devtools-macos",
+  "set": "held-out",
+  "chromium": "159.0.8154.6",
+  "run": 1,
+  "startedAt": "2026-12-14T23:47:16Z",
+  "finishedAt": "2026-12-15T00:02:04Z",
+  "playwright": "1.65.2",
+  "where": "macos",
+  "tests": 25,
+  "wallMs": 882687,
+  "workers": [
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   },
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   }
+  ],
+  "lostEvents": {
+   "total": 34,
+   "byCause": {
+    "no-node": 34
+   },
+   "pages": {
+    "https://www.canada.ca/en/services/taxes.html": 3,
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 4,
+    "https://www.ed.ac.uk/studying/undergraduate/degrees": 4,
+    "https://www.gutenberg.org/ebooks/": 1,
+    "https://www.booking.com/": 7,
+    "https://www.abc.net.au/news": 1,
+    "https://www.pbs.org/newshour/": 3,
+    "https://www.timeanddate.com/worldclock/": 2,
+    "https://regex101.com/": 1,
+    "https://www.xe.com/currencyconverter/": 6
+   }
+  },
+  "sweeps": {
+   "skipped": 10,
+   "noSweep": [
+    "https://caniuse.com/",
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.pbs.org/newshour/",
+    "https://www.timeanddate.com/worldclock/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.amtrak.com/home.html",
+    "https://www.ed.ac.uk/studying/undergraduate/degrees",
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+    "https://www.nationwide.co.uk/savings/",
+    "https://www.ryanair.com/gb/en"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 118,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 0,
+   "https://www.nps.gov/findapark/index.htm": 67,
+   "https://www.canada.ca/en/services/taxes.html": 79,
+   "https://catalog.data.gov/dataset": 139,
+   "https://classes.berkeley.edu/search/class": 100,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 0,
+   "https://ocw.mit.edu/search/": 149,
+   "https://www.tcd.ie/courses/": 39,
+   "https://www.gutenberg.org/ebooks/": 40,
+   "https://www.booking.com/": 1,
+   "https://www.amtrak.com/home.html": 8,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 151,
+   "https://www.euronews.com/": 150,
+   "https://www.abc.net.au/news": 149,
+   "https://www.voanews.com/": 106,
+   "https://www.pbs.org/newshour/": 147,
+   "https://www.aljazeera.com/": 149,
+   "https://www.timeanddate.com/worldclock/": 148,
+   "https://regex101.com/": 98,
+   "https://caniuse.com/": 65,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 1
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "macos/held-out/159.0.8154.6/devtools-2": {
+  "reading": "devtools-macos",
+  "set": "held-out",
+  "chromium": "159.0.8154.6",
+  "run": 2,
+  "startedAt": "2026-12-15T00:16:39Z",
+  "finishedAt": "2026-12-15T00:29:52Z",
+  "playwright": "1.65.2",
+  "where": "macos",
+  "tests": 25,
+  "wallMs": 787731,
+  "workers": [
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   },
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   }
+  ],
+  "lostEvents": {
+   "total": 266,
+   "byCause": {
+    "no-node": 46,
+    "no-tree": 220
+   },
+   "pages": {
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 4,
+    "https://www.ed.ac.uk/studying/undergraduate/degrees": 4,
+    "https://www.booking.com/": 1,
+    "https://www.abebooks.co.uk/": 3,
+    "https://www.euronews.com/": 1,
+    "https://www.abc.net.au/news": 10,
+    "https://www.voanews.com/": 12,
+    "https://www.pbs.org/newshour/": 220,
+    "https://www.timeanddate.com/worldclock/": 2,
+    "https://regex101.com/": 1,
+    "https://www.xe.com/currencyconverter/": 6
+   }
+  },
+  "sweeps": {
+   "skipped": 9,
+   "noSweep": [
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.nationwide.co.uk/savings/",
+    "https://www.pbs.org/newshour/",
+    "https://www.timeanddate.com/worldclock/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.amtrak.com/home.html",
+    "https://www.booking.com/",
+    "https://www.ed.ac.uk/studying/undergraduate/degrees",
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+    "https://www.ryanair.com/gb/en"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 118,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 0,
+   "https://www.nps.gov/findapark/index.htm": 67,
+   "https://www.canada.ca/en/services/taxes.html": 85,
+   "https://catalog.data.gov/dataset": 132,
+   "https://classes.berkeley.edu/search/class": 100,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 0,
+   "https://ocw.mit.edu/search/": 149,
+   "https://www.tcd.ie/courses/": 40,
+   "https://www.gutenberg.org/ebooks/": 41,
+   "https://www.booking.com/": 7,
+   "https://www.amtrak.com/home.html": 8,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 145,
+   "https://www.euronews.com/": 149,
+   "https://www.abc.net.au/news": 140,
+   "https://www.voanews.com/": 92,
+   "https://www.pbs.org/newshour/": 45,
+   "https://www.aljazeera.com/": 149,
+   "https://www.timeanddate.com/worldclock/": 149,
+   "https://regex101.com/": 98,
+   "https://caniuse.com/": 65,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 1
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "macos/held-out/160.0.8195.19/devtools-1": {
+  "reading": "devtools-macos",
+  "set": "held-out",
+  "chromium": "160.0.8195.19",
+  "run": 1,
+  "startedAt": "2026-12-14T23:33:40Z",
+  "finishedAt": "2026-12-14T23:47:16Z",
+  "playwright": "1.66.0",
+  "where": "macos",
+  "tests": 25,
+  "wallMs": 810881,
+  "workers": [
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   },
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   }
+  ],
+  "lostEvents": {
+   "total": 153,
+   "byCause": {
+    "no-node": 42,
+    "no-tree": 111
+   },
+   "pages": {
+    "https://catalog.data.gov/dataset": 1,
+    "https://classes.berkeley.edu/search/class": 7,
+    "https://www.ed.ac.uk/studying/undergraduate/degrees": 4,
+    "https://ocw.mit.edu/search/": 5,
+    "https://www.booking.com/": 10,
+    "https://www.abebooks.co.uk/": 1,
+    "https://www.abc.net.au/news": 7,
+    "https://www.pbs.org/newshour/": 111,
+    "https://regex101.com/": 1,
+    "https://www.xe.com/currencyconverter/": 6
+   }
+  },
+  "sweeps": {
+   "skipped": 9,
+   "noSweep": [
+    "https://caniuse.com/",
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.pbs.org/newshour/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.amtrak.com/home.html",
+    "https://www.booking.com/",
+    "https://www.ed.ac.uk/studying/undergraduate/degrees",
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+    "https://www.nationwide.co.uk/savings/",
+    "https://www.ryanair.com/gb/en"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 149,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 0,
+   "https://www.nps.gov/findapark/index.htm": 67,
+   "https://www.canada.ca/en/services/taxes.html": 85,
+   "https://catalog.data.gov/dataset": 143,
+   "https://classes.berkeley.edu/search/class": 96,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 0,
+   "https://ocw.mit.edu/search/": 144,
+   "https://www.tcd.ie/courses/": 40,
+   "https://www.gutenberg.org/ebooks/": 41,
+   "https://www.booking.com/": 142,
+   "https://www.amtrak.com/home.html": 8,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 149,
+   "https://www.euronews.com/": 150,
+   "https://www.abc.net.au/news": 143,
+   "https://www.voanews.com/": 106,
+   "https://www.pbs.org/newshour/": 99,
+   "https://www.aljazeera.com/": 149,
+   "https://www.timeanddate.com/worldclock/": 150,
+   "https://regex101.com/": 98,
+   "https://caniuse.com/": 65,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 1
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "macos/held-out/160.0.8195.19/devtools-2": {
+  "reading": "devtools-macos",
+  "set": "held-out",
+  "chromium": "160.0.8195.19",
+  "run": 2,
+  "startedAt": "2026-12-15T00:02:04Z",
+  "finishedAt": "2026-12-15T00:16:39Z",
+  "playwright": "1.66.0",
+  "where": "macos",
+  "tests": 25,
+  "wallMs": 869410,
+  "workers": [
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   },
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   }
+  ],
+  "lostEvents": {
+   "total": 54,
+   "byCause": {
+    "no-node": 54
+   },
+   "pages": {
+    "https://www.irs.gov/forms-instructions-and-publications": 2,
+    "https://catalog.data.gov/dataset": 1,
+    "https://classes.berkeley.edu/search/class": 2,
+    "https://www.ed.ac.uk/studying/undergraduate/degrees": 4,
+    "https://ocw.mit.edu/search/": 1,
+    "https://www.booking.com/": 7,
+    "https://www.abebooks.co.uk/": 2,
+    "https://www.euronews.com/": 1,
+    "https://www.abc.net.au/news": 16,
+    "https://www.voanews.com/": 3,
+    "https://www.pbs.org/newshour/": 8,
+    "https://regex101.com/": 3,
+    "https://caniuse.com/": 1,
+    "https://www.xe.com/currencyconverter/": 3
+   }
+  },
+  "sweeps": {
+   "skipped": 8,
+   "noSweep": [
+    "https://caniuse.com/",
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.pbs.org/newshour/",
+    "https://www.timeanddate.com/worldclock/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.amtrak.com/home.html",
+    "https://www.ed.ac.uk/studying/undergraduate/degrees",
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+    "https://www.nationwide.co.uk/savings/",
+    "https://www.ryanair.com/gb/en"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 148,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 0,
+   "https://www.nps.gov/findapark/index.htm": 67,
+   "https://www.canada.ca/en/services/taxes.html": 82,
+   "https://catalog.data.gov/dataset": 143,
+   "https://classes.berkeley.edu/search/class": 101,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 0,
+   "https://ocw.mit.edu/search/": 148,
+   "https://www.tcd.ie/courses/": 40,
+   "https://www.gutenberg.org/ebooks/": 41,
+   "https://www.booking.com/": 1,
+   "https://www.amtrak.com/home.html": 8,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 148,
+   "https://www.euronews.com/": 149,
+   "https://www.abc.net.au/news": 134,
+   "https://www.voanews.com/": 103,
+   "https://www.pbs.org/newshour/": 142,
+   "https://www.aljazeera.com/": 149,
+   "https://www.timeanddate.com/worldclock/": 150,
+   "https://regex101.com/": 96,
+   "https://caniuse.com/": 64,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 4
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "ubuntu-ci/held-out/159.0.8154.6/devtools-1": {
+  "reading": "devtools-ubuntu-ci",
+  "set": "held-out",
+  "chromium": "159.0.8154.6",
+  "run": 1,
+  "startedAt": "2026-12-14T23:45:43Z",
+  "finishedAt": "2026-12-14T23:58:41Z",
+  "playwright": "1.65.2",
+  "where": "ubuntu-ci",
+  "tests": 25,
+  "wallMs": 773839,
+  "workers": [
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   },
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   }
+  ],
+  "lostEvents": {
+   "total": 113,
+   "byCause": {
+    "no-node": 113
+   },
+   "pages": {
+    "https://www.irs.gov/forms-instructions-and-publications": 7,
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 14,
+    "https://www.abebooks.co.uk/": 3,
+    "https://www.euronews.com/": 1,
+    "https://www.abc.net.au/news": 41,
+    "https://www.voanews.com/": 23,
+    "https://www.pbs.org/newshour/": 7,
+    "https://www.timeanddate.com/worldclock/": 5,
+    "https://regex101.com/": 3,
+    "https://caniuse.com/": 1,
+    "https://www.xe.com/currencyconverter/": 6
+   }
+  },
+  "sweeps": {
+   "skipped": 8,
+   "noSweep": [
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.pbs.org/newshour/",
+    "https://www.timeanddate.com/worldclock/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 110,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 0,
+   "https://www.nps.gov/findapark/index.htm": 68,
+   "https://www.canada.ca/en/services/taxes.html": 82,
+   "https://catalog.data.gov/dataset": 126,
+   "https://classes.berkeley.edu/search/class": 89,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 3,
+   "https://ocw.mit.edu/search/": 149,
+   "https://www.tcd.ie/courses/": 40,
+   "https://www.gutenberg.org/ebooks/": 42,
+   "https://www.booking.com/": 7,
+   "https://www.amtrak.com/home.html": 8,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 121,
+   "https://www.euronews.com/": 149,
+   "https://www.abc.net.au/news": 109,
+   "https://www.voanews.com/": 79,
+   "https://www.pbs.org/newshour/": 143,
+   "https://www.aljazeera.com/": 149,
+   "https://www.timeanddate.com/worldclock/": 145,
+   "https://regex101.com/": 96,
+   "https://caniuse.com/": 64,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 1
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "ubuntu-ci/held-out/159.0.8154.6/devtools-2": {
+  "reading": "devtools-ubuntu-ci",
+  "set": "held-out",
+  "chromium": "159.0.8154.6",
+  "run": 2,
+  "startedAt": "2026-12-15T00:11:41Z",
+  "finishedAt": "2026-12-15T00:24:39Z",
+  "playwright": "1.65.2",
+  "where": "ubuntu-ci",
+  "tests": 25,
+  "wallMs": 773967,
+  "workers": [
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   },
+   {
+    "chromium": "159.0.8154.6",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 159.0.8154.6"
+   }
+  ],
+  "lostEvents": {
+   "total": 96,
+   "byCause": {
+    "no-node": 96
+   },
+   "pages": {
+    "https://www.irs.gov/forms-instructions-and-publications": 8,
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 14,
+    "https://ocw.mit.edu/search/": 1,
+    "https://www.euronews.com/": 2,
+    "https://www.abc.net.au/news": 32,
+    "https://www.voanews.com/": 15,
+    "https://www.pbs.org/newshour/": 7,
+    "https://www.timeanddate.com/worldclock/": 5,
+    "https://regex101.com/": 3,
+    "https://caniuse.com/": 1,
+    "https://www.xe.com/currencyconverter/": 6
+   }
+  },
+  "sweeps": {
+   "skipped": 8,
+   "noSweep": [
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.pbs.org/newshour/",
+    "https://www.timeanddate.com/worldclock/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 109,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 0,
+   "https://www.nps.gov/findapark/index.htm": 68,
+   "https://www.canada.ca/en/services/taxes.html": 82,
+   "https://catalog.data.gov/dataset": 126,
+   "https://classes.berkeley.edu/search/class": 89,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 3,
+   "https://ocw.mit.edu/search/": 149,
+   "https://www.tcd.ie/courses/": 40,
+   "https://www.gutenberg.org/ebooks/": 41,
+   "https://www.booking.com/": 7,
+   "https://www.amtrak.com/home.html": 8,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 133,
+   "https://www.euronews.com/": 148,
+   "https://www.abc.net.au/news": 119,
+   "https://www.voanews.com/": 87,
+   "https://www.pbs.org/newshour/": 143,
+   "https://www.aljazeera.com/": 149,
+   "https://www.timeanddate.com/worldclock/": 145,
+   "https://regex101.com/": 96,
+   "https://caniuse.com/": 64,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 1
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "ubuntu-ci/held-out/160.0.8195.19/devtools-1": {
+  "reading": "devtools-ubuntu-ci",
+  "set": "held-out",
+  "chromium": "160.0.8195.19",
+  "run": 1,
+  "startedAt": "2026-12-14T23:32:43Z",
+  "finishedAt": "2026-12-14T23:45:43Z",
+  "playwright": "1.66.0",
+  "where": "ubuntu-ci",
+  "tests": 25,
+  "wallMs": 776427,
+  "workers": [
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   },
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   }
+  ],
+  "lostEvents": {
+   "total": 82,
+   "byCause": {
+    "no-node": 82
+   },
+   "pages": {
+    "https://www.irs.gov/forms-instructions-and-publications": 7,
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 3,
+    "https://www.gutenberg.org/ebooks/": 1,
+    "https://www.booking.com/": 7,
+    "https://www.abebooks.co.uk/": 2,
+    "https://www.euronews.com/": 1,
+    "https://www.abc.net.au/news": 30,
+    "https://www.voanews.com/": 12,
+    "https://www.pbs.org/newshour/": 8,
+    "https://www.timeanddate.com/worldclock/": 4,
+    "https://regex101.com/": 1,
+    "https://caniuse.com/": 1,
+    "https://www.xe.com/currencyconverter/": 3
+   }
+  },
+  "sweeps": {
+   "skipped": 8,
+   "noSweep": [
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.pbs.org/newshour/",
+    "https://www.timeanddate.com/worldclock/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 111,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 0,
+   "https://www.nps.gov/findapark/index.htm": 67,
+   "https://www.canada.ca/en/services/taxes.html": 84,
+   "https://catalog.data.gov/dataset": 126,
+   "https://classes.berkeley.edu/search/class": 101,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 4,
+   "https://ocw.mit.edu/search/": 150,
+   "https://www.tcd.ie/courses/": 40,
+   "https://www.gutenberg.org/ebooks/": 40,
+   "https://www.booking.com/": 1,
+   "https://www.amtrak.com/home.html": 8,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 122,
+   "https://www.euronews.com/": 149,
+   "https://www.abc.net.au/news": 120,
+   "https://www.voanews.com/": 90,
+   "https://www.pbs.org/newshour/": 142,
+   "https://www.aljazeera.com/": 149,
+   "https://www.timeanddate.com/worldclock/": 146,
+   "https://regex101.com/": 98,
+   "https://caniuse.com/": 64,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 4
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ },
+ "ubuntu-ci/held-out/160.0.8195.19/devtools-2": {
+  "reading": "devtools-ubuntu-ci",
+  "set": "held-out",
+  "chromium": "160.0.8195.19",
+  "run": 2,
+  "startedAt": "2026-12-14T23:58:41Z",
+  "finishedAt": "2026-12-15T00:11:41Z",
+  "playwright": "1.66.0",
+  "where": "ubuntu-ci",
+  "tests": 25,
+  "wallMs": 776291,
+  "workers": [
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   },
+   {
+    "chromium": "160.0.8195.19",
+    "treeSource": "devtools",
+    "agreement": "agreement not measured for Chromium 160.0.8195.19"
+   }
+  ],
+  "lostEvents": {
+   "total": 103,
+   "byCause": {
+    "no-node": 103
+   },
+   "pages": {
+    "https://www.irs.gov/forms-instructions-and-publications": 9,
+    "https://catalog.data.gov/dataset": 2,
+    "https://classes.berkeley.edu/search/class": 14,
+    "https://www.booking.com/": 1,
+    "https://www.euronews.com/": 2,
+    "https://www.abc.net.au/news": 33,
+    "https://www.voanews.com/": 23,
+    "https://www.pbs.org/newshour/": 9,
+    "https://www.timeanddate.com/worldclock/": 3,
+    "https://regex101.com/": 1,
+    "https://caniuse.com/": 1,
+    "https://www.xe.com/currencyconverter/": 5
+   }
+  },
+  "sweeps": {
+   "skipped": 9,
+   "noSweep": [
+    "https://crates.io/search?q=parser",
+    "https://regex101.com/",
+    "https://www.aljazeera.com/",
+    "https://www.pbs.org/newshour/",
+    "https://www.timeanddate.com/worldclock/",
+    "https://www.xe.com/currencyconverter/"
+   ],
+   "emptyLoad": [
+    "https://www.booking.com/",
+    "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts"
+   ]
+  },
+  "stops": {
+   "https://www.irs.gov/forms-instructions-and-publications": 109,
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 0,
+   "https://www.nps.gov/findapark/index.htm": 68,
+   "https://www.canada.ca/en/services/taxes.html": 85,
+   "https://catalog.data.gov/dataset": 126,
+   "https://classes.berkeley.edu/search/class": 89,
+   "https://www.ed.ac.uk/studying/undergraduate/degrees": 3,
+   "https://ocw.mit.edu/search/": 149,
+   "https://www.tcd.ie/courses/": 40,
+   "https://www.gutenberg.org/ebooks/": 41,
+   "https://www.booking.com/": 7,
+   "https://www.amtrak.com/home.html": 8,
+   "https://www.ryanair.com/gb/en": 9,
+   "https://www.nationwide.co.uk/savings/": 8,
+   "https://www.abebooks.co.uk/": 139,
+   "https://www.euronews.com/": 147,
+   "https://www.abc.net.au/news": 117,
+   "https://www.voanews.com/": 79,
+   "https://www.pbs.org/newshour/": 141,
+   "https://www.aljazeera.com/": 149,
+   "https://www.timeanddate.com/worldclock/": 147,
+   "https://regex101.com/": 98,
+   "https://caniuse.com/": 64,
+   "https://crates.io/search?q=parser": 68,
+   "https://www.xe.com/currencyconverter/": 2
+  },
+  "unfinished": [
+   "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+   "https://www.nps.gov/findapark/index.htm",
+   "https://www.ed.ac.uk/studying/undergraduate/degrees",
+   "https://www.amtrak.com/home.html",
+   "https://www.ryanair.com/gb/en",
+   "https://www.nationwide.co.uk/savings/",
+   "https://www.voanews.com/",
+   "https://regex101.com/",
+   "https://www.xe.com/currencyconverter/"
+  ]
+ }
+}

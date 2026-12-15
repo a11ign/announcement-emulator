@@ -82,13 +82,13 @@ jobs:
           # every row to the list).
           # A pull request runs the `primary` row of each platform and the nightly run the others (they are the same suite in the older Playwrights: the longest jobs of the run). `primary` rows also take the cost. `build` is a row that builds the bundle it runs on, in its own job, because no `bundle` job built that platform's (the one macOS job of a pull request).
           linux_primary='{ "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.64.1", "agreement": "measured", "chromium": "156.0.8078.4", "deps": "--with-deps", "primary": true, "build": false }'
-          linux_others='{ "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.66.0", "agreement": "unmeasured", "chromium": "160.0.8195.19", "deps": "--with-deps", "primary": false, "build": false },
-          { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.65.2", "agreement": "unmeasured", "chromium": "159.0.8154.6", "deps": "--with-deps", "primary": false, "build": false },
+          linux_others='{ "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.66.0", "agreement": "measured", "chromium": "160.0.8195.19", "deps": "--with-deps", "primary": false, "build": false },
+          { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.65.2", "agreement": "measured", "chromium": "159.0.8154.6", "deps": "--with-deps", "primary": false, "build": false },
           { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.63.0", "agreement": "measured", "chromium": "153.0.8010.12", "deps": "--with-deps", "primary": false, "build": false },
           { "platform": "linux-x64", "runner": "ubuntu-latest", "playwright": "1.62.1", "agreement": "unmeasured", "chromium": "151.0.7922.34", "deps": "--with-deps", "primary": false, "build": false }'
           darwin_primary='{ "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.64.1", "agreement": "measured", "chromium": "156.0.8078.4", "deps": "", "primary": true, "build": BUILD }'
-          darwin_others='{ "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.66.0", "agreement": "unmeasured", "chromium": "160.0.8195.19", "deps": "", "primary": false, "build": false },
-          { "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.65.2", "agreement": "unmeasured", "chromium": "159.0.8154.6", "deps": "", "primary": false, "build": false },
+          darwin_others='{ "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.66.0", "agreement": "measured", "chromium": "160.0.8195.19", "deps": "", "primary": false, "build": false },
+          { "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.65.2", "agreement": "measured", "chromium": "159.0.8154.6", "deps": "", "primary": false, "build": false },
           { "platform": "darwin-arm64", "runner": "macos-latest", "playwright": "1.63.0", "agreement": "measured", "chromium": "153.0.8010.12", "deps": "", "primary": false, "build": false }'
           if [ "$EVENT_NAME" = pull_request ]; then
             mode="pull request"

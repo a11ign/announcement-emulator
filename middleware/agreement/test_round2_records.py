@@ -102,19 +102,64 @@ class Banner(Base):
         self.assertEqual(rows, [('fleet', 1, 'dismissed', ['Menu, button, expanded']), ('fleet', 2, 'none', None), ('devtools-linux', 1, 'none', None), ('devtools-linux', 2, 'open', None), ('devtools-macos', 1, 'none', None)])
 
 
+def predicted(lost=(), stops=0, lists=None, sweep='load'):
+    speech = [{'cause': 'focus', 'text': f'stop {i}, link'} for i in range(stops)]
+    sweeps = [{'trigger': sweep, 'census': {'link': 1}, 'lists': lists or {}}] if sweep else []
+    return {'predictedSpeech': speech, 'sweeps': sweeps, 'lostEvents': list(lost)}
+
+
+def spec(address, prediction, status='passed'):
+    body = base64.b64encode(json.dumps(prediction).encode()).decode()
+    return {'title': f'keyboard walk of {address}', 'tests': [{'results': [{'status': status, 'attachments': [{'name': 'predicted-nvda-speech.json', 'body': body}]}]}]}
+
+
 class Runs(Base):
-    def test_a_run_says_what_it_lost_by_cause_and_by_page(self):
-        speech = {'predictedSpeech': [], 'sweeps': [], 'lostEvents': [{'cause': 'no-tree', 'count': 2}, {'cause': 'no-node', 'count': 1}]}
-        body = base64.b64encode(json.dumps(speech).encode()).decode()
-        report = {'config': {'version': '1.66.0'}, 'suites': [{'specs': [{'title': f'keyboard walk of {A}', 'tests': [{'results': [{'attachments': [{'name': 'predicted-nvda-speech.json', 'body': body}]}]}]}]}]}
+    def entry(self, *specs, workers=({},), **run):
         folder = os.path.join(self.root, 'linux', 'held-out', '160.0.0.0', 'devtools-1')
-        self.write(os.path.join(folder, 'report.json'), report)
-        self.write(os.path.join(folder, 'run.json'), {'tests': 1, 'wallMs': 5, 'lostEvents': 4, 'workers': [{'startup': {'chromium': '160.0.0.0', 'treeSource': 'devtools', 'agreement': 'not measured'}}]})
+        self.write(os.path.join(folder, 'report.json'), {'config': {'version': '1.66.0'}, 'suites': [{'specs': list(specs)}]})
+        self.write(os.path.join(folder, 'run.json'), {'tests': len(specs), 'wallMs': 5, **run, 'workers': [{'startup': {'chromium': '160.0.0.0', 'treeSource': 'devtools', 'agreement': 'not measured'}, **w} for w in workers]})
         self.write(os.path.join(folder, 'times.json'), {'reading': 'devtools-linux', 'set': 'held-out', 'chromium': '160.0.0.0', 'run': 1, 'startedAt': 's', 'finishedAt': 'f'})
         r2.runs(self.round, [('linux', os.path.join(self.root, 'linux'))])
-        got = json.loads(self.bytes_of(r2.RUNS))['linux/held-out/160.0.0.0/devtools-1']
+        return json.loads(self.bytes_of(r2.RUNS))['linux/held-out/160.0.0.0/devtools-1']
+
+    def test_a_run_says_what_it_lost_by_cause_and_by_page(self):
+        got = self.entry(spec(A, predicted(lost=[{'cause': 'no-tree', 'count': 2}, {'cause': 'no-node', 'count': 1}])), lostEvents=4)
         self.assertEqual(got['lostEvents'], {'total': 4, 'byCause': {'no-tree': 2, 'no-node': 1}, 'pages': {A: 3}})
         self.assertEqual((got['playwright'], got['where'], got['workers'][0]['chromium']), ('1.66.0', 'linux', '160.0.0.0'))
+
+    def test_a_run_says_which_pages_have_no_load_sweep_or_an_empty_one(self):
+        c, d = 'https://c.example/', 'https://d.example/'
+        got = self.entry(spec(A, predicted(sweep=None)), spec(B, predicted(lists={'links': []})), spec(c, predicted(lists={'links': ['Home, link']})), spec(d, predicted(sweep='dialog', lists={'links': ['Close, link']})),
+                         workers=({'skippedSweeps': 2}, {'skippedSweeps': 1}))
+        self.assertEqual(got['sweeps'], {'skipped': 3, 'noSweep': [A, d], 'emptyLoad': [B]})      # measure.py reads the load sweep and no other
+
+    def test_a_run_says_how_long_each_walk_was_and_which_tests_did_not_finish(self):
+        got = self.entry(spec(A, predicted(stops=2)), spec(B, predicted(stops=1), status='timedOut'))
+        self.assertEqual((got['stops'], got['unfinished']), ({A: 2, B: 1}, [B]))
+
+
+def miss(address, channel, i, cause='no counterpart'): return {'address': address, 'channel': channel, 'i': i, 'cause': cause, 'expected': f'{channel} {i}', 'predicted': None}
+
+
+class Causes(Base):
+    def test_the_misses_are_grouped_by_what_the_run_did_on_the_page_and_page_state_is_left_apart(self):
+        c = 'https://c.example/'
+        for address in (A, B): self.write(os.path.join(self.records, r2.names_of(address)[0]), record(structure={}, interaction={'focusOrder': ['a stop'] * 6}))
+        r2.pack(self.records, self.round)
+        misses = [miss(A, 'links', 0), miss(A, 'headings', 1), miss(B, 'links', 0), miss(c, 'links', 0), miss(c, 'links', 9, 'page state'),
+                  miss(A, 'stops', 3), miss(A, 'stops', 5),      # the fleet's stop 4 was matched: only 5 is past the end
+                  miss(B, 'stops', 4, 'unexplained'), miss(B, 'stops', 5)]
+        for reading in ('devtools-linux', 'devtools-ubuntu-ci'):
+            self.write(os.path.join(self.round, 'held-out', '160.0.0.0', reading, 'misses.json'), {'status': {}, 'misses': misses})
+        self.write(os.path.join(self.round, r2.RUNS), {'linux/held-out/160.0.0.0/devtools-1': {'reading': 'devtools-linux', 'chromium': '160.0.0.0', 'run': 1,
+                   'sweeps': {'skipped': 1, 'noSweep': [A], 'emptyLoad': [B]}, 'stops': {A: 3, B: 3}, 'unfinished': [B]}})
+        got = r2.causes(self.round)
+        self.assertEqual({g['group']: g['count'] for g in got['groups']},
+                         {r2.NO_SWEEP: 2, r2.EMPTY_SWEEP: 1, r2.PAST_FINISHED: 1, r2.PAST_UNFINISHED: 1, 'no counterpart, links': 1, 'no counterpart, stops': 1, 'unexplained, stops': 1})
+        self.assertEqual(got['groups'][0]['group'], r2.NO_SWEEP)      # the largest first
+        self.assertEqual((got['misses'], got['pageState']), (8, 1))      # the control (ubuntu-ci) is not a listed reading
+        self.assertEqual(got['groups'][0]['pages'], {A: 2})
+        self.assertIn(f'    2  25.0%  {r2.NO_SWEEP}', r2.causes_text(got))
 
 
 @unittest.skipUnless(os.path.exists(os.path.join(ROUND, 'round.json')), "round 2's results are not committed yet")

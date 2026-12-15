@@ -5,6 +5,7 @@ passive run was.
     python3 round2_records.py unpack <round dir> <dir>                  checks the manifest and writes the records back under the names measure.py reads
     python3 round2_records.py banner <round dir>                        banner-states.json: every fleet record and passive run of every page
     python3 round2_records.py runs   <round dir> <where>=<dir> ...      passive-runs.json from the runs under each directory (run_round2_readings.sh and the workflow lay them out)
+    python3 round2_records.py causes <round dir>                        the listed readings' misses in groups, by what the run did on the page: what the write-up's fix tickets are counted from
 
 `<round dir>` is middleware/results/agreement-round-2: it holds held-out-pages.json and, once round.py has written them, held-out/<build>/<reading>/misses.json. The archive is the same bytes each time it is made from
 the same records. A record that holds an IPv4 address, a Windows user's folder or a key named like a secret is refused: the repository is public."""
@@ -14,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import capture_fleet       # noqa: E402
 import measure             # noqa: E402
+import round as scoring    # noqa: E402
 
 ARCHIVE, MANIFEST, JOBS, BANNERS, RUNS, PAGES = 'fleet-records.tar.gz', 'fleet-records.sha256', 'fleet-job.json', 'banner-states.json', 'passive-runs.json', 'held-out-pages.json'
 PENDING = '.fleet-jobs'
@@ -21,6 +23,9 @@ FORBIDDEN = (('an IPv4 address', re.compile(r'(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1
              ("a Windows user's folder", re.compile(r'[A-Za-z]:(?:\\+|/)Users(?:\\+|/)', re.I)))
 SECRET_KEY = re.compile(r'token|secret|passw|api[-_]?key|authori[sz]ation|credential', re.I)
 READINGS = ('devtools-linux', 'devtools-macos', 'devtools-ubuntu-ci')
+LISTED = ('devtools-linux', 'devtools-macos')      # the readings supported-versions.json lists; the third is their control
+NO_SWEEP, EMPTY_SWEEP = 'no load sweep was made of the page', 'the load sweep of the page is empty'
+PAST_FINISHED, PAST_UNFINISHED = 'past the end of the predicted walk, the test finished', 'past the end of the predicted walk, the test did not finish'
 FIRMEST_FIRST = ('open', 'dismissed', 'none', None)      # the state of one record as several readings of it tell it: the one earliest here wins
 
 
@@ -175,12 +180,22 @@ def lost_by_page(report):
     return dict(pages), dict(causes)
 
 
+def sweeps_by_page(predictions, workers):
+    """Which pages' lists the run could not have predicted: no load sweep was made of them (measure.py reads no other, so a dialog's does not count), or it holds nothing."""
+    loaded = {address: p for address, p in predictions.items() if any(sweep['trigger'] == 'load' for sweep in p['sweeps'])}
+    empty = sorted(address for address, p in loaded.items() if not any(measure.passive_channels(p)[0][channel] for channel in measure.LISTS))
+    return {'skipped': sum(w.get('skippedSweeps') or 0 for w in workers), 'noSweep': sorted(set(predictions) - set(loaded)), 'emptyLoad': empty}
+
+
 def run_entry(folder, where):
     times, run, report = (load(os.path.join(folder, name)) for name in ('times.json', 'run.json', 'report.json'))
-    pages, causes = lost_by_page(report)
+    predictions = measure.passive_predictions(report)
+    pages, causes_lost = lost_by_page(report)
     return {**times, 'playwright': report['config']['version'], 'where': where, 'tests': run.get('tests'), 'wallMs': run.get('wallMs'),
             'workers': [{k: w['startup'].get(k) for k in ('chromium', 'treeSource', 'agreement')} for w in run['workers']],
-            'lostEvents': {'total': run.get('lostEvents'), 'byCause': causes, 'pages': pages}}
+            'lostEvents': {'total': run.get('lostEvents'), 'byCause': causes_lost, 'pages': pages},
+            'sweeps': sweeps_by_page(predictions, run['workers']), 'stops': {address: len(measure.passive_channels(p)[0]['stops']) for address, p in predictions.items()},
+            'unfinished': scoring.unfinished(report)}
 
 
 def runs(round_dir, sources):
@@ -193,16 +208,83 @@ def runs(round_dir, sources):
     return f'{len(entries)} runs'
 
 
+# ---- the misses in groups
+
+def group_of(miss, run, tail):
+    """The group of one miss, from the miss and from what its run did on the page. A group is not a cause: each miss keeps the one cause round.py gave it. `tail`: where the fleet's last unbroken run of missed stops
+    on this page begins. A miss's `i` numbers the fleet's stops, so a stop is past the predicted walk only in that run and at or past the walk's length."""
+    address, channel = miss['address'], miss['channel']
+    if channel in measure.LISTS and address in run['sweeps']['noSweep']: return NO_SWEEP
+    if channel in measure.LISTS and address in run['sweeps']['emptyLoad']: return EMPTY_SWEEP
+    if channel == 'stops' and miss['cause'] == 'no counterpart' and miss['i'] >= max(tail, run['stops'].get(address, 0)):
+        return PAST_UNFINISHED if address in run['unfinished'] else PAST_FINISHED
+    return f"{miss['cause']}, {channel}"
+
+
+def listed_misses(round_dir):
+    """(build, reading, miss, the first run's entry) for every miss of a listed reading."""
+    runs_of = {(e['reading'], e['chromium']): e for e in load(os.path.join(round_dir, RUNS)).values() if e['run'] == 1}
+    held = os.path.join(round_dir, 'held-out')
+    for build in sorted(os.listdir(held), reverse=True):
+        for reading in LISTED:
+            path = os.path.join(held, build, reading, 'misses.json')
+            if os.path.exists(path):
+                for miss in load(path)['misses']: yield build, reading, miss, runs_of[(reading, build)]
+
+
+def fleet_walks(round_dir):
+    """{address: the number of Tab stops} of each page's first capture, the one the first run is compared with."""
+    records = records_in(round_dir)
+    captured = {address: measure.fleet_channels(json.loads(records.get(names_of(address)[0], b'null'))) for address in pages_of(round_dir)}
+    return {address: len(channels['stops']) for address, channels in captured.items() if channels}
+
+
+def tail_start(missed, walked):
+    """The first index of the unbroken run of missed stops that ends at the fleet's last; `walked`, the number of its stops, where the last one was matched."""
+    start = walked
+    while start - 1 in missed: start -= 1
+    return start
+
+
+def causes(round_dir):
+    """{misses, pageState, groups}: the listed readings' misses of the figure (`page state` ones are outside it, and only counted), in groups, the largest first."""
+    rows, set_aside = collections.defaultdict(list), 0
+    walks, listed = fleet_walks(round_dir), list(listed_misses(round_dir))
+    missed = collections.defaultdict(set)
+    for build, reading, miss, _ in listed:
+        if miss['channel'] == 'stops': missed[build, reading, miss['address']].add(miss['i'])
+    for build, reading, miss, run in listed:
+        if miss['cause'] == 'page state': set_aside += 1; continue
+        tail = tail_start(missed.get((build, reading, miss['address']), ()), walks.get(miss['address'], 0))
+        rows[group_of(miss, run, tail)].append({**miss, 'reading': f'{build} {reading}'})
+    groups = [{'group': group, 'count': len(found), 'pages': dict(collections.Counter(m['address'] for m in found).most_common()),
+               'readings': dict(collections.Counter(m['reading'] for m in found)), 'examples': [found[0], found[len(found) // 2]]}
+              for group, found in sorted(rows.items(), key=lambda g: (-len(g[1]), g[0]))]
+    return {'misses': sum(g['count'] for g in groups), 'pageState': set_aside, 'groups': groups}
+
+
+def causes_text(found, top=15):
+    lines = [f"{found['misses']} misses in the listed readings' figures ({found['pageState']} more are `page state` and outside them)"]
+    for g in found['groups'][:top]:
+        lines.append(f"\n{g['count']:5d} {100 * g['count'] / found['misses']:5.1f}%  {g['group']}")
+        lines.append('        by reading: ' + ', '.join(f'{r} {n}' for r, n in sorted(g['readings'].items())))
+        lines.append('        pages: ' + ', '.join(f'{a} ({n})' for a, n in list(g['pages'].items())[:6]))
+        lines.extend(f"        {m['channel']}: {m['expected'][:100]!r} -> {(m['predicted'] or '')[:100]!r}" for m in g['examples'])
+    return '\n'.join(lines)
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('pack'); p.add_argument('records'); p.add_argument('round')
     u = sub.add_parser('unpack'); u.add_argument('round'); u.add_argument('out')
     b = sub.add_parser('banner'); b.add_argument('round')
     r = sub.add_parser('runs'); r.add_argument('round'); r.add_argument('sources', nargs='+', metavar='WHERE=DIR')
+    c = sub.add_parser('causes'); c.add_argument('round')
     a = ap.parse_args(argv)
     if a.command == 'pack': print(pack(a.records, a.round))
     elif a.command == 'unpack': print(unpack(a.round, a.out))
     elif a.command == 'banner': print(banner(a.round))
+    elif a.command == 'causes': print(causes_text(causes(a.round)))
     else: print(runs(a.round, [source.split('=', 1) for source in a.sources]))
     return 0
 

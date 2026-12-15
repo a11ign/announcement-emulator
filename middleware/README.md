@@ -67,21 +67,24 @@ This is a **preview, improved every release, with no fixed gate**: each release 
 with the number of pages it could compare, and with the **ceiling**, the fleet's NVDA read twice against itself on the same units (the oracle's own noise: a rate above it cannot be told from that noise). A shape is **low confidence** when
 the upper end of the 95% (Wilson) interval of its rate is below the reading's overall rate and some of its misses are the middleware's and not the oracle's (`results/agreement-round-1/rule.md`).
 
-The list starts with the current Playwright release and the one before it: Playwright 1.64.x (Chromium 156.0.8078.4) and 1.63.0 (Chromium 153.0.8010.12). Round one ([`results/agreement-round-1/README.md`](results/agreement-round-1/README.md)) measured them (Playwright 1.64.1 and 1.63.0 were run; 1.64.0 ships the same Chromium and was not) on six held-out pages
-(five were comparable on the Linux rows, four on macOS 153) against the fleet's NVDA, by the method of [`results/agreement-round-1/rule.md`](results/agreement-round-1/rule.md), which adopts [`results/playwright-versions/rule.md`](results/playwright-versions/rule.md) unchanged. Measured 2026-10-25:
+The list starts with the current Playwright release and the one before it: Playwright 1.66.0 (Chromium 160.0.8195.19) and 1.65.1 and 1.65.2 (Chromium 159.0.8154.6; 1.65.2 was run, 1.65.1 ships the same Chromium). Round two ([`results/agreement-round-2/README.md`](results/agreement-round-2/README.md)) measured them on 2026-12-14
+on 25 held-out pages against the fleet's NVDA, by the method of [`results/agreement-round-2/rule.md`](results/agreement-round-2/rule.md). 17 to 19 of the 25 pages could be compared. Round one's rows ([`results/agreement-round-1/README.md`](results/agreement-round-1/README.md), 2026-10-25, on other pages and another runtime) are kept as the record.
 
-| Playwright | Chromium | source | agreement | units | pages | the fleet against itself | date |
-|---|---|---|---|---|---|---|---|
-| 1.64.1 (1.64.0 not run) | 156.0.8078.4 | DevTools, Linux | 49.5% | 1046 | 5 | 99.9% | 2026-10-25 |
-| 1.64.1 (1.64.0 not run) | 156.0.8078.4 | DevTools, macOS | 72.2% | 1046 | 5 | 99.9% | 2026-10-25 |
-| 1.63.0 | 153.0.8010.12 | DevTools, Linux | 48.7% | 1046 | 5 | 99.9% | 2026-10-25 |
-| 1.63.0 | 153.0.8010.12 | DevTools, macOS | 44.6% | 945 | 4 | 99.9% | 2026-10-25 |
+| round | Playwright | Chromium | source | agreement | units | pages | the fleet against itself | date |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 1.66.0 | 160.0.8195.19 | DevTools, Linux | 62.4% | 3992 | 19 | 97.2% | 2026-12-14 |
+| 2 | 1.66.0 | 160.0.8195.19 | DevTools, macOS | 62.8% | 3525 | 17 | 97.1% | 2026-12-14 |
+| 2 | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, Linux | 55.9% | 3992 | 19 | 97.2% | 2026-12-14 |
+| 2 | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, macOS | 55.3% | 3525 | 17 | 97.1% | 2026-12-14 |
+| 1 (record) | 1.64.1 (1.64.0 not run) | 156.0.8078.4 | DevTools, Linux | 49.5% | 1046 | 5 | 99.9% | 2026-10-25 |
+| 1 (record) | 1.64.1 (1.64.0 not run) | 156.0.8078.4 | DevTools, macOS | 72.2% | 1046 | 5 | 99.9% | 2026-10-25 |
+| 1 (record) | 1.63.0 | 153.0.8010.12 | DevTools, Linux | 48.7% | 1046 | 5 | 99.9% | 2026-10-25 |
+| 1 (record) | 1.63.0 | 153.0.8010.12 | DevTools, macOS | 44.6% | 945 | 4 | 99.9% | 2026-10-25 |
 
-Those are the readings of the DevTools tree as it was before A11-229 filled its missing fields and read it incrementally; the companion extension, which was the Linux source then and measured 75.0% and 75.7% on the same pages, has been removed, and its readings stay under `results/` as the record. A11-229's last step measures the tree again, under a rule frozen before the captures, and replaces these figures.
+**Read round two's figures as a wide band, not to the decimal.** The same build on the same pages read between 55.9% and 67.3% (Linux, Chromium 159) on two runs. A runtime (one for each Playwright worker) sweeps at most 12 page states, so in a longer suite some pages get no sweep and their headings, links and form fields are all misses;
+a page's load sweep can also come back empty, mostly on macOS. Those two hold half of round two's misses; the write-up lists the causes by count. To add a Playwright release, measure its Chromium by the round's rule and add it to the list. Windows has no figure: it reads "not measured".
 
-Five pages is a small population, and the rates move with a single page: on two of the five (caselaw and Sheffield) the passive browser's first stop is a cookie banner's button where the fleet's is the page's own first control; on one page the DevTools tree
-on this host loses most of the page's nodes (the 49.5% and 48.7%). The write-up has the misses by cause and shape. On the six pages the emulator was fitted against (not held out; the like-for-like comparison with the previous release's figures) the same readings are
-79.3% to 86.8%: up against the previous round on DevTools on Linux and at 153 on macOS, down on macOS at 156 (-0.7). Windows has no figure: it reads "not measured". To add a Playwright release, measure its Chromium by that rule and add it to the list.
+Round one's readings are of the DevTools tree before A11-229 filled its missing fields and read it incrementally; the companion extension, which was the Linux source then, has been removed, and its readings stay under `results/` as the record.
 
 ## What you get
 

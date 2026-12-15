@@ -1,0 +1,115 @@
+tree source: devtools, second fleet capture against second run
+pages 25: comparable 17, not comparable 1, no fleet reading 3, other page state 4
+  unstable channels on https://www.irs.gov/forms-instructions-and-publications: stops, formFields, graphics
+  not comparable: https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts {'title': ['recalls market withdrawals and safety al', 'document'], 'heading': [4, 0], 'link': [62, 0]}
+  unstable channels on https://www.nps.gov/findapark/index.htm: stops
+  unstable channels on https://www.canada.ca/en/services/taxes.html: stops
+  unstable channels on https://catalog.data.gov/dataset: stops, headings, landmarks, formFields, links
+  no fleet reading: https://classes.berkeley.edu/search/class 
+  no fleet reading: https://www.ed.ac.uk/studying/undergraduate/degrees 
+  unstable channels on https://ocw.mit.edu/search/: stops
+  unstable channels on https://www.tcd.ie/courses/: stops, landmarks
+  unstable channels on https://www.gutenberg.org/ebooks/: title, stops, field
+  other page state: https://www.booking.com/: the banner was open for the fleet and dismissed for the passive browser: 1 units not compared
+  unstable channels on https://www.amtrak.com/home.html: title
+  unstable channels on https://www.ryanair.com/gb/en: title
+  unstable channels on https://www.nationwide.co.uk/savings/: title
+  unstable channels on https://www.abebooks.co.uk/: stops, formFields
+  unstable channels on https://www.euronews.com/: stops, headings, landmarks, formFields, links, lists
+  no fleet reading: https://www.abc.net.au/news 
+  unstable channels on https://www.voanews.com/: title, stops, headings, links
+  other page state: https://www.pbs.org/newshour/: the banner was dismissed for the fleet and open for the passive browser: 64 units not compared
+  other page state: https://www.aljazeera.com/: the banner was dismissed for the fleet and open for the passive browser: 50 units not compared
+  unstable channels on https://www.timeanddate.com/worldclock/: stops
+  unstable channels on https://regex101.com/: title, stops, landmarks, graphics, links
+  unstable channels on https://caniuse.com/: title, stops, headings, landmarks, formFields, graphics, links, lists
+  unstable channels on https://crates.io/search?q=parser: title, stops, field
+  other page state: https://www.xe.com/currencyconverter/: the banner was dismissed for the fleet and open for the passive browser: 150 units not compared
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      9 / 9     100.0% |     9 / 9     100.0% |     9 / 9     100.0%  title
+     20 / 23     87.0% |    23 / 23    100.0% |    25 / 25    100.0%  stops
+      3 / 6      50.0% |     6 / 6     100.0% |     9 / 9     100.0%  field
+     30 / 48     62.5% |    48 / 48    100.0% |    66 / 66    100.0%  typed
+     74 / 178    41.6% |   178 / 178   100.0% |    79 / 79    100.0%  headings
+     60 / 89     67.4% |    89 / 89    100.0% |    61 / 61    100.0%  landmarks
+     68 / 356    19.1% |   356 / 356   100.0% |   108 / 108   100.0%  formFields
+     48 / 81     59.3% |    81 / 81    100.0% |    66 / 66    100.0%  graphics
+    488 / 985    49.5% |   985 / 985   100.0% |   522 / 522   100.0%  links
+     81 / 135    60.0% |   135 / 135   100.0% |    83 / 83    100.0%  lists
+      0 / 2       0.0% |     2 / 2     100.0% |     0 / 0        n/a  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    283 / 492    57.5% |   492 / 492   100.0% |   313 / 313   100.0%  NAME + ROLE
+     39 / 166    23.5% |   166 / 166   100.0% |    65 / 65    100.0%  NAME + ROLE + STATE
+      4 / 139     2.9% |   139 / 139   100.0% |     4 / 4     100.0%  NAME + NAME + NAME + ROLE
+      5 / 71      7.0% |    71 / 71    100.0% |     5 / 5     100.0%  NAME + NAME + NAME + NAME + ROLE
+     21 / 61     34.4% |    61 / 61    100.0% |    24 / 24    100.0%  ROLE + COUNT + NAME + ROLE
+     41 / 59     69.5% |    59 / 59    100.0% |    77 / 77    100.0%  NAME
+     17 / 55     30.9% |    55 / 55    100.0% |    17 / 17    100.0%  NAME + ROLE + LEVEL
+     47 / 55     85.5% |    55 / 55    100.0% |    57 / 57    100.0%  NAME + ROLE + ROLE
+     46 / 54     85.2% |    54 / 54    100.0% |    46 / 46    100.0%  NAME + NAME + ROLE
+     31 / 45     68.9% |    45 / 45    100.0% |    32 / 32    100.0%  NAME + ROLE + ROLE + LEVEL
+
+all channels: 881 of 1912 units agreed = 46.1%
+the 10 commonest shapes: 534 of 1197 = 44.6%
+
+misses by cause (all channels): no counterpart 981, unexplained 48, prompt 2
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 25: comparable 17, not comparable 1, no fleet reading 3, other page state 4
+  unstable channels on https://www.irs.gov/forms-instructions-and-publications: stops, formFields, graphics
+  not comparable: https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts {'title': ['recalls market withdrawals and safety al', 'document'], 'heading': [4, 0], 'link': [62, 0]}
+  unstable channels on https://www.nps.gov/findapark/index.htm: stops
+  unstable channels on https://www.canada.ca/en/services/taxes.html: stops
+  unstable channels on https://catalog.data.gov/dataset: stops, headings, landmarks, formFields, links
+  no fleet reading: https://classes.berkeley.edu/search/class 
+  no fleet reading: https://www.ed.ac.uk/studying/undergraduate/degrees 
+  unstable channels on https://ocw.mit.edu/search/: stops
+  unstable channels on https://www.tcd.ie/courses/: stops, landmarks
+  unstable channels on https://www.gutenberg.org/ebooks/: title, stops, field
+  other page state: https://www.booking.com/: the banner was open for the fleet and dismissed for the passive browser: 491 units not compared
+  unstable channels on https://www.amtrak.com/home.html: title
+  unstable channels on https://www.ryanair.com/gb/en: title
+  unstable channels on https://www.nationwide.co.uk/savings/: title
+  unstable channels on https://www.abebooks.co.uk/: stops, formFields
+  unstable channels on https://www.euronews.com/: stops, headings, landmarks, formFields, links, lists
+  no fleet reading: https://www.abc.net.au/news 
+  unstable channels on https://www.voanews.com/: title, stops, headings, links
+  other page state: https://www.pbs.org/newshour/: the banner was dismissed for the fleet and open for the passive browser: 325 units not compared
+  other page state: https://www.aljazeera.com/: the banner was dismissed for the fleet and open for the passive browser: 345 units not compared
+  unstable channels on https://www.timeanddate.com/worldclock/: stops
+  unstable channels on https://regex101.com/: title, stops, landmarks, graphics, links
+  unstable channels on https://caniuse.com/: title, stops, headings, landmarks, formFields, graphics, links, lists
+  unstable channels on https://crates.io/search?q=parser: title, stops, field
+  other page state: https://www.xe.com/currencyconverter/: the banner was dismissed for the fleet and open for the passive browser: 265 units not compared
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     14 / 17     82.4% |    11 / 17     64.7% |    15 / 17     88.2%  title
+    784 / 1131   69.3% |  1054 / 1131   93.2% |  1392 / 1423   97.8%  stops
+      3 / 8      37.5% |     7 / 8      87.5% |    10 / 11     90.9%  field
+     30 / 48     62.5% |    48 / 48    100.0% |    66 / 66    100.0%  typed
+    143 / 254    56.3% |   234 / 254    92.1% |   204 / 248    82.3%  headings
+     82 / 126    65.1% |   115 / 126    91.3% |    85 / 92     92.4%  landmarks
+    107 / 467    22.9% |   465 / 467    99.6% |   156 / 172    90.7%  formFields
+     54 / 92     58.7% |    91 / 92     98.9% |    72 / 75     96.0%  graphics
+    726 / 1252   58.0% |  1251 / 1252   99.9% |   912 / 992    91.9%  links
+     92 / 146    63.0% |   146 / 146   100.0% |    92 / 104    88.5%  lists
+      0 / 2       0.0% |     2 / 2     100.0% |     0 / 0        n/a  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    543 / 697    77.9% |   672 / 697    96.4% |  1018 / 1037   98.2%  NAME + ROLE + STATE + STATE
+    378 / 625    60.5% |   625 / 625   100.0% |   466 / 512    91.0%  NAME + ROLE
+     96 / 274    35.0% |   260 / 274    94.9% |   148 / 152    97.4%  NAME + ROLE + STATE
+      5 / 141     3.5% |   141 / 141   100.0% |     4 / 5      80.0%  NAME + NAME + NAME + ROLE
+     71 / 111    64.0% |   111 / 111   100.0% |    65 / 82     79.3%  ROLE + COUNT + NAME + ROLE
+     43 / 79     54.4% |    79 / 79    100.0% |    47 / 48     97.9%  NAME + ROLE + STATE + STATE + STATE
+     45 / 76     59.2% |    68 / 76     89.5% |    62 / 65     95.4%  NAME + ROLE + STATE + STATE + NAME
+     33 / 73     45.2% |    72 / 73     98.6% |    38 / 49     77.6%  NAME + ROLE + LEVEL
+      5 / 72      6.9% |    72 / 72    100.0% |     5 / 5     100.0%  NAME + NAME + NAME + NAME + ROLE
+     46 / 67     68.7% |    61 / 67     91.0% |    83 / 85     97.6%  NAME
+
+all channels: 2035 of 3543 units agreed = 57.4%
+the 10 commonest shapes: 1265 of 2215 = 57.1%
+
+misses by cause (all channels): no counterpart 1351, unexplained 155, prompt 2
