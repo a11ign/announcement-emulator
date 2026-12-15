@@ -67,6 +67,21 @@ The ticket asks that the predicted walk reach the fleet's last stop on these pag
 - **walmart.com**: the test's walk ends at 38 to 40 stops, and the fleet's first capture has 43 (its second, 98).
 - **diffchecker.com**: page state, as above.
 
+## How many fleet units remain past the test's own last stop
+
+The owner's decision on this ticket ([A11-623, Decisions, "The corpus walk waits 100 ms after each Tab, and pages are held to the test's own walk"](https://linear.app/a11ign/issue/A11-623/fixmiddleware-the-predicted-tab-walk-ends-before-the-fleets-although)) asks for this, so that the owner can decide whether `agreement/measure.py` should set those units aside.
+
+A unit here is a Tab stop of the fleet's walk. The count is the fleet's stops that the measure scores (`measure.first_lap` of the capture, the number `round2_records.group_of` compares against) minus the stops the prediction has, as the measure counts them (`measure.passive_channels`: the click on the text field is not a stop). Both of the final two parallel runs, and both of the fleet's captures (f1, f2) of round 3:
+
+| page | the test pressed (2 runs) | predicted stops (2 runs) | fleet stops scored, f1 / f2 | **fleet units past the test's last stop**, f1 / f2 |
+|---|---|---|---|---|
+| nsw.gov.au | 125 / 125, cycled | 118 / 118 | 141 / 141 | **23 / 23** |
+| walmart.com | 41 / 40, cycled | 40 / 39 | 43 / 80 | **3 or 4 / 40 or 41** |
+| diffchecker.com | 7 / 7, cycled | 9 / 9 | 46 / 47 | **37 / 38** |
+| ucas.com (for comparison) | 136 / 136, cycled | 135 / 135 | 132 / 132 | none: the prediction is 3 stops longer |
+
+Where the two fleet captures disagree (walmart.com's second capture walked 98 stops, 80 of its first lap) the measure's own rule for unstable pages applies; the f1 column is the one the plan named. On diffchecker.com the prediction's 9 stops are the promo's four controls repeated, so the 37 units past them are mostly not "past" in position only: no stop of the test's walk is the fleet's stop at that place. Before this change, on `main`, the same count for nsw.gov.au was 141 minus 47 or 57 (the base pair), that is 84 to 94 units.
+
 ## Repeat it
 
 ```
