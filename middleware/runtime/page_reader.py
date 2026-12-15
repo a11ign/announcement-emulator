@@ -5,9 +5,11 @@ runtime's own process that is time in which no other page is read, so that a tes
 stdin:  {"page": <targetId>}                                  once: the page this process reads
         {"read": n, "visits": [...], "loaded": bool}          one read a line: what the runtime's connection heard since the last
 stdout: {"attached": true}                                    the page is this process's
-        {"read": n, "tree": ..., "cost": ..., "mismatches": ..., "axFound": ...} or {"read": n, "error": "..."}
+        {"read": n, "nodes": [[ix, node], ...]}               some of the nodes of read n's tree, as many lines as it takes: the ones that differ from the tree the last read gave (all, for the first)
+        {"read": n, "count": c, "tree": ..., "cost": ..., "mismatches": ..., "axFound": ...}      the end of the answer: how many nodes the tree has, and the rest of it. Or {"read": n, "error": "..."}
         {"urgent": n, "since": t}                             read n is the first of a document (`incremental.Reader.urgent_since`); "since": null when it has been made
         {"want": "nodesUpdated"}                              the browser told this connection of a change, which the runtime's connection does not hear: read again
+        {"want": "loadComplete"}                              a document has loaded: the runtime's connection hears it too, but not always
         {"gone": "..."}                                       the page, or the browser, is no more: the last line there is
 
 It connects to the browser at once, so that it can be kept as a spare, and ends when its page goes, when its stdin does or when the browser does. `PageReaders` is the runtime's side of it.
@@ -18,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if __name__ == '__main__':
     sys.path.insert(0, HERE)
     import import_trace; import_trace.install()      # first, as main.py does: what this process reads from the bundle is traced too
-import argparse, collections, json, queue, signal, subprocess, threading
+import argparse, collections, json, queue, signal, subprocess, threading, traceback
 
 import sweeper
 from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools, connect
@@ -26,6 +28,7 @@ from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools, connect
 ATTACH_LIMIT = 2.0      # seconds a process has to take its page: to start, to connect and to attach
 READ_LIMIT = 60.0       # seconds a read is waited for: the round trips of a read each have their own timeout, this is for a process that says nothing at all
 SLICE = 0.1
+CHUNK = 1000            # nodes in a line of an answer: parsing one holds Python's lock for about 10 ms, and a tree of 48,000 nodes in one line held it for half a second
 CAP = 8                 # processes reading pages at once; a page beyond it is read in the runtime's process
 
 Answer = collections.namedtuple('Answer', 'tree cost mismatches ax_found')
@@ -57,6 +60,7 @@ class PageProcess:
         self.child = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8')
         self.urgent_since = None      # as `incremental.Reader.urgent_since`, for `Cdp.wait_for_first_reads`
         self.attached = False; self.gone = None; self.asked = 0; self.on_want = lambda why: None
+        self.nodes = []      # the nodes of the tree the last read gave: what the next answer is a difference from, so that a node that did not change is the one the predictor already holds
         self.lines = queue.Queue(); self.idle = threading.Event(); self.idle.set()
         threading.Thread(target=self._receive, daemon=True, name='page-reader').start()
 
@@ -74,10 +78,18 @@ class PageProcess:
             self.asked += 1
             self._say({'read': self.asked, 'visits': sorted(visits), 'loaded': loaded})
             if not self.attached: self._next(ATTACH_LIMIT); self.attached = True
-            answer = self._next(READ_LIMIT)
+            changed = {}
+            while 'nodes' in (answer := self._next(READ_LIMIT)): changed.update(answer['nodes'])
         finally: self.urgent_since = None; self.idle.set()
         if 'error' in answer: raise RuntimeError(answer['error'])
-        return Answer(answer['tree'], answer['cost'], answer['mismatches'], answer['axFound'])
+        return Answer({**answer['tree'], 'nodes': self._tree_of(answer['count'], changed)}, answer['cost'], answer['mismatches'], answer['axFound'])
+
+    def _tree_of(self, count, changed):
+        """The `count` nodes of the tree the answer carries: the ones of the tree before, but for those that `changed` (by their place)."""
+        nodes = self.nodes[:count]; nodes += [None] * (count - len(nodes))
+        for ix, node in changed.items(): nodes[ix] = node
+        self.nodes = nodes
+        return nodes
 
     def _next(self, limit):
         """The next answer of the process, waited for `limit` seconds in slices: a runtime that could not run for a while (its own work holds Python's lock) counts that time as one slice, and does not take a process that has answered for dead."""
@@ -129,7 +141,7 @@ class PageReaders:
     def _start(self):
         try: process = PageProcess(self.argv)
         except OSError:
-            import traceback; traceback.print_exc()
+            traceback.print_exc()
             return None
         self.started = [*(p for p in self.started if p.alive()), process]
         return process
@@ -149,7 +161,9 @@ class PageReaders:
 
     def give_up(self, page):
         """The page's process is of no more use: the page is read in the runtime's process from now on."""
-        with self.lock: process, self.pages[page] = self.pages.get(page), None
+        with self.lock:
+            process = self.pages.get(page)
+            if page in self.pages: self.pages[page] = None
         if process: process.end()
 
     def drop(self, page):
@@ -166,10 +180,12 @@ class PageReaders:
             if process: process.end()
 
     def close(self):
-        """Ends every process, a read in flight or not."""
+        """Ends every process, a read in flight or not, beside whatever else the caller ends: the middleware kills the runtime 3 s after it says quit, and what waits for processes one after the other may not be done by then. Returns the
+        thread that ends them, for `join`."""
         with self.lock: self.closed = True; self.pages = {}; self.spare = None
         if self.refill: self.refill.join()
-        sweeper.end_children([process.child for process in self.started])
+        ending = threading.Thread(target=sweeper.end_children, args=([process.child for process in self.started],), name='page-readers-end'); ending.start()
+        return ending
 
 
 # ------------------------------------------------------------------------------------------------ the process's side
@@ -179,6 +195,7 @@ class PageConnection(Devtools):
     def __init__(self, ws, say, inbox):
         self.ws, self.say, self.inbox = ws, say, inbox
         self.lock = threading.Lock(); self.wake = threading.Condition(); self.next_id = 0; self.replies = {}; self.contexts = {}; self.hints = []; self.session = None
+        self.sent = []      # the nodes of the tree the last answer carried
         threading.Thread(target=self._receive, daemon=True, name='cdp').start()
 
     def attach(self, target):
@@ -203,19 +220,30 @@ class PageConnection(Devtools):
         elif method == 'Accessibility.nodesUpdated' and message.get('sessionId') == self.session:
             with self.wake: self.hints.append(message['params'].get('nodes') or [])
             self.say({'want': 'nodesUpdated'})
+        elif method == 'Accessibility.loadComplete' and message.get('sessionId') == self.session: self.say({'want': 'loadComplete'})      # for a page the runtime's own connection did not hear it of
         else: self._track_context(message)
 
     def read(self, reader, asked):
-        """The answer to one read request."""
+        """The lines that answer one read request."""
         with self.wake: hints, self.hints = self.hints, []
         tell(reader, hints, asked['visits'], asked['loaded'])
         contexts = self._contexts_of(self.session)
         try: tree = reader.read(lambda commands: self.call_many(commands, self.session), contexts.get)
         except Exception as e:      # as in the runtime's own process (`Cdp._serve`): a tree that cannot be read is one tree lost
             if not isinstance(e, (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError)):
-                import traceback; traceback.print_exc()
-            return {'read': asked['read'], 'error': f'{type(e).__name__}: {e}'}
-        return {'read': asked['read'], 'tree': tree, 'cost': reader.cost, 'mismatches': reader.mismatches, 'axFound': reader.ax_found}
+                traceback.print_exc()
+            return [{'read': asked['read'], 'error': f'{type(e).__name__}: {e}'}]
+        before, self.sent = self.sent, tree['nodes']
+        return answer_lines(asked['read'], tree, before, reader)
+
+
+def answer_lines(number, tree, before, reader):
+    """The lines that answer read `number`, which gave `tree` (and `reader`'s cost): the nodes that differ from the ones of `before`, the tree the answer before it carried, in lines of CHUNK, then the rest. A node a patched read did not
+    remake is the very object the read before gave (axtree.py makes a new one for each change), so what is the same is not sent, and the runtime keeps the node it has."""
+    nodes = tree['nodes']
+    changed = [[ix, node] for ix, node in enumerate(nodes) if ix >= len(before) or (node is not before[ix] and node != before[ix])]
+    return [*({'read': number, 'nodes': changed[i:i + CHUNK]} for i in range(0, len(changed), CHUNK)),
+            {'read': number, 'count': len(nodes), 'tree': {k: v for k, v in tree.items() if k != 'nodes'}, 'cost': reader.cost, 'mismatches': reader.mismatches, 'axFound': reader.ax_found}]
 
 
 def telling_reader(verify, say):
@@ -246,18 +274,21 @@ def serve(inbox, say, port, verify, closed):
     if asked is None: return
     if 'gone' in asked: return say(asked)
     try: page.attach(asked['page'])
-    except RuntimeError as e: return print(f'the page was not taken: {e}', file=sys.stderr)      # one that a quick test has closed already
-    say({'attached': True}); page.enable()
+    except RuntimeError: return say({'gone': PAGE_CLOSED})      # the browser has no such page: a quick test has closed it already
+    say({'attached': True})
+    try: page.enable()
+    except RuntimeError: return say({'gone': PAGE_CLOSED})      # closed since
     reader = telling_reader(verify, say)
     while True:
         asked = inbox.get()
         if asked is None: return
         if 'gone' in asked: return say(asked)
-        say(page.read(reader, asked))
+        for line in page.read(reader, asked): say(line)
 
 
 def main():
     signal.signal(signal.SIGTERM, sweeper.leave)
+    import axtree, incremental      # now, while the browser is waited for: a page that closes in a few tens of ms is read from what is already loaded
     ap = argparse.ArgumentParser(); ap.add_argument('--cdp', type=int, required=True); ap.add_argument('--verify', action='store_true')
     args = ap.parse_args()
     protocol = os.fdopen(os.dup(1), 'w', buffering=1, encoding='utf-8'); os.dup2(2, 1); sys.stdout = sys.stderr      # nothing else may be taken for an answer
@@ -273,8 +304,7 @@ def main():
         closed.set(); inbox.put(None)
     threading.Thread(target=listen, daemon=True, name='stdin').start()
     try: serve(inbox, say, args.cdp, args.verify, closed)
-    except Exception:
-        import traceback; traceback.print_exc()
+    except Exception: traceback.print_exc()
     sweeper.leave()      # not by returning: the thread that reads stdin may hold its lock, which the interpreter's own end would wait for and abort on
 
 

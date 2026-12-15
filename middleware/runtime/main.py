@@ -187,8 +187,9 @@ def main():
                 if cdp: stats['treeReads'] = cdp.reads
                 send({'type': 'drained', 'id': body.get('id'), 'stats': stats})
         else: handle(kind, body, arrived)
-    if cdp: cdp.stop()
+    if cdp: cdp.stop()      # the reader processes end meanwhile with the sweeper: they are all given the 3 s before the middleware kills this process
     if sweeper: sweeper.close()
+    if cdp: cdp.join()
     server.shutdown()
 
 

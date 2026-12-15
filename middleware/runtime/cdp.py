@@ -178,6 +178,7 @@ LISTENER = r"""(() => {
 })()"""
 
 
+LOAD_SAID_TWICE = 2.0      # seconds: a load that both this connection and a page's process say they heard is one load
 RAW_LOG = os.environ.get('AE_RAW')      # a file to append the raw answers of each tree read to: how a DevTools fixture is made
 CONVERSATION_LOG = os.environ.get('AE_CONVERSATION')      # a file to append one line to for each tree read: the commands it sent, what the browser answered, and the tree it made (middleware/runtime/fixtures/incremental)
 PROFILE_LOG = os.environ.get('AE_PROFILE')      # a file to append one line to for each tree read: what it cost (the round trip to the browser, the conversion, the whole read) and how it was made (A11-229)
@@ -203,7 +204,8 @@ class Cdp(Devtools):
         self.port, self.on_event, self.on_attach, self.on_tree, self.on_connect = port, on_event, on_attach, on_tree, on_connect
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
-        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.tree_threads = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
+        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
+        self.ending = None
         self.page_readers = None if RAW_LOG or CONVERSATION_LOG else page_reader.PageReaders(page_reader.command(port, verify))
         self.thread = threading.Thread(target=self._run, daemon=True, name='cdp'); self.thread.start()
         self.trees = threading.Thread(target=self._trees, daemon=True, name='trees'); self.trees.start()
@@ -254,7 +256,7 @@ class Cdp(Devtools):
             self._want(session, 'nodesUpdated')
         elif method == 'Accessibility.loadComplete':
             session = m.get('sessionId')
-            with self.wake: self.loaded.add(session)
+            with self.wake: self.loaded.add(session); self.heard_load[session] = time.time()
             self._want(session, 'loadComplete')
         elif method == 'Runtime.bindingCalled' and m['params']['name'] == '__ae':
             try: event = json.loads(m['params']['payload'])
@@ -314,7 +316,14 @@ class Cdp(Devtools):
 
     def _process_of(self, session, target, generation):
         if not self.page_readers or session not in self.target_of: return None
-        return self.page_readers.of((generation, target), target, lambda why: self._want(session, why))
+        return self.page_readers.of((generation, target), target, lambda why: self._process_wants(session, why))
+
+    def _process_wants(self, session, why):
+        """What a page's process says: the page is to be read again. Of a load it says what this connection may not have heard (it did not ask for the page's tree, which the browser says a load of it for); the same load is not read twice."""
+        if why == 'loadComplete':
+            with self.wake:
+                if time.time() - self.heard_load.get(session, 0) > LOAD_SAID_TWICE: self.loaded.add(session)
+        self._want(session, why)
 
     def _read_apart(self, process, session, target, cost):
         _, visits, loaded = self._heard(session)      # the browser tells this connection of no node it has not been asked about: what it says of the page's nodes, the process hears itself
@@ -454,8 +463,12 @@ class Cdp(Devtools):
     def stop(self):
         self.stopped = True
         with self.wake: self.wake.notify()
-        if self.page_readers: self.page_readers.close()
+        self.ending = self.page_readers.close() if self.page_readers else None
         if self.ws: self.ws.close()
+
+    def join(self):
+        """Waits for what `stop` began: the reader processes ending."""
+        if self.ending: self.ending.join()
 
 
 class Resolution:

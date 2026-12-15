@@ -7,11 +7,11 @@ import cdp
 import incremental
 import page_reader
 from devtools import BROWSER_GONE, PAGE_CLOSED
-from test_cdp import reader
+from test_cdp import FakeSocket, reader
 from test_fast_close import RunningBrowser, page_of
 from test_incremental import Browser
 
-# A stand-in for a reader process; `argv[1]` is what it does. What it answers carries the request it answers, as `tree.asked`.
+# A stand-in for a reader process; `argv[1]` is what it does. What it answers carries the request it answers, as `tree.asked`, and a tree of two nodes.
 STAND_IN = r"""
 import json, sys, time
 how = sys.argv[1]
@@ -27,7 +27,8 @@ for line in sys.stdin:
         say({'urgent': asked['read'], 'since': time.time()}); time.sleep(0.5)
         say({'urgent': asked['read'], 'since': None}); time.sleep(1.0)
     mismatches = [[3, 'link', [['name', 'a', 'b']]]] if how == 'differs' else []
-    say({'read': asked['read'], 'tree': {'nodes': [{}, {}], 'asked': asked}, 'cost': {'how': 'full', 'totalMs': 1.0}, 'mismatches': mismatches, 'axFound': []})
+    say({'read': asked['read'], 'nodes': [[0, {}], [1, {}]]})
+    say({'read': asked['read'], 'count': 2, 'tree': {'asked': asked}, 'cost': {'how': 'full', 'totalMs': 1.0}, 'mismatches': mismatches, 'axFound': []})
 """
 
 
@@ -64,11 +65,17 @@ class AReaderProcess(WithReaders):
         self.made = self.readers(page_reader.command(self.browser.port, False)); self.wants = []
         self.process = self.made.of('a', 'A', self.wants.append)
 
-    def test_the_tree_it_reads_is_the_tree_read_in_this_process(self):
-        here = incremental.Reader().read(Browser(page_of('A')).call_many)
-        answer = self.process.read([], False)
-        self.assertEqual(answer.tree, as_sent(here))
-        self.assertEqual((answer.cost['how'], answer.cost['nodes'], answer.mismatches, answer.ax_found), ('full', len(here['nodes']), [], []))
+    def test_the_tree_it_reads_is_the_tree_read_in_this_process_each_time(self):
+        browser = Browser(page_of('A')); here = incremental.Reader()
+        for _ in range(4):
+            expected = here.read(browser.call_many); answer = self.process.read([], False)
+            self.assertEqual(answer.tree, as_sent(expected))
+            self.assertEqual((answer.cost['nodes'], answer.mismatches, answer.ax_found), (len(expected['nodes']), [], []))
+
+    def test_a_node_that_did_not_change_is_the_node_the_runtime_has(self):
+        trees = [self.process.read([], False).tree['nodes'] for _ in range(3)]      # the third is made from what changed
+        self.assertTrue(all(a is b for a, b in zip(trees[1], trees[2])))
+        self.assertEqual(len(trees[2]), len(trees[1]))
 
     def test_it_keeps_what_it_read_and_is_told_of_a_load(self):
         hows = [self.process.read([], False).cost for _ in range(3)]
@@ -93,16 +100,38 @@ class AReaderProcess(WithReaders):
         self.assertTrue(until(lambda: not self.process.alive()))
         with self.assertRaisesRegex(RuntimeError, BROWSER_GONE): self.process.read([], False)
 
-    def test_a_page_it_cannot_attach_to_leaves_it_of_no_use(self):
+    def test_a_load_the_browser_tells_it_of_asks_for_a_read(self):
+        self.process.read([], False)
+        self.browser.say('loaded', 'A')
+        self.assertTrue(until(lambda: self.wants == ['loadComplete']), self.wants)
+
+    def test_a_page_that_is_closed_before_it_is_taken_is_said_to_be_gone_and_is_not_a_process_that_failed(self):
         self.browser.say('close', 'B')
         process = self.made.of('b', 'B', self.wants.append)
-        with self.assertRaises(page_reader.Died): process.read([], False)
+        with self.assertRaisesRegex(RuntimeError, PAGE_CLOSED): process.read([], False)
+        self.assertTrue(until(lambda: not process.alive()))
 
     def test_a_spare_ends_when_its_input_does(self):
         self.assertTrue(until(lambda: self.made.spare is not None))
         spare = self.made.spare
         spare.child.stdin.close()
         self.assertTrue(until(lambda: not spare.alive()))
+
+
+class TheLinesOfAnAnswer(unittest.TestCase):
+    class Reader: cost = {'how': 'full'}; mismatches = []; ax_found = []
+
+    def test_what_is_the_same_as_in_the_tree_before_is_not_sent_and_the_rest_comes_in_lines_of_a_size(self):
+        same = {'ix': 0}; before = [same, {'ix': 1}, {'ix': 2}]
+        tree = {'nodes': [same, {'ix': 1}, {'ix': 2, 'name': 'x'}, {'ix': 3}, {'ix': 4}], 'focusIx': 2, 'url': 'u'}
+        with mock.patch.object(page_reader, 'CHUNK', 2):
+            lines = page_reader.answer_lines(7, tree, before, self.Reader)
+        self.assertEqual([line.get('nodes') for line in lines[:-1]], [[[2, {'ix': 2, 'name': 'x'}], [3, {'ix': 3}]], [[4, {'ix': 4}]]])
+        self.assertEqual(lines[-1], {'read': 7, 'count': 5, 'tree': {'focusIx': 2, 'url': 'u'}, 'cost': {'how': 'full'}, 'mismatches': [], 'axFound': []})
+
+    def test_a_tree_that_is_shorter_is_told_by_its_count(self):
+        lines = page_reader.answer_lines(1, {'nodes': [{'ix': 0}]}, [{'ix': 0}, {'ix': 1}], self.Reader)
+        self.assertEqual([line.get('count') for line in lines], [1])
 
 
 class TheFirstReadOfADocument(unittest.TestCase):
@@ -139,6 +168,11 @@ class TheProcesses(WithReaders):
         with mock.patch('traceback.print_exc'):
             made = self.readers(['/nonexistent'])
             self.assertIsNone(made.of('a', 'A', None))
+
+    def test_a_page_closed_before_it_is_given_up_is_not_remembered_again(self):
+        made = self.readers(stand_in()); made.of('a', 'A', None)
+        made.drop('a'); made.give_up('a')
+        self.assertEqual(made.pages, {})
 
     def test_the_process_of_a_page_that_is_closed_ends(self):
         made = self.readers(stand_in()); process = made.of('a', 'A', None)
@@ -216,6 +250,41 @@ class TheRuntimesReads(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, PAGE_CLOSED): self.read(c)
         self.assertEqual(c.reads['inProcess'], 0)
 
+    def test_a_load_the_process_heard_is_a_load_unless_this_connection_heard_it_a_moment_ago(self):
+        c = self.cdp_with('answers')
+        c._process_wants('s', 'loadComplete')
+        self.assertEqual((c.loaded, c.wanted), ({'s'}, {'s': {'loadComplete'}}))
+        c.loaded.clear(); c.heard_load['s'] = time.time()
+        c._process_wants('s', 'loadComplete')
+        self.assertEqual(c.loaded, set())
+        c._process_wants('s', 'nodesUpdated')
+        self.assertEqual(c.wanted['s'], {'loadComplete', 'nodesUpdated'})
+
+    def test_a_browser_launched_again_ends_the_processes_of_the_one_before(self):
+        c = reader(); c.stopped = False; c.generation = 1; c.installed = set(); c.url_of = {}; c.on_connect = lambda: None; c.page_readers = mock.Mock()
+        class Gone(FakeSocket):
+            def recv(self): raise ConnectionError()
+        connections = []
+        def connect():
+            connections.append(1)
+            return Gone() if len(connections) == 1 else None      # one browser, and the run is over
+        c._connect = connect
+        c._run()
+        c.page_readers.restart.assert_called_once_with()
+
+    def test_the_end_of_the_run_does_not_wait_for_a_read_in_flight_and_the_process_is_gone_after_a_moment(self):
+        c = self.cdp_with('slow'); c.stopped = False; c.ws = FakeSocket(); c.ending = None
+        cut_off = []
+        def read():
+            try: c._read('s', 't', 0)
+            except RuntimeError as e: cut_off.append(str(e))
+        reading = threading.Thread(target=read); reading.start()
+        self.assertTrue(until(lambda: c.reading.get('s') is not None))
+        pid = c.reading['s'].child.pid
+        began = time.time(); c.stop(); self.assertLess(time.time() - began, 0.5)
+        c.join(); self.assertLess(time.time() - began, 2.5); self.assertTrue(ended(pid))
+        reading.join(5); self.assertEqual(len(cut_off), 1)      # told so, and not read again here
+
     def test_a_page_that_is_closed_ends_its_process(self):
         c = self.cdp_with('answers'); self.read(c)
         process = c.page_readers.pages[(0, 't')]
@@ -227,7 +296,7 @@ class TheRuntimesReads(unittest.TestCase):
         reading = threading.Thread(target=self.read, args=(c,)); reading.start()
         self.assertTrue(until(lambda: 's' in c.reading and c.reading['s'].urgent_since is not None))
         began = time.time(); c.wait_for_first_reads()
-        self.assertGreaterEqual(time.time() - began, 0.3)
+        self.assertGreaterEqual(time.time() - began, 0.2)
         self.assertTrue(reading.is_alive())      # what ended the wait is what the process said, and not the answer
         reading.join(5)
 

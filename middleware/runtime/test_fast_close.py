@@ -6,7 +6,7 @@ Nothing here needs NVDA or a browser: the browser is a fake one, in a process of
 
     python test_fast_close.py --fake-browser [--fast-close]
 stdout: {"port": n}, then nothing.
-stdin:  {"tick": page} | {"changed": page} | {"close": page} | {"relaunch": true}; the browser ends when this does.
+stdin:  {"tick": page} | {"changed": page} | {"loaded": page} | {"close": page} | {"relaunch": true}; the browser ends when this does.
 """
 import base64, hashlib, json, os, queue, socket, struct, subprocess, sys, threading, time, unittest
 
@@ -142,6 +142,11 @@ class FakeBrowser:
     def close(self, name):
         self.pages[name].open = False
         for connection, session in self._sessions_of(name): connection.send({'method': 'Target.detachedFromTarget', 'params': {'sessionId': session}})
+
+    def loaded(self, name):
+        """The browser says a document has loaded, to every connection that has the page but the one that installed the listener."""
+        for connection, session in self._sessions_of(name):
+            if not connection.installs: connection.send({'method': 'Accessibility.loadComplete', 'sessionId': session, 'params': {}})
 
     def relaunch(self, _):
         with self.lock: gone, self.connections = self.connections, []
