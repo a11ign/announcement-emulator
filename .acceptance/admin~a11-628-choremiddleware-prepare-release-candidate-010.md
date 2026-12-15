@@ -5,14 +5,11 @@ or released, and `private` stays `true`. No fleet and no published package is ne
 
 Acceptance:
 ```bash
-set -eu
-cd middleware
-pnpm install --frozen-lockfile
-node --test src/release-workflow.test.ts
-test "$(node -p 'require("./package.json").private')" = true
-grep -qx '"@a11ign/foresay": minor' ../.changeset/0-1-0-release-candidate.md
-grep -qF 'Placeholder until the final exam round reports' ../.changeset/0-1-0-release-candidate.md
-tags="$(git ls-remote --tags origin v0.1.0)"; test -z "$tags"
-if published="$(npm view @a11ign/foresay versions 2>&1)"; then echo "@a11ign/foresay is on npm: $published"; exit 1; fi
-echo "$published" | grep -q E404
+pnpm -C middleware install --frozen-lockfile
+node --test middleware/src/release-workflow.test.ts
+node -e 'if (require("./middleware/package.json").private !== true) process.exit(1)'
+grep -qx '"@a11ign/foresay": minor' .changeset/0-1-0-release-candidate.md
+grep -qF 'Placeholder until the final exam round reports' .changeset/0-1-0-release-candidate.md
+bash -c 'tags="$(git ls-remote --tags origin v0.1.0)" && test -z "$tags"'
+bash -c 'published="$(npm view @a11ign/foresay versions 2>&1)"; test $? -ne 0 && grep -q E404 <<< "$published"'
 ```
