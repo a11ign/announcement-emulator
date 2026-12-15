@@ -91,9 +91,10 @@ for (const a of require("./report.json").suites.flatMap(walk)) if (a.name === "p
 
 ### What the output looks like
 
-From a run of the test above on Linux, with its first lines and most of the typed characters left out:
+From a run of the test above on Linux, with a header line, most of the typed characters and the end of the agreement line left out:
 
 ```
+PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE
 test: example.spec.ts > sign up form
 agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 89.8% of 3468 units on 21 held-out pages, 2026-12-15; [...]
 
