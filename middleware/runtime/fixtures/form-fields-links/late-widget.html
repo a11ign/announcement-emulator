@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tax forms</title>
+</head>
+<body>
+<header>
+  <form role="search" aria-label="Site search">
+    <input type="search" aria-label="Search forms" placeholder="Search forms">
+    <button type="submit">Search</button>
+  </form>
+</header>
+<main>
+  <h1>Tax forms</h1>
+  <ul>
+    <li><a href="/forms/one">Form one</a></li>
+    <li><a href="/forms/two">Form two</a></li>
+    <li><a href="/forms/three">Form three</a></li>
+  </ul>
+  <div id="feedback"></div>
+</main>
+<script>
+  // A feedback widget that the page draws a while after it has loaded and gone quiet: more than the runtime's STATE_QUIET (1.5 s) after the last change to the tree.
+  setTimeout(() => {
+    document.getElementById('feedback').innerHTML =
+      '<fieldset><legend>Was this page useful?</legend><button type="button">Yes</button><button type="button">No</button></fieldset>';
+  }, 2600);
+</script>
+</body>
+</html>

@@ -275,5 +275,16 @@ test("the row of a sweep says which trees it was made from, with the times of th
 
 test("the row of a sweep with no such fields has none", () => {
   const row = (describe(w("t", 1000, 2000), [swept(1100)], null).json.sweeps as Record<string, unknown>[])[0]!;
-  for (const field of ["tree", "fullest", "last", "trees", "endedBy", "retried", "nearlyEmpty"]) assert.ok(!(field in row), field);
+  for (const field of ["tree", "fullest", "last", "trees", "endedBy", "retried", "nearlyEmpty", "late"]) assert.ok(!(field in row), field);
+});
+
+test("a load that was swept again after its page changed says so, in the text and in its row (A11-609)", () => {
+  const record = { ...swept(1100), late: { quietNodes: 612 } };
+  const out = describe(w("t", 1000, 2000), [record], null);
+  assert.match(out.text, /^ {4}the page changed after its load went quiet \(it had 612 nodes then\): this is its load swept again, and the one before it is of the page as it was$/m);
+  assert.deepEqual((out.json.sweeps as { late?: unknown }[])[0]!.late, { quietNodes: 612 });
+});
+
+test("a sweep that was not made again says nothing of it", () => {
+  assert.doesNotMatch(describe(w("t", 1000, 2000), [swept(1100)], null).text, /changed after its load went quiet/);
 });

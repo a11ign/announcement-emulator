@@ -74,7 +74,7 @@ function cutShort(r: RuntimeRecord): CutShort[] {
 }
 
 /** Which trees a sweep was made from, and whether it was made again or found next to nothing (predict.py `describe_tree`, `about_state`, `retried`; A11-606). The sweep's row in the JSON report says all that its record does, a tree's time being the test's own. */
-const TREE_FIELDS = ["tree", "fullest", "last"] as const, SWEEP_NOTES = ["trees", "endedBy", "retried", "nearlyEmpty"] as const;
+const TREE_FIELDS = ["tree", "fullest", "last"] as const, SWEEP_NOTES = ["trees", "endedBy", "retried", "nearlyEmpty", "late"] as const;
 
 function treeFields(r: RuntimeRecord, w: Window): Record<string, unknown> {
   const kept = Object.fromEntries(SWEEP_NOTES.filter((field) => r[field] !== undefined).map((field) => [field, r[field]]));
@@ -182,6 +182,7 @@ function sweepLines(r: RuntimeRecord, w: Window): string[] {
     const { treeNodes, dialogOnly } = r.nearlyEmpty as { treeNodes: number; dialogOnly?: boolean };
     out.push(`    almost nothing found on a page whose tree had ${treeNodes} nodes${dialogOnly ? ", all of them in a modal dialog that hides the page from the tree" : ""}: this page's lists are not a prediction of it`);
   }
+  if (r.late) out.push(`    the page changed after its load went quiet (it had ${(r.late as { quietNodes: number }).quietNodes} nodes then): this is its load swept again, and the one before it is of the page as it was`);
   for (const [kind, items] of Object.entries(lists)) if (items.length) out.push(`    ${kind}: ${items.join(" | ")}`);
   for (const { reason, kinds } of cutShort(r)) out.push(`    cut short, so these may be incomplete: ${kinds.join(", ")} (${reason})`);
   return out;
