@@ -58,3 +58,14 @@ the page's own state (content that rotates or grows, a control the probe opened)
 3. Rounds one to three keep the figures they were measured with, and nothing under `results/agreement-round-<n>/` for those rounds is made again.
 
 `measure.py` and this file are among the objects every round's freeze names (`make_freeze.py`), so a round's own `rule.md` adopts this section by naming them and is frozen before its first capture.
+
+## From round four: lists read while the fleet's probe had a control pressed open
+
+The owner decided it (https://linear.app/a11ign/issue/A11-620/fixmiddleware-form-fields-links-and-graphics-nvdas-sweep-lists-are, "Decisions (Owner (Claude, delegated by the chairman), 2026-12-15)"): a protocol-24 record's press that read `expanded` sets aside the structure lists only (`formFields`, `graphics`, `links`, `lists`, `frames`); `stops`, `field` and `typed` stay compared. A11-620 found why: the probe closes most of what it presses before the Tab walk.
+
+1. Capture protocol 24 records no `leftOpen`, but `interaction.stateChanges` says what the probe pressed (`control`) and which control had the focus afterwards (`after`). A press counts when `after` says `expanded` and not `collapsed`, whatever its role. A combo box that Enter only focused reads `collapsed` (A11-601), and a tool tip or a menu item that took the focus says neither.
+2. Where the first capture has no `leftOpen` and has such a press, its `formFields`, `graphics`, `links`, `lists` and `frames` are kept under the kind `page-state` and are in no figure: the sweep read them while the control was open. The reason names the controls by role and name, three at most.
+3. A record that has `leftOpen`, an empty list included, is read as A11-602 reads it, and a press does not overrule it. A record of capture protocol 25 or later is read from its `leftOpen` only. A page whose banner was open on one side only keeps its own reason and has no press set aside: it is not compared in the first place. A page with no press that read `expanded` is as it was.
+4. **The page stays a compared page.** It keeps its status `comparable`, its `title`, `headings`, `landmarks`, `stops`, `field` and `typed` stay in the figure, and it counts in the pages compared.
+5. **The units are counted and the figure is given both ways.** `agreement.txt` gives the figure without them on its `all channels` line and the figure with them on the line after the `fleet-differs` one, with the units by page and channel. `rates.json` has `pressedOpen` and `headlineWithPressedOpen`, `round.txt` says them, and `bars` prints the figure with them beside the one the bar is read on.
+6. Rounds one to three keep the figures they were measured with, and nothing under `results/agreement-round-<n>/` for those rounds is made again.

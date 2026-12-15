@@ -232,13 +232,14 @@ class Bars(Base):
     """A11-612: the owner's bars read off a round's figures: 90% of units, no class above 2% of them, 20 pages, and a spread of at most 2 points between the two runs."""
     CHROMIUM = '160.0.0.0'
 
-    def figure(self, reading, agreed, units, second, pages=20, misses=(), build=None, fleet_differs=None):
+    def figure(self, reading, agreed, units, second, pages=20, misses=(), build=None, fleet_differs=None, pressed_open=None):
         """The figure of one listed reading: `agreed` of `units` (the second run's `second` of `second_units`, a pair), `misses` the listed readings' misses, `fleet_differs` the (agreed, units) of the units the figure leaves out
         because the fleet's two captures disagree on them (A11-621); a round made before that rule has none."""
         build = build or self.CHROMIUM
         folder = os.path.join(self.round, 'held-out', build, reading)
         differs = {} if fleet_differs is None else {'fleetDiffers': {'agreed': fleet_differs[0], 'units': fleet_differs[1], 'pages': 1}, 'headlineWithFleetDiffers': {'agreed': agreed + fleet_differs[0], 'units': units + fleet_differs[1]}}
-        self.write(os.path.join(folder, 'rates.json'), {'headline': {'agreed': agreed, 'units': units}, 'pages': pages, **differs})
+        pressed = {} if pressed_open is None else {'pressedOpen': {'agreed': pressed_open[0], 'units': pressed_open[1], 'pages': 1}, 'headlineWithPressedOpen': {'agreed': agreed + pressed_open[0], 'units': units + pressed_open[1]}}
+        self.write(os.path.join(folder, 'rates.json'), {'headline': {'agreed': agreed, 'units': units}, 'pages': pages, **differs, **pressed})
         self.write(os.path.join(folder, 'misses.json'), {'status': {}, 'misses': list(misses)})
         os.makedirs(folder, exist_ok=True)
         with open(os.path.join(folder, r2.SECOND), 'w') as f: f.write(figure_text(*second))
@@ -257,6 +258,20 @@ class Bars(Base):
         lines = r2.reading_lines(got)
         self.assertEqual(lines[1], '  figure: 900 of 1000 units = 90.0% against 90%: met')
         self.assertEqual(lines[2], "  figure with the 100 units the fleet's two captures disagree on counted too: 910 of 1100 = 82.7% (the figure above is without them; the bar is read on it)")
+
+    def test_the_figure_with_the_units_a_press_set_aside_is_told_beside_it_and_the_bar_is_read_without_them(self):
+        """A11-620, the owner's condition: the units are counted for the reading and the figure is given with and without them."""
+        got = self.bars(agreed=900, units=1000, second=(900, 1000), fleet_differs=(10, 100), pressed_open=(30, 50))
+        self.assertTrue(got['figureMet'])
+        self.assertEqual((got['withPressedOpen'], got['pressedOpen']), ({'agreed': 930, 'units': 1050}, {'agreed': 30, 'units': 50, 'pages': 1}))
+        lines = r2.reading_lines(got)
+        self.assertEqual(lines[3], "  figure with the 50 units set aside for controls the fleet's probe pressed open counted too: 930 of 1050 = 88.6% (the figure above is without them; the bar is read on it)")
+
+    def test_a_reading_with_no_unit_a_press_set_aside_tells_no_such_figure(self):
+        got = self.bars(agreed=900, units=1000, second=(900, 1000), pressed_open=(0, 0))
+        self.assertNotIn('pressed open', r2.bars_text([got]))
+        got = self.bars(agreed=900, units=1000, second=(900, 1000))
+        self.assertIsNone(got['withPressedOpen']); self.assertNotIn('pressed open', r2.bars_text([got]))
 
     def test_a_round_made_before_the_rule_tells_no_second_figure(self):
         got = self.bars(agreed=900, units=1000, second=(900, 1000))

@@ -189,6 +189,7 @@ class Measure(unittest.TestCase):
 
 HIDE, FILTERS = 'Hide filters, button, expanded', 'Apply filters, button, collapsed'
 STARTED = "the fleet's form-field sweep left"
+PRESSED = "the fleet's form-field sweep pressed"
 PAGE = 'https://x.test/p'
 ASIDE = ['stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames']      # read after the sweep pressed a disclosure
 AS_LOADED = ('title', 'headings', 'landmarks')      # read before it
@@ -302,6 +303,147 @@ CRATES_FIELD, CRATES_FIELD_AGAIN = 'Search, edit, focused, required, parser', 'S
 
 
 def lap_of(stops): return [phrase for _, phrase in measure.first_lap(stops)[0]]
+
+
+def pressed_record(*changes, **fields):
+    """`record` as capture protocol 24 writes it, which has no `leftOpen`: what the probe pressed and the control that had the focus afterwards (`interaction.stateChanges`, screenreader-worker's `probeDisclosure`)."""
+    record = walked(fleet_record(**fields))
+    record['capture']['interaction']['stateChanges'] = [{'control': control, 'after': after, 'afterSource': 'focus'} for control, after in changes]
+    return record
+
+
+MENU_PRESS = ('banner landmark, navigation landmark, About EPA, button, collapsed', 'About EPA, button, focused, expanded')
+SEARCH_PRESS = ('Search, combo box, collapsed, has auto complete, editable, opens list', 'Search, combo box, focused, collapsed, has auto complete, editable, blank')      # Enter only focused it (A11-601)
+TOOL_TIP, MENU_ITEM = (('Online Price Info, button, collapsed', 'Online Price Online item price shown., tool tip, focused, read'),
+                       ('Video Player, region, Captions, menu button, collapsed, sub Menu', 'captions settings , opens captions settings dialog, menu item, focused, 1 of 3'))      # costco's two entries
+
+
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
+class PressedOpen(unittest.TestCase):
+    """A11-620: a capture of protocol 24 records no `leftOpen`, but its `stateChanges` say which controls the probe pressed and what had the focus afterwards. A press that read `expanded` opened something while the sweep
+    read its lists (the lists are page state, as A11-602 has it). It says nothing of the Tab walk: the probe closes most of what it opens first, and the walk reads them `collapsed`."""
+    LISTS = ['formFields', 'graphics', 'links', 'lists', 'frames']
+    WALK = ['stops', 'field', 'typed']
+
+    def measure_page(self, f1, f2):
+        run = {PAGE: prediction(stops=('Home, link',))}
+        rows, status = measure.measure([PAGE], {measure.slug(PAGE): [f1, f2]}, [run, run])
+        return rows, status[PAGE]
+
+    def kinds(self, rows, channel): return {r['kind'] for r in rows if r['channel'] == channel}
+
+    def test_a_press_that_read_expanded_sets_the_lists_read_after_it_aside_and_says_which_control(self):
+        rows, status = self.measure_page(pressed_record(MENU_PRESS), pressed_record(MENU_PRESS))
+        for channel in self.LISTS: self.assertEqual(self.kinds(rows, channel), {'page-state'}, channel)
+        self.assertEqual((status['status'], status['setAside']), ('comparable', self.LISTS))
+        self.assertEqual(status['reason'], f"{PRESSED} 1 disclosure(s) open before it read its lists: About EPA, button, expanded")
+        self.assertEqual(status['pressedOpen'], {'fleet': [['About EPA, button, expanded'], ['About EPA, button, expanded']]})
+
+    def test_what_the_walk_and_the_headings_read_stays_compared_for_the_probe_closed_what_it_opened_first(self):
+        as_loaded, _ = self.measure_page(fleet_record(), fleet_record())
+        rows, _ = self.measure_page(pressed_record(MENU_PRESS), pressed_record(MENU_PRESS))
+        for channel in (*self.WALK, *AS_LOADED):
+            self.assertEqual([r for r in rows if r['channel'] == channel], [r for r in as_loaded if r['channel'] == channel], channel)
+            self.assertIn('fleet-vs-passive', self.kinds(rows, channel), channel)
+
+    def test_the_reason_names_a_control_by_its_name_and_role_and_once_where_it_was_pressed_twice(self):
+        combo = ('Primary, navigation landmark, What can we help you find?, combo box, collapsed, editable, opens dialog',
+                 'What can we help you find?, combo box, focused, expanded, editable, opens dialog, What can we help you find?, blank')
+        _, status = self.measure_page(pressed_record(combo, MENU_PRESS, combo, MENU_PRESS), None)
+        self.assertEqual(status['reason'], f'{PRESSED} 2 disclosure(s) open before it read its lists: What can we help you find?, combo box, expanded; About EPA, button, expanded')
+        self.assertEqual(status['pressedOpen'], {'fleet': [['What can we help you find?, combo box, expanded', 'About EPA, button, expanded'], None]})
+
+    def test_a_combo_box_that_enter_only_focused_and_reads_collapsed_is_not_a_press_that_opened_anything(self):
+        as_loaded, _ = self.measure_page(fleet_record(), fleet_record())
+        rows, status = self.measure_page(pressed_record(SEARCH_PRESS), pressed_record(SEARCH_PRESS))
+        self.assertEqual(rows, as_loaded)
+        for key in ('setAside', 'reason', 'pressedOpen'): self.assertNotIn(key, status)
+
+    def test_a_tool_tip_and_a_menu_item_that_took_the_focus_are_not_disclosures(self):
+        as_loaded, _ = self.measure_page(fleet_record(), fleet_record())
+        rows, status = self.measure_page(pressed_record(TOOL_TIP, MENU_ITEM), pressed_record(TOOL_TIP, MENU_ITEM))
+        self.assertEqual(rows, as_loaded)
+        for key in ('setAside', 'pressedOpen'): self.assertNotIn(key, status)
+
+    def test_one_press_that_opened_something_among_presses_that_did_not_sets_the_lists_aside_and_names_only_it(self):
+        _, status = self.measure_page(pressed_record(SEARCH_PRESS, TOOL_TIP, MENU_PRESS), None)
+        self.assertEqual(status['setAside'], self.LISTS)
+        self.assertEqual(status['reason'], f'{PRESSED} 1 disclosure(s) open before it read its lists: About EPA, button, expanded')
+
+    def test_the_first_capture_decides_and_not_the_second(self):
+        _, status = self.measure_page(pressed_record(SEARCH_PRESS), pressed_record(MENU_PRESS))
+        self.assertNotIn('setAside', status)
+        self.assertNotIn('pressedOpen', status)      # a press the second capture made is not read: it is the first that is the figure's
+
+    def test_a_capture_that_says_nothing_was_left_open_is_not_overruled_by_a_press(self):
+        """Protocol 25 asks the worker, and `[]` is its answer that every disclosure was shown closed when the walk began."""
+        record = pressed_record(MENU_PRESS); record['capture']['observed']['focusOrder']['leftOpen'] = []
+        as_loaded, _ = self.measure_page(fleet_record(), fleet_record())
+        rows, status = self.measure_page(record, record)
+        self.assertEqual(rows, as_loaded)
+        self.assertNotIn('setAside', status); self.assertNotIn('pressedOpen', status); self.assertEqual(status['leftOpen'], {'fleet': [[], []]})
+
+    def test_a_capture_that_names_what_was_left_open_sets_all_it_read_after_aside_whatever_it_pressed(self):
+        record = pressed_record(MENU_PRESS); record['capture']['observed']['focusOrder']['leftOpen'] = [HIDE]
+        rows, status = self.measure_page(record, record)
+        self.assertEqual(status['setAside'], ASIDE); self.assertNotIn('pressedOpen', status)
+        self.assertEqual(status['reason'], f'{STARTED} 1 disclosure(s) not shown closed: {HIDE}')
+        for channel in ASIDE: self.assertEqual(self.kinds(rows, channel), {'page-state'}, channel)
+
+    def test_a_state_change_the_probe_wrote_in_another_shape_is_read_as_nothing_and_does_not_stop_the_measure(self):
+        for junk in (None, 'About EPA', ['x'], {'control': 'c', 'after': ['expanded']}, {'control': 'c', 'after': 7}, {'control': 'c'}):
+            record = fleet_record(); record['capture']['interaction']['stateChanges'] = [junk]
+            self.assertEqual(measure.pressed_open(record), [], junk)
+        for junk in ('About EPA', 7, {'a': 1}):
+            record = fleet_record(); record['capture']['interaction']['stateChanges'] = junk
+            self.assertEqual(measure.pressed_open(record), [], junk)
+
+    def test_a_page_whose_banner_was_open_on_one_side_only_is_set_aside_for_that_and_not_for_a_press_too(self):
+        shown = measure.measure([PAGE], {measure.slug(PAGE): [pressed_record(MENU_PRESS), pressed_record(MENU_PRESS)]}, [{PAGE: prediction(stops=('Accept cookies, button',))}] * 2)[1][PAGE]
+        self.assertEqual(shown['status'], 'other page state')
+        self.assertNotIn('setAside', shown)
+        self.assertNotIn('pressedOpen', shown)
+        self.assertNotIn('pressed', shown['reason'])
+
+    def test_a_record_of_capture_protocol_25_that_says_nothing_of_leftOpen_is_not_read_from_its_presses(self):
+        record = pressed_record(MENU_PRESS); record['capture']['environment'] = {'captureProtocol': 25}
+        self.assertEqual(measure.pressed_open(record), [])
+        record['capture']['environment'] = {'captureProtocol': 24}
+        self.assertEqual(measure.pressed_open(record), ['About EPA, button, expanded'])
+        record['capture']['environment'] = {}      # two of round three's records say no protocol, and are read as protocol 24 was
+        self.assertEqual(measure.pressed_open(record), ['About EPA, button, expanded'])
+
+    def test_the_report_counts_the_units_set_aside_for_a_press_and_gives_the_figure_with_them_counted(self):
+        """The owner's condition (A11-620): the units are counted, and the figure is given with and without them."""
+        rows, status = self.measure_page(pressed_record(MENU_PRESS), pressed_record(MENU_PRESS))
+        lists = [r for r in rows if r['kind'] == 'page-state']
+        main = [r for r in rows if r['kind'] == 'fleet-vs-passive']
+        text = measure.report(rows, {PAGE: status})
+        ok, n = sum(r['ok'] for r in main), len(main)
+        agreed = ok + sum(r['ok'] for r in lists)
+        self.assertGreater(len(lists), 0)
+        self.assertIn(f'all channels: {ok} of {n} units agreed', text)
+        self.assertIn(f"figure with the {len(lists)} units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: {agreed} of {n + len(lists)} units agreed", text)
+        self.assertIn(f'  pressed open on {PAGE}: ' + ', '.join(f'{ch} {sum(r["channel"] == ch for r in lists)}' for ch in measure.CHANNELS if any(r['channel'] == ch for r in lists)), text)
+
+    def test_a_page_that_set_nothing_aside_has_no_such_line_and_a_left_open_walk_is_not_counted_as_a_press(self):
+        rows, status = self.measure_page(fleet_record(), fleet_record())
+        self.assertNotIn('pressed open', measure.report(rows, {PAGE: status}))
+        record = pressed_record(MENU_PRESS); record['capture']['observed']['focusOrder']['leftOpen'] = [HIDE]
+        rows, status = self.measure_page(record, record)
+        self.assertEqual(measure.pressed_open_units(rows, {PAGE: status}), [])
+
+    def test_a_page_that_a_press_set_aside_lists_for_is_still_a_compared_page(self):
+        rows, status = self.measure_page(pressed_record(MENU_PRESS), pressed_record(MENU_PRESS))
+        self.assertEqual(status['status'], 'comparable')
+        self.assertIn('comparable 1', measure.report(rows, {PAGE: status}).splitlines()[0])
+        self.assertEqual({r['address'] for r in measure.pressed_open_units(rows, {PAGE: status})}, {PAGE})
+
+    def test_a_record_with_no_state_changes_says_nothing_as_before(self):
+        for record in (fleet_record(), walked(fleet_record()), pressed_record()):
+            _, status = self.measure_page(record, record)
+            self.assertEqual(status['leftOpen'], {'fleet': [None, None]})
+            for key in ('setAside', 'pressedOpen'): self.assertNotIn(key, status)
 
 
 class FirstLap(unittest.TestCase):

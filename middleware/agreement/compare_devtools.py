@@ -275,7 +275,7 @@ def main(argv):
         if not os.path.exists(path): return None
         agreement = load_json(path)
         aside = [address for address, page in agreement['status'].items() if page['status'] == banner_state.OTHER_PAGE_STATE or page.get('setAside')]
-        if aside: sys.exit(f'compare_devtools.py: {name}: the page state set units aside on {", ".join(aside)} (measure.py, `banner` and `leftOpen`), and this comparison with earlier runs would count its units as recovered')
+        if aside: sys.exit(f'compare_devtools.py: {name}: the page state set units aside on {", ".join(aside)} (measure.py, `banner`, `leftOpen` and `pressedOpen`), and this comparison with earlier runs would count its units as recovered')
         return cs.Reading(name, agreement)
     readings = {n: r for n in READINGS if (r := load(n))}
     second = {n: r for n in READINGS if (r := load(f'{n}-second'))}
