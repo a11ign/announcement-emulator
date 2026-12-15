@@ -6,7 +6,7 @@ or released, and `private` stays `true`. No fleet and no published package is ne
 Acceptance:
 ```bash
 pnpm -C middleware install --frozen-lockfile
-node --test middleware/src/release-workflow.test.ts
+pnpm -C middleware test -- src/release-workflow.test.ts
 node -e 'if (require("./middleware/package.json").private !== true) process.exit(1)'
 grep -qx '"@a11ign/foresay": minor' .changeset/0-1-0-release-candidate.md
 grep -qF 'Placeholder until the final exam round reports' .changeset/0-1-0-release-candidate.md
