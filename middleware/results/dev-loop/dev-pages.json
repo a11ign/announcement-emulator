@@ -1,10 +1,547 @@
 {
  "rule": "Development figure on SEEN pages (rounds the fleet read before this loop began), never the production figure; the final exam is a fresh held-out round.",
  "rounds": [
+  "agreement-round-4",
   "agreement-round-2",
   "agreement-round-3"
  ],
  "sample": [
+  {
+   "url": "https://www.doi.gov/",
+   "address": "https://www.doi.gov/",
+   "category": "gov",
+   "order": 3,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 63,
+   "textFields": 2,
+   "title": "U.S. Department of the Interior",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.cms.gov/",
+   "address": "https://www.cms.gov/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 61,
+   "textFields": 2,
+   "title": "Home - Centers for Medicare & Medicaid Services | CMS",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.gao.gov/",
+   "address": "https://www.gao.gov/",
+   "category": "gov",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 82,
+   "textFields": 1,
+   "title": "U.S. Government Accountability Office (U.S. GAO)",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.nist.gov/",
+   "address": "https://www.nist.gov/",
+   "category": "gov",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 66,
+   "textFields": 1,
+   "title": "National Institute of Standards and Technology",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.energy.gov/",
+   "address": "https://www.energy.gov/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 55,
+   "textFields": 1,
+   "title": "Department of Energy",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.hud.gov/",
+   "address": "https://www.hud.gov/",
+   "category": "gov",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 39,
+   "textFields": 3,
+   "title": "HUD Home | HUD.gov / U.S. Department of Housing and Urban Development (HUD)",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.mcgill.ca/",
+   "address": "https://www.mcgill.ca/",
+   "category": "education",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 63,
+   "textFields": 1,
+   "title": "McGill University",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.northwestern.edu/",
+   "address": "https://www.northwestern.edu/",
+   "category": "education",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 136,
+   "textFields": 2,
+   "title": "Northwestern University",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.bu.edu/",
+   "address": "https://www.bu.edu/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 101,
+   "textFields": 1,
+   "title": "Homepage | Boston University",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.purdue.edu/",
+   "address": "https://www.purdue.edu/",
+   "category": "education",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "Purdue University",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.wisc.edu/",
+   "address": "https://www.wisc.edu/",
+   "category": "education",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 80,
+   "textFields": 1,
+   "title": "University of Wisconsin\u2013Madison",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.utexas.edu/",
+   "address": "https://www.utexas.edu/",
+   "category": "education",
+   "order": 16,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 50,
+   "textFields": 1,
+   "title": "The University of Texas at Austin",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.barnesandnoble.com/",
+   "address": "https://www.barnesandnoble.com/",
+   "category": "commerce",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 745,
+   "textFields": 2,
+   "title": "Online Bookstore: Books, NOOK ebooks, Music, Movies & Toys | Barnes & Noble\u00ae",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.aldi.us/",
+   "address": "https://www.aldi.us/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 110,
+   "textFields": 3,
+   "title": "ALDI Grocery Stores - Quality Food. Everyday Low Prices.",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.llbean.com/",
+   "address": "https://www.llbean.com/",
+   "category": "commerce",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 142,
+   "textFields": 2,
+   "title": "L.L.Bean International - The Outside Is Inside Everything We Make",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.adafruit.com/",
+   "address": "https://www.adafruit.com/",
+   "category": "commerce",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 66,
+   "textFields": 1,
+   "title": "Adafruit Industries, Unique & fun DIY electronics and kits",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.vitacost.com/",
+   "address": "https://www.vitacost.com/",
+   "category": "commerce",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 509,
+   "textFields": 1,
+   "title": "Vitamins, Supplements & Wellness Essentials | Vitacost",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.eddiebauer.com/",
+   "address": "https://www.eddiebauer.com/",
+   "category": "commerce",
+   "order": 29,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 86,
+   "textFields": 2,
+   "title": "Eddie Bauer: Outdoor Apparel, Outerwear & Gear | Free Shipping $99+",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.businessinsider.com/",
+   "address": "https://www.businessinsider.com/",
+   "category": "news",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 209,
+   "textFields": 1,
+   "title": "Business Insider - Latest News in Tech, Markets, Economy & Innovation",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.slate.com/",
+   "address": "https://www.slate.com/",
+   "category": "news",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 175,
+   "textFields": 3,
+   "title": "Slate Magazine - Politics, Business, Technology, and the Arts",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.bostonglobe.com/",
+   "address": "https://www.bostonglobe.com/",
+   "category": "news",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 232,
+   "textFields": 1,
+   "title": "The Boston Globe | New England news, weather and sports",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.time.com/",
+   "address": "https://www.time.com/",
+   "category": "news",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 217,
+   "textFields": 1,
+   "title": "TIME | Current & Breaking News | National & World Updates",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.motherjones.com/",
+   "address": "https://www.motherjones.com/",
+   "category": "news",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 182,
+   "textFields": 3,
+   "title": "Mother Jones \u2013 Smart, fearless journalism",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.salon.com/",
+   "address": "https://www.salon.com/",
+   "category": "news",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 89,
+   "textFields": 1,
+   "title": "Salon.com - News, Politics, Culture, Science & Food",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.tutorialspoint.com/",
+   "address": "https://www.tutorialspoint.com/",
+   "category": "app-like",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 202,
+   "textFields": 1,
+   "title": "Coding Practice Problems & Tutorials | TutorialsPoint",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.dictionary.com/",
+   "address": "https://www.dictionary.com/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 56,
+   "textFields": 1,
+   "title": "Meanings & Definitions of English Words | Dictionary.com",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://trello.com/",
+   "address": "https://trello.com/",
+   "category": "app-like",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 52,
+   "textFields": 2,
+   "title": "Capture, organize, and tackle your to-dos from anywhere",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.netlify.com/",
+   "address": "https://www.netlify.com/",
+   "category": "app-like",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "Where apps come to life | Netlify",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.w3schools.com/",
+   "address": "https://www.w3schools.com/",
+   "category": "app-like",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 182,
+   "textFields": 1,
+   "title": "W3Schools Online Web Tutorials",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.thesaurus.com/",
+   "address": "https://www.thesaurus.com/",
+   "category": "app-like",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 56,
+   "textFields": 1,
+   "title": "Synonyms and Antonyms of Words | Thesaurus.com",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.house.gov/",
+   "address": "https://www.house.gov/",
+   "category": "gov",
+   "order": 26,
+   "reason": "coverage: tables",
+   "features": [
+    "tables",
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 60,
+   "textFields": 3,
+   "title": "Homepage | house.gov",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.staples.com/",
+   "address": "https://www.staples.com/",
+   "category": "commerce",
+   "order": 30,
+   "reason": "coverage: long lists",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 69,
+   "textFields": 1,
+   "title": "Staples\u00ae Official Online Store",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.duckduckgo.com/",
+   "address": "https://www.duckduckgo.com/",
+   "category": "app-like",
+   "order": 15,
+   "reason": "coverage: tables",
+   "features": [
+    "tables",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 173,
+   "textFields": 2,
+   "title": "DuckDuckGo - Protection. Privacy. Peace of mind.",
+   "round": "agreement-round-4"
+  },
+  {
+   "url": "https://www.mapquest.com/",
+   "address": "https://www.mapquest.com/",
+   "category": "app-like",
+   "order": 39,
+   "reason": "coverage: long lists",
+   "features": [
+    "long lists",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 123,
+   "textFields": 1,
+   "title": "Official MapQuest - Maps, Driving Directions, Live Traffic",
+   "round": "agreement-round-4"
+  },
   {
    "url": "https://www.irs.gov/forms-instructions-and-publications",
    "address": "https://www.irs.gov/forms-instructions-and-publications",

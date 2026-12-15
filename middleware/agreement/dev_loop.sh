@@ -20,11 +20,12 @@ HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 LINUX=devtools-linux
 OUT="${1:?the output directory}"; shift
-PASS=""; BUILD=1; SCORE_ONLY=""; READING=""
+PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --pass) PASS="${2:?a number}"; shift 2 ;;
     --no-build) BUILD=""; shift ;;
+    --primary-only) PRIMARY_ONLY=1; shift ;;      # read and score the primary rounds alone: a pass that judges a fix needs no more, and the secondary ones are read now and then
     --score-only) SCORE_ONLY="${2:?the readings directory}"; READING="${3:?the reading, e.g. devtools-macos}"; shift 3 ;;
     *) echo "dev_loop.sh: unknown option $1" >&2; exit 2 ;;
   esac
@@ -35,9 +36,17 @@ stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 
 # ---- the pages: the rounds listed in rounds.txt, as one file
 ROUND_DIRS=""
-while IFS= read -r line; do case "$line" in ''|'#'*) ;; *) ROUND_DIRS="$ROUND_DIRS $MW/$line" ;; esac; done < "$MW/results/dev-loop/rounds.txt"
+SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
+while IFS= read -r line; do
+  case "$line" in ''|'#'*) continue ;; esac
+  dir="${line%% *}"
+  case "$line" in *' secondary') [ -z "$PRIMARY_ONLY" ] || continue; SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")" ;; esac
+  ROUND_DIRS="$ROUND_DIRS $MW/$dir"
+done < "$MW/results/dev-loop/rounds.txt"
+PAGES="$MW/results/dev-loop/dev-pages.json"      # the committed file lists every round; a primary-only pass writes its own, under the out dir
+if [ -n "$PRIMARY_ONLY" ]; then mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"; fi
 # shellcheck disable=SC2086
-python3 "$HERE/dev_loop.py" pages "$MW/results/dev-loop/dev-pages.json" $ROUND_DIRS
+python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
 
 if [ -z "$SCORE_ONLY" ]; then
   : "${PASS:=$(ls "$HOME_DIR/readings" 2>/dev/null | sed -n 's/^pass-//p' | sort -n | tail -1 | awk '{print $1 + 1}')}"; : "${PASS:=0}"
@@ -96,7 +105,7 @@ read_pages() {
     stamp "reading in $build with $workers workers"
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$MW/results/dev-loop/dev-pages.json" WORKERS="$workers" npx playwright test --project=corpus) > "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
+    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$PAGES" WORKERS="$workers" npx playwright test --project=corpus) > "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
@@ -133,7 +142,7 @@ score() {
     scored_args="$scored_args $round=$scored"
   done
   # shellcheck disable=SC2086
-  python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args
+  python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS
 }
 
 if [ -z "$SCORE_ONLY" ]; then

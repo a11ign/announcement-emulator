@@ -117,9 +117,9 @@ def pages_text(pages, top=4):
     return ', '.join(f'{a} ({n})' for a, n in items[:top]) + (f', and {len(items) - top} more' if len(items) > top else '')
 
 
-def figure_text(readings, label=''):
+def figure_text(readings, label='', headline=True):
     """What a pass prints: for each reading the figure against 93%, each round's own beside the sum, every class above 1.5% and the top miss causes. The first line says what these figures are."""
-    lines = [HEADLINE, *([label] if label else [])]
+    lines = [*([HEADLINE] if headline else []), *([label] if label else [])]
     for r in readings:
         lines.append(f"\n{r['build']} {r['reading']}: {r['agreed']} of {r['units']} units = {share(r['agreed'], r['units'])} against {FIGURE_BAR}%: {'met' if r['figureMet'] else 'not met'} ({r['pages']} pages compared)")
         lines.append('  by round: ' + ', '.join(f"{name} {share(v['agreed'], v['units'])} ({v['agreed']}/{v['units']})" for name, v in r['rounds'].items()))
@@ -206,13 +206,21 @@ def table_row(number, cause, pr, before, after, workers, wall):
 
 # ---- the commands
 
-def figure_command(out_dir, scored):
-    """Sums the scored rounds, writes <out>/dev-figure.json and dev-figure.txt, and returns the text."""
-    rounds = [(name, records.bars(path)) for name, path in scored]
-    readings = dev_figure(rounds)
-    text = figure_text(readings)
+def figures_of(rounds, secondary=()):
+    """(primary readings, secondary readings, text) of [(round name, bars)]: the rounds named in `secondary` are summed apart and reported after the others, which are the set a fix is judged on (the owner's decision of
+    2026-12-15: the older rounds' captures are stale, so they are reported and never accept or reject a fix)."""
+    primary = [r for r in rounds if r[0] not in secondary]; later = [r for r in rounds if r[0] in secondary]
+    readings = dev_figure(primary); apart = dev_figure(later)
+    text = figure_text(readings, f"PRIMARY set ({', '.join(name for name, _ in primary)}), the one a fix is judged on:" if later else '')
+    if later: text += '\n\n' + figure_text(apart, f"SECONDARY set ({', '.join(name for name, _ in later)}): reported, never used to accept or reject a fix:", headline=False)
+    return readings, apart, text
+
+
+def figure_command(out_dir, scored, secondary=()):
+    """Sums the scored rounds, writes <out>/dev-figure.json (`readings` are the primary set's, `secondary` the others') and dev-figure.txt, and returns the text."""
+    readings, apart, text = figures_of([(name, records.bars(path)) for name, path in scored], secondary)
     os.makedirs(out_dir, exist_ok=True)
-    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'met': met(readings)})
+    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': apart, 'met': met(readings)})
     with open(os.path.join(out_dir, 'dev-figure.txt'), 'w', encoding='utf-8') as f: f.write(text + '\n')
     return text
 
@@ -221,7 +229,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('pages'); p.add_argument('out'); p.add_argument('rounds', nargs='+')
     s = sub.add_parser('split'); s.add_argument('report'); s.add_argument('pages'); s.add_argument('out')
-    f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR')
+    f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR'); f.add_argument('--secondary', action='append', default=[], metavar='ROUND', help='a round that is reported apart and never judges a fix')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
     t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
     a = ap.parse_args(argv)
@@ -231,7 +239,7 @@ def main(argv):
     elif a.command == 'split':
         write_json(a.out, split_report(load(a.report), [p['address'] for p in load(a.pages)['sample']]))
     elif a.command == 'figure':
-        print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored]))
+        print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored], a.secondary))
     elif a.command == 'row':
         print(table_row(a.number, a.cause, a.pr, load(a.before)['readings'] if a.before else None, load(a.after)['readings'], a.workers, a.wall))
     else:

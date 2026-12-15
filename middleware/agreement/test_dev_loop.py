@@ -101,6 +101,30 @@ class Figure(unittest.TestCase):
         self.assertEqual(printed.strip(), text); self.assertEqual(saved['readings'][0]['agreed'], 180); self.assertFalse(saved['met']); self.assertIn('SEEN', saved['note'])
 
 
+class PrimaryAndSecondary(unittest.TestCase):
+    ROUNDS = [('r4', [bar(A, 'devtools-linux', 90, 100)]), ('r2', [bar(A, 'devtools-linux', 50, 100)])]
+
+    def test_a_round_that_is_secondary_is_not_in_the_readings_a_fix_is_judged_on(self):
+        primary, apart, _ = dl.figures_of(self.ROUNDS, ['r2'])
+        self.assertEqual([(r['agreed'], r['units']) for r in primary], [(90, 100)])
+        self.assertEqual([(r['agreed'], r['units']) for r in apart], [(50, 100)])
+
+    def test_with_no_secondary_round_every_round_is_primary_as_before(self):
+        primary, apart, text = dl.figures_of(self.ROUNDS)
+        self.assertEqual([(r['agreed'], r['units']) for r in primary], [(140, 200)]); self.assertEqual(apart, [])
+        self.assertNotIn('SECONDARY', text)
+
+    def test_the_text_says_which_set_is_which_and_that_the_secondary_never_judges_a_fix(self):
+        text = dl.figures_of(self.ROUNDS, ['r2'])[2]
+        self.assertTrue(text.startswith('Development figure on SEEN pages'))
+        self.assertLess(text.index('PRIMARY set (r4)'), text.index('SECONDARY set (r2)'))
+        self.assertIn('never used to accept or reject a fix', text)
+
+    def test_the_figure_is_met_on_the_primary_set_whatever_the_secondary_reads(self):
+        primary, _, _ = dl.figures_of([('r4', [bar(A, 'devtools-linux', 95, 100)]), ('r2', [bar(A, 'devtools-linux', 10, 100)])], ['r2'])
+        self.assertTrue(dl.met(primary))
+
+
 class Keep(unittest.TestCase):
     def test_a_fix_is_kept_when_one_linux_build_rises_and_neither_falls(self):
         before = [reading(A, 900, 1000), reading(B, 900, 1000)]
