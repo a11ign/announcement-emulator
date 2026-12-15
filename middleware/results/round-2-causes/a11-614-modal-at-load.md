@@ -60,7 +60,28 @@ On the base, `replay.py` over `fixtures/empty-load-sweep/modal-after-load.jsonl.
 
 ## ryanair on macOS, 5 of 5
 
-MACOS_PENDING
+`load-sweep-macos` over `a11-614-modal-at-load-pages.json` (ryanair.com alone), 5 runs on `macos-latest` and 1 on `ubuntu-latest`, Playwright 1.66.0, DevTools tree, two workers. Only counts are quoted; the reports hold the page's speech and were downloaded with `gh run download`, and the artifacts were deleted once read.
+
+### Run 49546849682 (the first stamp)
+
+| run | state's first tree (time after the test began) | `load` sweep walked | headings / links / form fields listed | census (heading / link) | `nearlyEmpty` | `dialog` sweep (the notice alone, 33 nodes) |
+|---|---|---|---|---|---|---|
+| macOS 1 | the notice alone, 33 nodes (a dialog alone in every tree of its state: 266 trees) | the notice, `dialogOnly` | **1 / 2 / 3** | 1 / 2 | none | 1 / 2 / 3 |
+| macOS 2 | a page of 92 nodes, at 1.56 s | that page (3 landmarks, no heading) | 0 / 4 / 11 | 1 / 4 | none | 1 / 2 / 3 |
+| macOS 3 | a page of 100 nodes, at 1.42 s | that page | 0 / 4 / 12 | 1 / 4 | none | 1 / 2 / 3 |
+| macOS 4 | a page of 92 nodes, at 1.34 s | that page | 0 / 4 / 11 | 1 / 4 | none | 1 / 2 / 3 |
+| macOS 5 | a page of 102 nodes, at 1.27 s | that page | 0 / 4 / 12 | 1 / 4 | none | 1 / 2 / 3 |
+| ubuntu control | a page of 800 nodes, no notice | the page, 793 nodes | 15 / 95 / 25 | 35 / 101 | none | (a different tree) |
+
+**1 of 5 macOS runs is the state this ticket is about, a modal already open at the first read**, and in it the `load` sweep lists the notice's 1 heading, 2 links and 3 form fields, as the fleet's records do, has no `nearlyEmpty` and walks a tree with `dialogOnly`. The base gave 0 items in 5 of 5 on this page (A11-606's run 49490108108, where every tree of the state had 33 nodes or fewer).
+
+**In macOS runs 2 to 5 the notice was not open at the first read**: the page's first trees, 1.3 to 1.6 s in, were a page of 92 to 102 nodes, and the notice (33 nodes) opened afterwards, as the state's last tree. This is not the state of A11-606's run, where ryanair's notice was open before the first read in 5 of 5: the site's page state changed between the two runs. These four runs are therefore neither counted as a pass nor as a miss of this change, which does not touch a page that is not a dialog alone. Their `load` sweep is the page's tree before the notice (A11-606's `keep_in_state`, unchanged), not what the fleet's NVDA reads of the notice (below). The `dialog` sweep, which is of the notice alone, lists 1 heading, 2 links and 3 form fields in all 5 runs, the fleet's counts.
+
+Fewer than 5 runs showed the notice at the first read, so the stamp was run once more (below).
+
+### The second run
+
+SECOND_PENDING
 
 ## No change on round two's other pages (a diagnostic on seen pages, no figure)
 
