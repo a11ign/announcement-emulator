@@ -245,8 +245,10 @@ def fleet_walks(round_dir):
 
 def scored_stops(walk, page):
     """The indexes in `walk` of the stops that a figure scored: the first lap inside the page where the figure's status for the page says it left stops out (`outOfFigure`, measure.py, A11-610), else every stop,
-    as a figure made before that rule did."""
-    return [i for i, _ in measure.first_lap(walk)[0]] if page.get('outOfFigure') else list(range(len(walk)))
+    as a figure made before that rule did. Where the page's test did not finish, the stops from `notReachedFrom` on were not scored either (A11-608)."""
+    if not page.get('outOfFigure'): return list(range(len(walk)))
+    reached = page.get('notReachedFrom')
+    return [i for i, _ in measure.first_lap(walk)[0] if reached is None or i < reached]
 
 
 def tail_start(missed, scored):

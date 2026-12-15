@@ -19,6 +19,12 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             of it repeats what followed that start, over at least `LAP_CONFIRM` stops with the returning one. The returning stop may read differently after its name. What is from there on is in no figure:
             kept under the kind `second-lap`. Both captures are cut this way before they are set beside anything; the predicted walk is not cut. `outside` and `lap` apply from round three (A11-610): round
             two's figures stay as they were measured at `freeze.json`'s commit 940b32e.
+  not reached  of the fleet's `stops`, only those the test got to are compared when the test of the page did not finish (its last result is not `passed`: it hit its time limit or failed), as a test that ended says nothing
+            of the stops it never pressed Tab for. The oracle-side run's walk is read as far as the last stop its prediction reached: the lap is cut at the longer of the predicted stops and the last of the
+            fleet's stops matched in the order-preserving matching. The lap's stops from there on are in no figure: kept under the kind `not-reached`. The corpus test types only after its walk, so when
+            the walk did not finish and the prediction has neither a `field` nor `typed`, the oracle's `field` and `typed` units are `not-reached` too. The two fleet captures are cut at the same stop, and the two
+            passive runs are compared as far as the shorter went, so the ceiling counts the units the figure does. A prediction with no `finished` is a finished one. The corpus test's time limit is not raised
+            (A11-608): a user's suite sets its own, and a limit only moves the line. Applies from round three: round two's figures stay as they were measured at `freeze.json`'s commit 940b32e.
   banner    each reading records whether a cookie-consent banner was open, dismissed or none, and how that was told (banner_state.py, A11-583). A page whose fleet reading and passive reading differ
             in that is `other page state`: none of its units is agreed or missed, and its rows are kept under the kind `page-state`, which round.py lists as misses of that cause.
   leftOpen  from capture protocol 25 the fleet's record names the disclosures that were not shown closed when its Tab walk started (`observed.focusOrder.leftOpen`, A11-595). The sweep presses
@@ -181,6 +187,7 @@ def passive_predictions(report):
                 att = {a['name']: a for a in t['results'][-1]['attachments']}
                 if 'predicted-nvda-speech.json' not in att: continue
                 address, prediction = m.group(1), prediction_of(att)
+                if 'status' in t['results'][-1]: prediction['finished'] = t['results'][-1]['status'] == 'passed'      # as round.py's `unfinished` reads it; a report that does not say leaves it unsaid, which is finished
                 if address in found and ('bannerDismissed' in prediction) != ('bannerDismissed' in found[address]):
                     raise ValueError(f'{address} is walked both with its banner dismissed and without: measure the report of one project')
                 found[address] = prediction
@@ -264,8 +271,18 @@ class FleetWalk:
 
     def __init__(self, stops):
         self.lap, self.second_lap, self.outside = first_lap(stops)
+        self.not_reached = []
 
     def phrases(self): return [phrase for _, phrase in self.lap]
+
+    def reached_by(self, predicted):
+        """How many stops of the lap a test that did not finish got to: the predicted stops, or more where the last stop matched in the matching is further on."""
+        matched, _ = matching(self.phrases(), predicted)
+        return max(len(predicted), max(matched, default=-1) + 1)
+
+    def stop_at(self, cut):
+        """Keep the first `cut` stops of the lap, and the rest as not reached."""
+        self.lap, self.not_reached = self.lap[:cut], self.lap[cut:]
 
     def numbered_as_recorded(self, rows):
         """`rows` of `compare` over the lap, with each `i` the stop's index in the record's `focusOrder`."""
@@ -273,13 +290,52 @@ class FleetWalk:
 
     def left_out(self):
         """{kind: stops} of what is not compared."""
-        return {'outside-page': self.outside, 'second-lap': self.second_lap}
+        return {'outside-page': self.outside, 'second-lap': self.second_lap, 'not-reached': self.not_reached}
+
+
+def left_out_row(address, kind, stable, channel, i, phrase):
+    """The row of one unit that is in no figure. It is never agreed."""
+    return {'address': address, 'kind': kind, 'stable': stable, 'channel': channel, 'i': i, 'expected': phrase, 'predicted': None, 'ok': False, 'shape': list(shape_of(phrase))}
 
 
 def rows_left_out(address, walk, stable):
     """The rows listing a walk's stops that are in no figure, one for each, under the kind that says why. They are never agreed."""
-    return [{'address': address, 'kind': kind, 'stable': stable, 'channel': 'stops', 'i': i, 'expected': phrase, 'predicted': None, 'ok': False, 'shape': list(shape_of(phrase))}
-            for kind, stops in walk.left_out().items() for i, phrase in stops]
+    return [left_out_row(address, kind, stable, 'stops', i, phrase) for kind, stops in walk.left_out().items() for i, phrase in stops]
+
+
+def rows_not_reached(address, channel, units, stable):
+    """The rows listing the units of a channel that the walk's test never got to."""
+    return [left_out_row(address, 'not-reached', stable, channel, i, phrase) for i, phrase in enumerate(units)]
+
+
+TYPED_AFTER_THE_WALK = ('field', 'typed')      # the corpus test types only once its walk is done
+
+
+def never_reached(channels, predicted, finished):
+    """The channels of the oracle's units that a test which did not finish never got to: those typed after the walk, where the prediction has none of them."""
+    if finished or any(predicted[ch] for ch in TYPED_AFTER_THE_WALK): return []
+    return [ch for ch in TYPED_AFTER_THE_WALK if channels[ch]]
+
+
+def as_far_as_both_went(channel, run1, run2, both_finished):
+    """The two passive runs' lists in a channel, the Tab stops only as far as the shorter run went where either did not finish."""
+    if channel != 'stops' or both_finished: return run1, run2
+    shorter = min(len(run1), len(run2))
+    return run1[:shorter], run2[:shorter]
+
+
+def stop_where_the_test_did(walk, walk2, predicted_stops):
+    """Cut the oracle capture's lap, and the second capture's at the same stop, where the prediction of a test that did not finish ended."""
+    cut = walk.reached_by(predicted_stops)
+    for each in (walk, walk2):
+        if each: each.stop_at(cut)
+
+
+def out_of_figure(walk, unreached_units):
+    """{kind: how many} of what the figure leaves out of a page's Tab walk and of its `unreached_units` (`field` and `typed` lists never got to). `not-reached` is there only when it is not 0."""
+    counts = {kind: len(stops) for kind, stops in walk.left_out().items() if kind != 'not-reached'}
+    not_reached = len(walk.not_reached) + sum(len(units) for units in unreached_units)
+    return {**counts, 'not-reached': not_reached} if not_reached else counts
 
 
 def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False):
@@ -301,28 +357,34 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
         status[address] = compared_status(banner, [left_open(f1), left_open(f2)])
-        walk = FleetWalk(c1['stops'])
+        finished = preds[0].get('finished', True)      # the oracle side's run; an input that does not say finished one that did
+        both_finished = finished and (len(preds) < 2 or (preds[1] or {}).get('finished', True))
+        walk, walk2 = FleetWalk(c1['stops']), FleetWalk(c2['stops']) if c2 is not None else None
+        if not finished: stop_where_the_test_did(walk, walk2, p1['stops'])
         c1 = {**c1, 'stops': walk.phrases()}
-        if c2 is not None: c2 = {**c2, 'stops': FleetWalk(c2['stops']).phrases()}
-        left_out = {kind: len(stops) for kind, stops in walk.left_out().items()}
-        if any(left_out.values()): status[address]['outOfFigure'] = left_out
+        if c2 is not None: c2 = {**c2, 'stops': walk2.phrases()}
         other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
+        unreached = [ch for ch in never_reached(c1, p1, finished) if not (other or ch in status[address].get('setAside', ()))]
+        left_out = out_of_figure(walk, [c1[ch] for ch in unreached])
+        if any(left_out.values()): status[address]['outOfFigure'] = left_out
+        if not finished: status[address].update({'finished': False, 'notReachedFrom': walk.not_reached[0][0] if walk.not_reached else None})
         for ch in CHANNELS:
             aside = other or ch in status[address].get('setAside', ())
+            run1, run2 = as_far_as_both_went(ch, p1[ch], p2[ch], both_finished) if p2 is not None else (p1[ch], None)
             stable_fleet = c2 is None or c1[ch] == c2[ch]
-            stable_passive = p2 is None or p1[ch] == p2[ch]
+            stable_passive = p2 is None or run1 == run2
             stable = stable_fleet and stable_passive
             if ch == 'stops': rows += rows_left_out(address, walk, stable)
             renumbered = walk.numbered_as_recorded if ch == 'stops' else list
-            if not stable:
-                status[address]['unstable'].append({'channel': ch, 'fleet': stable_fleet, 'passive': stable_passive})
-                if not include_unstable: continue
+            if not stable: status[address]['unstable'].append({'channel': ch, 'fleet': stable_fleet, 'passive': stable_passive})
+            if ch in unreached: rows += rows_not_reached(address, ch, c1[ch], stable); continue
+            if not stable and not include_unstable: continue
             for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': 'page-state' if aside else 'fleet-vs-passive', 'stable': stable, **r})
             if aside: continue
             if c2 is not None:
                 for r in renumbered(compare(ch, c1[ch], c2[ch])): rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:
-                for r in compare(ch, p1[ch], p2[ch]): rows.append({'address': address, 'kind': 'passive-vs-passive', 'stable': stable, **r})
+                for r in compare(ch, run1, run2): rows.append({'address': address, 'kind': 'passive-vs-passive', 'stable': stable, **r})
     for r in rows: r['class'] = 'agree' if r['ok'] else classify(r)
     return rows, status
 
@@ -353,7 +415,9 @@ def report(rows, status, top=10, stable_only=True):
             if s.get('setAside'): out(f"  {', '.join(s['setAside'])} set aside on {a}: {s['reason']}: {not_compared(a)}")
             if s['unstable']: out(f"  unstable channels on {a}: {', '.join(u['channel'] for u in s['unstable'])}")
         if s.get('outOfFigure'):
-            out(f"  stops out of the figure on {a}: {s['outOfFigure']['outside-page']} outside the page (the browser's own UI), {s['outOfFigure']['second-lap']} after the walk's first lap")
+            unreached = s['outOfFigure'].get('not-reached', 0)
+            out(f"  stops out of the figure on {a}: {s['outOfFigure']['outside-page']} outside the page (the browser's own UI), {s['outOfFigure']['second-lap']} after the walk's first lap"
+                + (f', {unreached} not reached (the test ended before its walk did)' if unreached else ''))
     main = [r for r in rows if r['kind'] == 'fleet-vs-passive']
     ranked = collections.Counter(' + '.join(r['shape']) for r in main).most_common()
     shapes = [s for s, _ in ranked[:top]]
