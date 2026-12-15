@@ -172,6 +172,24 @@ test("a focus move whose element was not found is said to be that", () => {
   assert.match(text, /1 event of this test was not told \(1 focus move\): the element that took the focus was not found in the accessibility tree\./);
 });
 
+test("a focus move on an element the browser leaves out of its tree is said to be that, with each of the browser's reasons once", () => {
+  const hidden = (t: number, url: string, reasons: string[]) => lost(t, { event: "focusin", cause: "ignored", url, reasons });
+  const records = [hidden(1200, "http://x/", ["notRendered"]), hidden(1210, "http://x/", ["notRendered", "uninteresting"]), hidden(1300, "http://y/", ["inertElement", "notRendered"])];
+  const out = describe(w("t", 1000, 2000), records, null);
+  assert.deepEqual((out.json.lostEvents as { reasons?: string[] }[]).map((l) => l.reasons), [["notRendered", "uninteresting"], ["inertElement", "notRendered"]]);
+  assert.match(out.text, /3 events of this test were not told \(3 focus moves\): the browser leaves the element that took the focus out of the accessibility tree \(notRendered, uninteresting, inertElement\)\./);
+});
+
+test("a hidden element with no reason given is said with no brackets", () => {
+  const { text } = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "ignored", reasons: [] })], null);
+  assert.match(text, /out of the accessibility tree\. The predicted speech/);
+});
+
+test("speech told from an earlier tree says which, and speech told from the newest says nothing of it", () => {
+  const out = describe(w("t", 1000, 2000), [{ ...speech(1100, 1, "Save, button"), treeAt: 1050 }, speech(1200, 1, "Open, button")], null);
+  assert.deepEqual((out.json.predictedSpeech as { treeAtMs?: number }[]).map((s) => s.treeAtMs), [50, undefined]);
+});
+
 test("a test that lost nothing says nothing of loss", () => {
   const out = describe(w("t", 1000, 2000), [speech(1100, 1, "Save, button")], null);
   assert.deepEqual(out.json.lostEvents, []);

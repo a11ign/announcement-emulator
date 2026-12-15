@@ -44,17 +44,20 @@ const seconds = (t: number, w: Window) => `+${(ms(t, w) / 1000).toFixed(2)}s`;
 /** What a run knows about a test's browser that its own records do not say: what is measured of the browser's build, and why the runtime did not reach the end of the run, where it did not. */
 export interface RunNote { agreement?: Agreement; runtimeFailure?: string }
 
-/** Events of one test that were not told, for one address and cause. */
-export interface Loss { cause: string; count: number; byKind: Record<string, number>; atMs: number; url: unknown }
+/** Events of one test that were not told, for one address and cause. `reasons` are the browser's, for an element it leaves out of the accessibility tree. */
+export interface Loss { cause: string; count: number; byKind: Record<string, number>; atMs: number; url: unknown; reasons?: string[] }
 
 const LOSS_REASONS: Record<string, string> = {
   "no-tree": "its page was closed or left before it had loaded and its accessibility tree had been read",
   undelivered: "the browser's side had not delivered them when the run ended",
   "no-node": "the element that took the focus was not found in the accessibility tree",
+  ignored: "the browser leaves the element that took the focus out of the accessibility tree",
 };
 const EVENT_NAMES: Record<string, [string, string]> = {
   keydown: ["key", "keys"], focusin: ["focus move", "focus moves"], live: ["live-region change", "live-region changes"], observe: ["dialog or error report", "dialog or error reports"],
 };
+
+const distinct = (values: string[]) => [...new Set(values)];
 
 /** The runtime's `lost` records of one test, one for each event (predict.py `report_lost`), added up by address and cause. */
 function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
@@ -64,6 +67,7 @@ function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
     const loss = losses.get(key) ?? { cause: r.cause as string, count: 0, byKind: {}, atMs: ms(r.t, w), url: r.url };
     loss.count += 1;
     loss.byKind[kind] = (loss.byKind[kind] ?? 0) + 1;
+    if (Array.isArray(r.reasons)) loss.reasons = distinct([...(loss.reasons ?? []), ...(r.reasons as string[])]);
     losses.set(key, loss);
   }
   return [...losses.values()];
@@ -82,7 +86,7 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   const flags = mine.filter((r) => r.kind === "flag");
   const predicted = speech.map((r) => {
     const rate = shapeRateFor(note.agreement, r.shape);
-    return { atMs: ms(r.t, w), cause: r.cause, text: r.text, utterances: r.utterances, shape: r.shape, ...(rate ? { shapeRate: rate } : {}), ...(rate?.lowConfidence ? { lowConfidence: true } : {}), node: r.node, runtimeMs: r.ms, ...(r.repeatFocus === undefined ? {} : { repeatFocus: r.repeatFocus, repeatFocusShape: r.repeatFocusShape }) };
+    return { atMs: ms(r.t, w), cause: r.cause, text: r.text, utterances: r.utterances, shape: r.shape, ...(rate ? { shapeRate: rate } : {}), ...(rate?.lowConfidence ? { lowConfidence: true } : {}), node: r.node, runtimeMs: r.ms, ...(r.treeAt === undefined ? {} : { treeAtMs: ms(r.treeAt as number, w) }), ...(r.repeatFocus === undefined ? {} : { repeatFocus: r.repeatFocus, repeatFocusShape: r.repeatFocusShape }) };
   });
   const sweepRows = sweeps.map((r) => ({ atMs: ms(r.t, w), trigger: r.trigger, url: r.url, lists: r.lists, counts: r.counts, census: r.census, keysSent: r.keys, notDelivered: r.notDelivered, runtimeMs: r.ms }));
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
@@ -126,7 +130,8 @@ function lossLines(losses: Loss[]): string[] {
 function lossLine(cause: string, losses: Loss[]): string {
   const count = losses.reduce((sum, l) => sum + l.count, 0);
   const [events, them] = count === 1 ? ["1 event of this test was", "it"] : [`${count} events of this test were`, "them"];
-  return `${events} not told (${namedKinds(losses)}): ${LOSS_REASONS[cause] ?? cause}. The predicted speech above is missing what came after ${them}.`;
+  const reasons = distinct(losses.flatMap((l) => l.reasons ?? []));
+  return `${events} not told (${namedKinds(losses)}): ${LOSS_REASONS[cause] ?? cause}${reasons.length ? ` (${reasons.join(", ")})` : ""}. The predicted speech above is missing what came after ${them}.`;
 }
 
 /** `3 keys, 1 focus move`. */

@@ -126,6 +126,18 @@ test("a chromium project is given the flags whether or not it shares the config'
   assert.deepEqual(config.projects![1]!.use, { browserName: "firefox" });
 });
 
+test("a config with no `use`, and a project with none in it, are given the flags: without them nothing is predicted and nothing says so", () => {
+  const bundle = fakeBundle();
+  const flags = ["--force-renderer-accessibility", "--remote-debugging-port=41002"];
+  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
+    assert.deepEqual(withAnnouncements({}).use!.launchOptions!.args, flags);
+    const config = withAnnouncements({ projects: [{ name: "plain" }, { name: "ff", use: { browserName: "firefox" } }] });
+    assert.deepEqual(config.projects![0]!.use!.launchOptions!.args, flags);
+    assert.equal(config.use, undefined, "the firefox project inherits no chromium flag");
+    assert.deepEqual(config.projects![1]!.use, { browserName: "firefox" });
+  });
+});
+
 test("firefox and webkit projects are left as they were", () => {
   const bundle = fakeBundle();
   withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {

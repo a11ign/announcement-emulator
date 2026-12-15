@@ -504,10 +504,13 @@ class Resolution:
 
     @staticmethod
     def what_is(node, ax):
-        """What the browser said of an element: `{backendNodeId, axName, axRole}`, with what it could not say left out."""
+        """What the browser said of an element: `{backendNodeId, axName, axRole}`, with what it could not say left out. For an element it leaves out of the accessibility tree there is no name or role, and its
+        answer is `{backendNodeId, axIgnored}`: the names of its reasons, in its order. It is asked some milliseconds after the focus, so that is how the element is by then, and not how it was when it was focused."""
         import axtree
         backend = ((node or {}).get('node') or {}).get('backendNodeId')
         if backend is None: return {}
-        own = next((n for n in (ax or {}).get('nodes') or [] if n.get('backendDOMNodeId') == backend and not n.get('ignored')), None)
-        if own is None: return {'backendNodeId': backend}
+        of_element = [n for n in (ax or {}).get('nodes') or [] if n.get('backendDOMNodeId') == backend]
+        if not of_element: return {'backendNodeId': backend}
+        own = next((n for n in of_element if not n.get('ignored')), None)
+        if own is None: return {'backendNodeId': backend, 'axIgnored': [reason['name'] for reason in of_element[0].get('ignoredReasons') or []]}
         return {'backendNodeId': backend, 'axName': own['name'].get('value', '') if isinstance(own.get('name'), dict) else '', 'axRole': axtree.role_of(own)}

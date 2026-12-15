@@ -218,6 +218,20 @@ class Resolving(unittest.TestCase):
         self.answer('Accessibility.getPartialAXTree', {'nodes': [{'backendDOMNodeId': 41, 'ignored': True}]})
         self.assertEqual({k: self.told[0].get(k) for k in ('backendNodeId', 'axName', 'axRole')}, {'backendNodeId': 41, 'axName': None, 'axRole': None})
 
+    def test_an_element_the_browser_leaves_out_of_its_tree_is_told_with_the_browsers_reasons_in_its_order(self):
+        for reasons, names in (([{'name': 'notRendered'}, {'name': 'uninteresting'}], ['notRendered', 'uninteresting']), (None, [])):
+            ignored = {'backendDOMNodeId': 41, 'ignored': True, **({} if reasons is None else {'ignoredReasons': reasons})}
+            said = cdp.Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': [ignored]})
+            self.assertEqual(said, {'backendNodeId': 41, 'axIgnored': names})
+
+    def test_a_node_the_browser_shows_is_read_though_an_ignored_one_of_the_element_comes_before_it(self):
+        nodes = [{'backendDOMNodeId': 41, 'ignored': True}, {'backendDOMNodeId': 41, 'name': {'value': 'Save'}, 'role': {'value': 'button'}}]
+        said = cdp.Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': nodes})
+        self.assertEqual((said['axName'], 'axIgnored' in said), ('Save', False))
+
+    def test_an_element_the_browser_answers_nothing_of_is_told_with_its_node_alone(self):
+        self.assertEqual(cdp.Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': []}), {'backendNodeId': 41})
+
     def test_an_event_from_an_older_listener_with_no_number_is_told_at_once(self):
         c = reader(); c.on_tree = lambda snap: None; c.target_of = {'s': 't'}; c.url_of = {}; told = []; c.on_event = told.append
         c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'payload': json.dumps({'e': 'focusin', 'tag': 'a'})}})
