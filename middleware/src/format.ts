@@ -134,7 +134,7 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
   if (note.runtimeFailure) lines.push("", `The runtime did not reach the end of the run (${note.runtimeFailure}): events of this test may be missing from the predicted speech, and they were not counted. Sweeps of its pages may be missing too.`);
   for (const r of mine) {
     if (r.kind === "sweep") lines.push("", ...sweepLines(r, w));
-    if (r.kind === "sweep-skipped") lines.push("", `${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: not made: ${r.reason}`);
+    else if (r.kind === "sweep-skipped") lines.push("", notMadeLine(r, w));
   }
   const flags = mine.filter((r) => r.kind === "flag");
   lines.push("", flags.length ? "Flags:" : "Flags: none");
@@ -160,6 +160,10 @@ function namedKinds(losses: Loss[]): string {
   const kinds = new Map<string, number>();
   for (const [kind, n] of losses.flatMap((l) => Object.entries(l.byKind))) kinds.set(kind, (kinds.get(kind) ?? 0) + n);
   return [...kinds].map(([kind, n]) => `${n} ${(EVENT_NAMES[kind] ?? [kind, kind])[n === 1 ? 0 : 1]}`).join(", ");
+}
+
+function notMadeLine(r: RuntimeRecord, w: Window): string {
+  return `${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: not made: ${r.reason}`;
 }
 
 function sweepLines(r: RuntimeRecord, w: Window): string[] {

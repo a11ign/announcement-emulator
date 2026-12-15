@@ -219,7 +219,7 @@ test("a sweep that was not made is told in the report of the test whose page it 
 
 test("a sweep that was not made stands among the sweeps in time order", () => {
   const out = describe(w("t", 1000, 2000), [swept(1600), notMade(1300, 1, "http://x/a"), swept(1100)], null);
-  assert.deepEqual(out.text.match(/sweep \(\w+\) \S+: (not made|nothing found)/g), ["sweep (load) http://x/: nothing found", "sweep (route) http://x/a: not made", "sweep (load) http://x/: nothing found"]);
+  assert.deepEqual(out.text.match(/^\+\S+ {2}sweep \(\w+\) \S+: (not made|nothing found)/gm), ["+0.10s  sweep (load) http://x/: nothing found", "+0.30s  sweep (route) http://x/a: not made", "+0.60s  sweep (load) http://x/: nothing found"]);
 });
 
 test("a sweep that was cut short says which kinds may be incomplete, and why (A11-611)", () => {

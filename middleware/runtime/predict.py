@@ -499,13 +499,14 @@ class Predictor:
             elif walk.digest == tree_digest(snap): self.share_walk(walk, request); return
         if trigger != 'load':
             if page.later_sweeps >= PAGE_SWEEP_LIMIT:
-                page.swept[key] = None; self.refuse_sweep(page, snap, request); return
+                self.refuse_sweep(page, key, snap, request); return
             page.later_sweeps += 1
         page.swept[key] = walk = Walk(page.uid, snap, request)
         self.pending_sweeps.append(walk)
 
-    def refuse_sweep(self, page, snap, request):
-        self.skipped_sweeps += 1
+    def refuse_sweep(self, page, key, snap, request):
+        """The bound keeps this state of the page from being swept: told now, and not again for the same tree (`schedule_sweep`)."""
+        page.swept[key] = None; self.skipped_sweeps += 1
         self.record_not_made(page.uid, snap['url'], request, f"this page already had {PAGE_SWEEP_LIMIT} sweeps of later states (the limit protects the run's time)")
 
     def share_walk(self, walk, request):
