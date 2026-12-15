@@ -1,0 +1,10 @@
+{
+ "rule": "A11-614: ryanair.com alone, at round two's address (held-out-pages.json's shape): the page whose consent notice is a modal dialog open before the first read, on macOS. A diagnostic on a seen page, no figure.",
+ "sample": [
+  {
+   "url": "https://www.ryanair.com/gb/en",
+   "address": "https://www.ryanair.com/gb/en",
+   "title": "Official Ryanair website | Book direct for the lowest fares | Ryanair.com"
+  }
+ ]
+}
