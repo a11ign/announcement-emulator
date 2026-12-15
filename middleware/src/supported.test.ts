@@ -11,33 +11,33 @@ const list: SupportedVersions = { builds: [
 ] };
 
 test("a listed build with a figure for the source says its rate, the units, the date and where the figure is", () => {
-  const a = agreementFor(list, "156.0.8078.4", "linux");
+  const a = agreementFor(list, "156.0.8078.4", "linux", "x64");
   assert.equal(a.line, "agreement measured for Chromium 156.0.8078.4 (Playwright 1.64.0, 1.64.1), devtools: 91.2% of 1131 units, 2026-10-26 (middleware/results/playwright-versions/156.0.8078.4/devtools-linux/)");
   assert.deepEqual([a.measured, a.agreement, a.units, a.playwright], [true, 0.912, 1131, ["1.64.0", "1.64.1"]]);
 });
 
 test("the figure is the one of the source and the platform the run used", () => {
-  assert.match(agreementFor(list, "156.0.8078.4", "darwin").line, /, devtools: 80\.4% of 1131 units/);
-  assert.match(agreementFor(list, "153.0.8010.12", "darwin").line, /Chromium 153\.0\.8010\.12 \(Playwright 1\.63\.0\), devtools: 85\.0% of 1100 units/);
+  assert.match(agreementFor(list, "156.0.8078.4", "darwin", "x64").line, /, devtools: 80\.4% of 1131 units/);
+  assert.match(agreementFor(list, "153.0.8010.12", "darwin", "x64").line, /Chromium 153\.0\.8010\.12 \(Playwright 1\.63\.0\), devtools: 85\.0% of 1100 units/);
 });
 
 test("a build that is not listed says exactly that its agreement is not measured, and the run goes on", () => {
-  const a = agreementFor(list, "152.0.7999.1", "linux");
+  const a = agreementFor(list, "152.0.7999.1", "linux", "x64");
   assert.equal(a.line, "agreement not measured for Chromium 152.0.7999.1");
   assert.equal(a.measured, false);
 });
 
 test("a listed build with no figure for this platform reads the same way", () => {
-  assert.equal(agreementFor(list, "153.0.8010.12", "linux").line, "agreement not measured for Chromium 153.0.8010.12");
-  assert.equal(agreementFor(list, "156.0.8078.4", "win32").line, "agreement not measured for Chromium 156.0.8078.4");
+  assert.equal(agreementFor(list, "153.0.8010.12", "linux", "x64").line, "agreement not measured for Chromium 153.0.8010.12");
+  assert.equal(agreementFor(list, "156.0.8078.4", "win32", "x64").line, "agreement not measured for Chromium 156.0.8078.4");
 });
 
 test("a run that never learned its browser's build says so", () => {
-  assert.equal(agreementFor(list, null, "linux").line, "agreement not measured for Chromium (build unknown)");
+  assert.equal(agreementFor(list, null, "linux", "x64").line, "agreement not measured for Chromium (build unknown)");
 });
 
 test("the empty list measures nothing", () => {
-  assert.equal(agreementFor({ builds: [] }, "156.0.8078.4", "linux").line, "agreement not measured for Chromium 156.0.8078.4");
+  assert.equal(agreementFor({ builds: [] }, "156.0.8078.4", "linux", "x64").line, "agreement not measured for Chromium 156.0.8078.4");
 });
 
 test("the list is read by build, and by the Playwright versions that ship it", () => {
@@ -106,18 +106,18 @@ test("a build keeps the figures of its earlier rounds as a record, newest round 
 
 test("a run reads the latest round's figure and never an earlier one: the sentence, the rate and the shapes are the same with or without the record", () => {
   const withRecord: SupportedVersions = { builds: [{ ...list.builds[0]!, earlier: [{ round: 1, measured: { "devtools-linux": figure(0.3, 50, "devtools-linux") } }] }, list.builds[1]!] };
-  for (const platform of ["linux", "darwin"]) assert.deepEqual(agreementFor(withRecord, "156.0.8078.4", platform), agreementFor(list, "156.0.8078.4", platform));
+  for (const platform of ["linux", "darwin"]) assert.deepEqual(agreementFor(withRecord, "156.0.8078.4", platform, "x64"), agreementFor(list, "156.0.8078.4", platform, "x64"));
   const only: SupportedVersions = { builds: [{ chromium: "156.0.8078.4", playwright: ["1.64.1"], measured: {}, earlier: [{ round: 1, measured: { "devtools-linux": figure(0.3, 50, "devtools-linux") } }] }] };
-  assert.equal(agreementFor(only, "156.0.8078.4", "linux").measured, false);
+  assert.equal(agreementFor(only, "156.0.8078.4", "linux", "x64").measured, false);
 });
 
 test("a list that cannot be read, or fails its schema, is said so and is not taken for a build that is merely not measured", () => {
   const missing = loadSupported(new URL("file:///no/such/list.json"));
   assert.deepEqual(missing.list, { builds: [] });
   assert.match(missing.error!, /^could not be read: /);
-  const line = withListError(agreementFor(missing.list, "156.0.8078.4", "linux"), missing.error).line;
+  const line = withListError(agreementFor(missing.list, "156.0.8078.4", "linux", "x64"), missing.error).line;
   assert.match(line, /^agreement not measured for Chromium 156\.0\.8078\.4 \(the package's supported-versions\.json could not be read: /);
-  assert.equal(withListError(agreementFor(list, "152.0.7999.1", "linux"), null).line, "agreement not measured for Chromium 152.0.7999.1");
+  assert.equal(withListError(agreementFor(list, "152.0.7999.1", "linux", "x64"), null).line, "agreement not measured for Chromium 152.0.7999.1");
 });
 
 test("the list the package ships loads without error", () => {
@@ -126,8 +126,8 @@ test("the list the package ships loads without error", () => {
 
 test("an entry with no figures never throws in a report: the build reads as not measured", () => {
   const broken = { builds: [{ chromium: "156.0.8078.4", playwright: ["1.64.1"] }] } as unknown as SupportedVersions;
-  assert.equal(agreementFor(broken, "156.0.8078.4", "linux").line, "agreement not measured for Chromium 156.0.8078.4");
-  assert.equal(agreementFor({ builds: [null] } as unknown as SupportedVersions, "156.0.8078.4", "linux").measured, false);
+  assert.equal(agreementFor(broken, "156.0.8078.4", "linux", "x64").line, "agreement not measured for Chromium 156.0.8078.4");
+  assert.equal(agreementFor({ builds: [null] } as unknown as SupportedVersions, "156.0.8078.4", "linux", "x64").measured, false);
 });
 
 /** A figure as a round writes it (A11-234): what it was measured on, the fleet's own noise as the ceiling, and the rate of each shape. */
@@ -141,46 +141,46 @@ const round = (over: Partial<Figure> = {}): Figure => ({
 const rounds = (over: Partial<Figure> = {}): SupportedVersions => ({ builds: [{ chromium: "156.0.8078.4", playwright: ["1.64.0", "1.64.1"], measured: { "devtools-linux": round(over) } }] });
 
 test("a figure that says what it was measured on and the fleet's own noise puts both in the sentence, with the date, before where the figure is", () => {
-  const a = agreementFor(rounds(), "156.0.8078.4", "linux");
+  const a = agreementFor(rounds(), "156.0.8078.4", "linux", "x64");
   assert.equal(a.line, "agreement measured for Chromium 156.0.8078.4 (Playwright 1.64.0, 1.64.1), devtools: 83.1% of 249 units on 6 held-out pages, 2026-10-26; the fleet agrees with itself on 95.2% (middleware/results/playwright-versions/156.0.8078.4/devtools-linux/)");
   assert.deepEqual([a.population, a.ceiling], [{ pages: 6, heldOut: true, units: 249 }, { agreement: 0.952, units: 249 }]);
 });
 
 test("pages that were not held out say so, and one page is not 'pages'", () => {
-  assert.match(agreementFor(rounds({ population: { pages: 6, heldOut: false, units: 249 } }), "156.0.8078.4", "linux").line, /of 249 units on 6 not held-out pages, 2026-10-26;/);
-  assert.match(agreementFor(rounds({ population: { pages: 1, heldOut: true, units: 249 } }), "156.0.8078.4", "linux").line, /on 1 held-out page, 2026-10-26;/);
+  assert.match(agreementFor(rounds({ population: { pages: 6, heldOut: false, units: 249 } }), "156.0.8078.4", "linux", "x64").line, /of 249 units on 6 not held-out pages, 2026-10-26;/);
+  assert.match(agreementFor(rounds({ population: { pages: 1, heldOut: true, units: 249 } }), "156.0.8078.4", "linux", "x64").line, /on 1 held-out page, 2026-10-26;/);
 });
 
 test("a figure with a population and no ceiling, or the other way round, says only what it has", () => {
-  const noCeiling = agreementFor(rounds({ ceiling: undefined }), "156.0.8078.4", "linux").line;
+  const noCeiling = agreementFor(rounds({ ceiling: undefined }), "156.0.8078.4", "linux", "x64").line;
   assert.match(noCeiling, /of 249 units on 6 held-out pages, 2026-10-26 \(middleware/); assert.doesNotMatch(noCeiling, /agrees with itself/);
-  const noPopulation = agreementFor(rounds({ population: undefined }), "156.0.8078.4", "linux").line;
+  const noPopulation = agreementFor(rounds({ population: undefined }), "156.0.8078.4", "linux", "x64").line;
   assert.match(noPopulation, /of 249 units, 2026-10-26; the fleet agrees with itself on 95\.2% \(middleware/); assert.doesNotMatch(noPopulation, / pages?,/);
 });
 
 test("a part of a figure that is not well formed is left out of the sentence, and the sentence is still said", () => {
   const broken = rounds({ population: { pages: "six", heldOut: 1, units: 249 } as unknown as Figure["population"], ceiling: { agreement: 2, units: 1 } });
-  assert.equal(agreementFor(broken, "156.0.8078.4", "linux").line, "agreement measured for Chromium 156.0.8078.4 (Playwright 1.64.0, 1.64.1), devtools: 83.1% of 249 units, 2026-10-26 (middleware/results/playwright-versions/156.0.8078.4/devtools-linux/)");
+  assert.equal(agreementFor(broken, "156.0.8078.4", "linux", "x64").line, "agreement measured for Chromium 156.0.8078.4 (Playwright 1.64.0, 1.64.1), devtools: 83.1% of 249 units, 2026-10-26 (middleware/results/playwright-versions/156.0.8078.4/devtools-linux/)");
 });
 
 test("the rate of a shape is the figure's for that shape, with the marker the list gives a weak one", () => {
-  const a = agreementFor(rounds(), "156.0.8078.4", "linux");
+  const a = agreementFor(rounds(), "156.0.8078.4", "linux", "x64");
   assert.deepEqual(shapeRateFor(a, ["NAME", "ROLE"]), { shape: "NAME + ROLE", measured: true, agreement: 0.86, units: 57 });
   assert.deepEqual(shapeRateFor(a, ["NAME"]), { shape: "NAME", measured: true, agreement: 0.682, units: 22, lowConfidence: true });
 });
 
 test("a shape the round never saw is not measured, and so is one whose entry is not a rate", () => {
-  const a = agreementFor(rounds(), "156.0.8078.4", "linux");
+  const a = agreementFor(rounds(), "156.0.8078.4", "linux", "x64");
   assert.deepEqual(shapeRateFor(a, ["ROLE", "NAME", "LEVEL"]), { shape: "ROLE + NAME + LEVEL", measured: false });
-  const bad = agreementFor(rounds({ shapes: { NAME: { agreement: "high", units: 3, lowConfidence: false } as never } }), "156.0.8078.4", "linux");
+  const bad = agreementFor(rounds({ shapes: { NAME: { agreement: "high", units: 3, lowConfidence: false } as never } }), "156.0.8078.4", "linux", "x64");
   assert.deepEqual(shapeRateFor(bad, ["NAME"]), { shape: "NAME", measured: false });
 });
 
 test("a run claims no rate by shape where its figure has none: a figure from before shapes, a build that is not listed, or no figure at all", () => {
-  assert.equal(shapeRateFor(agreementFor(list, "156.0.8078.4", "linux"), ["NAME", "ROLE"]), null);
-  assert.equal(shapeRateFor(agreementFor(rounds(), "152.0.7999.1", "linux"), ["NAME", "ROLE"]), null);
+  assert.equal(shapeRateFor(agreementFor(list, "156.0.8078.4", "linux", "x64"), ["NAME", "ROLE"]), null);
+  assert.equal(shapeRateFor(agreementFor(rounds(), "152.0.7999.1", "linux", "x64"), ["NAME", "ROLE"]), null);
   assert.equal(shapeRateFor(undefined, ["NAME", "ROLE"]), null);
-  assert.equal(shapeRateFor(agreementFor(rounds(), "156.0.8078.4", "linux"), undefined), null);
+  assert.equal(shapeRateFor(agreementFor(rounds(), "156.0.8078.4", "linux", "x64"), undefined), null);
 });
 
 test("the schema accepts a figure a round wrote and names what is wrong with its population, ceiling and shapes", () => {

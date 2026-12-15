@@ -55,14 +55,14 @@ test("a test in which nothing was predicted says so", () => {
 const listed: SupportedVersions = { builds: [{ chromium: "156.0.8078.4", playwright: ["1.64.0", "1.64.1"], measured: { "devtools-linux": { agreement: 0.912, units: 1131, date: "2026-10-26", figure: "middleware/results/playwright-versions/156.0.8078.4/devtools-linux/" } } }] };
 
 test("a test's report says the agreement measured for the build its browser ran, in the text and in the json", () => {
-  const agreement = agreementFor(listed, "156.0.8078.4", "linux");
+  const agreement = agreementFor(listed, "156.0.8078.4", "linux", "x64");
   const out = describe(w("t", 0, 1), [], null, { agreement });
   assert.match(out.text, /^agreement measured for Chromium 156\.0\.8078\.4 \(Playwright 1\.64\.0, 1\.64\.1\), devtools: 91\.2% of 1131 units, 2026-10-26/m);
   assert.deepEqual(out.json.agreement, agreement);
 });
 
 test("a test run in a build that is not listed says its agreement is not measured, in the text and in the json, and still carries its speech", () => {
-  const agreement = agreementFor(listed, "152.0.7999.1", "linux");
+  const agreement = agreementFor(listed, "152.0.7999.1", "linux", "x64");
   const out = describe(w("t", 1000, 2000), [speech(1100, 1, "Save, button")], null, { agreement });
   assert.match(out.text, /^agreement not measured for Chromium 152\.0\.7999\.1$/m);
   assert.equal((out.json.agreement as { line: string }).line, "agreement not measured for Chromium 152.0.7999.1");
@@ -96,7 +96,7 @@ const byShape = (over: Partial<Figure> = {}): SupportedVersions => ({ builds: [{
   shapes: { "NAME + ROLE": { agreement: 0.86, units: 57, lowConfidence: false }, "NAME": { agreement: 0.682, units: 22, lowConfidence: true } }, ...over } } }] });
 const withShape = (shape: string[], text: string): RuntimeRecord => ({ ...speech(1100, 1, text), shape });
 const rated = (list: SupportedVersions, shape: string[], build = "156.0.8078.4") =>
-  describe(w("t", 1000, 2000), [withShape(shape, "Save, button")], null, { agreement: agreementFor(list, build, "linux") });
+  describe(w("t", 1000, 2000), [withShape(shape, "Save, button")], null, { agreement: agreementFor(list, build, "linux", "x64") });
 
 test("an utterance whose shape was measured carries the rate of its shape and the units, in the text and in the json", () => {
   const out = rated(byShape(), ["NAME", "ROLE"]);

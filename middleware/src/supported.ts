@@ -105,7 +105,7 @@ export function shapeRateFor(agreement: Agreement | undefined, shape: unknown): 
 }
 
 /**
- * The agreement of the build a run used, for the operating system it ran on (the tree source is the DevTools port on every one). A listed build with a figure for this platform says its rate; every other case says "not measured" and the run
+ * The agreement of the build a run used, for the operating system and architecture it ran on (the tree source is the DevTools port on every one). A listed build with a figure for this platform says its rate; every other case says "not measured" and the run
  * goes on: an unlisted version still gets predicted speech.
  */
 export function agreementFor(list: SupportedVersions, chromium: string | null, platform: string = process.platform, arch: string = process.arch): Agreement {

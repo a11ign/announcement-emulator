@@ -40,6 +40,13 @@ test("doctor prints the team's Playwright and Chromium, which of the browser and
   assert.doesNotMatch(text, /extension/);
 });
 
+test("on a host no listed reading was taken on, doctor says a run there claims no figure; on the host one was, it does not", () => {
+  const onArm = run({ supported: listed, platform: "linux", arch: "arm64" });
+  assert.equal(onArm.code, 0);
+  assert.match(onArm.text, /^this host \(linux-arm64\): agreement not measured, so a report says "agreement not measured for Chromium 153\.0\.8010\.12"$/m);
+  assert.doesNotMatch(run({ supported: listed, platform: "linux", arch: "x64" }).text, /this host/);
+});
+
 test("a build that is not on the list is not a failure: doctor says its agreement is not measured and exits 0", () => {
   const { code, text } = run();
   assert.equal(code, 0);

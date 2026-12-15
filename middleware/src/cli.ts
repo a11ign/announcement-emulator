@@ -29,7 +29,8 @@ async function main(argv: string[]): Promise<number> {
 }
 
 function configFrom(args: string[]): { path: string; rest: string[] } {
-  const rest = [...args];
+  // `--config=<file>` is read as `--config <file>`: left in the arguments it would override the wrapper, and the run would have no predicted speech.
+  const rest = args.flatMap((a) => (a.startsWith("--config=") ? ["--config", a.slice("--config=".length)] : [a]));
   const at = rest.findIndex((a) => a === "-c" || a === "--config");
   if (at >= 0) { const [, value] = rest.splice(at, 2); return { path: resolve(value!), rest }; }
   const found = CONFIGS.map((c) => resolve(c)).find(existsSync);
