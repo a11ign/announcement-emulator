@@ -1,210 +1,166 @@
-# @a11ign/foresay (a preview: private, published nowhere)
+# Foresay
+
+`@a11ign/foresay` (preview)
 
 Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.
 
-Playwright middleware. It latches onto the tests you already have and attaches, to each test in Playwright's report, **predicted NVDA speech**: what the announcement emulator
-predicts NVDA would say while the test ran. No test is written twice.
+Foresay attaches to the Playwright tests you already have and adds to each test's report the speech it predicts while the test ran: what is read when a page loads, each focus move, the echo of typing, live-region changes, and lists of the page's headings, links, form fields and more. No test changes. It runs on Linux and macOS, with no Windows machine and no NVDA.
 
-**Predicted NVDA speech is advisory. It is not a reading of NVDA, and it is never evidence** (a11ign ADR 0047, Decision 2). It is the emulator's answer from Chromium's accessibility
-tree and NVDA's own Python; the write-up (`docs/playwright-middleware-spike.md`) has the rate at which it agreed with a real NVDA on the same actions, and what it leaves out.
+**The speech is a prediction. It is advisory and never evidence** of what NVDA says, and it does not replace testing with NVDA.
 
-## Setup
+## Requirements
+
+- **Node.js 20 or later.** Ubuntu 24.04's own `nodejs` package is older (18): install a current one from [nodejs.org](https://nodejs.org/en/download).
+- **`@playwright/test` 1.40 or later**, with tests in a **Chromium** project and Playwright's Chromium installed.
+- **A platform with a runtime:** Linux x64 or arm64 (glibc), or macOS on Apple silicon. There is none for Windows or for Intel Macs.
+- **On Linux, a `tar` that can read xz.** Install `xz-utils` on a minimal image or container.
+
+## Quick start
+
+**1. Make a project and install.** In an existing project, run only the last line.
 
 ```sh
-npm i -D @playwright/test @a11ign/foresay@preview   # the preview: no release is on npm yet (the package stays private until a person chooses to publish), and every release is published under the `preview` tag, so a bare `npm i -D @a11ign/foresay` has no `latest` to resolve
-npx playwright install chromium               # Playwright's own Chromium: the browser your tests, and the middleware, run in. Not `--only-shell`: see below
-npx foresay install             # downloads the pinned, checksummed runtime bundle into a cache, as `npx playwright install` does for browsers
+mkdir foresay-demo && cd foresay-demo
+npm init -y
+npm pkg set type=module
+npm i -D @playwright/test @a11ign/foresay@preview
 ```
 
-Until the first release nothing is on npm: install the tarball `npm pack` makes in `middleware/`, with the bundle served as a mirror (`middleware/release/install-check.sh` does exactly that).
+*Not on npm yet: the first preview is not published, so see [Try a build before the first release](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/maintainers.md#try-a-build-before-the-first-release).*
 
-`install` downloads the bundle from **the GitHub Release of the version you installed** (`<repository>/releases/download/v<version>/`, the `repository` of this package's `package.json`), refuses it unless its sha256 is the one this
-package's `pins.json` names (nothing is unpacked, and the download is deleted), and unpacks it into the cache. A team that cannot reach github.com mirrors the Release: see `ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST` below.
+**2. Install Chromium.**
 
-Then **one line** in `playwright.config.ts`:
+```sh
+npx playwright install --with-deps chromium   # Linux: also installs system libraries, so it needs root or sudo
+npx playwright install chromium               # macOS
+```
+
+**3. Download the Foresay runtime.**
+
+```sh
+npx foresay install
+```
+
+It fetches the runtime for your platform (about 10 MB) from this project's GitHub Releases, checks it against the checksum the package pins, and unpacks it into a cache.
+
+**4. Wrap your config** in `withAnnouncements`. For the demo, create `playwright.config.ts`:
 
 ```ts
 import { defineConfig } from "@playwright/test";
 import { withAnnouncements } from "@a11ign/foresay";
 
-export default defineConfig(withAnnouncements({ /* your config, as it was */ }));
+export default defineConfig(withAnnouncements({
+  testDir: "./tests",
+  reporter: [["list"], ["html", { open: "never" }], ["json", { outputFile: "report.json" }]],
+}));
 ```
 
-or **no line at all**: `npx foresay test [playwright test arguments]` writes a config beside yours that imports it and wraps it, runs `playwright test` with it, and removes it.
+`withAnnouncements` adds Foresay's reporter and leaves your tests and the rest of your config as they were. To change no file at all, run `npx foresay test` in place of `npx playwright test`.
 
-Nothing else changes: not a test, not a fixture, not another part of the config.
+**5. Add a test** in `tests/example.spec.ts`:
 
-## The browser is Playwright's
+```ts
+import { test, expect } from "@playwright/test";
 
-The middleware downloads no browser and bundles none: it runs in **the Chromium your Playwright version installs** (`npx playwright install chromium`, the revision your `@playwright/test`'s
-`playwright-core/browsers.json` names). The runtime bundle holds no browser and no browser library; `bundle/check_no_browser.py` fails the build on one. A chromium project is launched with
-`--force-renderer-accessibility` and `--remote-debugging-port`, and nothing else: no extension is loaded, no `channel` is named and no default argument of Playwright's is switched off. Firefox and WebKit projects are left alone.
+const form = `<main><h1>Sign up</h1><label>Email <input type="email"></label><button>Create account</button></main>`;
 
-**The tree is read through the browser's DevTools port** (`Accessibility.getFullAXTree` and `DOMSnapshot`, A11-229), on Linux, macOS and Windows alike, and in whichever browser a launch gives: the headless shell
-that Playwright 1.49 and later runs for a headless launch with no `channel`, the full Chromium, a branded Chrome or Edge, a browser at an `executablePath` you chose. The contexts a suite opens itself (`browser.newContext()`)
-are read like any other page. A team's own `ANNOUNCEMENT_EMULATOR_TREE` setting from before there was one source is ignored, with one line that says so.
+test("sign up form", async ({ page }) => {
+  await page.goto(`data:text/html,${encodeURIComponent(form)}`);
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("me@example.com");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Create account" })).toBeFocused();
+});
+```
 
-**What your config needs.** Only the one line (or none). Two things about the browser matter:
+**6. Run it** and open the report:
 
-- **Install a Chromium.** `npx playwright install chromium` installs the full browser and the headless shell (`--only-shell` installs only the shell, which is enough). On Linux CI use `npx playwright install --with-deps chromium`,
-  Playwright's own route to the browser's system libraries.
-- **A `channel` or an `executablePath` you chose is yours.** The middleware does not change it.
-- The team's Playwright is looked for from the working directory, then from where this package is installed.
+```sh
+npx playwright test
+npx playwright show-report
+```
 
-`npx foresay doctor` prints your Playwright version, the Chromium build its `browsers.json` names, which of the full browser and the headless shell are installed, whether that build is on
-the supported list below, and where the tree comes from.
+The run ends with a line starting `foresay: predicted NVDA speech attached to 1 tests`. In the report, open the test: the attachment `predicted NVDA speech` is the text, and `predicted-nvda-speech.json` is the same as data.
 
-## Supported Playwright versions
+With no browser to open the report in (a server, a container), print the text from the JSON report the config above writes:
 
-Predicted speech agrees with a real NVDA at a rate that depends on the browser, so the rate is **measured for each Chromium build** and listed in [`supported-versions.json`](supported-versions.json), which ships in the package:
-each entry is a Chromium build, the Playwright versions that ship it, and the measured agreement for the DevTools tree on each operating system (`devtools-linux`, `devtools-macos`).
+```sh
+node -e 'const walk = (s) => [...(s.specs ?? []).flatMap((p) => p.tests.flatMap((t) => t.results.flatMap((r) => r.attachments))), ...(s.suites ?? []).flatMap(walk)];
+for (const a of require("./report.json").suites.flatMap(walk)) if (a.name === "predicted NVDA speech") console.log(Buffer.from(a.body, "base64").toString());'
+```
 
-A version that is not on the list still runs and still gets predicted speech. Its report says **`agreement not measured for Chromium <build>`**, in the text, the JSON attachment and `run.json`; so does a listed build
-with no figure for the operating system the run used. A listed build says `agreement measured for Chromium <build> (Playwright <versions>), devtools: <rate>% of <units> units on <n> held-out pages, <date>; the fleet agrees with itself on <ceiling>% (<figure>)`,
-and each predicted utterance in the report names the rate of its shape (`NAME + ROLE: 86.0% of 57`), with `, low confidence` where the list marks the shape weak.
+### What the output looks like
 
-This is a **preview, improved every release, with no fixed gate**: each release prints the rate it measured, and a round is judged by the figures going up. The figure the list holds is the **held-out** one: measured on pages the emulator was not fitted against,
-with the number of pages it could compare, and with the **ceiling**, the fleet's NVDA read twice against itself on the same units (the oracle's own noise: a rate above it cannot be told from that noise). A shape is **low confidence** when
-the upper end of the 95% (Wilson) interval of its rate is below the reading's overall rate and some of its misses are the middleware's and not the oracle's (`results/agreement-round-1/rule.md`).
+EXCERPT
 
-The list starts with the current Playwright release and the one before it: Playwright 1.66.0 (Chromium 160.0.8195.19) and 1.65.1 and 1.65.2 (Chromium 159.0.8154.6; 1.65.2 was run, 1.65.1 ships the same Chromium). Round four ([`results/agreement-round-4/README.md`](results/agreement-round-4/README.md)) measured them on 2026-12-15
-on 34 new held-out pages (20 to 21 could be compared on a listed reading), after the fixes of A11-619 to A11-623, by the method of [`results/agreement-round-4/rule.md`](results/agreement-round-4/rule.md) (round three's, with the units the fleet's own two captures disagree on left out of the figure and counted apart). The figure is read **without** those units; the write-up gives it both ways. It states plainly that the owner's 90% bar is **not met** on any of the four listed readings and that the 2% class bar is **met** on one of them (macOS, Chromium 159) and not on the other three. The list shows round four's figures; round three's ([`results/agreement-round-3/README.md`](results/agreement-round-3/README.md), 32 pages), round two's
-([`results/agreement-round-2/README.md`](results/agreement-round-2/README.md), 25 held-out pages, 2026-12-14) stay under `earlier` in the file and in the table below, as does round one ([`results/agreement-round-1/README.md`](results/agreement-round-1/README.md), 2026-10-25, other pages and another runtime), as the record.
+Each line is a time in the test, what caused the speech (`load`, `focus`, `typed`), and the predicted words. In brackets is how often predictions of that kind of announcement matched real NVDA when it was measured. A line starting `typed` is the echo of one character.
 
-| round | Playwright | Chromium | source | agreement | units | pages | the fleet against itself | date |
-|---|---|---|---|---|---|---|---|---|
-| 4 | 1.66.0 | 160.0.8195.19 | DevTools, Linux | 89.8% | 3468 | 21 | 82.7% | 2026-12-15 |
-| 4 | 1.66.0 | 160.0.8195.19 | DevTools, macOS | 86.6% | 3415 | 20 | 85.8% | 2026-12-15 |
-| 4 | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, Linux | 89.9% | 3468 | 21 | 82.7% | 2026-12-15 |
-| 4 | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, macOS | 88.2% | 3535 | 21 | 86.1% | 2026-12-15 |
-| 3 (record) | 1.66.0 | 160.0.8195.19 | DevTools, Linux | 57.5% | 3845 | 14 | 89.3% | 2026-12-15 |
-| 3 (record) | 1.66.0 | 160.0.8195.19 | DevTools, macOS | 56.1% | 4043 | 16 | 85.8% | 2026-12-15 |
-| 3 (record) | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, Linux | 56.2% | 4243 | 17 | 89.1% | 2026-12-15 |
-| 3 (record) | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, macOS | 64.3% | 4189 | 17 | 89.1% | 2026-12-15 |
-| 2 (record) | 1.66.0 | 160.0.8195.19 | DevTools, Linux | 62.4% | 3992 | 19 | 97.2% | 2026-12-14 |
-| 2 (record) | 1.66.0 | 160.0.8195.19 | DevTools, macOS | 62.8% | 3525 | 17 | 97.1% | 2026-12-14 |
-| 2 (record) | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, Linux | 55.9% | 3992 | 19 | 97.2% | 2026-12-14 |
-| 2 (record) | 1.65.1, 1.65.2 | 159.0.8154.6 | DevTools, macOS | 55.3% | 3525 | 17 | 97.1% | 2026-12-14 |
-| 1 (record) | 1.64.1 (1.64.0 not run) | 156.0.8078.4 | DevTools, Linux | 49.5% | 1046 | 5 | 99.9% | 2026-10-25 |
-| 1 (record) | 1.64.1 (1.64.0 not run) | 156.0.8078.4 | DevTools, macOS | 72.2% | 1046 | 5 | 99.9% | 2026-10-25 |
-| 1 (record) | 1.63.0 | 153.0.8010.12 | DevTools, Linux | 48.7% | 1046 | 5 | 99.9% | 2026-10-25 |
-| 1 (record) | 1.63.0 | 153.0.8010.12 | DevTools, macOS | 44.6% | 945 | 4 | 99.9% | 2026-10-25 |
+If something is missing or wrong, run `npx foresay doctor`, then see [Troubleshooting](#troubleshooting).
 
-**Read these figures as just under the owner's bar, and not as meeting it.** Round four's four listed readings are 86.6% to 89.9%, against a bar of 90%, on 20 or 21 compared pages each. On the two Linux readings it is 89.8% and 89.9% (7 and 4 units short of 90%); with the units the fleet itself disagrees on counted they read 87.3% and 87.4%, and the fleet against itself is 82.7%. The 2% class bar is met on one reading (macOS, Chromium 159: the largest class is 1.9%) and not on the others: `unexplained, stops` is 2.9% to 3.3% of the Linux units (bu.edu alone is 48 of the 116 on Chromium 160), and `macos: name, stops` is 2.2% of macOS 160's (businessinsider.com). The same build on the same pages moved 3.5 points between two macOS runs (Chromium 160). A third of the Linux page-runs end at the corpus test's 180 s limit, so a compared page can be compared only as far as its prediction reached. Round three's figures (56.1% to 64.3%) were measured before A11-619 to A11-623, on other pages, with another measure, and are not comparable one to one. The write-up lists the causes by count, as tickets to file. To add a Playwright release, measure its Chromium by the round's rule and add it to the list; a measured figure it replaces is kept under `earlier`.
+## How far to trust it
 
-Round one's readings are of the DevTools tree before A11-229 filled its missing fields and read it incrementally; the companion extension, which was the Linux source then, has been removed, and its readings stay under `results/` as the record.
+The figures below say how often the prediction matched, word for word, what real NVDA said on the same web pages. The pages were ones Foresay had not been tuned on. **This is below what you could rely on as a check: treat every line as advisory**, and confirm with NVDA before you act on it.
+
+| Playwright | Chromium | Linux | macOS | Pages compared (Linux, macOS) | Measured |
+|---|---|---|---|---|---|
+| 1.66.0 | 160.0.8195.19 | 89.8% | 86.6% | 21, 20 | 2026-12-15 |
+| 1.65.1, 1.65.2 | 159.0.8154.6 | 89.9% | 88.2% | 21, 21 | 2026-12-15 |
+| 1.64.0, 1.64.1 | 156.0.8078.4 | 49.5% | 72.2% | 5, 5 | 2026-10-25 |
+| 1.63.0 | 153.0.8010.12 | 48.7% | 44.6% | 5, 4 | 2026-10-25 |
+
+- The figures for 1.63 and 1.64 are older: a much earlier Foresay, on only a few pages. Use a current Playwright.
+- The comparison leaves some things out: chiefly the words on which two NVDA readings of the same page disagreed with each other, pages that could not be compared (for one, a consent banner open on only one side), and, where a long page ran out of time, everything after the point reached. With the disagreed words counted, the 1.65 and 1.66 figures are 82% to 87%.
+- The Linux figures were measured on x64. None has been measured on Linux arm64.
+- A Playwright version that is not listed still runs, and its report says `agreement not measured for Chromium <build>`.
+
+The details: [`supported-versions.json`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/supported-versions.json) and [the latest measurement](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/agreement-round-4/README.md).
 
 ## What you get
 
-For each test, two attachments (the HTML, JSON and any other report that is built when the run ends shows them):
-
-- `predicted NVDA speech`: the speech in time order (the page load, each focus move, the echo of typed characters, live-region changes), each sweep, and the flags;
-- `predicted-nvda-speech.json`: the same as data.
-
-When some of a test's events (keys, focus moves, live-region changes, dialog or error reports) could not be told, the report says so: the text attachment says how many and why, the JSON attachment lists them by cause and address under `lostEvents`, and `run.json` counts them for each worker and in total (a runtime that stops before the end of a run does not count them: its tests' reports say that events may be missing).
-
-**A very large page holds back no other page.** Each page's tree is read and converted in a process of its own (`runtime/page_reader.py`), with its own connection to the browser, so that converting a very large one (a local page of 6,000 rows, 48,000 nodes) holds back no other page's events or trees. A test that closes its page within about a second of such a page keeps its events: on the heavy sample suite (the large page, and after it a short test on a small page, with the browser held 500 ms and 1,000 ms after each test) the last heavy test lost events in 8 of 9 runs before and in none of 8 after (`results/round-2-causes/a11-613-heavy-matrix.md`). It costs memory: one process for each page that is open (8 at most for each worker, the others read in the runtime as before and counted in `treeReads.inProcess` of `run.json`) and one kept ready, about 0.5 to 0.8 GB for the four the heavy suite uses, and about 2 GB more at the worker's peak. A run takes longer to end where there is more to say: the runtime had the trees the pages after the large one lost, and the sweeps and speech of them (about 300 s more at the end of the heavy suite, whose tests take about 10 s less).
-
-At each new state the test reaches (a document, a route change, a dialog) the emulator's structural sweep runs over a snapshot of the page, with no test code: headings, landmarks, form fields,
-graphics, links, lists, frames. It sends no key to your browser.
-
-Three flags, with rules that are written in `runtime/flags.py`, and shown as annotations on the test:
+Two attachments on each test (the text and the JSON above), and up to three flags, shown as annotations:
 
 | flag | raised when |
 |---|---|
-| `focus-without-name` | focus lands on a control that has no accessible name, and what is predicted for it has no name in it |
-| `silent-dialog` | a dialog opens and nothing is predicted for it (no focus into it, no live-region speech) within a second |
-| `unheard-error` | an error message appears for a field and its words are in none of the speech predicted within a second |
+| `focus-without-name` | focus lands on a control that has no accessible name, and the prediction has no name for it |
+| `silent-dialog` | a dialog opens and nothing is predicted for it within a second |
+| `unheard-error` | an error message appears for a field and its words are not in the speech predicted within a second |
 
-## How it works
+**Flags never fail a test.** They are predictions too. When Foresay knows it could not tell some of a test's events, the report says how many and why. Options, environment variables, the report format and a GitHub Actions example are in the [usage guide](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/usage.md).
 
-Three processes. Playwright's main process holds the reporter, which starts one **runtime** for each worker. The runtime is a separate program in the bundle (Python, NVDA's source, the emulator); this package
-starts it and reads its JSON lines and **never imports it** (the runtime is GPL-3.0, ADR 0047 Decision 3). The test's browser reports to the runtime through its DevTools port alone: the accessibility tree (read again from what changed after each change, `runtime/cdp.py`, `runtime/incremental.py`,
-`runtime/axtree.py`) and the page's own focus moves, keys, live-region changes, dialogs and error messages.
+## Known limits
 
-## The runtime bundle is lean
+- **`page.setContent` loses what follows it.** Focus moves and typing after it are missing from the prediction, and the report does not count them as lost. Load the page with `page.goto` instead.
+- **Only Chromium.** Firefox and WebKit projects run as before, with no prediction.
+- **Only browsers Playwright launches from your config.** A browser a test starts itself (`chromium.launch`, `launchPersistentContext`) or connects to remotely is not observed, and neither is a test that replaces `launchOptions` with `test.use`.
+- **No Windows or Intel macOS.** There, a config wrapped in `withAnnouncements` stops with `no runtime bundle`. For a suite that also runs on such a machine, wrap conditionally: `process.platform === "win32" ? config : withAnnouncements(config)`.
+- **English only.**
+- **A test is faster than a person.** The words for a focus move can describe the page a moment later, such as a field that already holds what was typed next.
+- **Not every page is read in full.** Some speech is missing on some runs: a lost event, or a page whose load is not read or comes out empty. Very large pages are the slow case: a run over them can take minutes longer to end.
+- **Memory.** One reader process for each open page, up to 8 for each Playwright worker. Count on several extra GB for a suite with many large pages.
 
-`npx foresay install` downloads one archive, checks its sha256 against the pin in the package and unpacks it with the host's `tar -xf` (A11-231). What is in it:
+## Troubleshooting
 
-- **Python**: python-build-standalone's `install_only_stripped` build (3.13), its standard library as bytecode, and only the modules the runtime was seen to import; the `encodings` package whole (a page's charset picks a codec at run time);
-  the packages NVDA's source needs. No tests, `idlelib`, `tkinter`, `ensurepip`, `turtle`, headers, static libraries or `pip`.
-- **NVDA's source**, one tree (`nvda-src/source`): the files the runtime was seen to import or read, `locale/en`, and the pinned CLDR names (`cldr.dic`) put over NVDA's own file in place. No other locale, no docs, images or tests, no second copy.
-- **This repository's runtime** (the emulator, the sweep, the runtime process, `emu/tables.json`); it carries no browser extension (A11-229). The Chromium source files `emu/tables.json` was generated from are not shipped:
-  nothing reads them at run time.
-- No browser, no browser library and no extension (`bundle/check_no_browser.py`, with `bundle/check_no_extension.py`).
-
-**Measured** (CI, `middleware-spike.yml`; MB of 10^6 bytes; the spike is A11-208's bundle, which had Chrome and a full Python, and A11-230's had no browser):
-
-| MB, unpacked | spike (linux-x64) | A11-230 linux-x64 | **lean linux-x64** | A11-230 darwin-arm64 | **lean darwin-arm64** |
-|---|---|---|---|---|---|
-| Chrome, and the libraries it needs | 411.0 | 0 | 0 | 0 | 0 |
-| Python | 278.0 | 272.6 | **37.2** | 76.9 | **23.1** |
-| &nbsp;&nbsp;interpreter | | 240.3 | 31.6 | 45.9 | 17.6 |
-| &nbsp;&nbsp;standard library | | 17.0 | 4.4 | 14.1 | 4.4 |
-| &nbsp;&nbsp;packages | | 15.3 | 1.2 | 17.0 | 1.0 |
-| NVDA (the spike's and A11-230's hold it twice) | 149.0 | 146.1 | **2.6** | 146.1 | **2.6** |
-| Chromium sources | | 1.2 | 0 | 1.2 | 0 |
-| This repository's runtime, the rest (A11-230's also holds the companion extension, 14 KB) | | 0.4 | 0.4 | 0.4 | 0.4 |
-| **Total unpacked** | **838.0** | **420.4** | **40.3** | **224.7** | **26.1** |
-| **Archive** | 298.0 (gz) | 111.7 (gz) | **10.2** (xz) | 63.2 (gz) | **7.5** (xz) |
-
-The same bundle as gzip, xz and zstd (archive MB; median of three unpacks with the host's `tar -xf`): linux-x64 14.9 (0.28 s), **10.2 (0.65 s)**, 11.3 (0.09 s); darwin-arm64 10.3 (0.26 s), **7.5 (0.57 s)**, 8.3 (0.13 s).
-The interpreter is 31.6 MB of the 40.3 on linux: python-build-standalone links OpenSSL, SQLite and the rest into it, and the stripped build still holds its symbol table (`strip --strip-unneeded` on it leaves an interpreter that fails to start with a symbol lookup error). Two builds of each platform's bundle are the same bytes (CI checks both).
-
-**It is traced, not guessed.** `bundle/keep/<platform>.txt` lists every file of `python/` and `nvda-src/` that a run read. `bundle/trace.sh <platform>` makes it: it runs every recorded session under `runtime/fixtures/`
-(with sweeps, without, and with `--report-focus`) and the sample suite's offline project live, in the unpruned layout, with `runtime/import_trace.py` on (`ANNOUNCEMENT_EMULATOR_IMPORT_TRACE=<file>`
-records the files imported or opened, and the imports that failed, which NVDA's own `try: import … except ImportError` would otherwise hide), and adds what NVDA's Chrome system tests read (`keep/nvda-system-tests.txt`,
-made on Linux by `trace.sh --system-tests`). `bundle/lean.py` prunes to it, and `build.sh` refuses to build without it. **When the runtime starts to import or read something new, run `trace.sh <platform>` and commit
-the list.** CI says when: the `demo` job runs the sample suite in the lean bundle and in the full layout with the trace on and fails on a file or import the lean run wanted and could not find (`compare_bundles.py misses`),
-and the `trace` job fails when a run reads a file the committed list lacks.
-
-**Unchanged behaviour.** The `transcripts` job (A11-260: it was `bundle-identical`, and takes the `bundle` job's full layout as an artifact instead of building it again) replays every recorded session under the full layout and under the lean bundle, with sweeps, without and with `--report-focus`, on each platform it builds (both in the nightly run, Linux in a pull request), and fails unless the outputs
-are the same bytes (the clock, `ms`, is left out, because two runs of one layout differ in it). `demo` also reports, test by test, where the live suite's predicted speech or flags differ between the lean bundle and the full layout (`compare_live.py`; a report and not a failure, because a live run's timing moves a quick test's last event).
-
-**Compression** is measured on every build (`bundle/sizes.py formats`): gzip, xz and zstd, each archive's size and its median unpack time with the host's `tar -xf`. The bundle ships in the smaller of xz and zstd that unpacks
-in 5 s or less on both runners; `bundle-format` fails if `build.sh`'s default is any other. **`install` needs a `tar` that reads xz**: macOS's does, and a GNU tar needs the `xz` program (`xz-utils`), which a minimal container
-such as `ubuntu:24.04` lacks (it has no zstd either; `bundle-format` reports what that image's tar does). The same inputs make the same archive (`mktar.py`): the release's `release-bundles.yml` builds each linux bundle twice and compares the bytes.
-
-## Environment
-
-| variable | |
+| You see | Do this |
 |---|---|
-| `ANNOUNCEMENT_EMULATOR_PATH` | where the bundle is cached (default `~/.cache/announcement-emulator`, `~/Library/Caches/announcement-emulator` on macOS) |
-| `ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST` | a mirror of the Releases, for a team that cannot reach github.com, as `PLAYWRIGHT_DOWNLOAD_HOST` is for browsers. It replaces `https://github.com/<owner>/<repository>/releases/download`: `install` fetches `<host>/v<version>/<file>`, so that one mirror holds every version a team pins. Fill it with `gh release download v<version> --dir <mirror>/v<version>`. The sha256 is checked against `pins.json` whatever the source, so a mirror cannot change what is installed |
-| `ANNOUNCEMENT_EMULATOR_BUNDLE` | use this unpacked bundle instead of the cache |
-| `ANNOUNCEMENT_EMULATOR_IMPORT_TRACE` | a file the runtime appends the files it read from the bundle to, and the imports that failed (`bundle/trace.sh` and the CI miss check use it; unset, nothing is recorded) |
-| `ANNOUNCEMENT_EMULATOR_SWEEPS=0` | no sweeps |
-| `ANNOUNCEMENT_EMULATOR_TREE` | ignored: the DevTools port is the only tree source, on every operating system (A11-229). A run that finds it set prints one line saying so, and goes on |
-
-## Releases
-
-Each version is a GitHub Release `v<version>` of this repository (`middleware/release/`, `.github/workflows/release-bundles.yml`). It carries:
-
-- the runtime bundle of each platform it supports (`linux-x64`, `linux-arm64`, `darwin-arm64`), `announcement-emulator-bundle-<platform>.tar.xz`, built twice and compared (the linux builds must be the same bytes both times; darwin's is reported, because the macOS linker's UUID is not controlled). `linux-arm64` is built on GitHub's arm runners and its keep list is checked there; no agreement has been measured on it, so its speech is as unmeasured as any platform's that `supported-versions.json` has no figure for;
-- `SHA256SUMS`, the sum of every bundle, which is also what the `pins.json` of that version's package names: `middleware/release/after-version.sh` writes it into the release commit from the very files attached to the Release, and fails the release if the two differ;
-- notes that carry **the measured agreement of that version** (per Chromium build and operating system, with the units, the date and, where the figure has them, the pages and the rate of each announcement shape) and **the Playwright versions it supports**, as `supported-versions.json` lists them.
-
-**Nothing is published yet.** The name, the licence and the NV Access question are decided (`docs/release-decisions.md`), and the package stays `"private": true` in `package.json` until a person chooses to publish a first release.
-That field is the one switch between a dry run and a release, and it has two guards behind it: `.github/workflows/release.yml` stops at its `plan` job with a dry-run message while the package is private (no bundle is built, nothing is
-versioned), and the org's release workflow never publishes a private package. Until then `.github/workflows/release-dry-run.yml` rehearses a release on every pull request that changes one, and nightly: it builds the bundles,
-versions this branch's changesets on a scratch copy, packs the package and installs it with its bundle through the mirror variable on each platform, and shows every file with its size and sum. The same rehearsal runs on your
-machine with `middleware/release/dry-run.sh <release-files> <out>` (and `install-check.sh`) after `release-bundles.yml`'s legs are gathered by `middleware/release/gather.sh`.
-
-**What a release does, once the field is dropped.** `release.yml` runs on a push to `main` that carries a changeset no tag has consumed (there is no dispatch, on purpose). It builds the bundles (`release-bundles.yml`) and runs the full spike
-(`middleware-spike.yml`: every platform, every row), and when both pass it calls a11ign/toolchain's `release-per-merge.yml`: the version is whatever the pending changesets compute, `after-version.sh` writes `pins.json` (the sums of the very
-files attached) and the measured agreement into the release commit, the package is published to npm with provenance by **trusted publishing** (OIDC, no stored token) under the dist-tag **`preview`**, never `latest`, and the tag
-`v<version>` and its GitHub Release are made with the bundles and `SHA256SUMS` attached. The first `latest` needs NV Access to have been asked first (`docs/release-decisions.md`, "NV Access"); moving to it is an edit of `dist-tag` in
-`release.yml`. The `-preview.N` version suffix that decision defines is not built: the org's release workflow takes plain `MAJOR.MINOR.PATCH` only, so the first versions are plain `0.x.y` under the `preview` tag.
-
-**Before the first publish, a person sets up npm's side:** the `npm-publish` GitHub environment of this repository (limited to `main`), and a trusted-publisher entry for `@a11ign/foresay` naming repository `a11ign/announcement-emulator`
-(the repository's name until it is renamed, and the entry names it too), workflow `release.yml` and environment `npm-publish`. The workflow's file name is part of that entry: renaming `release.yml` breaks the publish.
+| `no runtime bundle for <version> on <platform> ... Run: npx foresay install` | Run `npx foresay install`, on every machine and CI job that runs the tests. |
+| `has no runtime bundle for <platform>` | There is no runtime for this platform. See [Requirements](#requirements). |
+| `tar exited 2`, after `xz: Cannot exec` | Install `xz-utils`. |
+| `has sha256 ..., and this package pins ... Nothing was unpacked` | The download was damaged or is not the right file. It is deleted: retry, and if you use a mirror, check its copy. |
+| `getaddrinfo ENOTFOUND github.com`, a timeout, or `answered 404` | The machine cannot reach the release. Use a mirror: [`ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/usage.md#environment-variables). |
+| `Cannot use import statement outside a module` | On Node.js before 20.19 or 22.12, a CommonJS project cannot load Foresay. Set `"type": "module"` in `package.json`, name the config `playwright.config.mts`, or update Node.js. |
+| `chromium does not start` or `Executable doesn't exist` | Run `npx playwright install chromium` (on Linux with `--with-deps`). |
+| `agreement not measured for Chromium <build>` | Nothing is broken: this Playwright version has no measured figure. |
+| Tests pass, but there is no `foresay:` line and no attachment | A `--reporter` flag on the command line replaces the reporters in your config, Foresay's too. Remove it and list reporters in the config. |
+| `(no speech was predicted while this test ran)` | Check the known limits above: `setContent`, a browser the test launched itself, or a non-Chromium project. |
+| `foresay: runtime 0 did not run (...)` | Read the log the message names, and run `npx foresay doctor`. |
 
 ## Licence and credit
 
-**The package is Apache-2.0** (`LICENSE`, with a `NOTICE`; `license` in `package.json`). It holds no file of the runtime: the tarball is `dist`, `pins.json`, `supported-versions.json`, the changelog, this README, `LICENSE` and `NOTICE`, and a test (`src/package-files.test.ts`) fails if a file of the runtime gets into it. The package starts the runtime as a separate program and exchanges JSON lines with it over a pipe; it copies nothing out of the runtime and rewrites nothing in it.
+This package is **Apache-2.0**. The runtime that `npx foresay install` downloads is a separate program under **GPL-3.0-or-later**, because it runs NVDA's own source code (GPL-2.0-or-later) at `release-2026.1.1`. The package starts it and talks to it over a pipe.
 
-**The runtime is GPL-3.0-or-later.** It is a separate download (`npx foresay install`), never part of the npm package, and it is a combined work with NVDA's code (GPL-2.0-or-later). Its bundle carries the GPL text (`LICENSE`), NVDA's licence file (`nvda-src/copying.txt`), and `NOTICES`: the offer of the corresponding source and the notices of the other components (Chromium's mapping tables, the CLDR names, Python and its packages). `bundle.json` says `"license": "GPL-3.0-or-later"`. Its source is this repository (`../LICENSE`), at the commit `bundle.json` names.
+Credit for that code belongs to NV Access and NVDA's contributors. The NV Access logo and the NVDA logo are registered trade marks of NV Access Limited, and neither is used here. Foresay is independent of NV Access: not affiliated with it and not endorsed by it.
 
-**Credit.** The runtime runs NVDA's own source, at the pinned `release-2026.1.1`: the credit for it belongs to NV Access and to the people named in NVDA's `contributors.txt`. The NV Access logo and the NVDA logo are both ® registered trade marks of NV Access Limited; neither is used. Foresay is independent of NV Access, is not affiliated with or endorsed by it, and its predicted speech is advisory and never evidence (ADR 0047, Decision 2).
+## More
 
-The name, the licence and the NV Access requirement were decided by the chairman on 2026-10-27: see `../docs/release-decisions.md`, "Decisions".
+- [Usage guide](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/usage.md): options, environment variables, the report format, CI, and how to read a miss.
+- [For maintainers](https://github.com/a11ign/announcement-emulator/blob/main/middleware/docs/maintainers.md): how it works, how it is measured and released.

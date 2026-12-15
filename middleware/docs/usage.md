@@ -1,0 +1,190 @@
+# Foresay usage guide
+
+Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.
+
+**Everything Foresay reports is a prediction. It is advisory and never evidence** of what NVDA says. Start with the [README](../README.md) for requirements and the quick start.
+
+- [API and options](#api-and-options)
+- [Command line](#command-line)
+- [Which browsers are observed](#which-browsers-are-observed)
+- [Environment variables](#environment-variables)
+- [The report](#the-report)
+- [CI: GitHub Actions](#ci-github-actions)
+- [How to read a miss](#how-to-read-a-miss)
+
+## API and options
+
+```ts
+import { defineConfig } from "@playwright/test";
+import { withAnnouncements } from "@a11ign/foresay";
+
+export default defineConfig(withAnnouncements({ /* your config, as it was */ }, { sweeps: true }));
+```
+
+`withAnnouncements(config, options?)` returns your config with Foresay's reporter added first and, for each Chromium project, two launch arguments (`--force-renderer-accessibility` and `--remote-debugging-port`). Your other reporters are kept, and you do not list Foresay's yourself. It throws if the runtime is not installed.
+
+| option | default | |
+|---|---|---|
+| `sweeps` | `true` | At each new state (a page, a route change, a dialog), list the page's headings, landmarks, form fields, graphics, links, lists and frames. `false` leaves the lists out. No key is sent to your browser either way |
+| `verify` | `false` | A check for debugging Foresay: compare each incremental read of the page's accessibility tree with one made from scratch |
+
+The package also exports the type `Options` and `LABEL`, the sentence every report carries to say it is a prediction. `@a11ign/foresay/reporter` is the reporter `withAnnouncements` adds; you do not need to import it.
+
+## Command line
+
+| command | |
+|---|---|
+| `npx foresay install` | Downloads the runtime this package version pins, checks its sha256 and unpacks it into the cache. It does nothing if it is there already |
+| `npx foresay test [playwright test arguments]` | Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c` or `--config` chooses the config |
+| `npx foresay doctor` | Prints your Playwright version, its Chromium build, whether that build has a measured figure, where the runtime is, and whether it starts |
+
+`--reporter` on the command line replaces every reporter in the config, Foresay's too, so a run with it has no predicted speech.
+
+## Which browsers are observed
+
+- **Chromium projects.** Firefox and WebKit projects run unchanged, with no prediction.
+- **The browser Playwright launches for your project**, whichever it is: its Chromium, the headless shell, a `channel` such as Chrome or Edge, or your own `executablePath`. Foresay downloads no browser.
+- **Contexts you open in it**, with `browser.newContext()`.
+- **Not** a browser your test starts itself (`chromium.launch`, `launchPersistentContext`), one you connect to remotely, or a test or project whose `test.use` replaces `launchOptions`: none of these gets the two launch arguments.
+
+## Environment variables
+
+| variable | |
+|---|---|
+| `ANNOUNCEMENT_EMULATOR_PATH` | Where the runtime is cached. Default: `~/.cache/announcement-emulator` on Linux (under `XDG_CACHE_HOME` if set), `~/Library/Caches/announcement-emulator` on macOS |
+| `ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST` | A mirror to download the runtime from, when a machine cannot reach github.com. See below |
+| `ANNOUNCEMENT_EMULATOR_BUNDLE` | Use this unpacked runtime instead of the cache |
+| `ANNOUNCEMENT_EMULATOR_SWEEPS=0` | No lists of the page, as `sweeps: false` |
+
+The names keep the project's earlier name, `announcement-emulator`.
+
+**A mirror.** `install` fetches `<host>/v<version>/<file>`, so one mirror can hold every version you use. Fill it from a release, then point `install` at it:
+
+```sh
+gh release download v<version> -R a11ign/announcement-emulator --dir <mirror>/v<version>
+ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=https://mirror.example.com/foresay npx foresay install
+```
+
+The download is checked against the sha256 in the package wherever it comes from.
+
+## The report
+
+Each test gets two attachments, shown by any report built at the end of the run (HTML, JSON and others).
+
+### `predicted NVDA speech` (text)
+
+In order: a header (the test, the NVDA release, and how well this browser build was measured), the speech in time order, what could not be told, each list of the page, and the flags.
+
+```
++0.18s  focus   Create account, button  [NAME + ROLE: 89.0% of 553]
+```
+
+- `+0.18s` is the time since the test began.
+- `focus` is what caused it: `load` (a page loaded), `focus` (focus moved), `typed` (the echo of a typed character), `live` (a live region changed).
+- `[NAME + ROLE: 89.0% of 553]` is the measured rate for this kind of announcement: of 553 measured with this shape (a name followed by a role), 89.0% matched real NVDA word for word. `, low confidence` marks a kind that is clearly weaker than the rest, and `shape not measured` one that never came up. There is no bracket when the browser build has no measured figure.
+- `|` separates what would be spoken as separate pieces.
+
+The header's agreement line also says what "the fleet agrees with itself on" is: the real Windows machines that run NVDA for the measurement read the same pages twice, and this is how often their two readings matched.
+
+### `predicted-nvda-speech.json`
+
+| field | |
+|---|---|
+| `label`, `notes` | that this is a prediction |
+| `test` | the test's title path |
+| `emulator` | the runtime's manifest: its NVDA release and commit, Python version, and so on |
+| `treeSource` | `devtools` |
+| `agreement` | `line` (the header's sentence), `measured`, `chromium`, and where measured `agreement`, `units`, `date`, `population`, `ceiling`, `shapes` |
+| `predictedSpeech[]` | `atMs`, `cause`, `text`, `utterances`, `shape`, `shapeRate`, `lowConfidence`, `node` (role, name, whether it is in a dialog) and timing fields |
+| `sweeps[]` | `atMs`, `trigger`, `url`, `lists` (what each kind would read), `counts`, and `cutShort` where a list may be incomplete |
+| `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
+| `flags[]` | `flag`, `atMs`, `detail`, `node` |
+| `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons` |
+| `runtimeFailure` | present only if the runtime stopped before the run ended |
+
+### The run's summary
+
+`test-results/announcement-emulator/`, beside your config, holds `run.json` (times, per-worker counts, `tests`, `flags`, `lostEvents`), one `runtime-<n>.log` per worker, and one `records-<n>.json` per worker with the raw records. The attachments are the format to read; the records may change.
+
+### Flags
+
+Flags appear in the text, the JSON and as test annotations. They never fail a test.
+
+| flag | raised when |
+|---|---|
+| `focus-without-name` | focus lands on a control that has no accessible name, and the prediction has no name for it |
+| `silent-dialog` | a dialog opens and nothing is predicted for it (no focus into it, no live-region speech) within a second |
+| `unheard-error` | an error message appears for a field and its words are not in the speech predicted within a second |
+
+### Printing the speech in a terminal
+
+Add `["json", { outputFile: "report.json" }]` to the config's reporters, run the tests, then:
+
+```sh
+node -e 'const walk = (s) => [...(s.specs ?? []).flatMap((p) => p.tests.flatMap((t) => t.results.flatMap((r) => r.attachments))), ...(s.suites ?? []).flatMap(walk)];
+for (const a of require("./report.json").suites.flatMap(walk)) if (a.name === "predicted NVDA speech") console.log(Buffer.from(a.body, "base64").toString());'
+```
+
+## CI: GitHub Actions
+
+Commit `playwright.config.ts` wrapped in `withAnnouncements`, with `reporter: "html"` (or a list that includes it).
+
+```yaml
+name: playwright
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/announcement-emulator
+          key: foresay-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/@a11ign/foresay/pins.json') }}
+      - run: npx foresay install
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+```
+
+The predicted speech and the flags never fail this job. They are advisory: a prediction that is sometimes wrong should inform a person, not block a merge. Download the `playwright-report` artifact to read them.
+
+## How to read a miss
+
+A **miss** is a place where the prediction differs from what real NVDA said for the same page and action. Misses happen often enough that you should expect them: see the [figures](../README.md#how-far-to-trust-it).
+
+When a line surprises you:
+
+1. Look at its bracket. A low rate or `low confidence` means this kind of announcement is often wrong.
+2. Treat the line as a hint about where to listen, not as a finding.
+3. Confirm with NVDA on Windows before you change your page or report a defect.
+
+Two real misses from the latest measurement ([all of them](../results/agreement-round-4/held-out/160.0.8195.19/devtools-linux/misses.json), Chromium 160 on Linux):
+
+**Extra characters** (a link on `https://www.doi.gov/`):
+
+```
+NVDA said:  Interior Announces Establishment of Coltsville National Historical Park, link, focused, linked
+predicted:  Interior Announces Establishment of ﻿ ﻿Coltsville National Historical Park, link, focused, linked
+```
+
+`﻿` is how the file writes an invisible character that the page's text holds. NVDA's text did not have it and the prediction's did. For you the words are the same: nothing to fix in the page.
+
+**A state that was not spoken** (a button on `https://www.house.gov/`):
+
+```
+NVDA said:  Find, button, focused
+predicted:  Find, button, focused, off screen
+```
+
+The prediction says the button is out of view and NVDA did not. Had you acted on it, you would have looked for a problem that NVDA users do not meet.
+
+Misses also go the other way: NVDA reads something and the prediction has nothing for it, so a quiet report is not proof that nothing is said.
