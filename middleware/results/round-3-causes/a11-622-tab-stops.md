@@ -6,7 +6,7 @@ Round three (`../agreement-round-3/`, A11-612) has 478 misses in the two Tab-sto
 
 **These are not agreement figures.** Round three's pages are *seen* now, as round two's were: they were used to find causes and are not a score. The score is round four's (A11-624), which measures after step 2 of this ticket.
 
-**Two steps.** Step 1 (pull request 83) named every unit's cause and decided whose each is. Step 2 (this file's later sections) makes the fixes in `middleware/runtime/predict.py` (A11-623 held it in step 1), with a test each, and re-scores round three's records on the two Linux readings and, in CI, the two macOS ones.
+**Two steps.** Step 1 (pull request 83) named every unit's cause and decided whose each is. Step 2 (this file's later sections) makes the fixes in `middleware/runtime/predict.py` (A11-623 held it in step 1), with a test each, and re-scores round three's records on the two Linux readings. The two macOS readings are **not re-scored** here (see "The macOS readings").
 
 ## What is whose, and what is done about it
 
@@ -63,7 +63,7 @@ What none of this can do: it is not a fleet read. A cause that rests on a live r
 | `name on focus` | 60 | A focusable list item or section that the tree read with no name is told with the `axName` of its `focusin` (`named_on_focus`). The name stays on the node in the trees read while it has the focus (`named_while_focused`), so that a tree that reads it with none is not taken for a focus that moved | same file |
 | `lost focus move` | 82 | **No code.** A11-619 and A11-623 ended the losses: see below | counts below |
 | `left open`, `content differs` | 16, 33 | the fleet's, as step 1 decided | none |
-| `macos: node` | 113 | see below | see below |
+| `macos: node` | 113 | none: not established, see "The macOS readings" | none |
 
 ### `lost focus move`: read from a run on `main`
 
@@ -75,6 +75,15 @@ A passive run of the 32 pages with `main`'s runtime (A11-619 and A11-623 in it),
 | 1.65.2 (159) | 1 `no-node` | 1 `no-node` | 1 `no-node` | 0 |
 
 Round three's runs lost 10 to 63 events on census.gov and 1 on the others. The remaining ones are a focus move to an element that no tree of the page holds (`no-node`). They are 1 move a page, a cause this run does not settle (the reports hold the count and the cause, not the element), and no fix is made on a guess. Whether the 82 units fell to these is read in the re-score table below (census.gov 29 to 21 on 159 Linux; 160 Linux has no committed units).
+
+## The macOS readings: not re-scored
+
+`.github/workflows/tab-stops-macos.yml` reads the 12 pages of `a11-622-pages.json` on `macos-latest`, once in each build, and is started by committing `a11-622-tab-stops-macos-run.txt`. It was started twice. The first run (49623034777) failed for the infrastructure's reason: GitHub could not acquire a macOS runner ("Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times"), and no step ran. The second (49626624788) was cancelled before it started, because two macOS jobs of about 25 minutes weigh about 500 CI minutes and the ticket had spent more than its 300 (the board holds a run at 600). So:
+
+* **160 macOS (1.66% as committed) and 159 macOS (1.17%) were not read again.** Both are under 2% as committed; the fixes could add units there (on Linux, healthcare.gov and nsw.gov.au score more stops than in round three), so "under 2% on every listed reading" is **verified on the two Linux readings only**.
+* **`macos: node` (113 units) is not established**, as step 1 left it: no record shows a node the macOS tree lacks, and no fix is made on a guess. It is for the macOS readings to settle.
+
+The workflow and its stamp are in place: a dispatch of it from this branch (a person's to press) produces the readings, and `rescore_pages.py` scores them (`rescore_pages.py results/agreement-round-3 160.0.8195.19/devtools-macos=<agreement.json> ...`).
 
 ## Re-score
 
