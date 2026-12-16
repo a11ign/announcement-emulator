@@ -1,0 +1,166 @@
+tree source: devtools
+pages 29: other page state 7, comparable 22
+  other page state: https://www.liverpool.gov.uk/: the banner was dismissed for the fleet and open for the passive browser: 228 units not compared
+  stops out of the figure on https://www.liverpool.gov.uk/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.wa.gov.au/: stops, graphics, links
+  stops out of the figure on https://www.wa.gov.au/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.alberta.ca/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Menu, button, expanded: 63 units not compared
+  stops out of the figure on https://www.alberta.ca/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://wa.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Select language, menu button, expanded: 51 units not compared
+  stops out of the figure on https://wa.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.leeds.gov.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://sam.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Hide Details, button, expanded: 76 units not compared
+  formFields, graphics, links, lists, frames set aside on https://www.qld.gov.au/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Menu, button, expanded: 72 units not compared
+  stops out of the figure on https://www.qld.gov.au/: 0 outside the page (the browser's own UI), 75 after the walk's first lap
+  unstable channels on https://www.texas.gov/: stops, landmarks, graphics, links
+  stops out of the figure on https://www.texas.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.abdn.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 134 units not compared
+  other page state: https://illinois.edu/: the banner was dismissed for the fleet and open for the passive browser: 7 units not compared
+  stops out of the figure on https://illinois.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.brookes.ac.uk/: title, stops, field, typed, landmarks, links
+  stops out of the figure on https://www.brookes.ac.uk/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.lancaster.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 202 units not compared
+  stops out of the figure on https://www.lancaster.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.swansea.ac.uk/: stops, graphics, links
+  stops out of the figure on https://www.swansea.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.sussex.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 143 units not compared
+  formFields, graphics, links, lists, frames set aside on https://thepihut.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: ADD TO CART, button, expanded: 160 units not compared
+  unstable channels on https://www.cdw.com/: stops, links
+  stops out of the figure on https://www.cdw.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.woodcraft.com/: formFields, links
+  stops out of the figure on https://www.cotswoldoutdoor.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.hobbycraft.co.uk/: the banner was dismissed for the fleet and open for the passive browser: 21 units not compared
+  unstable channels on https://www.sfgate.com/: title
+  other page state: https://superuser.com/: the banner was dismissed for the fleet and open for the passive browser: 380 units not compared
+  stops out of the figure on https://rubygems.org/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://webaim.org/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.bing.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Collapse image, button, expanded: 0 units not compared
+  unstable channels on https://www.bing.com/: stops, formFields
+  stops out of the figure on https://validator.w3.org/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://crontab.guru/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.wikipedia.org/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Read Wikipedia in your language, button, expanded: 164 units not compared
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     20 / 20    100.0% |    20 / 20    100.0% |    20 / 20    100.0%  title
+    621 / 961    64.6% |   961 / 961   100.0% |  2377 / 2377  100.0%  stops
+      9 / 12     75.0% |    12 / 12    100.0% |    18 / 18    100.0%  field
+     72 / 72    100.0% |    72 / 72    100.0% |   103 / 103   100.0%  typed
+    255 / 268    95.1% |   268 / 268   100.0% |   404 / 404   100.0%  headings
+     88 / 96     91.7% |    96 / 96    100.0% |   121 / 121   100.0%  landmarks
+    107 / 140    76.4% |   140 / 140   100.0% |   141 / 141   100.0%  formFields
+    143 / 145    98.6% |   145 / 145   100.0% |   238 / 238   100.0%  graphics
+    247 / 254    97.2% |   254 / 254   100.0% |   794 / 794   100.0%  links
+     36 / 38     94.7% |    38 / 38    100.0% |    80 / 80    100.0%  lists
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    411 / 598    68.7% |   598 / 598   100.0% |  1253 / 1253  100.0%  NAME + ROLE + STATE + STATE
+    193 / 212    91.0% |   212 / 212   100.0% |   441 / 441   100.0%  NAME + ROLE
+    137 / 142    96.5% |   142 / 142   100.0% |   176 / 176   100.0%  NAME + ROLE + LEVEL
+     25 / 109    22.9% |   109 / 109   100.0% |   188 / 188   100.0%  NAME + ROLE + STATE + STATE + STATE
+     55 / 107    51.4% |   107 / 107   100.0% |   120 / 120   100.0%  NAME + ROLE + STATE + STATE + NAME
+     94 / 94    100.0% |    94 / 94    100.0% |   125 / 125   100.0%  NAME
+     60 / 65     92.3% |    65 / 65    100.0% |   454 / 454   100.0%  NAME + ROLE + STATE
+     49 / 49    100.0% |    49 / 49    100.0% |    91 / 91    100.0%  NAME + ROLE + ROLE
+     34 / 34    100.0% |    34 / 34    100.0% |    96 / 96    100.0%  ROLE + COUNT + NAME + ROLE
+     29 / 29    100.0% |    29 / 29    100.0% |    29 / 29    100.0%  NAME + ROLE + NAME + ROLE + ROLE
+
+all channels: 1598 of 2006 units agreed = 79.7%
+with the 0 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 1598 of 2006 units agreed = 79.7%
+figure with the 586 units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: 2016 of 2592 units agreed = 77.8%
+  pressed open on https://www.alberta.ca/: formFields 3, graphics 1, links 55, lists 4
+  pressed open on https://wa.gov/: formFields 9, graphics 11, links 31
+  pressed open on https://sam.gov/: formFields 16, links 50, lists 9, frames 1
+  pressed open on https://www.qld.gov.au/: formFields 4, graphics 1, links 61, lists 6
+  pressed open on https://thepihut.com/: formFields 10, graphics 150
+  pressed open on https://www.wikipedia.org/: formFields 5, links 152, lists 7
+the 10 commonest shapes: 1087 of 1439 = 75.5%
+
+misses by cause (all channels): unexplained 338, no counterpart 67, history 3
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 29: other page state 7, comparable 22
+  other page state: https://www.liverpool.gov.uk/: the banner was dismissed for the fleet and open for the passive browser: 339 units not compared
+  stops out of the figure on https://www.liverpool.gov.uk/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.wa.gov.au/: stops, graphics, links
+  stops out of the figure on https://www.wa.gov.au/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.alberta.ca/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Menu, button, expanded: 63 units not compared
+  stops out of the figure on https://www.alberta.ca/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://wa.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Select language, menu button, expanded: 51 units not compared
+  stops out of the figure on https://wa.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.leeds.gov.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://sam.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Hide Details, button, expanded: 76 units not compared
+  formFields, graphics, links, lists, frames set aside on https://www.qld.gov.au/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Menu, button, expanded: 72 units not compared
+  stops out of the figure on https://www.qld.gov.au/: 0 outside the page (the browser's own UI), 75 after the walk's first lap
+  unstable channels on https://www.texas.gov/: stops, landmarks, graphics, links
+  stops out of the figure on https://www.texas.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.abdn.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 282 units not compared
+  other page state: https://illinois.edu/: the banner was dismissed for the fleet and open for the passive browser: 84 units not compared
+  stops out of the figure on https://illinois.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.brookes.ac.uk/: title, stops, field, typed, landmarks, links
+  stops out of the figure on https://www.brookes.ac.uk/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.lancaster.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 202 units not compared
+  stops out of the figure on https://www.lancaster.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.swansea.ac.uk/: stops, graphics, links
+  stops out of the figure on https://www.swansea.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.sussex.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 143 units not compared
+  formFields, graphics, links, lists, frames set aside on https://thepihut.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: ADD TO CART, button, expanded: 160 units not compared
+  unstable channels on https://www.cdw.com/: stops, links
+  stops out of the figure on https://www.cdw.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.woodcraft.com/: formFields, links
+  stops out of the figure on https://www.cotswoldoutdoor.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.hobbycraft.co.uk/: the banner was dismissed for the fleet and open for the passive browser: 272 units not compared
+  unstable channels on https://www.sfgate.com/: title
+  other page state: https://superuser.com/: the banner was dismissed for the fleet and open for the passive browser: 381 units not compared
+  stops out of the figure on https://rubygems.org/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://webaim.org/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.bing.com/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Collapse image, button, expanded: 10 units not compared
+  unstable channels on https://www.bing.com/: stops, formFields
+  stops out of the figure on https://validator.w3.org/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://crontab.guru/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.wikipedia.org/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Read Wikipedia in your language, button, expanded: 164 units not compared
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     20 / 20    100.0% |    20 / 22     90.9% |    22 / 22    100.0%  title
+    887 / 1321   67.1% |  1321 / 1372   96.3% |  3174 / 3174  100.0%  stops
+      9 / 12     75.0% |    12 / 13     92.3% |    19 / 19    100.0%  field
+     72 / 72    100.0% |    72 / 78     92.3% |   109 / 109   100.0%  typed
+    255 / 268    95.1% |   268 / 268   100.0% |   404 / 404   100.0%  headings
+    102 / 113    90.3% |   113 / 116    97.4% |   143 / 143   100.0%  landmarks
+    166 / 201    82.6% |   201 / 202    99.5% |   207 / 207   100.0%  formFields
+    161 / 163    98.8% |   163 / 166    98.2% |   259 / 259   100.0%  graphics
+    526 / 533    98.7% |   533 / 541    98.5% |  1262 / 1262  100.0%  links
+     36 / 38     94.7% |    38 / 38    100.0% |    80 / 80    100.0%  lists
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    587 / 815    72.0% |   815 / 850    95.9% |  1801 / 1801  100.0%  NAME + ROLE + STATE + STATE
+    324 / 343    94.5% |   343 / 343   100.0% |   657 / 657   100.0%  NAME + ROLE
+     72 / 148    48.6% |   148 / 149    99.3% |   148 / 148   100.0%  NAME + ROLE + STATE + STATE + NAME
+    138 / 143    96.5% |   143 / 143   100.0% |   177 / 177   100.0%  NAME + ROLE + LEVEL
+     35 / 125    28.0% |   125 / 129    96.9% |   229 / 229   100.0%  NAME + ROLE + STATE + STATE + STATE
+     88 / 103    85.4% |   103 / 105    98.1% |   512 / 512   100.0%  NAME + ROLE + STATE
+     94 / 94    100.0% |    94 / 102    92.2% |   134 / 134   100.0%  NAME
+     89 / 90     98.9% |    90 / 90    100.0% |   105 / 105   100.0%  NAME + ROLE + NAME + ROLE
+     78 / 78    100.0% |    78 / 78    100.0% |   124 / 124   100.0%  NAME + ROLE + ROLE
+     39 / 39    100.0% |    39 / 39    100.0% |   113 / 113   100.0%  ROLE + COUNT + NAME + ROLE
+
+all channels: 2234 of 2741 units agreed = 81.5%
+with the 75 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 2294 of 2816 units agreed = 81.5%
+  fleet-differs on https://www.wa.gov.au/: stops 1, graphics 1, links 1
+  fleet-differs on https://www.texas.gov/: stops 2, landmarks 2, graphics 1, links 2
+  fleet-differs on https://www.brookes.ac.uk/: title 1, stops 42, field 1, typed 6, landmarks 1, links 1
+  fleet-differs on https://www.swansea.ac.uk/: stops 2, graphics 1, links 1
+  fleet-differs on https://www.cdw.com/: stops 3, links 3
+  fleet-differs on https://www.woodcraft.com/: formFields 1
+  fleet-differs on https://www.sfgate.com/: title 1
+  fleet-differs on https://www.bing.com/: stops 1
+figure with the 596 units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: 2653 of 3337 units agreed = 79.5%
+  pressed open on https://www.alberta.ca/: formFields 3, graphics 1, links 55, lists 4
+  pressed open on https://wa.gov/: formFields 9, graphics 11, links 31
+  pressed open on https://sam.gov/: formFields 16, links 50, lists 9, frames 1
+  pressed open on https://www.qld.gov.au/: formFields 4, graphics 1, links 61, lists 6
+  pressed open on https://thepihut.com/: formFields 10, graphics 150
+  pressed open on https://www.bing.com/: formFields 10
+  pressed open on https://www.wikipedia.org/: formFields 5, links 152, lists 7
+the 10 commonest shapes: 1544 of 1978 = 78.1%
+
+misses by cause (all channels): unexplained 346, no counterpart 158, history 3

@@ -209,6 +209,15 @@ class List(unittest.TestCase):
         self.assertEqual([e['round'] for e in twice['builds'][0]['earlier']], [4.5, 1])
         self.assertEqual(twice['builds'][0]['earlier'][0]['measured']['extension-linux'], exam)
 
+    def test_the_second_production_exam_is_round_four_point_six_and_the_first_stays_in_the_record(self):
+        first = {**figure_of(1, agreement=0.91), 'figure': 'middleware/results/production-exam/held-out/156.0.8078.4/extension-linux/'}
+        second = {**figure_of(1, agreement=0.92), 'figure': 'middleware/results/production-exam-2/held-out/156.0.8078.4/extension-linux/'}
+        self.assertEqual(rnd.round_of(second), 4.6)
+        once = rnd.fill_list(self.listing(), {'156.0.8078.4': {'extension-linux': first}})
+        twice = rnd.fill_list(once, {'156.0.8078.4': {'extension-linux': second}})
+        self.assertEqual([e['round'] for e in twice['builds'][0]['earlier']], [4.5, 1])
+        self.assertEqual(twice['builds'][0]['earlier'][0]['measured']['extension-linux'], first)
+
     def test_a_figure_of_the_same_round_filled_again_is_replaced_and_not_kept_as_an_earlier_round(self):
         out = rnd.fill_list(self.listing(), {'156.0.8078.4': {'extension-linux': figure_of(1, agreement=0.85)}})
         self.assertEqual(out['builds'][0]['measured']['extension-linux']['agreement'], 0.85)

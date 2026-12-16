@@ -1,0 +1,1861 @@
+{
+ "rule": "results/production-exam-2/rule.md",
+ "candidates": 119,
+ "excludedHosts": {
+  "all": [
+   "127.0.0.1",
+   "aa.com.tr",
+   "abc.net.au",
+   "abcnews.go.com",
+   "abebooks.co.uk",
+   "abs.gov.au",
+   "accuweather.com",
+   "acehardware.com",
+   "adafruit.com",
+   "adelaide.edu.au",
+   "adobe.com",
+   "adorama.com",
+   "airtable.com",
+   "aldi.us",
+   "alibris.com",
+   "aljazeera.com",
+   "allrecipes.com",
+   "amtrak.com",
+   "anthropologie.com",
+   "anu.edu.au",
+   "ao.com",
+   "apnews.com",
+   "archives.gov",
+   "argos.co.uk",
+   "arizona.edu",
+   "arstechnica.com",
+   "asana.com",
+   "asos.com",
+   "atlassian.com",
+   "ato.gov.au",
+   "auckland.ac.nz",
+   "australia.gov.au",
+   "autozone.com",
+   "axios.com",
+   "backcountry.com",
+   "bankofengland.co.uk",
+   "barnesandnoble.com",
+   "base64decode.org",
+   "base64encode.org",
+   "basspro.com",
+   "bath.ac.uk",
+   "bathingwaters.sepa.org.uk",
+   "bbc.com",
+   "bea.gov",
+   "berkeley.edu",
+   "bestbuy.com",
+   "betterworldbooks.com",
+   "bhphotovideo.com",
+   "bjs.com",
+   "blm.gov",
+   "bloomberg.com",
+   "bls.gov",
+   "boardgamegeek.com",
+   "booking.com",
+   "bookshop.org",
+   "boots.com",
+   "bostonglobe.com",
+   "bostonherald.com",
+   "breakingnews.ie",
+   "bristol.ac.uk",
+   "bristol.gov.uk",
+   "britannica.com",
+   "british-history.ac.uk",
+   "brown.edu",
+   "browserling.com",
+   "bu.edu",
+   "bundlephobia.com",
+   "bunnings.com.au",
+   "businessinsider.com",
+   "buzzfeed.com",
+   "cabelas.com",
+   "calculator.net",
+   "calculatorsoup.com",
+   "caltech.edu",
+   "cam.ac.uk",
+   "canada.ca",
+   "canadiantire.ca",
+   "caniemail.com",
+   "caniuse.com",
+   "canva.com",
+   "capture-host",
+   "cardiff.ac.uk",
+   "carhartt.com",
+   "caselaw.nationalarchives.gov.uk",
+   "catalog.data.gov",
+   "cbc.ca",
+   "cbo.gov",
+   "cbsnews.com",
+   "cdc.gov",
+   "census.gov",
+   "channelnewsasia.com",
+   "check-for-flooding.service.gov.uk",
+   "chewy.com",
+   "chicagotribune.com",
+   "cisa.gov",
+   "classes.berkeley.edu",
+   "cms.gov",
+   "cmu.edu",
+   "cnbc.com",
+   "cnet.com",
+   "cnn.com",
+   "codebeautify.org",
+   "codecademy.com",
+   "codepen.io",
+   "colorado.edu",
+   "columbia.edu",
+   "congress.gov",
+   "consumerfinance.gov",
+   "convertio.co",
+   "copyright.gov",
+   "cornell.edu",
+   "costco.com",
+   "coursera.org",
+   "cqc.org.uk",
+   "craigslist.org",
+   "crateandbarrel.com",
+   "crates.io",
+   "crutchfield.com",
+   "csmonitor.com",
+   "ctvnews.ca",
+   "currys.co.uk",
+   "cvs.com",
+   "dartmouth.edu",
+   "data.gov.uk",
+   "data.southwark.gov.uk",
+   "dawn.com",
+   "decathlon.co.uk",
+   "deepl.com",
+   "dell.com",
+   "denverpost.com",
+   "design-patterns.service.justice.gov.uk",
+   "design-system.service.gov.uk",
+   "desmos.com",
+   "devdocs.io",
+   "developer.mozilla.org",
+   "dhs.gov",
+   "dickblick.com",
+   "dickssportinggoods.com",
+   "dictionary.com",
+   "diffchecker.com",
+   "digikey.com",
+   "digitalocean.com",
+   "dillards.com",
+   "discogs.com",
+   "disinfectants.defra.gov.uk",
+   "doi.gov",
+   "dol.gov",
+   "dropbox.com",
+   "duckduckgo.com",
+   "duke.edu",
+   "dunelm.com",
+   "durham.ac.uk",
+   "dutchnews.nl",
+   "dw.com",
+   "ebay.co.uk",
+   "ecfr.gov",
+   "economist.com",
+   "ed.ac.uk",
+   "ed.gov",
+   "eddiebauer.com",
+   "edx.org",
+   "eeoc.gov",
+   "emory.edu",
+   "en.wikipedia.org",
+   "energy.gov",
+   "engadget.com",
+   "english.elpais.com",
+   "environment.data.gov.uk",
+   "epa.gov",
+   "epochconverter.com",
+   "etsy.com",
+   "euronews.com",
+   "european-union.europa.eu",
+   "events.bl.uk",
+   "evo.com",
+   "excalidraw.com",
+   "exeter.ac.uk",
+   "expedia.com",
+   "faa.gov",
+   "fbi.gov",
+   "fcc.gov",
+   "fda.gov",
+   "fdic.gov",
+   "fec.gov",
+   "federalregister.gov",
+   "fema.gov",
+   "figma.com",
+   "financial-ombudsman.org.uk",
+   "find-and-update.company-information.service.gov.uk",
+   "flightaware.com",
+   "forbes.com",
+   "forms.charitycommission.gov.uk",
+   "foxnews.com",
+   "foyles.co.uk",
+   "france24.com",
+   "freecodecamp.org",
+   "freeformatter.com",
+   "ft.com",
+   "ftc.gov",
+   "futurelearn.com",
+   "fws.gov",
+   "gao.gov",
+   "gap.com",
+   "gatech.edu",
+   "geeksforgeeks.org",
+   "gigacalculator.com",
+   "github.com",
+   "gla.ac.uk",
+   "globalnews.ca",
+   "goodreads.com",
+   "gov.ie",
+   "gov.scot",
+   "gov.sg",
+   "gov.uk",
+   "gov.wales",
+   "govinfo.gov",
+   "govt.nz",
+   "grainger.com",
+   "grammarly.com",
+   "grants.gov",
+   "guitarcenter.com",
+   "gutenberg.org",
+   "halfords.com",
+   "harborfreight.com",
+   "harvard.edu",
+   "health.gov.au",
+   "healthcare.gov",
+   "hhs.gov",
+   "hindustantimes.com",
+   "historicenvironment.scot",
+   "hm.com",
+   "hn.algolia.com",
+   "hobbylobby.com",
+   "hollandandbarrett.com",
+   "homedepot.com",
+   "hotels.com",
+   "house.gov",
+   "hp.com",
+   "hse.gov.uk",
+   "hub.docker.com",
+   "hubspot.com",
+   "hud.gov",
+   "huffpost.com",
+   "ico.org.uk",
+   "iherb.com",
+   "ikea.com",
+   "ilovepdf.com",
+   "imdb.com",
+   "imperial.ac.uk",
+   "inchcalculator.com",
+   "indeed.com",
+   "independent.co.uk",
+   "indiana.edu",
+   "indianexpress.com",
+   "ird.govt.nz",
+   "irishtimes.com",
+   "irs.gov",
+   "japantimes.co.jp",
+   "jbhifi.com.au",
+   "jcpenney.com",
+   "jcrew.com",
+   "jensonusa.com",
+   "jhu.edu",
+   "johnlewis.com",
+   "jsfiddle.net",
+   "jsonformatter.org",
+   "jsonlint.com",
+   "judiciary.uk",
+   "justice.gov",
+   "kayak.co.uk",
+   "kcl.ac.uk",
+   "kent.ac.uk",
+   "khanacademy.org",
+   "kingarthurbaking.com",
+   "kohls.com",
+   "kroger.com",
+   "kth.se",
+   "landsend.com",
+   "latimes.com",
+   "lbhf.gov.uk",
+   "leeds.ac.uk",
+   "legislation.gov.uk",
+   "lego.com",
+   "lenovo.com",
+   "librarything.com",
+   "llbean.com",
+   "loc.gov",
+   "london.gov.uk",
+   "lowes.com",
+   "lse.ac.uk",
+   "lushusa.com",
+   "lwn.net",
+   "macys.com",
+   "mailchimp.com",
+   "manchester.ac.uk",
+   "manchester.gov.uk",
+   "mapquest.com",
+   "marksandspencer.com",
+   "mashable.com",
+   "mass.gov",
+   "mathsisfun.com",
+   "mcgill.ca",
+   "mcmaster.com",
+   "medicare.gov",
+   "menards.com",
+   "merriam-webster.com",
+   "michaels.com",
+   "microcenter.com",
+   "mit.edu",
+   "monash.edu",
+   "monday.com",
+   "monoprice.com",
+   "mortgagecalculator.org",
+   "motherjones.com",
+   "mouser.com",
+   "msu.edu",
+   "musicbrainz.org",
+   "musiciansfriend.com",
+   "mygov.scot",
+   "nasa.gov",
+   "nationalarchives.gov.uk",
+   "nationalexpress.com",
+   "nationalpost.com",
+   "nationalrail.co.uk",
+   "nationwide.co.uk",
+   "nature.com",
+   "nbcnews.com",
+   "netlify.com",
+   "networkrail.co.uk",
+   "newbalance.com",
+   "newegg.com",
+   "news.google.com",
+   "news.ycombinator.com",
+   "newsweek.com",
+   "newyorker.com",
+   "next.co.uk",
+   "nhs.uk",
+   "nhtsa.gov",
+   "nice.org.uk",
+   "nidirect.gov.uk",
+   "nih.gov",
+   "nike.com",
+   "nist.gov",
+   "nlrb.gov",
+   "nls.uk",
+   "noaa.gov",
+   "nordstrom.com",
+   "northeastern.edu",
+   "northwestern.edu",
+   "notion.com",
+   "nottingham.ac.uk",
+   "npmjs.com",
+   "npmtrends.com",
+   "npr.org",
+   "nps.gov",
+   "nrc.gov",
+   "nrscotland.gov.uk",
+   "nsf.gov",
+   "nsw.gov.au",
+   "ntsb.gov",
+   "nypl.org",
+   "nypost.com",
+   "nytimes.com",
+   "nyu.edu",
+   "nzherald.co.nz",
+   "ocw.mit.edu",
+   "officedepot.com",
+   "officeworks.com.au",
+   "ofgem.gov.uk",
+   "omnicalculator.com",
+   "onelook.com",
+   "online-convert.com",
+   "ons.gov.uk",
+   "ontario.ca",
+   "open.ac.uk",
+   "openlibrary.org",
+   "openstax.org",
+   "openstreetmap.org",
+   "openweathermap.org",
+   "opm.gov",
+   "oregonlive.com",
+   "oregonstate.edu",
+   "osha.gov",
+   "osu.edu",
+   "otago.ac.nz",
+   "overstock.com",
+   "ox.ac.uk",
+   "parliament.uk",
+   "passwordsgenerator.net",
+   "patagonia.com",
+   "pbs.org",
+   "percentagecalculator.net",
+   "petco.com",
+   "photopea.com",
+   "phys.org",
+   "pinterest.com",
+   "politico.com",
+   "postman.com",
+   "potterybarn.com",
+   "powells.com",
+   "primary-authority.beis.gov.uk",
+   "princeton.edu",
+   "producthunt.com",
+   "propublica.org",
+   "psu.edu",
+   "publix.com",
+   "purdue.edu",
+   "pypi.org",
+   "quantamagazine.org",
+   "qub.ac.uk",
+   "quora.com",
+   "random.org",
+   "rapidtables.com",
+   "ratings.food.gov.uk",
+   "ready.gov",
+   "recreation.gov",
+   "regex101.com",
+   "regexr.com",
+   "rei.com",
+   "replit.com",
+   "reports.ofsted.gov.uk",
+   "reuters.com",
+   "reverb.com",
+   "rhymezone.com",
+   "rice.edu",
+   "richersounds.com",
+   "rnz.co.nz",
+   "rochester.edu",
+   "rome2rio.com",
+   "rte.ie",
+   "rutgers.edu",
+   "ryanair.com",
+   "safeway.com",
+   "sainsburys.co.uk",
+   "salon.com",
+   "samsclub.com",
+   "sba.gov",
+   "sbs.com.au",
+   "sciencenews.org",
+   "scmp.com",
+   "scotcourts.gov.uk",
+   "scotsman.com",
+   "screwfix.com",
+   "seattletimes.com",
+   "sec.gov",
+   "senate.gov",
+   "sephora.com",
+   "service-manual.nhs.uk",
+   "servicesaustralia.gov.au",
+   "sfchronicle.com",
+   "sheffield.ac.uk",
+   "skyscanner.net",
+   "slack.com",
+   "slashdot.org",
+   "slate.com",
+   "smartsheet.com",
+   "smh.com.au",
+   "smithsonianmag.com",
+   "southampton.ac.uk",
+   "space.com",
+   "sparkfun.com",
+   "sparknotes.com",
+   "speedtest.net",
+   "spiegel.de",
+   "sportengland.org",
+   "sportsdirect.com",
+   "ssa.gov",
+   "st-andrews.ac.uk",
+   "stackblitz.com",
+   "stackoverflow.com",
+   "standard.co.uk",
+   "stanford.edu",
+   "staples.com",
+   "startribune.com",
+   "state.gov",
+   "stats.govt.nz",
+   "straitstimes.com",
+   "stripe.com",
+   "studentaid.gov",
+   "study.ed.ac.uk",
+   "study.unimelb.edu.au",
+   "superdrug.com",
+   "supremecourt.gov",
+   "sweetwater.com",
+   "swissinfo.ch",
+   "sydney.edu.au",
+   "tablesgenerator.com",
+   "target.com",
+   "tcd.ie",
+   "techcrunch.com",
+   "techradar.com",
+   "telegraph.co.uk",
+   "tesco.com",
+   "tfl.gov.uk",
+   "the-internet.herokuapp.com",
+   "theatlantic.com",
+   "theconversation.com",
+   "thedailybeast.com",
+   "thefreedictionary.com",
+   "theguardian.com",
+   "thehindu.com",
+   "theintercept.com",
+   "thejournal.ie",
+   "theregister.com",
+   "thesaurus.com",
+   "thetrainline.com",
+   "theverge.com",
+   "thomann.de",
+   "thriftbooks.com",
+   "time.com",
+   "timeanddate.com",
+   "tinkercad.com",
+   "tinypng.com",
+   "tomshardware.com",
+   "toolstation.com",
+   "toronto.ca",
+   "tractorsupply.com",
+   "transport.gov.scot",
+   "transportation.gov",
+   "travel.state.gov",
+   "treasury.gov",
+   "trello.com",
+   "tripadvisor.com",
+   "tufts.edu",
+   "tutorialspoint.com",
+   "twilio.com",
+   "typeform.com",
+   "ubc.ca",
+   "ucas.com",
+   "ucd.ie",
+   "uchicago.edu",
+   "ucl.ac.uk",
+   "ucla.edu",
+   "uiowa.edu",
+   "uline.com",
+   "ulta.com",
+   "umich.edu",
+   "umn.edu",
+   "unc.edu",
+   "uniqlo.com",
+   "unitconverters.net",
+   "unixtimestamp.com",
+   "unsw.edu.au",
+   "upenn.edu",
+   "upi.com",
+   "uq.edu.au",
+   "urlencoder.org",
+   "usa.gov",
+   "usatoday.com",
+   "usc.edu",
+   "uscis.gov",
+   "usda.gov",
+   "usgs.gov",
+   "usmint.gov",
+   "usnews.com",
+   "usps.com",
+   "uspto.gov",
+   "utexas.edu",
+   "utoronto.ca",
+   "uwa.edu.au",
+   "va.gov",
+   "vanderbilt.edu",
+   "vercel.com",
+   "very.co.uk",
+   "vice.com",
+   "virginia.edu",
+   "vitacost.com",
+   "voanews.com",
+   "vox.com",
+   "w3.org",
+   "w3schools.com",
+   "walesonline.co.uk",
+   "walgreens.com",
+   "walmart.com",
+   "warwick.ac.uk",
+   "washington.edu",
+   "washingtonpost.com",
+   "washu.edu",
+   "waterstones.com",
+   "wayfair.com",
+   "weather.com",
+   "weather.gov",
+   "weather.metoffice.gov.uk",
+   "webstaurantstore.com",
+   "wegmans.com",
+   "whitehouse.gov",
+   "whsmith.co.uk",
+   "wickes.co.uk",
+   "williams-sonoma.com",
+   "wired.com",
+   "wisc.edu",
+   "wolframalpha.com",
+   "wordcounter.net",
+   "wordhippo.com",
+   "wordreference.com",
+   "worldtimebuddy.com",
+   "wsj.com",
+   "wunderground.com",
+   "xe.com",
+   "yale.edu",
+   "yelp.com",
+   "york.ac.uk",
+   "zappos.com",
+   "zara.com",
+   "zdnet.com",
+   "zillow.com",
+   "zoom.us",
+   "zoro.com",
+   "zumiez.com"
+  ],
+  "candidatesDropped": {}
+ },
+ "resolvedFrom": "fleet box a11y-worker-6,a11y-worker-7, /home/agent/.cache/a11ign/tmp/run-t-A11-642/claude-1000/s/647856538887/scratchpad/sel/resolved.json",
+ "redirects": {
+  "kept": 5,
+  "dropped": 16
+ },
+ "short": [
+  "tables"
+ ],
+ "sample": [
+  {
+   "url": "https://www.liverpool.gov.uk/",
+   "address": "https://www.liverpool.gov.uk/",
+   "candidate": "https://www.liverpool.gov.uk/",
+   "category": "gov",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 116,
+   "textFields": 1,
+   "title": "Resident - Liverpool City Council",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.wa.gov.au/",
+   "address": "https://www.wa.gov.au/",
+   "candidate": "https://www.wa.gov.au/",
+   "category": "gov",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 25,
+   "textFields": 2,
+   "title": "Home | Western Australian Government",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.alberta.ca/",
+   "address": "https://www.alberta.ca/",
+   "candidate": "https://www.alberta.ca/",
+   "category": "gov",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "Government of Alberta | Alberta.ca",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://wa.gov/",
+   "address": "https://wa.gov/",
+   "candidate": "https://www.wa.gov/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 42,
+   "textFields": 1,
+   "title": "Home - WA.GOV",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.leeds.gov.uk/",
+   "address": "https://www.leeds.gov.uk/",
+   "candidate": "https://www.leeds.gov.uk/",
+   "category": "gov",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 119,
+   "textFields": 1,
+   "title": "Welcome to Leeds | Leeds.gov.uk",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://sam.gov/",
+   "address": "https://sam.gov/",
+   "candidate": "https://www.sam.gov/",
+   "category": "gov",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "Home | SAM.gov",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.qld.gov.au/",
+   "address": "https://www.qld.gov.au/",
+   "candidate": "https://www.qld.gov.au/",
+   "category": "gov",
+   "order": 17,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 65,
+   "textFields": 2,
+   "title": "Queensland Government",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.texas.gov/",
+   "address": "https://www.texas.gov/",
+   "candidate": "https://www.texas.gov/",
+   "category": "gov",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 50,
+   "textFields": 1,
+   "title": "The Official Website of the State of Texas | Texas.gov",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.abdn.ac.uk/",
+   "address": "https://www.abdn.ac.uk/",
+   "candidate": "https://www.abdn.ac.uk/",
+   "category": "education",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 65,
+   "textFields": 1,
+   "title": "Home | The University of Aberdeen",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://illinois.edu/",
+   "address": "https://illinois.edu/",
+   "candidate": "https://www.illinois.edu/",
+   "category": "education",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 78,
+   "textFields": 2,
+   "title": "Illinois",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.brookes.ac.uk/",
+   "address": "https://www.brookes.ac.uk/",
+   "candidate": "https://www.brookes.ac.uk/",
+   "category": "education",
+   "order": 5,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 40,
+   "textFields": 1,
+   "title": "With you every step of the way - Oxford Brookes University",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.lancaster.ac.uk/",
+   "address": "https://www.lancaster.ac.uk/",
+   "candidate": "https://www.lancaster.ac.uk/",
+   "category": "education",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 78,
+   "textFields": 1,
+   "title": "Home - Lancaster University",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.swansea.ac.uk/",
+   "address": "https://www.swansea.ac.uk/",
+   "candidate": "https://www.swansea.ac.uk/",
+   "category": "education",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 58,
+   "textFields": 2,
+   "title": "Swansea University",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.sussex.ac.uk/",
+   "address": "https://www.sussex.ac.uk/",
+   "candidate": "https://www.sussex.ac.uk/",
+   "category": "education",
+   "order": 14,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 60,
+   "textFields": 1,
+   "title": "University of Sussex - a leading, research-intensive university",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://thepihut.com/",
+   "address": "https://thepihut.com/",
+   "candidate": "https://thepihut.com/",
+   "category": "commerce",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 649,
+   "textFields": 2,
+   "title": "The Ultimate Raspberry Pi & Maker Store",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.cdw.com/",
+   "address": "https://www.cdw.com/",
+   "candidate": "https://www.cdw.com/",
+   "category": "commerce",
+   "order": 6,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "CDW: IT Solutions and Services, Hardware, Software for Business",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.woodcraft.com/",
+   "address": "https://www.woodcraft.com/",
+   "candidate": "https://www.woodcraft.com/",
+   "category": "commerce",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 202,
+   "textFields": 2,
+   "title": "Woodcraft Supply | Woodworking Hand Tools, Power Tools, Wood, Projects",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.cotswoldoutdoor.com/",
+   "address": "https://www.cotswoldoutdoor.com/",
+   "candidate": "https://www.cotswoldoutdoor.com/",
+   "category": "commerce",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 84,
+   "textFields": 2,
+   "title": "Outdoor Clothing & Equipment | Cotswold Outdoor",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.hobbycraft.co.uk/",
+   "address": "https://www.hobbycraft.co.uk/",
+   "candidate": "https://www.hobbycraft.co.uk/",
+   "category": "commerce",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 231,
+   "textFields": 2,
+   "title": "Hobbycraft | Shop Craft Supplies Online",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.sfgate.com/",
+   "address": "https://www.sfgate.com/",
+   "candidate": "https://www.sfgate.com/",
+   "category": "news",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 243,
+   "textFields": 2,
+   "title": "SFGATE: San Francisco Bay Area News, Sports, Culture, Travel, Food, California Parks",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://superuser.com/",
+   "address": "https://superuser.com/",
+   "candidate": "https://superuser.com/",
+   "category": "app-like",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 173,
+   "textFields": 1,
+   "title": "Super User",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://rubygems.org/",
+   "address": "https://rubygems.org/",
+   "candidate": "https://rubygems.org/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 34,
+   "textFields": 1,
+   "title": "RubyGems.org | your community gem host",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://webaim.org/",
+   "address": "https://webaim.org/",
+   "candidate": "https://webaim.org/",
+   "category": "app-like",
+   "order": 4,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 46,
+   "textFields": 2,
+   "title": "WebAIM: Web Accessibility In Mind",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://fonts.google.com/",
+   "address": "https://fonts.google.com/",
+   "candidate": "https://fonts.google.com/",
+   "category": "app-like",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 43,
+   "textFields": 1,
+   "title": "Browse Fonts - Google Fonts",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.bing.com/",
+   "address": "https://www.bing.com/",
+   "candidate": "https://www.bing.com/",
+   "category": "app-like",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "Search - Microsoft Bing",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://validator.w3.org/",
+   "address": "https://validator.w3.org/",
+   "candidate": "https://validator.w3.org/",
+   "category": "app-like",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 42,
+   "textFields": 1,
+   "title": "The W3C Markup Validation Service",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://crontab.guru/",
+   "address": "https://crontab.guru/",
+   "candidate": "https://crontab.guru/",
+   "category": "app-like",
+   "order": 17,
+   "reason": "coverage: tables",
+   "features": [
+    "tables"
+   ],
+   "consent": false,
+   "tabStops": 19,
+   "textFields": 1,
+   "title": "Crontab.guru - The cron schedule expression generator",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://www.wikipedia.org/",
+   "address": "https://www.wikipedia.org/",
+   "candidate": "https://www.wikipedia.org/",
+   "category": "app-like",
+   "order": 15,
+   "reason": "coverage: long lists",
+   "features": [
+    "forms",
+    "long lists",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 51,
+   "textFields": 1,
+   "title": "Wikipedia",
+   "round": "production-exam-2"
+  },
+  {
+   "url": "https://wise.com/",
+   "address": "https://wise.com/",
+   "candidate": "https://www.wise.com/",
+   "category": "app-like",
+   "order": 20,
+   "reason": "coverage: long lists",
+   "features": [
+    "forms",
+    "long lists",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 189,
+   "textFields": 3,
+   "title": "Wise: The international account | Money without borders | Wise United Kingdom",
+   "round": "production-exam-2"
+  }
+ ],
+ "rejected": [
+  {
+   "url": "https://www.plymouth.ac.uk/",
+   "category": "education",
+   "why": "the frozen gate: more than 20% from the live load: headings 15, live 96; links 95, live 144"
+  },
+  {
+   "url": "https://www.strath.ac.uk/",
+   "category": "education",
+   "why": "the frozen gate: more than 20% from the live load: headings 20, live 164; links 166, live 242"
+  },
+  {
+   "url": "https://www.rockler.com/",
+   "category": "commerce",
+   "why": "the frozen gate: more than 20% from the live load: headings 43, live 282"
+  },
+  {
+   "url": "https://www.petsathome.com/",
+   "category": "commerce",
+   "why": "the frozen gate: the title is '500 - Internal Server Error', live \"Pets at Home | Pet Shop | The UK's Leader In Pet Care\""
+  },
+  {
+   "url": "https://www.overclockers.co.uk/",
+   "category": "commerce",
+   "why": "the frozen gate: more than 20% from the live load: headings 24, live 203"
+  },
+  {
+   "url": "https://www.birminghammail.co.uk/",
+   "category": "news",
+   "why": "the frozen gate: the title is '', live 'Birmingham Live - Birmingham news, features, information and sport'"
+  },
+  {
+   "url": "https://www.espn.com/",
+   "category": "news",
+   "why": "the frozen gate: the title is 'ESPN - Serving Sports Fans. Anytime. Anywhere.', live 'ESPN United Kingdom - Serving Sports Fans. Anytime. Anywhere.'"
+  },
+  {
+   "url": "https://packagist.org/",
+   "category": "app-like",
+   "why": "the frozen gate: more than 20% from the live load: headings 14, live 34; links 39, live 82"
+  },
+  {
+   "url": "https://www.dafont.com/",
+   "category": "app-like",
+   "why": "the frozen gate: more than 20% from the live load: headings 0, live 235; links 179, live 824"
+  },
+  {
+   "url": "https://www.defense.gov/",
+   "category": "gov",
+   "final": "https://www.war.gov/",
+   "why": "redirects to https://www.war.gov/: another host"
+  },
+  {
+   "url": "https://www.interior.gov/",
+   "category": "gov",
+   "final": "https://www.doi.gov/",
+   "why": "redirects to https://www.doi.gov/: its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-4/banner-states.json)"
+  },
+  {
+   "url": "https://www.oregon.gov/",
+   "category": "gov",
+   "final": "https://www.oregon.gov/Pages/index.aspx",
+   "why": "redirects to https://www.oregon.gov/Pages/index.aspx: another page of its site"
+  },
+  {
+   "url": "https://www.nyc.gov/",
+   "category": "gov",
+   "final": "https://www.nyc.gov/main?categoria=retiro&lat=18.400994058571964&lng=-65.96426046771244&orderBy=0&page=52&producto=Remote+Deposit&webview=1",
+   "why": "redirects to https://www.nyc.gov/main?categoria=retiro&lat=18.400994058571964&lng=-65.96426046771244&orderBy=0&page=52&producto=Remote+Deposit&webview=1: another page of its site"
+  },
+  {
+   "url": "https://www.tax.service.gov.uk/",
+   "category": "gov",
+   "final": "https://www.gov.uk/government/organisations/hm-revenue-customs",
+   "why": "redirects to https://www.gov.uk/government/organisations/hm-revenue-customs: its host is one the emulator was fitted or fixed on (middleware/results/tree-source-structure/candidates.json)"
+  },
+  {
+   "url": "https://www.gov.bc.ca/",
+   "category": "gov",
+   "final": "https://www2.gov.bc.ca/gov/content/home",
+   "why": "redirects to https://www2.gov.bc.ca/gov/content/home: another host"
+  },
+  {
+   "url": "https://www.soton.ac.uk/",
+   "category": "education",
+   "final": "https://www.southampton.ac.uk/",
+   "why": "redirects to https://www.southampton.ac.uk/: its host is one the emulator was fitted or fixed on (middleware/results/production-exam/candidates.json)"
+  },
+  {
+   "url": "https://www.ualberta.ca/",
+   "category": "education",
+   "final": "https://www.ualberta.ca/en/index.html",
+   "why": "redirects to https://www.ualberta.ca/en/index.html: another page of its site"
+  },
+  {
+   "url": "https://www.mooc.org/",
+   "category": "education",
+   "final": "https://www.edx.org/",
+   "why": "redirects to https://www.edx.org/: its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-3/banner-states.json)"
+  },
+  {
+   "url": "https://www.bham.ac.uk/",
+   "category": "education",
+   "final": "https://www.birmingham.ac.uk/",
+   "why": "redirects to https://www.birmingham.ac.uk/: another host"
+  },
+  {
+   "url": "https://uk.rs-online.com/",
+   "category": "commerce",
+   "final": "https://uk.rs-online.com/web/",
+   "why": "redirects to https://uk.rs-online.com/web/: another page of its site"
+  },
+  {
+   "url": "https://www.dailymail.co.uk/",
+   "category": "news",
+   "final": "https://www.dailymail.com/home/index.html",
+   "why": "redirects to https://www.dailymail.com/home/index.html: another host"
+  },
+  {
+   "url": "https://timesofindia.indiatimes.com/",
+   "category": "news",
+   "final": "https://timesofindia.indiatimes.com/uk",
+   "why": "redirects to https://timesofindia.indiatimes.com/uk: another page of its site"
+  },
+  {
+   "url": "https://jigsaw.w3.org/",
+   "category": "app-like",
+   "final": "http://jigsaw.w3.org/Overview.html",
+   "why": "redirects to http://jigsaw.w3.org/Overview.html: another page of its site"
+  },
+  {
+   "url": "https://gitlab.com/",
+   "category": "app-like",
+   "final": "https://about.gitlab.com/",
+   "why": "redirects to https://about.gitlab.com/: another host"
+  },
+  {
+   "url": "https://en.wiktionary.org/",
+   "category": "app-like",
+   "final": "https://en.wiktionary.org/wiki/Wiktionary:Main_Page",
+   "why": "redirects to https://en.wiktionary.org/wiki/Wiktionary:Main_Page: another page of its site"
+  },
+  {
+   "url": "https://www.tsa.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 59,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.gsa.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 79,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.bom.gov.au/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 4,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.colorado.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.edinburgh.gov.uk/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.sa.gov.au/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.birmingham.gov.uk/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.vic.gov.au/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 83,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.cbp.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 43,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ucsd.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 78,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.essex.ac.uk/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ufl.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 68,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.vt.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.port.ac.uk/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 65,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ncsu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 54,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.reading.ac.uk/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 57,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.waitrose.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.waitrose.com/"
+  },
+  {
+   "url": "https://www.diy.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 1,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ebuyer.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.ebuyer.com/"
+  },
+  {
+   "url": "https://www.academy.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.academy.com/"
+  },
+  {
+   "url": "https://www.lakeland.co.uk/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 538,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.fortnumandmason.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 82,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.evanscycles.com/",
+   "category": "commerce",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.evanscycles.com/"
+  },
+  {
+   "url": "https://www.smythstoys.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.scan.co.uk/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.theage.com.au/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 309,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.mercurynews.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 187,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.skysports.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 164,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.infoworld.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 147,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.thetimes.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 433,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.channel4.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 53,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.nationalgeographic.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 170,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.itv.com/",
+   "category": "news",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.itv.com/"
+  },
+  {
+   "url": "https://www.news.com.au/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.dallasnews.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 179,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.miamiherald.com/",
+   "category": "news",
+   "why": "not opened: page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.miamiherald.com/"
+  },
+  {
+   "url": "https://www.stuff.co.nz/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 448,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.liverpoolecho.co.uk/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 267,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.newscientist.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 220,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.mirror.co.uk/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 222,
+   "textFields": 0
+  },
+  {
+   "url": "https://lite.cnn.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 113,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.scientificamerican.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 4,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.manchestereveningnews.co.uk/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 343,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.startpage.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 7,
+   "textFields": 0
+  },
+  {
+   "url": "https://coolors.co/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 60,
+   "textFields": 0
+  },
+  {
+   "url": "https://codesandbox.io/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 38,
+   "textFields": 0
+  },
+  {
+   "url": "https://www.ca.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.federalreserve.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.metoffice.gov.uk/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.birmingham.ac.uk/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.hw.ac.uk/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.uea.ac.uk/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.qmul.ac.uk/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.ncl.ac.uk/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.lboro.ac.uk/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.liverpool.ac.uk/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.uwaterloo.ca/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.surrey.ac.uk/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.ocado.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.nuget.org/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://pkg.go.dev/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.geogebra.org/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.google.com/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://wave.webaim.org/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://dictionary.cambridge.org/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://www.glasgow.gov.uk/",
+   "category": "gov",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.sheffield.gov.uk/",
+   "category": "gov",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.michigan.gov/",
+   "category": "gov",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.commerce.gov/",
+   "category": "gov",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.vote.org/",
+   "category": "gov",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.health.govt.nz/",
+   "category": "gov",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.unimelb.edu.au/",
+   "category": "education",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.openlearn.open.ac.uk/",
+   "category": "education",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.le.ac.uk/",
+   "category": "education",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.dundee.ac.uk/",
+   "category": "education",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.wilko.com/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.blackwells.co.uk/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.thewhiskyexchange.com/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.robertdyas.co.uk/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.therange.co.uk/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.ryman.co.uk/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.containerstore.com/",
+   "category": "commerce",
+   "why": "differs between boxes: https://www.containerstore.com/ and https://www.containerstore.com/welcome.htm"
+  },
+  {
+   "url": "https://www.leevalley.com/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.pimoroni.com/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.harrods.com/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.selfridges.com/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.majestic.co.uk/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.fnac.com/",
+   "category": "commerce",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://news.sky.com/",
+   "category": "news",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://thehill.com/",
+   "category": "news",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.atlasobscura.com/",
+   "category": "news",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.marketwatch.com/",
+   "category": "news",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.anandtech.com/",
+   "category": "news",
+   "why": "differs between boxes: https://forums.anandtech.com/.stile/challenge?rung=js&band=suspect&return=%2F&sig=6bb9936f872a6bb43e83f71b90eed32b0c57f6be8c064f8efbfd505cdad449c0&aud=forums.anandtech.com&aid=ef3e68823125caa6b2473971c2d27897 and https://forums.anandtech.com/.stile/challenge?rung=js&band=suspect&return=%2F&sig=4fa7ca6c30f84993a5b47abe41002fdd6aef2a75bb108e9df47a04715f01e3b1&aud=forums.anandtech.com&aid=7c76cd4de161fa2c914c7d0d1cfe9d29"
+  },
+  {
+   "url": "https://www.washingtontimes.com/",
+   "category": "news",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.nydailynews.com/",
+   "category": "news",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.yorkshirepost.co.uk/",
+   "category": "news",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.belfasttelegraph.co.uk/",
+   "category": "news",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.ecosia.org/",
+   "category": "app-like",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://translate.google.com/",
+   "category": "app-like",
+   "why": "differs between boxes: https://consent.google.com/c/o?continue=https://translate.google.com/&hl=en-US&ppc=%5B%5B43,null,null,%5Bnull,null,null,null,%5Bnull,2%5D%5D%5D,%5B104167122,44,null,null,5%5D,%5B%5Bnull,null,%22b68c0800-f28e-4b55-9990-91fd62db28da%22%5D%5D,%5Bnull,1,2%5D,%5B%5B0%5D%5D%5D and https://consent.google.com/c/o?continue=https://translate.google.com/&hl=en-US&ppc=%5B%5B43,null,null,%5Bnull,null,null,null,%5Bnull,2%5D%5D%5D,%5B104167122,44,null,null,5%5D,%5B%5Bnull,null,%221cbc0412-7267-431d-8b46-32816cba8e74%22%5D%5D,%5Bnull,1,2%5D,%5B%5B0%5D%5D%5D"
+  },
+  {
+   "url": "https://www.collinsdictionary.com/",
+   "category": "app-like",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.etymonline.com/",
+   "category": "app-like",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.jsbin.com/",
+   "category": "app-like",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.colorhexa.com/",
+   "category": "app-like",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.fontsquirrel.com/",
+   "category": "app-like",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://unsplash.com/",
+   "category": "app-like",
+   "why": "not resolved from two boxes"
+  },
+  {
+   "url": "https://www.pexels.com/",
+   "category": "app-like",
+   "why": "not resolved from two boxes"
+  }
+ ]
+}

@@ -13,7 +13,7 @@ export interface ShapeFigure { agreement: number; units: number; lowConfidence: 
  */
 export interface Figure { agreement: number; units: number; date: string; figure: string; population?: Population; ceiling?: Ceiling; shapes?: Record<string, ShapeFigure> }
 
-/** The figures an earlier round measured for a build, kept as the record when a later round measures the same build again (A11-612): the round's number, as its folder `agreement-round-<n>` names it, and its figures by reading. */
+/** The figures an earlier round measured for a build, kept as the record when a later round measures the same build again (A11-612): the round's number and its figures by reading. The number is the one its folder `agreement-round-<n>` names; a production exam's folder names none, and its number is a fraction between two rounds (agreement/round.py `PRODUCTION_EXAM_ROUNDS`). */
 export interface EarlierRound { round: number; measured: Record<string, Figure> }
 
 /**
@@ -159,7 +159,7 @@ const earlierProblems = (at: string, earlier: unknown): string[] => {
   const rounds = (earlier as EarlierRound[]).map((r) => r?.round);
   return [
     ...(earlier as EarlierRound[]).flatMap((r, i) => [
-      ...(Number.isInteger(r?.round) && r.round > 0 ? [] : [`${at}.earlier[${i}].round is not a round number`]),
+      ...(Number.isFinite(r?.round) && r.round > 0 ? [] : [`${at}.earlier[${i}].round is not a round number`]),
       ...measuredProblems(`${at}.earlier[${i}].measured`, r?.measured),
     ]),
     ...(rounds.every((n, i) => i === 0 || (typeof n === "number" && typeof rounds[i - 1] === "number" && n < rounds[i - 1]!)) ? [] : [`${at}.earlier is not newest round first, one entry for each round`]),

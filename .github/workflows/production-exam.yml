@@ -1,8 +1,8 @@
-# The production exam's macOS readings (A11-641, middleware/results/production-exam/rule.md): the sample suite's `corpus` project over the exam's LIVE pages, once in each of the two supported Playwright's
+# A production exam's macOS readings (A11-641, middleware/results/production-exam/rule.md; A11-642, middleware/results/production-exam-2/rule.md): the sample suite's `corpus` project over the exam's LIVE pages, once in each of the two supported Playwright's
 # Chromium, on `macos-latest` runners, with the DevTools tree. A runner cannot reach the agents host's snapshot server and the copies are never published (ADR 0047), so the frozen side is Linux's alone.
 # The pages are dealt into 2 shards (agreement/shard_pages.py) and at most 4 jobs run at once; agreement/merge_shards.py puts them together again.
 #
-# It is started by committing middleware/results/production-exam/macos-run.txt, once the fleet's captures are taken. It never runs on the default branch.
+# It is started by committing the exam's middleware/results/<exam>/macos-run.txt, once the fleet's captures are taken, or by hand with the exam's name. It never runs on the default branch.
 #
 # The reports hold the predicted speech of third-party pages and this repository is public: they go to an artifact kept one day, are downloaded with `gh run download`, and the artifact is deleted once
 # downloaded. Only counts, misses and records are committed.
@@ -12,8 +12,13 @@ on:
   push:
     paths:
       - middleware/results/production-exam/macos-run.txt
+      - middleware/results/production-exam-2/macos-run.txt
   # By hand, from a branch.
   workflow_dispatch:
+    inputs:
+      exam:
+        description: the exam's results folder under middleware/results/
+        default: production-exam
 
 permissions:
   contents: read
@@ -34,6 +39,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       draft: ${{ steps.ask.outputs.draft }}
+      exam: ${{ steps.exam.outputs.exam }}
     steps:
       - id: ask
         env:
@@ -46,6 +52,23 @@ jobs:
           draft=$(gh api "repos/${REPOSITORY}/pulls?state=open&head=${OWNER}:${BRANCH}" --jq 'any(.[]; .draft)')
           echo "draft=${draft}" >> "$GITHUB_OUTPUT"
           echo "a pull request of ${BRANCH} is a draft: ${draft}"
+      # A dispatch names the exam. A push names it by the stamp it changed (a branch's first push has no commit before it, and its last commit is the stamp's); two stamps in one push are refused.
+      - id: exam
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ASKED: ${{ inputs.exam }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          exam="${ASKED}"
+          if [ -z "${exam}" ]; then
+            case "${BEFORE}" in *[!0]*) changed="compare/${BEFORE}...${SHA}" ;; *) changed="commits/${SHA}" ;; esac
+            exam=$(gh api "repos/${REPOSITORY}/${changed}" --jq '[.files[].filename | capture("^middleware/results/(?<exam>production-exam[^/]*)/macos-run[.]txt$").exam] | join(" ")')
+          fi
+          case "${exam}" in production-exam|production-exam-2) ;; *) echo "not one exam's name: '${exam}'" >&2; exit 1 ;; esac
+          echo "exam=${exam}" >> "$GITHUB_OUTPUT"
   reading:
     needs: draft
     # a measurement is made on a branch, soon after the fleet captures: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
@@ -60,6 +83,8 @@ jobs:
         shard: [1, 2]
     runs-on: macos-latest
     timeout-minutes: 45
+    env:
+      EXAM: ${{ needs.draft.outputs.exam }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -84,7 +109,7 @@ jobs:
           ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099 npx foresay install
       # The corpus project over this shard's pages, once. A test that fails is a reading too; a reading in another Chromium build, or in none, fails the job.
       - run: |
-          python3 middleware/agreement/shard_pages.py middleware/results/production-exam/held-out-pages.json "$SHARDS" "$RUNNER_TEMP/shards"
+          python3 middleware/agreement/shard_pages.py "middleware/results/${EXAM}/held-out-pages.json" "$SHARDS" "$RUNNER_TEMP/shards"
           export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
           run="$RUNNER_TEMP/runs/held-out/${{ matrix.build.build }}/devtools-1"
           mkdir -p "$run"
@@ -99,7 +124,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: production-exam-${{ matrix.build.build }}-shard-${{ matrix.shard }}
+          name: ${{ needs.draft.outputs.exam }}-${{ matrix.build.build }}-shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/runs
           retention-days: 1
           if-no-files-found: error
