@@ -284,6 +284,20 @@ def named_while_focused(snap, uid, name):
     return dict(snap, nodes=[dict(m, name=name) if m is n else m for m in snap['nodes']])
 
 
+def redrawn(snap, node, drawn):
+    """`snap` with the characters CSS draws in `node` and what it holds made those the element showed as it took the focus (`drawn`, cdp.py `LISTENER`), in the node's name and in every name under it. A character CSS
+    draws is a text of its own in the tree. Where the tree has as many of them as the element showed, each is taken for the one shown in its place; where it has not, the tree stands as it was read (A11-627:
+    census.gov's cards change their arrow on `:focus`, and the walk was on before a tree showed it)."""
+    inside, waiting = [], [node]
+    while waiting:
+        each = waiting.pop(); inside.append(each)
+        waiting.extend(reversed(snap['_index'].get(each['ix'], [])))
+    held = [n['name'] for n in inside if n['role'] == 'staticText' and len(n.get('name') or '') == 1 and ord(n['name']) >= 0x2100]
+    if not drawn or len(held) != len(drawn) or held == list(drawn): return snap
+    shown, ixs = str.maketrans(''.join(held), drawn), {n['ix'] for n in inside}
+    return index_children(dict(snap, nodes=[dict(n, name=n['name'].translate(shown)) if n['ix'] in ixs and n.get('name') else n for n in snap['nodes']]))
+
+
 def named_on_focus(node, event):
     """The name the browser gave the element once it had the focus, for a node the tree read without one, else None. Blink names a focusable list item or section from its content only while it has the focus
     (`AXObject::SupportsNameFromContents`: `consider_focus && IsFocused()`), so a tree read before the move has `''` for it; the page's `focusin` is asked what the browser says of the element right after the move
@@ -553,7 +567,8 @@ class Predictor:
         what it says of the element once it had the focus (its name, and whether the browser could scroll it to) is what a tree read before the move does not."""
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
         name = named_on_focus(node, event)
-        self.read_from(focused_on(snap, node, name=name, offscreen=event is not None and stays_off_screen(page.trees, node, event)))
+        focused = focused_on(snap, node, name=name, offscreen=event is not None and stays_off_screen(page.trees, node, event))
+        self.read_from(redrawn(focused, node_of(focused, node['uid']), (event or {}).get('drawn') or ''))
         if name is not None: node = dict(node, name=name)
         told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'])
         self.read_from(page.last)

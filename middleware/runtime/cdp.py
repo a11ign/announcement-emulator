@@ -59,13 +59,25 @@ LISTENER = r"""(() => {
   for (const type of ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll']) addEventListener(type, () => tick(type), true);
   tick('installed');
   addEventListener('keydown', e => { if (e.isTrusted) send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()}); }, true);
+  // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown), in order, such as the arrow of an icon font. A style of its own can change them (`:focus`),
+  // NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).
+  const drawn = el => {
+    try {      // a focus that is not told of is worse than one told of without this
+      let out = '';
+      for (const each of [el, ...el.querySelectorAll('*')].slice(0, 100)) {
+        if (each !== el && !each.checkVisibility()) continue;
+        for (const which of ['::before', '::after']) { const style = getComputedStyle(each, which), one = style.display !== 'none' && /^"(.)"$/u.exec(style.content); if (one && one[1].codePointAt(0) >= 0x2100) out += one[1]; }
+      }
+      return out;
+    } catch (x) { return ''; }
+  };
   // The element that took the focus is kept, numbered, until the runtime has asked the browser which DOM node it is (cdp.py `_resolve`): the focus may have moved on by then, and the names above are only a guess at the tree's.
   const focused = window.__aeFocused = new Map(); let focusSeq = 0;
   addEventListener('focusin', e => {
     const el = e.target;
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
     focused.set(++focusSeq, el); if (focused.size > 64) focused.delete(focused.keys().next().value);
-    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), inDialog: !!el.closest('dialog, [role="dialog"], [role="alertdialog"]')});
+    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), inDialog: !!el.closest('dialog, [role="dialog"], [role="alertdialog"]')});
   }, true);
 
   // Live regions. The tree is read some tens of milliseconds after the page changes, and a test that ends on the change closes the page first; the page's own change does not wait.

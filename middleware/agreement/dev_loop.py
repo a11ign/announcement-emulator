@@ -10,7 +10,7 @@
 
 A `<scored dir>` is what `round.py report --out` and `round2_records.py bars` read: it holds held-out-pages.json, the round's records and passive-runs.json, and held-out/<build>/<reading>/{misses,rates}.json.
 The shell script (dev_loop.sh) orders the steps; this file holds no step that reads a browser. The measure is not changed here: a class is round2_records' own (`causes`), the figure is round.py's headline."""
-import argparse, collections, json, os, sys
+import argparse, collections, glob, json, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -99,6 +99,18 @@ def sum_readings(rounds):
 def broken_runtimes(run):
     """How the runtimes of a reading's workers failed (`run.json`), such as by being killed at the memory cap. The pages such a worker read afterwards have no lists predicted of them, so the reading's figure says nothing of the runtime."""
     return [worker['failure'] for worker in run.get('workers', []) if worker.get('failure')]
+
+
+SUITE_OF_A_PROJECT = ('tests', 'pages', 'serve.mjs', '*.config.ts')      # what of sample-suite a project runs: its `package.json` and `node_modules` are its own
+
+
+def copy_suite(suite, project):
+    """The tests, pages and configurations of `suite` in the place of those `project` holds."""
+    for pattern in SUITE_OF_A_PROJECT:
+        for source in glob.glob(os.path.join(suite, pattern)):
+            target = os.path.join(project, os.path.basename(source))
+            if os.path.isdir(source): shutil.rmtree(target, ignore_errors=True); shutil.copytree(source, target)
+            else: shutil.copy(source, target)
 
 
 def rate(agreed, units): return 100 * agreed / units if units else 0.0
@@ -251,6 +263,7 @@ def main(argv):
     s = sub.add_parser('split'); s.add_argument('report'); s.add_argument('pages'); s.add_argument('out')
     f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR'); f.add_argument('--secondary', action='append', default=[], metavar='ROUND', help='a round that is reported apart and never judges a fix')
     sub.add_parser('whole', help="refuse a reading in which a worker's runtime failed").add_argument('run')
+    u = sub.add_parser('suite', help="put the tests of now in a project made earlier"); u.add_argument('suite'); u.add_argument('project')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
     t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
     a = ap.parse_args(argv)
@@ -265,6 +278,7 @@ def main(argv):
     elif a.command == 'whole':
         broken = broken_runtimes(load(a.run))
         if broken: print(f"{len(broken)} of the reading's workers lost their runtime ({', '.join(sorted(set(broken)))})"); return 1
+    elif a.command == 'suite': copy_suite(a.suite, a.project)
     elif a.command == 'row':
         print(table_row(a.number, a.cause, a.pr, load(a.before)['readings'] if a.before else None, load(a.after)['readings'], a.workers, a.wall))
     else:

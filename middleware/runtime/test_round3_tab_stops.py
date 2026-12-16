@@ -149,6 +149,22 @@ class AControlItsContainersClipAway(unittest.TestCase):
         self.assertTrue(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
 
+class WhatAFocusStyleDraws(unittest.TestCase):
+    """A11-627: census.gov's cards show one arrow at rest and another on `:focus`, which is the one the fleet reads."""
+    def card(self, drawn):
+        """The names of a link holding a title and an arrow (U+FAF8), and of the link after it, once it has taken the focus showing `drawn`."""
+        nodes = [dict(node(1, 'link', 'Data \ufaf8'), childrenIx=[2, 3]), node(2, 'staticText', 'Data'), node(3, 'staticText', '\ufaf8'), dict(node(4, 'link', 'More \ufaf8'), childrenIx=[5]), node(5, 'staticText', '\ufaf8')]
+        snap = predict.index_children({'nodes': nodes, 'focusIx': 1})
+        return [n['name'] for n in predict.redrawn(snap, snap['nodes'][0], drawn)['nodes']]
+
+    def test_the_character_shown_as_it_took_the_focus_is_the_one_said(self):
+        self.assertEqual(self.card('\ufaf7'), ['Data \ufaf7', 'Data', '\ufaf7', 'More \ufaf8', '\ufaf8'])
+
+    def test_the_tree_stands_where_it_cannot_be_told_which_is_which(self):
+        for drawn in ('', '\ufaf7\ufaf7', '\ufaf8'):
+            self.assertEqual(self.card(drawn)[:3], ['Data \ufaf8', 'Data', '\ufaf8'], repr(drawn))
+
+
 class AMoveTheBrowserToldOf(Moving):
     """The predictor, on the stand-in of test_focus_trees.py: what the document is told of the node that took the focus is what `focused_on` makes of the tree and the event."""
     def setUp(self):
