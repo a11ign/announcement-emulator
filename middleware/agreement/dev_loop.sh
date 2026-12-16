@@ -15,10 +15,13 @@
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (6; 4 when less than 18 GB is free;
-# WORKERS=<n> overrides). The run is a systemd scope of its own, capped at 14 GB with no swap, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time), <round>/bars.txt.
+# WORKERS=<n> takes fewer, never more than 6). The run is a systemd scope of its own, capped at 14 GB with no swap, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time), <round>/bars.txt.
 set -eu
-# the whole run, its browsers and servers included, in one control group: what goes over the cap is killed there, and never the host
-if [ -z "${DEV_LOOP_SCOPED:-}" ]; then exec env DEV_LOOP_SCOPED=1 systemd-run --user --scope --quiet -p MemoryMax=14G -p MemorySwapMax=0 sh "$0" "$@"; fi
+# the whole run, its browsers and servers included, in one control group: what goes over the cap is killed there, and never the host. Only the process that outgrew it is killed (OOMPolicy=continue):
+# one saved page grows its tab without end once it is tabbed through, and its test ends unfinished either way, so the other pages are still read
+if [ -z "${DEV_LOOP_SCOPED:-}" ]; then exec env DEV_LOOP_SCOPED=1 systemd-run --user --scope --quiet -p MemoryMax=14G -p MemorySwapMax=0 -p OOMPolicy=continue sh "$0" "$@"; fi
+# Chromium asks systemd, over the session bus, for a scope of its own for itself and its children: out of this one and of its cap. With no bus it stays.
+export DBUS_SESSION_BUS_ADDRESS=disabled:
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MW="$(cd "$HERE/.." && pwd)"
 HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
@@ -61,8 +64,8 @@ mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"
 python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
 
 if [ -z "$SCORE_ONLY" ]; then
-  # one reading at a time: the lock is held for as long as this shell or anything it started runs
-  mkdir -p "$HOME_DIR"; exec 9> "$HOME_DIR/reading.lock"
+  # one reading at a time on this host, whatever DEV_LOOP_HOME it works in: the lock is held while this shell or a reading of its runs (the servers it starts close it)
+  mkdir -p "$HOME/.local/share/a11ign"; exec 9> "$HOME/.local/share/a11ign/dev-loop-reading.lock"
   flock -n 9 || { echo "dev_loop.sh: another reading is running: one at a time" >&2; exit 2; }
   : "${PASS:=$(ls "$HOME_DIR/readings" 2>/dev/null | sed -n 's/^pass-//p' | sort -n | tail -1 | awk '{print $1 + 1}')}"; : "${PASS:=0}"
   READINGS="$HOME_DIR/readings/pass-$PASS"
@@ -83,7 +86,7 @@ build_and_install() {
   version="$(node -p "require('$MW/package.json').version")"
   mkdir -p "$HOME_DIR/mirror"; ln -sfn "$HOME_DIR/bundle" "$HOME_DIR/mirror/v$version"      # a mirror lays a Release out as <host>/v<version>/<file>
   port=$((20000 + $$ % 20000))
-  (cd "$HOME_DIR/mirror" && exec python3 -m http.server "$port" --bind 127.0.0.1 > /dev/null 2>&1) &
+  (cd "$HOME_DIR/mirror" && exec python3 -m http.server "$port" --bind 127.0.0.1 > /dev/null 2>&1) 9>&- &
   mirror=$!
   trap 'kill "$mirror" 2>/dev/null || true' EXIT
   trap 'exit 130' INT TERM
@@ -105,7 +108,7 @@ build_and_install() {
 
 # ---- how many workers: 6, or 4 when memory is short (about 2 GB a worker at peak)
 pick_workers() {
-  if [ -n "${WORKERS:-}" ]; then echo "$WORKERS"; return; fi
+  if [ -n "${WORKERS:-}" ]; then echo $(( WORKERS < 6 ? WORKERS : 6 )); return; fi
   avail=$(free -g | awk '/^Mem:/ {print $7}')
   if [ "$avail" -lt 18 ]; then echo 4; else echo 6; fi
 }
@@ -122,7 +125,7 @@ serve_frozen() {
   [ -n "$BIND" ] || { echo "dev_loop.sh: no address to serve the saved pages on (FROZEN_BIND)" >&2; exit 1; }
   SERVED_PAGES="$(mktemp)" || exit 1
   sed "s/\/\/capture-host:/\/\/$BIND:/g" "$PAGES" > "$SERVED_PAGES" || exit 1
-  sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log" || { rm -f "${SERVED_PAGES:?}"; echo "dev_loop.sh: the snapshot server did not start (is another running? frozen_pages.sh serve-stop)" >&2; exit 1; }
+  sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log" 9>&- || { rm -f "${SERVED_PAGES:?}"; echo "dev_loop.sh: the snapshot server did not start (is another running? frozen_pages.sh serve-stop)" >&2; exit 1; }
   trap stop_frozen EXIT
   trap 'exit 130' INT TERM
 }
@@ -196,6 +199,9 @@ if [ -z "$SCORE_ONLY" ]; then
   [ -z "$BUILD" ] || build_and_install
   read_pages || echo "dev_loop.sh: a reading was not kept; the figure below is of those that were" >&2
   printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
+  # said, so that a pass in which the cap killed something is not judged as if it had not
+  killed="$(awk '$1 == "oom_kill" {print $2}' "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.events" 2>/dev/null || true)"
+  echo "processes killed at the memory cap: ${killed:-unknown}"
 fi
 stamp "scoring"
 score
