@@ -211,12 +211,21 @@ class Dom:
 
     def get(self, backend): return self.by_backend.get(backend) or {}
 
+    def extent(self, backend):
+        """The box the browser gives an element's object: its own, and for an inline element what is in it too, since an inline box is one line high whatever it holds (a link round an image)."""
+        element = self.get(backend); boxes = [element.get('bounds')]
+        if element.get('style', {}).get('display') == 'inline': boxes += [self.extent(child) for child in element.get('children', [])]
+        boxes = [box for box in boxes if box and box[2] and box[3]]
+        if not boxes: return None
+        left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
+        return [left, top, max(box[0] + box[2] for box in boxes) - left, max(box[1] + box[3] for box in boxes) - top]
+
     def clipped_by(self, backend):
         """The box that wholly cuts off the element's, or None: one of the boxes that contain it and clip what they hold, such as a drawer of no height or a sub-menu that is shut. Chromium calls such an object off screen
         wherever in the viewport its own box is (`AXTree::RelativeToTreeBounds`). The boxes that contain it are not all those above it: a positioned element leaves the ones that do not place it, and one in the top layer
         (`popover`) leaves them all."""
-        element = self.get(backend); box = element.get('bounds')
-        if not box or not box[2] or not box[3] or 'popover' in element.get('attrs', {}): return None
+        element = self.get(backend); box = self.extent(backend)
+        if not box or 'popover' in element.get('attrs', {}): return None
         left, top, right, bottom = box[0], box[1], box[0] + box[2], box[1] + box[3]
         position = element.get('style', {}).get('position'); above = element.get('up')
         while above is not None and position != 'fixed':

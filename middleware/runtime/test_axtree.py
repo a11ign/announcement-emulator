@@ -459,6 +459,13 @@ class WhichBoxClips(unittest.TestCase):
         self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN), (self.LINK, {}, {'attrs': {'popover': None}})))
         self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN), (self.OPEN, {}, {'attrs': {'popover': None}}), (self.LINK, {})))
 
+    def test_an_inline_element_is_as_large_as_what_is_in_it(self):
+        """The IRS page 18102's picture links: each link's own box is a line under its image, past the box that clips both, and the fleet does not call them off screen."""
+        box, line, image = ([0, 0, 500, 100], self.HIDDEN), ([0, 100, 500, 16], {'display': 'inline'}), [0, 0, 500, 100]
+        dom = dom_of(box, line, (image, {'display': 'inline'})); dom.by_backend[2]['children'] = [3]
+        self.assertIsNone(dom.clipped_by(2))
+        self.assertEqual(self.clipper(box, line), 1)      # the same link with nothing in it
+
     def test_the_document_s_own_boxes_and_a_box_of_no_size_say_nothing(self):
         self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN, {'tag': 'body'}), (self.LINK, {})))
         self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN), ([0, 100, 0, 20], {})))
