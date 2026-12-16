@@ -6,7 +6,7 @@ import { tabThrough } from "./walk.ts";
 const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("./pages.json", import.meta.url), "utf8")) as { address: string }[] | { sample: { address: string }[] };
 const pages = Array.isArray(listed) ? listed : listed.sample;
 
-// A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it until focus comes round again (./walk.ts), press Escape, and type into the first text field.
+// A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
 // results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
 const TYPED = "123456";
