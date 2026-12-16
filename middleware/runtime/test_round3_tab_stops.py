@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import predict
 from test_focus_trees import Moving
-from test_lost_events import focus, page_tree
+from test_lost_events import focus, focused, page_tree
 from test_node_loss import node
 from test_replay import HAVE, replay
 
@@ -147,6 +147,81 @@ class AControlItsContainersClipAway(unittest.TestCase):
     def test_a_move_to_it_waits_for_the_tree_that_shows_whether_it_was_uncovered(self):
         trees = self.trees(True, True)[:1]
         self.assertTrue(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
+
+class AMoveIsSpokenWithWhatTheFocusStyleDraws(Moving):
+    """The step between the listener's answer and the speech: the tree the move is spoken over."""
+    def see_the_card(self, t):
+        snap = page_tree(t)
+        link = dict(node(7, 'link', 'Data \ufaf8', backendId=7, htmlTag='a'), childrenIx=[8], nameFrom='contents')
+        snap['nodes'] += [link, dict(node(8, 'staticText', '\ufaf8'), nameFrom='contents')]
+        snap['nodes'][0]['childrenIx'].append(7)
+        self.predictor.on_snapshot(snap)
+
+    def say(self, cause, t, page, node, action, report=False, tree_at=None):
+        if cause == 'focus': self.spoken_over = [n['name'] for n in self.predictor.doc.s.snap['nodes'] if n['uid'] in (7, 8)]
+        return super().say(cause, t, page, node, action, report=report, tree_at=tree_at)
+
+    def test_the_character_shown_on_focus_is_in_the_tree_the_move_is_spoken_over(self):
+        self.see_the_card(1)
+        self.hear(focused(5, 'Data', 7, drawn='\ufaf7'))
+        self.see_the_card(10)
+        self.predictor.finish()
+        self.assertEqual(self.spoken_over, ['Data \ufaf7', '\ufaf7'])
+
+    def test_a_move_the_listener_could_not_look_into_is_told_as_read_and_counted(self):
+        self.see_the_card(1)
+        self.hear(focused(5, 'Data', 7, drawn=None))
+        self.see_the_card(10)
+        self.assertEqual(self.predictor.finish()['drawnUnread'], 1)
+        self.assertEqual(self.spoken_over, ['Data \ufaf8', '\ufaf8'])
+
+
+class WhatAFocusStyleDraws(unittest.TestCase):
+    """A11-627: census.gov's cards show one arrow at rest and another on `:focus`, which is the one the fleet reads."""
+    def card(self, drawn):
+        """The names of a link holding a title and an arrow (U+FAF8), and of the link after it, once it has taken the focus showing `drawn`."""
+        nodes = [dict(node(1, 'link', 'Data \ufaf8'), childrenIx=[2, 3]), node(2, 'staticText', 'Data', backendId=2), node(3, 'staticText', '\ufaf8'), dict(node(4, 'link', 'More \ufaf8'), childrenIx=[5]), node(5, 'staticText', '\ufaf8')]
+        for n in nodes: n['nameFrom'] = 'contents'
+        snap = predict.index_children({'nodes': nodes, 'focusIx': 1})
+        return [n['name'] for n in predict.redrawn(snap, snap['nodes'][0], drawn)['nodes']]
+
+    def test_the_character_shown_as_it_took_the_focus_is_the_one_said(self):
+        self.assertEqual(self.card('\ufaf7'), ['Data \ufaf7', 'Data', '\ufaf7', 'More \ufaf8', '\ufaf8'])
+
+    def names(self, drawn, *held):
+        """The names once a link holding the static texts `held`, each (name, whether an element is behind it), has taken the focus showing `drawn`."""
+        texts = [dict(node(i, 'staticText', name, **({'backendId': i} if real else {})), nameFrom='contents') for i, (name, real) in enumerate(held, 2)]
+        nodes = [dict(node(1, 'link', ' '.join(name for name, _ in held)), childrenIx=[t['ix'] for t in texts], nameFrom='contents'), *texts]
+        return [n['name'] for n in predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], drawn)['nodes']][1:]
+
+    def test_a_character_of_the_pages_own_text_is_left_as_it_is(self):
+        self.assertEqual(self.names('\ue001', ('\u4e2d', True), ('x', True)), ['\u4e2d', 'x'], 'a hidden icon is not taken for a real character')
+        self.assertEqual(self.names('\u2197', ('\u2192', True), ('\u2192', False)), ['\u2192', '\u2192'], 'nor is the text changed with a drawn one like it')
+
+    def test_a_character_the_pages_own_words_have_too_is_left_as_it_is_where_no_name_holds_both(self):
+        """A card named by nothing: a sentence with an arrow in it, and an icon drawing the same arrow."""
+        nodes = [dict(node(1, 'generic'), childrenIx=[2, 3]), dict(node(2, 'staticText', 'Step 1 \u2192 2', backendId=2), nameFrom='contents'), dict(node(3, 'staticText', '\u2192'), nameFrom='contents')]
+        new = predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], '\u2197')
+        self.assertEqual([n['name'] for n in new['nodes']][1:], ['Step 1 \u2192 2', '\u2192'])
+
+    def test_a_name_the_author_gave_is_not_changed_by_what_is_drawn(self):
+        nodes = [dict(node(1, 'link', 'Next \u2192'), childrenIx=[2], nameFrom='attribute'), dict(node(2, 'staticText', '\u2192'), nameFrom='contents')]
+        new = predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], '\u2197')
+        self.assertEqual([n['name'] for n in new['nodes']], ['Next \u2192', '\u2197'])
+
+    def test_one_drawn_character_that_would_become_two_is_left_as_it_is(self):
+        self.assertEqual(self.names('\u2192\u2197', ('\u2192', False), ('\u2192', False)), ['\u2192', '\u2192'])
+
+    def test_a_tree_read_with_the_focus_on_the_node_has_what_it_shows(self):
+        link = dict(node(1, 'link'), uid=7)
+        for focus_ix, drawn in ((1, ''), (0, '\ufaf7')):
+            snap = {'nodes': [node(0, 'rootWebArea'), link], 'focusIx': focus_ix}
+            self.assertEqual(predict.drawn_on_focus(snap, link, {'drawn': '\ufaf7'}), drawn, focus_ix)
+
+    def test_the_tree_stands_where_it_cannot_be_told_which_is_which(self):
+        for drawn in ('', '\ufaf7\ufaf7', '\ufaf8'):
+            self.assertEqual(self.card(drawn)[:3], ['Data \ufaf8', 'Data', '\ufaf8'], repr(drawn))
 
 
 class AMoveTheBrowserToldOf(Moving):

@@ -13,7 +13,7 @@ middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-
 ```
 
 1. Builds the Linux bundle and the package from the working tree (`bundle/build.sh linux-x64`, `pnpm run build`, `npm pack`) and installs them into one project for each build under `~/.local/share/a11ign/dev-loop/projects/<build>/`: Chromium `160.0.8195.19` with `@playwright/test` 1.66.0, and `159.0.8154.6` with 1.65.2. Each project has its own `ANNOUNCEMENT_EMULATOR_PATH` cache (`dev-loop/cache/<build>`), as round three's lesson was.
-2. Reads the development pages (`<out dir>/dev-pages.json`, the union of the rounds listed in `rounds.txt`, each page tagged with its round) once in each build, with the DevTools tree and 6 Playwright workers (the corpus project is `fullyParallel`, so Playwright's workers are the shards; 4 when less than 18 GB is free). **Memory is capped** (the ticket's Decision MEMORY LIMIT): the run restarts itself in a systemd scope of 14 GB with no swap, so that an overrun kills within the reading and never the host, and a second reading is refused while one runs. Chromium leaves such a scope for one of its own unless it has no session bus, which the script sees to. One saved page (18115, businessinsider) grows its tab without end once it is tabbed through: the cap kills that tab alone and the pass carries on, saying how many processes were killed. Eight workers, on all four rounds, took the agents host out of memory on 2026-12-16. The builds are read one after the other. A pass reads the frozen pages (`--primary-only`); the live rounds are read every third pass. A round that has a `frozen-pages.json` is read from the snapshot server of `frozen_pages.sh`, which the script starts and stops, on the address in `$FROZEN_HOME/serve.json` (or `FROZEN_BIND`); the snapshots are on the agents host only, under `$FROZEN_HOME` (default `~/.local/share/a11ign/frozen-pages`). A reading whose workers report another Chromium build is not kept. The reports hold third parties' speech and the repository is public (ADR 0047): they stay on the host and are never committed.
+2. Reads the development pages (`<out dir>/dev-pages.json`, the union of the rounds listed in `rounds.txt`, each page tagged with its round) once in each build, with the DevTools tree. **Memory** (the ticket's Decision of 2026-12-16, which replaces the 14 GB cap of its MEMORY LIMIT Decision: readings were killed part-way under it): the run starts itself in a systemd scope that the kernel slows once it holds what was free as it started less 8 GB (`MemoryHigh`), with no hard cap, as a reading killed by its own cap is a reading wasted. It reads with one Playwright worker to each 4 GB of that, 2 to 5 (`WORKERS=<n>` takes fewer; the corpus project is `fullyParallel`, so the workers are the shards), and five pages to a worker to a run (`DEV_LOOP_BATCH`), each run with browsers and runtimes of its own, and joins their reports (as the ticket's Decision of 2026-12-16 has it, in place of the plan's one run with nothing to join: browsers are restarted only between runs). A second reading is refused while one runs. Chromium leaves such a scope for one of its own unless it has no session bus, which the script sees to. One saved page (18115, businessinsider) grows its tab without end once it is tabbed through, and the reading waits on it. Eight workers, on all four rounds, took the agents host out of memory on 2026-12-16. The builds are read one after the other. A pass reads the frozen pages (`--primary-only`); the live rounds are read every third pass. A round that has a `frozen-pages.json` is read from the snapshot server of `frozen_pages.sh`, which the script starts and stops, on the address in `$FROZEN_HOME/serve.json` (or `FROZEN_BIND`); the snapshots are on the agents host only, under `$FROZEN_HOME` (default `~/.local/share/a11ign/frozen-pages`). A reading whose workers report another Chromium build is not kept. The reports hold third parties' speech and the repository is public (ADR 0047): they stay on the host and are never committed.
 3. Scores each round with its own pages file and committed fleet records, with the measure as the rounds ran it (`measure_round.sh`, `round.py report`, `round2_records.py runs` and `bars`, unchanged), and adds the rounds up (`dev_loop.py figure`): the primary figure against 93% (the secondary rounds apart, below it), each round's own figure beside the sum, every class above 1.5% of the units, the top 10 miss causes. `--primary-only` reads only the primary rounds, which is what a pass needs. It writes `dev-figure.txt` and `dev-figure.json` to `<out dir>`.
 4. One run stands for both runs `measure_round.sh` takes (as `check_round3_tab_stops.sh` did), so the spread between two runs, a production-round bar, is not this loop's.
 
@@ -38,7 +38,11 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 7 | frozen pages, mean of two: a scroll is told by where the page is scrolled to (`off screen`). Dropped, 159 fell | none | 89.6% -> 90.1% (90.2, 90.0) | 90.3% -> 90.0% (90.0, 90.1) | 160: 3 (2), 159: 3 (2) | 8 and 6, 18 and 19 min |
 | 8 | frozen pages, mean of two: the page's first unlabelled image is offered a description, as the fleet's Edge does. **Kept** | [#99](https://github.com/a11ign/announcement-emulator/pull/99) | 89.6% -> 90.5% (90.5, 90.5) | 90.3% -> 90.7% (90.7, 90.6) | 160: 3 (2), 159: 3 (2) | 6, 21 and 20 min, memory capped |
 | 9 | frozen and live pages: speech and `required` as the fleet's log and browser have them. **Reading thrown away** (runtimes killed at the memory cap) and read with pass 10 | with pass 10 | - | - | - | 6, 55 min |
-| 10 | frozen pages, mean of two, with pass 9: a control its containers clip away is off screen. **Kept** | this one | 90.5% -> 91.2% (91.2, 91.3) | 90.7% -> 91.3% (91.1, 91.5) | 160: 3 (2), 159: 3 (2) | 6, 21 and 22 min, memory capped |
+| 10 | frozen pages, mean of two, with pass 9: a control its containers clip away is off screen. **Kept** | [#100](https://github.com/a11ign/announcement-emulator/pull/100) | 90.5% -> 91.2% (91.2, 91.3) | 90.7% -> 91.3% (91.1, 91.5) | 160: 3 (2), 159: 3 (2) | 6, 21 and 22 min, memory capped |
+| 11 | the corpus walk goes to the fleet's cap of 150 stops (a measure change, for the stops the fleet meets after the test's one lap). **Parked** until HEY-143: one page alone exceeds the memory cap | none | not read | not read | - | 6, 4 and 2, each spoiled |
+| 12 | frozen pages: a control out of view on a page that scrolls smoothly is off screen. Dropped, both fell | none | 91.5% -> 91.0% | 91.4% -> 91.2% | 160: 3 (2), 159: 3 (2) | 6, 20 min, memory capped |
+| 13 | frozen pages: a control out of view as it takes the focus is off screen. Dropped, 160 fell | none | 91.5% -> 91.1% | 91.4% -> 91.4% | 160: 3 (2), 159: 3 (2) | 6, 21 min, memory capped |
+| 14 | frozen pages, mean of two: a character that a focus style changes (an icon font's arrow) is said as it is shown on focus. **Kept** | [#101](https://github.com/a11ign/announcement-emulator/pull/101) | 91.5% -> 91.5% (91.6, 91.5) | 91.4% -> 91.6% (91.6, 91.7) | 160: 3 (2), 159: 3 (2) | 5 and 4, 30 and 36 min, slowed |
 
 ## Pass 0: what the baseline is made of
 
@@ -54,6 +58,8 @@ What the largest classes are made of, read off the pages (the rows are in `pass-
 No measure question stands between the figure and the bar yet: the classes are the measure's own.
 
 **On macOS**, pass 0's reading of Chromium 160 (run [49644075082](https://github.com/a11ign/announcement-emulator/actions/runs/49644075082)) is 66.6% of rounds 2 and 3 (3743 of 5617 units, 41 pages compared) against 68.7% on Linux, with 8 classes over 1.5%. The job for 159 was cancelled before it read.
+
+The live pages read on macOS after pass 10 (run [49785816261](https://github.com/a11ign/announcement-emulator/actions/runs/49785816261)) give 71.6% on 160 and 74.8% on 159, against 74.1% and 77.0% after pass 5, scored the same way against the same captures. The live pages had had ten more hours to change, so the two cannot be told apart from the code's part, and neither is compared with a frozen figure.
 
 ## Pass 2: what is left in round 4, the primary set
 
@@ -111,14 +117,39 @@ The first reading of it showed one fault: a link round an image is an inline box
 
 The two readings that judged the pass were of the code before a second review's fixes. One of those fixes took a node that had moved to be one its box could show, and the next reading gave back most of the gain (90.6% on 160): the browser scrolls a shut box's content too, and moves the link that takes the focus to the top of a box of no height. What a box of no width or height clips is now off screen whether it moved or not. The code as merged read 91.5% on 160 (8656 units) and 91.4% on 159 (8648).
 
+## Pass 11: the walk to the fleet's cap, parked
+
+The test's walk ends after one lap, and the fleet's often goes on to 150 stops: its probe compares what NVDA said, which seldom repeats exactly. The pass made the walk go on to the cap. Three readings of it were spoiled by the memory cap, with 6, 4 and 2 workers. Measured alone, one page (18115, businessinsider) took one Chromium renderer to 13.2 GiB in 155 s of Tabs, still rising, and the scope's 14 GB cap killed it. It was parked until HEY-143 (dynamic scheduling). That page walks the full 150 stops on main too, so the pass does not lengthen its walk: the reason given for parking it was wrong. With the harness as pass 14 leaves it nothing is killed, and the pass is read after the fresh-page exam (A11-641). It changes the measure. The ticket's Decision of 2026-12-16 has the walk go to the fleet's cap, with its figure told beside the old measure's on the same build. The code is on the branch `admin/a11-627-the-test-walks-as-far-as-the-fleet-may`, with a harness option that reads a few pages to a run (`DEV_LOOP_BATCH`).
+
+## Pass 12: smooth scrolling
+
+A page may ask for smooth scrolling, and the control the Tab key reaches far down it is then still out of view as it takes the focus. The fix said `off screen` of it. It gained about 20 units a build and said `off screen` of about 45 more where the fleet did not (48 of the runtime's misses on 160 said it alone, against 5 before): NVDA on the fleet mostly asks after the scroll has brought the control in. Read once, not the twice the keep rule asks of a move under 1 point, as dropping it leaves main as it was. Neither its code nor its test is kept.
+
+## Pass 13: off screen at the moment of focus
+
+Pass 12 again, judged at the moment the control takes the focus and on every page. Walked slowly (a Tab every 700 ms) on four pages, being out of view at that moment picked out all 19 of the aligned stops where the fleet says `off screen`, and 8 of the 197 where it does not. At the test's own pace (100 ms) it did not hold: it gained about 30 to 45 units a build and said `off screen` alone on about 45 more than before, on northwestern.edu's carousel and on marksandspencer.com most. Read once, as pass 12 was. Neither its code nor its test is kept.
+
+## Pass 14: what a focus style draws
+
+census.gov's cards draw one arrow at rest and another on `:focus`. The fleet reads the second, and the test's walk is on before any tree shows it. The page's listener now says which characters CSS draws in the element as it takes the focus, and the focus is predicted with those. A character is only changed where it can be told which it replaces: the page's own words and an author's `aria-label` are left as they are. The 18 units on census.gov agree in both readings. The last review made the rule narrower after the two readings; it was checked on census.gov's tree (20 of 20 arrow links as before), not read again.
+
+The same pull request changes the harness: a project made earlier gets the tests of now, and the memory rules above.
+
 ## What is left on the frozen pages
 
-As of pass 10, three classes are over 1.5% on each build:
+As of pass 10, three classes are over 1.5% on each build. Their 654 units on 160, by whose they are:
 
-| class | 160 | 159 | largest pages | what is known |
+| class | units | page state: the fleet saw a different page | ours | not settled |
 |---|---|---|---|---|
-| `unexplained, stops` | 2.4% to 2.7% | 2.4% to 2.6% | ocw.mit.edu/search 104 | the fleet's page state: its disclosure probe opened a panel before the walk. The other pages have under 20 units each and are not attributed |
-| `no counterpart, stops` | 2.5% | 2.5% | classes.berkeley.edu 65, marksandspencer.com 49, jsfiddle.net 25, nps.gov 21 | the fleet's page state on classes.berkeley.edu, marksandspencer.com and nps.gov: its form-field sweep pressed collapsed controls and left them open (7, 4 and 2 presses in their records). On marksandspencer.com about 40 of the units are the fleet's second time round the page: its walk ran 150 stops, the test's ends after one lap (85). On jsfiddle.net the test's walk is held in a code editor |
-| past the end of the predicted walk | 1.9% | 1.9% | trello.com 98, thesaurus.com 34, dictionary.com 28 | a consent dialog holds the test's walk: the test takes the focus off the page's element before it presses Tab, and the fleet presses Tab from the top. The test's walk is part of the measure, so changing it is the owner's decision |
+| `unexplained, stops` | 238 | 147 | 64 | 27 |
+| `no counterpart, stops` | 238 | 104 | 60 | 74 |
+| past the end of the predicted walk | 178 | 62 | 115 | 1 |
+| all three | 654 | 313 | 239 | 102 |
 
-93% is 8800 of 9462 units: each build is about 165 short of it. The three classes are 650 units, and most of them are what the fleet's walk did that the test's walk, which is part of the measure, did not.
+* **Page state, panels the fleet opened.** Its probes pressed menus and filters before the walk and left them open. Pressing the same controls on the same frozen pages brings up the controls missing from the test's walk: 66 of 67 on ocw.mit.edu, 58 of 65 on classes.berkeley.edu, and most or all on cms.gov, adafruit.com, nps.gov and epa.gov.
+* **Page state, a consent dialog the fleet did not have.** On dictionary.com and thesaurus.com the fleet's captures hold no trace of the dialog, and the test's walk is held inside it. It is served from the same recording; why the fleet's browser does not show it is not known. Dismissing it in the test would change what is measured.
+* **Ours, the walk stops and the fleet presses on: 186.** The test's walk ends when the focus comes round; the fleet's goes on. trello.com 98 (the fleet is in the same ring of a consent banner and a skip link, up to 108 stops), marksandspencer.com 45, nsw.gov.au 25, bu.edu 14 (its fleet walk began inside an open menu). Pass 11 is this.
+* **Ours, other words for the same control: 53.** census.gov's arrows (pass 14) are the largest part.
+* **Not settled: 102**, jsfiddle.net's code editor the largest.
+
+93% is 8800 of 9462 units. Each build is about 130 short of it as of pass 14.
