@@ -291,6 +291,10 @@ class RefuseAddress(Base):
         self.assertEqual(fp.holding(self.path('dirty'), BOX_HOST), ['bars.txt', 'fleet-records.tar.gz: a.f1.json'])
         with self.assertRaisesRegex(SystemExit, 'commit none of them'): fp.main(['refuse-address', self.path('dirty'), BOX_HOST])
 
+    def test_a_results_folder_with_folders_in_it_is_searched_all_the_way_down(self):
+        self.write('nested/held-out/160/devtools-linux/misses.json', {'misses': [f'link, http://{BOX_HOST}/a']})
+        self.assertEqual(fp.holding(self.path('nested'), BOX_HOST), ['held-out/160/devtools-linux/misses.json'])
+
 
 class NameReport(unittest.TestCase):
     TEXT = f'keyboard walk of http://{BOX_HOST}:18100/ {BOX_HOST}0 1{BOX_HOST} {BOX_HOST}.4 https://b.test/ at {BOX_HOST}.'

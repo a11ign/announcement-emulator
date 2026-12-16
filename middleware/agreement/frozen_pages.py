@@ -406,7 +406,8 @@ def holding(directory, host):
     found, wanted = [], host.encode()
     for name in sorted(os.listdir(directory)):
         path = os.path.join(directory, name)
-        if name.endswith('.tar.gz'):
+        if os.path.isdir(path): found += [f'{name}/{held}' for held in holding(path, host)]
+        elif name.endswith('.tar.gz'):
             with tarfile.open(path) as archive:
                 found += [f'{name}: {entry.name}' for entry in archive.getmembers() if entry.isfile() and wanted in archive.extractfile(entry).read()]
         else:

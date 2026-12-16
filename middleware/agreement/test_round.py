@@ -201,6 +201,13 @@ class List(unittest.TestCase):
         self.assertEqual(len(every), 5)      # the five figures the three fills brought in and replaced
         self.assertNotIn('earlier', twice['builds'][1])
 
+    def test_the_production_exams_figure_replaces_a_rounds_and_is_itself_replaced_as_the_fifth(self):
+        exam = {**figure_of(1, agreement=0.91), 'figure': 'middleware/results/production-exam/held-out/156.0.8078.4/extension-linux/'}
+        once = rnd.fill_list(self.listing(), {'156.0.8078.4': {'extension-linux': exam}})
+        twice = rnd.fill_list(once, {'156.0.8078.4': {'extension-linux': figure_of(6, agreement=0.99)}})
+        self.assertEqual([e['round'] for e in once['builds'][0]['earlier']], [1])
+        self.assertEqual([e['round'] for e in twice['builds'][0]['earlier']], [5, 1])
+
     def test_a_figure_of_the_same_round_filled_again_is_replaced_and_not_kept_as_an_earlier_round(self):
         out = rnd.fill_list(self.listing(), {'156.0.8078.4': {'extension-linux': figure_of(1, agreement=0.85)}})
         self.assertEqual(out['builds'][0]['measured']['extension-linux']['agreement'], 0.85)

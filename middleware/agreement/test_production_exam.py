@@ -89,6 +89,13 @@ class Differing(unittest.TestCase):
         self.assertEqual({page: why.split(':')[0] for page, why in found.items()}, {'https://two.example/': 'differ between boxes', 'https://moved.example/': 'a capture failed for a URL mismatch'})
 
 
+class WindowTitle(unittest.TestCase):
+    def test_the_browsers_own_words_after_the_title_are_not_the_pages(self):
+        for window in ('Space and 1 more page - Profile 1 - Microsoft\u200b Edge', 'Space - Profile 1 - Microsoft\u200b Edge', 'Space'):
+            self.assertEqual(pe.page_title(window), 'Space', window)
+        self.assertEqual(pe.page_title('Edge and 2 more pages - a guide'), 'Edge and 2 more pages - a guide')
+
+
 class LiveRecords(unittest.TestCase):
     def test_the_copys_records_are_read_for_the_live_page_under_its_names(self):
         with tempfile.TemporaryDirectory() as folder:

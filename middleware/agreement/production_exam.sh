@@ -72,7 +72,7 @@ read_locked() {
 pages_of_side() {
   case "$1" in
     frozen) echo "$HOME_DIR/frozen-pages-real.json" ;;
-    live) python3 "$HERE/frozen_pages.py" live-pages "$HOME_DIR/frozen-pages.json" "$HOME_DIR/live-pages.json"; echo "$HOME_DIR/live-pages.json" ;;
+    live) python3 "$HERE/frozen_pages.py" live-pages "$MW/results/production-exam/frozen-pages.json" "$HOME_DIR/live-pages.json"; echo "$HOME_DIR/live-pages.json" ;;
   esac
 }
 

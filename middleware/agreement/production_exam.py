@@ -155,11 +155,18 @@ NOT_THE_PAGE = 'not the page requested'
 def mismatched(record): return NOT_THE_PAGE in json.dumps(record.get('capture') or {}) and record.get('status') != 200
 
 
+# what Edge writes after a page's title in its window's: how many other tabs are open, then the profile and the browser's name
+WINDOW_SUFFIX = re.compile(r'(?: and \d+ more pages?)?(?: - Profile \d+)? - Microsoft\u200b? Edge$')
+
+
+def page_title(window_title): return WINDOW_SUFFIX.sub('', window_title or '')
+
+
 def shown(record):
-    """(the address, the title) a capture's browser showed, or None for one that failed."""
+    """(the address, the page's title) a capture's browser showed, or None for one that failed."""
     if measure.fleet_channels(record) is None: return None
     capture = record['capture']
-    return capture.get('url'), next((e.get('title') for e in capture.get('diagnostics', []) if e.get('event') == 'documentReady'), None)
+    return capture.get('url'), page_title(next((e.get('title') for e in capture.get('diagnostics', []) if e.get('event') == 'documentReady'), None))
 
 
 def out_for(found):

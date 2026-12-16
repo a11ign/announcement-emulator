@@ -192,14 +192,15 @@ def list_entry(rates, date, figure):
             'shapes': {s: {'agreement': round(v['agreed'] / v['units'], 3), 'units': v['units'], 'lowConfidence': v['lowConfidence']} for s, v in rates['shapes'].items() if v['units'] and s}}      # a unit whose words have no shape (an empty string) has no key a report could look up
 
 
-ROUND_OF_FIGURE = re.compile(r'(?:^|/)agreement-round-(\d+)/')
+ROUND_OF_FIGURE = re.compile(r'(?:^|/)(?:agreement-round-(\d+)|(production-exam))/')
+PRODUCTION_EXAM_ROUND = 5      # the production exam (A11-641) is the fifth measurement on held-out pages, and its folder names no number
 
 
 def round_of(figure):
-    """The round a list entry's figure belongs to, from the folder it names (`middleware/results/agreement-round-<n>/...`)."""
+    """The round a list entry's figure belongs to, from the folder it names (`middleware/results/agreement-round-<n>/...`, or the production exam's)."""
     found = ROUND_OF_FIGURE.search(figure.get('figure') or '')
     if not found: raise ValueError(f"the figure {figure.get('figure')!r} names no agreement-round-<n> folder, so the round it would be kept under as the record is not known")
-    return int(found.group(1))
+    return PRODUCTION_EXAM_ROUND if found[2] else int(found[1])
 
 
 def keep_earlier(earlier, replaced):
