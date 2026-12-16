@@ -100,12 +100,13 @@ def devtools_recordings():
 
 
 SINCE_THE_GOLDEN = ('tree', 'fullest', 'last', 'trees', 'endedBy', 'retried', 'nearlyEmpty')      # what a sweep's record says of the trees it was made from (A11-606): the golden is of before, and what a sweep found in it is compared all the same
+NOT_FOUND_BY_THE_SWEEP = ('keys',)      # how many keys the sweeper pressed: since A11-627 it reads the page through before it sweeps, one key a line
 
 
-def as_before(sweep): return {k: v for k, v in sweep.items() if k not in SINCE_THE_GOLDEN}
+def as_before(sweep): return {k: v for k, v in sweep.items() if k not in SINCE_THE_GOLDEN + NOT_FOUND_BY_THE_SWEEP}
 
 
-MADE_SINCE = {'misses/devtools-tab-stop-words', 'misses/devtools-round3-tab-stops'}      # recorded after the extension was removed (A11-607, A11-622): the golden holds what `main.py` wrote when each was added, without the extension's two fields
+MADE_SINCE = {'misses/devtools-tab-stop-words', 'misses/devtools-round3-tab-stops'}      # recorded after the extension was removed (A11-607, A11-622): the golden holds what `main.py` wrote when each was added, without the extension's two fields. Since A11-627 the one heading of the second is told without `main landmark,`: the sweep begins inside it, where the read-through ended
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
@@ -133,7 +134,7 @@ class RecordedDevtoolsSequences(unittest.TestCase):
         for name in devtools_recordings():
             with self.subTest(name):
                 records, sweeps = sweeps_apart(run_through_the_runtime(name)); golden, golden_sweeps = sweeps_apart(self.golden[name])
-                self.assertEqual(records, golden); self.assertEqual([as_before(sweep) for sweep in sweeps], golden_sweeps)
+                self.assertEqual(records, golden); self.assertEqual([as_before(sweep) for sweep in sweeps], [as_before(sweep) for sweep in golden_sweeps])
 
     def test_there_are_sweeps_to_compare(self):
         self.assertTrue(any(r['kind'] == 'sweep' for records in self.golden.values() for r in records))

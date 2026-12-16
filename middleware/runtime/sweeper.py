@@ -22,13 +22,22 @@ def sweep_snapshot(snap, modules, budget=120):
     session = SweepSession(snap)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
     walker = modules.sweep.Walker(doc, modules.driver)
-    for key in ('escape', 'control+end'): walker.perform(key)      # the worker's sweeps begin where its read-through ended, at the bottom: previous-direction first collects the whole page
-    structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget)
+    deadline = time.time() + budget
+    go_where_the_read_through_ends(walker, modules.sweep, deadline - budget / 2)
+    structure, marks = modules.sweep.structure_sweep(walker, deadline)
     ms = (time.perf_counter() - started) * 1000
     counts = {k: len(v) for k, v in structure.items()}
     census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
     return {'lists': structure, 'counts': counts, 'census': census, 'keys': walker.actions, 'errors': walker.errors,
             'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms)}
+
+
+def go_where_the_read_through_ends(walker, sweep, deadline):
+    """The worker reads the page from the top, a line at a time, and its sweeps begin where that reading ended: a sweep goes back from there first and then on, so the order of its list follows from the
+    place. That is the bottom of most pages and not of one whose lines NVDA hears again, part of the way down (`wrap`). A reading not over by `deadline` is given up for the bottom."""
+    sweep.anchor_to_top(walker)
+    _, reason = sweep.read_through(walker, deadline=deadline)
+    if reason in ('deadline', 'stepError'): walker.perform('control+end')
 
 
 class Sweeper:
