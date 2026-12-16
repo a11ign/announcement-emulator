@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import predict
 from test_focus_trees import Moving
-from test_lost_events import focus, page_tree
+from test_lost_events import focus, focused, page_tree
 from test_node_loss import node
 from test_replay import HAVE, replay
 
@@ -147,6 +147,27 @@ class AControlItsContainersClipAway(unittest.TestCase):
     def test_a_move_to_it_waits_for_the_tree_that_shows_whether_it_was_uncovered(self):
         trees = self.trees(True, True)[:1]
         self.assertTrue(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
+
+class AMoveIsSpokenWithWhatTheFocusStyleDraws(Moving):
+    """The step between the listener's answer and the speech: the tree the move is spoken over."""
+    def see_the_card(self, t):
+        snap = page_tree(t)
+        link = dict(node(7, 'link', 'Data \ufaf8', backendId=7, htmlTag='a'), childrenIx=[8], nameFrom='contents')
+        snap['nodes'] += [link, dict(node(8, 'staticText', '\ufaf8'), nameFrom='contents')]
+        snap['nodes'][0]['childrenIx'].append(7)
+        self.predictor.on_snapshot(snap)
+
+    def say(self, cause, t, page, node, action, report=False, tree_at=None):
+        if cause == 'focus': self.spoken_over = [n['name'] for n in self.predictor.doc.s.snap['nodes'] if n['uid'] in (7, 8)]
+        return super().say(cause, t, page, node, action, report=report, tree_at=tree_at)
+
+    def test_the_character_shown_on_focus_is_in_the_tree_the_move_is_spoken_over(self):
+        self.see_the_card(1)
+        self.hear(focused(5, 'Data', 7, drawn='\ufaf7'))
+        self.see_the_card(10)
+        self.predictor.finish()
+        self.assertEqual(self.spoken_over, ['Data \ufaf7', '\ufaf7'])
 
 
 class WhatAFocusStyleDraws(unittest.TestCase):
