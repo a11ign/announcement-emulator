@@ -96,6 +96,11 @@ def sum_readings(rounds):
     return out
 
 
+def broken_runtimes(run):
+    """How the runtimes of a reading's workers failed (`run.json`), such as by being killed at the memory cap. The pages such a worker read afterwards have no lists predicted of them, so the reading's figure says nothing of the runtime."""
+    return [worker['failure'] for worker in run.get('workers', []) if worker.get('failure')]
+
+
 def rate(agreed, units): return 100 * agreed / units if units else 0.0
 
 
@@ -245,6 +250,7 @@ def main(argv):
     sub.add_parser('pages-file').add_argument('round')
     s = sub.add_parser('split'); s.add_argument('report'); s.add_argument('pages'); s.add_argument('out')
     f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR'); f.add_argument('--secondary', action='append', default=[], metavar='ROUND', help='a round that is reported apart and never judges a fix')
+    sub.add_parser('whole', help="refuse a reading in which a worker's runtime failed").add_argument('run')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
     t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
     a = ap.parse_args(argv)
@@ -256,6 +262,9 @@ def main(argv):
         write_json(a.out, split_report(load(a.report), [p['address'] for p in load(a.pages)['sample']]))
     elif a.command == 'figure':
         print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored], a.secondary))
+    elif a.command == 'whole':
+        broken = broken_runtimes(load(a.run))
+        if broken: print(f"{len(broken)} of the reading's workers lost their runtime ({', '.join(sorted(set(broken)))})"); return 1
     elif a.command == 'row':
         print(table_row(a.number, a.cause, a.pr, load(a.before)['readings'] if a.before else None, load(a.after)['readings'], a.workers, a.wall))
     else:

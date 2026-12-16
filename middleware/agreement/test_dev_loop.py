@@ -159,6 +159,36 @@ class OneCappedReading(unittest.TestCase):
         self.assertEqual((picked(26), picked(17), picked(26, WORKERS='2'), picked(26, WORKERS='16')), ('6', '4', '2', '6'))
 
 
+class SpoiledReading(unittest.TestCase):
+    """A11-627: a runtime killed at the memory cap left the rest of its worker's pages without predictions, and the pass was scored all the same, 5 to 7 points down."""
+    def whole(self, *failures):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'run.json')
+            with open(path, 'w') as f: json.dump({'workers': [{'failure': failure} if failure else {} for failure in failures]}, f)
+            return subprocess.run([sys.executable, os.path.join(os.path.dirname(SCRIPT), 'dev_loop.py'), 'whole', path], capture_output=True, text=True, timeout=60)
+
+    def test_a_reading_whose_runtimes_all_stayed_up_is_whole(self):
+        done = self.whole(None, None)
+        self.assertEqual((done.returncode, done.stdout), (0, ''))
+
+    def test_a_reading_in_which_a_runtime_was_killed_is_refused_and_says_so(self):
+        done = self.whole(None, 'the runtime exited SIGKILL', 'the runtime exited SIGKILL')
+        self.assertEqual(done.returncode, 1)
+        self.assertIn('2 of the reading', done.stdout)
+
+    def test_a_pass_with_a_spoiled_reading_is_not_scored(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = kernel_says(d)
+            write_fake(d, 'node', 'exit 0')
+            write_fake(d, 'npx', 'mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
+            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; whole) exit 1 ;; figure) echo SCORED ;; esac\nwhile [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
+            for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
+            done = subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn('SCORED', done.stdout)
+        self.assertIn('is spoiled: read it again', done.stderr)
+
+
 class SplitReport(unittest.TestCase):
     def test_only_the_pages_asked_for_stay_in_a_nested_report(self):
         spec = lambda a: {'title': f'keyboard walk of {a}', 'tests': []}
