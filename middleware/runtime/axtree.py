@@ -41,6 +41,22 @@ def is_offscreen(bounds, viewport):
     return bool(bounds and viewport and (bounds[1] + bounds[3] < 0 or bounds[1] > viewport.get('pageY', 0) + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < 0 or bounds[0] > viewport.get('pageX', 0) + viewport.get('clientWidth', 1e9)))
 
 
+def passes_by(position, style):
+    """Whether an element positioned `position` is placed past a box of the style `style` above it, which then neither holds nor clips it: an absolute one passes a box that is neither positioned nor transformed."""
+    return position == 'absolute' and style.get('position') in (None, 'static') and style.get('transform') in (None, 'none')
+
+
+def clips(style):
+    """Whether a box of this style cuts off what it holds: its `overflow` is not visible, and `overflow` applies to it."""
+    return style.get('display') not in UNCLIPPING_DISPLAYS and any(style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y'))
+
+
+def is_required(properties, element):
+    """Whether NVDA says `required` of the element: the protocol says it is, or it has the attribute and is of a kind the attribute means something to. The protocol leaves it off a searchbox, a select and a radio that have it, and NVDA on the fleet says it."""
+    attrs = element.get('attrs', {})
+    return bool(properties.get('required')) or ('required' in attrs and element.get('tag') in REQUIRABLE_TAGS and (attrs.get('type') or '').lower() not in UNREQUIRABLE_INPUTS)
+
+
 def is_aria_hidden(element):
     """Whether the page marks an element (of DOMSnapshot) `aria-hidden="true"`. Chromium does not take the mark from <html> or <body>."""
     return element.get('tag') not in ('html', 'body') and (element.get('attrs', {}).get('aria-hidden') or '').lower() == 'true'      # an empty value is None here
@@ -207,9 +223,9 @@ class Dom:
             number, holder = above, self.get(above); above = holder.get('up')
             if holder.get('tag') in ('html', 'body'): break      # what they clip is the viewport's to say
             style = holder.get('style', {}); bounds = holder.get('bounds')      # a style that was not read (no box, an older recording) is the one an element has by default
-            if position == 'absolute' and style.get('position') in (None, 'static') and style.get('transform') in (None, 'none'): continue
+            if passes_by(position, style): continue
             position = style.get('position')
-            if bounds is not None and style.get('display') not in UNCLIPPING_DISPLAYS and any(style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y')):
+            if bounds is not None and clips(style):
                 left, top, right, bottom = max(left, bounds[0]), max(top, bounds[1]), min(right, bounds[0] + bounds[2]), min(bottom, bounds[1] + bounds[3])
                 if right <= left or bottom <= top: return number
             if 'popover' in holder.get('attrs', {}): break
@@ -520,7 +536,7 @@ class Converter:
         if editable in ('plaintext', 'richtext'): state['editable'] = True
         if editable == 'richtext': state['richlyEditable'] = True
         if props.get('multiline') or (editable == 'richtext' and attrs.get('contenteditable') in ('', 'true') and attrs.get('aria-multiline') != 'false' and role in ('genericContainer', 'textField')): state['multiline'] = True      # an editing host of the page's own is a block of lines
-        if props.get('required') or ('required' in attrs and d.get('tag') in REQUIRABLE_TAGS and (attrs.get('type') or '').lower() not in UNREQUIRABLE_INPUTS): state['required'] = True      # the protocol leaves it off a searchbox, a select and a radio that have the attribute, and NVDA on the fleet says it
+        if is_required(props, d): state['required'] = True
         if props.get('multiselectable'): state['multiselectable'] = True
         if props.get('orientation') in ('vertical', 'horizontal'): state[props['orientation']] = True
         if props.get('expanded') is True: state['expanded'] = True
