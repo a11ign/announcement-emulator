@@ -22,9 +22,9 @@ def sweep_snapshot(snap, modules, budget=120):
     session = SweepSession(snap)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
     walker = modules.sweep.Walker(doc, modules.driver)
-    deadline = time.time() + budget
-    go_where_the_read_through_ends(walker, modules.sweep, deadline - budget / 2)
-    structure, marks = modules.sweep.structure_sweep(walker, deadline)
+    read_by = time.time() + budget / 2      # the reading has a time of its own: the sweeps have their whole budget after it, however long it took
+    go_where_the_read_through_ends(walker, modules.sweep, read_by)
+    structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget)
     ms = (time.perf_counter() - started) * 1000
     counts = {k: len(v) for k, v in structure.items()}
     census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with

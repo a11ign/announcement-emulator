@@ -33,7 +33,8 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 3 | round 4, mean of two: pass 1's fix again. Dropped, 160 fell (159 rose) | none | 88.3% -> 87.8% | 87.0% -> 87.7% | 160: 1 (1), 159: 1 (1) | 4 and 8, 26 and 14 min |
 | 4 | round 4, mean of two: a node with no name that moves is not a scroll (`off screen` on stops). Dropped, both fell | none | 86.9% -> 86.6% | 86.7% -> 86.7% | 160: 2 (1), 159: 2 (1) | 8, 15 and 14 min |
 | before 5 | frozen pages: the baseline of the primary set, main's runtime (A11-630's reading, scored again) | [#95](https://github.com/a11ign/announcement-emulator/pull/95) | 86.4% | 88.6% | 160: 4 (3), 159: 3 (2) | 8 |
-| 5 | frozen pages, mean of two: a page's lists leave out what it marks `aria-hidden`. **Kept** | this one | 86.4% -> 88.2% (87.9, 88.6); the code as merged read 88.5% | 88.6% -> 88.6% | 160: 3 (2), 159: 3 (2) | 8, 15 and 16 min |
+| 5 | frozen pages, mean of two: a page's lists leave out what it marks `aria-hidden`. **Kept** | [#96](https://github.com/a11ign/announcement-emulator/pull/96) | 86.4% -> 88.2% (87.9, 88.6); the code as merged read 88.5% | 88.6% -> 88.6% | 160: 3 (2), 159: 3 (2) | 8, 15 and 16 min |
+| 6 | frozen pages: the sweeps start where the read-through ends (pass 1's idea again). **Kept** | this one | 88.5% -> 89.6% | 88.6% -> 90.3% | 160: 3 (2), 159: 3 (2) | 8, 17 min |
 
 ## Pass 0: what the baseline is made of
 
@@ -76,13 +77,22 @@ Chromium takes an `aria-hidden` mark back once the focus has been among what it 
 
 After the review's changes the pass was read a third time: 88.5% on 160 (8377 units) and 88.6% on 159 (8388). The two runs that judged the fix differ by 0.7 point on 160 with the same code and the same pages, as much as most of the causes left are worth. Two things moved. A page that is not quiet for 1.5 s before the test starts to Tab is swept from a later tree (house.gov's form fields on 159, 14 units: the later tree holds its tabs in another order, and the reading of 160 had that tree in the baseline too). And one page (18150 in `frozen-pages.json`) lost its Tab stops in one run: 2 of 60 agreed, 54 in the other run and in the baseline. The frozen pages also run the real clock: a page that writes today's date differs from its record after midnight UTC (house.gov's schedule, 5 units).
 
+## Pass 6: where the sweeps start
+
+The fleet's worker reads a page from the top, a line at a time, and its sweeps begin where that reading ended. A sweep goes back from there first and then on, so the place fixes the order of a list, and the order is part of what is compared. The runtime started every sweep at the bottom. It now reads the page the same way first. salon.com's 64 headings agree where 1 did, vitacost.com gains 41 heading units and purdue.edu 12, on both builds. The 160 run also lost units where 159's run of the same code did not: a gallery's graphics, swept from a later tree (18125 in `frozen-pages.json`), a carousel's form fields (18107), headings, landmarks and stops on three more pages, and the text typed in one test (18118). One saved tree of each of the first five, swept with and without the change, gives the same lists, so these are read as differences between runs.
+
+Pass 1 tried this on the live pages of rounds 2 and 3, and pass 3 on round 4's, and both dropped it: the pages had moved since the fleet read them, and one build fell. On pages that do not move it adds 99 units on 160 and 153 on 159.
+
+It costs sweep time: the reading is one key a line, in the sweeper's own process, 1 to 6 s more a page on the five pages timed. The pass as a whole took 17 minutes, against 16.
+
 ## What is left on the frozen pages
 
-On the mean of pass 5's two runs, three classes are over 1.5% on each build:
+As of pass 6 (one run), three classes are over 1.5% on each build:
 
 | class | 160 | 159 | largest pages | what is known |
 |---|---|---|---|---|
-| `unexplained, stops` | 3.3% | 3.3% | ocw.mit.edu/search 104, bu.edu 49 | the fleet's page state: its disclosure probe opened a panel or a menu before the walk |
+| `unexplained, stops` | 3.1% | 3.1% | ocw.mit.edu/search 104 | the fleet's page state: its disclosure probe opened a panel before the walk. The other pages have under 20 units each and are not attributed |
 | `no counterpart, stops` | 2.5% | 2.5% | classes.berkeley.edu 65, marksandspencer.com 49, jsfiddle.net 25 | not attributed yet |
-| past the end of the predicted walk | 2.0% | 1.9% | trello.com 98 | a consent dialog that the test's walk does not get out of |
-| `no counterpart, headings` (under 1.5%) | 1.4% | 1.4% | salon.com 61, vitacost.com 40 | salon.com: the fleet's read-through stopped after 2 lines, so its sweeps ran from the top; the runtime sweeps from the end. vitacost.com: not attributed |
+| past the end of the predicted walk | 1.9% | 1.9% | trello.com 98 | a consent dialog that the test's walk does not get out of |
+
+93% is 8800 of 9462 units: 160 is 324 short of it and 159 is 259.
