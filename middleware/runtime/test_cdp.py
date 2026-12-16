@@ -36,13 +36,13 @@ class BrowserBuild(unittest.TestCase):
 
 
 # A document that holds one link, for the page script: `element(tag, attributes, children)`, then a `focusin` on the link, and a `load` at which the same link is the open dialog. What the script tells of each is printed.
-FOCUS_A_LINK = r"""
+A_PAGE = r"""
 const xhtml = process.argv[3] === 'xhtml';      // an XHTML document gives tag names as they are written, an HTML one in capitals
 const element = (tag, attributes, children = []) => ({
   nodeType: 1, tagName: xhtml ? tag : tag.toUpperCase(), localName: tag, childNodes: children, id: attributes.id || '', alt: attributes.alt || '', labels: null,
   get children() { return children.filter(c => c.nodeType === 1); }, checkVisibility: () => attributes['data-display'] !== 'none' && attributes['data-display'] !== 'contents',
   get textContent() { return children.map(c => c.nodeType === 3 ? c.data : c.textContent).join(''); },
-  getAttribute: name => name in attributes ? attributes[name] : null, closest: () => null,
+  getAttribute: name => name in attributes ? attributes[name] : null, closest: () => null, getRootNode: () => globalThis.document,
   querySelector(wanted) { return children.find(c => c.nodeType === 1 && (c.localName === wanted || c.querySelector(wanted))) || null; },
 });
 const text = data => ({nodeType: 3, data});
@@ -58,12 +58,55 @@ globalThis.document = {activeElement: null, querySelectorAll: () => [], getEleme
 const told = [];
 globalThis.__ae = message => told.push(JSON.parse(message));
 eval(process.argv[1]);
+"""
+FOCUS_A_LINK = A_PAGE + r"""
 const link = element('a', {}, JSON.parse(process.argv[2]).map(function build(n) { return typeof n === 'string' ? text(n) : element(n[0], n[1], (n[2] || []).map(build)); }));
-for (const handler of handlers.focusin) handler({isTrusted: true, target: link});
+for (const handler of handlers.focusin) handler({isTrusted: true, target: link, composedPath: () => [link]});
 document.querySelectorAll = selector => selector.startsWith('dialog') ? [link] : [];
 for (const handler of handlers.load) handler();
 console.log(JSON.stringify({focus: told.find(note => note.e === 'focusin'), dialog: told.find(note => note.e === 'observe').dialogs[0]}));
 """
+
+
+# A shadow tree in a shadow tree, in a dialog. A listener outside a tree hears its host, and does not hear a move inside it.
+FOCUS_IN_SHADOW_TREES = A_PAGE + r"""
+const tree = host => { const listeners = []; return {nodeType: 11, host, listeners, getElementById: id => id === 'said' ? element('span', {}, [text('Named in its tree')]) : null, addEventListener: (type, handler) => { listeners.push(handler); }}; };
+const within = (holder, tag, attributes) => ({...element(tag, attributes), getRootNode: () => holder});
+const hear = (listeners, event) => { for (const handler of listeners) handler(event); };
+const from = (...path) => ({isTrusted: true, composedPath: () => path});
+const outerHost = element('my-page', {}); outerHost.closest = () => outerHost;      // the dialog is around it
+const outer = tree(outerHost), innerHost = within(outer, 'my-buttons', {}), inner = tree(innerHost);
+const first = within(inner, 'button', {id: 'first', 'aria-labelledby': 'said'}), second = within(inner, 'button', {id: 'second'}), third = within(outer, 'button', {id: 'third'});
+const window_ = handlers.focusin;
+
+const entering = from(first); hear(window_, entering); hear(outer.listeners, entering); hear(inner.listeners, entering);
+hear(inner.listeners, from(second));
+hear(outer.listeners, from(third));
+
+const host = within(document, 'my-input', {id: 'host'}); host.shadowRoot = tree(host);
+hear(window_, from(host)); hear(host.shadowRoot.listeners, from(within(host.shadowRoot, 'button', {id: 'own'})));
+
+const redirected = from(first); hear(window_, redirected); hear(window_, from(within(document, 'a', {id: 'elsewhere'}))); hear(inner.listeners, redirected);
+
+document.host = {getRootNode: () => document};      // what a form named `host` makes of it
+hear(window_, from(within(document, 'a', {id: 'light'})));
+
+document.activeElement = {tagName: 'MY-INPUT', shadowRoot: {activeElement: {tagName: 'INPUT', type: 'text'}}};
+hear(handlers.keydown, {isTrusted: true, key: 'a'});
+console.log(JSON.stringify({focus: told.filter(note => note.e === 'focusin').map(note => [note.id, note.names.includes('Named in its tree'), note.inDialog]), typed: told.find(note => note.e === 'keydown').at.tag}));
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class AFocusInsideAShadowTree(unittest.TestCase):
+    """A11-627: the element was told as the tree's host, a `section` to NVDA, and a move inside the tree was not told."""
+    def test_each_move_tells_the_element_itself_once_and_a_key_says_where_it_was_typed(self):
+        out = subprocess.run(['node', '-e', FOCUS_IN_SHADOW_TREES, cdp.LISTENER], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        told = json.loads(out.stdout)
+        self.assertEqual(told['focus'], [['first', True, True], ['second', False, True], ['third', False, True], ['host', False, False], ['own', False, False],
+                                         ['first', True, True], ['elsewhere', False, False], ['light', False, False]])
+        self.assertEqual(told['typed'], 'INPUT')
 
 
 def reports_of_a_link(children, document='html'):

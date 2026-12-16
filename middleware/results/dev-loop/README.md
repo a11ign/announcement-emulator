@@ -46,6 +46,8 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 15 | frozen pages: the test's walk goes on to the fleet's cap of 150 stops. A change of the measure (the ticket's Decision of 2026-12-16): the figure before is the old walk's, on the same runtime. **Kept** | [#103](https://github.com/a11ign/announcement-emulator/pull/103) | 91.5% -> 93.1% | 91.6% -> 93.2% | 160: 2 (1), 159: 2 (1) | 4, 36 and 38 min, slowed |
 | 16 | frozen pages: a control still outside the window as it takes the focus is off screen (read together with pass 17's change). Dropped, both fell | none | 93.1% -> 92.9% | 93.2% -> 93.0% | 160: 2 (1), 159: 2 (1) | 4, 39 min, slowed |
 | 17 | frozen pages, mean of two: a description a tooltip gives a control as it takes the focus is said. **Kept** | [#104](https://github.com/a11ign/announcement-emulator/pull/104) | 93.1% -> 93.2% (93.2, 93.2) | 93.2% -> 93.4% (93.3, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min, slowed |
+| 18 | a finished page state is keyed by its own address (A11-640). Not read: no dev page changes address, so it is not counted as a measured pass | [#105](https://github.com/a11ign/announcement-emulator/pull/105) | not read | not read | - | - |
+| 19 | frozen pages, mean of two: focus inside a shadow tree is told as the element that has it, not the tree's host. **Kept**; `unexplained, stops` does not move | [#106](https://github.com/a11ign/announcement-emulator/pull/106) | 93.2% -> 93.3% (93.3, 93.2) | 93.4% -> 93.5% (93.5, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min |
 
 ## Pass 0: what the baseline is made of
 
@@ -156,6 +158,25 @@ The exam of 28 fresh pages (A11-641) failed on unexplained stops, and `off scree
 ## Pass 17: a description given on focus
 
 A tooltip's script adds `aria-describedby` to its button as it takes the focus, so no tree read before the move has it. NVDA says it; the runtime now asks the browser for it with the name. It matches 8 units on each build, all on one dev page.
+
+## The unexplained stops: the fleet's page state, ours, and unknown
+
+The second exam of fresh pages (A11-642) was filed on this: `unexplained, stops` that are ours at or under 1.5% of all units on the dev pages. `unexplained_split.py` splits the class by rule, from the fleet's captures, the reading and a browser that presses on each saved page what the fleet's probes pressed. A unit is **page state** where a rule shows it, **unknown** where the test's browser had a consent dialog the fleet did not have (every unit of such a page), and **ours** otherwise. Run it after a pass: `sh middleware/agreement/unexplained_split.sh <the pass's out folder> <its readings folder>`.
+
+On the frozen pages, Chromium 160, of 9462 units:
+
+| reading | the class | page state | unknown | ours |
+|---|---|---|---|---|
+| pass 14, the test's old walk, about when the first exam ran | 228 (2.4%) | 94 (1.0%) | 18 (0.2%) | 116 (1.2%) |
+| pass 17, second reading | 288 (3.0%) | 94 (1.0%) | 85 (0.9%) | 109 (1.2%) |
+
+**The unknown units, settled once.** The two pages (dictionary.com and thesaurus.com, 85 units) were walked again with their dialog dismissed first, one at a time (the suite's `banner` project): 81 of the units then match, and 4 do not (three of a third party's video player, one `off screen`). With those 4 counted as ours, pass 17 is **page state 175 (1.8%), ours 113 (1.2%)**.
+
+**The dev figure does not tell what fresh pages will give.** The dev pages have guided every pass, and ours was 1.4% or less at the time of the first exam, which failed with Foresay's share of the class at 2.8%.
+
+## Pass 19: focus inside a shadow tree
+
+A window listener hears only a shadow tree's host of a focus inside it, and nothing of a move within one tree. Two to three units on each build, on abebooks.co.uk and caniuse.com, go from `section, focused` to the control's own words; the rest of the difference between readings is movement. The dev pages hold few web components. It is the first of three passes on `unexplained, stops` for a general fix (the owner's rule of 2026-12-16): the class does not move.
 
 ## What is left on the frozen pages
 
