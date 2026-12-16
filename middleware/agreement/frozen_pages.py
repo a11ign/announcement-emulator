@@ -379,7 +379,7 @@ def collect(job_dir, out):
         fc.write_record(out, name, record)
         names.setdefault(page, {})[str(entry['pass'])] = name
         written.append((entry['box'], entry['pass'], page, record['status']))
-    fc.write_pending(out, manifest['job'], manifest['label'], names)
+    fc.write_pending(out, manifest['job'], manifest['label'], names, submittedAt=manifest['submittedAt'])      # without it, the time of this collect is kept
     return written
 
 
@@ -444,16 +444,24 @@ def side_figures(score_dir, side):
     return out
 
 
+def over_pages(found, live_of, frozen_addresses):
+    """Both sides' figures over the same pages, given by their frozen addresses."""
+    return {'pages': len(frozen_addresses), 'live': units_of(found['live'], {live_of[a] for a in frozen_addresses}), 'frozen': units_of(found['frozen'], frozen_addresses)}
+
+
 def figures(pages_file, score_dir):
-    """Both sides' figures for each build, and each side's over the pages compared on BOTH (a page one side could not compare would otherwise move one figure and not the other)."""
-    live_of = {p['address']: p['live'] for p in load(pages_file)['sample']}
+    """Both sides' figures for each build, and each side's over the pages compared on BOTH (a page one side could not compare would otherwise move one figure and not the other), also round by round: the live side is read
+    against each round's own records, which are not the same age."""
+    sample = load(pages_file)['sample']
+    live_of = {p['address']: p['live'] for p in sample}
+    round_of = {p['address']: p['round'] for p in sample}
     sides = {side: side_figures(score_dir, side) for side in FIGURE_SIDES}
     same = {}
     for build in sides['frozen']:
         found = {side: load(os.path.join(score_dir, side, 'work', 'held-out', build, READING, 'agreement.json')) for side in FIGURE_SIDES}
         live_pages = compared_pages(found['live'])
         both = {frozen for frozen in compared_pages(found['frozen']) if live_of[frozen] in live_pages}
-        same[build] = {'pages': len(both), 'live': units_of(found['live'], {live_of[a] for a in both}), 'frozen': units_of(found['frozen'], both)}
+        same[build] = {**over_pages(found, live_of, both), 'byRound': {name: over_pages(found, live_of, {a for a in both if round_of[a] == name}) for name in sorted(set(round_of.values()))}}
     return {'note': NOTE, 'sides': sides, 'samePages': same}
 
 
@@ -465,6 +473,8 @@ def table(found):
               for build in found['samePages'] for side in FIGURE_SIDES for f in [found['sides'][side][build]]]
     lines += ['', '| Chromium build | pages compared on both sides | live | frozen |', '|---|---|---|---|']
     lines += [f'| {build} | {s["pages"]} | {cell(s["live"])} | {cell(s["frozen"])} |' for build, s in found['samePages'].items()]
+    lines += ['', '| Chromium build | round, pages compared on both sides | pages | live | frozen |', '|---|---|---|---|---|']
+    lines += [f'| {build} | {name} | {r["pages"]} | {cell(r["live"])} | {cell(r["frozen"])} |' for build, s in found['samePages'].items() for name, r in s['byRound'].items()]
     return '\n'.join(lines)
 
 

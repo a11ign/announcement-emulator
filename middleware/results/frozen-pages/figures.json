@@ -1,0 +1,1970 @@
+{
+ "note": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sides": {
+  "live": {
+   "160.0.8195.19": {
+    "pages": 53,
+    "agreed": 5952,
+    "units": 7695,
+    "rate": 77.3,
+    "withFleetDiffers": {
+     "agreed": 6492,
+     "units": 8802,
+     "rate": 73.8
+    },
+    "fleetSelf": {
+     "agreed": 7695,
+     "units": 8802,
+     "rate": 87.4
+    },
+    "classes": [
+     {
+      "group": "no counterpart, links",
+      "count": 419,
+      "pages": {
+       "https://www.timeanddate.com/worldclock/": 144,
+       "https://news.ycombinator.com/": 89,
+       "https://slashdot.org/": 49,
+       "https://www.walmart.com/": 28,
+       "https://crates.io/search?q=parser": 27,
+       "https://www.businessinsider.com/": 25,
+       "https://www.abebooks.co.uk/": 22,
+       "https://www.voanews.com/": 12,
+       "https://www.thesaurus.com/": 9,
+       "https://www.dictionary.com/": 6,
+       "https://www.motherjones.com/": 5,
+       "https://caniuse.com/": 2,
+       "https://www.northwestern.edu/": 1
+      },
+      "share": 5.4
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 300,
+      "pages": {
+       "https://news.ycombinator.com/": 99,
+       "https://www.voanews.com/": 33,
+       "https://jsfiddle.net/": 26,
+       "https://www.independent.co.uk/": 25,
+       "https://www.nps.gov/findapark/index.htm": 23,
+       "https://www.bu.edu/": 14,
+       "https://www.adafruit.com/": 14,
+       "https://www.thesaurus.com/": 13,
+       "https://www.epa.gov/": 9,
+       "https://www.dictionary.com/": 8,
+       "https://www.cornell.edu/": 7,
+       "https://caniuse.com/": 6,
+       "https://www.businessinsider.com/": 5,
+       "https://www.nsw.gov.au/": 4,
+       "https://catalog.data.gov/dataset": 3,
+       "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+       "https://www.tablesgenerator.com/": 2,
+       "https://www.energy.gov/": 1,
+       "https://www.hud.gov/": 1,
+       "https://www.netlify.com/": 1,
+       "https://www.w3schools.com/": 1,
+       "https://www.abebooks.co.uk/": 1,
+       "https://www.walmart.com/": 1,
+       "https://www.census.gov/": 1
+      },
+      "share": 3.9
+     },
+     {
+      "group": "unexplained, links",
+      "count": 219,
+      "pages": {
+       "https://www.timeanddate.com/worldclock/": 56,
+       "https://www.voanews.com/": 41,
+       "https://www.abebooks.co.uk/": 37,
+       "https://www.businessinsider.com/": 17,
+       "https://news.ycombinator.com/": 14,
+       "https://www.walmart.com/": 10,
+       "https://slashdot.org/": 10,
+       "https://www.motherjones.com/": 9,
+       "https://www.dictionary.com/": 9,
+       "https://www.thesaurus.com/": 9,
+       "https://www.northwestern.edu/": 2,
+       "https://www.mcgill.ca/": 1,
+       "https://www.bu.edu/": 1,
+       "https://www.ryanair.com/gb/en": 1,
+       "https://www.cornell.edu/": 1,
+       "https://www.tablesgenerator.com/": 1
+      },
+      "share": 2.8
+     },
+     {
+      "group": "unexplained, stops",
+      "count": 205,
+      "pages": {
+       "https://www.voanews.com/": 26,
+       "https://www.independent.co.uk/": 20,
+       "https://www.bu.edu/": 19,
+       "https://www.census.gov/": 17,
+       "https://www.walmart.com/": 12,
+       "https://news.ycombinator.com/": 12,
+       "https://www.cms.gov/": 11,
+       "https://www.dictionary.com/": 9,
+       "https://www.thesaurus.com/": 9,
+       "https://www.nps.gov/findapark/index.htm": 8,
+       "https://www.justice.gov/": 7,
+       "https://www.nsw.gov.au/": 7,
+       "https://www.northwestern.edu/": 6,
+       "https://www.utexas.edu/": 5,
+       "https://www.house.gov/": 5,
+       "https://www.epa.gov/": 5,
+       "https://www.euronews.com/": 4,
+       "https://www.hud.gov/": 3,
+       "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 3,
+       "https://www.nist.gov/": 2,
+       "https://www.adafruit.com/": 2,
+       "https://www.irs.gov/forms-instructions-and-publications": 2,
+       "https://www.noaa.gov/": 2,
+       "https://www.doi.gov/": 1,
+       "https://www.energy.gov/": 1,
+       "https://www.mcgill.ca/": 1,
+       "https://www.wisc.edu/": 1,
+       "https://www.netlify.com/": 1,
+       "https://catalog.data.gov/dataset": 1,
+       "https://caniuse.com/": 1,
+       "https://crates.io/search?q=parser": 1,
+       "https://www.cornell.edu/": 1
+      },
+      "share": 2.7
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 127,
+      "pages": {
+       "https://www.independent.co.uk/": 42,
+       "https://www.voanews.com/": 27,
+       "https://www.motherjones.com/": 17,
+       "https://slashdot.org/": 11,
+       "https://www.ucla.edu/": 7,
+       "https://www.epa.gov/": 6,
+       "https://jsfiddle.net/": 4,
+       "https://www.nsw.gov.au/": 2,
+       "https://www.nist.gov/": 1,
+       "https://www.hud.gov/": 1,
+       "https://www.northwestern.edu/": 1,
+       "https://www.bu.edu/": 1,
+       "https://www.w3schools.com/": 1,
+       "https://www.canada.ca/en/services/taxes.html": 1,
+       "https://ocw.mit.edu/search/": 1,
+       "https://www.ryanair.com/gb/en": 1,
+       "https://www.euronews.com/": 1,
+       "https://www.timeanddate.com/worldclock/": 1,
+       "https://crates.io/search?q=parser": 1
+      },
+      "share": 1.7
+     },
+     {
+      "group": "no counterpart, headings",
+      "count": 89,
+      "pages": {
+       "https://www.vitacost.com/": 28,
+       "https://www.independent.co.uk/": 27,
+       "https://www.voanews.com/": 10,
+       "https://www.motherjones.com/": 9,
+       "https://www.tablesgenerator.com/": 8,
+       "https://www.nsw.gov.au/": 2,
+       "https://www.homedepot.com/": 2,
+       "https://www.gao.gov/": 1,
+       "https://www.canada.ca/en/services/taxes.html": 1,
+       "https://www.walmart.com/": 1
+      },
+      "share": 1.2
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 58,
+      "pages": {
+       "https://www.bu.edu/": 29,
+       "https://news.ycombinator.com/": 7,
+       "https://caniuse.com/": 6,
+       "https://www.independent.co.uk/": 6,
+       "https://www.census.gov/": 4,
+       "https://www.utexas.edu/": 1,
+       "https://www.house.gov/": 1,
+       "https://www.nps.gov/findapark/index.htm": 1,
+       "https://www.justice.gov/": 1,
+       "https://www.nsw.gov.au/": 1,
+       "https://www.walmart.com/": 1
+      },
+      "share": 0.8
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 39,
+      "pages": {
+       "https://www.nsw.gov.au/": 23,
+       "https://www.thesaurus.com/": 12,
+       "https://www.dictionary.com/": 3,
+       "https://jsfiddle.net/": 1
+      },
+      "share": 0.5
+     },
+     {
+      "group": "chromium build, links",
+      "count": 31,
+      "pages": {
+       "https://news.ycombinator.com/": 15,
+       "https://caniuse.com/": 5,
+       "https://slashdot.org/": 5,
+       "https://www.mcgill.ca/": 3,
+       "https://www.northwestern.edu/": 2,
+       "https://www.house.gov/": 1
+      },
+      "share": 0.4
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 30,
+      "pages": {
+       "https://www.vitacost.com/": 7,
+       "https://www.dictionary.com/": 6,
+       "https://www.businessinsider.com/": 5,
+       "https://www.walmart.com/": 4,
+       "https://crates.io/search?q=parser": 3,
+       "https://www.northwestern.edu/": 2,
+       "https://www.doi.gov/": 1,
+       "https://caniuse.com/": 1,
+       "https://news.ycombinator.com/": 1
+      },
+      "share": 0.4
+     },
+     {
+      "group": "chromium build, headings",
+      "count": 28,
+      "pages": {
+       "https://slashdot.org/": 8,
+       "https://www.independent.co.uk/": 7,
+       "https://www.northwestern.edu/": 4,
+       "https://www.dictionary.com/": 4,
+       "https://www.thesaurus.com/": 4,
+       "https://www.irs.gov/forms-instructions-and-publications": 1
+      },
+      "share": 0.4
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 27,
+      "pages": {
+       "https://www.walmart.com/": 13,
+       "https://slashdot.org/": 6,
+       "https://www.voanews.com/": 3,
+       "https://www.timeanddate.com/worldclock/": 3,
+       "https://www.motherjones.com/": 2
+      },
+      "share": 0.4
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 23,
+      "pages": {
+       "https://www.motherjones.com/": 15,
+       "https://www.voanews.com/": 3,
+       "https://slashdot.org/": 3,
+       "https://www.euronews.com/": 1,
+       "https://caniuse.com/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 22,
+      "pages": {
+       "https://crates.io/search?q=parser": 9,
+       "https://www.motherjones.com/": 4,
+       "https://www.voanews.com/": 4,
+       "https://slashdot.org/": 3,
+       "https://www.abebooks.co.uk/": 2
+      },
+      "share": 0.3
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 21,
+      "pages": {
+       "https://www.vitacost.com/": 18,
+       "https://www.businessinsider.com/": 2,
+       "https://www.walmart.com/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 17,
+      "pages": {
+       "https://www.euronews.com/": 4,
+       "https://www.vitacost.com/": 3,
+       "https://www.ryanair.com/gb/en": 3,
+       "https://www.abebooks.co.uk/": 2,
+       "https://www.doi.gov/": 1,
+       "https://www.businessinsider.com/": 1,
+       "https://www.motherjones.com/": 1,
+       "https://www.dictionary.com/": 1,
+       "https://www.walmart.com/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 15,
+      "pages": {
+       "https://www.northwestern.edu/": 8,
+       "https://crates.io/search?q=parser": 6,
+       "https://www.cornell.edu/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 12,
+      "pages": {
+       "https://www.vitacost.com/": 2,
+       "https://slashdot.org/": 2,
+       "https://www.nist.gov/": 1,
+       "https://www.hud.gov/": 1,
+       "https://www.adafruit.com/": 1,
+       "https://www.motherjones.com/": 1,
+       "https://www.timeanddate.com/worldclock/": 1,
+       "https://www.walmart.com/": 1,
+       "https://www.independent.co.uk/": 1,
+       "https://www.census.gov/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "chromium build, landmarks",
+      "count": 10,
+      "pages": {
+       "https://www.irs.gov/forms-instructions-and-publications": 4,
+       "https://www.cms.gov/": 3,
+       "https://www.mcgill.ca/": 1,
+       "https://www.vitacost.com/": 1,
+       "https://caniuse.com/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, title",
+      "count": 7,
+      "pages": {
+       "https://www.mcgill.ca/": 1,
+       "https://www.vitacost.com/": 1,
+       "https://www.ucla.edu/": 1,
+       "https://www.walmart.com/": 1,
+       "https://news.ycombinator.com/": 1,
+       "https://www.calculator.net/": 1,
+       "https://jsfiddle.net/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, typed",
+      "count": 6,
+      "pages": {
+       "https://www.tablesgenerator.com/": 6
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, lists",
+      "count": 5,
+      "pages": {
+       "https://www.motherjones.com/": 1,
+       "https://www.dictionary.com/": 1,
+       "https://www.thesaurus.com/": 1,
+       "https://www.walmart.com/": 1,
+       "https://slashdot.org/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, field",
+      "count": 4,
+      "pages": {
+       "https://www.cms.gov/": 1,
+       "https://www.wisc.edu/": 1,
+       "https://catalog.data.gov/dataset": 1,
+       "https://www.cornell.edu/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, graphics",
+      "count": 4,
+      "pages": {
+       "https://www.northwestern.edu/": 4
+      },
+      "share": 0.1
+     },
+     {
+      "group": "prompt, graphics",
+      "count": 4,
+      "pages": {
+       "https://www.bu.edu/": 1,
+       "https://www.thesaurus.com/": 1,
+       "https://www.timeanddate.com/worldclock/": 1,
+       "https://news.ycombinator.com/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, field",
+      "count": 4,
+      "pages": {
+       "https://www.gao.gov/": 1,
+       "https://www.nist.gov/": 1,
+       "https://www.netlify.com/": 1,
+       "https://www.census.gov/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "history, headings",
+      "count": 3,
+      "pages": {
+       "https://slashdot.org/": 3
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, frames",
+      "count": 3,
+      "pages": {
+       "https://www.dictionary.com/": 1,
+       "https://www.thesaurus.com/": 1,
+       "https://caniuse.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, lists",
+      "count": 3,
+      "pages": {
+       "https://www.motherjones.com/": 2,
+       "https://www.walmart.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, frames",
+      "count": 2,
+      "pages": {
+       "https://www.dictionary.com/": 1,
+       "https://www.thesaurus.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, frames",
+      "count": 1,
+      "pages": {
+       "https://caniuse.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, stops",
+      "count": 1,
+      "pages": {
+       "https://www.netlify.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, field",
+      "count": 1,
+      "pages": {
+       "https://www.tablesgenerator.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, landmarks",
+      "count": 1,
+      "pages": {
+       "https://www.bu.edu/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, links",
+      "count": 1,
+      "pages": {
+       "https://www.thesaurus.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, lists",
+      "count": 1,
+      "pages": {
+       "https://www.bu.edu/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   },
+   "159.0.8154.6": {
+    "pages": 53,
+    "agreed": 5973,
+    "units": 7695,
+    "rate": 77.6,
+    "withFleetDiffers": {
+     "agreed": 6542,
+     "units": 8844,
+     "rate": 74.0
+    },
+    "fleetSelf": {
+     "agreed": 7695,
+     "units": 8844,
+     "rate": 87.0
+    },
+    "classes": [
+     {
+      "group": "no counterpart, links",
+      "count": 421,
+      "pages": {
+       "https://www.timeanddate.com/worldclock/": 144,
+       "https://news.ycombinator.com/": 89,
+       "https://slashdot.org/": 49,
+       "https://www.walmart.com/": 29,
+       "https://crates.io/search?q=parser": 27,
+       "https://www.businessinsider.com/": 25,
+       "https://www.abebooks.co.uk/": 22,
+       "https://www.voanews.com/": 12,
+       "https://www.thesaurus.com/": 9,
+       "https://www.dictionary.com/": 7,
+       "https://www.motherjones.com/": 5,
+       "https://caniuse.com/": 2,
+       "https://www.northwestern.edu/": 1
+      },
+      "share": 5.5
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 301,
+      "pages": {
+       "https://news.ycombinator.com/": 99,
+       "https://www.voanews.com/": 33,
+       "https://jsfiddle.net/": 26,
+       "https://www.independent.co.uk/": 25,
+       "https://www.nps.gov/findapark/index.htm": 23,
+       "https://www.bu.edu/": 14,
+       "https://www.adafruit.com/": 14,
+       "https://www.thesaurus.com/": 13,
+       "https://www.epa.gov/": 9,
+       "https://www.dictionary.com/": 8,
+       "https://www.cornell.edu/": 7,
+       "https://caniuse.com/": 6,
+       "https://www.businessinsider.com/": 5,
+       "https://www.nsw.gov.au/": 5,
+       "https://catalog.data.gov/dataset": 3,
+       "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 2,
+       "https://www.tablesgenerator.com/": 2,
+       "https://www.energy.gov/": 1,
+       "https://www.hud.gov/": 1,
+       "https://www.netlify.com/": 1,
+       "https://www.w3schools.com/": 1,
+       "https://www.abebooks.co.uk/": 1,
+       "https://www.walmart.com/": 1,
+       "https://www.census.gov/": 1
+      },
+      "share": 3.9
+     },
+     {
+      "group": "unexplained, links",
+      "count": 214,
+      "pages": {
+       "https://www.timeanddate.com/worldclock/": 56,
+       "https://www.voanews.com/": 41,
+       "https://www.abebooks.co.uk/": 37,
+       "https://www.businessinsider.com/": 17,
+       "https://news.ycombinator.com/": 14,
+       "https://slashdot.org/": 10,
+       "https://www.motherjones.com/": 9,
+       "https://www.thesaurus.com/": 9,
+       "https://www.walmart.com/": 9,
+       "https://www.dictionary.com/": 7,
+       "https://www.mcgill.ca/": 1,
+       "https://www.bu.edu/": 1,
+       "https://www.ryanair.com/gb/en": 1,
+       "https://www.cornell.edu/": 1,
+       "https://www.tablesgenerator.com/": 1
+      },
+      "share": 2.8
+     },
+     {
+      "group": "unexplained, stops",
+      "count": 205,
+      "pages": {
+       "https://www.voanews.com/": 26,
+       "https://www.independent.co.uk/": 20,
+       "https://www.bu.edu/": 19,
+       "https://www.census.gov/": 17,
+       "https://www.walmart.com/": 12,
+       "https://news.ycombinator.com/": 12,
+       "https://www.cms.gov/": 11,
+       "https://www.dictionary.com/": 9,
+       "https://www.thesaurus.com/": 9,
+       "https://www.nps.gov/findapark/index.htm": 8,
+       "https://www.justice.gov/": 7,
+       "https://www.nsw.gov.au/": 7,
+       "https://www.northwestern.edu/": 6,
+       "https://www.utexas.edu/": 5,
+       "https://www.house.gov/": 5,
+       "https://www.epa.gov/": 5,
+       "https://www.euronews.com/": 4,
+       "https://www.hud.gov/": 3,
+       "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts": 3,
+       "https://www.nist.gov/": 2,
+       "https://www.adafruit.com/": 2,
+       "https://www.irs.gov/forms-instructions-and-publications": 2,
+       "https://www.noaa.gov/": 2,
+       "https://www.doi.gov/": 1,
+       "https://www.energy.gov/": 1,
+       "https://www.mcgill.ca/": 1,
+       "https://www.wisc.edu/": 1,
+       "https://www.netlify.com/": 1,
+       "https://catalog.data.gov/dataset": 1,
+       "https://caniuse.com/": 1,
+       "https://crates.io/search?q=parser": 1,
+       "https://www.cornell.edu/": 1
+      },
+      "share": 2.7
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 127,
+      "pages": {
+       "https://www.independent.co.uk/": 42,
+       "https://www.voanews.com/": 27,
+       "https://www.motherjones.com/": 17,
+       "https://slashdot.org/": 11,
+       "https://www.ucla.edu/": 7,
+       "https://www.epa.gov/": 6,
+       "https://jsfiddle.net/": 4,
+       "https://www.nsw.gov.au/": 2,
+       "https://www.nist.gov/": 1,
+       "https://www.hud.gov/": 1,
+       "https://www.northwestern.edu/": 1,
+       "https://www.bu.edu/": 1,
+       "https://www.w3schools.com/": 1,
+       "https://www.canada.ca/en/services/taxes.html": 1,
+       "https://ocw.mit.edu/search/": 1,
+       "https://www.ryanair.com/gb/en": 1,
+       "https://www.euronews.com/": 1,
+       "https://www.timeanddate.com/worldclock/": 1,
+       "https://crates.io/search?q=parser": 1
+      },
+      "share": 1.7
+     },
+     {
+      "group": "no counterpart, headings",
+      "count": 89,
+      "pages": {
+       "https://www.vitacost.com/": 28,
+       "https://www.independent.co.uk/": 27,
+       "https://www.voanews.com/": 10,
+       "https://www.motherjones.com/": 9,
+       "https://www.tablesgenerator.com/": 8,
+       "https://www.nsw.gov.au/": 2,
+       "https://www.homedepot.com/": 2,
+       "https://www.gao.gov/": 1,
+       "https://www.canada.ca/en/services/taxes.html": 1,
+       "https://www.walmart.com/": 1
+      },
+      "share": 1.2
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 60,
+      "pages": {
+       "https://www.bu.edu/": 30,
+       "https://www.independent.co.uk/": 8,
+       "https://news.ycombinator.com/": 7,
+       "https://caniuse.com/": 6,
+       "https://www.utexas.edu/": 2,
+       "https://www.walmart.com/": 2,
+       "https://www.census.gov/": 2,
+       "https://www.nps.gov/findapark/index.htm": 1,
+       "https://www.abebooks.co.uk/": 1,
+       "https://www.justice.gov/": 1
+      },
+      "share": 0.8
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 38,
+      "pages": {
+       "https://www.nsw.gov.au/": 22,
+       "https://www.thesaurus.com/": 12,
+       "https://www.dictionary.com/": 3,
+       "https://jsfiddle.net/": 1
+      },
+      "share": 0.5
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 30,
+      "pages": {
+       "https://www.vitacost.com/": 7,
+       "https://www.dictionary.com/": 6,
+       "https://www.businessinsider.com/": 5,
+       "https://www.walmart.com/": 4,
+       "https://crates.io/search?q=parser": 3,
+       "https://www.northwestern.edu/": 2,
+       "https://www.doi.gov/": 1,
+       "https://caniuse.com/": 1,
+       "https://news.ycombinator.com/": 1
+      },
+      "share": 0.4
+     },
+     {
+      "group": "chromium build, headings",
+      "count": 28,
+      "pages": {
+       "https://www.independent.co.uk/": 8,
+       "https://slashdot.org/": 8,
+       "https://www.dictionary.com/": 4,
+       "https://www.thesaurus.com/": 4,
+       "https://www.canada.ca/en/services/taxes.html": 2,
+       "https://www.irs.gov/forms-instructions-and-publications": 1,
+       "https://www.ucla.edu/": 1
+      },
+      "share": 0.4
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 27,
+      "pages": {
+       "https://www.walmart.com/": 13,
+       "https://slashdot.org/": 6,
+       "https://www.voanews.com/": 3,
+       "https://www.timeanddate.com/worldclock/": 3,
+       "https://www.motherjones.com/": 2
+      },
+      "share": 0.4
+     },
+     {
+      "group": "chromium build, links",
+      "count": 26,
+      "pages": {
+       "https://news.ycombinator.com/": 15,
+       "https://caniuse.com/": 5,
+       "https://slashdot.org/": 5,
+       "https://www.mcgill.ca/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 23,
+      "pages": {
+       "https://www.motherjones.com/": 15,
+       "https://www.voanews.com/": 3,
+       "https://slashdot.org/": 3,
+       "https://www.euronews.com/": 1,
+       "https://caniuse.com/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 22,
+      "pages": {
+       "https://crates.io/search?q=parser": 9,
+       "https://www.motherjones.com/": 4,
+       "https://www.voanews.com/": 4,
+       "https://slashdot.org/": 3,
+       "https://www.abebooks.co.uk/": 2
+      },
+      "share": 0.3
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 21,
+      "pages": {
+       "https://www.vitacost.com/": 18,
+       "https://www.businessinsider.com/": 2,
+       "https://www.walmart.com/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 17,
+      "pages": {
+       "https://www.euronews.com/": 4,
+       "https://www.vitacost.com/": 3,
+       "https://www.ryanair.com/gb/en": 3,
+       "https://www.abebooks.co.uk/": 2,
+       "https://www.doi.gov/": 1,
+       "https://www.businessinsider.com/": 1,
+       "https://www.motherjones.com/": 1,
+       "https://www.dictionary.com/": 1,
+       "https://www.walmart.com/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 12,
+      "pages": {
+       "https://www.vitacost.com/": 2,
+       "https://slashdot.org/": 2,
+       "https://www.nist.gov/": 1,
+       "https://www.hud.gov/": 1,
+       "https://www.adafruit.com/": 1,
+       "https://www.motherjones.com/": 1,
+       "https://www.timeanddate.com/worldclock/": 1,
+       "https://www.walmart.com/": 1,
+       "https://www.independent.co.uk/": 1,
+       "https://www.census.gov/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 10,
+      "pages": {
+       "https://www.canada.ca/en/services/taxes.html": 4,
+       "https://crates.io/search?q=parser": 3,
+       "https://www.mcgill.ca/": 1,
+       "https://www.cornell.edu/": 1,
+       "https://www.calculator.net/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, title",
+      "count": 7,
+      "pages": {
+       "https://www.mcgill.ca/": 1,
+       "https://www.vitacost.com/": 1,
+       "https://www.ucla.edu/": 1,
+       "https://www.walmart.com/": 1,
+       "https://news.ycombinator.com/": 1,
+       "https://www.calculator.net/": 1,
+       "https://jsfiddle.net/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, typed",
+      "count": 6,
+      "pages": {
+       "https://www.tablesgenerator.com/": 6
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, field",
+      "count": 5,
+      "pages": {
+       "https://www.cms.gov/": 1,
+       "https://www.mcgill.ca/": 1,
+       "https://www.gutenberg.org/ebooks/": 1,
+       "https://www.cornell.edu/": 1,
+       "https://www.calculator.net/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, lists",
+      "count": 5,
+      "pages": {
+       "https://www.motherjones.com/": 1,
+       "https://www.dictionary.com/": 1,
+       "https://www.thesaurus.com/": 1,
+       "https://www.walmart.com/": 1,
+       "https://slashdot.org/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, landmarks",
+      "count": 4,
+      "pages": {
+       "https://www.canada.ca/en/services/taxes.html": 2,
+       "https://caniuse.com/": 1,
+       "https://www.calculator.net/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "prompt, graphics",
+      "count": 4,
+      "pages": {
+       "https://www.bu.edu/": 1,
+       "https://www.thesaurus.com/": 1,
+       "https://www.timeanddate.com/worldclock/": 1,
+       "https://news.ycombinator.com/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, field",
+      "count": 4,
+      "pages": {
+       "https://www.gao.gov/": 1,
+       "https://www.nist.gov/": 1,
+       "https://www.netlify.com/": 1,
+       "https://www.census.gov/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "history, headings",
+      "count": 3,
+      "pages": {
+       "https://slashdot.org/": 3
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, lists",
+      "count": 3,
+      "pages": {
+       "https://www.motherjones.com/": 2,
+       "https://www.walmart.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, frames",
+      "count": 2,
+      "pages": {
+       "https://www.dictionary.com/": 1,
+       "https://caniuse.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, frames",
+      "count": 1,
+      "pages": {
+       "https://caniuse.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, graphics",
+      "count": 1,
+      "pages": {
+       "https://www.canada.ca/en/services/taxes.html": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, stops",
+      "count": 1,
+      "pages": {
+       "https://www.netlify.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, field",
+      "count": 1,
+      "pages": {
+       "https://www.tablesgenerator.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, landmarks",
+      "count": 1,
+      "pages": {
+       "https://www.bu.edu/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, links",
+      "count": 1,
+      "pages": {
+       "https://www.thesaurus.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, lists",
+      "count": 1,
+      "pages": {
+       "https://www.bu.edu/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, frames",
+      "count": 1,
+      "pages": {
+       "https://www.dictionary.com/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   }
+  },
+  "frozen": {
+   "160.0.8195.19": {
+    "pages": 60,
+    "agreed": 8176,
+    "units": 9462,
+    "rate": 86.4,
+    "withFleetDiffers": {
+     "agreed": 8411,
+     "units": 9876,
+     "rate": 85.2
+    },
+    "fleetSelf": {
+     "agreed": 9462,
+     "units": 9876,
+     "rate": 95.8
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 320,
+      "pages": {
+       "http://capture-host:18135/search/": 104,
+       "http://capture-host:18108/": 49,
+       "http://capture-host:18182/": 18,
+       "http://capture-host:18133/": 15,
+       "http://capture-host:18145/": 14,
+       "http://capture-host:18117/": 13,
+       "http://capture-host:18101/": 11,
+       "http://capture-host:18120/": 9,
+       "http://capture-host:18124/": 9,
+       "http://capture-host:18156/": 8,
+       "http://capture-host:18167/": 7,
+       "http://capture-host:18125/": 6,
+       "http://capture-host:18104/": 5,
+       "http://capture-host:18146/newshour/": 5,
+       "http://capture-host:18129/safety/recalls-market-withdrawals-safety-alerts": 4,
+       "http://capture-host:18130/findapark/index.htm": 4,
+       "http://capture-host:18155/": 4,
+       "http://capture-host:18105/": 3,
+       "http://capture-host:18107/": 3,
+       "http://capture-host:18123/": 3,
+       "http://capture-host:18100/": 2,
+       "http://capture-host:18102/": 2,
+       "http://capture-host:18103/": 2,
+       "http://capture-host:18111/": 2,
+       "http://capture-host:18128/forms-instructions-and-publications": 2,
+       "http://capture-host:18134/programmes": 2,
+       "http://capture-host:18153/": 2,
+       "http://capture-host:18157/": 2,
+       "http://capture-host:18109/": 1,
+       "http://capture-host:18110/": 1,
+       "http://capture-host:18113/": 1,
+       "http://capture-host:18121/": 1,
+       "http://capture-host:18122/": 1,
+       "http://capture-host:18132/": 1,
+       "http://capture-host:18150/": 1,
+       "http://capture-host:18151/search?q=parser": 1,
+       "http://capture-host:18170/": 1,
+       "http://capture-host:18176/": 1
+      },
+      "share": 3.4
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 242,
+      "pages": {
+       "http://capture-host:18133/": 67,
+       "http://capture-host:18167/": 49,
+       "http://capture-host:18180/": 25,
+       "http://capture-host:18130/findapark/index.htm": 21,
+       "http://capture-host:18108/": 14,
+       "http://capture-host:18113/": 14,
+       "http://capture-host:18153/": 9,
+       "http://capture-host:18120/": 8,
+       "http://capture-host:18182/": 6,
+       "http://capture-host:18150/": 5,
+       "http://capture-host:18124/": 3,
+       "http://capture-host:18132/": 3,
+       "http://capture-host:18123/": 2,
+       "http://capture-host:18156/": 2,
+       "http://capture-host:18176/": 2,
+       "http://capture-host:18181/": 2,
+       "http://capture-host:18102/": 1,
+       "http://capture-host:18103/": 1,
+       "http://capture-host:18104/": 1,
+       "http://capture-host:18106/": 1,
+       "http://capture-host:18121/": 1,
+       "http://capture-host:18122/": 1,
+       "http://capture-host:18135/search/": 1,
+       "http://capture-host:18140/gb/en": 1,
+       "http://capture-host:18142/": 1,
+       "http://capture-host:18171/": 1
+      },
+      "share": 2.6
+     },
+     {
+      "group": "chromium build, links",
+      "count": 213,
+      "pages": {
+       "http://capture-host:18148/worldclock/": 200,
+       "http://capture-host:18146/newshour/": 7,
+       "http://capture-host:18107/": 4,
+       "http://capture-host:18106/": 2
+      },
+      "share": 2.3
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 180,
+      "pages": {
+       "http://capture-host:18121/": 98,
+       "http://capture-host:18124/": 34,
+       "http://capture-host:18120/": 28,
+       "http://capture-host:18156/": 17,
+       "http://capture-host:18140/gb/en": 2,
+       "http://capture-host:18180/": 1
+      },
+      "share": 1.9
+     },
+     {
+      "group": "no counterpart, headings",
+      "count": 130,
+      "pages": {
+       "http://capture-host:18118/": 61,
+       "http://capture-host:18114/": 40,
+       "http://capture-host:18109/": 12,
+       "http://capture-host:18181/": 8,
+       "http://capture-host:18174/": 6,
+       "http://capture-host:18102/": 1,
+       "http://capture-host:18107/": 1,
+       "http://capture-host:18131/en/services/taxes.html": 1
+      },
+      "share": 1.4
+     },
+     {
+      "group": "no counterpart, links",
+      "count": 55,
+      "pages": {
+       "http://capture-host:18151/search?q=parser": 27,
+       "http://capture-host:18171/": 15,
+       "http://capture-host:18120/": 5,
+       "http://capture-host:18124/": 5,
+       "http://capture-host:18107/": 2,
+       "http://capture-host:18146/newshour/": 1
+      },
+      "share": 0.6
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 24,
+      "pages": {
+       "http://capture-host:18107/": 4,
+       "http://capture-host:18180/": 4,
+       "http://capture-host:18118/": 2,
+       "http://capture-host:18176/": 2,
+       "http://capture-host:18105/": 1,
+       "http://capture-host:18108/": 1,
+       "http://capture-host:18114/": 1,
+       "http://capture-host:18128/forms-instructions-and-publications": 1,
+       "http://capture-host:18131/en/services/taxes.html": 1,
+       "http://capture-host:18135/search/": 1,
+       "http://capture-host:18140/gb/en": 1,
+       "http://capture-host:18153/": 1,
+       "http://capture-host:18155/": 1,
+       "http://capture-host:18170/": 1,
+       "http://capture-host:18173/": 1,
+       "http://capture-host:18174/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 20,
+      "pages": {
+       "http://capture-host:18125/": 7,
+       "http://capture-host:18107/": 5,
+       "http://capture-host:18151/search?q=parser": 3,
+       "http://capture-host:18176/": 3,
+       "http://capture-host:18114/": 2
+      },
+      "share": 0.2
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 16,
+      "pages": {
+       "http://capture-host:18125/": 7,
+       "http://capture-host:18107/": 5,
+       "http://capture-host:18151/search?q=parser": 3,
+       "http://capture-host:18171/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 14,
+      "pages": {
+       "http://capture-host:18107/": 5,
+       "http://capture-host:18133/": 2,
+       "http://capture-host:18117/": 1,
+       "http://capture-host:18146/newshour/": 1,
+       "http://capture-host:18155/": 1,
+       "http://capture-host:18157/": 1,
+       "http://capture-host:18170/": 1,
+       "http://capture-host:18176/": 1,
+       "http://capture-host:18182/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, links",
+      "count": 9,
+      "pages": {
+       "http://capture-host:18107/": 3,
+       "http://capture-host:18174/": 2,
+       "http://capture-host:18108/": 1,
+       "http://capture-host:18171/": 1,
+       "http://capture-host:18176/": 1,
+       "http://capture-host:18181/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, typed",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18181/": 6
+      },
+      "share": 0.1
+     },
+     {
+      "group": "prompt, graphics",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18108/": 1,
+       "http://capture-host:18120/": 1,
+       "http://capture-host:18124/": 1,
+       "http://capture-host:18148/worldclock/": 1,
+       "http://capture-host:18171/": 1,
+       "http://capture-host:18174/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18174/": 2,
+       "http://capture-host:18113/": 1,
+       "http://capture-host:18114/": 1,
+       "http://capture-host:18170/": 1,
+       "http://capture-host:18173/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, landmarks",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18109/": 1,
+       "http://capture-host:18117/": 1,
+       "http://capture-host:18170/": 1,
+       "http://capture-host:18174/": 1,
+       "http://capture-host:18182/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18143/": 2,
+       "http://capture-host:18174/": 2,
+       "http://capture-host:18146/newshour/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 4,
+      "pages": {
+       "http://capture-host:18117/": 1,
+       "http://capture-host:18123/": 1,
+       "http://capture-host:18151/search?q=parser": 1,
+       "http://capture-host:18176/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, field",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18102/": 1,
+       "http://capture-host:18103/": 1,
+       "http://capture-host:18106/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, graphics",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18148/worldclock/": 3
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18107/": 1,
+       "http://capture-host:18120/": 1,
+       "http://capture-host:18124/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18107/": 3
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, lists",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18117/": 1,
+       "http://capture-host:18174/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, stops",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18122/": 1,
+       "http://capture-host:18146/newshour/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "language, lists",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18106/": 2
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18173/": 2
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, links",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18120/": 1,
+       "http://capture-host:18124/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, field",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18122/": 1,
+       "http://capture-host:18151/search?q=parser": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, title",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18101/": 1,
+       "http://capture-host:18106/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, links",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18146/newshour/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "language, links",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18106/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, field",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18181/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, landmarks",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18108/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, lists",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18108/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   },
+   "159.0.8154.6": {
+    "pages": 60,
+    "agreed": 8381,
+    "units": 9462,
+    "rate": 88.6,
+    "withFleetDiffers": {
+     "agreed": 8618,
+     "units": 9876,
+     "rate": 87.3
+    },
+    "fleetSelf": {
+     "agreed": 9462,
+     "units": 9876,
+     "rate": 95.8
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 323,
+      "pages": {
+       "http://capture-host:18135/search/": 104,
+       "http://capture-host:18108/": 49,
+       "http://capture-host:18182/": 18,
+       "http://capture-host:18133/": 15,
+       "http://capture-host:18145/": 14,
+       "http://capture-host:18117/": 13,
+       "http://capture-host:18101/": 11,
+       "http://capture-host:18120/": 9,
+       "http://capture-host:18124/": 9,
+       "http://capture-host:18125/": 9,
+       "http://capture-host:18156/": 8,
+       "http://capture-host:18167/": 7,
+       "http://capture-host:18104/": 5,
+       "http://capture-host:18146/newshour/": 5,
+       "http://capture-host:18129/safety/recalls-market-withdrawals-safety-alerts": 4,
+       "http://capture-host:18130/findapark/index.htm": 4,
+       "http://capture-host:18155/": 4,
+       "http://capture-host:18105/": 3,
+       "http://capture-host:18107/": 3,
+       "http://capture-host:18123/": 3,
+       "http://capture-host:18100/": 2,
+       "http://capture-host:18102/": 2,
+       "http://capture-host:18103/": 2,
+       "http://capture-host:18111/": 2,
+       "http://capture-host:18128/forms-instructions-and-publications": 2,
+       "http://capture-host:18134/programmes": 2,
+       "http://capture-host:18153/": 2,
+       "http://capture-host:18157/": 2,
+       "http://capture-host:18109/": 1,
+       "http://capture-host:18110/": 1,
+       "http://capture-host:18113/": 1,
+       "http://capture-host:18121/": 1,
+       "http://capture-host:18122/": 1,
+       "http://capture-host:18132/": 1,
+       "http://capture-host:18150/": 1,
+       "http://capture-host:18151/search?q=parser": 1,
+       "http://capture-host:18170/": 1,
+       "http://capture-host:18176/": 1
+      },
+      "share": 3.4
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 241,
+      "pages": {
+       "http://capture-host:18133/": 67,
+       "http://capture-host:18167/": 49,
+       "http://capture-host:18180/": 25,
+       "http://capture-host:18130/findapark/index.htm": 21,
+       "http://capture-host:18108/": 14,
+       "http://capture-host:18113/": 14,
+       "http://capture-host:18153/": 9,
+       "http://capture-host:18120/": 8,
+       "http://capture-host:18182/": 6,
+       "http://capture-host:18150/": 5,
+       "http://capture-host:18124/": 3,
+       "http://capture-host:18132/": 3,
+       "http://capture-host:18123/": 2,
+       "http://capture-host:18176/": 2,
+       "http://capture-host:18181/": 2,
+       "http://capture-host:18102/": 1,
+       "http://capture-host:18103/": 1,
+       "http://capture-host:18104/": 1,
+       "http://capture-host:18106/": 1,
+       "http://capture-host:18121/": 1,
+       "http://capture-host:18122/": 1,
+       "http://capture-host:18135/search/": 1,
+       "http://capture-host:18140/gb/en": 1,
+       "http://capture-host:18142/": 1,
+       "http://capture-host:18156/": 1,
+       "http://capture-host:18171/": 1
+      },
+      "share": 2.5
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 181,
+      "pages": {
+       "http://capture-host:18121/": 98,
+       "http://capture-host:18124/": 34,
+       "http://capture-host:18120/": 28,
+       "http://capture-host:18156/": 18,
+       "http://capture-host:18140/gb/en": 2,
+       "http://capture-host:18180/": 1
+      },
+      "share": 1.9
+     },
+     {
+      "group": "no counterpart, headings",
+      "count": 130,
+      "pages": {
+       "http://capture-host:18118/": 61,
+       "http://capture-host:18114/": 40,
+       "http://capture-host:18109/": 12,
+       "http://capture-host:18181/": 8,
+       "http://capture-host:18174/": 6,
+       "http://capture-host:18102/": 1,
+       "http://capture-host:18107/": 1,
+       "http://capture-host:18131/en/services/taxes.html": 1
+      },
+      "share": 1.4
+     },
+     {
+      "group": "no counterpart, links",
+      "count": 55,
+      "pages": {
+       "http://capture-host:18151/search?q=parser": 27,
+       "http://capture-host:18171/": 15,
+       "http://capture-host:18120/": 5,
+       "http://capture-host:18124/": 5,
+       "http://capture-host:18107/": 2,
+       "http://capture-host:18146/newshour/": 1
+      },
+      "share": 0.6
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 24,
+      "pages": {
+       "http://capture-host:18107/": 4,
+       "http://capture-host:18180/": 4,
+       "http://capture-host:18118/": 2,
+       "http://capture-host:18176/": 2,
+       "http://capture-host:18105/": 1,
+       "http://capture-host:18108/": 1,
+       "http://capture-host:18114/": 1,
+       "http://capture-host:18128/forms-instructions-and-publications": 1,
+       "http://capture-host:18131/en/services/taxes.html": 1,
+       "http://capture-host:18135/search/": 1,
+       "http://capture-host:18140/gb/en": 1,
+       "http://capture-host:18153/": 1,
+       "http://capture-host:18155/": 1,
+       "http://capture-host:18170/": 1,
+       "http://capture-host:18173/": 1,
+       "http://capture-host:18174/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 15,
+      "pages": {
+       "http://capture-host:18182/": 3,
+       "http://capture-host:18122/": 2,
+       "http://capture-host:18130/findapark/index.htm": 2,
+       "http://capture-host:18133/": 2,
+       "http://capture-host:18176/": 2,
+       "http://capture-host:18117/": 1,
+       "http://capture-host:18155/": 1,
+       "http://capture-host:18156/": 1,
+       "http://capture-host:18170/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, links",
+      "count": 15,
+      "pages": {
+       "http://capture-host:18125/": 6,
+       "http://capture-host:18107/": 3,
+       "http://capture-host:18174/": 2,
+       "http://capture-host:18108/": 1,
+       "http://capture-host:18171/": 1,
+       "http://capture-host:18176/": 1,
+       "http://capture-host:18181/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 12,
+      "pages": {
+       "http://capture-host:18151/search?q=parser": 6,
+       "http://capture-host:18107/": 5,
+       "http://capture-host:18171/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 11,
+      "pages": {
+       "http://capture-host:18107/": 5,
+       "http://capture-host:18176/": 3,
+       "http://capture-host:18114/": 2,
+       "http://capture-host:18151/search?q=parser": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, typed",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18118/": 6
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, typed",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18181/": 6
+      },
+      "share": 0.1
+     },
+     {
+      "group": "prompt, graphics",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18108/": 1,
+       "http://capture-host:18120/": 1,
+       "http://capture-host:18124/": 1,
+       "http://capture-host:18148/worldclock/": 1,
+       "http://capture-host:18171/": 1,
+       "http://capture-host:18174/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18174/": 2,
+       "http://capture-host:18113/": 1,
+       "http://capture-host:18114/": 1,
+       "http://capture-host:18170/": 1,
+       "http://capture-host:18173/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18117/": 1,
+       "http://capture-host:18131/en/services/taxes.html": 1,
+       "http://capture-host:18151/search?q=parser": 1,
+       "http://capture-host:18166/": 1,
+       "http://capture-host:18176/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, landmarks",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18106/": 1,
+       "http://capture-host:18109/": 1,
+       "http://capture-host:18117/": 1,
+       "http://capture-host:18166/": 1,
+       "http://capture-host:18174/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, links",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18106/": 3,
+       "http://capture-host:18146/newshour/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18107/": 3,
+       "http://capture-host:18125/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18143/": 2,
+       "http://capture-host:18174/": 2,
+       "http://capture-host:18146/newshour/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, field",
+      "count": 4,
+      "pages": {
+       "http://capture-host:18102/": 1,
+       "http://capture-host:18103/": 1,
+       "http://capture-host:18118/": 1,
+       "http://capture-host:18176/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, lists",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18106/": 1,
+       "http://capture-host:18117/": 1,
+       "http://capture-host:18174/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18107/": 1,
+       "http://capture-host:18120/": 1,
+       "http://capture-host:18124/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, stops",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18122/": 1,
+       "http://capture-host:18146/newshour/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18173/": 2
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, links",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18120/": 1,
+       "http://capture-host:18124/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, field",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18122/": 1,
+       "http://capture-host:18151/search?q=parser": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, title",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18101/": 1,
+       "http://capture-host:18106/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, links",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18146/newshour/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "language, lists",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18106/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, field",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18181/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, landmarks",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18108/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "prompt, lists",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18108/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   }
+  }
+ },
+ "samePages": {
+  "160.0.8195.19": {
+   "pages": 52,
+   "live": {
+    "agreed": 5756,
+    "units": 7488,
+    "rate": 76.9
+   },
+   "frozen": {
+    "agreed": 7070,
+    "units": 8109,
+    "rate": 87.2
+   },
+   "byRound": {
+    "agreement-round-2": {
+     "pages": 16,
+     "live": {
+      "agreed": 1465,
+      "units": 2033,
+      "rate": 72.1
+     },
+     "frozen": {
+      "agreed": 1676,
+      "units": 2087,
+      "rate": 80.3
+     }
+    },
+    "agreement-round-3": {
+     "pages": 15,
+     "live": {
+      "agreed": 1289,
+      "units": 1987,
+      "rate": 64.9
+     },
+     "frozen": {
+      "agreed": 2034,
+      "units": 2200,
+      "rate": 92.5
+     }
+    },
+    "agreement-round-4": {
+     "pages": 21,
+     "live": {
+      "agreed": 3002,
+      "units": 3468,
+      "rate": 86.6
+     },
+     "frozen": {
+      "agreed": 3360,
+      "units": 3822,
+      "rate": 87.9
+     }
+    }
+   }
+  },
+  "159.0.8154.6": {
+   "pages": 52,
+   "live": {
+    "agreed": 5777,
+    "units": 7488,
+    "rate": 77.2
+   },
+   "frozen": {
+    "agreed": 7278,
+    "units": 8109,
+    "rate": 89.8
+   },
+   "byRound": {
+    "agreement-round-2": {
+     "pages": 16,
+     "live": {
+      "agreed": 1462,
+      "units": 2033,
+      "rate": 71.9
+     },
+     "frozen": {
+      "agreed": 1875,
+      "units": 2087,
+      "rate": 89.8
+     }
+    },
+    "agreement-round-3": {
+     "pages": 15,
+     "live": {
+      "agreed": 1284,
+      "units": 1987,
+      "rate": 64.6
+     },
+     "frozen": {
+      "agreed": 2032,
+      "units": 2200,
+      "rate": 92.4
+     }
+    },
+    "agreement-round-4": {
+     "pages": 21,
+     "live": {
+      "agreed": 3031,
+      "units": 3468,
+      "rate": 87.4
+     },
+     "frozen": {
+      "agreed": 3371,
+      "units": 3822,
+      "rate": 88.2
+     }
+    }
+   }
+  }
+ }
+}

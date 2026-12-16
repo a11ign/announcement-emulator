@@ -307,7 +307,7 @@ class Collect(Base):
         for k in (1, 2):
             self.write(f'job/p{k}.json', {'capturedAt': '2026-12-15T00:00:00.000Z', 'worker': f'a11y-worker-{k}', 'status': 200, 'capture': {'url': self.REAL}})
             captures.append({'page': self.REAL, 'pass': k, 'box': f'a11y-worker-{k}', 'status': 'done', 'file': f'p{k}.json'})
-        self.write('job/manifest.json', {'job': 'fj-20261215T000000Z-abc123', 'label': 'A11-630', 'pages': [self.REAL], 'captures': captures,
+        self.write('job/manifest.json', {'job': 'fj-20261215T000000Z-abc123', 'label': 'A11-630', 'pages': [self.REAL], 'captures': captures, 'submittedAt': '2026-12-15T00:00:00.000Z',
                                           'agreement': {'consistent': consistent, 'mismatches': [] if consistent else ['edge differs']}})
         return self.path('job')
 
@@ -318,6 +318,7 @@ class Collect(Base):
         with open(self.path('records', names[0])) as f: self.assertNotIn(BOX_HOST, f.read())
         pending = fp.load(self.path('records', fp.records.PENDING, 'fj-20261215T000000Z-abc123.json'))
         self.assertEqual(pending['names'], {self.NAMED: {'1': names[0], '2': names[1]}})
+        self.assertEqual(pending['submittedAt'], '2026-12-15T00:00:00.000Z', 'when the job was submitted, not when it was collected')
 
     def test_a_job_whose_boxes_disagreed_writes_nothing(self):
         with self.assertRaisesRegex(SystemExit, 'do not agree on every version'): fp.collect(self.job(consistent=False), self.path('records'))
@@ -388,6 +389,9 @@ class Figures(Base):
         self.assertEqual((frozen['rate'], frozen['withFleetDiffers']['rate'], frozen['fleetSelf']['rate'], frozen['classes'][0]['share']), (66.7, 50.0, 90.0, 33.3))
         same = found['samePages']['160']
         self.assertEqual((same['pages'], same['live'], same['frozen']), (1, fp.share(1, 2), fp.share(1, 2)))
+        self.assertEqual(same['byRound'], {'agreement-round-2': {'pages': 1, 'live': fp.share(1, 2), 'frozen': fp.share(1, 2)},
+                                           'agreement-round-3': {'pages': 0, 'live': fp.share(0, 0), 'frozen': fp.share(0, 0)}})
+        self.assertIn('| 160 | agreement-round-2 | 1 | 50.0% (1 of 2) | 50.0% (1 of 2) |', fp.table(found))
         self.assertIn('| 160 | frozen | 2 | 66.7% (2 of 3) | 50.0% (2 of 4) | 90.0% (9 of 10) |', fp.table(found))
 
 

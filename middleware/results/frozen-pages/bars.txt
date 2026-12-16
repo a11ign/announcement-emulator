@@ -1,0 +1,51 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+160.0.8195.19 devtools-linux:
+  figure: 8176 of 9462 units = 86.4% against 90%: not met
+  figure with the 414 units the fleet's two captures disagree on counted too: 8411 of 9876 = 85.2% (the figure above is without them; the bar is read on it)
+  figure with the 3726 units set aside for controls the fleet's probe pressed open counted too: 11260 of 13188 = 85.4% (the figure above is without them; the bar is read on it)
+  class: 3 classes above 2% of 9462 units; largest class `unexplained, stops`, 320 units = 3.4% of the units, on http://capture-host:18135/search/ (104), http://capture-host:18108/ (49), http://capture-host:18182/ (18), http://capture-host:18133/ (15), http://capture-host:18145/ (14), and 33 more; against 2%: not met
+    over 2%: `unexplained, stops` 320 units = 3.4%, on http://capture-host:18135/search/ (104), http://capture-host:18108/ (49), http://capture-host:18182/ (18), http://capture-host:18133/ (15), http://capture-host:18145/ (14), and 33 more
+    over 2%: `no counterpart, stops` 242 units = 2.6%, on http://capture-host:18133/ (67), http://capture-host:18167/ (49), http://capture-host:18180/ (25), http://capture-host:18130/findapark/index.htm (21), http://capture-host:18108/ (14), and 21 more
+    over 2%: `chromium build, links` 213 units = 2.3%, on http://capture-host:18148/worldclock/ (200), http://capture-host:18146/newshour/ (7), http://capture-host:18107/ (4), http://capture-host:18106/ (2)
+  pages: 60 compared against 20: met
+  spread: first run 86.4%, second run 86.4% (8082 of 9355): 0.0 points against 2: met
+159.0.8154.6 devtools-linux:
+  figure: 8381 of 9462 units = 88.6% against 90%: not met
+  figure with the 414 units the fleet's two captures disagree on counted too: 8618 of 9876 = 87.3% (the figure above is without them; the bar is read on it)
+  figure with the 3726 units set aside for controls the fleet's probe pressed open counted too: 11442 of 13188 = 86.8% (the figure above is without them; the bar is read on it)
+  class: 2 classes above 2% of 9462 units; largest class `unexplained, stops`, 323 units = 3.4% of the units, on http://capture-host:18135/search/ (104), http://capture-host:18108/ (49), http://capture-host:18182/ (18), http://capture-host:18133/ (15), http://capture-host:18145/ (14), and 33 more; against 2%: not met
+    over 2%: `unexplained, stops` 323 units = 3.4%, on http://capture-host:18135/search/ (104), http://capture-host:18108/ (49), http://capture-host:18182/ (18), http://capture-host:18133/ (15), http://capture-host:18145/ (14), and 33 more
+    over 2%: `no counterpart, stops` 241 units = 2.5%, on http://capture-host:18133/ (67), http://capture-host:18167/ (49), http://capture-host:18180/ (25), http://capture-host:18130/findapark/index.htm (21), http://capture-host:18108/ (14), and 21 more
+  pages: 60 compared against 20: met
+  spread: first run 88.6%, second run 88.6% (8284 of 9355): 0.0 points against 2: met
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)
+
+===== live pages
+160.0.8195.19 devtools-linux:
+  figure: 5952 of 7695 units = 77.3% against 90%: not met
+  figure with the 1107 units the fleet's two captures disagree on counted too: 6492 of 8802 = 73.8% (the figure above is without them; the bar is read on it)
+  figure with the 3318 units set aside for controls the fleet's probe pressed open counted too: 8186 of 11013 = 74.3% (the figure above is without them; the bar is read on it)
+  class: 4 classes above 2% of 7695 units; largest class `no counterpart, links`, 419 units = 5.4% of the units, on https://www.timeanddate.com/worldclock/ (144), https://news.ycombinator.com/ (89), https://slashdot.org/ (49), https://www.walmart.com/ (28), https://crates.io/search?q=parser (27), and 8 more; against 2%: not met
+    over 2%: `no counterpart, links` 419 units = 5.4%, on https://www.timeanddate.com/worldclock/ (144), https://news.ycombinator.com/ (89), https://slashdot.org/ (49), https://www.walmart.com/ (28), https://crates.io/search?q=parser (27), and 8 more
+    over 2%: `no counterpart, stops` 300 units = 3.9%, on https://news.ycombinator.com/ (99), https://www.voanews.com/ (33), https://jsfiddle.net/ (26), https://www.independent.co.uk/ (25), https://www.nps.gov/findapark/index.htm (23), and 19 more
+    over 2%: `unexplained, links` 219 units = 2.8%, on https://www.timeanddate.com/worldclock/ (56), https://www.voanews.com/ (41), https://www.abebooks.co.uk/ (37), https://www.businessinsider.com/ (17), https://news.ycombinator.com/ (14), and 11 more
+    over 2%: `unexplained, stops` 205 units = 2.7%, on https://www.voanews.com/ (26), https://www.independent.co.uk/ (20), https://www.bu.edu/ (19), https://www.census.gov/ (17), https://www.walmart.com/ (12), and 27 more
+  pages: 53 compared against 20: met
+  spread: first run 77.3%, second run 76.4% (5860 of 7668): 0.9 points against 2: met
+159.0.8154.6 devtools-linux:
+  figure: 5973 of 7695 units = 77.6% against 90%: not met
+  figure with the 1149 units the fleet's two captures disagree on counted too: 6542 of 8844 = 74.0% (the figure above is without them; the bar is read on it)
+  figure with the 3318 units set aside for controls the fleet's probe pressed open counted too: 8186 of 11013 = 74.3% (the figure above is without them; the bar is read on it)
+  class: 4 classes above 2% of 7695 units; largest class `no counterpart, links`, 421 units = 5.5% of the units, on https://www.timeanddate.com/worldclock/ (144), https://news.ycombinator.com/ (89), https://slashdot.org/ (49), https://www.walmart.com/ (29), https://crates.io/search?q=parser (27), and 8 more; against 2%: not met
+    over 2%: `no counterpart, links` 421 units = 5.5%, on https://www.timeanddate.com/worldclock/ (144), https://news.ycombinator.com/ (89), https://slashdot.org/ (49), https://www.walmart.com/ (29), https://crates.io/search?q=parser (27), and 8 more
+    over 2%: `no counterpart, stops` 301 units = 3.9%, on https://news.ycombinator.com/ (99), https://www.voanews.com/ (33), https://jsfiddle.net/ (26), https://www.independent.co.uk/ (25), https://www.nps.gov/findapark/index.htm (23), and 19 more
+    over 2%: `unexplained, links` 214 units = 2.8%, on https://www.timeanddate.com/worldclock/ (56), https://www.voanews.com/ (41), https://www.abebooks.co.uk/ (37), https://www.businessinsider.com/ (17), https://news.ycombinator.com/ (14), and 10 more
+    over 2%: `unexplained, stops` 205 units = 2.7%, on https://www.voanews.com/ (26), https://www.independent.co.uk/ (20), https://www.bu.edu/ (19), https://www.census.gov/ (17), https://www.walmart.com/ (12), and 27 more
+  pages: 53 compared against 20: met
+  spread: first run 77.6%, second run 76.7% (5888 of 7672): 0.9 points against 2: met
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)
+
