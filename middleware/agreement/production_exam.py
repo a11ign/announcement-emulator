@@ -11,7 +11,7 @@
     python3 production_exam.py verdict    <score dir>                                                        the first line of the write-up, and each class over 2% attributed
 
 A box's answers are `[{url, final, status, msg}]`, one for each candidate, `final` null where the box got no answer."""
-import argparse, json, os, re, shutil, subprocess, sys, urllib.parse
+import argparse, collections, json, os, re, shutil, subprocess, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -249,11 +249,11 @@ def page_rows(agreement):
 
 
 def fleet_differs_by_page(agreement):
-    """{address: [the channels holding a unit the fleet's two captures disagree on]}."""
+    """{address: {channel: the units of it that the fleet's two captures disagree on}}."""
     found = {}
     for row in agreement['rows']:
-        if row['kind'] == 'fleet-differs': found.setdefault(row['address'], set()).add(row['channel'])
-    return {page: sorted(channels) for page, channels in found.items()}
+        if row['kind'] == 'fleet-differs': found.setdefault(row['address'], collections.Counter())[row['channel']] += 1
+    return found
 
 
 def cell(units_agreed):
@@ -322,19 +322,21 @@ def verdict(linux, macos):
 
 
 def attribution(frozen_pages, unsteady):
-    """Whose a class over 2% is: `frozen_pages` is {page: the class's units on it} on the frozen side, `unsteady` the pages where the fleet's two captures disagree or are in another page state."""
+    """Whose a class over 2% is: `frozen_pages` is {page: the class's units on it} on the frozen side, `unsteady` the pages `unsteady_pages` finds."""
     total = sum(frozen_pages.values())
     if not total: return FLEET_STATE      # there on the live side alone
     return FLEET_STATE if 2 * sum(n for page, n in frozen_pages.items() if page in unsteady) > total else FORESAY
 
 
-def unsteady_pages(round_dir, build, reading, group):
-    """The pages of a reading where the fleet's two captures disagree on a unit of the class's channel, or that are in another page state."""
-    channel = group.rsplit(', ', 1)[-1]
+def unsteady_pages(round_dir, build, reading, found):
+    """The pages of a class that are in another page state, or where the fleet's two captures disagree on at least as many units of the class's channel as the class has there. A page on which the captures differ in 2 stops
+    does not excuse 54 misses: the units of a class are ones both captures say."""
+    channel = found['group'].rsplit(', ', 1)[-1]
     status = load(os.path.join(round_dir, 'held-out', build, reading, 'misses.json'))['status']
     differs = os.path.join(round_dir, 'fleet-differs.json')
     by_page = load(differs) if os.path.exists(differs) else {}
-    return {page for page, s in status.items() if s['status'] != 'comparable'} | {page for page, channels in by_page.items() if channel in channels}
+    return ({page for page, s in status.items() if s['status'] != 'comparable'}
+            | {page for page, n in found['pages'].items() if by_page.get(page, {}).get(channel, 0) >= n})
 
 
 def side_bars(score, side):
@@ -351,7 +353,7 @@ def classes_over(score, side, found):
     lines = []
     for (build, reading), bar in found.items():
         for over in bar['over']:
-            unsteady = unsteady_pages(round_dir, build, reading, over['group'])
+            unsteady = unsteady_pages(round_dir, build, reading, over)
             lines.append(f"{build} {side}: `{over['group']}` {over['count']} of {bar['units']} units = {records.share(over['count'], bar['units'])}: {attribution(over['pages'], unsteady)}"
                          f" ({sum(n for p, n in over['pages'].items() if p in unsteady)} of them on pages the fleet was unsteady on)")
     return lines
