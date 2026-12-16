@@ -33,6 +33,11 @@ def is_offscreen(bounds, viewport):
     return bool(bounds and viewport and (bounds[1] + bounds[3] < 0 or bounds[1] > viewport.get('pageY', 0) + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < 0 or bounds[0] > viewport.get('pageX', 0) + viewport.get('clientWidth', 1e9)))
 
 
+def is_aria_hidden(element):
+    """Whether the page marks an element (of DOMSnapshot) `aria-hidden="true"`. Chromium does not take the mark from <html> or <body>."""
+    return element.get('tag') not in ('html', 'body') and (element.get('attrs', {}).get('aria-hidden') or '').lower() == 'true'      # an empty value is None here
+
+
 def role_of(ax):
     """chrome.automation's name for the role of a DevTools AX node: its `chromeRole` number in roles.json, else one of ADDED_ROLES, else `unknown`."""
     number = (ax.get('chromeRole') or {}).get('value')
@@ -181,6 +186,15 @@ class Dom:
             if nodes['nodeType'][i] == 1 and i not in pseudo and not in_shadow_tree(i): self.elements.append(backend)
 
     def get(self, backend): return self.by_backend.get(backend) or {}
+
+    def hidden_by(self, backend):
+        """The outermost element at or above the node `backend` that the page marks `aria-hidden`, or None. Read up the DOM and not up the browser's tree, which may not have the marked element at all."""
+        found = None
+        while backend is not None:
+            element = self.get(backend)
+            if is_aria_hidden(element): found = backend
+            backend = element.get('up')
+        return found
 
 
 # ------------------------------------------------------------------------------------------------ text
@@ -354,6 +368,8 @@ class Converter:
             if retain: base.append({**nodes[-1], 'state': dict(nodes[-1]['state'])})      # what `node` made, before the passes below add to it
         for i, (n, _, _) in enumerate(order):
             if n['nodeId'] in row_group: nodes[i]['_dom']['group'] = row_group[n['nodeId']]
+            mark = dom.hidden_by(n.get('backendDOMNodeId'))      # such a node is in the browser's tree only once the focus has been among what hid it: a sweep leaves it out (predict.py `without_aria_hidden`)
+            if mark is not None: nodes[i]['ariaHidden'] = mark
         self.relations(nodes, order, ix_of, ix_of_backend)
         self.counts(nodes, kids, roles)
         self.defaults(nodes, parent_of)

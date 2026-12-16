@@ -10,6 +10,9 @@
 # --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos). <out dir> is then that of
 # a Linux pass over the same rounds, whose measurement the figure's tables are read beside; DEV_LOOP_BUILDS limits it to the builds that were read elsewhere.
 #
+# A round of saved pages (a frozen-pages.json, A11-630) is read from frozen_pages.sh's snapshot server, which a pass starts and stops: the snapshots are under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages),
+# and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has.
+#
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (8; 4 when less than 18 GB is free
 # or the load is above 8; WORKERS=<n> overrides). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time), <round>/bars.txt.
@@ -38,16 +41,20 @@ stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 # ---- the pages: the rounds listed in rounds.txt, as one file
 ROUND_DIRS=""
 SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
+ELSEWHERE=""; if [ -n "$SCORE_ONLY" ] && [ "$READING" != "$LINUX" ]; then ELSEWHERE=1; fi
 while read -r dir role; do
   case "$dir" in ''|'#'*) continue ;; esac
+  # a saved page is served on this host alone, so no other machine has read it: of its readings the live rounds are all there is, and they are summed as the figure
+  if [ -n "$ELSEWHERE" ] && [ -f "$MW/$dir/frozen-pages.json" ]; then continue; fi
   if [ "$role" = secondary ]; then
     [ -z "$PRIMARY_ONLY" ] || continue
-    SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")"
+    [ -n "$ELSEWHERE" ] || SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")"
   fi
   ROUND_DIRS="$ROUND_DIRS $MW/$dir"
 done < "$MW/results/dev-loop/rounds.txt"
-PAGES="$MW/results/dev-loop/dev-pages.json"      # the committed file lists every round; a primary-only pass writes its own, under the out dir
-if [ -n "$PRIMARY_ONLY" ]; then mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"; fi
+[ -n "$ROUND_DIRS" ] || { echo "dev_loop.sh: no round to read or score (--primary-only leaves none that was read elsewhere)" >&2; exit 2; }
+# the run's own list: results/dev-loop/dev-pages.json is the committed list of the live pages, which the macOS workflow reads, and no run writes it
+mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"
 # shellcheck disable=SC2086
 python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
 
@@ -98,23 +105,49 @@ pick_workers() {
   if [ "$avail" -lt 18 ] || [ "$load" -gt 8 ]; then echo 4; else echo 8; fi
 }
 
+# ---- a round of saved pages (it has a frozen-pages.json) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
+# The snapshots stay on this host (they are third parties' pages, never committed): $FROZEN_HOME/snapshots, as `frozen_pages.sh record` made them. The server binds the address the fleet was given
+# (FROZEN_BIND, else the one in $FROZEN_HOME/serve.json), so that a page is as secure or not for this browser as it was for the fleet's. SERVED_PAGES is the pages file the browser reads: it holds the address,
+# so it is a temporary file, and the logs of the out dir are written again without it. `read_pages` is called where `set -e` is off, so each step here ends the script itself.
+serve_frozen() {
+  SERVED_PAGES="$PAGES"; BIND=""
+  grep -q '"http://capture-host:' "$PAGES" || return 0
+  export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/frozen-pages}"
+  BIND="${FROZEN_BIND:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$FROZEN_HOME/serve.json")}" || exit 1
+  [ -n "$BIND" ] || { echo "dev_loop.sh: no address to serve the saved pages on (FROZEN_BIND)" >&2; exit 1; }
+  SERVED_PAGES="$(mktemp)" || exit 1
+  sed "s/\/\/capture-host:/\/\/$BIND:/g" "$PAGES" > "$SERVED_PAGES" || exit 1
+  sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log" || { rm -f "${SERVED_PAGES:?}"; echo "dev_loop.sh: the snapshot server did not start (is another running? frozen_pages.sh serve-stop)" >&2; exit 1; }
+  trap stop_frozen EXIT
+  trap 'exit 130' INT TERM
+}
+
+stop_frozen() {
+  sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true
+  rm -f "${SERVED_PAGES:?}"
+  for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir
+}
+
 # ---- one reading of every page, in each build, in the order given
 read_pages() {
   workers="$(pick_workers)"; echo "$workers" > "$OUT/workers.txt"
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
   status=0
+  serve_frozen
   for spec in $BUILDS; do
     build="${spec%%=*}"; project="$HOME_DIR/projects/$build"; dest="$READINGS/$build"
     stamp "reading in $build with $workers workers"
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$PAGES" WORKERS="$workers" npx playwright test --project=corpus) > "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
+    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$SERVED_PAGES" WORKERS="$workers" npx playwright test --project=corpus) > "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
     fi
     mkdir -p "$dest"
-    cp "$project/test-results/report.json" "$dest/report.json"; cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
+    if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
+    else cp "$project/test-results/report.json" "$dest/report.json"; fi
+    cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
     printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$build" "$started" "$finished" "$workers" > "$dest/times.json"
     (cd "$project" && rm -rf test-results playwright-report)
   done
@@ -132,7 +165,8 @@ score() {
   for round_dir in $ROUND_DIRS; do
     round="$(basename "$round_dir")"; work="$OUT/work/$round"; scored="$OUT/scored/$round"
     mkdir -p "$work" "$scored"
-    cp "$round_dir/held-out-pages.json" "$round_dir/fleet-records.tar.gz" "$round_dir/fleet-records.sha256" "$scored/"
+    cp "$(python3 "$HERE/dev_loop.py" pages-file "$round_dir")" "$scored/held-out-pages.json"
+    cp "$round_dir/fleet-records.tar.gz" "$round_dir/fleet-records.sha256" "$scored/"
     (cd "$MW" && python3 agreement/round2_records.py unpack "$round_dir" "$work/records" > /dev/null)
     for spec in $BUILDS; do
       build="${spec%%=*}"
@@ -141,8 +175,8 @@ score() {
         printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1 }\n' "$READING" "$build" > "$READINGS/$build/times.json"
       fi
       reading="${READING:-$LINUX}"
-      python3 "$HERE/dev_loop.py" split "$READINGS/$build/report.json" "$round_dir/held-out-pages.json" "$work/report-$build.json"      # this round's pages of the one report
-      (cd "$MW" && sh agreement/measure_round.sh "$round_dir/held-out-pages.json" "$work/records" "$work/held-out/$build" "$reading=$work/report-$build.json,$work/report-$build.json") > "$work/measure-$build.txt"
+      python3 "$HERE/dev_loop.py" split "$READINGS/$build/report.json" "$scored/held-out-pages.json" "$work/report-$build.json"      # this round's pages of the one report
+      (cd "$MW" && sh agreement/measure_round.sh "$scored/held-out-pages.json" "$work/records" "$work/held-out/$build" "$reading=$work/report-$build.json,$work/report-$build.json") > "$work/measure-$build.txt"
     done
     (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$scored" > /dev/null
      python3 agreement/round2_records.py runs "$scored" "$reading=$READINGS" ${linux_readings:+"$LINUX=$linux_readings"} > /dev/null
