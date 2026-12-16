@@ -48,6 +48,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 17 | frozen pages, mean of two: a description a tooltip gives a control as it takes the focus is said. **Kept** | [#104](https://github.com/a11ign/announcement-emulator/pull/104) | 93.1% -> 93.2% (93.2, 93.2) | 93.2% -> 93.4% (93.3, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min, slowed |
 | 18 | a finished page state is keyed by its own address (A11-640). Not read: no dev page changes address, so it is not counted as a measured pass | [#105](https://github.com/a11ign/announcement-emulator/pull/105) | not read | not read | - | - |
 | 19 | frozen pages, mean of two: focus inside a shadow tree is told as the element that has it, not the tree's host. **Kept**; `unexplained, stops` does not move | [#106](https://github.com/a11ign/announcement-emulator/pull/106) | 93.2% -> 93.3% (93.3, 93.2) | 93.4% -> 93.5% (93.5, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min |
+| 20 | not a reading, so not counted as a measured pass: when the fleet says `off screen`, from two fleet jobs on test pages. No rule for the runtime came out of it and nothing changed | PR20 | not read | not read | - | - |
 
 ## Pass 0: what the baseline is made of
 
@@ -177,6 +178,28 @@ On the frozen pages, Chromium 160, of 9462 units:
 ## Pass 19: focus inside a shadow tree
 
 A window listener hears only a shadow tree's host of a focus inside it, and nothing of a move within one tree. Two to three units on each build, on abebooks.co.uk and caniuse.com, go from `section, focused` to the control's own words; the rest of the difference between readings is movement. The dev pages hold few web components. It is the first of three passes on `unexplained, stops` for a general fix (the owner's rule of 2026-12-16): the class does not move.
+
+## What is left of the unexplained stops
+
+After pass 19, on the second reading, Chromium 160 (9461 units; 159 reads the same to 1 unit). The class is 287 units (3.0%): 94 are page state by the split tool's rules, 85 stood under a consent dialog (81 page state and 4 ours, settled above), and 108 are counted as ours. These are **the 108**, sorted by a test a reader can repeat on the captures. The judgement column is a reading of the evidence, not the tool's count: the tool still says ours 112 (1.2%) with the 4.
+
+| kind | units | evidence | judgement |
+|---|---|---|---|
+| after a button the fleet had open and the test's walk had shut | 40 (0.4%) | ocw.mit.edu, 38: the fleet's walk says `Level, button, focused, expanded`, then `Topics, ... expanded`, and walks their check boxes; its probes had pressed both. The test's walk says `collapsed`. classes.berkeley.edu, 2: the same with filter buttons | page state: the controls are not on the test's page |
+| the two sides differ only in `off screen` | 40 (0.4%) | see below: 27 are the fleet saying it on a page that scrolls smoothly; 13 are others (12 on pages that do not) | the 27: the fleet's timing. The 13: open |
+| a name the test's walk never says | 12 (0.1%) | house.gov (3, other entries in a list of hearings), fda.gov (3, an `OK` button in a box the test never meets), netlify.com (2, a banner), ocw.mit.edu (2, a name cut to fit: `Engi...` and `Engin...`, so the fonts' widths), ed.ac.uk (1, a button in a closed shadow tree, a limit of Foresay), pbs.org (1, another headline) | page state for most; not shown by rule |
+| the same words at another place or count | 9 (0.1%) | energy.gov (4, a carousel on another slide), nsw.gov.au (2, a search box the fleet's walk meets and the test's meets as a button first), three other pages (1 each) | mostly state; not shown by rule |
+| the same name in other words | 7 (0.1%) | cms.gov (2, a search field and a button's role), five other pages (1 each) | **could be ours**: a general fix is not yet found |
+
+**`off screen`.** Passes 4, 7, 12, 13 and 16 each tried a rule for it and were dropped. This time the fleet was asked directly, with three small pages of links at known distances (two captures each, on two boxes):
+
+- On the page that does not scroll smoothly the fleet never said `off screen`.
+- On the page that does (`scroll-behavior: smooth`, also when asked for only under `prefers-reduced-motion: no-preference`) it said it for 6 or 7 of 8 links far below the window, and for the plain links at each point where the list passed the bottom of the window.
+- The same with 2,000 and with 10,000 more elements on the page: the page's size does not decide it.
+
+So NVDA asks while the scroll is still going. **On the saved real pages that does not give a rule.** Walking the smooth-scrolling ones in a Linux browser with the scroll made instant, 43 Tab presses reached a control that had been wholly outside the window: the fleet said `off screen` for 8 of them (mostly marksandspencer.com and hud.gov) and not for 35 (mostly irs.gov, purdue.edu, utexas.edu and northwestern.edu). What differs on those pages was not found; where that browser's window stands may also differ from the fleet's. Saying it for every such press would add about four wrong words for each right one.
+
+**For the owner's gate:** ours is under 1.5% with every kind counted as ours. No general fix for the class is in sight beyond the last row; another measured pass would move at most a few units.
 
 ## What is left on the frozen pages
 
