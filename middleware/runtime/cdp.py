@@ -48,10 +48,10 @@ LISTENER = r"""(() => {
   const names = el => {      // what the element's accessible name may be made of; the runtime matches one of them to the tree's node
     const out = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('alt'), el.getAttribute('placeholder'), el.value && /^(button|submit|reset)$/.test(el.type) ? el.value : null, words(el.textContent).slice(0, 200)];
     for (const l of (el.labels || [])) out.push(words(l.textContent));
-    for (const id of words(el.getAttribute('aria-labelledby')).split(' ')) { const r = id && document.getElementById(id); if (r) out.push(words(r.textContent)); }
+    for (const id of words(el.getAttribute('aria-labelledby')).split(' ')) { const r = id && el.getRootNode().getElementById(id); if (r) out.push(words(r.textContent)); }      // an id is its own tree's
     return out.map(words).filter(Boolean);
   };
-  const where = () => { const a = document.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
+  const where = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
   const send = o => { try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...o})); } catch (x) {} };
   // A note that something changed, for the runtime to read the tree again after (the tree comes through this port: axtree.py). One note at a time, a moment after the change.
   let ticking = false, again = null;
@@ -74,13 +74,20 @@ LISTENER = r"""(() => {
     } catch (x) { return null; }      // not known, which is not the same as nothing drawn: the runtime counts it (`drawnUnread`)
   };
   // The element that took the focus is kept, numbered, until the runtime has asked the browser which DOM node it is (cdp.py `_resolve`): the focus may have moved on by then, and the names above are only a guess at the tree's.
-  const focused = window.__aeFocused = new Map(); let focusSeq = 0;
-  addEventListener('focusin', e => {
-    const el = e.target;
+  // Inside a shadow tree, an event says only the tree's host to a listener outside it: the element is the first of the event's path. A move between two elements of one tree is not told outside it at all, so each
+  // tree the focus is seen in is listened on as well, and an event that two listeners hear is told once. A closed tree's path starts at its host, which is then what is told.
+  const focused = window.__aeFocused = new Map(); let focusSeq = 0, heard = null;
+  const listened = new WeakSet();
+  const inDialog = el => { for (let n = el; n; n = n.getRootNode().host) if (n.closest('dialog, [role="dialog"], [role="alertdialog"]')) return true; return false; };
+  const onFocus = e => {
+    if (e === heard) return; heard = e;
+    const el = e.composedPath()[0];
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
+    for (let tree = el.getRootNode(); tree.host; tree = tree.host.getRootNode()) if (!listened.has(tree)) { listened.add(tree); tree.addEventListener('focusin', onFocus, true); }
     focused.set(++focusSeq, el); if (focused.size > 64) focused.delete(focused.keys().next().value);
-    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), inDialog: !!el.closest('dialog, [role="dialog"], [role="alertdialog"]')});
-  }, true);
+    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), inDialog: inDialog(el)});
+  };
+  addEventListener('focusin', onFocus, true);
 
   // Live regions. The tree is read some tens of milliseconds after the page changes, and a test that ends on the change closes the page first; the page's own change does not wait.
   // These are the rules of nvdaHelper/remote/ia2LiveRegions.cpp (NVDA 2026.1.1, winEventProcHook, :147-189 and :233-255) on the DOM that Chromium's events are made from.

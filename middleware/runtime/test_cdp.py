@@ -36,13 +36,13 @@ class BrowserBuild(unittest.TestCase):
 
 
 # A document that holds one link, for the page script: `element(tag, attributes, children)`, then a `focusin` on the link, and a `load` at which the same link is the open dialog. What the script tells of each is printed.
-FOCUS_A_LINK = r"""
+A_PAGE = r"""
 const xhtml = process.argv[3] === 'xhtml';      // an XHTML document gives tag names as they are written, an HTML one in capitals
 const element = (tag, attributes, children = []) => ({
   nodeType: 1, tagName: xhtml ? tag : tag.toUpperCase(), localName: tag, childNodes: children, id: attributes.id || '', alt: attributes.alt || '', labels: null,
   get children() { return children.filter(c => c.nodeType === 1); }, checkVisibility: () => attributes['data-display'] !== 'none' && attributes['data-display'] !== 'contents',
   get textContent() { return children.map(c => c.nodeType === 3 ? c.data : c.textContent).join(''); },
-  getAttribute: name => name in attributes ? attributes[name] : null, closest: () => null,
+  getAttribute: name => name in attributes ? attributes[name] : null, closest: () => null, getRootNode: () => globalThis.document,
   querySelector(wanted) { return children.find(c => c.nodeType === 1 && (c.localName === wanted || c.querySelector(wanted))) || null; },
 });
 const text = data => ({nodeType: 3, data});
@@ -58,12 +58,39 @@ globalThis.document = {activeElement: null, querySelectorAll: () => [], getEleme
 const told = [];
 globalThis.__ae = message => told.push(JSON.parse(message));
 eval(process.argv[1]);
+"""
+FOCUS_A_LINK = A_PAGE + r"""
 const link = element('a', {}, JSON.parse(process.argv[2]).map(function build(n) { return typeof n === 'string' ? text(n) : element(n[0], n[1], (n[2] || []).map(build)); }));
-for (const handler of handlers.focusin) handler({isTrusted: true, target: link});
+for (const handler of handlers.focusin) handler({isTrusted: true, target: link, composedPath: () => [link]});
 document.querySelectorAll = selector => selector.startsWith('dialog') ? [link] : [];
 for (const handler of handlers.load) handler();
 console.log(JSON.stringify({focus: told.find(note => note.e === 'focusin'), dialog: told.find(note => note.e === 'observe').dialogs[0]}));
 """
+
+
+# Two buttons in a shadow tree. The focus comes into it from the page, which hears its host; then it moves inside the tree, which the page does not hear.
+FOCUS_IN_A_SHADOW_TREE = A_PAGE + r"""
+const host = element('my-buttons', {}), dialog = element('div', {'id': 'around'}), inTree = {};
+const tree = {host, getElementById: id => id === 'said' ? element('span', {}, [text('Named in its tree')]) : null, addEventListener: (type, handler) => { (inTree[type] ||= []).push(handler); }};
+const button = attributes => ({...element('button', attributes), getRootNode: () => tree});
+host.closest = () => dialog;
+const first = button({id: 'first', 'aria-labelledby': 'said'}), second = button({id: 'second'});
+const entering = {isTrusted: true, target: host, composedPath: () => [first, tree, host]};
+for (const handler of handlers.focusin) handler(entering);
+for (const handler of inTree.focusin || []) handler(entering);
+const within = {isTrusted: true, target: second, composedPath: () => [second, tree]};
+for (const handler of inTree.focusin || []) handler(within);
+console.log(JSON.stringify(told.filter(note => note.e === 'focusin').map(note => [note.tag, note.id, note.names.includes('Named in its tree'), note.inDialog])));
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class AFocusInsideAShadowTree(unittest.TestCase):
+    """A11-627: the element was told as the tree's host, a `section` to NVDA, and a move inside the tree was not told."""
+    def test_each_move_tells_the_element_itself_once(self):
+        out = subprocess.run(['node', '-e', FOCUS_IN_A_SHADOW_TREE, cdp.LISTENER], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        self.assertEqual(json.loads(out.stdout), [['button', 'first', True, True], ['button', 'second', False, True]])
 
 
 def reports_of_a_link(children, document='html'):
