@@ -3,19 +3,19 @@
  "sides": {
   "live": {
    "160.0.8195.19": {
-    "pages": 53,
-    "agreed": 5952,
-    "units": 7695,
-    "rate": 77.3,
+    "pages": 54,
+    "agreed": 6091,
+    "units": 7904,
+    "rate": 77.1,
     "withFleetDiffers": {
-     "agreed": 6492,
-     "units": 8802,
-     "rate": 73.8
+     "agreed": 6632,
+     "units": 9017,
+     "rate": 73.5
     },
     "fleetSelf": {
-     "agreed": 7695,
-     "units": 8802,
-     "rate": 87.4
+     "agreed": 7904,
+     "units": 9017,
+     "rate": 87.7
     },
     "classes": [
      {
@@ -36,11 +36,11 @@
        "https://caniuse.com/": 2,
        "https://www.northwestern.edu/": 1
       },
-      "share": 5.4
+      "share": 5.3
      },
      {
       "group": "no counterpart, stops",
-      "count": 300,
+      "count": 310,
       "pages": {
        "https://news.ycombinator.com/": 99,
        "https://www.voanews.com/": 33,
@@ -50,6 +50,7 @@
        "https://www.bu.edu/": 14,
        "https://www.adafruit.com/": 14,
        "https://www.thesaurus.com/": 13,
+       "https://regex101.com/": 10,
        "https://www.epa.gov/": 9,
        "https://www.dictionary.com/": 8,
        "https://www.cornell.edu/": 7,
@@ -94,7 +95,7 @@
      },
      {
       "group": "unexplained, stops",
-      "count": 205,
+      "count": 207,
       "pages": {
        "https://www.voanews.com/": 26,
        "https://www.independent.co.uk/": 20,
@@ -118,6 +119,7 @@
        "https://www.nist.gov/": 2,
        "https://www.adafruit.com/": 2,
        "https://www.irs.gov/forms-instructions-and-publications": 2,
+       "https://regex101.com/": 2,
        "https://www.noaa.gov/": 2,
        "https://www.doi.gov/": 1,
        "https://www.energy.gov/": 1,
@@ -129,7 +131,7 @@
        "https://crates.io/search?q=parser": 1,
        "https://www.cornell.edu/": 1
       },
-      "share": 2.7
+      "share": 2.6
      },
      {
       "group": "unexplained, headings",
@@ -155,7 +157,7 @@
        "https://www.timeanddate.com/worldclock/": 1,
        "https://crates.io/search?q=parser": 1
       },
-      "share": 1.7
+      "share": 1.6
      },
      {
       "group": "no counterpart, headings",
@@ -172,7 +174,24 @@
        "https://www.canada.ca/en/services/taxes.html": 1,
        "https://www.walmart.com/": 1
       },
-      "share": 1.2
+      "share": 1.1
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 75,
+      "pages": {
+       "https://regex101.com/": 45,
+       "https://www.vitacost.com/": 7,
+       "https://www.dictionary.com/": 6,
+       "https://www.businessinsider.com/": 5,
+       "https://www.walmart.com/": 4,
+       "https://crates.io/search?q=parser": 3,
+       "https://www.northwestern.edu/": 2,
+       "https://www.doi.gov/": 1,
+       "https://caniuse.com/": 1,
+       "https://news.ycombinator.com/": 1
+      },
+      "share": 0.9
      },
      {
       "group": "chromium build, stops",
@@ -190,7 +209,7 @@
        "https://www.nsw.gov.au/": 1,
        "https://www.walmart.com/": 1
       },
-      "share": 0.8
+      "share": 0.7
      },
      {
       "group": "past the end of the predicted walk, the test finished",
@@ -217,22 +236,6 @@
       "share": 0.4
      },
      {
-      "group": "no counterpart, formFields",
-      "count": 30,
-      "pages": {
-       "https://www.vitacost.com/": 7,
-       "https://www.dictionary.com/": 6,
-       "https://www.businessinsider.com/": 5,
-       "https://www.walmart.com/": 4,
-       "https://crates.io/search?q=parser": 3,
-       "https://www.northwestern.edu/": 2,
-       "https://www.doi.gov/": 1,
-       "https://caniuse.com/": 1,
-       "https://news.ycombinator.com/": 1
-      },
-      "share": 0.4
-     },
-     {
       "group": "chromium build, headings",
       "count": 28,
       "pages": {
@@ -255,7 +258,7 @@
        "https://www.timeanddate.com/worldclock/": 3,
        "https://www.motherjones.com/": 2
       },
-      "share": 0.4
+      "share": 0.3
      },
      {
       "group": "unexplained, graphics",
@@ -293,9 +296,10 @@
      },
      {
       "group": "unexplained, formFields",
-      "count": 17,
+      "count": 21,
       "pages": {
        "https://www.euronews.com/": 4,
+       "https://regex101.com/": 4,
        "https://www.vitacost.com/": 3,
        "https://www.ryanair.com/gb/en": 3,
        "https://www.abebooks.co.uk/": 2,
@@ -305,7 +309,7 @@
        "https://www.dictionary.com/": 1,
        "https://www.walmart.com/": 1
       },
-      "share": 0.2
+      "share": 0.3
      },
      {
       "group": "chromium build, formFields",
@@ -319,7 +323,7 @@
      },
      {
       "group": "unexplained, landmarks",
-      "count": 12,
+      "count": 13,
       "pages": {
        "https://www.vitacost.com/": 2,
        "https://slashdot.org/": 2,
@@ -328,6 +332,7 @@
        "https://www.adafruit.com/": 1,
        "https://www.motherjones.com/": 1,
        "https://www.timeanddate.com/worldclock/": 1,
+       "https://regex101.com/": 1,
        "https://www.walmart.com/": 1,
        "https://www.independent.co.uk/": 1,
        "https://www.census.gov/": 1
@@ -400,6 +405,23 @@
       "share": 0.1
      },
      {
+      "group": "history, headings",
+      "count": 4,
+      "pages": {
+       "https://slashdot.org/": 3,
+       "https://regex101.com/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "history, links",
+      "count": 4,
+      "pages": {
+       "https://regex101.com/": 4
+      },
+      "share": 0.1
+     },
+     {
       "group": "prompt, graphics",
       "count": 4,
       "pages": {
@@ -422,10 +444,11 @@
       "share": 0.1
      },
      {
-      "group": "history, headings",
+      "group": "history, stops",
       "count": 3,
       "pages": {
-       "https://slashdot.org/": 3
+       "https://regex101.com/": 2,
+       "https://www.netlify.com/": 1
       },
       "share": 0.0
      },
@@ -466,10 +489,10 @@
       "share": 0.0
      },
      {
-      "group": "history, stops",
+      "group": "history, landmarks",
       "count": 1,
       "pages": {
-       "https://www.netlify.com/": 1
+       "https://regex101.com/": 1
       },
       "share": 0.0
      },
@@ -508,19 +531,19 @@
     ]
    },
    "159.0.8154.6": {
-    "pages": 53,
-    "agreed": 5973,
-    "units": 7695,
-    "rate": 77.6,
+    "pages": 54,
+    "agreed": 6112,
+    "units": 7904,
+    "rate": 77.3,
     "withFleetDiffers": {
-     "agreed": 6542,
-     "units": 8844,
-     "rate": 74.0
+     "agreed": 6682,
+     "units": 9059,
+     "rate": 73.8
     },
     "fleetSelf": {
-     "agreed": 7695,
-     "units": 8844,
-     "rate": 87.0
+     "agreed": 7904,
+     "units": 9059,
+     "rate": 87.3
     },
     "classes": [
      {
@@ -541,11 +564,11 @@
        "https://caniuse.com/": 2,
        "https://www.northwestern.edu/": 1
       },
-      "share": 5.5
+      "share": 5.3
      },
      {
       "group": "no counterpart, stops",
-      "count": 301,
+      "count": 311,
       "pages": {
        "https://news.ycombinator.com/": 99,
        "https://www.voanews.com/": 33,
@@ -555,6 +578,7 @@
        "https://www.bu.edu/": 14,
        "https://www.adafruit.com/": 14,
        "https://www.thesaurus.com/": 13,
+       "https://regex101.com/": 10,
        "https://www.epa.gov/": 9,
        "https://www.dictionary.com/": 8,
        "https://www.cornell.edu/": 7,
@@ -594,11 +618,11 @@
        "https://www.cornell.edu/": 1,
        "https://www.tablesgenerator.com/": 1
       },
-      "share": 2.8
+      "share": 2.7
      },
      {
       "group": "unexplained, stops",
-      "count": 205,
+      "count": 207,
       "pages": {
        "https://www.voanews.com/": 26,
        "https://www.independent.co.uk/": 20,
@@ -622,6 +646,7 @@
        "https://www.nist.gov/": 2,
        "https://www.adafruit.com/": 2,
        "https://www.irs.gov/forms-instructions-and-publications": 2,
+       "https://regex101.com/": 2,
        "https://www.noaa.gov/": 2,
        "https://www.doi.gov/": 1,
        "https://www.energy.gov/": 1,
@@ -633,7 +658,7 @@
        "https://crates.io/search?q=parser": 1,
        "https://www.cornell.edu/": 1
       },
-      "share": 2.7
+      "share": 2.6
      },
      {
       "group": "unexplained, headings",
@@ -659,7 +684,7 @@
        "https://www.timeanddate.com/worldclock/": 1,
        "https://crates.io/search?q=parser": 1
       },
-      "share": 1.7
+      "share": 1.6
      },
      {
       "group": "no counterpart, headings",
@@ -676,7 +701,24 @@
        "https://www.canada.ca/en/services/taxes.html": 1,
        "https://www.walmart.com/": 1
       },
-      "share": 1.2
+      "share": 1.1
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 75,
+      "pages": {
+       "https://regex101.com/": 45,
+       "https://www.vitacost.com/": 7,
+       "https://www.dictionary.com/": 6,
+       "https://www.businessinsider.com/": 5,
+       "https://www.walmart.com/": 4,
+       "https://crates.io/search?q=parser": 3,
+       "https://www.northwestern.edu/": 2,
+       "https://www.doi.gov/": 1,
+       "https://caniuse.com/": 1,
+       "https://news.ycombinator.com/": 1
+      },
+      "share": 0.9
      },
      {
       "group": "chromium build, stops",
@@ -707,22 +749,6 @@
       "share": 0.5
      },
      {
-      "group": "no counterpart, formFields",
-      "count": 30,
-      "pages": {
-       "https://www.vitacost.com/": 7,
-       "https://www.dictionary.com/": 6,
-       "https://www.businessinsider.com/": 5,
-       "https://www.walmart.com/": 4,
-       "https://crates.io/search?q=parser": 3,
-       "https://www.northwestern.edu/": 2,
-       "https://www.doi.gov/": 1,
-       "https://caniuse.com/": 1,
-       "https://news.ycombinator.com/": 1
-      },
-      "share": 0.4
-     },
-     {
       "group": "chromium build, headings",
       "count": 28,
       "pages": {
@@ -746,7 +772,7 @@
        "https://www.timeanddate.com/worldclock/": 3,
        "https://www.motherjones.com/": 2
       },
-      "share": 0.4
+      "share": 0.3
      },
      {
       "group": "chromium build, links",
@@ -795,9 +821,10 @@
      },
      {
       "group": "unexplained, formFields",
-      "count": 17,
+      "count": 21,
       "pages": {
        "https://www.euronews.com/": 4,
+       "https://regex101.com/": 4,
        "https://www.vitacost.com/": 3,
        "https://www.ryanair.com/gb/en": 3,
        "https://www.abebooks.co.uk/": 2,
@@ -807,11 +834,11 @@
        "https://www.dictionary.com/": 1,
        "https://www.walmart.com/": 1
       },
-      "share": 0.2
+      "share": 0.3
      },
      {
       "group": "unexplained, landmarks",
-      "count": 12,
+      "count": 13,
       "pages": {
        "https://www.vitacost.com/": 2,
        "https://slashdot.org/": 2,
@@ -820,6 +847,7 @@
        "https://www.adafruit.com/": 1,
        "https://www.motherjones.com/": 1,
        "https://www.timeanddate.com/worldclock/": 1,
+       "https://regex101.com/": 1,
        "https://www.walmart.com/": 1,
        "https://www.independent.co.uk/": 1,
        "https://www.census.gov/": 1
@@ -895,6 +923,23 @@
       "share": 0.1
      },
      {
+      "group": "history, headings",
+      "count": 4,
+      "pages": {
+       "https://slashdot.org/": 3,
+       "https://regex101.com/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "history, links",
+      "count": 4,
+      "pages": {
+       "https://regex101.com/": 4
+      },
+      "share": 0.1
+     },
+     {
       "group": "prompt, graphics",
       "count": 4,
       "pages": {
@@ -917,10 +962,11 @@
       "share": 0.1
      },
      {
-      "group": "history, headings",
+      "group": "history, stops",
       "count": 3,
       "pages": {
-       "https://slashdot.org/": 3
+       "https://regex101.com/": 2,
+       "https://www.netlify.com/": 1
       },
       "share": 0.0
      },
@@ -959,10 +1005,10 @@
       "share": 0.0
      },
      {
-      "group": "history, stops",
+      "group": "history, landmarks",
       "count": 1,
       "pages": {
-       "https://www.netlify.com/": 1
+       "https://regex101.com/": 1
       },
       "share": 0.0
      },

@@ -28,9 +28,9 @@ About 12 points are left on round 4's pages when the page cannot change. On all 
 | Chromium build | side | pages compared | figure | with `fleet-differs` | the fleet agrees with itself |
 |---|---|---|---|---|---|
 | 160.0.8195.19 | frozen | 60 | **86.4%** (8176 of 9462) | 85.2% (8411 of 9876) | **95.8%** (9462 of 9876) |
-| 160.0.8195.19 | live | 53 | 77.3% (5952 of 7695) | 73.8% (6492 of 8802) | 87.4% (7695 of 8802) |
+| 160.0.8195.19 | live | 54 | 77.1% (6091 of 7904) | 73.5% (6632 of 9017) | 87.7% (7904 of 9017) |
 | 159.0.8154.6 | frozen | 60 | **88.6%** (8381 of 9462) | 87.3% (8618 of 9876) | **95.8%** (9462 of 9876) |
-| 159.0.8154.6 | live | 53 | 77.6% (5973 of 7695) | 74.0% (6542 of 8844) | 87.0% (7695 of 8844) |
+| 159.0.8154.6 | live | 54 | 77.3% (6112 of 7904) | 73.8% (6682 of 9059) | 87.3% (7904 of 9059) |
 
 The two sides' figures above are over different page sets; the first table's are over the same pages. Every number is in [`figures.json`](figures.json); [`bars.txt`](bars.txt) and [`causes.txt`](causes.txt) are `round2_records.py`'s own output for both sides.
 
@@ -42,22 +42,22 @@ Units of 9462, in the order of Chromium 160's reading. Classes under 6 units are
 
 | class | 160: units, share | 159: units, share | pages | its largest pages (160) | share on live pages (160) |
 |---|---|---|---|---|---|
-| `unexplained, stops` | 320, 3.4% | 323, 3.4% | 38 | ocw.mit.edu/search 104, bu.edu 49 | 2.7% |
+| `unexplained, stops` | 320, 3.4% | 323, 3.4% | 38 | ocw.mit.edu/search 104, bu.edu 49 | 2.6% |
 | `no counterpart, stops` | 242, 2.6% | 241, 2.5% | 26 | classes.berkeley.edu 67, marksandspencer.com 49, jsfiddle.net 25 | 3.9% |
 | `chromium build, links` | 213, 2.3% | under 6 | 4 | timeanddate.com/worldclock 200 | 0.4% |
 | past the end of the predicted walk, the test finished | 180, 1.9% | 181, 1.9% | 6 | trello.com's consent dialog 98, thesaurus.com 34, dictionary.com 28 | 0.5% |
-| `no counterpart, headings` | 130, 1.4% | 130, 1.4% | 8 | salon.com 61, vitacost.com 40 | 1.2% |
-| `no counterpart, links` | 55, 0.6% | 55, 0.6% | 6 | crates.io/search 27, news.ycombinator.com 15 | 5.4% |
-| `unexplained, headings` | 24, 0.3% | 24, 0.3% | 16 | northwestern.edu 4, jsfiddle.net 4 | 1.7% |
-| `unexplained, formFields` | 20, 0.2% | 11, 0.1% | 5 | house.gov 7, northwestern.edu 5 | 0.2% |
-| `no counterpart, formFields` | 16, 0.2% | 12, 0.1% | 4 | house.gov 7, northwestern.edu 5 | 0.4% |
-| `chromium build, stops` | 14, 0.1% | 15, 0.2% | 9 | northwestern.edu 5 | 0.8% |
+| `no counterpart, headings` | 130, 1.4% | 130, 1.4% | 8 | salon.com 61, vitacost.com 40 | 1.1% |
+| `no counterpart, links` | 55, 0.6% | 55, 0.6% | 6 | crates.io/search 27, news.ycombinator.com 15 | 5.3% |
+| `unexplained, headings` | 24, 0.3% | 24, 0.3% | 16 | northwestern.edu 4, jsfiddle.net 4 | 1.6% |
+| `unexplained, formFields` | 20, 0.2% | 11, 0.1% | 5 | house.gov 7, northwestern.edu 5 | 0.3% |
+| `no counterpart, formFields` | 16, 0.2% | 12, 0.1% | 4 | house.gov 7, northwestern.edu 5 | 0.9% |
+| `chromium build, stops` | 14, 0.1% | 15, 0.2% | 9 | northwestern.edu 5 | 0.7% |
 | `unexplained, links` | 9, 0.1% | 15, 0.2% | 6 | northwestern.edu 3 | 2.8% |
 | `no counterpart, typed` | 6, 0.1% | 6, 0.1% | 1 | tablesgenerator.com 6 | 0.1% |
 | `prompt, graphics` | 6, 0.1% | 6, 0.1% | 6 | one unit each | under 6 units |
 | `unexplained, landmarks` | 6, 0.1% | 6, 0.1% | 5 | slashdot.org 2 | 0.2% |
 
-**Live classes that all but vanish on a copy** (live share to frozen share, 160): `no counterpart, links` 5.4% to 0.6%, `unexplained, links` 2.8% to 0.1%, `unexplained, headings` 1.7% to 0.3%, `chromium build, stops` 0.8% to 0.1%. The `graphics` and `lists` classes (live 0.3% to 0.4% each) have no 6-unit row left, apart from `prompt, graphics`. On live pages these are mostly the page changing, so a fix should not be judged by them there.
+**Live classes that all but vanish on a copy** (live share to frozen share, 160): `no counterpart, links` 5.3% to 0.6%, `unexplained, links` 2.8% to 0.1%, `unexplained, headings` 1.6% to 0.3%, `chromium build, stops` 0.7% to 0.1%. The `graphics` and `lists` classes (live 0.3% each) have no 6-unit row left, apart from `prompt, graphics`. On live pages these are mostly the page changing, so a fix should not be judged by them there.
 
 **What stays:** the two `stops` classes and `no counterpart, headings`. They are there on a page that cannot change, so they are Foresay's, the fleet's page state, or the copy itself. This ticket does not say which.
 
@@ -65,9 +65,9 @@ Units of 9462, in the order of Chromium 160's reading. Classes under 6 units are
 
 ## Pages not compared
 
-Of 85 development pages, 64 are frozen and 60 compare. Of the 64, three are in another page state (the consent banner was dismissed for the fleet and open for Foresay: `barnesandnoble.com`, `bostonglobe.com`, `kcl.ac.uk`) and one is not comparable (`cornell.edu`: another title).
+Of 85 development pages, 65 pass the gate and 60 compare. Of the 65, one has no fleet reading (`regex101.com`, below), three are in another page state (the consent banner was dismissed for the fleet and open for Foresay: `barnesandnoble.com`, `bostonglobe.com`, `kcl.ac.uk`) and one is not comparable (`cornell.edu`: another title).
 
-The 21 dropped before scoring:
+The 20 the gate dropped, before the capture:
 
 | page | round | why |
 |---|---|---|
@@ -91,12 +91,17 @@ The 21 dropped before scoring:
 | `https://www.diffchecker.com/` | 3 | the title is '', live 'Compare text and find differences online or offline - Diffchecker' |
 | `https://stackoverflow.com/questions` | 3 | the live load failed: the page answered 403 |
 | `https://www.worldtimebuddy.com/` | 3 | more than 20% from the live load: headings 3, live 238; links 25, live 671 |
-| `https://regex101.com/` | 2 | the snapshot navigated off its server, to https://regex101.com/ |
+
+## A gap the gate did not see
+
+`regex101.com` passed the gate, and its copy does not hold: its script sends the window to the live site when the host name is an IP address. The first fleet capture landed there and failed, so the measure reads the page as `no fleet reading` and it is in **no frozen figure**. The second capture is in the committed records, and may be of the live page. The gate could not see it, because the live page the copy reached matches itself.
+
+The gate is left as it was frozen for this measurement. `frozen_pages.sh gate` now also drops a page whose copy sends the window to another host (`frozen_record.mjs` refuses every other host while it loads a copy), so run again it keeps 64 of these pages. All 65 copies were loaded twice that way after the capture: `regex101.com` alone left, both times.
 
 ## What a copy lacks
 
 - **Only what was recorded.** A request the page makes later, or with another address, is a 404: advertising, analytics, live data. The gate checks the title and the heading and link counts, not the rest.
-- **No video.** A browser fetches video in parts, and parts are not served. 10 of the 64 pages had such requests; at most 11 of 9462 units are misses that name the player's error.
+- **No video.** A browser fetches video in parts, and parts are not served. 10 of the 65 pages had such requests; at most 11 of 9462 units are misses that name the player's error.
 - **The clock still runs.** `Math.random` is seeded; the date is not.
 - **The host name is an IP address**, which a script can see (regex101 does).
 - **One Foresay reading per side and build**, on Linux only. A "spread" in `bars.txt` compares the two fleet captures.
@@ -106,9 +111,8 @@ The 21 dropped before scoring:
 Fixed, with the pages in [`frozen-pages.json`](frozen-pages.json), before the first fleet capture of these pages (the freeze commit is named under "The run").
 
 - **Pages.** Round 4's 28 pages the fleet captured, first (ticket Decisions), then the 57 pages of rounds 2 and 3. Each was saved once as a Playwright HAR (1008 x 729, `load`, then network quiet for at most 30 s, scrolled to the bottom and back, 5 s) with the Chromium of Playwright 1.66.0.
-- **Served.** `frozen_pages.py` turns each HAR into a directory of response bodies and serves one page on one port of the agents host's LAN address. The page's own origin is served at the root and another host's files under `/__o/<host>`; redirects are resolved; only `Content-Type` is kept of the origin's headers; every answer is `no-store`; anything not recorded is a 404. The server's own `Content-Security-Policy` stops the page fetching anything outside the snapshot. It does not stop a script sending the window elsewhere; the gate's last rule does.
+- **Served.** `frozen_pages.py` turns each HAR into a directory of response bodies and serves one page on one port of the agents host's LAN address. The page's own origin is served at the root and another host's files under `/__o/<host>`; redirects are resolved; only `Content-Type` is kept of the origin's headers; every answer is `no-store`; anything not recorded is a 404. The server's own `Content-Security-Policy` stops the page fetching anything outside the snapshot. It does not stop a script sending the window elsewhere (see "A gap the gate did not see").
 - **The fidelity gate.** A page is kept when the snapshot's load has the live load's title, and heading and link counts within 20% of it. The dropped pages are listed below.
-- **One rule added after the capture**, before any frozen reading or score: a page whose snapshot sends the window to another host is dropped from both sides. One capture of regex101.com landed on the live site: its script redirects when the host name is an IP address. The first gate could not see it, because the live page it reached matches itself. All 65 captured snapshots were then loaded twice with every other host refused; regex101.com alone left, both times, and 64 pages remain.
 - **The fleet.** `fleet capture submit --boxes ready --passes 2 --steps 600 --probe typing,dialog`, the rounds' own settings: two captures of each page, on two boxes. Nothing on a box was changed.
 - **Foresay.** The corpus project in both Chromium builds (160.0.8195.19 with Playwright 1.66.0, 159.0.8154.6 with 1.65.2), DevTools tree, Linux, one reading each, with one package built by A11-627's harness at commit `213afd1` (merged since; `middleware/runtime` is the same on `main`).
 - **The live side** is the same pages at their live addresses, read by the same package in the same session, against the records their rounds committed.
@@ -116,10 +120,10 @@ Fixed, with the pages in [`frozen-pages.json`](frozen-pages.json), before the fi
 
 ## The run
 
-- **Freeze:** commit `c7a2512` (the tool, `frozen-pages.json`, the Method above), 2026-12-15 22:18:18Z, before the first fleet capture of these pages. **The one rule added later:** commit `e0ea5dc`, 23:55:14Z, before the first frozen reading (23:55:17Z).
-- **Fleet:** job `fj-20261215T222440Z-07ba72` (22:24Z to 23:47Z), 65 pages twice, 129 of 130 captures done; the failed one is regex101's. Edge 156.0.4314.42, Windows 26300.9711, NVDA 2026.1.1, capture protocol 24.
-- **Foresay:** live pages 22:18Z to 22:39Z, frozen pages 23:55Z to 00:09Z.
-- **Committed here:** `frozen-pages.json` (the 64, with `capture-host` for the server's address), `fleet-job.json`, `fleet-records.tar.gz` and its `.sha256` (the two records of each of the 64 pages), `bars.txt`, `causes.txt`, `figures.json`. **Not committed:** the snapshots, HARs and Foresay reports (third parties' pages and speech; ADR 0047). They are under `~/.local/share/a11ign/frozen-pages` on the agents host.
+- **Freeze:** commit `c7a2512` (the tool, `frozen-pages.json`, the Method above), 2026-12-15 22:18:18Z, before the first fleet capture of these pages. `frozen-pages.json` here is that commit's, unchanged.
+- **Fleet:** job `fj-20261215T222440Z-07ba72` (22:24Z to 23:47Z), 65 pages twice, 129 of 130 captures done. Edge 156.0.4314.42, Windows 26300.9711, NVDA 2026.1.1, capture protocol 24.
+- **Foresay:** live pages 22:18Z to 22:39Z, frozen pages 23:55Z to 00:09Z (64 pages: `regex101.com`'s copy was not read, its page being in no figure).
+- **Committed here:** `frozen-pages.json` (the 65, with `capture-host` for the server's address), `fleet-job.json`, `fleet-records.tar.gz` and its `.sha256` (the two records of each of the 65 pages), `bars.txt`, `causes.txt`, `figures.json`. **Not committed:** the snapshots, HARs and Foresay reports (third parties' pages and speech; ADR 0047). They are under `~/.local/share/a11ign/frozen-pages` on the agents host.
 
 To run it again, from the repository's root (`<address>` is the agents host's LAN address):
 
