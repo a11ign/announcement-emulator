@@ -407,7 +407,7 @@ class FieldsAFormAsksFor(unittest.TestCase):
     def test_every_field_with_the_attribute_is_required_and_no_other_element(self):
         tree = converted('required-fields', 'tree.json.gz')
         required = [(n.get('htmlTag'), n['role']) for n in tree['nodes'] if n['state'].get('required')]
-        self.assertEqual(required, [('input', 'searchBox'), ('select', 'comboBoxSelect'), ('input', 'radioButton'), ('input', 'textField'), ('textarea', 'textField')])
+        self.assertEqual(required, [('input', 'searchBox'), ('select', 'comboBoxSelect'), ('input', 'radioButton'), ('input', 'textField'), ('textarea', 'textField'), ('div', 'textField')])      # not the range or the submit button; the last says so by `aria-required`
 
 
 class Patching(unittest.TestCase):

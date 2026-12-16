@@ -54,6 +54,7 @@ class Snapshot(unittest.TestCase):
 
     def test_the_shape_of_a_phrase_is_the_fleets(self):
         self.assertEqual(predict.phrase(['Save  ', 'button  ', 3, ' ']), 'Save, button')
+        self.assertEqual(predict.phrase(['two\nlines']), 'two lines')
 
     def test_a_zero_width_mark_is_white_space_as_it_is_to_the_fleet_s_log(self):
         """doi.gov's headlines hold `of \\ufeff \\ufeffColtsville`, which the fleet's records have as `of Coltsville`; a mark alone inside a word is kept there too."""
