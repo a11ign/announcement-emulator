@@ -163,6 +163,9 @@ Linux, each side and build (macOS 159 per page is in its `misses.json`):
 * **Fleet:** job `fj-20261216T130117Z-298e9a`, 29 pages × 2 passes on 10 boxes, 13:01:21Z to 13:38:00Z, 58 of 58 captured, none failed, no page differing between its captures ([`boxes.md`](boxes.md),
   [`fleet-job.json`](fleet-job.json)).
 * **Linux readings:** 13:01:55Z to 13:48:12Z, one at a time, 4 workers.
-* **Changed after the freeze**, none in the runtime or the measure: `production_exam.sh` (the live readings looked for their page list in the wrong folder and failed before reading anything), `production_exam.py`
-  (the window title, above), `frozen_pages.py` (the check that no file holds the server's address now reads subfolders), `round.py` (the exam's figures can be kept in `supported-versions.json`, as round 5).
+* **Changed after the freeze**, none in the runtime or the measure: `production_exam.sh` (the live readings looked for their page list in the wrong folder and failed before reading anything; the macOS scoring,
+  never run before, now stands the live Linux reading beside it, which the scorer needs, and takes it out again), `production_exam.py` (the window title, above; a class the frozen side lacks is now called the
+  fleet's on a live side, as the rule says), `frozen_pages.py` (the check that no file holds the server's address now reads subfolders), `round.py` (the exam's figures take their own place in
+  `supported-versions.json`, between rounds four and five).
 * The two-box resolution ran a PowerShell script through Ansible instead of one `win_uri` call per address, which hung.
+* The figures are of `0dfdcdc5`. `main` has moved since (pull request 101, a change to what a focused control shows), and nothing here measures that.
