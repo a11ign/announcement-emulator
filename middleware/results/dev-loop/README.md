@@ -42,7 +42,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 11 | the corpus walk goes to the fleet's cap of 150 stops (a measure change, for the stops the fleet meets after the test's one lap). **Parked** until HEY-143: one page alone exceeds the memory cap | none | not read | not read | - | 6, 4 and 2, each spoiled |
 | 12 | frozen pages: a control out of view on a page that scrolls smoothly is off screen. Dropped, both fell | none | 91.5% -> 91.0% | 91.4% -> 91.2% | 160: 3 (2), 159: 3 (2) | 6, 20 min, memory capped |
 | 13 | frozen pages: a control out of view as it takes the focus is off screen. Dropped, 160 fell | none | 91.5% -> 91.1% | 91.4% -> 91.4% | 160: 3 (2), 159: 3 (2) | 6, 21 min, memory capped |
-| 14 | frozen pages, mean of two: a character that a focus style changes (an icon font's arrow) is said as it is shown on focus. **Kept** | PASS14_PR | 91.5% -> 91.5% (91.6, 91.5) | 91.4% -> 91.6% (91.6, 91.7) | 160: 3 (2), 159: 3 (2) | 5 and 4, 30 and 36 min, slowed |
+| 14 | frozen pages, mean of two: a character that a focus style changes (an icon font's arrow) is said as it is shown on focus. **Kept** | [#101](https://github.com/a11ign/announcement-emulator/pull/101) | 91.5% -> 91.5% (91.6, 91.5) | 91.4% -> 91.6% (91.6, 91.7) | 160: 3 (2), 159: 3 (2) | 5 and 4, 30 and 36 min, slowed |
 
 ## Pass 0: what the baseline is made of
 
