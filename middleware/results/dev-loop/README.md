@@ -38,7 +38,10 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 7 | frozen pages, mean of two: a scroll is told by where the page is scrolled to (`off screen`). Dropped, 159 fell | none | 89.6% -> 90.1% (90.2, 90.0) | 90.3% -> 90.0% (90.0, 90.1) | 160: 3 (2), 159: 3 (2) | 8 and 6, 18 and 19 min |
 | 8 | frozen pages, mean of two: the page's first unlabelled image is offered a description, as the fleet's Edge does. **Kept** | [#99](https://github.com/a11ign/announcement-emulator/pull/99) | 89.6% -> 90.5% (90.5, 90.5) | 90.3% -> 90.7% (90.7, 90.6) | 160: 3 (2), 159: 3 (2) | 6, 21 and 20 min, memory capped |
 | 9 | frozen and live pages: speech and `required` as the fleet's log and browser have them. **Reading thrown away** (runtimes killed at the memory cap) and read with pass 10 | with pass 10 | - | - | - | 6, 55 min |
-| 10 | frozen pages, mean of two, with pass 9: a control its containers clip away is off screen. **Kept** | this one | 90.5% -> 91.2% (91.2, 91.3) | 90.7% -> 91.3% (91.1, 91.5) | 160: 3 (2), 159: 3 (2) | 6, 21 and 22 min, memory capped |
+| 10 | frozen pages, mean of two, with pass 9: a control its containers clip away is off screen. **Kept** | [#100](https://github.com/a11ign/announcement-emulator/pull/100) | 90.5% -> 91.2% (91.2, 91.3) | 90.7% -> 91.3% (91.1, 91.5) | 160: 3 (2), 159: 3 (2) | 6, 21 and 22 min, memory capped |
+| 11 | the corpus walk goes to the fleet's cap of 150 stops (a measure change, for the stops the fleet meets after the test's one lap). **Parked** until HEY-143: one page alone exceeds the memory cap | none | not read | not read | - | 6, 4 and 2, each spoiled |
+| 12 | frozen pages: a control out of view on a page that scrolls smoothly is off screen. Dropped, both fell | none | 91.5% -> 91.0% | 91.4% -> 91.2% | 160: 3 (2), 159: 3 (2) | 6, 20 min, memory capped |
+| 13 | frozen pages: a control out of view as it takes the focus is off screen. Dropped, 160 fell | none | 91.5% -> 91.1% | 91.4% -> 91.4% | 160: 3 (2), 159: 3 (2) | 6, 21 min, memory capped |
 
 ## Pass 0: what the baseline is made of
 
@@ -110,6 +113,18 @@ Its own reading is thrown away. It was of every set at once, and the memory cap 
 The first reading of it showed one fault: a link round an image is an inline box, one line high, which lay past the box that clips the image (14 links of one page were wrongly called off screen). An inline element is now as large as what is in it.
 
 The two readings that judged the pass were of the code before a second review's fixes. One of those fixes took a node that had moved to be one its box could show, and the next reading gave back most of the gain (90.6% on 160): the browser scrolls a shut box's content too, and moves the link that takes the focus to the top of a box of no height. What a box of no width or height clips is now off screen whether it moved or not. The code as merged read 91.5% on 160 (8656 units) and 91.4% on 159 (8648).
+
+## Pass 11: the walk to the fleet's cap, parked
+
+The test's walk ends after one lap, and the fleet's often goes on to 150 stops: its probe compares what NVDA said, which seldom repeats exactly. The pass made the walk go on to the cap. Three readings of it were spoiled by the memory cap, with 6, 4 and 2 workers. Measured alone, one page (18115, businessinsider) took one Chromium renderer to 13.2 GiB in 155 s of Tabs, still rising, and the scope's 14 GB cap killed it. So the reading does not fit on this host, however few pages are read at once, and the pass waits for HEY-143 (dynamic scheduling). It changes the measure, so its figure, when there is one, is told beside the old measure's on the same build. The code is on the branch `admin/a11-627-the-test-walks-as-far-as-the-fleet-may`, with a harness option that reads a few pages to a run (`DEV_LOOP_BATCH`).
+
+## Pass 12: smooth scrolling
+
+A page may ask for smooth scrolling, and the control the Tab key reaches far down it is then still out of view as it takes the focus. The fix said `off screen` of it. It gained about 20 units a build and said `off screen` of about 45 more where the fleet did not (48 of the runtime's misses on 160 said it alone, against 5 before): NVDA on the fleet mostly asks after the scroll has brought the control in. Read once, not the twice the keep rule asks of a move under 1 point, as dropping it leaves main as it was. Neither its code nor its test is kept.
+
+## Pass 13: off screen at the moment of focus
+
+Pass 12 again, judged at the moment the control takes the focus and on every page. Walked slowly (a Tab every 700 ms) on four pages, being out of view at that moment picked out all 19 of the aligned stops where the fleet says `off screen`, and 8 of the 197 where it does not. At the test's own pace (100 ms) it did not hold: it gained about 30 to 45 units a build and said `off screen` alone on about 45 more than before, on northwestern.edu's carousel and on marksandspencer.com most. Read once, as pass 12 was. Neither its code nor its test is kept.
 
 ## What is left on the frozen pages
 
