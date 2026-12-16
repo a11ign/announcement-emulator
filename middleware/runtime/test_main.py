@@ -108,6 +108,8 @@ def as_before(sweep): return {k: v for k, v in sweep.items() if k not in SINCE_T
 
 MADE_SINCE = {'misses/devtools-tab-stop-words', 'misses/devtools-round3-tab-stops'}      # recorded after the extension was removed (A11-607, A11-622): the golden holds what `main.py` wrote when each was added, without the extension's two fields. Since A11-627 the one heading of the second is told without `main landmark,`: the sweep begins inside it, where the read-through ended
 
+SWEPT_SINCE = {'misses/devtools-same-page-route': ('route', 'http://127.0.0.1:4273/misses/same-page-route.html?step=2')}      # A11-640: this route's tree is the load's, and it was taken for swept
+
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class RecordedDevtoolsSequences(unittest.TestCase):
@@ -134,7 +136,13 @@ class RecordedDevtoolsSequences(unittest.TestCase):
         for name in devtools_recordings():
             with self.subTest(name):
                 records, sweeps = sweeps_apart(run_through_the_runtime(name)); golden, golden_sweeps = sweeps_apart(self.golden[name])
+                if name in SWEPT_SINCE: sweeps = self.without_the_one_added(sweeps, *SWEPT_SINCE[name])
                 self.assertEqual(records, golden); self.assertEqual([as_before(sweep) for sweep in sweeps], [as_before(sweep) for sweep in golden_sweeps])
+
+    def without_the_one_added(self, sweeps, trigger, url):
+        added = [sweep for sweep in sweeps if (sweep['trigger'], sweep['url']) == (trigger, url)]
+        self.assertEqual(len(added), 1)
+        return [sweep for sweep in sweeps if sweep not in added]
 
     def test_there_are_sweeps_to_compare(self):
         self.assertTrue(any(r['kind'] == 'sweep' for records in self.golden.values() for r in records))

@@ -128,6 +128,11 @@ def tree_signature(snap):
     return hashlib.sha1(json.dumps(rows).encode()).hexdigest()[:16]
 
 
+def sweep_key(snap):
+    """What `Page.swept` holds a state under: by its own tree's address, as the page may be at its next one when the state ends (A11-640)."""
+    return address_of(snap), tree_signature(snap)
+
+
 CAPTURE_FIELDS = ('t', 'seq', 'ms', 'why')      # of the capture of a tree, not of the tree: they differ between any two
 
 
@@ -793,7 +798,7 @@ class Predictor:
         state, page.state = page.state, None
         if not state: return
         late = state.get('late')
-        made_before = late and (page.url, tree_signature(state['snap'])) in page.swept      # a page that changed and changed back lists what it did, and is not swept again: it keeps its one late sweep
+        made_before = late and sweep_key(state['snap']) in page.swept      # a page that changed and changed back lists what it did, and is not swept again: it keeps its one late sweep
         self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
         if late and not made_before: page.late_sweeps += 1
         if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and not late:
@@ -822,7 +827,7 @@ class Predictor:
     def schedule_sweep(self, page, snap, t, trigger, state=None, ended_by=None, about=None, fallback=None):
         """`state` is the state of the page that ended, for a `load` or a route, and `ended_by` what ended it; `about` and `fallback` are given where a request is made again over another tree (`retried`)."""
         if not self.sweeps: return
-        key = (page.url, tree_signature(snap))
+        key = sweep_key(snap)
         if about is None: about = about_state(state, snap, ended_by) if state else {}
         request = Request(trigger, t, snap['t'], about)
         if key in page.swept:
@@ -917,7 +922,7 @@ class Predictor:
         page, request = walk.page, walk.requests[0]
         if fullest is None or len(walk.requests) != 1 or request.trigger != 'load': return False
         if not nearly_empty(walk.found, request.about) or tree_digest(fullest) == walk.digest: return False
-        taken = page.swept.get((page.url, tree_signature(fullest)))
+        taken = page.swept.get(sweep_key(fullest))
         if taken is not None and not taken.owes('load'): return False      # the fuller tree has been swept for a state, and a request of a `load` is not told over it (`schedule_sweep`)
         if page.swept.get(walk.key) is walk: del page.swept[walk.key]      # the tree it was for is no longer swept
         swept = {'sweptNodes': walk.tree['content'], 'treeNodes': content_nodes(fullest)}
@@ -953,7 +958,7 @@ class Predictor:
         reason = f'the runtime failed before this state was swept: {error}'
         for page in self.pages.values():
             state, page.state = page.state, None
-            if state and (page.url, tree_signature(state['snap'])) not in page.swept: self.guarded(self.skip_state, page, state, reason)      # a tree that has a walk is told by it
+            if state and sweep_key(state['snap']) not in page.swept: self.guarded(self.skip_state, page, state, reason)      # a tree that has a walk is told by it
         for walk in [*self.sweeping.values(), *self.pending_sweeps]:
             if walk.found is None and walk.not_made is None: self.stats['failedSweeps'] += 1; self.guarded(self.fail_walk, walk, reason)
         self.sweeping.clear(); self.pending_sweeps.clear()
