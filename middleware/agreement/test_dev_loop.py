@@ -1,9 +1,11 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'   (from the repository root)"""
-import json, os, subprocess, sys, tempfile, unittest
+import fcntl, json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dev_loop as dl
+
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev_loop.sh')
 
 A, B = '160.0.8195.19', '159.0.8154.6'
 
@@ -59,9 +61,8 @@ class FrozenServer(unittest.TestCase):
     """A pass whose saved pages cannot be served ends there: a reading of them without their server is no reading."""
     def run_pass(self, **env):
         with tempfile.TemporaryDirectory() as d:
-            script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev_loop.sh')
-            return subprocess.run(['sh', script, os.path.join(d, 'out'), '--pass', '1', '--no-build', '--primary-only'], capture_output=True, text=True, timeout=120,
-                                  env={**os.environ, 'DEV_LOOP_HOME': os.path.join(d, 'home'), 'FROZEN_HOME': os.path.join(d, 'frozen'), 'WORKERS': '1', **env})
+            return subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), '--pass', '1', '--no-build', '--primary-only'], capture_output=True, text=True, timeout=120,
+                                  env={**os.environ, 'DEV_LOOP_SCOPED': '1', 'DEV_LOOP_HOME': os.path.join(d, 'home'), 'FROZEN_HOME': os.path.join(d, 'frozen'), 'WORKERS': '1', **env})
 
     def test_no_address_to_serve_on_ends_the_pass_before_any_reading(self):
         done = self.run_pass(FROZEN_BIND='')
@@ -73,6 +74,40 @@ class FrozenServer(unittest.TestCase):
         self.assertIn('the snapshot server did not start', done.stderr)
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn('reading in', done.stdout)
+
+
+class OneCappedReading(unittest.TestCase):
+    """The ticket's MEMORY LIMIT: readings run at once, and eight workers, filled the agents host's memory and swap until the kernel killed what every session ran in."""
+    def test_a_run_starts_itself_again_in_a_scope_of_capped_memory_and_no_swap(self):
+        with tempfile.TemporaryDirectory() as d:
+            asked = os.path.join(d, 'asked'); fake = os.path.join(d, 'systemd-run')
+            with open(fake, 'w') as f: f.write(f'#!/bin/sh\nprintf "%s\\n" "$DEV_LOOP_SCOPED" "$@" > "{asked}"\n')
+            os.chmod(fake, 0o755)
+            # were the script not to start the scope, this would be a pass: it has nothing to build, read or serve, so that it ends at once and touches nothing of this host's
+            env = {**{k: v for k, v in os.environ.items() if k != 'DEV_LOOP_SCOPED'}, 'PATH': d + os.pathsep + os.environ['PATH'], 'DEV_LOOP_HOME': os.path.join(d, 'home'), 'FROZEN_HOME': os.path.join(d, 'frozen'), 'FROZEN_BIND': ''}
+            command = ['sh', SCRIPT, 'out', '--pass', '1', '--no-build', '--primary-only']
+            done = subprocess.run(command, capture_output=True, text=True, timeout=60, env=env, cwd=d)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(asked) as f: scoped, *args = f.read().splitlines()
+        self.assertEqual(scoped, '1')      # so that the run inside the scope does not start another
+        self.assertEqual(args, ['--user', '--scope', '--quiet', '-p', 'MemoryMax=14G', '-p', 'MemorySwapMax=0', *command])
+
+    def test_a_second_reading_is_refused_while_one_runs(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = os.path.join(d, 'home'); os.makedirs(home)
+            with open(os.path.join(home, 'reading.lock'), 'w') as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                done = subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), '--pass', '1', '--no-build', '--primary-only'], capture_output=True, text=True, timeout=120,
+                                      env={**os.environ, 'DEV_LOOP_SCOPED': '1', 'DEV_LOOP_HOME': home, 'FROZEN_HOME': os.path.join(d, 'frozen'), 'FROZEN_BIND': ''})
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn('another reading is running', done.stderr)
+
+    def test_a_reading_has_six_workers_and_four_where_memory_is_short(self):
+        with open(SCRIPT) as f: script = f.read()
+        picking = script[script.index('pick_workers() {'):script.index('\n}', script.index('pick_workers() {')) + 2]
+        picked = lambda free: subprocess.run(['sh', '-c', f'free() {{ echo "Mem: 30 1 1 1 1 {free}"; }}\n{picking}\npick_workers'], capture_output=True, text=True,
+                                             env={k: v for k, v in os.environ.items() if k != 'WORKERS'}).stdout.strip()
+        self.assertEqual((picked(26), picked(17)), ('6', '4'))
 
 
 class SplitReport(unittest.TestCase):

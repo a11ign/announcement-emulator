@@ -14,9 +14,11 @@
 # and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has.
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
-# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (8; 4 when less than 18 GB is free
-# or the load is above 8; WORKERS=<n> overrides). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time), <round>/bars.txt.
+# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (6; 4 when less than 18 GB is free;
+# WORKERS=<n> overrides). The run is a systemd scope of its own, capped at 14 GB with no swap, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time), <round>/bars.txt.
 set -eu
+# the whole run, its browsers and servers included, in one control group: what goes over the cap is killed there, and never the host
+if [ -z "${DEV_LOOP_SCOPED:-}" ]; then exec env DEV_LOOP_SCOPED=1 systemd-run --user --scope --quiet -p MemoryMax=14G -p MemorySwapMax=0 sh "$0" "$@"; fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MW="$(cd "$HERE/.." && pwd)"
 HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
@@ -59,6 +61,9 @@ mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"
 python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
 
 if [ -z "$SCORE_ONLY" ]; then
+  # one reading at a time: the lock is held for as long as this shell or anything it started runs
+  mkdir -p "$HOME_DIR"; exec 9> "$HOME_DIR/reading.lock"
+  flock -n 9 || { echo "dev_loop.sh: another reading is running: one at a time" >&2; exit 2; }
   : "${PASS:=$(ls "$HOME_DIR/readings" 2>/dev/null | sed -n 's/^pass-//p' | sort -n | tail -1 | awk '{print $1 + 1}')}"; : "${PASS:=0}"
   READINGS="$HOME_DIR/readings/pass-$PASS"
   [ ! -d "$READINGS" ] || { echo "dev_loop.sh: $READINGS exists: a pass is read once (give --pass <n>, or remove it)" >&2; exit 2; }
@@ -98,11 +103,11 @@ build_and_install() {
   kill "$mirror" 2>/dev/null || true; trap - EXIT
 }
 
-# ---- how many workers: 8, or 4 when memory or load is short (about 2 GB a worker at peak)
+# ---- how many workers: 6, or 4 when memory is short (about 2 GB a worker at peak)
 pick_workers() {
   if [ -n "${WORKERS:-}" ]; then echo "$WORKERS"; return; fi
-  avail=$(free -g | awk '/^Mem:/ {print $7}'); load=$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)
-  if [ "$avail" -lt 18 ] || [ "$load" -gt 8 ]; then echo 4; else echo 8; fi
+  avail=$(free -g | awk '/^Mem:/ {print $7}')
+  if [ "$avail" -lt 18 ]; then echo 4; else echo 6; fi
 }
 
 # ---- a round of saved pages (it has a frozen-pages.json) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
