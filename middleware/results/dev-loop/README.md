@@ -233,6 +233,31 @@ What else decides it on real pages is not known. The count is of stops the walk 
 
 **sfgate.com (the exam page the owner named apart).** Its consent banner at 1008x729, on the live page in this host's browser: every control Tab reaches is inside the window (237px to 709px), and the document does not scroll smoothly. So neither explains it here. The fleet's capture of houstonchronicle.com, with a banner of the same vendor, holds Tab for 150 stops and never says `off screen`, and made-up banners shown 14 ways (sliding, fading, framed, over a scrolled page and so on) did not reproduce it. **The cause is not found.**
 
+## The fleet does not repeat `off screen` on a smooth-scrolling page
+
+The check the ticket asked for after pass 21 ([Decisions of 2026-12-16](https://linear.app/a11ign/issue/A11-627/featmiddleware-a-fix-and-measure-loop-on-the-captured-development-set), "After pass 21 (PR #109)"): how often the fleet's two captures of one page disagree with each other about `off screen`.
+
+| Tab stops on which either capture says `off screen` | pages that scroll smoothly | pages that do not |
+|---|---|---|
+| all first-lap stops the two captures share: they disagree on | 31 of 66 | 0 of 110 |
+| the stops of the table above (off the screen at the press), matched in both: they disagree on | 20 of 47 | 0 of 59 |
+
+- **The finding:** on a smooth-scrolling page, what the fleet says of `off screen` differs from one capture to the next on about half the stops it says it on. Elsewhere it did not differ once. That is what a race between the scroll's animation and the moment the focus is heard would do.
+- **What the table above dropped:** those 20 stops, all on smooth-scrolling pages. Of the ones the scroll brought in, 9 of 30 differ; of the ones still outside afterwards, 11 of 17. (The table also counts stops matched in one capture only.)
+- **Half is a floor for what is racy, not a count of it:** two captures of a coin toss agree half the time.
+- **The measure already leaves these out:** a unit on which the two captures disagree is in no figure and is no miss (`fleet-differs`). What, if anything, to change is proposed apart, for the owner to decide.
+
+**`off screen` is parked** (same Decision) until the fleet's boxes are at 1920x1080 (A11-643), where most of these scrolls do not happen. It is checked again there.
+
+**sfgate.com: the fleet's banner against today's.** Only sfgate's entry of exam 2 was read (its two captures, and its frozen copy loaded in this host's browser).
+
+- The fleet's captures hold Tab inside six banner controls for 150 stops and say `off screen` on every one, at 1008x729 in one capture and 1000x676 in the other.
+- The frozen copy's banner is not a taller variant: at both sizes it sits where today's live banner sits (top 171px or 118px, ending 4px above the window's foot), with the same six controls, all inside the window.
+- One difference: today's live page locks the body's scroll (`overflow: hidden`); the frozen copy did not in this browser.
+- The captures hold no DOM, so what the fleet's Edge had on the screen is not known. **The cause is not found.**
+
+**Next pass: `no counterpart, stops`.** It is 180 units on 160 (1.9%). About 109 are menus and filter panels the fleet's probes left open (classes.berkeley.edu 65, nps.gov 21, adafruit.com 14, epa.gov 9). About 71 are not explained that way and are the largest share of Foresay's own outside `off screen`: jsfiddle.net 25 (the test's walk starts in the editor that takes the focus on load), trello.com 17 (the fleet's ring of a consent banner holds a skip link that Foresay's does not), and 29 spread thinly. This is read off the pages' walks, not proven unit by unit.
+
 ## What is left on the frozen pages
 
 As of pass 10, three classes are over 1.5% on each build. Their 654 units on 160, by whose they are:
