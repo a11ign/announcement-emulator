@@ -45,7 +45,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 14 | frozen pages, mean of two: a character that a focus style changes (an icon font's arrow) is said as it is shown on focus. **Kept** | [#101](https://github.com/a11ign/announcement-emulator/pull/101) | 91.5% -> 91.5% (91.6, 91.5) | 91.4% -> 91.6% (91.6, 91.7) | 160: 3 (2), 159: 3 (2) | 5 and 4, 30 and 36 min, slowed |
 | 15 | frozen pages: the test's walk goes on to the fleet's cap of 150 stops. A change of the measure (the ticket's Decision of 2026-12-16): the figure before is the old walk's, on the same runtime. **Kept** | [#103](https://github.com/a11ign/announcement-emulator/pull/103) | 91.5% -> 93.1% | 91.6% -> 93.2% | 160: 2 (1), 159: 2 (1) | 4, 36 and 38 min, slowed |
 | 16 | frozen pages: a control still outside the window as it takes the focus is off screen (read together with pass 17's change). Dropped, both fell | none | 93.1% -> 92.9% | 93.2% -> 93.0% | 160: 2 (1), 159: 2 (1) | 4, 39 min, slowed |
-| 17 | frozen pages, mean of two: a description a tooltip gives a control as it takes the focus is said. **Kept** | PR17 | 93.1% -> 93.2% (93.2, 93.2) | 93.2% -> 93.4% (93.3, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min, slowed |
+| 17 | frozen pages, mean of two: a description a tooltip gives a control as it takes the focus is said. **Kept** | [#104](https://github.com/a11ign/announcement-emulator/pull/104) | 93.1% -> 93.2% (93.2, 93.2) | 93.2% -> 93.4% (93.3, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min, slowed |
 
 ## Pass 0: what the baseline is made of
 
