@@ -49,6 +49,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 18 | a finished page state is keyed by its own address (A11-640). Not read: no dev page changes address, so it is not counted as a measured pass | [#105](https://github.com/a11ign/announcement-emulator/pull/105) | not read | not read | - | - |
 | 19 | frozen pages, mean of two: focus inside a shadow tree is told as the element that has it, not the tree's host. **Kept**; `unexplained, stops` does not move | [#106](https://github.com/a11ign/announcement-emulator/pull/106) | 93.2% -> 93.3% (93.3, 93.2) | 93.4% -> 93.5% (93.5, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min |
 | 20 | not a reading, so not counted as a measured pass: when the fleet says `off screen`, from two fleet jobs on test pages. No rule for the runtime came out of it and nothing changed | [#107](https://github.com/a11ign/announcement-emulator/pull/107) | not read | not read | - | - |
+| 21 | frozen pages, mean of two: `off screen` for a control kept left of the page or above it, which no scroll reaches. **Dropped** by the keep rule (the figure fell on both builds) | [#109](https://github.com/a11ign/announcement-emulator/pull/109) | 93.3% -> 93.1% (93.2, 93.0) | 93.5% -> 92.9% (92.5, 93.4) | 160: 2 (1), 159: 2 (1); first reading 2 (2) | 4, 38 and 37 min |
 
 ## Pass 0: what the baseline is made of
 
@@ -200,6 +201,37 @@ After pass 19, on the second reading, Chromium 160 (9461 units; 159 reads the sa
 So NVDA asks while the scroll is still going. **On the saved real pages that does not give a rule.** Walking the smooth-scrolling ones in a Linux browser with the scroll made instant, 43 Tab presses reached a control that had been wholly outside the window: the fleet said `off screen` for 8 of them (mostly marksandspencer.com and hud.gov) and not for 35 (mostly irs.gov, purdue.edu, utexas.edu and northwestern.edu). What differs on those pages was not found; where that browser's window stands may also differ from the fleet's. Saying it for every such press would add about four wrong words for each right one.
 
 **For the owner's gate:** ours is under 1.5% with every kind counted as ours. No general fix for the class is in sight beyond the last row; another measured pass would move at most a few units.
+
+## Pass 21: off screen for what no scroll can reach
+
+**The cause.** `stays_off_screen` takes any scroll of the page as bringing the focused element into view. A drawer kept left of the page, or a box above its top, cannot be scrolled to, yet the browser still scrolls up or down towards it. The fleet, on made-up pages: `off screen` on every link of such drawers in both captures, and on none of the skip links that show themselves on focus (one that slides in: 1 of 5 stops).
+
+**Dropped.** The page script told the runtime where the element was, and the runtime used it over the scroll. The mean of two readings fell on both builds, so the rule reverts it (the code is in this pull request's first commit). Where the fall came from, by the figure's own channels:
+
+- **Tab stops, about 17 units on each build:** the list on gao.gov (18102) said its items' ordinals in all four new readings, which moves the alignment. It also did so in 6 of 13 earlier readings. Whether the change makes it likelier is not shown.
+- **159's first reading:** headings on independent.co.uk (18173) lost the word `clickable`; that reading's sweep began earlier. The change touches focus only.
+- **Outside those**, the change moved about one unit (a skip link on nps.gov). The frozen pages do not show what it fixes.
+
+## Off screen and smooth scrolling: the rule tried on dev
+
+The owner's hypothesis, after exam 2 (A11-642): the fleet says `off screen` on a Tab when the scroll to the element is animated (`scroll-behavior: smooth`), so the focus is heard before the element has arrived. **The rule tried:** off screen where the element was off the screen at the key press and the document's computed `scroll-behavior` is smooth.
+
+**The mechanism holds on made-up pages** (two captures each, links 500px apart): `off screen` on 10 of 12 with smooth on `:root`, 9 or 10 with it asked for only under `prefers-reduced-motion: no-preference`, 9 with a smooth inner box; 2 with the links 120px apart; none with no smooth scrolling, with `smooth` on `body` alone, or in a box that is not smooth.
+
+**The rule does not stand on the frozen pages.** A Linux browser at the fleet's 1008x729 pressed Tab through each page and noted where the element was before each press; the stops were matched by name to the first lap of the fleet's captures, keeping those on which the captures agree. Stops off the screen at the press that the scroll brought in:
+
+| | fleet says `off screen` | does not |
+|---|---|---|
+| document scrolls smoothly | 26 | 60 |
+| it does not | 46 (45 of them bu.edu's menu, which the runtime already says) | 196 |
+
+- **Smooth scrolling looks necessary:** without it, bu.edu apart, 1 of 192.
+- **It is not enough:** where the runtime does not already say it, the rule would add 23 right words and 52 wrong ones. irs.gov, purdue.edu, utexas.edu and northwestern.edu scroll smoothly and the fleet said it on none of 31.
+- **Distance does not settle it:** scrolled under 300px, 3 of 21; 300 to 800px, 17 of 53; 800 to 2000px, 4 of 10; over that, 2 of 2.
+
+What else decides it on real pages is not known. The count is of stops the walk and the fleet could be matched on by name, not of the figure's units.
+
+**sfgate.com (the exam page the owner named apart).** Its consent banner at 1008x729, on the live page in this host's browser: every control Tab reaches is inside the window (237px to 709px), and the document does not scroll smoothly. So neither explains it here. The fleet's capture of houstonchronicle.com, with a banner of the same vendor, holds Tab for 150 stops and never says `off screen`, and made-up banners shown 14 ways (sliding, fading, framed, over a scrolled page and so on) did not reproduce it. **The cause is not found.**
 
 ## What is left on the frozen pages
 
