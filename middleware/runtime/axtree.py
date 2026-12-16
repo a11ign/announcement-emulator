@@ -213,6 +213,11 @@ class Dom:
 
     def get(self, backend): return self.by_backend.get(backend) or {}
 
+    def is_shut(self, backend):
+        """Whether an element's box has no width or no height: if it clips, it can show nothing of what it holds, however that is scrolled."""
+        box = self.get(backend).get('bounds')
+        return bool(box) and not (box[2] and box[3])
+
     def extent(self, backend):
         """The box the browser gives an element's object: its own, and for an inline element what is laid out in it too, since an inline box is one line high whatever it holds (a link round an image). What is positioned out of
         the line (a screen reader's hidden words, an overlay) is not in it; an element with no box of its own (`display: contents`) stands for what it holds."""
@@ -562,7 +567,7 @@ class Converter:
             if not out.get('selected'): state['invisible'] = True
         if is_offscreen(b, viewport): state['offscreen'] = True
         clipper = dom.clipped_by(backend) if state.get('focusable') else None
-        if clipper is not None: out['clippedBy'] = clipper      # read for a focus move alone (predict.py `stays_off_screen`)
+        if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predict.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
         if role == 'genericContainer' and not d and parent_role in TEXT_FIELDS: out['htmlTag'] = 'div'; out['display'] = 'flow-root'      # the editor Chromium puts inside a text field is in a closed shadow root: not in the snapshot
