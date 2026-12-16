@@ -15,7 +15,7 @@
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (6; 4 when less than 18 GB is free;
-# WORKERS=<n> takes fewer, never more than 6). The run is a systemd scope of its own, capped at 14 GB with no swap, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
+# WORKERS=<n> takes fewer, never more than 6; DEV_LOOP_BATCH=<n> reads <n> pages to a run, each run with a browser and runtimes of its own). The run is a systemd scope of its own, capped at 14 GB with no swap, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 set -eu
 # the whole run, its browsers and servers included, in one control group: what goes over the cap is killed there, and never the host. Only the process that outgrew it is killed (OOMPolicy=continue):
 # one saved page grows its tab without end once it is tabbed through, and its test ends unfinished either way, so the other pages are still read
@@ -148,6 +148,30 @@ stop_frozen() {
   for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir
 }
 
+# ---- one run of the corpus over the pages of the file `$1`, in the build's project
+run_corpus() {
+  (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$1" WORKERS="$workers" npx playwright test --project=corpus)
+}
+
+# A page's tab and the runtime that reads it keep what they grew to for as long as the run lasts. With DEV_LOOP_BATCH=<n> the pages are read <n> to a run, each with a browser and runtimes of its own, and the
+# runs are joined into the one report and run summary the rest of the loop reads.
+read_corpus() {
+  if [ -z "${DEV_LOOP_BATCH:-}" ]; then run_corpus "$SERVED_PAGES" > "$OUT/read-$build.log" 2>&1 || true; return; fi      # a test that fails is a reading too
+  batches="$(mktemp -d)" || exit 1
+  : > "$OUT/read-$build.log"; kept=""
+  for pages in $(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "$DEV_LOOP_BATCH" "$batches"); do
+    (cd "$project" && rm -rf test-results playwright-report)
+    run_corpus "$pages" >> "$OUT/read-$build.log" 2>&1 || true
+    mkdir -p "${pages%.json}"
+    cp "$project/test-results/report.json" "$project/test-results/announcement-emulator/run.json" "${pages%.json}/" || { echo "dev_loop.sh: a batch of $build left no reading" >&2; rm -rf "${batches:?}"; return; }      # no run.json is left, so that the build is not kept
+    kept="$kept ${pages%.json}"
+  done
+  (cd "$project" && rm -rf test-results playwright-report)
+  # shellcheck disable=SC2086
+  python3 "$HERE/dev_loop.py" merge "$project/test-results" $kept || exit 1
+  rm -rf "${batches:?}"
+}
+
 # ---- one reading of every page, in each build, in the order given
 read_pages() {
   workers="$(pick_workers)"; echo "$workers" > "$OUT/workers.txt"
@@ -159,7 +183,7 @@ read_pages() {
     stamp "reading in $build with $workers workers"
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$SERVED_PAGES" WORKERS="$workers" npx playwright test --project=corpus) > "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
+    read_corpus
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue

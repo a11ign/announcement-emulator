@@ -204,6 +204,24 @@ class SpoiledReading(unittest.TestCase):
         self.assertIn('is spoiled and is not scored', done.stderr)
 
 
+class PagesReadAFewAtATime(unittest.TestCase):
+    """A11-627: a tab and a runtime keep what they grew to, so the walk to the fleet's cap is read a few pages to a run and the runs joined."""
+    def test_the_pages_are_split_in_order_into_files_of_the_size_asked(self):
+        with tempfile.TemporaryDirectory() as d:
+            pages = os.path.join(d, 'pages.json')
+            with open(pages, 'w') as f: json.dump({'sample': [{'address': a} for a in 'abcde']}, f)
+            names = dl.write_batches(pages, 2, d)
+            def addresses(name):
+                with open(name) as f: return [p['address'] for p in json.load(f)]
+            self.assertEqual([addresses(n) for n in names], [['a', 'b'], ['c', 'd'], ['e']])
+
+    def test_runs_are_joined_into_one_report_and_summary_and_a_failed_runtime_is_still_told(self):
+        runs = [{'label': 'x', 'wallMs': 5, 'tests': 2, 'workers': [{'startup': 1}]}, {'label': 'x', 'wallMs': 7, 'tests': 1, 'workers': [{'failure': 'SIGKILL'}]}]
+        report, run = dl.merge_runs([{'config': 1, 'suites': ['a']}, {'config': 2, 'suites': ['b', 'c']}], runs)
+        self.assertEqual((report, run['wallMs'], run['tests'], len(run['workers'])), ({'config': 1, 'suites': ['a', 'b', 'c']}, 12, 3, 2))
+        self.assertEqual(dl.broken_runtimes(run), ['SIGKILL'])
+
+
 class TheTestsOfNow(unittest.TestCase):
     """A11-627: a project's copy of sample-suite was made with the project and never again, so that a changed test was not the one read."""
     def test_a_project_made_earlier_gets_the_tests_of_now_and_keeps_what_is_its_own(self):
