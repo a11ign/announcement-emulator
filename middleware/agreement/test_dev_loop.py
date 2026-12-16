@@ -1,11 +1,28 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'   (from the repository root)"""
-import json, os, subprocess, sys, tempfile, unittest
+import fcntl, json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dev_loop as dl
 
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev_loop.sh')
+
 A, B = '160.0.8195.19', '159.0.8154.6'
+
+
+def write_fake(directory, name, body):
+    path = os.path.join(directory, name)
+    with open(path, 'w') as f: f.write('#!/bin/sh\n' + body + '\n')
+    os.chmod(path, 0o755)
+
+
+def kernel_says(directory, limit='15032385536', swap='0', killed=0):
+    """An environment in which the run's control group reads as given: a `cat` that answers for its files, first on the PATH."""
+    write_fake(directory, 'cat', f'case "$1" in */memory.max) echo {limit} ;; */memory.swap.max) echo {swap} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; *) exec /bin/cat "$@" ;; esac')
+    return {**os.environ, 'PATH': directory + os.pathsep + os.environ['PATH'], 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
+
+
+A_PASS = ['--pass', '1', '--no-build', '--primary-only']
 
 
 def write_round(directory, name, addresses):
@@ -59,9 +76,7 @@ class FrozenServer(unittest.TestCase):
     """A pass whose saved pages cannot be served ends there: a reading of them without their server is no reading."""
     def run_pass(self, **env):
         with tempfile.TemporaryDirectory() as d:
-            script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev_loop.sh')
-            return subprocess.run(['sh', script, os.path.join(d, 'out'), '--pass', '1', '--no-build', '--primary-only'], capture_output=True, text=True, timeout=120,
-                                  env={**os.environ, 'DEV_LOOP_HOME': os.path.join(d, 'home'), 'FROZEN_HOME': os.path.join(d, 'frozen'), 'WORKERS': '1', **env})
+            return subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**kernel_says(d), 'WORKERS': '1', **env})
 
     def test_no_address_to_serve_on_ends_the_pass_before_any_reading(self):
         done = self.run_pass(FROZEN_BIND='')
@@ -73,6 +88,75 @@ class FrozenServer(unittest.TestCase):
         self.assertIn('the snapshot server did not start', done.stderr)
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn('reading in', done.stdout)
+
+
+class OneCappedReading(unittest.TestCase):
+    """The ticket's MEMORY LIMIT: readings run at once, and eight workers, filled the agents host's memory and swap until the kernel killed what every session ran in."""
+    def started(self, d, env):
+        """What a run asks systemd-run for, and None where it asks for nothing."""
+        asked = os.path.join(d, 'asked')
+        write_fake(d, 'systemd-run', f'printf "%s\\n" "$@" > "{asked}"')
+        done = subprocess.run(['sh', SCRIPT, 'out', *A_PASS], capture_output=True, text=True, timeout=60, env={**env, 'FROZEN_BIND': ''}, cwd=d)
+        if not os.path.exists(asked): return done, None
+        with open(asked) as f: return done, f.read().splitlines()
+
+    def test_an_uncapped_run_starts_itself_again_in_a_scope_of_capped_memory_and_no_swap(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, args = self.started(d, kernel_says(d, limit='max', swap='max'))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(args, ['--user', '--scope', '--quiet', '-p', 'MemoryMax=14G', '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', 'sh', SCRIPT, '--in-scope', 'out', *A_PASS])
+
+    def test_nothing_the_caller_sets_stands_in_for_the_cap(self):
+        """A larger cap, or swap, is no cap either; and a variable that says the run is capped is not read."""
+        for limit, swap in (('max', '0'), ('15032385537', '0'), ('15032385536', 'max')):
+            with tempfile.TemporaryDirectory() as d:
+                done, args = self.started(d, {**kernel_says(d, limit=limit, swap=swap), 'DEV_LOOP_SCOPED': '1'})
+            self.assertIn('MemoryMax=14G', args or [], (limit, swap, done.stderr))
+
+    def test_a_scope_that_did_not_cap_the_run_ends_it_and_starts_no_other(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_fake(d, 'systemd-run', 'echo asked again; exit 0')
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', 'out', *A_PASS], capture_output=True, text=True, timeout=60, env=kernel_says(d, limit='max'), cwd=d)
+        self.assertEqual((done.returncode, done.stdout), (1, ''))
+        self.assertIn('the scope did not cap the run', done.stderr)
+
+    def test_inside_the_scope_there_is_no_session_bus_through_which_chromium_could_leave_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            seen = os.path.join(d, 'seen')      # python3 is the first thing a run starts
+            write_fake(d, 'python3', f'printf "%s" "$DBUS_SESSION_BUS_ADDRESS" > "{seen}"\nexit 1')
+            subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=60, env={**kernel_says(d), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/a-bus'})
+            with open(seen) as f: self.assertEqual(f.read(), 'disabled:')
+
+    def test_a_pass_says_and_keeps_how_many_processes_the_cap_killed(self):
+        """A whole pass, with stand-ins that read nothing and score nothing."""
+        with tempfile.TemporaryDirectory() as d:
+            env = kernel_says(d, killed=3)
+            write_fake(d, 'node', 'exit 0')
+            write_fake(d, 'npx', 'mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
+            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; esac\nwhile [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
+            for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
+            out = os.path.join(d, 'out')
+            done = subprocess.run(['sh', SCRIPT, out, *A_PASS], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(os.path.join(out, 'pass.json')) as f: saved = json.load(f)
+        self.assertEqual(saved['memoryKills'], 3)
+        self.assertIn('processes killed at the memory cap: 3', done.stdout)
+
+    def test_a_second_reading_is_refused_while_one_runs_in_another_loop_home(self):
+        with tempfile.TemporaryDirectory() as d:
+            shared = os.path.join(d, '.local', 'share', 'a11ign'); os.makedirs(shared)
+            with open(os.path.join(shared, 'dev-loop-reading.lock'), 'w') as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                done = subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**kernel_says(d), 'FROZEN_BIND': ''})
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn('another reading is running', done.stderr)
+
+    def test_a_reading_has_six_workers_four_where_memory_is_short_and_never_more_than_six(self):
+        with open(SCRIPT) as f: script = f.read()
+        picking = script[script.index('pick_workers() {'):script.index('\n}', script.index('pick_workers() {')) + 2]
+        picked = lambda free, **asked: subprocess.run(['sh', '-c', f'free() {{ echo "Mem: 30 1 1 1 1 {free}"; }}\n{picking}\npick_workers'], capture_output=True, text=True,
+                                                      env={**{k: v for k, v in os.environ.items() if k != 'WORKERS'}, **asked}).stdout.strip()
+        self.assertEqual((picked(26), picked(17), picked(26, WORKERS='2'), picked(26, WORKERS='16')), ('6', '4', '2', '6'))
 
 
 class SplitReport(unittest.TestCase):
