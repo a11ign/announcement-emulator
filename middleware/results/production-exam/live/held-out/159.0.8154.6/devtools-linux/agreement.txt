@@ -1,0 +1,201 @@
+tree source: devtools
+pages 29: other page state 8, comparable 21
+  other page state: https://www.bristol.gov.uk/: the banner was dismissed for the fleet and open for the passive browser: 224 units not compared
+  stops out of the figure on https://www.bristol.gov.uk/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.uspto.gov/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists: Share Share this page, menu button, expanded; Find It Fast, button, expanded; Learning and Resources, button, expanded and 4 more: 135 units not compared
+  stops out of the figure on https://www.uspto.gov/: 0 outside the page (the browser's own UI), 75 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.medicare.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here's how you know, button, expanded: 87 units not compared
+  unstable channels on https://www.medicare.gov/: stops
+  stops out of the figure on https://www.medicare.gov/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  other page state: https://www.judiciary.uk/: the banner was dismissed for the fleet and open for the passive browser: 157 units not compared
+  stops out of the figure on https://www.judiciary.uk/: 0 outside the page (the browser's own UI), 98 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.blm.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here’s how you know, button, expanded: 4 units not compared
+  unstable channels on https://www.blm.gov/: stops, formFields, graphics, links
+  stops out of the figure on https://www.blm.gov/: 0 outside the page (the browser's own UI), 22 after the walk's first lap
+  unstable channels on https://www.copyright.gov/: stops, headings, links
+  stops out of the figure on https://www.copyright.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.eeoc.gov/: the fleet's form-field sweep pressed 5 disclosure(s) open before it read its lists: About EEOC, button, expanded; Federal Agencies, button, expanded; Employers slash Small Business, button, expanded and 2 more: 108 units not compared
+  other page state: https://adelaide.edu.au/: the banner was dismissed for the fleet and open for the passive browser: 111 units not compared
+  stops out of the figure on https://adelaide.edu.au/: 0 outside the page (the browser's own UI), 43 after the walk's first lap
+  stops out of the figure on https://www.uq.edu.au/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.nottingham.ac.uk/: title, stops
+  stops out of the figure on https://www.nottingham.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  unstable channels on https://www.auckland.ac.nz/en.html: title, stops
+  stops out of the figure on https://www.auckland.ac.nz/en.html: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://warwick.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 55 not reached (the test ended before its walk did)
+  other page state: https://www.york.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 262 units not compared
+  stops out of the figure on https://www.york.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.arizona.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.bath.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 112 units not compared
+  stops out of the figure on https://www.bath.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.webstaurantstore.com/: the fleet's form-field sweep pressed 10 disclosure(s) open before it read its lists: More, button, expanded; Storage and Transport Submenu, button, expanded; Furniture Submenu, button, expanded and 7 more: 18 units not compared
+  unstable channels on https://www.webstaurantstore.com/: stops, landmarks, formFields, links, lists
+  unstable channels on https://www.wickes.co.uk/: formFields, graphics, links
+  stops out of the figure on https://www.wickes.co.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.toolstation.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.evo.com/: the fleet's form-field sweep pressed 4 disclosure(s) open before it read its lists: evo Family, button, expanded; About, button, expanded; Help, button, expanded and 1 more: 147 units not compared
+  unstable channels on https://www.evo.com/: stops
+  formFields, graphics, links, lists, frames set aside on https://www.halfords.com/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists: Halfords Group, button, expanded; About Us, button, expanded; Brands, button, expanded and 4 more: 82 units not compared
+  unstable channels on https://www.halfords.com/: title
+  stops out of the figure on https://www.halfords.com/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 143 not reached (the test ended before its walk did)
+  unstable channels on https://www.space.com/: title, stops
+  stops out of the figure on https://www.space.com/: 14 outside the page (the browser's own UI), 0 after the walk's first lap
+  other page state: https://www.quantamagazine.org/: the banner was dismissed for the fleet and open for the passive browser: 266 units not compared
+  formFields, graphics, links, lists, frames set aside on https://www.aa.com.tr/en: the fleet's form-field sweep pressed 3 disclosure(s) open before it read its lists: toggle Tags Dropdown, button, expanded; Menu, button, expanded; EDITION, menu button, expanded: 12 units not compared
+  unstable channels on https://www.aa.com.tr/en: stops, headings, landmarks, graphics, links
+  unstable channels on https://www.sbs.com.au/news: stops
+  formFields, graphics, links, lists, frames set aside on https://www.mortgagecalculator.org/: the fleet's form-field sweep pressed 6 disclosure(s) open before it read its lists: Interest Rate Cycle, button, expanded; Nonbank Mortgage Companies, button, expanded; Second Mortgages vs Mortgage Refinancing, button, expanded and 3 more: 66 units not compared
+  stops out of the figure on https://www.mortgagecalculator.org/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.caniemail.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.wordhippo.com/: the banner was dismissed for the fleet and open for the passive browser: 145 units not compared
+  stops out of the figure on https://www.wordhippo.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.wunderground.com/: the banner was dismissed for the fleet and open for the passive browser: 122 units not compared
+  stops out of the figure on https://jsonformatter.org/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 7 not reached (the test ended before its walk did)
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     17 / 17    100.0% |    17 / 17    100.0% |    17 / 17    100.0%  title
+    309 / 379    81.5% |   379 / 379   100.0% |   429 / 429   100.0%  stops
+      5 / 7      71.4% |     7 / 7     100.0% |    11 / 11    100.0%  field
+     42 / 42    100.0% |    42 / 42    100.0% |    66 / 66    100.0%  typed
+    389 / 396    98.2% |   396 / 396   100.0% |   411 / 411   100.0%  headings
+    134 / 145    92.4% |   145 / 145   100.0% |   166 / 166   100.0%  landmarks
+    139 / 148    93.9% |   148 / 148   100.0% |   187 / 187   100.0%  formFields
+    110 / 122    90.2% |   122 / 122   100.0% |   149 / 149   100.0%  graphics
+    679 / 708    95.9% |   708 / 708   100.0% |  1026 / 1026  100.0%  links
+    120 / 121    99.2% |   121 / 121   100.0% |   124 / 124   100.0%  lists
+      0 / 1       0.0% |     1 / 1     100.0% |     2 / 2     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    526 / 549    95.8% |   549 / 549   100.0% |   775 / 775   100.0%  NAME + ROLE
+    207 / 232    89.2% |   232 / 232   100.0% |   259 / 259   100.0%  NAME + ROLE + STATE + STATE
+    153 / 154    99.4% |   154 / 154   100.0% |   159 / 159   100.0%  NAME + ROLE + LEVEL
+    114 / 117    97.4% |   117 / 117   100.0% |   124 / 124   100.0%  ROLE + COUNT + NAME + ROLE
+    103 / 103   100.0% |   103 / 103   100.0% |   103 / 103   100.0%  NAME + ROLE + LEVEL + ROLE
+     61 / 63     96.8% |    63 / 63    100.0% |    85 / 85    100.0%  NAME
+     56 / 59     94.9% |    59 / 59    100.0% |    74 / 74    100.0%  NAME + ROLE + STATE
+     59 / 59    100.0% |    59 / 59    100.0% |    62 / 62    100.0%  NAME + ROLE + ROLE + LEVEL
+     43 / 43    100.0% |    43 / 43    100.0% |    43 / 43    100.0%  NAME + ROLE + NAME
+     34 / 40     85.0% |    40 / 40    100.0% |    76 / 76    100.0%  NAME + ROLE + ROLE
+
+all channels: 1944 of 2086 units agreed = 93.2%
+with the 0 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 1944 of 2086 units agreed = 93.2%
+figure with the 659 units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: 2470 of 2745 units agreed = 90.0%
+  pressed open on https://www.uspto.gov/: formFields 20, graphics 25, links 74, lists 16
+  pressed open on https://www.medicare.gov/: formFields 14, graphics 10, links 57, lists 6
+  pressed open on https://www.blm.gov/: lists 4
+  pressed open on https://www.eeoc.gov/: formFields 15, graphics 14, links 71, lists 8
+  pressed open on https://www.webstaurantstore.com/: graphics 18
+  pressed open on https://www.evo.com/: formFields 14, graphics 19, links 104, lists 8, frames 2
+  pressed open on https://www.halfords.com/: formFields 22, graphics 8, links 43, lists 9
+  pressed open on https://www.aa.com.tr/en: formFields 9, lists 3
+  pressed open on https://www.mortgagecalculator.org/: formFields 38, graphics 4, links 21, lists 2, frames 1
+the 10 commonest shapes: 1356 of 1419 = 95.6%
+
+misses by cause (all channels): unexplained 77, no counterpart 62, history 3
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 29: other page state 8, comparable 21
+  other page state: https://www.bristol.gov.uk/: the banner was dismissed for the fleet and open for the passive browser: 327 units not compared
+  stops out of the figure on https://www.bristol.gov.uk/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.uspto.gov/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists: Share Share this page, menu button, expanded; Find It Fast, button, expanded; Learning and Resources, button, expanded and 4 more: 135 units not compared
+  stops out of the figure on https://www.uspto.gov/: 0 outside the page (the browser's own UI), 75 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.medicare.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here's how you know, button, expanded: 87 units not compared
+  unstable channels on https://www.medicare.gov/: stops
+  stops out of the figure on https://www.medicare.gov/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  other page state: https://www.judiciary.uk/: the banner was dismissed for the fleet and open for the passive browser: 157 units not compared
+  stops out of the figure on https://www.judiciary.uk/: 0 outside the page (the browser's own UI), 98 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.blm.gov/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here’s how you know, button, expanded: 140 units not compared
+  unstable channels on https://www.blm.gov/: stops, formFields, graphics, links
+  stops out of the figure on https://www.blm.gov/: 0 outside the page (the browser's own UI), 22 after the walk's first lap
+  unstable channels on https://www.copyright.gov/: stops, headings, links
+  stops out of the figure on https://www.copyright.gov/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.eeoc.gov/: the fleet's form-field sweep pressed 5 disclosure(s) open before it read its lists: About EEOC, button, expanded; Federal Agencies, button, expanded; Employers slash Small Business, button, expanded and 2 more: 108 units not compared
+  other page state: https://adelaide.edu.au/: the banner was dismissed for the fleet and open for the passive browser: 111 units not compared
+  stops out of the figure on https://adelaide.edu.au/: 0 outside the page (the browser's own UI), 43 after the walk's first lap
+  stops out of the figure on https://www.uq.edu.au/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on https://www.nottingham.ac.uk/: title, stops
+  stops out of the figure on https://www.nottingham.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  unstable channels on https://www.auckland.ac.nz/en.html: title, stops
+  stops out of the figure on https://www.auckland.ac.nz/en.html: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://warwick.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 55 not reached (the test ended before its walk did)
+  other page state: https://www.york.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 262 units not compared
+  stops out of the figure on https://www.york.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.arizona.edu/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.bath.ac.uk/: the banner was dismissed for the fleet and open for the passive browser: 229 units not compared
+  stops out of the figure on https://www.bath.ac.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.webstaurantstore.com/: the fleet's form-field sweep pressed 10 disclosure(s) open before it read its lists: More, button, expanded; Storage and Transport Submenu, button, expanded; Furniture Submenu, button, expanded and 7 more: 191 units not compared
+  unstable channels on https://www.webstaurantstore.com/: stops, landmarks, formFields, links, lists
+  unstable channels on https://www.wickes.co.uk/: formFields, graphics, links
+  stops out of the figure on https://www.wickes.co.uk/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.toolstation.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on https://www.evo.com/: the fleet's form-field sweep pressed 4 disclosure(s) open before it read its lists: evo Family, button, expanded; About, button, expanded; Help, button, expanded and 1 more: 147 units not compared
+  unstable channels on https://www.evo.com/: stops
+  formFields, graphics, links, lists, frames set aside on https://www.halfords.com/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists: Halfords Group, button, expanded; About Us, button, expanded; Brands, button, expanded and 4 more: 82 units not compared
+  unstable channels on https://www.halfords.com/: title
+  stops out of the figure on https://www.halfords.com/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 143 not reached (the test ended before its walk did)
+  unstable channels on https://www.space.com/: title, stops
+  stops out of the figure on https://www.space.com/: 14 outside the page (the browser's own UI), 0 after the walk's first lap
+  other page state: https://www.quantamagazine.org/: the banner was dismissed for the fleet and open for the passive browser: 266 units not compared
+  formFields, graphics, links, lists, frames set aside on https://www.aa.com.tr/en: the fleet's form-field sweep pressed 3 disclosure(s) open before it read its lists: toggle Tags Dropdown, button, expanded; Menu, button, expanded; EDITION, menu button, expanded: 161 units not compared
+  unstable channels on https://www.aa.com.tr/en: stops, headings, landmarks, graphics, links
+  unstable channels on https://www.sbs.com.au/news: stops
+  formFields, graphics, links, lists, frames set aside on https://www.mortgagecalculator.org/: the fleet's form-field sweep pressed 6 disclosure(s) open before it read its lists: Interest Rate Cycle, button, expanded; Nonbank Mortgage Companies, button, expanded; Second Mortgages vs Mortgage Refinancing, button, expanded and 3 more: 66 units not compared
+  stops out of the figure on https://www.mortgagecalculator.org/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on https://www.caniemail.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.wordhippo.com/: the banner was dismissed for the fleet and open for the passive browser: 145 units not compared
+  stops out of the figure on https://www.wordhippo.com/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: https://www.wunderground.com/: the banner was dismissed for the fleet and open for the passive browser: 122 units not compared
+  stops out of the figure on https://jsonformatter.org/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 7 not reached (the test ended before its walk did)
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     17 / 17    100.0% |    17 / 21     81.0% |    21 / 21    100.0%  title
+    786 / 1053   74.6% |  1053 / 1148   91.7% |  1669 / 1669  100.0%  stops
+      5 / 7      71.4% |     7 / 7     100.0% |    11 / 11    100.0%  field
+     42 / 42    100.0% |    42 / 42    100.0% |    66 / 66    100.0%  typed
+    454 / 472    96.2% |   472 / 475    99.4% |   489 / 489   100.0%  headings
+    148 / 163    90.8% |   163 / 164    99.4% |   185 / 185   100.0%  landmarks
+    157 / 166    94.6% |   166 / 166   100.0% |   205 / 205   100.0%  formFields
+    163 / 176    92.6% |   176 / 177    99.4% |   203 / 203   100.0%  graphics
+    878 / 916    95.9% |   916 / 923    99.2% |  1243 / 1243  100.0%  links
+    120 / 121    99.2% |   121 / 121   100.0% |   124 / 124   100.0%  lists
+      0 / 1       0.0% |     1 / 1     100.0% |     2 / 2     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    641 / 664    96.5% |   664 / 669    99.3% |   896 / 896   100.0%  NAME + ROLE
+    494 / 584    84.6% |   584 / 642    91.0% |   949 / 949   100.0%  NAME + ROLE + STATE + STATE
+    168 / 169    99.4% |   169 / 169   100.0% |   174 / 174   100.0%  NAME + ROLE + LEVEL
+     83 / 149    55.7% |   149 / 154    96.8% |   164 / 164   100.0%  NAME + ROLE + STATE + STATE + STATE
+    132 / 135    97.8% |   135 / 135   100.0% |   142 / 142   100.0%  ROLE + COUNT + NAME + ROLE
+    110 / 112    98.2% |   112 / 112   100.0% |   112 / 112   100.0%  NAME + ROLE + LEVEL + ROLE
+     96 / 108    88.9% |   108 / 112    96.4% |   190 / 190   100.0%  NAME + ROLE + STATE
+     82 / 90     91.1% |    90 / 91     98.9% |    93 / 93    100.0%  NAME + ROLE + ROLE + LEVEL
+     61 / 67     91.0% |    67 / 67    100.0% |   103 / 103   100.0%  NAME + ROLE + ROLE
+     61 / 63     96.8% |    63 / 70     90.0% |    89 / 89    100.0%  NAME
+
+all channels: 2770 of 3134 units agreed = 88.4%
+with the 111 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 2801 of 3245 units agreed = 86.3%
+  fleet-differs on https://www.medicare.gov/: stops 58
+  fleet-differs on https://www.blm.gov/: stops 4
+  fleet-differs on https://www.copyright.gov/: stops 1, headings 1, links 6
+  fleet-differs on https://www.nottingham.ac.uk/: title 1, stops 2
+  fleet-differs on https://www.auckland.ac.nz/en.html: title 1, stops 1
+  fleet-differs on https://www.webstaurantstore.com/: stops 1, landmarks 1
+  fleet-differs on https://www.wickes.co.uk/: graphics 1, links 1
+  fleet-differs on https://www.evo.com/: stops 2
+  fleet-differs on https://www.halfords.com/: title 1
+  fleet-differs on https://www.space.com/: title 1, stops 2
+  fleet-differs on https://www.aa.com.tr/en: headings 2
+  fleet-differs on https://www.sbs.com.au/news: stops 24
+figure with the 1117 units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: 3641 of 4251 units agreed = 85.7%
+  pressed open on https://www.uspto.gov/: formFields 20, graphics 25, links 74, lists 16
+  pressed open on https://www.medicare.gov/: formFields 14, graphics 10, links 57, lists 6
+  pressed open on https://www.blm.gov/: formFields 29, graphics 19, links 88, lists 4
+  pressed open on https://www.eeoc.gov/: formFields 15, graphics 14, links 71, lists 8
+  pressed open on https://www.webstaurantstore.com/: formFields 32, graphics 18, links 131, lists 10
+  pressed open on https://www.evo.com/: formFields 14, graphics 19, links 104, lists 8, frames 2
+  pressed open on https://www.halfords.com/: formFields 22, graphics 8, links 43, lists 9
+  pressed open on https://www.aa.com.tr/en: formFields 9, graphics 12, links 137, lists 3
+  pressed open on https://www.mortgagecalculator.org/: formFields 38, graphics 4, links 21, lists 2, frames 1
+the 10 commonest shapes: 1928 of 2141 = 90.1%
+
+misses by cause (all channels): unexplained 219, no counterpart 130, history 15

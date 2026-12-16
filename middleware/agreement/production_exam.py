@@ -1,0 +1,447 @@
+"""A11-641: the production exam's own rules (results/production-exam/rule.md). Selection, gate and measure are the committed tools'; this holds what the exam adds to them.
+
+    python3 production_exam.py candidates <candidates.json> <box 1's answers> <box 2's answers> <out dir>     the two-box and login-address drops: <out dir>/{candidates-resolved,resolved,dropped}.json
+    python3 production_exam.py logins     <held-out selection> <chrome> <out.json>                           the selected pages that show a password field (run from middleware/)
+    python3 production_exam.py take       <selection> <gate check.json> <logins.json> <dropped.json> <out held-out-pages.json>     the first 30 that pass
+    python3 production_exam.py sizing     [<meminfo>]                                                        "<MemoryHigh bytes> <workers>" for a reading that starts now
+    python3 production_exam.py batches    <pages.json> <out dir>                                             batch-<i>.json of 25 pages each; prints how many
+    python3 production_exam.py differing  <records dir> <pages.json> <out pages.json>                        the pages whose two captures show the same address and title; prints the others
+    python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir>                the frozen, live and macOS rounds round2_records.py reads
+    python3 production_exam.py alone      <round dir> <reading>                                             takes every other reading out of a scored round (a macOS one is scored beside Linux's)
+    python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
+    python3 production_exam.py verdict    <score dir>                                                        the first line of the write-up, and each class over 2% attributed
+
+A box's answers are `[{url, final, status, msg}]`, one for each candidate, `final` null where the box got no answer."""
+import argparse, json, os, re, shutil, subprocess, sys, urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import capture_fleet       # noqa: E402
+import frozen_pages       # noqa: E402
+import measure       # noqa: E402
+import round2_records as records       # noqa: E402
+
+LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I)
+MOST, FEWEST_FROZEN = 30, 26
+ROUND_NAME = 'production-exam'
+GIB = 1024 ** 3
+KEPT_FREE, BYTES_A_WORKER, MOST_WORKERS = 8 * GIB, 4 * GIB, 8
+BATCH = 25
+LINUX, MACOS = 'devtools-linux', 'devtools-macos'
+FLEET_STATE, FORESAY = 'fleet page state', "Foresay's"
+
+# What a browser shows of a password field: the inline script, so that it loads the Playwright of the directory it runs in, as frozen_record.mjs does.
+PASSWORD_FIELDS = r'''
+const { chromium } = require("@playwright/test");
+const [chrome, ...urls] = process.argv.slice(1);
+(async () => {
+  const browser = await chromium.launch({ executablePath: chrome });
+  const found = {};
+  let next = 0;
+  const worker = async () => {
+    for (let i = next++; i < urls.length; i = next++) {
+      const context = await browser.newContext({ viewport: { width: 1008, height: 729 } });
+      try {
+        const page = await context.newPage();
+        await page.goto(urls[i], { waitUntil: "load", timeout: 45000 });
+        await page.waitForTimeout(3000);
+        found[urls[i]] = (await page.locator("input[type=password]:visible").count()) > 0;
+      } catch (error) {
+        found[urls[i]] = null;
+      } finally {
+        await context.close();
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  await browser.close();
+  process.stdout.write(JSON.stringify(found));
+})();
+'''
+
+
+def load(path):
+    with open(path, encoding='utf-8') as f: return json.load(f)
+
+
+def write_json(path, value):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f: json.dump(value, f, indent=1, ensure_ascii=False); f.write('\n')
+
+
+# ---- the candidates
+
+def login_path(address):
+    parts = urllib.parse.urlsplit(address)
+    return bool(LOGIN_PATH.search(parts.path + ('?' if parts.query else '')))
+
+
+def differ_between_boxes(first, second):
+    """Why the two boxes' answers drop a candidate, or None."""
+    if not first or not second: return 'not resolved from two boxes'
+    if first != second: return f'differs between boxes: {first} and {second}'
+    if login_path(first): return f'needs a login: {first}'
+    return None
+
+
+def two_boxes(candidates, first, second):
+    """(the candidates kept, {address nominated: final address}, the dropped), from {address: final address or None} of each box."""
+    kept, resolved, dropped = [], {}, []
+    for c in candidates:
+        url = c['url']
+        why = differ_between_boxes(first.get(url), second.get(url))
+        if why: dropped.append({'url': url, 'category': c['category'], 'why': why}); continue
+        kept.append(c); resolved[url] = first[url]
+    return kept, resolved, dropped
+
+
+def answers(path): return {a['url']: a.get('final') for a in load(path)}
+
+
+def password_fields(addresses, chrome):
+    done = subprocess.run(['node', '-e', PASSWORD_FIELDS, '--', chrome, *addresses], capture_output=True, text=True, timeout=900)
+    if done.returncode: raise RuntimeError(done.stderr.strip()[-600:])
+    return json.loads(done.stdout)
+
+
+# ---- the first 30 that pass
+
+def refused_for(page, gate_reasons, logins):
+    """Why a selected page is not one of the exam's, or None. A page the password check could not load is left to the gate, which loads it again."""
+    if logins.get(page['address']): return 'needs a login: a visible password field'
+    return gate_reasons.get(page['address'])
+
+
+def take_first_passing(selection, gate, logins, most=MOST):
+    """The selection with `sample` cut to the first `most` pages, in its order, that pass the gate and the login check; every other one is added to `rejected` with why."""
+    reasons = {d['address']: f"the frozen gate: {d['reason']}" for d in gate['dropped']}
+    reasons.update({p['address']: 'the frozen gate did not read it' for p in selection['sample'] if p['address'] not in gate['kept'] and p['address'] not in reasons})
+    sample, rejected = [], []
+    for page in selection['sample']:
+        why = refused_for(page, reasons, logins) or (f'passed, after the first {most}' if len(sample) >= most else None)
+        if why: rejected.append({'url': page['candidate'], 'category': page['category'], 'why': why})
+        else: sample.append({**page, 'round': ROUND_NAME})
+    return {**selection, 'sample': sample, 'rejected': rejected + selection['rejected']}
+
+
+# ---- a reading's size
+
+def mem_available(meminfo):
+    found = re.search(r'^MemAvailable:\s+(\d+) kB', meminfo, re.M)
+    if not found: raise ValueError('no MemAvailable line')
+    return int(found[1]) * 1024
+
+
+def sizing(available):
+    """(MemoryHigh in bytes, workers) for a reading that starts with `available` bytes free."""
+    high = available - KEPT_FREE
+    if high <= 0: raise ValueError(f'{available / GIB:.1f} GiB available: less than the {KEPT_FREE // GIB} GiB the host keeps')
+    return high, max(1, min(MOST_WORKERS, high // BYTES_A_WORKER))
+
+
+def batches_of(sample, size=BATCH): return [sample[i:i + size] for i in range(0, len(sample), size)]
+
+
+def write_batches(pages, out):
+    found = batches_of(pages['sample'])
+    for i, sample in enumerate(found): write_json(os.path.join(out, f'batch-{i}.json'), {**pages, 'sample': sample})
+    return len(found)
+
+
+# ---- the two captures of a page
+
+NOT_THE_PAGE = 'not the page requested'
+
+
+def mismatched(record): return NOT_THE_PAGE in json.dumps(record.get('capture') or {}) and record.get('status') != 200
+
+
+# what Edge writes after a page's title in its window's: how many other tabs are open, then the profile and the browser's name
+WINDOW_SUFFIX = re.compile(r'(?: and \d+ more pages?)?(?: - Profile \d+)? - Microsoft\u200b? Edge$')
+
+
+def page_title(window_title): return WINDOW_SUFFIX.sub('', window_title or '')
+
+
+def shown(record):
+    """(the address, the page's title) a capture's browser showed, or None for one that failed."""
+    if measure.fleet_channels(record) is None: return None
+    capture = record['capture']
+    return capture.get('url'), page_title(next((e.get('title') for e in capture.get('diagnostics', []) if e.get('event') == 'documentReady'), None))
+
+
+def out_for(found):
+    """Why a page's two records put it out of the exam, or None. Another failed capture is the measure's to report."""
+    if any(mismatched(r) for r in found): return 'a capture failed for a URL mismatch: not retried'
+    seen = [s for s in map(shown, found) if s]
+    if len(seen) == capture_fleet.PASSES and seen[0] != seen[1]: return f'differ between boxes: {seen[0]} and {seen[1]}'
+    return None
+
+
+def differing(records_dir, addresses):
+    """{address: why} of the pages that leave the exam after the capture."""
+    found = {}
+    for address in addresses:
+        paths = [os.path.join(records_dir, name) for name in records.names_of(address)]
+        why = out_for([load(path) for path in paths if os.path.exists(path)])
+        if why: found[address] = why
+    return found
+
+
+# ---- the sides: the same fleet records of the copies, for the pages at their copy's address and at their live one
+
+def record_names(address, live): return zip(records.names_of(address), records.names_of(live))
+
+
+def move_records(sample, source, out):
+    """The records of the copies under the names and the origin of the live pages: the fleet read the same bytes, and the live readings are compared with them."""
+    os.makedirs(out, exist_ok=True)
+    for page in sample:
+        copy, live = frozen_pages.origin_of(page['address']), frozen_pages.origin_of(page['live'])
+        for old, new in record_names(page['address'], page['live']):
+            path = os.path.join(source, old)
+            if not os.path.exists(path): continue
+            with open(path, encoding='utf-8') as f: text = f.read()
+            with open(os.path.join(out, new), 'w', encoding='utf-8') as f: f.write(text.replace(copy, live))
+
+
+def move_jobs(sample, source, out):
+    """Each job's note of what it wrote, under the live names."""
+    live = {p['address']: p['live'] for p in sample}
+    folder = os.path.join(source, records.PENDING)
+    for name in sorted(os.listdir(folder)):
+        if not name.startswith('fj-') or name.endswith('.manifest.json'): continue
+        job = load(os.path.join(folder, name))
+        names = {live[a]: {k: capture_fleet.file_name(live[a], int(k)) for k in passes} for a, passes in job['names'].items() if a in live}
+        write_json(os.path.join(out, records.PENDING, name), {**job, 'names': names})
+
+
+def make_round(score, side, pages, source):
+    round_dir, unpacked = frozen_pages.round_dirs(score, side)
+    write_json(os.path.join(round_dir, records.PAGES), pages)
+    records.pack(source, round_dir)
+    records.unpack(round_dir, unpacked)
+
+
+def make_sides(pages_file, fleet_records, score):
+    frozen = load(pages_file)
+    make_round(score, 'frozen', frozen, fleet_records)
+    moved = os.path.join(score, 'moved-records')
+    move_records(frozen['sample'], fleet_records, moved)
+    move_jobs(frozen['sample'], fleet_records, moved)
+    for side in ('live', 'macos'): make_round(score, side, frozen_pages.live_pages(frozen), moved)
+
+
+# ---- what is committed
+
+# side -> (the reading, where its figures are kept under the results folder)
+KEPT_SIDES = {'frozen': (LINUX, 'held-out'), 'live': (LINUX, os.path.join('live', 'held-out')), 'macos': (MACOS, 'held-out')}
+FIGURE_FILES = ('agreement.txt', 'misses.json', 'rates.json')
+
+
+def page_rows(agreement):
+    """{address: (units compared, agreed)} of the units of the figure."""
+    found = {}
+    for row in agreement['rows']:
+        if row['kind'] != 'fleet-vs-passive': continue
+        units, agreed = found.get(row['address'], (0, 0))
+        found[row['address']] = (units + 1, agreed + bool(row['ok']))
+    return found
+
+
+def fleet_differs_by_page(agreement):
+    """{address: [the channels holding a unit the fleet's two captures disagree on]}."""
+    found = {}
+    for row in agreement['rows']:
+        if row['kind'] == 'fleet-differs': found.setdefault(row['address'], set()).add(row['channel'])
+    return {page: sorted(channels) for page, channels in found.items()}
+
+
+def cell(units_agreed):
+    if not units_agreed: return 'not compared'
+    units, agreed = units_agreed
+    return f'{100 * agreed / units:.1f}% ({agreed} of {units})'
+
+
+def page_table(score, sample, builds):
+    """One row for each page: its figure on each side and build. The sides are keyed by the copy's address on the frozen side and the live one on the other two."""
+    columns, found = [], []
+    for side, (reading, _) in KEPT_SIDES.items():
+        for build in builds:
+            path = os.path.join(score, side, 'work', 'held-out', build, reading, 'agreement.json')
+            if not os.path.exists(path): continue
+            columns.append(f'{side} {build.split(".")[0]}')
+            found.append(('address' if side == 'frozen' else 'live', page_rows(load(path))))
+    lines = ['| page | ' + ' | '.join(columns) + ' |', '|---' * (len(columns) + 1) + '|']
+    lines += [f"| {p['live']} | " + ' | '.join(cell(rows.get(p[key])) for key, rows in found) + ' |' for p in sample]
+    return '\n'.join(lines) + '\n'
+
+
+def keep_side(score, side, out):
+    """One scored side's figures, misses and rates, and the pages the fleet was unsteady on."""
+    reading, where = KEPT_SIDES[side]
+    round_dir, _ = frozen_pages.round_dirs(score, side)
+    differs = {}
+    for build in sorted(os.listdir(os.path.join(round_dir, 'held-out'))):
+        source, target = os.path.join(round_dir, 'held-out', build, reading), os.path.join(out, where, build, reading)
+        os.makedirs(target, exist_ok=True)
+        for name in FIGURE_FILES:
+            if os.path.exists(os.path.join(source, name)): shutil.copy(os.path.join(source, name), target)
+        differs.update(fleet_differs_by_page(load(os.path.join(score, side, 'work', 'held-out', build, reading, 'agreement.json'))))
+    write_json(os.path.join(round_dir, 'fleet-differs.json'), differs)
+
+
+def keep(score, out):
+    sides = [side for side in KEPT_SIDES if os.path.isdir(os.path.join(score, side, 'round', 'held-out'))]
+    for side in sides: keep_side(score, side, out)
+    frozen_round, _ = frozen_pages.round_dirs(score, 'frozen')
+    for name in (records.ARCHIVE, records.MANIFEST, records.JOBS): shutil.copy(os.path.join(frozen_round, name), out)
+    for name in ('bars.txt', 'causes.txt'):
+        with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
+            f.write('Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.\n')
+            for side in sides:
+                with open(os.path.join(score, side, 'round', name), encoding='utf-8') as part: f.write(f'\n===== {side} pages\n{part.read()}')
+    write_json(os.path.join(out, 'passive-runs.json'), {side: load(os.path.join(score, side, 'round', records.RUNS)) for side in sides})
+    sample = load(os.path.join(frozen_round, records.PAGES))['sample']
+    builds = sorted(os.listdir(os.path.join(frozen_round, 'held-out')), reverse=True)
+    with open(os.path.join(out, 'pages.md'), 'w', encoding='utf-8') as f: f.write(page_table(score, sample, builds))
+
+
+# ---- the verdict
+
+def met(bar): return bar['figureMet'] and bar['pagesMet'] and bar['classMet']
+
+
+def verdict(linux, macos):
+    """The write-up's first line, from `round2_records.bars` of the Linux frozen readings (both builds) and of the macOS live ones."""
+    if len(linux) < 2: return f'FAIL: {len(linux)} of the 2 Linux frozen readings were made'
+    short = [b for b in linux if not b['pagesMet']]
+    if short: return 'FAIL: fewer than 20 pages compared (' + ', '.join(f"{b['build']}: {b['pages']}" for b in short) + ')'
+    if not all(met(b) for b in linux): return 'FAIL'
+    if len(macos) < 2 or not all(met(b) for b in macos): return 'PASS on Linux (frozen); macOS (live) not met'
+    return 'PASS'
+
+
+def attribution(pages, unsteady):
+    """Whose a class over 2% is: `pages` is {page: the class's units on it}, none for a class the frozen side does not have, `unsteady` the pages where the fleet's two captures disagree or are in another page state."""
+    total = sum(pages.values())
+    if not total: return FLEET_STATE      # the frozen side has none of it: there on a live side alone
+    return FLEET_STATE if 2 * sum(n for page, n in pages.items() if page in unsteady) > total else FORESAY
+
+
+def unsteady_pages(round_dir, build, reading, group):
+    """The pages of a reading where the fleet's two captures disagree on a unit of the class's channel, or that are in another page state."""
+    channel = group.rsplit(', ', 1)[-1]
+    status = load(os.path.join(round_dir, 'held-out', build, reading, 'misses.json'))['status']
+    differs = os.path.join(round_dir, 'fleet-differs.json')
+    by_page = load(differs) if os.path.exists(differs) else {}
+    return {page for page, s in status.items() if s['status'] != 'comparable'} | {page for page, channels in by_page.items() if channel in channels}
+
+
+def alone(round_dir, reading):
+    """Takes every other reading out of a scored round: a macOS round is scored beside the live Linux reading, which compare_builds.py needs and which is no figure of macOS's."""
+    held = os.path.join(round_dir, 'held-out')
+    for build in os.listdir(held):
+        for other in os.listdir(os.path.join(held, build)):
+            if other != reading and os.path.isdir(os.path.join(held, build, other)): shutil.rmtree(os.path.join(held, build, other))
+
+
+def side_bars(score, side):
+    """{(build, reading): bar} of one scored side, none where it was not scored."""
+    round_dir, _ = frozen_pages.round_dirs(score, side)
+    if not os.path.isdir(os.path.join(round_dir, 'held-out')): return {}
+    reading = KEPT_SIDES[side][0]
+    return {(b['build'], b['reading']): b for b in records.bars(round_dir) if b['reading'] == reading}
+
+
+def groups_missed(round_dir, build, reading):
+    """The classes a reading has any unit in, over the bar or not."""
+    return {f"{m['cause']}, {m['channel']}" for m in load(os.path.join(round_dir, 'held-out', build, reading, 'misses.json'))['misses']}
+
+
+def classes_over(score, side, found):
+    """A line for each class over 2% of a reading's units, with whose it is. A class of another side that the frozen side of the same build has no unit of is the fleet's (rule.md)."""
+    round_dir, _ = frozen_pages.round_dirs(score, side)
+    frozen_round, _ = frozen_pages.round_dirs(score, 'frozen')
+    lines = []
+    for (build, reading), bar in found.items():
+        for over in bar['over']:
+            unsteady = unsteady_pages(round_dir, build, reading, over['group'])
+            on_frozen = side == 'frozen' or over['group'] in groups_missed(frozen_round, build, KEPT_SIDES['frozen'][0])
+            lines.append(f"{build} {side}: `{over['group']}` {over['count']} of {bar['units']} units = {records.share(over['count'], bar['units'])}: {attribution(over['pages'] if on_frozen else {}, unsteady)}"
+                         f" ({sum(n for p, n in over['pages'].items() if p in unsteady)} of them on pages the fleet was unsteady on)")
+    return lines
+
+
+def verdict_text(score):
+    frozen, macos = side_bars(score, 'frozen'), side_bars(score, 'macos')
+    return '\n'.join([verdict(list(frozen.values()), list(macos.values())), *classes_over(score, 'frozen', frozen), *classes_over(score, 'macos', macos)])
+
+
+# ---- the commands
+
+def candidates_command(a):
+    listed = load(a.candidates)['candidates']
+    kept, resolved, dropped = two_boxes(listed, answers(a.first), answers(a.second))
+    write_json(os.path.join(a.out, 'candidates-resolved.json'), {'candidates': kept})
+    write_json(os.path.join(a.out, 'resolved.json'), resolved)
+    write_json(os.path.join(a.out, 'dropped.json'), dropped)
+    print(f'{len(kept)} of {len(listed)} candidates answer the same on both boxes')
+
+
+def logins_command(a):
+    addresses = [p['address'] for p in load(a.selection)['sample']]
+    found = password_fields(addresses, a.chrome)
+    write_json(a.out, found)
+    print(f'{sum(bool(v) for v in found.values())} of {len(addresses)} selected pages show a password field, {sum(v is None for v in found.values())} could not be loaded for the check')
+
+
+def take_command(a):
+    taken = take_first_passing(load(a.selection), load(a.gate), load(a.logins))
+    taken['rejected'] += load(a.dropped)
+    write_json(a.out, taken)
+    print(f"{len(taken['sample'])} pages taken")
+    return 0 if len(taken['sample']) >= FEWEST_FROZEN else 1
+
+
+def sizing_command(a):
+    with open(a.meminfo, encoding='utf-8') as f: high, workers = sizing(mem_available(f.read()))
+    print(high, workers)
+
+
+def differing_command(a):
+    pages = load(a.pages)
+    out = differing(a.records, [p['address'] for p in pages['sample']])
+    write_json(a.out, {**pages, 'sample': [p for p in pages['sample'] if p['address'] not in out]})
+    print('\n'.join(f'{p}: {why}' for p, why in out.items()) or 'no page differs between its two captures')
+
+
+COMMANDS = {
+    'candidates': (candidates_command, ('candidates', 'first', 'second', 'out')),
+    'logins': (logins_command, ('selection', 'chrome', 'out')),
+    'take': (take_command, ('selection', 'gate', 'logins', 'dropped', 'out')),
+    'batches': (lambda a: print(write_batches(load(a.pages), a.out)), ('pages', 'out')),
+    'differing': (differing_command, ('records', 'pages', 'out')),
+    'sides': (lambda a: make_sides(a.pages, a.records, a.score), ('pages', 'records', 'score')),
+    'alone': (lambda a: alone(a.round, a.reading), ('round', 'reading')),
+    'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
+    'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),
+}
+
+
+def parser():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
+    for name, (_, arguments) in COMMANDS.items():
+        p = sub.add_parser(name)
+        for argument in arguments: p.add_argument(argument)
+    sub.add_parser('sizing').add_argument('meminfo', nargs='?', default='/proc/meminfo')
+    return ap
+
+
+def main(argv):
+    a = parser().parse_args(argv)
+    run = sizing_command if a.command == 'sizing' else COMMANDS[a.command][0]
+    return run(a) or 0
+
+
+if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,804 @@
+{
+ "candidates": [
+  {
+   "url": "https://www.fws.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.blm.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.fdic.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.nhtsa.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.nlrb.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.eeoc.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.uspto.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.copyright.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.usmint.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.osha.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.ready.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.recreation.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.grants.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.medicare.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://studentaid.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.federalregister.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.govinfo.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.ecfr.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.fec.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.ntsb.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.cisa.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.abs.gov.au/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.health.gov.au/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.stats.govt.nz/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.ird.govt.nz/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.hse.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.bankofengland.co.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.judiciary.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.london.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.manchester.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.bristol.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.mass.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://www.auckland.ac.nz/en.html",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.otago.ac.nz/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.uq.edu.au/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.adelaide.edu.au/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.uwa.edu.au/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.st-andrews.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.durham.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://warwick.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.nottingham.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.southampton.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.york.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.exeter.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.bath.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.lse.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.kent.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.cardiff.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.qub.ac.uk/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.virginia.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.unc.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.indiana.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://uiowa.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.colorado.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.arizona.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://oregonstate.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://msu.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.tufts.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.rochester.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://washu.edu/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.britannica.com/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.sparknotes.com/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.futurelearn.com/",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.kth.se/en",
+   "category": "education",
+   "why": "a university or learning site with a search field and many links"
+  },
+  {
+   "url": "https://www.microcenter.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.williams-sonoma.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.potterybarn.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.anthropologie.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.jcrew.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.evo.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.jensonusa.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.sportsdirect.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.next.co.uk/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.dunelm.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.wickes.co.uk/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.toolstation.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.halfords.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.whsmith.co.uk/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.foyles.co.uk/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.richersounds.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://ao.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.hollandandbarrett.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.superdrug.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.bunnings.com.au/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.jbhifi.com.au/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.officeworks.com.au/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.monoprice.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.musiciansfriend.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.dickblick.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.newbalance.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.carhartt.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.webstaurantstore.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.zoro.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.kingarthurbaking.com/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.thomann.de/intl/index.html",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.canadiantire.ca/",
+   "category": "commerce",
+   "why": "a shop front with a product search and product lists"
+  },
+  {
+   "url": "https://www.scmp.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.channelnewsasia.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.hindustantimes.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://indianexpress.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.dawn.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.aa.com.tr/en",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.spiegel.de/international/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://english.elpais.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.dutchnews.nl/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.csmonitor.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.usnews.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://nypost.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.bostonherald.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.startribune.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.oregonlive.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://nationalpost.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.ctvnews.ca/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.standard.co.uk/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.scotsman.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.walesonline.co.uk/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.breakingnews.ie/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.rte.ie/news/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.sbs.com.au/news",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.theregister.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.zdnet.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.techradar.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.tomshardware.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.space.com/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://phys.org/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.quantamagazine.org/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://lwn.net/",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.nature.com/news",
+   "category": "news",
+   "why": "a news front page with long link lists"
+  },
+  {
+   "url": "https://www.epochconverter.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.unixtimestamp.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.gigacalculator.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.inchcalculator.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.calculatorsoup.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.mortgagecalculator.org/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.percentagecalculator.net/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.browserling.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.urlencoder.org/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.base64encode.org/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.freeformatter.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://codebeautify.org/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://jsonformatter.org/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://passwordsgenerator.net/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.random.org/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.thefreedictionary.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.wordreference.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.rhymezone.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.onelook.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.wordhippo.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://tinypng.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://caniemail.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://bundlephobia.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://npmtrends.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://openweathermap.org/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.wunderground.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.flightaware.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.allrecipes.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.discogs.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://musicbrainz.org/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://boardgamegeek.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  },
+  {
+   "url": "https://www.librarything.com/",
+   "category": "app-like",
+   "why": "a tool or application page worked through its fields"
+  }
+ ]
+}

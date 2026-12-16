@@ -1,0 +1,203 @@
+tree source: devtools
+pages 29: comparable 28, other page state 1
+  unstable channels on http://capture-host:18301/: title, stops
+  stops out of the figure on http://capture-host:18301/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18302/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists: Share Share this page, menu button, expanded; Find It Fast, button, expanded; Learning and Resources, button, expanded and 4 more: 135 units not compared
+  stops out of the figure on http://capture-host:18302/: 0 outside the page (the browser's own UI), 75 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18303/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here's how you know, button, expanded: 87 units not compared
+  unstable channels on http://capture-host:18303/: stops
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18304/: the fleet's form-field sweep pressed 4 disclosure(s) open before it read its lists: Show or hide Top Level Navigation, button, expanded; Show or hide search form, button, expanded; Show About the judiciary menu, button, expanded and 1 more: 61 units not compared
+  stops out of the figure on http://capture-host:18304/: 0 outside the page (the browser's own UI), 98 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18305/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here’s how you know, button, expanded: 4 units not compared
+  unstable channels on http://capture-host:18305/: stops, formFields, graphics, links
+  stops out of the figure on http://capture-host:18305/: 0 outside the page (the browser's own UI), 22 after the walk's first lap
+  unstable channels on http://capture-host:18306/: stops, headings, links
+  stops out of the figure on http://capture-host:18306/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18307/: the fleet's form-field sweep pressed 5 disclosure(s) open before it read its lists: About EEOC, button, expanded; Federal Agencies, button, expanded; Employers slash Small Business, button, expanded and 2 more: 108 units not compared
+  other page state: http://capture-host:18308/: the banner was dismissed for the fleet and open for the passive browser: 111 units not compared
+  stops out of the figure on http://capture-host:18308/: 0 outside the page (the browser's own UI), 43 after the walk's first lap
+  stops out of the figure on http://capture-host:18309/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18310/: title, stops
+  stops out of the figure on http://capture-host:18310/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  unstable channels on http://capture-host:18311/en.html: title, stops
+  stops out of the figure on http://capture-host:18311/en.html: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18312/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 55 not reached (the test ended before its walk did)
+  stops out of the figure on http://capture-host:18313/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18314/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18315/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Transcript, button, expanded: 10 units not compared
+  unstable channels on http://capture-host:18315/: landmarks, formFields, links
+  stops out of the figure on http://capture-host:18315/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18317/: the fleet's form-field sweep pressed 10 disclosure(s) open before it read its lists: More, button, expanded; Storage and Transport Submenu, button, expanded; Furniture Submenu, button, expanded and 7 more: 18 units not compared
+  unstable channels on http://capture-host:18317/: stops, landmarks, formFields, links, lists
+  unstable channels on http://capture-host:18318/: formFields, graphics, links
+  stops out of the figure on http://capture-host:18318/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18319/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18322/: the fleet's form-field sweep pressed 4 disclosure(s) open before it read its lists: evo Family, button, expanded; About, button, expanded; Help, button, expanded and 1 more: 147 units not compared
+  unstable channels on http://capture-host:18322/: stops
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18323/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists: Halfords Group, button, expanded; About Us, button, expanded; Brands, button, expanded and 4 more: 82 units not compared
+  unstable channels on http://capture-host:18323/: title
+  stops out of the figure on http://capture-host:18323/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 143 not reached (the test ended before its walk did)
+  unstable channels on http://capture-host:18324/: title, stops
+  stops out of the figure on http://capture-host:18324/: 14 outside the page (the browser's own UI), 0 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18328/en: the fleet's form-field sweep pressed 3 disclosure(s) open before it read its lists: toggle Tags Dropdown, button, expanded; Menu, button, expanded; EDITION, menu button, expanded: 12 units not compared
+  unstable channels on http://capture-host:18328/en: stops, headings, landmarks, graphics, links
+  unstable channels on http://capture-host:18330/news: stops
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18331/: the fleet's form-field sweep pressed 6 disclosure(s) open before it read its lists: Interest Rate Cycle, button, expanded; Nonbank Mortgage Companies, button, expanded; Second Mortgages vs Mortgage Refinancing, button, expanded and 3 more: 66 units not compared
+  stops out of the figure on http://capture-host:18331/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18332/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18333/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18334/: the fleet's form-field sweep pressed 6 disclosure(s) open before it read its lists: Settings, button, expanded; More, button, expanded; News and Blogs, button, expanded and 3 more: 67 units not compared
+  stops out of the figure on http://capture-host:18335/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 7 not reached (the test ended before its walk did)
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     23 / 23    100.0% |    23 / 23    100.0% |    23 / 23    100.0%  title
+    698 / 827    84.4% |   827 / 827   100.0% |   947 / 947   100.0%  stops
+     12 / 15     80.0% |    15 / 15    100.0% |    20 / 20    100.0%  field
+     89 / 90     98.9% |    90 / 90    100.0% |   120 / 120   100.0%  typed
+    541 / 542    99.8% |   542 / 542   100.0% |   553 / 553   100.0%  headings
+    167 / 173    96.5% |   173 / 173   100.0% |   191 / 191   100.0%  landmarks
+    176 / 199    88.4% |   199 / 199   100.0% |   225 / 225   100.0%  formFields
+    138 / 154    89.6% |   154 / 154   100.0% |   154 / 154   100.0%  graphics
+   1021 / 1063   96.0% |  1063 / 1063  100.0% |  1334 / 1334  100.0%  links
+    154 / 156    98.7% |   156 / 156   100.0% |   159 / 159   100.0%  lists
+      1 / 1     100.0% |     1 / 1     100.0% |     1 / 1     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    737 / 767    96.1% |   767 / 767   100.0% |  1008 / 1008  100.0%  NAME + ROLE
+    525 / 576    91.1% |   576 / 576   100.0% |   645 / 645   100.0%  NAME + ROLE + STATE + STATE
+    209 / 209   100.0% |   209 / 209   100.0% |   211 / 211   100.0%  NAME + ROLE + LEVEL
+    190 / 191    99.5% |   191 / 191   100.0% |   204 / 204   100.0%  ROLE + COUNT + NAME + ROLE
+    150 / 150   100.0% |   150 / 150   100.0% |   153 / 153   100.0%  NAME + ROLE + ROLE + LEVEL
+    131 / 131   100.0% |   131 / 131   100.0% |   131 / 131   100.0%  NAME + ROLE + LEVEL + ROLE
+    116 / 117    99.1% |   117 / 117   100.0% |   146 / 146   100.0%  NAME
+     83 / 95     87.4% |    95 / 95    100.0% |   116 / 116   100.0%  NAME + ROLE + STATE
+     59 / 67     88.1% |    67 / 67    100.0% |    68 / 68    100.0%  NAME + ROLE + ROLE
+     29 / 55     52.7% |    55 / 55    100.0% |    56 / 56    100.0%  NAME + ROLE + STATE + STATE + STATE
+
+all channels: 3020 of 3243 units agreed = 93.1%
+with the 0 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 3020 of 3243 units agreed = 93.1%
+figure with the 797 units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: 3674 of 4040 units agreed = 90.9%
+  pressed open on http://capture-host:18302/: formFields 20, graphics 25, links 74, lists 16
+  pressed open on http://capture-host:18303/: formFields 14, graphics 10, links 57, lists 6
+  pressed open on http://capture-host:18304/: formFields 9, graphics 1, links 44, lists 7
+  pressed open on http://capture-host:18305/: lists 4
+  pressed open on http://capture-host:18307/: formFields 15, graphics 14, links 71, lists 8
+  pressed open on http://capture-host:18315/: graphics 3, lists 5, frames 2
+  pressed open on http://capture-host:18317/: graphics 18
+  pressed open on http://capture-host:18322/: formFields 14, graphics 19, links 104, lists 8, frames 2
+  pressed open on http://capture-host:18323/: formFields 22, graphics 8, links 43, lists 9
+  pressed open on http://capture-host:18328/en: formFields 9, lists 3
+  pressed open on http://capture-host:18331/: formFields 38, graphics 4, links 21, lists 2, frames 1
+  pressed open on http://capture-host:18334/: formFields 27, links 38, lists 2
+the 10 commonest shapes: 2229 of 2358 = 94.5%
+
+misses by cause (all channels): unexplained 113, no counterpart 107, history 3
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 29: comparable 28, other page state 1
+  unstable channels on http://capture-host:18301/: title, stops
+  stops out of the figure on http://capture-host:18301/: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18302/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists: Share Share this page, menu button, expanded; Find It Fast, button, expanded; Learning and Resources, button, expanded and 4 more: 135 units not compared
+  stops out of the figure on http://capture-host:18302/: 0 outside the page (the browser's own UI), 75 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18303/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here's how you know, button, expanded: 87 units not compared
+  unstable channels on http://capture-host:18303/: stops
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18304/: the fleet's form-field sweep pressed 4 disclosure(s) open before it read its lists: Show or hide Top Level Navigation, button, expanded; Show or hide search form, button, expanded; Show About the judiciary menu, button, expanded and 1 more: 61 units not compared
+  stops out of the figure on http://capture-host:18304/: 0 outside the page (the browser's own UI), 98 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18305/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Here’s how you know, button, expanded: 140 units not compared
+  unstable channels on http://capture-host:18305/: stops, formFields, graphics, links
+  stops out of the figure on http://capture-host:18305/: 0 outside the page (the browser's own UI), 22 after the walk's first lap
+  unstable channels on http://capture-host:18306/: stops, headings, links
+  stops out of the figure on http://capture-host:18306/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18307/: the fleet's form-field sweep pressed 5 disclosure(s) open before it read its lists: About EEOC, button, expanded; Federal Agencies, button, expanded; Employers slash Small Business, button, expanded and 2 more: 108 units not compared
+  other page state: http://capture-host:18308/: the banner was dismissed for the fleet and open for the passive browser: 111 units not compared
+  stops out of the figure on http://capture-host:18308/: 0 outside the page (the browser's own UI), 43 after the walk's first lap
+  stops out of the figure on http://capture-host:18309/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18310/: title, stops
+  stops out of the figure on http://capture-host:18310/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 7 not reached (the test ended before its walk did)
+  unstable channels on http://capture-host:18311/en.html: title, stops
+  stops out of the figure on http://capture-host:18311/en.html: 14 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18312/: 0 outside the page (the browser's own UI), 3 after the walk's first lap, 55 not reached (the test ended before its walk did)
+  stops out of the figure on http://capture-host:18313/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18314/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18315/: the fleet's form-field sweep pressed 1 disclosure(s) open before it read its lists: Transcript, button, expanded: 119 units not compared
+  unstable channels on http://capture-host:18315/: landmarks, formFields, links
+  stops out of the figure on http://capture-host:18315/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18317/: the fleet's form-field sweep pressed 10 disclosure(s) open before it read its lists: More, button, expanded; Storage and Transport Submenu, button, expanded; Furniture Submenu, button, expanded and 7 more: 191 units not compared
+  unstable channels on http://capture-host:18317/: stops, landmarks, formFields, links, lists
+  unstable channels on http://capture-host:18318/: formFields, graphics, links
+  stops out of the figure on http://capture-host:18318/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18319/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18322/: the fleet's form-field sweep pressed 4 disclosure(s) open before it read its lists: evo Family, button, expanded; About, button, expanded; Help, button, expanded and 1 more: 147 units not compared
+  unstable channels on http://capture-host:18322/: stops
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18323/: the fleet's form-field sweep pressed 7 disclosure(s) open before it read its lists: Halfords Group, button, expanded; About Us, button, expanded; Brands, button, expanded and 4 more: 82 units not compared
+  unstable channels on http://capture-host:18323/: title
+  stops out of the figure on http://capture-host:18323/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 143 not reached (the test ended before its walk did)
+  unstable channels on http://capture-host:18324/: title, stops
+  stops out of the figure on http://capture-host:18324/: 14 outside the page (the browser's own UI), 0 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18328/en: the fleet's form-field sweep pressed 3 disclosure(s) open before it read its lists: toggle Tags Dropdown, button, expanded; Menu, button, expanded; EDITION, menu button, expanded: 161 units not compared
+  unstable channels on http://capture-host:18328/en: stops, headings, landmarks, graphics, links
+  unstable channels on http://capture-host:18330/news: stops
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18331/: the fleet's form-field sweep pressed 6 disclosure(s) open before it read its lists: Interest Rate Cycle, button, expanded; Nonbank Mortgage Companies, button, expanded; Second Mortgages vs Mortgage Refinancing, button, expanded and 3 more: 66 units not compared
+  stops out of the figure on http://capture-host:18331/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18332/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18333/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  formFields, graphics, links, lists, frames set aside on http://capture-host:18334/: the fleet's form-field sweep pressed 6 disclosure(s) open before it read its lists: Settings, button, expanded; More, button, expanded; News and Blogs, button, expanded and 3 more: 67 units not compared
+  stops out of the figure on http://capture-host:18335/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 7 not reached (the test ended before its walk did)
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     23 / 23    100.0% |    23 / 28     82.1% |    28 / 28    100.0%  title
+   1314 / 1602   82.0% |  1602 / 1698   94.3% |  2198 / 2198  100.0%  stops
+     12 / 15     80.0% |    15 / 15    100.0% |    20 / 20    100.0%  field
+     89 / 90     98.9% |    90 / 90    100.0% |   120 / 120   100.0%  typed
+    617 / 618    99.8% |   618 / 621    99.5% |   631 / 631   100.0%  headings
+    190 / 198    96.0% |   198 / 200    99.0% |   217 / 217   100.0%  landmarks
+    194 / 217    89.4% |   217 / 217   100.0% |   243 / 243   100.0%  formFields
+    192 / 208    92.3% |   208 / 209    99.5% |   209 / 209   100.0%  graphics
+   1221 / 1271   96.1% |  1271 / 1278   99.5% |  1551 / 1551  100.0%  links
+    154 / 156    98.7% |   156 / 156   100.0% |   159 / 159   100.0%  lists
+      1 / 1     100.0% |     1 / 1     100.0% |     1 / 1     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    933 / 1012   92.2% |  1012 / 1071   94.5% |  1494 / 1494  100.0%  NAME + ROLE + STATE + STATE
+    852 / 882    96.6% |   882 / 887    99.4% |  1129 / 1129  100.0%  NAME + ROLE
+    224 / 224   100.0% |   224 / 224   100.0% |   226 / 226   100.0%  NAME + ROLE + LEVEL
+    208 / 209    99.5% |   209 / 209   100.0% |   222 / 222   100.0%  ROLE + COUNT + NAME + ROLE
+    180 / 181    99.4% |   181 / 182    99.5% |   186 / 186   100.0%  NAME + ROLE + ROLE + LEVEL
+     92 / 175    52.6% |   175 / 180    97.2% |   153 / 153   100.0%  NAME + ROLE + STATE + STATE + STATE
+    129 / 149    86.6% |   149 / 153    97.4% |   181 / 181   100.0%  NAME + ROLE + STATE
+    140 / 140   100.0% |   140 / 140   100.0% |   140 / 140   100.0%  NAME + ROLE + LEVEL + ROLE
+    116 / 117    99.1% |   117 / 125    93.6% |   151 / 151   100.0%  NAME
+     86 / 94     91.5% |    94 / 94    100.0% |    95 / 95    100.0%  NAME + ROLE + ROLE
+
+all channels: 4007 of 4399 units agreed = 91.1%
+with the 114 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 4049 of 4513 units agreed = 89.7%
+  fleet-differs on http://capture-host:18301/: title 1, stops 1
+  fleet-differs on http://capture-host:18303/: stops 58
+  fleet-differs on http://capture-host:18305/: stops 4
+  fleet-differs on http://capture-host:18306/: stops 1, headings 1, links 6
+  fleet-differs on http://capture-host:18310/: title 1, stops 2
+  fleet-differs on http://capture-host:18311/en.html: title 1, stops 1
+  fleet-differs on http://capture-host:18315/: landmarks 1
+  fleet-differs on http://capture-host:18317/: stops 1, landmarks 1
+  fleet-differs on http://capture-host:18318/: graphics 1, links 1
+  fleet-differs on http://capture-host:18322/: stops 2
+  fleet-differs on http://capture-host:18323/: title 1
+  fleet-differs on http://capture-host:18324/: title 1, stops 2
+  fleet-differs on http://capture-host:18328/en: headings 2
+  fleet-differs on http://capture-host:18330/news: stops 24
+figure with the 1364 units set aside for controls the fleet's probe pressed open (page-state, in no figure) counted too: 5135 of 5763 units agreed = 89.1%
+  pressed open on http://capture-host:18302/: formFields 20, graphics 25, links 74, lists 16
+  pressed open on http://capture-host:18303/: formFields 14, graphics 10, links 57, lists 6
+  pressed open on http://capture-host:18304/: formFields 9, graphics 1, links 44, lists 7
+  pressed open on http://capture-host:18305/: formFields 29, graphics 19, links 88, lists 4
+  pressed open on http://capture-host:18307/: formFields 15, graphics 14, links 71, lists 8
+  pressed open on http://capture-host:18315/: formFields 45, graphics 3, links 64, lists 5, frames 2
+  pressed open on http://capture-host:18317/: formFields 32, graphics 18, links 131, lists 10
+  pressed open on http://capture-host:18322/: formFields 14, graphics 19, links 104, lists 8, frames 2
+  pressed open on http://capture-host:18323/: formFields 22, graphics 8, links 43, lists 9
+  pressed open on http://capture-host:18328/en: formFields 9, graphics 12, links 137, lists 3
+  pressed open on http://capture-host:18331/: formFields 38, graphics 4, links 21, lists 2, frames 1
+  pressed open on http://capture-host:18334/: formFields 27, links 38, lists 2
+the 10 commonest shapes: 2960 of 3183 = 93.0%
+
+misses by cause (all channels): unexplained 226, no counterpart 151, history 15
