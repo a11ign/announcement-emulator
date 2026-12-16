@@ -1,0 +1,280 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+804 misses in the listed readings' figures (715 more are `page state` and outside them; 182 units are `fleet-differs`, no miss, and outside them)
+
+  598  74.4%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 299, 160.0.8195.19 devtools-linux 299
+        pages: http://capture-host:18324/ (300), http://capture-host:18336/ (222), http://capture-host:18333/ (20), http://capture-host:18306/ (18), http://capture-host:18313/ (14), http://capture-host:18305/ (12)
+        stops: 'Residents, link, focused, linked, off screen, same page' -> 'Residents, link, focused, linked, same page'
+        stops: 'Residents, link, focused, linked, off screen, same page' -> 'Residents, link, focused, linked, same page'
+
+   74   9.2%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 37, 160.0.8195.19 devtools-linux 37
+        pages: http://capture-host:18336/ (46), http://capture-host:18332/ (20), http://capture-host:18305/ (4), http://capture-host:18303/ (2), http://capture-host:18308/ (2)
+        stops: 'Open AI Assistant, button, focused' -> ''
+        stops: 'Open AI Assistant, button, focused' -> ''
+
+   38   4.7%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 19, 160.0.8195.19 devtools-linux 19
+        pages: http://capture-host:18304/ (8), http://capture-host:18321/ (8), http://capture-host:18324/ (6), http://capture-host:18308/ (4), http://capture-host:18320/ (4), http://capture-host:18333/ (4)
+        formFields: 'Customise, button, opens dialog, Open consent dialog' -> 'main landmark, Pause video, button'
+        formFields: 'Customise, button, opens dialog, Open consent dialog' -> 'main landmark, Pause video, button'
+
+   24   3.0%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 12, 160.0.8195.19 devtools-linux 12
+        pages: http://capture-host:18337/ (12), http://capture-host:18330/ (8), http://capture-host:18313/ (4)
+        formFields: 'Search toggle, button, expanded' -> ''
+        formFields: 'Search toggle, button, expanded' -> ''
+
+   20   2.5%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 10, 160.0.8195.19 devtools-linux 10
+        pages: http://capture-host:18308/ (8), http://capture-host:18324/ (8), http://capture-host:18330/ (2), http://capture-host:18335/ (2)
+        links: 'clickable, We are offering international students scholarships of £6,000 (per year) for eligible und' -> "clickable, The University of Aberdeen has been recognised among the world's leading universities for"
+        links: 'clickable, We are offering international students scholarships of £6,000 (per year) for eligible und' -> "clickable, The University of Aberdeen has been recognised among the world's leading universities for"
+
+   10   1.2%  history, stops
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18330/ (6), http://capture-host:18328/ (2), http://capture-host:18332/ (2)
+        stops: 'Ruby Gems Home Ruby Gems, link, focused, visited, linked, same page' -> 'Ruby Gems Home Ruby Gems, link, focused, linked, same page'
+        stops: 'Ruby Gems Home Ruby Gems, link, focused, visited, linked, same page' -> 'Ruby Gems Home Ruby Gems, link, focused, linked, same page'
+
+   10   1.2%  past the end of the predicted walk, the test finished
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18336/ (6), http://capture-host:18305/ (4)
+        stops: 'Entity Reporting, link, focused, linked' -> ''
+        stops: 'Entity Reporting, link, focused, linked' -> ''
+
+    6   0.7%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 3, 160.0.8195.19 devtools-linux 3
+        pages: http://capture-host:18304/ (2), http://capture-host:18308/ (2), http://capture-host:18324/ (2)
+        headings: 'Use of personal data and cookies, heading, level 2' -> 'content info landmark, Footer legal, navigation landmark, Footer legal, heading, level 2'
+        headings: 'Use of personal data and cookies, heading, level 2' -> 'content info landmark, Footer legal, navigation landmark, Footer legal, heading, level 2'
+
+    4   0.5%  chromium build, field
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 3
+        pages: http://capture-host:18307/ (1), http://capture-host:18314/ (1), http://capture-host:18336/ (1), http://capture-host:18333/ (1)
+        field: 'Search, edit, focused, Got a question about Texas government? Ask us!, blank' -> 'Search, edit, focused, blank'
+        field: 'Search Wikipedia, edit, focused, Alt plus, F, blank' -> 'Search Wikipedia, edit, focused, Alt plus, F, 12'
+
+    2   0.2%  chromium build, formFields
+        by reading: 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18320/ (2)
+        formFields: 'search landmark, Search, button' -> ''
+        formFields: 'Search, edit, Search' -> ''
+
+    2   0.2%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 2
+        pages: http://capture-host:18332/ (2)
+        stops: 'Privacy and Cookies, link, focused, linked, off screen' -> 'Privacy and Cookies, link, focused, linked'
+        stops: 'More news, button, unavailable, focused' -> 'More news, button, focused'
+
+    2   0.2%  history, graphics
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18328/ (2)
+        graphics: 'banner landmark, Ruby Gems Home, graphic, visited, same page, link' -> 'banner landmark, Ruby Gems Home, graphic, same page, link'
+        graphics: 'banner landmark, Ruby Gems Home, graphic, visited, same page, link' -> 'banner landmark, Ruby Gems Home, graphic, same page, link'
+
+    2   0.2%  history, landmarks
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18328/ (2)
+        landmarks: 'banner landmark, Ruby Gems Home, graphic, visited, same page, link' -> 'banner landmark, Ruby Gems Home, graphic, same page, link'
+        landmarks: 'banner landmark, Ruby Gems Home, graphic, visited, same page, link' -> 'banner landmark, Ruby Gems Home, graphic, same page, link'
+
+    2   0.2%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18335/ (2)
+        graphics: 'graphic, link' -> ''
+        graphics: 'graphic, link' -> ''
+
+    2   0.2%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18313/ (2)
+        links: 'Back to the top of the page, navigation landmark, Top, same page, link' -> ''
+        links: 'Back to the top of the page, navigation landmark, Top, same page, link' -> ''
+
+===== live pages
+1002 misses in the listed readings' figures (1599 more are `page state` and outside them; 150 units are `fleet-differs`, no miss, and outside them)
+
+  578  57.7%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 289, 160.0.8195.19 devtools-linux 289
+        pages: https://www.sfgate.com/ (300), https://www.wikipedia.org/ (204), https://validator.w3.org/ (20), https://sam.gov/ (18), https://www.qld.gov.au/ (18), https://fonts.google.com/ (6)
+        stops: 'Dismiss, button, focused' -> 'section, focused'
+        stops: 'Dismiss, button, focused' -> 'section, focused'
+
+  250  25.0%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 125, 160.0.8195.19 devtools-linux 125
+        pages: https://www.bing.com/ (160), https://www.wikipedia.org/ (66), https://sam.gov/ (16), https://fonts.google.com/ (8)
+        stops: 'Data Bank, link, focused, linked' -> ''
+        stops: 'Data Bank, link, focused, linked' -> ''
+
+   36   3.6%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 18, 160.0.8195.19 devtools-linux 18
+        pages: https://www.leeds.gov.uk/ (8), https://www.sfgate.com/ (6), https://www.brookes.ac.uk/ (4), https://www.cdw.com/ (4), https://www.woodcraft.com/ (4), https://validator.w3.org/ (4)
+        formFields: 'Customise, button, opens dialog, Open consent dialog' -> 'main landmark, Pause video, button'
+        formFields: 'Customise, button, opens dialog, Open consent dialog' -> 'main landmark, Pause video, button'
+
+   28   2.8%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 15, 160.0.8195.19 devtools-linux 13
+        pages: https://www.bing.com/ (18), https://fonts.google.com/ (8), https://rubygems.org/ (2)
+        stops: 'Cloud AMQP, link, focused, linked' -> ''
+        stops: 'Bitcount Grid Double. Variable (5 axes). Petr van Blokland, link, focused, linked' -> ''
+
+   24   2.4%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 12, 160.0.8195.19 devtools-linux 12
+        pages: https://wise.com/ (12), https://fonts.google.com/ (8), https://www.cdw.com/ (4)
+        formFields: 'clickable, Currently Viewing: 1st tab of 2, tab, selected' -> ''
+        formFields: 'clickable, Currently Viewing: 1st tab of 2, tab, selected' -> ''
+
+   16   1.6%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 8, 160.0.8195.19 devtools-linux 8
+        pages: https://www.bing.com/ (4), https://www.leeds.gov.uk/ (2), https://www.brookes.ac.uk/ (2), https://thepihut.com/ (2), https://www.woodcraft.com/ (2), https://www.sfgate.com/ (2)
+        headings: 'Use of personal data and cookies, heading, level 2' -> 'content info landmark, Footer legal, navigation landmark, Footer legal, heading, level 2'
+        headings: 'Use of personal data and cookies, heading, level 2' -> 'content info landmark, Footer legal, navigation landmark, Footer legal, heading, level 2'
+
+   12   1.2%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: https://www.cdw.com/ (4), https://www.bing.com/ (4), https://www.brookes.ac.uk/ (2), https://www.wikipedia.org/ (2)
+        landmarks: 'search landmark, Study level' -> 'clickable, content info landmark, Policies, navigation landmark, list, with 6 items, Accessibility s'
+        landmarks: 'search landmark, Study level' -> 'clickable, content info landmark, Policies, navigation landmark, list, with 6 items, Accessibility s'
+
+   12   1.2%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: https://www.sfgate.com/ (8), https://fonts.google.com/ (2), https://crontab.guru/ (2)
+        links: 'clickable, Privacy Notice (opens in a new tab), link' -> 'Newsletters, link'
+        links: 'clickable, Privacy Notice (opens in a new tab), link' -> 'Newsletters, link'
+
+    8   0.8%  chromium build, headings
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 3
+        pages: https://www.bing.com/ (8)
+        headings: 'IMAGE OF THE DAY, heading, level 2' -> ''
+        headings: 'Trending on Bing, region, list, with 1 item, list, with 20 items, In Salford, I saw why Gen Z will b' -> "Sold an AI dream': Fury at £161 Christm..., heading, Sold an AI dream': Fury at £161 Christmas attra"
+
+    8   0.8%  past the end of the predicted walk, the test finished
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 4
+        pages: https://sam.gov/ (4), https://www.wikipedia.org/ (4)
+        stops: 'Entity Reporting, link, focused, linked' -> ''
+        stops: 'Entity Reporting, link, focused, linked' -> ''
+
+    6   0.6%  no counterpart, landmarks
+        by reading: 159.0.8154.6 devtools-linux 3, 160.0.8195.19 devtools-linux 3
+        pages: https://www.brookes.ac.uk/ (4), https://www.wikipedia.org/ (2)
+        landmarks: 'content info landmark, Oxford Brookes University' -> ''
+        landmarks: 'content info landmark, Oxford Brookes University' -> ''
+
+    5   0.5%  chromium build, formFields
+        by reading: 159.0.8154.6 devtools-linux 5
+        pages: https://www.cotswoldoutdoor.com/ (4), https://www.brookes.ac.uk/ (1)
+        formFields: 'Search by keyword, edit, Search by keyword' -> 'Search by keyword, edit, 1'
+        formFields: 'Yes, I accept, button' -> 'wishlist icon, button'
+
+    4   0.4%  unexplained, lists
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: https://wise.com/ (4)
+        lists: 'Main, navigation landmark, list, with 3 items, Personal, button, collapsed' -> 'Main, navigation landmark, list, with 3 items, Personal, collapsed, link'
+        lists: 'Main, navigation landmark, list, with 3 items, Personal, button, collapsed' -> 'Main, navigation landmark, list, with 3 items, Personal, collapsed, link'
+
+    2   0.2%  chromium build, field
+        by reading: 159.0.8154.6 devtools-linux 2
+        pages: https://www.texas.gov/ (1), https://validator.w3.org/ (1)
+        field: 'Search, edit, focused, Got a question about Texas government? Ask us!, blank' -> 'Search, edit, focused, blank'
+        field: 'Address:, edit, focused, blank' -> 'Address:, edit, focused, 123'
+
+    2   0.2%  chromium build, links
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: https://rubygems.org/ (2)
+        links: 'Cloud AMQP, link' -> ''
+        links: 'Na Cl, link' -> 'Serp Api, link'
+
+===== macos pages
+1430 misses in the listed readings' figures (1599 more are `page state` and outside them; 151 units are `fleet-differs`, no miss, and outside them)
+
+  422  29.5%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-macos 197, 160.0.8195.19 devtools-macos 225
+        pages: https://www.wikipedia.org/ (204), https://www.sfgate.com/ (63), https://www.bing.com/ (37), https://superuser.com/ (32), https://validator.w3.org/ (24), https://sam.gov/ (16)
+        stops: 'Dismiss, button, focused' -> 'section, focused'
+        stops: 'Boarisch, link, focused, linked' -> 'One time, radio button, focused, not checked, 1 of 2'
+
+  308  21.5%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-macos 151, 160.0.8195.19 devtools-macos 157
+        pages: https://www.sfgate.com/ (228), https://www.bing.com/ (34), https://superuser.com/ (25), https://fonts.google.com/ (8), https://www.cdw.com/ (6), https://www.qld.gov.au/ (4)
+        stops: 'Delivering for Queensland, link, focused, linked, off screen' -> 'Delivering for Queensland, link, focused, linked'
+        stops: 'Trump’s slang remark about Iran leaves X ... copyright The Independent Read Article, link, focused, ' -> 'Pretti case: Warrant issued copyright Octavio JONES slash AFP via Getty Images, link, focused, linke'
+
+  217  15.2%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-macos 70, 160.0.8195.19 devtools-macos 147
+        pages: https://www.bing.com/ (97), https://www.wikipedia.org/ (66), https://superuser.com/ (30), https://sam.gov/ (16), https://fonts.google.com/ (8)
+        stops: 'Data Bank, link, focused, linked' -> ''
+        stops: 'Read Article, link, focused, linked' -> ''
+
+  116   8.1%  unexplained, links
+        by reading: 159.0.8154.6 devtools-macos 58, 160.0.8195.19 devtools-macos 58
+        pages: https://wise.com/ (98), https://www.sfgate.com/ (8), https://rubygems.org/ (4), https://validator.w3.org/ (4), https://crontab.guru/ (2)
+        links: 'clickable, Privacy Notice (opens in a new tab), link' -> 'Newsletters, link'
+        links: 'clickable, Privacy Notice (opens in a new tab), link' -> 'Newsletters, link'
+
+   90   6.3%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-macos 45, 160.0.8195.19 devtools-macos 45
+        pages: https://wise.com/ (60), https://www.leeds.gov.uk/ (8), https://www.cotswoldoutdoor.com/ (6), https://www.sfgate.com/ (6), https://www.woodcraft.com/ (4), https://validator.w3.org/ (4)
+        formFields: 'Customise, button, opens dialog, Open consent dialog' -> 'main landmark, Pause video, button'
+        formFields: 'Customise, button, opens dialog, Open consent dialog' -> 'main landmark, Pause video, button'
+
+   82   5.7%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-macos 41, 160.0.8195.19 devtools-macos 41
+        pages: https://wise.com/ (70), https://www.leeds.gov.uk/ (2), https://www.brookes.ac.uk/ (2), https://www.woodcraft.com/ (2), https://www.sfgate.com/ (2), https://www.bing.com/ (2)
+        headings: 'Use of personal data and cookies, heading, level 2' -> 'content info landmark, Footer legal, navigation landmark, Footer legal, heading, level 2'
+        headings: 'Use of personal data and cookies, heading, level 2' -> 'content info landmark, Footer legal, navigation landmark, Footer legal, heading, level 2'
+
+   49   3.4%  chromium build, headings
+        by reading: 159.0.8154.6 devtools-macos 24, 160.0.8195.19 devtools-macos 25
+        pages: https://www.bing.com/ (48), https://thepihut.com/ (1)
+        headings: 'banner landmark, The Pi Hut, The Pi Hut Christmas Logo, same page, link, heading, level 1' -> 'banner landmark, clickable, search landmark, Active Cooler for Raspberry Pi 5, heading, level 4, lin'
+        headings: 'In Salford, I saw why Gen Z will be turne..., heading, In Salford, I saw why Gen Z will be turned aw' -> "Canadian curlew extinct', heading, level 2, link, copyright Florilegius slash Universal Images Group"
+
+   35   2.4%  chromium build, formFields
+        by reading: 159.0.8154.6 devtools-macos 3, 160.0.8195.19 devtools-macos 32
+        pages: https://www.woodcraft.com/ (27), https://www.swansea.ac.uk/ (2), https://www.cotswoldoutdoor.com/ (2), https://fonts.google.com/ (2), https://www.brookes.ac.uk/ (2)
+        formFields: 'banner landmark, site search, search landmark, Site search button, button, unavailable' -> ''
+        formFields: '4.5 out 5 stars rating in total 10 reviews. Jump to reviews., button' -> '10 Reviews 4.5 out of 5 stars rating, button'
+
+   28   2.0%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-macos 14, 160.0.8195.19 devtools-macos 14
+        pages: https://wise.com/ (26), https://validator.w3.org/ (2)
+        graphics: 'W 3Cx logo, graphic, link, W 3Cx' -> 'W 3Cdevs logo, graphic, link, W 3Cdevs'
+        graphics: 'W 3Cx logo, graphic, link, W 3Cx' -> 'W 3Cdevs logo, graphic, link, W 3Cdevs'
+
+   16   1.1%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-macos 8, 160.0.8195.19 devtools-macos 8
+        pages: https://wise.com/ (10), https://fonts.google.com/ (6)
+        formFields: "Dismiss and don't show this message again, button" -> ''
+        formFields: "Dismiss and don't show this message again, button" -> ''
+
+   16   1.1%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-macos 8, 160.0.8195.19 devtools-macos 8
+        pages: https://wise.com/ (8), https://www.cdw.com/ (4), https://www.brookes.ac.uk/ (2), https://www.wikipedia.org/ (2)
+        landmarks: 'search landmark, Study level' -> 'clickable, content info landmark, Policies, navigation landmark, list, with 6 items, Accessibility s'
+        landmarks: 'search landmark, Study level' -> 'clickable, content info landmark, Policies, navigation landmark, list, with 6 items, Accessibility s'
+
+    8   0.6%  past the end of the predicted walk, the test finished
+        by reading: 159.0.8154.6 devtools-macos 4, 160.0.8195.19 devtools-macos 4
+        pages: https://sam.gov/ (4), https://www.wikipedia.org/ (4)
+        stops: 'Entity Reporting, link, focused, linked' -> ''
+        stops: 'Entity Reporting, link, focused, linked' -> ''
+
+    8   0.6%  unexplained, lists
+        by reading: 159.0.8154.6 devtools-macos 4, 160.0.8195.19 devtools-macos 4
+        pages: https://wise.com/ (8)
+        lists: 'Main, navigation landmark, list, with 3 items, Personal, button, collapsed' -> 'Main, navigation landmark, list, with 3 items, Personal, collapsed, link'
+        lists: 'Main, navigation landmark, list, with 3 items, Personal, button, collapsed' -> 'Main, navigation landmark, list, with 3 items, Personal, collapsed, link'
+
+    7   0.5%  chromium build, landmarks
+        by reading: 159.0.8154.6 devtools-macos 3, 160.0.8195.19 devtools-macos 4
+        pages: https://www.bing.com/ (7)
+        landmarks: 'main landmark, clickable' -> ''
+        landmarks: 'complementary landmark, IMAGE OF THE DAY, heading, level 2' -> ''
+
+    6   0.4%  chromium build, field
+        by reading: 159.0.8154.6 devtools-macos 3, 160.0.8195.19 devtools-macos 3
+        pages: https://www.alberta.ca/ (2), https://sam.gov/ (1), https://validator.w3.org/ (1), https://www.texas.gov/ (1), https://www.wikipedia.org/ (1)
+        field: 'Search Alberta dot ca, edit, focused, Search Alberta dot ca, blank' -> 'Search Alberta dot ca, edit, focused, blank'
+        field: 'Search Alberta dot ca, edit, focused, Search Alberta dot ca, blank' -> 'Search Alberta dot ca, edit, focused, 1'

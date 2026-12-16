@@ -52,7 +52,9 @@ jobs:
   python:
     runs-on: ubuntu-latest
     steps:
+      # the history too: the production exam's old walk is read from an earlier commit (middleware/agreement/production_exam.sh), and its test reads it
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
       - run: python3 -m unittest discover -s emu/gatefixes -t emu/gatefixes -p 'test_*.py' -v
       - run: python3 -m unittest discover -s emu/langnames -t emu/langnames -p 'test_*.py' -v
       - run: python3 -m unittest discover -s q3 -t q3 -p 'test_fleet_capture.py' -v

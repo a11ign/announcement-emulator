@@ -1,0 +1,514 @@
+{
+ "rule": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sample": [
+  {
+   "url": "http://capture-host:18300/",
+   "address": "http://capture-host:18300/",
+   "candidate": "https://www.liverpool.gov.uk/",
+   "category": "gov",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 116,
+   "textFields": 1,
+   "title": "Resident - Liverpool City Council",
+   "round": "production-exam-2",
+   "live": "https://www.liverpool.gov.uk/"
+  },
+  {
+   "url": "http://capture-host:18301/",
+   "address": "http://capture-host:18301/",
+   "candidate": "https://www.wa.gov.au/",
+   "category": "gov",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 25,
+   "textFields": 2,
+   "title": "Home | Western Australian Government",
+   "round": "production-exam-2",
+   "live": "https://www.wa.gov.au/"
+  },
+  {
+   "url": "http://capture-host:18302/",
+   "address": "http://capture-host:18302/",
+   "candidate": "https://www.alberta.ca/",
+   "category": "gov",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "Government of Alberta | Alberta.ca",
+   "round": "production-exam-2",
+   "live": "https://www.alberta.ca/"
+  },
+  {
+   "url": "http://capture-host:18303/",
+   "address": "http://capture-host:18303/",
+   "candidate": "https://www.wa.gov/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 42,
+   "textFields": 1,
+   "title": "Home - WA.GOV",
+   "round": "production-exam-2",
+   "live": "https://wa.gov/"
+  },
+  {
+   "url": "http://capture-host:18304/",
+   "address": "http://capture-host:18304/",
+   "candidate": "https://www.leeds.gov.uk/",
+   "category": "gov",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 119,
+   "textFields": 1,
+   "title": "Welcome to Leeds | Leeds.gov.uk",
+   "round": "production-exam-2",
+   "live": "https://www.leeds.gov.uk/"
+  },
+  {
+   "url": "http://capture-host:18305/",
+   "address": "http://capture-host:18305/",
+   "candidate": "https://www.sam.gov/",
+   "category": "gov",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "Home | SAM.gov",
+   "round": "production-exam-2",
+   "live": "https://sam.gov/"
+  },
+  {
+   "url": "http://capture-host:18306/",
+   "address": "http://capture-host:18306/",
+   "candidate": "https://www.qld.gov.au/",
+   "category": "gov",
+   "order": 17,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 65,
+   "textFields": 2,
+   "title": "Queensland Government",
+   "round": "production-exam-2",
+   "live": "https://www.qld.gov.au/"
+  },
+  {
+   "url": "http://capture-host:18307/",
+   "address": "http://capture-host:18307/",
+   "candidate": "https://www.texas.gov/",
+   "category": "gov",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 50,
+   "textFields": 1,
+   "title": "The Official Website of the State of Texas | Texas.gov",
+   "round": "production-exam-2",
+   "live": "https://www.texas.gov/"
+  },
+  {
+   "url": "http://capture-host:18308/",
+   "address": "http://capture-host:18308/",
+   "candidate": "https://www.abdn.ac.uk/",
+   "category": "education",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 65,
+   "textFields": 1,
+   "title": "Home | The University of Aberdeen",
+   "round": "production-exam-2",
+   "live": "https://www.abdn.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18309/",
+   "address": "http://capture-host:18309/",
+   "candidate": "https://www.illinois.edu/",
+   "category": "education",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 78,
+   "textFields": 2,
+   "title": "Illinois",
+   "round": "production-exam-2",
+   "live": "https://illinois.edu/"
+  },
+  {
+   "url": "http://capture-host:18310/",
+   "address": "http://capture-host:18310/",
+   "candidate": "https://www.brookes.ac.uk/",
+   "category": "education",
+   "order": 5,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 40,
+   "textFields": 1,
+   "title": "With you every step of the way - Oxford Brookes University",
+   "round": "production-exam-2",
+   "live": "https://www.brookes.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18313/",
+   "address": "http://capture-host:18313/",
+   "candidate": "https://www.lancaster.ac.uk/",
+   "category": "education",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 78,
+   "textFields": 1,
+   "title": "Home - Lancaster University",
+   "round": "production-exam-2",
+   "live": "https://www.lancaster.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18314/",
+   "address": "http://capture-host:18314/",
+   "candidate": "https://www.swansea.ac.uk/",
+   "category": "education",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 58,
+   "textFields": 2,
+   "title": "Swansea University",
+   "round": "production-exam-2",
+   "live": "https://www.swansea.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18315/",
+   "address": "http://capture-host:18315/",
+   "candidate": "https://www.sussex.ac.uk/",
+   "category": "education",
+   "order": 14,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 60,
+   "textFields": 1,
+   "title": "University of Sussex - a leading, research-intensive university",
+   "round": "production-exam-2",
+   "live": "https://www.sussex.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18317/",
+   "address": "http://capture-host:18317/",
+   "candidate": "https://thepihut.com/",
+   "category": "commerce",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 649,
+   "textFields": 2,
+   "title": "The Ultimate Raspberry Pi & Maker Store",
+   "round": "production-exam-2",
+   "live": "https://thepihut.com/"
+  },
+  {
+   "url": "http://capture-host:18318/",
+   "address": "http://capture-host:18318/",
+   "candidate": "https://www.cdw.com/",
+   "category": "commerce",
+   "order": 6,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "CDW: IT Solutions and Services, Hardware, Software for Business",
+   "round": "production-exam-2",
+   "live": "https://www.cdw.com/"
+  },
+  {
+   "url": "http://capture-host:18320/",
+   "address": "http://capture-host:18320/",
+   "candidate": "https://www.woodcraft.com/",
+   "category": "commerce",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 202,
+   "textFields": 2,
+   "title": "Woodcraft Supply | Woodworking Hand Tools, Power Tools, Wood, Projects",
+   "round": "production-exam-2",
+   "live": "https://www.woodcraft.com/"
+  },
+  {
+   "url": "http://capture-host:18321/",
+   "address": "http://capture-host:18321/",
+   "candidate": "https://www.cotswoldoutdoor.com/",
+   "category": "commerce",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 84,
+   "textFields": 2,
+   "title": "Outdoor Clothing & Equipment | Cotswold Outdoor",
+   "round": "production-exam-2",
+   "live": "https://www.cotswoldoutdoor.com/"
+  },
+  {
+   "url": "http://capture-host:18323/",
+   "address": "http://capture-host:18323/",
+   "candidate": "https://www.hobbycraft.co.uk/",
+   "category": "commerce",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 231,
+   "textFields": 2,
+   "title": "Hobbycraft | Shop Craft Supplies Online",
+   "round": "production-exam-2",
+   "live": "https://www.hobbycraft.co.uk/"
+  },
+  {
+   "url": "http://capture-host:18324/",
+   "address": "http://capture-host:18324/",
+   "candidate": "https://www.sfgate.com/",
+   "category": "news",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 243,
+   "textFields": 2,
+   "title": "SFGATE: San Francisco Bay Area News, Sports, Culture, Travel, Food, California Parks",
+   "round": "production-exam-2",
+   "live": "https://www.sfgate.com/"
+  },
+  {
+   "url": "http://capture-host:18327/",
+   "address": "http://capture-host:18327/",
+   "candidate": "https://superuser.com/",
+   "category": "app-like",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 173,
+   "textFields": 1,
+   "title": "Super User",
+   "round": "production-exam-2",
+   "live": "https://superuser.com/"
+  },
+  {
+   "url": "http://capture-host:18328/",
+   "address": "http://capture-host:18328/",
+   "candidate": "https://rubygems.org/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 34,
+   "textFields": 1,
+   "title": "RubyGems.org | your community gem host",
+   "round": "production-exam-2",
+   "live": "https://rubygems.org/"
+  },
+  {
+   "url": "http://capture-host:18329/",
+   "address": "http://capture-host:18329/",
+   "candidate": "https://webaim.org/",
+   "category": "app-like",
+   "order": 4,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 46,
+   "textFields": 2,
+   "title": "WebAIM: Web Accessibility In Mind",
+   "round": "production-exam-2",
+   "live": "https://webaim.org/"
+  },
+  {
+   "url": "http://capture-host:18330/",
+   "address": "http://capture-host:18330/",
+   "candidate": "https://fonts.google.com/",
+   "category": "app-like",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 43,
+   "textFields": 1,
+   "title": "Browse Fonts - Google Fonts",
+   "round": "production-exam-2",
+   "live": "https://fonts.google.com/"
+  },
+  {
+   "url": "http://capture-host:18332/",
+   "address": "http://capture-host:18332/",
+   "candidate": "https://www.bing.com/",
+   "category": "app-like",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "Search - Microsoft Bing",
+   "round": "production-exam-2",
+   "live": "https://www.bing.com/"
+  },
+  {
+   "url": "http://capture-host:18333/",
+   "address": "http://capture-host:18333/",
+   "candidate": "https://validator.w3.org/",
+   "category": "app-like",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 42,
+   "textFields": 1,
+   "title": "The W3C Markup Validation Service",
+   "round": "production-exam-2",
+   "live": "https://validator.w3.org/"
+  },
+  {
+   "url": "http://capture-host:18335/",
+   "address": "http://capture-host:18335/",
+   "candidate": "https://crontab.guru/",
+   "category": "app-like",
+   "order": 17,
+   "reason": "coverage: tables",
+   "features": [
+    "tables"
+   ],
+   "consent": false,
+   "tabStops": 19,
+   "textFields": 1,
+   "title": "Crontab.guru - The cron schedule expression generator",
+   "round": "production-exam-2",
+   "live": "https://crontab.guru/"
+  },
+  {
+   "url": "http://capture-host:18336/",
+   "address": "http://capture-host:18336/",
+   "candidate": "https://www.wikipedia.org/",
+   "category": "app-like",
+   "order": 15,
+   "reason": "coverage: long lists",
+   "features": [
+    "forms",
+    "long lists",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 51,
+   "textFields": 1,
+   "title": "Wikipedia",
+   "round": "production-exam-2",
+   "live": "https://www.wikipedia.org/"
+  },
+  {
+   "url": "http://capture-host:18337/",
+   "address": "http://capture-host:18337/",
+   "candidate": "https://www.wise.com/",
+   "category": "app-like",
+   "order": 20,
+   "reason": "coverage: long lists",
+   "features": [
+    "forms",
+    "long lists",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 189,
+   "textFields": 3,
+   "title": "Wise: The international account | Money without borders | Wise United Kingdom",
+   "round": "production-exam-2",
+   "live": "https://wise.com/"
+  }
+ ]
+}

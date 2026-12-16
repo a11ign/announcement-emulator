@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -290,6 +290,32 @@ test("A11-641: the production exam runs at most 5 macOS jobs at once, and deals 
   assert.ok(strategy["max-parallel"] <= 5, `max-parallel is ${strategy["max-parallel"]}`);
   const asked = Number((exam as { env?: Record<string, number> }).env!.SHARDS);
   assert.deepEqual(strategy.matrix.shard, Array.from({ length: asked }, (_, i) => i + 1));
+});
+
+/** The production exam's step that names the exam, run as the runner runs it, with a `gh` that answers any request from a list of pushed files, through jq. */
+function namedExam(pushed: string[], over: { ASKED?: string; BEFORE?: string } = {}) {
+  const step = stepsOf(workflow("production-exam.yml").jobs!.draft!).find((s) => s.id === "exam") ?? assert.fail("the draft job has no step `exam`");
+  const dir = mkdtempSync(join(tmpdir(), "ae-exam-"));
+  const output = join(dir, "output"), files = join(dir, "files.json"), requests = join(dir, "requests");
+  writeFileSync(files, JSON.stringify({ files: pushed.map((filename) => ({ filename })) }));
+  writeFileSync(output, "");
+  writeFileSync(requests, "");
+  writeFileSync(join(dir, "gh"), `#!/bin/sh\necho "$2" >> "${requests}"\nexec jq -r "$4" "${files}"\n`, { mode: 0o755 });
+  const env = { PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: output, REPOSITORY: "o/r", ASKED: "", BEFORE: "a1", SHA: "b2", ...over };
+  const ran = spawnSync("bash", ["-c", step.run!], { encoding: "utf8", env });
+  return { status: ran.status, output: readFileSync(output, "utf8").trim(), asked: readFileSync(requests, "utf8").trim() };
+}
+
+test("A11-642: a push names the exam by the stamp it changed among its other files, a dispatch by its input, and anything but one known exam is refused", () => {
+  const stamp = (exam: string) => `middleware/results/${exam}/macos-run.txt`;
+  const beside = ["README.md", "middleware/agreement/round.py", "middleware/results/production-exam-2/rule.md"];
+  assert.deepEqual(namedExam([...beside, stamp("production-exam-2")]), { status: 0, output: "exam=production-exam-2", asked: "repos/o/r/compare/a1...b2" });
+  assert.deepEqual(namedExam([stamp("production-exam"), ...beside], { BEFORE: "0000000000" }), { status: 0, output: "exam=production-exam", asked: "repos/o/r/commits/b2" });
+  assert.deepEqual(namedExam([], { ASKED: "production-exam-2" }), { status: 0, output: "exam=production-exam-2", asked: "" });
+  for (const refused of [namedExam(beside), namedExam([stamp("production-exam"), stamp("production-exam-2")]), namedExam([stamp("production-exam-9")]), namedExam([], { ASKED: "../x" })]) {
+    assert.notEqual(refused.status, 0);
+    assert.equal(refused.output, "");
+  }
 });
 
 test("a dispatch of a measurement is not refused by the guard that keeps the merge of its stamp from running it again", () => {
