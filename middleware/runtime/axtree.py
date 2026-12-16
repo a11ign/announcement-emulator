@@ -32,6 +32,7 @@ IMAGE_PROMPT, UNLABELLED_GRAPHIC = 'To get missing image descriptions, open the 
 NAMING_ATTRIBUTES = ('alt', 'aria-label', 'aria-labelledby', 'title')      # an image with one of these is named, or said to need no name (`alt=""`)
 SMALLEST_DESCRIBED_IMAGE = 16      # pixels a side: a smaller one (a spacer, a tracking dot) is not offered a description
 REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `required` attribute is of
+UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 'image')      # and the kinds of <input> it means nothing to
 
 
 def is_offscreen(bounds, viewport):
@@ -516,7 +517,7 @@ class Converter:
         if editable in ('plaintext', 'richtext'): state['editable'] = True
         if editable == 'richtext': state['richlyEditable'] = True
         if props.get('multiline') or (editable == 'richtext' and attrs.get('contenteditable') in ('', 'true') and attrs.get('aria-multiline') != 'false' and role in ('genericContainer', 'textField')): state['multiline'] = True      # an editing host of the page's own is a block of lines
-        if props.get('required') or ('required' in attrs and d.get('tag') in REQUIRABLE_TAGS): state['required'] = True      # the protocol leaves it off a searchbox, a select and a radio that have the attribute, and NVDA on the fleet says it
+        if props.get('required') or ('required' in attrs and d.get('tag') in REQUIRABLE_TAGS and (attrs.get('type') or '').lower() not in UNREQUIRABLE_INPUTS): state['required'] = True      # the protocol leaves it off a searchbox, a select and a radio that have the attribute, and NVDA on the fleet says it
         if props.get('multiselectable'): state['multiselectable'] = True
         if props.get('orientation') in ('vertical', 'horizontal'): state[props['orientation']] = True
         if props.get('expanded') is True: state['expanded'] = True
