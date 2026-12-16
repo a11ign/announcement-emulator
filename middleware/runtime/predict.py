@@ -379,12 +379,6 @@ def waits_for_scroll(trees, node, event):
 def node_of(snap, uid): return next((n for n in snap['nodes'] if n['uid'] == uid), None)
 
 
-def above_or_left_of_the_page(node):
-    """Whether a node's box is wholly above the page or left of where it starts."""
-    box = node.get('location')
-    return bool(box) and (box['left'] + box['width'] <= 0 or box['top'] + box['height'] <= 0)
-
-
 def stays_off_screen(trees, node, event):
     """Whether the browser could not bring `node` onto the screen when it took the focus. Chromium scrolls a focused element into view, so a node that was off the screen in the tree read before the move and
     still is in the first tree read `SCROLL_SETTLED_MS` after it, with no node coming into the viewport or leaving it between the two (the page was not scrolled), is one it could not scroll to: a link in a box fixed beyond the window, left of the page, in a clipped container, or on a page
@@ -392,20 +386,13 @@ def stays_off_screen(trees, node, event):
     nothing of this node: it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, or none after it, the node is taken as on the screen.
 
     A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
-    that the Tab key still walks).
-
-    What the page's listener saw of the node once it had the focus (`beyond`, cdp.py `LISTENER`) says more of a node above the page or left of it, where there is nothing to scroll to (A11-627, each as NVDA on the fleet
-    says it). One the listener saw there too, and that has not moved between the two trees, is off the screen whatever the page scrolled: a drawer kept left of the page, which the browser still scrolls down to.
-    One the listener saw within reach was shown by the page as it took the focus, and is on the screen though the trees on either side of that moment have it away: a skip link."""
+    that the Tab key still walks)."""
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     if before is None or after is None: return False
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False
     if stays_clipped(was, now): return True
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
-    beyond = event.get('beyond')
-    if beyond is False and above_or_left_of_the_page(was): return False
-    if beyond and was.get('location') == now.get('location'): return True
     return not view_moved(before, after)
 
 
