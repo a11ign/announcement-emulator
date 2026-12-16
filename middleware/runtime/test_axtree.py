@@ -437,6 +437,10 @@ class WhichBoxClips(unittest.TestCase):
         self.assertIsNone(self.clipper((self.OPEN, self.HIDDEN), (self.LINK, {})))
         self.assertIsNone(self.clipper((self.SHUT, {}), (self.LINK, {})))      # a box of no height that clips nothing
 
+    def test_a_box_of_no_width_or_height_is_shut(self):
+        dom = dom_of((self.SHUT, {}), ([0, 0, 0, 500], {}), (self.OPEN, {}), (None, {}))
+        self.assertEqual([dom.is_shut(n) for n in (1, 2, 3, 4)], [True, True, False, False])
+
     def test_one_axis_that_clips_is_enough(self):
         self.assertEqual(self.clipper(([200, 0, 50, 500], {'overflow-x': 'clip', 'overflow-y': 'visible'}), (self.LINK, {})), 1)
 

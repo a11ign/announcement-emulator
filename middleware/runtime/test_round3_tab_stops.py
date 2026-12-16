@@ -135,6 +135,11 @@ class AControlItsContainersClipAway(unittest.TestCase):
         trees = [tree_of(button(1, 'Link', clippedBy=7, location={'top': 30}), button(2, 'Skip', **extra), t=t) for t, extra in ((1, {}), (200, {'clippedBy': 7}))]
         self.assertTrue(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
+    def test_one_a_shut_box_holds_is_off_the_screen_though_the_browser_scrolled_it_within_that_box(self):
+        """motherjones.com's drawer, 280 by 0: Chromium moves the link that takes the focus to the drawer's top, where it is still not to be seen."""
+        trees = [tree_of(button(1, 'Guns', clippedBy=7, clippedShut=True, location={'top': top}), t=t) for t, top in ((1, 376), (200, 37))]
+        self.assertTrue(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
     def test_one_that_another_box_clips_in_the_second_tree_is_not_said_to_be_off_it(self):
         trees = [tree_of(button(1, 'Link', clippedBy=box), t=t) for t, box in ((1, 7), (200, 8))]
         self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
