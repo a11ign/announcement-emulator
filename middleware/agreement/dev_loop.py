@@ -1,0 +1,261 @@
+"""A11-627: the development loop's pure parts. One pass reads the development set (the pages of the committed agreement rounds, SEEN pages) with this working tree's runtime, scores each round with the current measure
+(measure_round.sh, round.py, round2_records.py: unchanged) and adds the rounds' figures up. Everything printed here is a DEVELOPMENT figure on seen pages: never the production figure (that is a fresh held-out round).
+
+    python3 dev_loop.py pages  <out.json> <round dir> ...        the union of the rounds' held-out-pages.json `sample`, each page tagged with its round
+    python3 dev_loop.py split  <report.json> <pages.json> <out.json>   the page entries of one combined report that are the pages file's
+    python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them
+    python3 dev_loop.py keep   <before dev-figure.json> <after dev-figure.json> [<second run's>]   the keep rule: exit 0 to keep a fix, 1 to drop it; with a second run, on the mean of the two
+    python3 dev_loop.py row    <pass> <cause> <pr> <after dev-figure.json> [--before <dev-figure.json>] [--workers n] [--wall t]   one row of the running table
+
+A `<scored dir>` is what `round.py report --out` and `round2_records.py bars` read: it holds held-out-pages.json, the round's records and passive-runs.json, and held-out/<build>/<reading>/{misses,rates}.json.
+The shell script (dev_loop.sh) orders the steps; this file holds no step that reads a browser. The measure is not changed here: a class is round2_records' own (`causes`), the figure is round.py's headline."""
+import argparse, collections, json, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import round as scoring            # noqa: E402
+import round2_records as records   # noqa: E402
+
+FIGURE_BAR = 93        # percent of units: this ticket's, a margin over the 90% production bar (seen pages flatter the figure)
+CLASS_BAR = 1.5        # percent of a reading's units: this ticket's, a margin over the 2% production bar
+PRODUCTION_CLASS_BAR = 2
+BAND = scoring.BAND    # points: what the same pages moved with nothing changed but the run (round.py)
+TOP_CAUSES = 10
+LINUX = 'devtools-linux'
+HEADLINE = 'Development figure on SEEN pages (rounds the fleet read before this loop began), never the production figure; the final exam is a fresh held-out round.'
+
+
+def load(path):
+    with open(path, encoding='utf-8') as f: return json.load(f)
+
+
+def write_json(path, value):
+    with open(path, 'w', encoding='utf-8') as f: json.dump(value, f, indent=1); f.write('\n')
+
+
+# ---- the development pages
+
+def round_name(round_dir): return os.path.basename(os.path.normpath(round_dir))
+
+
+def dev_pages(round_dirs):
+    """{rule, rounds, sample}: the union of each round's held-out-pages.json `sample`, in the order the rounds are given, each page tagged with its round. An address that two rounds hold is refused: a page
+    read twice would count twice in the figure."""
+    sample, seen = [], {}
+    for round_dir in round_dirs:
+        name = round_name(round_dir)
+        for page in load(os.path.join(round_dir, records.PAGES))['sample']:
+            if page['address'] in seen: raise ValueError(f"{page['address']} is in {seen[page['address']]} and in {name}")
+            seen[page['address']] = name
+            sample.append({**page, 'round': name})
+    return {'rule': HEADLINE, 'rounds': [round_name(d) for d in round_dirs], 'sample': sample}
+
+
+def pages_of_round(pages, name): return {'sample': [p for p in pages['sample'] if p['round'] == name]}
+
+
+# ---- a combined report, split by round
+
+def split_report(report, addresses):
+    """The report with only the page entries of `addresses`. A Playwright JSON report holds suites, specs and tests; a corpus test is titled `keyboard walk of <address>`, and its attachments name the page too, so the
+    entries are kept by the address the test's title ends with."""
+    wanted = set(addresses)
+    def keep(spec): return spec.get('title', '').removeprefix('keyboard walk of ') in wanted
+    def narrow(suite):
+        specs = [s for s in suite.get('specs', []) if keep(s)]
+        suites = [n for n in (narrow(s) for s in suite.get('suites', [])) if n]
+        return {**suite, 'specs': specs, 'suites': suites} if specs or suites else None
+    suites = [n for n in (narrow(s) for s in report.get('suites', [])) if n]
+    return {**report, 'suites': suites}
+
+
+# ---- the figure
+
+def sum_readings(rounds):
+    """{(build, reading): {agreed, units, pages, rounds: {round: {agreed, units}}, classes: {group: {count, pages}}}} summed over the rounds. `rounds` is [(name, [bars of the round])], the bars `round2_records.bars` gives."""
+    out = {}
+    for name, found in rounds:
+        for b in found:
+            row = out.setdefault((b['build'], b['reading']), {'build': b['build'], 'reading': b['reading'], 'agreed': 0, 'units': 0, 'pages': 0, 'rounds': {}, 'classes': {}, 'fleetDiffers': 0})
+            row['agreed'] += b['agreed']; row['units'] += b['units']; row['pages'] += b['pages']
+            row['fleetDiffers'] += (b['fleetDiffers'] or {}).get('units', 0)
+            row['rounds'][name] = {'agreed': b['agreed'], 'units': b['units'], 'pages': b['pages']}
+            for c in b['classes']:
+                k = row['classes'].setdefault(c['group'], {'count': 0, 'pages': {}})
+                k['count'] += c['count']
+                for address, n in c['pages'].items(): k['pages'][address] = k['pages'].get(address, 0) + n
+    return out
+
+
+def rate(agreed, units): return 100 * agreed / units if units else 0.0
+
+
+def reading_summary(row):
+    """The figure of a summed reading against 93% and its classes against 1.5% and 2%, largest first."""
+    classes = sorted(({'group': g, 'count': c['count'], 'pages': dict(sorted(c['pages'].items(), key=lambda p: (-p[1], p[0])))} for g, c in row['classes'].items()), key=lambda c: (-c['count'], c['group']))
+    units = row['units']
+    over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
+    over_production = [c for c in classes if 100 * c['count'] > PRODUCTION_CLASS_BAR * units]
+    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers')}, 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
+            'classes': classes, 'over': over, 'overProduction': over_production, 'classMet': not over, 'top': classes[:TOP_CAUSES]}
+
+
+def dev_figure(rounds):
+    """The development figure of every reading: [reading summaries], by reading and then build."""
+    summed = sum_readings(rounds)
+    return sorted((reading_summary(r) for r in summed.values()), key=lambda r: (r['reading'], r['build']))
+
+
+def met(readings): return bool(readings) and all(r['figureMet'] and r['classMet'] for r in readings)
+
+
+def share(count, units): return f'{100 * count / units:.1f}%' if units else 'n/a'
+
+
+def pages_text(pages, top=4):
+    items = list(pages.items())
+    return ', '.join(f'{a} ({n})' for a, n in items[:top]) + (f', and {len(items) - top} more' if len(items) > top else '')
+
+
+def figure_text(readings, label='', headline=True):
+    """What a pass prints: for each reading the figure against 93%, each round's own beside the sum, every class above 1.5% and the top miss causes. The first line says what these figures are."""
+    lines = [*([HEADLINE] if headline else []), *([label] if label else [])]
+    for r in readings:
+        lines.append(f"\n{r['build']} {r['reading']}: {r['agreed']} of {r['units']} units = {share(r['agreed'], r['units'])} against {FIGURE_BAR}%: {'met' if r['figureMet'] else 'not met'} ({r['pages']} pages compared)")
+        lines.append('  by round: ' + ', '.join(f"{name} {share(v['agreed'], v['units'])} ({v['agreed']}/{v['units']})" for name, v in r['rounds'].items()))
+        lines.append(f"  classes over {CLASS_BAR}%: {len(r['over'])}; over {PRODUCTION_CLASS_BAR}%: {len(r['overProduction'])}: {'met' if r['classMet'] else 'not met'}")
+        lines.extend(f"    over {CLASS_BAR}%: `{c['group']}` {c['count']} units = {share(c['count'], r['units'])}, on {pages_text(c['pages'])}" for c in r['over'])
+        lines.append(f'  top {TOP_CAUSES} miss causes:')
+        lines.extend(f"    {c['count']:5d} {share(c['count'], r['units']):>6}  {c['group']}, on {pages_text(c['pages'], 3)}" for c in r['top'])
+    return '\n'.join(lines)
+
+
+# ---- the keep rule
+
+def by_reading(readings): return {(r['build'], r['reading']): r for r in readings}
+
+
+def class_shares(reading_): return {c['group']: 100 * c['count'] / reading_['units'] for c in reading_['classes']}
+
+
+def class_regressions(before, after):
+    """The classes of `after` whose share of the reading's units rose by more than BAND points over `before`'s (a class that is new counts from zero), as reasons."""
+    b, a = by_reading(before), by_reading(after)
+    reasons = []
+    for k in sorted(set(b) & set(a)):
+        earlier = class_shares(b[k])
+        for group, share_now in class_shares(a[k]).items():
+            worse = round(share_now - earlier.get(group, 0.0), 6)      # a share that rose by exactly BAND is not over it, whatever the float says
+            if worse > BAND: reasons.append(f"{k[0]} {k[1]}: class `{group}` rose by {worse:.2f} points (more than {BAND})")
+    return reasons
+
+
+def rounds_of(reading_): return ', '.join(sorted(reading_['rounds']))
+
+
+def keep_decision(before, after):
+    """(keep, reasons): keep a fix only when the Linux figure rises on at least one build and falls on neither, and no class's share of a reading's units rises by more than BAND points. `before` and `after` are
+    the readings of two dev-figure.json files. A reading only one side has is not compared."""
+    b, a = by_reading(before), by_reading(after)
+    shared = sorted(k for k in b if k in a and k[1] == LINUX)
+    if not shared: return False, ['no Linux reading is in both figures']
+    other_pages = next((k for k in shared if rounds_of(b[k]) != rounds_of(a[k])), None)
+    if other_pages: return False, [f'the figures are of different rounds ({rounds_of(b[other_pages])}; {rounds_of(a[other_pages])}): they are not compared']
+    moves = {k: rate(a[k]['agreed'], a[k]['units']) - rate(b[k]['agreed'], b[k]['units']) for k in shared}
+    reasons = [f'{k[0]} {k[1]} fell by {-m:.2f} points' for k, m in moves.items() if m < 0]
+    if not any(m > 0 for m in moves.values()): reasons.append('the figure rose on no Linux build')
+    reasons += class_regressions(before, after)
+    return not reasons, reasons
+
+
+def within_a_point(before, after):
+    """True when the figure moved by less than one point on every shared Linux reading: the change is judged on the mean of two runs (the ticket's `a second only when a change is within 1 point`)."""
+    b, a = by_reading(before), by_reading(after)
+    shared = [k for k in b if k in a and k[1] == LINUX]
+    return bool(shared) and all(abs(rate(a[k]['agreed'], a[k]['units']) - rate(b[k]['agreed'], b[k]['units'])) < 1 for k in shared)
+
+
+def class_count(reading_, group): return next((c['count'] for c in reading_['classes'] if c['group'] == group), 0)
+
+
+def mean_figure(first, second):
+    """The two runs of one pass as one figure: each reading's agreed and units are averaged (rounded), its classes' counts too."""
+    one, two = by_reading(first), by_reading(second)
+    out = []
+    for k in sorted(set(one) & set(two)):
+        x, y = one[k], two[k]
+        groups = set(c['group'] for c in x['classes']) | set(c['group'] for c in y['classes'])
+        classes = sorted(({'group': g, 'count': round((class_count(x, g) + class_count(y, g)) / 2), 'pages': {}} for g in groups), key=lambda c: (-c['count'], c['group']))
+        out.append({**x, 'agreed': round((x['agreed'] + y['agreed']) / 2), 'units': round((x['units'] + y['units']) / 2), 'classes': [c for c in classes if c['count']]})
+    return out
+
+
+# ---- the table
+
+TABLE_HEAD = ('| pass | cause (fixed, or dropped) | PR | Linux 160 before -> after | Linux 159 before -> after | classes over 1.5% (over 2%) | workers, wall time |\n'
+              '|---|---|---|---|---|---|---|')
+
+
+def table_row(number, cause, pr, before, after, workers, wall):
+    """One row of the running table: the figure of each Linux build before and after, the classes over 1.5% (and over 2%, as the ticket asks) on the Linux readings after, the workers and the wall time. `before` may be None
+    (pass 0 has no figure before it)."""
+    def figure(build):
+        a = next((r for r in after if r['reading'] == LINUX and r['build'].startswith(build)), None)
+        b = next((r for r in before or [] if r['reading'] == LINUX and r['build'].startswith(build)), None)
+        if not a: return 'not read'
+        return (f"{share(b['agreed'], b['units'])} -> " if b else '') + f"{share(a['agreed'], a['units'])}"
+    linux = [r for r in after if r['reading'] == LINUX]
+    over = ', '.join(f"{r['build'].split('.')[0]}: {len(r['over'])} ({len(r['overProduction'])})" for r in linux)
+    return f"| {number} | {cause} | {pr} | {figure('160')} | {figure('159')} | {over} | {workers}, {wall} |"
+
+
+# ---- the commands
+
+def figures_of(rounds, secondary=()):
+    """(primary readings, secondary readings, text) of [(round name, bars)]: the rounds named in `secondary` are summed apart and reported after the others, which are the set a fix is judged on (the owner's decision of
+    2026-12-15: the older rounds' captures are stale, so they are reported and never accept or reject a fix)."""
+    judged = [r for r in rounds if r[0] not in secondary]; reported = [r for r in rounds if r[0] in secondary]
+    primary_readings, secondary_readings = dev_figure(judged), dev_figure(reported)
+    text = figure_text(primary_readings, f"PRIMARY set ({', '.join(name for name, _ in judged)}), the one a fix is judged on:" if reported else '')
+    if reported: text += '\n\n' + figure_text(secondary_readings, f"SECONDARY set ({', '.join(name for name, _ in reported)}): reported, never used to accept or reject a fix:", headline=False)
+    return primary_readings, secondary_readings, text
+
+
+def figure_command(out_dir, scored, secondary=()):
+    """Sums the scored rounds, writes <out>/dev-figure.json (`readings` are the primary set's, `secondary` the others') and dev-figure.txt, and returns the text."""
+    readings, secondary_readings, text = figures_of([(name, records.bars(path)) for name, path in scored], secondary)
+    os.makedirs(out_dir, exist_ok=True)
+    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings)})
+    with open(os.path.join(out_dir, 'dev-figure.txt'), 'w', encoding='utf-8') as f: f.write(text + '\n')
+    return text
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
+    p = sub.add_parser('pages'); p.add_argument('out'); p.add_argument('rounds', nargs='+')
+    s = sub.add_parser('split'); s.add_argument('report'); s.add_argument('pages'); s.add_argument('out')
+    f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR'); f.add_argument('--secondary', action='append', default=[], metavar='ROUND', help='a round that is reported apart and never judges a fix')
+    k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
+    t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
+    a = ap.parse_args(argv)
+    if a.command == 'pages':
+        pages = dev_pages(a.rounds); write_json(a.out, pages)
+        print(f"{len(pages['sample'])} development pages from {', '.join(pages['rounds'])}")
+    elif a.command == 'split':
+        write_json(a.out, split_report(load(a.report), [p['address'] for p in load(a.pages)['sample']]))
+    elif a.command == 'figure':
+        print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored], a.secondary))
+    elif a.command == 'row':
+        print(table_row(a.number, a.cause, a.pr, load(a.before)['readings'] if a.before else None, load(a.after)['readings'], a.workers, a.wall))
+    else:
+        before, after = (load(path)['readings'] for path in (a.before, a.after))
+        if a.again: after = mean_figure(after, load(a.again)['readings'])
+        keep, reasons = keep_decision(before, after)
+        again = within_a_point(before, after)
+        print('keep' if keep else 'drop'); [print(' ', r) for r in reasons]
+        if again and not a.again: print('  within one point on every Linux reading: judge it on the mean of two runs')
+        return 0 if keep else 1
+    return 0
+
+
+if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

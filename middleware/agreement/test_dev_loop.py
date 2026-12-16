@@ -1,0 +1,210 @@
+"""python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'   (from the repository root)"""
+import json, os, sys, tempfile, unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dev_loop as dl
+
+A, B = '160.0.8195.19', '159.0.8154.6'
+
+
+def write_round(directory, name, addresses):
+    folder = os.path.join(directory, name); os.makedirs(folder)
+    with open(os.path.join(folder, 'held-out-pages.json'), 'w') as f: json.dump({'sample': [{'url': a, 'address': a, 'order': i} for i, a in enumerate(addresses)]}, f)
+    return folder
+
+
+def bar(build, reading, agreed, units, classes=(), pages=1, differs=None):
+    """The shape `round2_records.bars` gives for one reading."""
+    return {'build': build, 'reading': reading, 'agreed': agreed, 'units': units, 'pages': pages, 'fleetDiffers': differs,
+            'classes': [{'group': g, 'count': n, 'pages': {p: n}} for g, n, p in classes]}
+
+
+def reading(build, agreed, units, classes=(), name='devtools-linux'):
+    return dl.reading_summary(dl.sum_readings([('r', [bar(build, name, agreed, units, classes)])])[(build, name)])
+
+
+class DevPages(unittest.TestCase):
+    def test_the_rounds_pages_are_one_list_in_round_order_each_tagged_with_its_round(self):
+        with tempfile.TemporaryDirectory() as d:
+            pages = dl.dev_pages([write_round(d, 'agreement-round-2', ['https://a/', 'https://b/']), write_round(d, 'agreement-round-3', ['https://c/'])])
+        self.assertEqual([(p['address'], p['round']) for p in pages['sample']], [('https://a/', 'agreement-round-2'), ('https://b/', 'agreement-round-2'), ('https://c/', 'agreement-round-3')])
+
+    def test_the_file_says_in_its_rule_that_these_are_development_figures_on_seen_pages(self):
+        with tempfile.TemporaryDirectory() as d: pages = dl.dev_pages([write_round(d, 'agreement-round-2', ['https://a/'])])
+        self.assertIn('SEEN pages', pages['rule']); self.assertIn('never the production figure', pages['rule'])
+
+    def test_an_address_in_two_rounds_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            rounds = [write_round(d, 'agreement-round-2', ['https://a/']), write_round(d, 'agreement-round-3', ['https://a/'])]
+            with self.assertRaisesRegex(ValueError, 'https://a/ is in agreement-round-2 and in agreement-round-3'): dl.dev_pages(rounds)
+
+    def test_a_round_s_own_pages_are_the_ones_tagged_with_it(self):
+        pages = {'sample': [{'address': 'x', 'round': 'one'}, {'address': 'y', 'round': 'two'}]}
+        self.assertEqual(dl.pages_of_round(pages, 'two'), {'sample': [{'address': 'y', 'round': 'two'}]})
+
+
+class SplitReport(unittest.TestCase):
+    def test_only_the_pages_asked_for_stay_in_a_nested_report(self):
+        spec = lambda a: {'title': f'keyboard walk of {a}', 'tests': []}
+        report = {'config': {'version': '1'}, 'suites': [{'title': 'corpus.spec.ts', 'specs': [spec('https://a/'), spec('https://b/')], 'suites': [{'title': 'inner', 'specs': [spec('https://c/')]}]}, {'title': 'other', 'specs': [spec('https://d/')]}]}
+        kept = dl.split_report(report, ['https://b/', 'https://c/'])
+        found = [s['title'] for suite in kept['suites'] for s in suite['specs'] + [x for n in suite['suites'] for x in n['specs']]]
+        self.assertEqual(found, ['keyboard walk of https://b/', 'keyboard walk of https://c/'])
+        self.assertEqual(kept['config'], {'version': '1'})
+
+
+class Figure(unittest.TestCase):
+    def test_a_reading_is_summed_over_its_rounds_with_each_round_s_own_figure_kept(self):
+        rounds = [('r2', [bar(A, 'devtools-linux', 80, 100, [('unexplained, stops', 5, 'https://a/')], pages=2)]), ('r3', [bar(A, 'devtools-linux', 160, 200, [('unexplained, stops', 7, 'https://b/')], pages=3)])]
+        row = dl.dev_figure(rounds)[0]
+        self.assertEqual((row['agreed'], row['units'], row['pages']), (240, 300, 5))
+        self.assertEqual(row['rounds'], {'r2': {'agreed': 80, 'units': 100, 'pages': 2}, 'r3': {'agreed': 160, 'units': 200, 'pages': 3}})
+        self.assertEqual(row['classes'], [{'group': 'unexplained, stops', 'count': 12, 'pages': {'https://a/': 5, 'https://b/': 7}}])
+
+    def test_a_figure_of_exactly_93_percent_meets_the_bar_and_one_unit_under_does_not(self):
+        self.assertTrue(reading(A, 93, 100)['figureMet']); self.assertFalse(reading(A, 929, 1000)['figureMet'])
+
+    def test_a_class_of_exactly_1_5_percent_is_not_over_it_and_one_unit_more_is(self):
+        self.assertTrue(reading(A, 970, 1000, [('c', 15, 'p')])['classMet'])
+        self.assertFalse(reading(A, 970, 1000, [('c', 16, 'p')])['classMet'])
+
+    def test_the_classes_over_2_percent_are_counted_beside_those_over_1_5(self):
+        r = reading(A, 900, 1000, [('a', 25, 'p'), ('b', 17, 'p'), ('c', 5, 'p')])
+        self.assertEqual([c['group'] for c in r['over']], ['a', 'b']); self.assertEqual([c['group'] for c in r['overProduction']], ['a'])
+
+    def test_the_top_causes_are_the_largest_first_and_ten_at_most(self):
+        r = reading(A, 500, 1000, [(f'c{i:02d}', i + 1, 'p') for i in range(15)])
+        self.assertEqual(len(r['top']), 10); self.assertEqual(r['top'][0]['group'], 'c14')
+
+    def test_the_text_begins_by_saying_they_are_development_figures_on_seen_pages(self):
+        text = dl.figure_text([reading(A, 90, 100)])
+        self.assertTrue(text.startswith('Development figure on SEEN pages')); self.assertIn('never the production figure', text.splitlines()[0])
+
+    def test_the_text_names_each_reading_its_rounds_and_the_classes_over_the_bar(self):
+        text = dl.figure_text([reading(A, 90, 100, [('no counterpart, links', 4, 'https://a/')])])
+        self.assertIn(f'{A} devtools-linux: 90 of 100 units = 90.0% against 93%: not met', text)
+        self.assertIn('by round: r 90.0% (90/100)', text)
+        self.assertIn('over 1.5%: `no counterpart, links` 4 units = 4.0%, on https://a/ (4)', text)
+
+    def test_the_bar_is_met_only_when_every_reading_meets_the_figure_and_the_class_bar(self):
+        good, bad = reading(A, 95, 100), reading(B, 90, 100)
+        self.assertTrue(dl.met([good])); self.assertFalse(dl.met([good, bad])); self.assertFalse(dl.met([]))
+        self.assertFalse(dl.met([reading(A, 950, 1000, [('c', 20, 'p')])]))
+
+    def test_the_figure_command_writes_the_json_and_the_text_beside_each_other(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(dl.records, 'bars', side_effect=lambda path: [bar(A, 'devtools-linux', 90, 100)]):
+                text = dl.figure_command(d, [('r2', 'x'), ('r3', 'y')])
+            saved = dl.load(os.path.join(d, 'dev-figure.json'))
+            with open(os.path.join(d, 'dev-figure.txt')) as f: printed = f.read()
+        self.assertEqual(printed.strip(), text); self.assertEqual(saved['readings'][0]['agreed'], 180); self.assertFalse(saved['met']); self.assertIn('SEEN', saved['note'])
+
+
+class PrimaryAndSecondary(unittest.TestCase):
+    ROUNDS = [('r4', [bar(A, 'devtools-linux', 90, 100)]), ('r2', [bar(A, 'devtools-linux', 50, 100)])]
+
+    def test_a_round_that_is_secondary_is_not_in_the_readings_a_fix_is_judged_on(self):
+        primary, secondary, _ = dl.figures_of(self.ROUNDS, ['r2'])
+        self.assertEqual([(r['agreed'], r['units']) for r in primary], [(90, 100)])
+        self.assertEqual([(r['agreed'], r['units']) for r in secondary], [(50, 100)])
+
+    def test_with_no_secondary_round_every_round_is_primary_as_before(self):
+        primary, secondary, text = dl.figures_of(self.ROUNDS)
+        self.assertEqual([(r['agreed'], r['units']) for r in primary], [(140, 200)]); self.assertEqual(secondary, [])
+        self.assertNotIn('SECONDARY', text)
+
+    def test_the_text_says_which_set_is_which_and_that_the_secondary_never_judges_a_fix(self):
+        text = dl.figures_of(self.ROUNDS, ['r2'])[2]
+        self.assertTrue(text.startswith('Development figure on SEEN pages'))
+        self.assertLess(text.index('PRIMARY set (r4)'), text.index('SECONDARY set (r2)'))
+        self.assertIn('never used to accept or reject a fix', text)
+
+    def test_the_figure_is_met_on_the_primary_set_whatever_the_secondary_reads(self):
+        primary, _, _ = dl.figures_of([('r4', [bar(A, 'devtools-linux', 95, 100)]), ('r2', [bar(A, 'devtools-linux', 10, 100)])], ['r2'])
+        self.assertTrue(dl.met(primary))
+
+
+class Keep(unittest.TestCase):
+    def test_a_fix_is_kept_when_one_linux_build_rises_and_neither_falls(self):
+        before = [reading(A, 900, 1000), reading(B, 900, 1000)]
+        keep, why = dl.keep_decision(before, [reading(A, 910, 1000), reading(B, 900, 1000)])
+        self.assertTrue(keep); self.assertEqual(why, [])
+
+    def test_a_fix_is_dropped_when_the_figure_falls_on_either_linux_build(self):
+        before = [reading(A, 900, 1000), reading(B, 900, 1000)]
+        keep, why = dl.keep_decision(before, [reading(A, 950, 1000), reading(B, 899, 1000)])
+        self.assertFalse(keep); self.assertIn(f'{B} devtools-linux fell by 0.10 points', why)
+
+    def test_a_fix_is_dropped_when_the_figure_rises_on_neither(self):
+        before = [reading(A, 900, 1000)]
+        keep, why = dl.keep_decision(before, [reading(A, 900, 1000)])
+        self.assertFalse(keep); self.assertIn('the figure rose on no Linux build', why)
+
+    def test_a_class_that_rises_by_more_than_the_band_drops_the_fix_and_one_that_rises_by_the_band_does_not(self):
+        before = [reading(A, 900, 1000, [('c', 10, 'p')])]
+        at_band = dl.keep_decision(before, [reading(A, 920, 1000, [('c', 16, 'p')])])      # 1.0% -> 1.6%: 0.6 points
+        over = dl.keep_decision(before, [reading(A, 920, 1000, [('c', 17, 'p')])])
+        self.assertTrue(at_band[0]); self.assertFalse(over[0]); self.assertIn(f'{A} devtools-linux: class `c` rose by 0.70 points (more than 0.6)', over[1])
+
+    def test_a_class_that_is_new_counts_from_zero(self):
+        keep, why = dl.keep_decision([reading(A, 900, 1000)], [reading(A, 920, 1000, [('new', 8, 'p')])])
+        self.assertFalse(keep); self.assertIn(f'{A} devtools-linux: class `new` rose by 0.80 points (more than 0.6)', why)
+
+    def test_the_share_of_a_class_is_of_the_reading_s_own_units(self):
+        before = [reading(A, 900, 1000, [('c', 10, 'p')])]
+        keep, _ = dl.keep_decision(before, [reading(A, 1800, 2000, [('c', 20, 'p')])])      # 1.0% -> 1.0%, and the figure the same: no rise
+        self.assertFalse(keep)
+
+    def test_a_figure_with_no_linux_reading_in_both_is_not_kept(self):
+        keep, why = dl.keep_decision([reading(A, 90, 100, name='devtools-macos')], [reading(A, 95, 100, name='devtools-macos')])
+        self.assertFalse(keep); self.assertEqual(why, ['no Linux reading is in both figures'])
+
+    def test_a_move_of_under_a_point_asks_for_the_mean_of_two_runs_and_a_larger_one_does_not(self):
+        before = [reading(A, 900, 1000)]
+        self.assertTrue(dl.within_a_point(before, [reading(A, 905, 1000)])); self.assertFalse(dl.within_a_point(before, [reading(A, 910, 1000)]))
+
+    def test_the_mean_of_two_runs_averages_the_counts_of_each_reading_and_class(self):
+        one, two = [reading(A, 900, 1000, [('c', 10, 'p')])], [reading(A, 910, 1000, [('c', 20, 'p')])]
+        mean = dl.mean_figure(one, two)[0]
+        self.assertEqual((mean['agreed'], mean['units']), (905, 1000)); self.assertEqual([(c['group'], c['count']) for c in mean['classes']], [('c', 15)])
+
+
+class KeepCommand(unittest.TestCase):
+    def write(self, directory, name, readings):
+        path = os.path.join(directory, name)
+        with open(path, 'w') as f: json.dump({'readings': readings}, f)
+        return path
+
+    def test_with_a_second_run_the_fix_is_judged_on_the_mean_of_the_two(self):
+        with tempfile.TemporaryDirectory() as d:
+            before = self.write(d, 'b.json', [reading(A, 900, 1000)])
+            first, second = self.write(d, '1.json', [reading(A, 905, 1000)]), self.write(d, '2.json', [reading(A, 895, 1000)])
+            self.assertEqual(dl.main(['keep', before, first]), 0)      # one run alone rose
+            self.assertEqual(dl.main(['keep', before, first, second]), 1)      # the mean did not
+
+
+class FiguresOfDifferentRounds(unittest.TestCase):
+    def test_they_are_not_compared(self):
+        """A figure of rounds 2 and 3 beside one of round 4 moves by the pages alone, and says nothing of a fix."""
+        of = lambda name, agreed: [dl.reading_summary(dl.sum_readings([(name, [bar(A, 'devtools-linux', agreed, 1000)])])[(A, 'devtools-linux')])]
+        keep, reasons = dl.keep_decision(of('agreement-round-2', 700), of('agreement-round-4', 900))
+        self.assertFalse(keep)
+        self.assertEqual(reasons, ['the figures are of different rounds (agreement-round-2; agreement-round-4): they are not compared'])
+
+
+class Table(unittest.TestCase):
+    def test_a_row_gives_each_linux_build_before_and_after_and_the_classes_over_both_bars(self):
+        before = [reading(A, 900, 1000), reading(B, 800, 1000), reading(A, 10, 100, name='devtools-macos')]
+        after = [reading(A, 910, 1000, [('a', 25, 'p'), ('b', 17, 'p')]), reading(B, 810, 1000)]
+        row = dl.table_row(1, 'links', '#1', before, after, '8', '17 min')
+        self.assertEqual(row, '| 1 | links | #1 | 90.0% -> 91.0% | 80.0% -> 81.0% | 160: 2 (1), 159: 0 (0) | 8, 17 min |')
+
+    def test_pass_0_has_no_figure_before_it(self):
+        self.assertEqual(dl.table_row(0, 'the baseline', '#1', None, [reading(A, 900, 1000), reading(B, 800, 1000)], '4', '20 min'), '| 0 | the baseline | #1 | 90.0% | 80.0% | 160: 0 (0), 159: 0 (0) | 4, 20 min |')
+
+    def test_a_build_that_was_not_read_says_so(self):
+        self.assertIn('| not read |', dl.table_row(2, 'x', '#2', None, [reading(A, 90, 100)], '8', '1 min'))
+
+
+if __name__ == '__main__': unittest.main()

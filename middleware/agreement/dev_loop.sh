@@ -1,0 +1,165 @@
+#!/bin/sh
+# A11-627: one pass of the development loop. The package of this working tree reads the development set (the pages of the committed agreement rounds: SEEN pages) on this host, the readings are scored with the current
+# measure (measure_round.sh, round.py, round2_records.py: unchanged), and the pass prints its DEVELOPMENT figure, the class table and the top miss causes. Never the production figure: that is a fresh held-out round.
+#
+#     middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only]
+#     middleware/agreement/dev_loop.sh <out dir> [--primary-only] --score-only <readings dir> <reading>
+#
+# The default is a pass: it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
+# ANNOUNCEMENT_EMULATOR_PATH cache, as the rounds did), reads the pages with the corpus project, then scores. --no-build reads with the projects as the last pass left them (nothing of the runtime changed).
+# --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos). <out dir> is then that of
+# a Linux pass over the same rounds, whose measurement the figure's tables are read beside; DEV_LOOP_BUILDS limits it to the builds that were read elsewhere.
+#
+# The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
+# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (8; 4 when less than 18 GB is free
+# or the load is above 8; WORKERS=<n> overrides). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time), <round>/bars.txt.
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+MW="$(cd "$HERE/.." && pwd)"
+HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
+# round three's listed pair, until a later round lists others: <chromium build>=<@playwright/test version>
+BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
+LINUX=devtools-linux
+OUT="${1:?the output directory}"; shift
+PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --pass) PASS="${2:?a number}"; shift 2 ;;
+    --no-build) BUILD=""; shift ;;
+    --primary-only) PRIMARY_ONLY=1; shift ;;      # read and score the primary rounds alone: a pass that judges a fix needs no more, and the secondary ones are read now and then
+    --score-only) SCORE_ONLY="${2:?the readings directory}"; READING="${3:?the reading, e.g. devtools-macos}"; shift 3 ;;
+    *) echo "dev_loop.sh: unknown option $1" >&2; exit 2 ;;
+  esac
+done
+mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+START=$(date +%s)
+stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
+
+# ---- the pages: the rounds listed in rounds.txt, as one file
+ROUND_DIRS=""
+SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
+while read -r dir role; do
+  case "$dir" in ''|'#'*) continue ;; esac
+  if [ "$role" = secondary ]; then
+    [ -z "$PRIMARY_ONLY" ] || continue
+    SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")"
+  fi
+  ROUND_DIRS="$ROUND_DIRS $MW/$dir"
+done < "$MW/results/dev-loop/rounds.txt"
+PAGES="$MW/results/dev-loop/dev-pages.json"      # the committed file lists every round; a primary-only pass writes its own, under the out dir
+if [ -n "$PRIMARY_ONLY" ]; then mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"; fi
+# shellcheck disable=SC2086
+python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
+
+if [ -z "$SCORE_ONLY" ]; then
+  : "${PASS:=$(ls "$HOME_DIR/readings" 2>/dev/null | sed -n 's/^pass-//p' | sort -n | tail -1 | awk '{print $1 + 1}')}"; : "${PASS:=0}"
+  READINGS="$HOME_DIR/readings/pass-$PASS"
+  [ ! -d "$READINGS" ] || { echo "dev_loop.sh: $READINGS exists: a pass is read once (give --pass <n>, or remove it)" >&2; exit 2; }
+else
+  READINGS="$(cd "$SCORE_ONLY" && pwd)"
+fi
+
+# ---- the package of the working tree, in one project for each build
+build_and_install() {
+  mkdir -p "$HOME_DIR/bundle" "$HOME_DIR/pack" "$HOME_DIR/projects"
+  rm -f "$HOME_DIR"/bundle/*.xz "$HOME_DIR"/bundle/*.sha256 "$HOME_DIR"/bundle/pin-*.json "$HOME_DIR"/pack/*.tgz
+  stamp "bundle"; sh "$MW/bundle/build.sh" linux-x64 "$HOME_DIR/bundle" > "$OUT/build.log" 2>&1
+  stamp "package"
+  (cd "$MW" && trap 'git checkout -- pins.json' EXIT && trap 'exit 130' INT TERM      # a signal ends the subshell through its EXIT trap, so pins.json is restored then too
+   node bundle/write-pins.mjs "$(node -p "require('./package.json').version")" "$HOME_DIR"/bundle/pin-*.json > "$HOME_DIR/pins.json.new" && cp "$HOME_DIR/pins.json.new" pins.json
+   pnpm install --frozen-lockfile >> "$OUT/build.log" 2>&1 && pnpm run build >> "$OUT/build.log" 2>&1 && npm pack --pack-destination "$HOME_DIR/pack" >> "$OUT/build.log" 2>&1)
+  version="$(node -p "require('$MW/package.json').version")"
+  mkdir -p "$HOME_DIR/mirror"; ln -sfn "$HOME_DIR/bundle" "$HOME_DIR/mirror/v$version"      # a mirror lays a Release out as <host>/v<version>/<file>
+  port=$((20000 + $$ % 20000))
+  (cd "$HOME_DIR/mirror" && exec python3 -m http.server "$port" --bind 127.0.0.1 > /dev/null 2>&1) &
+  mirror=$!
+  trap 'kill "$mirror" 2>/dev/null || true' EXIT
+  trap 'exit 130' INT TERM
+  sleep 1
+  stamp "projects"
+  for spec in $BUILDS; do
+    build="${spec%%=*}"; playwright="${spec#*=}"; project="$HOME_DIR/projects/$build"; cache="$HOME_DIR/cache/$build"
+    if [ ! -d "$project/node_modules/@playwright" ]; then      # created once: its own @playwright/test and its own Chromium
+      rm -rf "${project:?}"; cp -R "$MW/sample-suite" "$project"
+      (cd "$project" && npm i -D "$HOME_DIR"/pack/a11ign-foresay-*.tgz "@playwright/test@$playwright" && npx playwright install chromium) >> "$OUT/build.log" 2>&1
+    else
+      (cd "$project" && npm i -D "$HOME_DIR"/pack/a11ign-foresay-*.tgz) >> "$OUT/build.log" 2>&1
+    fi
+    rm -rf "${cache:?}"      # the bundle is re-installed: a cache that holds an older one of the same version is not read
+    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$cache" ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST="http://127.0.0.1:$port" npx foresay install) >> "$OUT/build.log" 2>&1
+  done
+  kill "$mirror" 2>/dev/null || true; trap - EXIT
+}
+
+# ---- how many workers: 8, or 4 when memory or load is short (about 2 GB a worker at peak)
+pick_workers() {
+  if [ -n "${WORKERS:-}" ]; then echo "$WORKERS"; return; fi
+  avail=$(free -g | awk '/^Mem:/ {print $7}'); load=$(cut -d' ' -f1 /proc/loadavg | cut -d. -f1)
+  if [ "$avail" -lt 18 ] || [ "$load" -gt 8 ]; then echo 4; else echo 8; fi
+}
+
+# ---- one reading of every page, in each build, in the order given
+read_pages() {
+  workers="$(pick_workers)"; echo "$workers" > "$OUT/workers.txt"
+  export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
+  status=0
+  for spec in $BUILDS; do
+    build="${spec%%=*}"; project="$HOME_DIR/projects/$build"; dest="$READINGS/$build"
+    stamp "reading in $build with $workers workers"
+    (cd "$project" && rm -rf test-results playwright-report)
+    started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$PAGES" WORKERS="$workers" npx playwright test --project=corpus) > "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
+    finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
+      echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
+    fi
+    mkdir -p "$dest"
+    cp "$project/test-results/report.json" "$dest/report.json"; cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
+    printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$build" "$started" "$finished" "$workers" > "$dest/times.json"
+    (cd "$project" && rm -rf test-results playwright-report)
+  done
+  return $status
+}
+
+# ---- scored round by round, as the committed tooling scores a round, then added up
+score() {
+  scored_args=""
+  linux_readings=""      # readings made elsewhere are scored beside the Linux pass that filled this out dir
+  if [ -n "$SCORE_ONLY" ] && [ "${READING:-$LINUX}" != "$LINUX" ]; then
+    [ -f "$OUT/linux-readings.txt" ] || { echo "dev_loop.sh: score $READING into the out dir of a Linux pass over the same rounds" >&2; exit 2; }
+    linux_readings="$(cat "$OUT/linux-readings.txt")"
+  fi
+  for round_dir in $ROUND_DIRS; do
+    round="$(basename "$round_dir")"; work="$OUT/work/$round"; scored="$OUT/scored/$round"
+    mkdir -p "$work" "$scored"
+    cp "$round_dir/held-out-pages.json" "$round_dir/fleet-records.tar.gz" "$round_dir/fleet-records.sha256" "$scored/"
+    (cd "$MW" && python3 agreement/round2_records.py unpack "$round_dir" "$work/records" > /dev/null)
+    for spec in $BUILDS; do
+      build="${spec%%=*}"
+      [ -f "$READINGS/$build/report.json" ] || { echo "dev_loop.sh: no reading of $build under $READINGS" >&2; exit 1; }
+      if [ ! -f "$READINGS/$build/times.json" ]; then
+        printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1 }\n' "$READING" "$build" > "$READINGS/$build/times.json"
+      fi
+      reading="${READING:-$LINUX}"
+      python3 "$HERE/dev_loop.py" split "$READINGS/$build/report.json" "$round_dir/held-out-pages.json" "$work/report-$build.json"      # this round's pages of the one report
+      (cd "$MW" && sh agreement/measure_round.sh "$round_dir/held-out-pages.json" "$work/records" "$work/held-out/$build" "$reading=$work/report-$build.json,$work/report-$build.json") > "$work/measure-$build.txt"
+    done
+    (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$scored" > /dev/null
+     python3 agreement/round2_records.py runs "$scored" "$reading=$READINGS" ${linux_readings:+"$LINUX=$linux_readings"} > /dev/null
+     python3 agreement/round2_records.py bars "$scored" > "$scored/bars.txt")
+    scored_args="$scored_args $round=$scored"
+  done
+  # shellcheck disable=SC2086
+  python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS
+}
+
+if [ -z "$SCORE_ONLY" ]; then
+  [ -z "$BUILD" ] || build_and_install
+  read_pages || echo "dev_loop.sh: a reading was not kept; the figure below is of those that were" >&2
+  printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
+fi
+stamp "scoring"
+score
+wall=$(( $(date +%s) - START ))
+printf '{ "pass": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s", "scoreOnly": %s }\n' "${PASS:-}" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$wall" "$READINGS" "$([ -n "$SCORE_ONLY" ] && echo true || echo false)" > "$OUT/pass.json"
+echo "wall time: $((wall / 60)) min $((wall % 60)) s ($(cat "$OUT/workers.txt" 2>/dev/null || echo 0) workers)"

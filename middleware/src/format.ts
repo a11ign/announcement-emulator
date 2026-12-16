@@ -3,7 +3,7 @@ import type { BundleManifest } from "./bundle.ts";
 import type { RuntimeRecord } from "./runtime.ts";
 import { percent, shapeRateFor, type Agreement, type ShapeRate } from "./supported.ts";
 
-const TREE_NOTE = "Predicted by the announcement emulator from the accessibility tree the browser's DevTools port gives and NVDA's own Python. Not what NVDA said. Nothing here may fill an a11ign evidence field.";
+const TREE_NOTE = "Predicted by Foresay from the accessibility tree the browser's DevTools port gives, with NVDA's own Python. Not what NVDA said, and never evidence of what NVDA says.";
 
 /** The Chromium build a worker's browser named when the runtime reached it (`/json/version`), which is not always the one `browsers.json` names: a team's channel or executablePath may run another. */
 export function browserBuild(records: RuntimeRecord[]): string | null {

@@ -2,6 +2,8 @@
 
 Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.
 
+Looking for Foresay, the Playwright package? Start at [`middleware/README.md`](middleware/README.md). The rest of this page is the record of the research behind it.
+
 **Status: a spike, finished. Below its Gate on the first reading; at or above it on pages the emulator was never fitted to (the last subsection of `## Re-measure`).** This predicts what NVDA would say when browsing a page in Chromium, on any OS (Linux CI included). It reads Chrome's own accessibility tree, applies
 Chromium's Windows (IA2) mapping, and runs NVDA's own Python, at a pinned release, above a rebuilt buffer.
 

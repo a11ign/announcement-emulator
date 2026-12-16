@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { doctor } from "./doctor.ts";
@@ -29,12 +29,20 @@ async function main(argv: string[]): Promise<number> {
 }
 
 function configFrom(args: string[]): { path: string; rest: string[] } {
-  const rest = [...args];
+  // `--config=<file>` is read as `--config <file>`: left in the arguments it would override the wrapper, and the run would have no predicted speech.
+  const rest = args.flatMap((a) => (a.startsWith("--config=") ? ["--config", a.slice("--config=".length)] : [a]));
   const at = rest.findIndex((a) => a === "-c" || a === "--config");
-  if (at >= 0) { const [, value] = rest.splice(at, 2); return { path: resolve(value!), rest }; }
-  const found = CONFIGS.map((c) => resolve(c)).find(existsSync);
-  if (!found) throw new Error("foresay: no playwright.config.* here; pass --config <file>");
-  return { path: found, rest };
+  const value = at >= 0 ? rest.splice(at, 2)[1]! : "";
+  return { path: configAt(value), rest };
+}
+
+/** The config file a `--config` value names, read as Playwright reads it: a file, or a directory that holds one. An empty value is the current directory. */
+function configAt(value: string): string {
+  const named = resolve(value);
+  if (!statSync(named, { throwIfNoEntry: false })?.isDirectory()) return named;
+  const found = CONFIGS.map((c) => join(named, c)).find(existsSync);
+  if (!found) throw new Error(`foresay: no playwright.config.* ${value ? `in ${value}` : "here"}; pass --config <file>`);
+  return found;
 }
 
 async function runTests(args: string[]): Promise<number> {

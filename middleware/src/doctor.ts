@@ -2,12 +2,15 @@ import { spawnSync } from "node:child_process";
 import { BundleMissing, findBundle, layout, platformId, readManifest } from "./bundle.ts";
 import { readPins } from "./pins.ts";
 import { readPlaywright, type PlaywrightChromium } from "./playwright-chromium.ts";
-import { buildFor, loadSupported, percent, SOURCE_KEYS, type SupportedVersions } from "./supported.ts";
+import { agreementFor, buildFor, loadSupported, percent, SOURCE_KEYS, type SupportedVersions } from "./supported.ts";
 
 export interface DoctorOptions {
   /** Where the team's `@playwright/test` is resolved from: the directory the command is run in. */
   from?: string;
   env?: NodeJS.ProcessEnv;
+  /** The host a run would be on: it says which of the listed readings speaks for it. */
+  platform?: string;
+  arch?: string;
   playwright?: PlaywrightChromium | null;
   /** Starts a browser to ask its version; the tests give it a made-up one. */
   version?: (executable: string) => { status: number | null; out: string };
@@ -41,7 +44,14 @@ function checkPlaywright(options: DoctorOptions, log: Log, fail: Log): void {
   const { list, error } = options.supported ? { list: options.supported, error: null } : loadSupported(options.supportedUrl);
   if (error) fail(`the package's supported-versions.json ${error}. Reinstall the package`);
   reportPlaywright(playwright, list, { log, fail });
+  reportThisHost(list, playwright.chromium.build, options, log);
   if (playwright.fullInstalled && playwright.executablePath) checkStarts(playwright.executablePath, options.version ?? browserVersion, log, fail);
+}
+
+/** A listed build has figures, and none of them need be this host's: a run on Linux arm64 or Windows says "not measured", so doctor says it too. */
+function reportThisHost(list: SupportedVersions, build: string, { platform = process.platform, arch = process.arch }: DoctorOptions, log: Log): void {
+  const agreement = agreementFor(list, build, platform, arch);
+  if (buildFor(list, build) && !agreement.measured) log(`this host (${platform}-${arch}): agreement not measured, so a report says "${agreement.line}"`);
 }
 
 function checkBundle(bundle: string | null, version: string, log: Log, fail: Log): void {
