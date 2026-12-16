@@ -172,7 +172,8 @@ def shown(record):
 
 # Edge's error pages (A11-642): the document at an address of the browser's own, the walk's own tab named for a network error, or the error page's heading. A link or a paragraph saying so is a page's.
 ERROR_ADDRESSES = ('chrome-error://', 'edge://')
-ERROR_TAB = re.compile(r'(?:^| - )(?:Network error|This page isn[\u2019\']t working), tab, (?:focused, )?selected')
+# the browser's own tab is `<title> - <what>`, and Edge may write ` - Memory usage - <n> MB` after it; a page's own tab has no `<title> - ` before it
+ERROR_TAB = re.compile(r' - (?:Network error|This page isn[\u2019\']t working)(?: - Memory usage - [^,]+)?, tab, (?:focused, )?selected')
 ERROR_HEADING = re.compile(r'(?:^|, )This page isn[\u2019\']t working, (?:.*, )?heading\b')
 
 

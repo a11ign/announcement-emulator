@@ -192,9 +192,9 @@ def list_entry(rates, date, figure):
             'shapes': {s: {'agreement': round(v['agreed'] / v['units'], 3), 'units': v['units'], 'lowConfidence': v['lowConfidence']} for s, v in rates['shapes'].items() if v['units'] and s}}      # a unit whose words have no shape (an empty string) has no key a report could look up
 
 
-ROUND_OF_FIGURE = re.compile(r'(?:^|/)(?:agreement-round-(\d+)|(production-exam(?:-2)?))/')
 # the production exams (A11-641, then A11-642) were measured after round four, and their folders name no round: between four and five, so a round five takes none's place in the record
 PRODUCTION_EXAM_ROUNDS = {'production-exam': 4.5, 'production-exam-2': 4.6}
+ROUND_OF_FIGURE = re.compile(rf"(?:^|/)(?:agreement-round-(\d+)|({'|'.join(PRODUCTION_EXAM_ROUNDS)}))/")
 
 
 def round_of(figure):

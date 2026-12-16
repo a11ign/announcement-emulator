@@ -83,6 +83,7 @@ read_locked() {
   side="${1:?frozen or live}"; name="${2:?the Chromium build}"
   case "$side" in frozen|live) ;; *) die "read frozen or read live, not $side" ;; esac
   walk="$(walk_suffix "${3:-}")"
+  [ -z "$walk" ] || [ "$side" = frozen ] || die "the old walk is read on the frozen copies only, not $side"
   wait="${LOCK_WAIT_SECONDS:-1200}"
   mkdir -p "$(dirname "$LOCK")"; exec 9> "$LOCK"
   flock -w "$wait" 9 || die "another reading held the lock for $wait s: $(holder)"
@@ -155,12 +156,31 @@ score_side() {
    python3 agreement/round2_records.py causes "$round_dir" > "$round_dir/causes.txt")
 }
 
+read_in_every_build() {
+  for spec in $BUILDS; do [ -f "$1/${spec%%=*}/report.json" ] || return 1; done
+}
+
+# the sides a score can be made of: the frozen one always, and each other one that was read in every build. Readings stopped part way (the rule's stop rule) leaves a side out, and says so. A macOS reading is
+# scored beside the live Linux one, so it needs that one too.
+scored_sides() {
+  readings="${1:?the readings directory}"
+  read_in_every_build "$readings/frozen" || die "no frozen reading of every build under $readings"
+  found=frozen
+  for side in live macos; do
+    [ -d "$readings/$side" ] || { echo "left out: $side (not read)" >&2; continue; }
+    read_in_every_build "$readings/$side" || { echo "left out: $side (not read in every build)" >&2; continue; }
+    case "$side:$found" in macos:frozen) echo "left out: macos (no live reading to stand beside it)" >&2; continue ;; esac
+    found="$found $side"
+  done
+  echo "$found"
+}
+
 score() {
   pages="$(realpath "${1:?the frozen pages file}")"; out="$(realpath -m "${2:?the results directory}")"
   walk="$(walk_suffix "${3:-}")"
   READINGS="$HOME_DIR/readings$walk"; SCORE="$HOME_DIR/score$walk"
   rm -rf "${SCORE:?}"; mkdir -p "$out"
-  sides=frozen; for side in live macos; do [ ! -d "$READINGS/$side" ] || sides="$sides $side"; done
+  sides="$(scored_sides "$READINGS")"
   stamp "the sides"; python3 "$HERE/production_exam.py" sides "$pages" "$HOME_DIR/records" "$SCORE"
   for side in $sides; do
     reading="$LINUX"; [ "$side" != macos ] || reading="$MACOS"
@@ -181,6 +201,7 @@ case "$command" in
   read) read_locked "$@" ;;
   in-scope) read_batches "$@" ;;
   old-walk-project) old_walk_project "$@" ;;
+  scored-sides) scored_sides "$@" ;;
   scope-args) answer="$(sized)"; scope_args "${answer% *}" ;;
   score) score "$@" ;;
   *) die "unknown command $command" ;;

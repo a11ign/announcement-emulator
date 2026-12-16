@@ -104,6 +104,7 @@ class ErrorPage(unittest.TestCase):
 
     def test_a_walk_on_the_browsers_error_page_drops_the_page(self):
         for found in ({'focus': ['Refresh, button, focused', 'capture-host - Network error, tab, focused, selected, capture-host:18324, 1 of 2']},
+                      {'focus': ['capture-host - Network error - Memory usage - 40 MB, tab, focused, selected, capture-host:18324, 1 of 2']},
                       {'headings': ['main landmark, This page isn\u2019t working, heading, level 1']},
                       {'headings': ["This page isn't working, heading, level 1"]},
                       {'walked': 'chrome-error://chromewebdata/'},
@@ -111,7 +112,7 @@ class ErrorPage(unittest.TestCase):
             self.assertEqual(pe.out_for([self.record(), self.record(**found)]), 'browser error page', found)
 
     def test_a_page_that_only_writes_of_a_network_error_is_kept(self):
-        kept = self.record(focus=['Network error, link, focused', 'Fixing a Network error - Memory usage - 90 MB, tab, focused, selected, capture-host:18300, 1 of 2'],
+        kept = self.record(focus=['Network error, link, focused', 'Network error, tab, focused, selected, 1 of 3', 'Fixing a Network error - Memory usage - 90 MB, tab, focused, selected, capture-host:18300, 1 of 2'],
                            headings=['What "This page isn\u2019t working" means, heading, level 2', 'Network error codes, heading, level 1'])
         self.assertIsNone(pe.out_for([kept, kept]))
 
@@ -221,6 +222,9 @@ class OneAtATime(unittest.TestCase):
         self.assertIn('/projects/160-old-walk (build first)', self.script_in_a_fresh_home('read', 'frozen', '160', 'old-walk'))
         self.assertIn('the walk is old-walk or none, not newer', self.script_in_a_fresh_home('read', 'frozen', '160', 'newer'))
 
+    def test_the_old_walk_is_not_read_live(self):
+        self.assertIn('the old walk is read on the frozen copies only, not live', self.script_in_a_fresh_home('read', 'live', '160', 'old-walk'))
+
     def test_the_live_pages_are_the_named_exams(self):
         self.assertIn('results/production-exam-9/frozen-pages.json', self.script_in_a_fresh_home('in-scope', 'live', '160', '1', EXAM='production-exam-9'))
 
@@ -231,6 +235,34 @@ class OneAtATime(unittest.TestCase):
         self.assertIn('MemoryHigh=', done.stdout)
         self.assertIn('MemorySwapMax=0', done.stdout)
         self.assertNotIn('MemoryMax', done.stdout)
+
+
+class ScoredSides(unittest.TestCase):
+    """A score is made of the frozen side and of each other side read in every build, so that a reading the stop rule skipped does not lose the frozen figures."""
+    def sides(self, **read):
+        with tempfile.TemporaryDirectory() as readings:
+            for side, builds in read.items():
+                for build in builds: pe.write_json(os.path.join(readings, side, build, 'report.json'), {})
+            return subprocess.run(['sh', SCRIPT, 'scored-sides', readings], capture_output=True, text=True, timeout=60, env={**os.environ, 'DEV_LOOP_BUILDS': '160=1 159=2'})
+
+    def test_every_side_read_in_every_build_is_scored(self):
+        both_builds = ('160', '159')
+        self.assertEqual(self.sides(frozen=both_builds, live=both_builds, macos=both_builds).stdout, 'frozen live macos\n')
+
+    def test_a_side_not_read_in_every_build_is_left_out_and_said(self):
+        done = self.sides(frozen=('160', '159'), live=('160',))
+        self.assertEqual((done.returncode, done.stdout), (0, 'frozen\n'))
+        self.assertIn('left out: live (not read in every build)', done.stderr)
+
+    def test_macos_without_a_live_reading_beside_it_is_left_out(self):
+        done = self.sides(frozen=('160', '159'), macos=('160', '159'))
+        self.assertEqual(done.stdout, 'frozen\n')
+        self.assertIn('left out: macos (no live reading to stand beside it)', done.stderr)
+
+    def test_without_the_frozen_reading_of_every_build_nothing_is_scored(self):
+        done = self.sides(frozen=('160',), live=('160', '159'))
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn('no frozen reading of every build', done.stderr)
 
 
 class OldWalk(unittest.TestCase):
