@@ -7,6 +7,7 @@
     python3 production_exam.py batches    <pages.json> <out dir>                                             batch-<i>.json of 25 pages each; prints how many
     python3 production_exam.py differing  <records dir> <pages.json> <out pages.json>                        the pages whose two captures show the same address and title; prints the others
     python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir>                the frozen, live and macOS rounds round2_records.py reads
+    python3 production_exam.py alone      <round dir> <reading>                                             takes every other reading out of a scored round (a macOS one is scored beside Linux's)
     python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
     python3 production_exam.py verdict    <score dir>                                                        the first line of the write-up, and each class over 2% attributed
 
@@ -324,7 +325,7 @@ def verdict(linux, macos):
 def attribution(pages, unsteady):
     """Whose a class over 2% is: `pages` is {page: the class's units on it}, none for a class the frozen side does not have, `unsteady` the pages where the fleet's two captures disagree or are in another page state."""
     total = sum(pages.values())
-    if not total: return FLEET_STATE      # there on the live side alone
+    if not total: return FLEET_STATE      # the frozen side has none of it: there on a live side alone
     return FLEET_STATE if 2 * sum(n for page, n in pages.items() if page in unsteady) > total else FORESAY
 
 
