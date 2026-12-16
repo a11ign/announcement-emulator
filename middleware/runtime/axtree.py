@@ -31,11 +31,32 @@ ADDED_ROLES = {(209, 'combobox'): 'comboBoxSelect', (212, 'gridcell'): 'gridCell
 IMAGE_PROMPT, UNLABELLED_GRAPHIC = 'To get missing image descriptions, open the context menu.', 'Unlabelled graphic'
 NAMING_ATTRIBUTES = ('alt', 'aria-label', 'aria-labelledby', 'title')      # an image with one of these is named, or said to need no name (`alt=""`)
 SMALLEST_DESCRIBED_IMAGE = 16      # pixels a side: a smaller one (a spacer, a tracking dot) is not offered a description
+UNCLIPPING_DISPLAYS = ('inline', 'contents', 'table-row', 'table-row-group', 'table-header-group', 'table-footer-group')      # `overflow` does not apply to such a box
+REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `required` attribute is of
+UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 'image')      # and the kinds of <input> it means nothing to
 
 
 def is_offscreen(bounds, viewport):
     """Whether a box (DOMSnapshot's, in page coordinates) lies wholly outside the viewport the page is scrolled to."""
     return bool(bounds and viewport and (bounds[1] + bounds[3] < 0 or bounds[1] > viewport.get('pageY', 0) + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < 0 or bounds[0] > viewport.get('pageX', 0) + viewport.get('clientWidth', 1e9)))
+
+
+def passes_by(position, style):
+    """Whether an element positioned `position` is placed past a box of the style `style` above it, which then neither holds nor clips it: an absolute one passes a box that is neither positioned nor transformed."""
+    return position == 'absolute' and style.get('position') in (None, 'static') and style.get('transform') in (None, 'none')
+
+
+def clips(element):
+    """Whether an element's box cuts off what it holds: its `overflow` is not visible, and `overflow` applies to it (it does to an <svg>, which is replaced, though its box be an inline one)."""
+    style = element.get('style', {})
+    applies = element.get('tag') == 'svg' or style.get('display') not in UNCLIPPING_DISPLAYS
+    return applies and any(style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y'))
+
+
+def is_required(properties, element):
+    """Whether NVDA says `required` of the element: the protocol says it is, or it has the attribute and is of a kind the attribute means something to. The protocol leaves it off a searchbox, a select and a radio that have it, and NVDA on the fleet says it."""
+    attrs = element.get('attrs', {})
+    return bool(properties.get('required')) or ('required' in attrs and element.get('tag') in REQUIRABLE_TAGS and (attrs.get('type') or '').lower() not in UNREQUIRABLE_INPUTS)
 
 
 def is_aria_hidden(element):
@@ -48,7 +69,7 @@ def role_of(ax):
     number = (ax.get('chromeRole') or {}).get('value')
     return ROLES.get(number) or ADDED_ROLES.get((number, (ax.get('role') or {}).get('value')), 'unknown')
 
-STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility']
+STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility', 'overflow-x', 'overflow-y', 'position', 'transform']
 # What is asked of the page in the same moment as the two trees: where it is, how loaded, and the caret of the field that has the focus.
 PAGE_JS = """JSON.stringify((() => { const a = document.activeElement, text = a && /^(INPUT|TEXTAREA)$/.test(a.tagName); let s = null; try { s = text ? [a.selectionStart, a.selectionEnd] : null; } catch (e) {} \
 return {url: location.href, title: document.title, readyState: document.readyState, lang: document.documentElement.lang || '', caret: s}; })())"""
@@ -191,6 +212,42 @@ class Dom:
             if nodes['nodeType'][i] == 1 and i not in pseudo and not in_shadow_tree(i): self.elements.append(backend)
 
     def get(self, backend): return self.by_backend.get(backend) or {}
+
+    def is_shut(self, backend):
+        """Whether an element's box has no width or no height: if it clips, it can show nothing of what it holds, however that is scrolled."""
+        box = self.get(backend).get('bounds')
+        return bool(box) and not (box[2] and box[3])
+
+    def extent(self, backend):
+        """The box the browser gives an element's object: its own, and for an inline element what is laid out in it too, since an inline box is one line high whatever it holds (a link round an image). What is positioned out of
+        the line (a screen reader's hidden words, an overlay) is not in it; an element with no box of its own (`display: contents`) stands for what it holds."""
+        element = self.get(backend); boxes = [element.get('bounds')]
+        if element.get('style', {}).get('display') == 'inline' or not element.get('bounds'):
+            boxes += [self.extent(child) for child in element.get('children', []) if self.get(child).get('style', {}).get('position') not in ('absolute', 'fixed')]
+        boxes = [box for box in boxes if box and box[2] and box[3]]
+        if not boxes: return None
+        left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
+        return [left, top, max(box[0] + box[2] for box in boxes) - left, max(box[1] + box[3] for box in boxes) - top]
+
+    def clipped_by(self, backend):
+        """The box that wholly cuts off the element's, or None: one of the boxes that contain it and clip what they hold, such as a drawer of no height or a sub-menu that is shut. Chromium calls such an object off screen
+        wherever in the viewport its own box is (`AXTree::RelativeToTreeBounds`). The boxes that contain it are not all those above it: a positioned element leaves the ones that do not place it, and one in the top layer
+        (`popover`) leaves them all."""
+        element = self.get(backend); box = self.extent(backend)
+        if not box or 'popover' in element.get('attrs', {}): return None
+        left, top, right, bottom = box[0], box[1], box[0] + box[2], box[1] + box[3]
+        position = element.get('style', {}).get('position'); above = element.get('up')
+        while above is not None and position != 'fixed':
+            number, holder = above, self.get(above); above = holder.get('up')
+            if holder.get('tag') in ('html', 'body'): break      # what they clip is the viewport's to say
+            style = holder.get('style', {}); bounds = holder.get('bounds')      # a style that was not read (no box, an older recording) is the one an element has by default
+            if passes_by(position, style): continue
+            position = style.get('position')
+            if bounds is not None and clips(holder):
+                left, top, right, bottom = max(left, bounds[0]), max(top, bounds[1]), min(right, bounds[0] + bounds[2]), min(bottom, bounds[1] + bounds[3])
+                if right <= left or bottom <= top: return number
+            if 'popover' in holder.get('attrs', {}): break
+        return None
 
     def hidden_by(self, backend):
         """The outermost element at or above the node `backend` that the page marks `aria-hidden`, or None. Read up the DOM and not up the browser's tree, which may not have the marked element at all."""
@@ -497,7 +554,7 @@ class Converter:
         if editable in ('plaintext', 'richtext'): state['editable'] = True
         if editable == 'richtext': state['richlyEditable'] = True
         if props.get('multiline') or (editable == 'richtext' and attrs.get('contenteditable') in ('', 'true') and attrs.get('aria-multiline') != 'false' and role in ('genericContainer', 'textField')): state['multiline'] = True      # an editing host of the page's own is a block of lines
-        if props.get('required'): state['required'] = True
+        if is_required(props, d): state['required'] = True
         if props.get('multiselectable'): state['multiselectable'] = True
         if props.get('orientation') in ('vertical', 'horizontal'): state[props['orientation']] = True
         if props.get('expanded') is True: state['expanded'] = True
@@ -509,6 +566,8 @@ class Converter:
             out['display'] = 'block'
             if not out.get('selected'): state['invisible'] = True
         if is_offscreen(b, viewport): state['offscreen'] = True
+        clipper = dom.clipped_by(backend) if state.get('focusable') else None
+        if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predict.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
         if role == 'genericContainer' and not d and parent_role in TEXT_FIELDS: out['htmlTag'] = 'div'; out['display'] = 'flow-root'      # the editor Chromium puts inside a text field is in a closed shadow root: not in the snapshot

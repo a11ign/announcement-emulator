@@ -163,6 +163,9 @@ read_pages() {
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
     fi
+    if ! python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2; then      # not copied, so that it cannot be scored
+      echo "dev_loop.sh: the reading in $build is spoiled: read it again (with fewer WORKERS where the cap killed them); its logs are in $project/test-results" >&2; status=1; continue
+    fi
     mkdir -p "$dest"
     if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
     else cp "$project/test-results/report.json" "$dest/report.json"; fi
@@ -190,6 +193,7 @@ score() {
     for spec in $BUILDS; do
       build="${spec%%=*}"
       [ -f "$READINGS/$build/report.json" ] || { echo "dev_loop.sh: no reading of $build under $READINGS" >&2; exit 1; }
+      [ ! -f "$READINGS/$build/run.json" ] || python3 "$HERE/dev_loop.py" whole "$READINGS/$build/run.json" >&2 || { echo "dev_loop.sh: the reading in $build is spoiled and is not scored" >&2; exit 1; }      # one made elsewhere, too
       if [ ! -f "$READINGS/$build/times.json" ]; then
         printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1 }\n' "$READING" "$build" > "$READINGS/$build/times.json"
       fi

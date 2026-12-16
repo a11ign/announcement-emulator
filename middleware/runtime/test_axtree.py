@@ -1,8 +1,8 @@
 """The DevTools tree source (axtree.py, A11-208): what it makes of recorded `Accessibility.getFullAXTree` + `DOMSnapshot` answers of three pages (fixtures/devtools, read from Chrome for Testing 155 on Linux).
 The assertions are the node list `emu/ext2/tree.js` makes of the same pages (measured on 2026-10-24 by comparing the two, field by field), for the fields the emulator reads."""
-import gzip, json, os, unittest
+import gzip, json, os, re, unittest
 
-import axtree
+import axtree, cdp, incremental
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -401,6 +401,100 @@ class TablePageUnits(unittest.TestCase):
 
 # ------------------------------------------------------------------------------------------------ a list of nodes brought up to date (A11-229, step 2)
 # `Converter.patch` makes again the nodes that can have changed and takes the rest of the list as it was; the list it gives is the one `convert` gives of the page as it is now.
+
+class FieldsAFormAsksFor(unittest.TestCase):
+    """A11-627: the protocol gives `required` to a text field and not to a searchbox, a select or a radio that have the attribute; NVDA on the fleet says it of all of them (NIST's and ox.ac.uk's on the development set)."""
+    def test_every_field_with_the_attribute_is_required_and_no_other_element(self):
+        tree = converted('required-fields', 'tree.json.gz')
+        required = [(n.get('htmlTag'), n['role']) for n in tree['nodes'] if n['state'].get('required')]
+        self.assertEqual(required, [('input', 'searchBox'), ('select', 'comboBoxSelect'), ('input', 'radioButton'), ('input', 'textField'), ('textarea', 'textField'), ('div', 'textField')])      # not the range or the submit button; the last says so by `aria-required`
+
+
+class BoxesThatClip(unittest.TestCase):
+    """A11-627: which focusable elements the boxes that contain them clip away, on a recorded page of Chromium's."""
+    def test_one_is_clipped_by_the_boxes_that_contain_it_and_by_no_other(self):
+        links = {n['name']: 'clippedBy' in n for n in converted('clipped', 'tree.json.gz')['nodes'] if n['role'] == 'link'}
+        self.assertEqual(links, {'Seen': False, 'In a shut drawer': True, 'Placed outside its parent': False, 'Fixed to the window': False, 'Placed within a shut box': True,
+                                 'First of the list': False, 'Below the fold of the list': True})
+
+
+def dom_of(*elements):
+    """A `Dom` of elements one within the other, outermost first, the last one the element asked about: each is (bounds, style, and, where it has them, `tag` and `attrs`)."""
+    dom = object.__new__(axtree.Dom)
+    dom.by_backend = {i + 1: {'bounds': e[0], 'style': e[1], 'tag': 'div', 'attrs': {}, 'up': i or None, **(e[2] if len(e) > 2 else {})} for i, e in enumerate(elements)}
+    return dom
+
+
+class WhichBoxClips(unittest.TestCase):
+    """A11-627: `Dom.clipped_by` on boxes made for one rule each. A link 100 by 20 at (0, 100); `HIDDEN` clips both ways."""
+    HIDDEN = {'overflow-x': 'hidden', 'overflow-y': 'hidden'}
+    LINK, SHUT, OPEN = [0, 100, 100, 20], [0, 0, 500, 0], [0, 0, 500, 500]
+
+    def clipper(self, *elements): return dom_of(*elements).clipped_by(len(elements))
+
+    def test_the_box_that_cuts_it_off_is_named(self):
+        self.assertEqual(self.clipper((self.SHUT, self.HIDDEN), (self.LINK, {})), 1)
+        self.assertIsNone(self.clipper((self.OPEN, self.HIDDEN), (self.LINK, {})))
+        self.assertIsNone(self.clipper((self.SHUT, {}), (self.LINK, {})))      # a box of no height that clips nothing
+
+    def test_a_box_of_no_width_or_height_is_shut(self):
+        dom = dom_of((self.SHUT, {}), ([0, 0, 0, 500], {}), (self.OPEN, {}), (None, {}))
+        self.assertEqual([dom.is_shut(n) for n in (1, 2, 3, 4)], [True, True, False, False])
+
+    def test_one_axis_that_clips_is_enough(self):
+        self.assertEqual(self.clipper(([200, 0, 50, 500], {'overflow-x': 'clip', 'overflow-y': 'visible'}), (self.LINK, {})), 1)
+
+    def test_what_two_boxes_leave_of_it_is_what_both_leave(self):
+        self.assertEqual(self.clipper(([0, 0, 40, 500], self.HIDDEN), ([60, 0, 100, 500], self.HIDDEN), (self.LINK, {})), 1)
+
+    def test_a_positioned_element_leaves_the_boxes_that_do_not_place_it(self):
+        absolute, shut = (self.LINK, {'position': 'absolute'}), (self.SHUT, self.HIDDEN)
+        self.assertIsNone(self.clipper(shut, absolute))
+        self.assertIsNone(self.clipper(shut, (self.LINK, {'position': 'fixed'})))
+        for placed in ({'position': 'relative'}, {'transform': 'matrix(1, 0, 0, 1, 0, 0)'}):
+            self.assertEqual(self.clipper((self.SHUT, {**self.HIDDEN, **placed}), absolute), 1, placed)
+        self.assertIsNone(self.clipper(shut, (self.OPEN, {'position': 'absolute'}), (self.LINK, {})))      # it is placed with the positioned box above it, which leaves the shut one
+
+    def test_a_box_that_overflow_does_not_apply_to_clips_nothing(self):
+        for display in ('inline', 'table-row'):
+            self.assertIsNone(self.clipper((self.SHUT, {**self.HIDDEN, 'display': display}), (self.LINK, {})), display)
+
+    def test_what_is_in_the_top_layer_is_cut_off_by_nothing_above_it(self):
+        self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN), (self.LINK, {}, {'attrs': {'popover': None}})))
+        self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN), (self.OPEN, {}, {'attrs': {'popover': None}}), (self.LINK, {})))
+
+    def test_an_inline_element_is_as_large_as_what_is_in_it(self):
+        """The IRS page 18102's picture links: each link's own box is a line under its image, past the box that clips both, and the fleet does not call them off screen."""
+        box, line, image = ([0, 0, 500, 100], self.HIDDEN), ([0, 100, 500, 16], {'display': 'inline'}), [0, 0, 500, 100]
+        dom = dom_of(box, line, (image, {'display': 'inline'})); dom.by_backend[2]['children'] = [3]
+        self.assertIsNone(dom.clipped_by(2))
+        self.assertEqual(self.clipper(box, line), 1)      # the same link with nothing in it
+
+    def test_what_is_positioned_out_of_an_inline_element_does_not_make_it_larger_and_what_has_no_box_does_not_hide_what_it_holds(self):
+        box, line, image = ([0, 0, 500, 100], self.HIDDEN), ([0, 100, 500, 16], {'display': 'inline'}), [0, 0, 500, 100]
+        for position, clipper in (('static', None), ('absolute', 1), ('fixed', 1)):
+            dom = dom_of(box, line, (image, {'position': position})); dom.by_backend[2]['children'] = [3]
+            self.assertEqual(dom.clipped_by(2), clipper, position)
+        dom = dom_of(box, line, (None, {}), (image, {})); dom.by_backend[2]['children'] = [3]; dom.by_backend[3]['children'] = [4]
+        self.assertIsNone(dom.clipped_by(2))
+
+    def test_an_svg_clips_what_it_holds_though_its_box_is_inline(self):
+        svg = (self.SHUT, {**self.HIDDEN, 'display': 'inline'}, {'tag': 'svg'})
+        self.assertEqual(self.clipper(svg, (self.LINK, {})), 1)
+
+    def test_the_document_s_own_boxes_and_a_box_of_no_size_say_nothing(self):
+        self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN, {'tag': 'body'}), (self.LINK, {})))
+        self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN), ([0, 100, 0, 20], {})))
+
+
+class WhatClipsIsWatched(unittest.TestCase):
+    """A11-627: an incremental read keeps the boxes and styles of the last full one, so a change of any style `clipped_by` reads must ask for a full one: the probe's layout digest covers each that the restyle does not copy."""
+    def test_every_style_read_is_copied_by_a_restyle_or_is_in_the_layout_digest(self):
+        digest = cdp.LISTENER[cdp.LISTENER.index('const boxesOf'):cdp.LISTENER.index('return {boxes, shadows, active}')]
+        for style in set(axtree.STYLES) - set(incremental.COSMETIC):
+            camel = re.sub(r'-(\w)', lambda m: m.group(1).upper(), style)
+            self.assertIn(f'cs.{camel}', digest, style)
+
 
 class Patching(unittest.TestCase):
     def setUp(self):

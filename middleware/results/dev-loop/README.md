@@ -36,7 +36,9 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 5 | frozen pages, mean of two: a page's lists leave out what it marks `aria-hidden`. **Kept** | [#96](https://github.com/a11ign/announcement-emulator/pull/96) | 86.4% -> 88.2% (87.9, 88.6); the code as merged read 88.5% | 88.6% -> 88.6% | 160: 3 (2), 159: 3 (2) | 8, 15 and 16 min |
 | 6 | frozen pages: the sweeps start where the read-through ends (pass 1's idea again). **Kept** | [#97](https://github.com/a11ign/announcement-emulator/pull/97) | 88.5% -> 89.6% | 88.6% -> 90.3% | 160: 3 (2), 159: 3 (2) | 8, 17 min |
 | 7 | frozen pages, mean of two: a scroll is told by where the page is scrolled to (`off screen`). Dropped, 159 fell | none | 89.6% -> 90.1% (90.2, 90.0) | 90.3% -> 90.0% (90.0, 90.1) | 160: 3 (2), 159: 3 (2) | 8 and 6, 18 and 19 min |
-| 8 | frozen pages, mean of two: the page's first unlabelled image is offered a description, as the fleet's Edge does. **Kept** | this one | 89.6% -> 90.5% (90.5, 90.5) | 90.3% -> 90.7% (90.7, 90.6) | 160: 3 (2), 159: 3 (2) | 6, 21 and 20 min, memory capped |
+| 8 | frozen pages, mean of two: the page's first unlabelled image is offered a description, as the fleet's Edge does. **Kept** | [#99](https://github.com/a11ign/announcement-emulator/pull/99) | 89.6% -> 90.5% (90.5, 90.5) | 90.3% -> 90.7% (90.7, 90.6) | 160: 3 (2), 159: 3 (2) | 6, 21 and 20 min, memory capped |
+| 9 | frozen and live pages: speech and `required` as the fleet's log and browser have them. **Reading thrown away** (runtimes killed at the memory cap) and read with pass 10 | with pass 10 | - | - | - | 6, 55 min |
+| 10 | frozen pages, mean of two, with pass 9: a control its containers clip away is off screen. **Kept** | this one | 90.5% -> 91.2% (91.2, 91.3) | 90.7% -> 91.3% (91.1, 91.5) | 160: 3 (2), 159: 3 (2) | 6, 21 and 22 min, memory capped |
 
 ## Pass 0: what the baseline is made of
 
@@ -97,14 +99,26 @@ The fleet's Edge says "To get missing image descriptions, open the context menu.
 
 Both readings were under the memory cap. In the second the cap killed the tab of irs.gov's forms page (18128 in `frozen-pages.json`) as well as the businessinsider one it kills in every pass, so 160 has 14 units fewer there.
 
+## Passes 9 and 10: what the fleet's log and browser make of a control
+
+**Pass 9, speech and `required`.** The fleet's log trims NVDA's strings by JavaScript's idea of white space, which takes the zero-width mark U+FEFF (doi.gov's headlines). And the DevTools tree gives `required` to a text field and not to a searchbox, a select or a radio button that has the attribute, which NVDA on the fleet says of them.
+
+Its own reading is thrown away. It was of every set at once, and the memory cap killed the Python runtime of four workers in each build; the pages those workers read afterwards had no element sweeps predicted, and the pass was scored 5 to 7 points down all the same. The harness now refuses a reading in which a runtime failed. Pass 9 changes about 14 units, so it was read with pass 10 rather than alone again.
+
+**Pass 10, a control its containers clip away.** Chromium calls an object off screen where a box that holds it clips it away, wherever in the viewport its own box is: a shut drawer on motherjones.com, a sub-menu of no height on voanews.com, bu.edu's menu. NVDA on the fleet says `off screen` of each link the Tab key reaches there, and the runtime judged by the viewport alone. Passes 4 and 7 had looked for the cause in scrolling.
+
+The first reading of it showed one fault: a link round an image is an inline box, one line high, which lay past the box that clips the image (14 links of one page were wrongly called off screen). An inline element is now as large as what is in it.
+
+The two readings that judged the pass were of the code before a second review's fixes. One of those fixes took a node that had moved to be one its box could show, and the next reading gave back most of the gain (90.6% on 160): the browser scrolls a shut box's content too, and moves the link that takes the focus to the top of a box of no height. What a box of no width or height clips is now off screen whether it moved or not. The code as merged read 91.5% on 160 (8656 units) and 91.4% on 159 (8648).
+
 ## What is left on the frozen pages
 
-As of pass 8, three classes are over 1.5% on each build:
+As of pass 10, three classes are over 1.5% on each build:
 
 | class | 160 | 159 | largest pages | what is known |
 |---|---|---|---|---|
-| `unexplained, stops` | 3.3% | 3.3% | ocw.mit.edu/search 104 | the fleet's page state: its disclosure probe opened a panel before the walk. The other pages have under 20 units each and are not attributed |
-| `no counterpart, stops` | 2.5% | 2.5% | classes.berkeley.edu 65, marksandspencer.com 49, jsfiddle.net 25, nps.gov 21 | the fleet's page state on classes.berkeley.edu, marksandspencer.com and nps.gov: its form-field sweep pressed collapsed controls and left them open (7, 4 and 2 presses in their records). On jsfiddle.net the test's walk is held in a code editor |
+| `unexplained, stops` | 2.4% to 2.7% | 2.4% to 2.6% | ocw.mit.edu/search 104 | the fleet's page state: its disclosure probe opened a panel before the walk. The other pages have under 20 units each and are not attributed |
+| `no counterpart, stops` | 2.5% | 2.5% | classes.berkeley.edu 65, marksandspencer.com 49, jsfiddle.net 25, nps.gov 21 | the fleet's page state on classes.berkeley.edu, marksandspencer.com and nps.gov: its form-field sweep pressed collapsed controls and left them open (7, 4 and 2 presses in their records). On marksandspencer.com about 40 of the units are the fleet's second time round the page: its walk ran 150 stops, the test's ends after one lap (85). On jsfiddle.net the test's walk is held in a code editor |
 | past the end of the predicted walk | 1.9% | 1.9% | trello.com 98, thesaurus.com 34, dictionary.com 28 | a consent dialog holds the test's walk: the test takes the focus off the page's element before it presses Tab, and the fleet presses Tab from the top. The test's walk is part of the measure, so changing it is the owner's decision |
 
-93% is 8800 of 9462 units: 160 is about 240 short of it and 159 about 220.
+93% is 8800 of 9462 units: each build is about 165 short of it. The three classes are 650 units, and most of them are what the fleet's walk did that the test's walk, which is part of the measure, did not.

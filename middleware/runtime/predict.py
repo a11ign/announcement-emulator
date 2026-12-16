@@ -38,7 +38,16 @@ TEXT_NODES = ('inlineTextBox', 'lineBreak')
 MODAL_ROLES = ('dialog', 'alertDialog')
 
 
-def phrase(strings): return ', '.join(s for s in (re.sub(r'\s+', ' ', x).strip() for x in strings if isinstance(x, str)) if s)
+JS_SPACE = r'[\s\ufeff]'      # JavaScript's `\s`, which takes the zero-width mark U+FEFF; Python's does not
+
+
+def as_logged(text):
+    """A string of speech as the fleet's records have it: Guidepup, which logs NVDA there, trims it and makes one space of a run, by JavaScript's `\s` (q3/sweep.py `phrase_of`). A single mark inside a word stays."""
+    text = re.sub(r'\s+', ' ', re.sub(JS_SPACE + '{2,}', ' ', text))
+    return re.sub(f'^{JS_SPACE}+|{JS_SPACE}+$', '', text)
+
+
+def phrase(strings): return ', '.join(s for s in (as_logged(x) for x in strings if isinstance(x, str)) if s)
 
 
 class SnapshotSession:
@@ -291,6 +300,13 @@ def view_moved(before, after):
     return any(n['uid'] in was and was[n['uid']] != off(n) for n in after['nodes'])
 
 
+def stays_clipped(was, now):
+    """Whether one box cuts a node off in both trees and could not have shown it in between. A shut box (of no width or height) shows nothing, though the browser scrolls its content to the node all the same. A box
+    with some room, as a list, may have shown the node and scrolled on: there the node must be where it was on the page."""
+    if was.get('clippedBy') is None or now.get('clippedBy') != was['clippedBy']: return False
+    return bool(now.get('clippedShut')) or now.get('location') == was.get('location')
+
+
 SCROLL_SETTLED_MS = 100      # a tree read within this time of a move shows the page before the browser has scrolled to the element: round 3's healthcare.gov trees began 11 to 17 ms after a focus and still had the node off the screen that the next, 76 ms after, has on it
 
 
@@ -311,7 +327,7 @@ def waits_for_scroll(trees, node, event):
     if event.get('backendNodeId') is None: return False
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     was = None if before is None else node_of(before, node['uid'])
-    return after is None and was is not None and bool(was.get('state', {}).get('offscreen'))
+    return after is None and was is not None and bool(was.get('state', {}).get('offscreen') or was.get('clippedBy') is not None)
 
 
 def node_of(snap, uid): return next((n for n in snap['nodes'] if n['uid'] == uid), None)
@@ -321,11 +337,16 @@ def stays_off_screen(trees, node, event):
     """Whether the browser could not bring `node` onto the screen when it took the focus. Chromium scrolls a focused element into view, so a node that was off the screen in the tree read before the move and
     still is in the first tree read `SCROLL_SETTLED_MS` after it, with no node coming into the viewport or leaving it between the two (the page was not scrolled), is one it could not scroll to: a link in a box fixed beyond the window, left of the page, in a clipped container, or on a page
     that cannot scroll (a consent notice has locked it). NVDA is told the object's state as the browser has it, and says `off screen`. Any scroll between the two trees is the browser bringing something into view, and says
-    nothing of this node: it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, or none after it, the node is taken as on the screen."""
+    nothing of this node: it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, or none after it, the node is taken as on the screen.
+
+    A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
+    that the Tab key still walks)."""
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     if before is None or after is None: return False
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
-    if was is None or now is None or not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
+    if was is None or now is None: return False
+    if stays_clipped(was, now): return True
+    if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
     return not view_moved(before, after)
 
 

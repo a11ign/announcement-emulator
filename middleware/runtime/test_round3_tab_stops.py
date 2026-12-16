@@ -108,6 +108,47 @@ class TheTreesAroundAMove(unittest.TestCase):
         self.assertFalse(predict.stays_off_screen(trees, dict(trees[0]['nodes'][1], uid=99), {'t': 10, 'backendNodeId': 1}))
 
 
+class AControlItsContainersClipAway(unittest.TestCase):
+    """A11-627: Chromium calls an object off screen where a box that holds it clips it away, wherever its own box is (a shut drawer's links on motherjones.com, a sub-menu's on voanews.com, bu.edu's menu)."""
+    def trees(self, before, after, scrolled=False):
+        """Two trees of a link that is in the viewport and a button that comes into it where `scrolled`; `before` and `after` say whether the link is clipped away."""
+        clip = lambda clipped: {'clippedBy': 7} if clipped else {}
+        return [tree_of(button(1, 'Link', **clip(clipped)), button(2, 'Beside', state={'offscreen': True} if off else {}), t=t) for t, clipped, off in ((1, before, scrolled), (200, after, False))]
+
+    def told_off_screen(self, trees): return predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1})
+
+    def test_it_is_off_the_screen_when_it_takes_the_focus_though_the_page_was_scrolled(self):
+        self.assertTrue(self.told_off_screen(self.trees(True, True)))
+        self.assertTrue(self.told_off_screen(self.trees(True, True, scrolled=True)))
+
+    def test_one_the_browser_uncovers_or_that_was_in_view_is_on_the_screen(self):
+        self.assertFalse(self.told_off_screen(self.trees(True, False)))      # a list that scrolled its item into view, a menu that opens to the focus
+        self.assertFalse(self.told_off_screen(self.trees(False, True)))
+
+    def test_one_in_a_list_that_scrolled_between_the_trees_is_not_said_to_be_off_it(self):
+        """Three Tabs through a list of one line: the second item is below it in the tree read before and above it in the one read after."""
+        trees = [tree_of(button(1, 'Item 2', clippedBy=7, location={'top': top}), t=t) for t, top in ((1, 30), (200, -30))]
+        self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
+    def test_what_happens_to_another_node_of_the_box_says_nothing_of_it(self):
+        """A skip link that the same box shows while it has the focus, and clips once it has not."""
+        trees = [tree_of(button(1, 'Link', clippedBy=7, location={'top': 30}), button(2, 'Skip', **extra), t=t) for t, extra in ((1, {}), (200, {'clippedBy': 7}))]
+        self.assertTrue(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
+    def test_one_a_shut_box_holds_is_off_the_screen_though_the_browser_scrolled_it_within_that_box(self):
+        """motherjones.com's drawer, 280 by 0: Chromium moves the link that takes the focus to the drawer's top, where it is still not to be seen."""
+        trees = [tree_of(button(1, 'Guns', clippedBy=7, clippedShut=True, location={'top': top}), t=t) for t, top in ((1, 376), (200, 37))]
+        self.assertTrue(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
+    def test_one_that_another_box_clips_in_the_second_tree_is_not_said_to_be_off_it(self):
+        trees = [tree_of(button(1, 'Link', clippedBy=box), t=t) for t, box in ((1, 7), (200, 8))]
+        self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
+    def test_a_move_to_it_waits_for_the_tree_that_shows_whether_it_was_uncovered(self):
+        trees = self.trees(True, True)[:1]
+        self.assertTrue(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
+
 class AMoveTheBrowserToldOf(Moving):
     """The predictor, on the stand-in of test_focus_trees.py: what the document is told of the node that took the focus is what `focused_on` makes of the tree and the event."""
     def setUp(self):
