@@ -49,7 +49,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 18 | a finished page state is keyed by its own address (A11-640). Not read: no dev page changes address, so it is not counted as a measured pass | [#105](https://github.com/a11ign/announcement-emulator/pull/105) | not read | not read | - | - |
 | 19 | frozen pages, mean of two: focus inside a shadow tree is told as the element that has it, not the tree's host. **Kept**; `unexplained, stops` does not move | [#106](https://github.com/a11ign/announcement-emulator/pull/106) | 93.2% -> 93.3% (93.3, 93.2) | 93.4% -> 93.5% (93.5, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min |
 | 20 | not a reading, so not counted as a measured pass: when the fleet says `off screen`, from two fleet jobs on test pages. No rule for the runtime came out of it and nothing changed | [#107](https://github.com/a11ign/announcement-emulator/pull/107) | not read | not read | - | - |
-| 21 | frozen pages, mean of two: `off screen` for a control kept left of the page or above it, which no scroll reaches. **Dropped** by the keep rule (the figure fell on both builds) | - | 93.3% -> 93.1% (93.2, 93.0) | 93.5% -> 92.9% (92.5, 93.4) | 160: 2 (1), 159: 2 (1); first reading 2 (2) | 4, 38 and 37 min |
+| 21 | frozen pages, mean of two: `off screen` for a control kept left of the page or above it, which no scroll reaches. **Dropped** by the keep rule (the figure fell on both builds) | [#109](https://github.com/a11ign/announcement-emulator/pull/109) | 93.3% -> 93.1% (93.2, 93.0) | 93.5% -> 92.9% (92.5, 93.4) | 160: 2 (1), 159: 2 (1); first reading 2 (2) | 4, 38 and 37 min |
 
 ## Pass 0: what the baseline is made of
 
