@@ -419,6 +419,7 @@ class Converter:
                 if any(now.get(x) != was.get(x) for x in now.keys() | was.keys() if x not in ('focused', 'offscreen')): raise Unpatchable('the state of a node changed')
             elif k not in PATCHABLE: raise Unpatchable(f'{k} of a node changed')
             elif k in ('name', 'nameFrom') and c.roles[i] in TEXTUAL: raise Unpatchable('the text of a node changed')
+            elif k in ('name', 'nameFrom') and c.roles[i] == 'image': raise Unpatchable('the name of an image changed')      # which image is the first unlabelled one may change with it
         new = dict(nodes[i])
         for k in changed:
             if k == 'state': continue
@@ -568,12 +569,12 @@ class Converter:
 
     @staticmethod
     def offer_image_description(nodes):
-        """Names the page's first unlabelled image as Chromium names it to NVDA on the fleet. A later change of the image alone does not move the name (`patch`); a change of the page's elements converts the page whole."""
+        """Names the page's first unlabelled image as Chromium names it to NVDA on the fleet. One the page hides is passed over: it is in the tree only once the focus has been among what hid it, and a sweep leaves it out."""
         for nd in nodes:
             box = nd.get('location') or {}
-            if (nd['role'] == 'image' and nd.get('htmlTag') == 'img' and nd.get('url') and not nd.get('name') and not any(a in nd['_dom']['attrs'] for a in NAMING_ATTRIBUTES)
+            if (nd['role'] == 'image' and nd.get('htmlTag') == 'img' and nd.get('url') and not nd.get('name') and 'ariaHidden' not in nd and not any(a in nd['_dom']['attrs'] for a in NAMING_ATTRIBUTES)
                     and min(box.get('width', 0), box.get('height', 0)) >= SMALLEST_DESCRIBED_IMAGE):
-                nd.update(name=IMAGE_PROMPT, nameFrom='attribute', roleDescription=UNLABELLED_GRAPHIC)
+                nd.update(name=IMAGE_PROMPT, nameFrom='attribute', roleDescription=UNLABELLED_GRAPHIC, unnamedImage=True)      # `unnamedImage`: the name is the browser's, the page gave none
                 return
 
     def defaults(self, nodes, parent_of):

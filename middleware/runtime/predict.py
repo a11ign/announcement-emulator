@@ -462,7 +462,7 @@ class Predictor:
         self.doc.b._emuUrl = address_of(snap)      # the document's address is the one it has now: a page that changes it without a load (pushState) makes other links "same page" (browseMode.py:2192-2200, gecko_ia2.py:605; Chromium: ax_platform_node_win.cc:8389-8393)
 
     def node_info(self, node):
-        return {'role': node['role'], 'name': node.get('name'), 'uid': node['uid']} if node else None
+        return {'role': node['role'], 'name': None if node.get('unnamedImage') else node.get('name'), 'uid': node['uid']} if node else None      # (flags.py reads a name as the page's)
 
     def on_snapshot(self, snap):
         self.stats['snapshots'] += 1

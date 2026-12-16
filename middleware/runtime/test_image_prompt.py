@@ -2,6 +2,7 @@
 import gzip, json, os, subprocess, unittest
 
 import axtree
+import predict
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,10 +16,40 @@ class TheFirstImageWithNoName(unittest.TestCase):
 
     def images(self, tree): return [(str(n.get('url', '')).rsplit('/', 1)[-1], n.get('name'), n.get('roleDescription')) for n in tree['nodes'] if n['role'] == 'image']
 
+    def offered(self, tree): return [name for name, _, role in self.images(tree) if role == 'Unlabelled graphic']
+
+    def backend(self, file): return next(n for n in self.converter.convert(self.raw)['nodes'] if str(n.get('url', '')).endswith(file))['backendId']
+
+    def with_attribute(self, backend, name, value):
+        """The page's own answers with one attribute more on one element."""
+        raw = json.loads(json.dumps({k: v for k, v in self.raw.items() if k != '_dom'})); strings = raw['dom']['strings']
+        for document in raw['dom']['documents']:
+            for i, b in enumerate(document['nodes']['backendNodeId']):
+                if b == backend: document['nodes']['attributes'][i] += [len(strings), len(strings) + 1]; strings += [name, value]
+        raw['_dom'] = axtree.Dom(raw['dom'], ())
+        return raw
+
     def test_it_alone_of_the_page_s_images_is_named_and_is_an_unlabelled_graphic(self):
-        """Not named: a spacer under 16 pixels, an <svg>, the image after the first, and one with `alt`."""
-        self.assertEqual(self.images(self.converter.convert(self.raw)), [('spacer.gif', None, None), ('', None, None),
-            ('logo.gif', 'To get missing image descriptions, open the context menu.', 'Unlabelled graphic'), ('second.gif', None, None), ('named.gif', 'A red kite', None)])
+        """Not named: images under 16 pixels on either side, an <svg>, an image with a `title`, an `aria-label` or an empty `alt` (kept in the tree because it takes the focus), the second image that would do (the first is 16 by 16), and one with `alt`."""
+        self.assertEqual(self.images(self.converter.convert(self.raw)), [('spacer.gif', None, None), ('', None, None), ('focusable.gif', None, None), ('narrow.gif', None, None), ('flat.gif', None, None), ('titled.gif', 'A chart', None),
+            ('labelled.gif', 'A map', None), ('logo.gif', 'To get missing image descriptions, open the context menu.', 'Unlabelled graphic'), ('second.gif', None, None), ('named.gif', 'A red kite', None)])
+
+    def test_an_image_the_page_hides_is_passed_over(self):
+        tree = axtree.Converter().convert(self.with_attribute(self.backend('logo.gif'), 'aria-hidden', 'true'))      # in the tree as Chromium leaves it after the focus has been in it
+        self.assertEqual(self.offered(tree), ['second.gif'])
+
+    def test_a_record_of_it_does_not_give_the_browser_s_offer_as_the_page_s_name(self):
+        """flags.py calls a focused image with no name `focus-without-name`."""
+        image = next(n for n in self.converter.convert(self.raw)['nodes'] if n.get('unnamedImage'))
+        self.assertIsNone(predict.Predictor.node_info(None, image)['name'])
+
+    def test_an_image_whose_name_changed_is_not_patched(self):
+        """A `title` given to the first image passes the offer on to the next, which a patch of the one image does not see."""
+        backend = self.backend('logo.gif')
+        self.converter.convert(self.raw, retain=True)
+        ax = {n['nodeId']: dict(n, name=dict(n.get('name', {}), value='Home')) if n.get('backendDOMNodeId') == backend else n for n in self.raw['ax']}
+        changed = {i for i, n in ax.items() if n.get('backendDOMNodeId') == backend}
+        with self.assertRaises(axtree.Unpatchable): self.converter.patch(ax, changed, set(), self.raw['_dom'], self.raw['page'], self.raw['viewport'])
 
     def test_a_patch_of_that_image_keeps_its_name(self):
         first = self.converter.convert(self.raw, retain=True)
@@ -41,7 +72,7 @@ class TheFirstImageWithNoNameWithNvda(unittest.TestCase):
     def test_it_is_among_the_graphics_in_the_fleet_s_words(self):
         out = subprocess.run([str(PYTHON), '-I', '-c', SWEEP_OF_THE_IMAGES], cwd=HERE, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
-        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), ['To get missing image descriptions, open the context menu., Unlabelled graphic, same page, link', 'A red kite, graphic'])
+        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), ['focusable, graphic', 'A chart, graphic', 'A map, graphic', 'To get missing image descriptions, open the context menu., Unlabelled graphic, same page, link', 'A red kite, graphic'])
 
 
 if __name__ == '__main__': unittest.main()
