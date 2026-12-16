@@ -124,7 +124,8 @@ No page was dropped after the capture. The new `browser error page` rule, run ov
 * **Fleet:** job `fj-20261216T174810Z-04a150`, 29 pages × 2 passes on 10 boxes, 58 of 58 captured ([`boxes.md`](boxes.md), [`fleet-job.json`](fleet-job.json)).
 * **Linux readings:** 17:48:26Z to 18:34:44Z, one at a time, 4 workers, all six in the rule's order, beside the fleet capture for the first 33 minutes. None was skipped or read twice.
 * **macOS:** run 49871098269, 2 builds × 2 shards, 18:23Z to 18:36Z, every job got a runner ([`macos-run.txt`](macos-run.txt)).
-* **Changed after the freeze**, nothing in the runtime, the package's source or the measure as read: `production_exam.py` (`figures.json`'s note called the pages the development ones; it now says what they are).
+* **Changed after the freeze**, nothing in the runtime, the package's source or the measure as read: `production_exam.py` (`figures.json`'s note called the pages the development ones; it now says what they are), and `src/supported.ts`,
+  whose check of the version list refused an exam kept as an earlier round (its number is 4.5). Neither is read by a figure.
 * The unit-by-unit verdicts used the fleet's captures and a Tab walk of each untouched copy in Chromium 160, headless, 1008x729, made after the figures. It changes none of them.
 
 ## Each page

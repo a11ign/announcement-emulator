@@ -99,6 +99,7 @@ test("a build keeps the figures of its earlier rounds as a record, newest round 
   const bad = problemsIn(withEarlier([{ round: 0, measured: { "extension-linux": figure(0.5, 100, "x"), "devtools-linux": { agreement: 2, units: 0, date: "d", figure: "" } } }, { round: 1 }, round(1, [])]));
   for (const wanted of ["builds[0].earlier[0].round is not a round number", "builds[0].earlier[0].measured.extension-linux is not one of", "builds[0].earlier[0].measured.devtools-linux.agreement", "builds[0].earlier[0].measured.devtools-linux.units",
     "builds[0].earlier[1].measured is missing", "builds[0].earlier is not newest round first, one entry for each round"]) assert.ok(bad.some((p) => p.includes(wanted)), `${wanted}\n${bad.join("\n")}`);
+  assert.deepEqual(problemsIn(withEarlier([round(4.5, ["devtools-linux"]), round(4, ["devtools-linux"])])), [], "a production exam's round is between two agreement rounds");
   assert.match(problemsIn(withEarlier({ round: 2 })).join(), /builds\[0\]\.earlier is not a list of rounds/);
   assert.match(problemsIn(withEarlier([round(1, ["devtools-linux"]), round(2, ["devtools-linux"])])).join(), /earlier is not newest round first/);
   assert.match(problemsIn(withEarlier([round(2, ["devtools-linux"]), round(2, ["devtools-macos"])])).join(), /earlier is not newest round first, one entry for each round/);
@@ -228,12 +229,15 @@ test("every figure the list ships is in the repository, and its agreement.txt gi
   }
 });
 
+/** The folder under `results/` a round's figures are in: a production exam's names no number (agreement/round.py `PRODUCTION_EXAM_ROUNDS`). */
+const roundFolder = (round: number) => ({ 4.5: "production-exam", 4.6: "production-exam-2" } as Record<number, string>)[round] ?? `agreement-round-${round}`;
+
 test("every earlier round's figure the list keeps as the record is in the repository under its own round, and its agreement.txt gives the same rate and units", () => {
   for (const build of shipped.builds) {
     for (const [at, earlier] of (build.earlier ?? []).entries()) {
       for (const [key, figure] of Object.entries(earlier.measured)) {
         const where = `${build.chromium} earlier[${at}] (round ${earlier.round}) ${key}`;
-        assert.ok(figure.figure.includes(`/agreement-round-${earlier.round}/`) && figure.figure.includes(`/${build.chromium}/${key}/`), `${where}: the figure path names its round, build and reading (${figure.figure})`);
+        assert.ok(figure.figure.includes(`/${roundFolder(earlier.round)}/`) && figure.figure.includes(`/${build.chromium}/${key}/`), `${where}: the figure path names its round, build and reading (${figure.figure})`);
         const lines = readFileSync(join(repoRoot, figure.figure, "agreement.txt"), "utf8").split("\n").filter((l) => l.startsWith("all channels: "));
         const headline = /^all channels: (\d+) of (\d+) units agreed = ([\d.]+)%$/.exec(lines.at(-1) ?? "");
         assert.ok(headline, `${where}: agreement.txt has a headline line`);
