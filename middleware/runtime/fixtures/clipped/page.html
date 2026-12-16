@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Boxes that clip what they hold</title>
+<style>
+  .shut { height: 0; overflow: hidden; }
+  .holds { position: relative; }
+  .out { position: absolute; top: 300px; left: 20px; }
+  .pinned { position: fixed; top: 340px; left: 20px; }
+  .list { height: 30px; overflow: auto; }
+  .list a { display: block; height: 30px; }
+</style>
+</head>
+<body>
+<main>
+<a href="#a">Seen</a>
+<div class="shut"><a href="#b">In a shut drawer</a></div>
+<div class="shut"><a class="out" href="#c">Placed outside its parent</a></div>
+<div class="shut"><a class="pinned" href="#d">Fixed to the window</a></div>
+<div class="shut holds"><a class="out" href="#e">Placed within a shut box</a></div>
+<div class="list"><a href="#f">First of the list</a><a href="#g">Below the fold of the list</a></div>
+</main>
+</body>
+</html>

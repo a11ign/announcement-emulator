@@ -108,6 +108,28 @@ class TheTreesAroundAMove(unittest.TestCase):
         self.assertFalse(predict.stays_off_screen(trees, dict(trees[0]['nodes'][1], uid=99), {'t': 10, 'backendNodeId': 1}))
 
 
+class AControlItsContainersClipAway(unittest.TestCase):
+    """A11-627: Chromium calls an object off screen where a box that holds it clips it away, wherever its own box is (a shut drawer's links on motherjones.com, a sub-menu's on voanews.com, bu.edu's menu)."""
+    def trees(self, before, after, scrolled=False):
+        """Two trees of a link that is in the viewport and a button that comes into it where `scrolled`; `before` and `after` say whether the link is clipped away."""
+        clip = lambda clipped: {'clipped': True} if clipped else {}
+        return [tree_of(button(1, 'Link', **clip(clipped)), button(2, 'Beside', state={'offscreen': True} if off else {}), t=t) for t, clipped, off in ((1, before, scrolled), (200, after, False))]
+
+    def told_off_screen(self, trees): return predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1})
+
+    def test_it_is_off_the_screen_when_it_takes_the_focus_though_the_page_was_scrolled(self):
+        self.assertTrue(self.told_off_screen(self.trees(True, True)))
+        self.assertTrue(self.told_off_screen(self.trees(True, True, scrolled=True)))
+
+    def test_one_the_browser_uncovers_or_that_was_in_view_is_on_the_screen(self):
+        self.assertFalse(self.told_off_screen(self.trees(True, False)))      # a list that scrolled its item into view, a menu that opens to the focus
+        self.assertFalse(self.told_off_screen(self.trees(False, True)))
+
+    def test_a_move_to_it_waits_for_the_tree_that_shows_whether_it_was_uncovered(self):
+        trees = self.trees(True, True)[:1]
+        self.assertTrue(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
+
 class AMoveTheBrowserToldOf(Moving):
     """The predictor, on the stand-in of test_focus_trees.py: what the document is told of the node that took the focus is what `focused_on` makes of the tree and the event."""
     def setUp(self):

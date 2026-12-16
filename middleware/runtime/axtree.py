@@ -49,7 +49,7 @@ def role_of(ax):
     number = (ax.get('chromeRole') or {}).get('value')
     return ROLES.get(number) or ADDED_ROLES.get((number, (ax.get('role') or {}).get('value')), 'unknown')
 
-STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility']
+STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility', 'overflow-x', 'overflow-y', 'position', 'transform']
 # What is asked of the page in the same moment as the two trees: where it is, how loaded, and the caret of the field that has the focus.
 PAGE_JS = """JSON.stringify((() => { const a = document.activeElement, text = a && /^(INPUT|TEXTAREA)$/.test(a.tagName); let s = null; try { s = text ? [a.selectionStart, a.selectionEnd] : null; } catch (e) {} \
 return {url: location.href, title: document.title, readyState: document.readyState, lang: document.documentElement.lang || '', caret: s}; })())"""
@@ -192,6 +192,24 @@ class Dom:
             if nodes['nodeType'][i] == 1 and i not in pseudo and not in_shadow_tree(i): self.elements.append(backend)
 
     def get(self, backend): return self.by_backend.get(backend) or {}
+
+    def clipped_away(self, backend):
+        """Whether the element's box is wholly cut off by boxes that contain it and clip what they hold: a drawer of no height, a sub-menu that is shut. Chromium calls such an object off screen wherever in the viewport its own
+        box is (`AXTree::RelativeToTreeBounds`). The boxes that contain it are not all those above it: a positioned element leaves the ones that do not place it."""
+        element = self.get(backend); box = element.get('bounds')
+        if not box or not box[2] or not box[3]: return False
+        left, top, right, bottom = box[0], box[1], box[0] + box[2], box[1] + box[3]
+        position = element.get('style', {}).get('position'); above = element.get('up')
+        while above is not None and position != 'fixed':
+            holder = self.get(above); above = holder.get('up')
+            if holder.get('tag') in ('html', 'body'): break      # what they clip is the viewport's to say
+            style = holder.get('style', {}); bounds = holder.get('bounds')      # a style that was not read (no box, an older recording) is the one an element has by default
+            if position == 'absolute' and style.get('position') in (None, 'static') and style.get('transform') in (None, 'none'): continue
+            position = style.get('position')
+            if bounds is None or all(style.get(axis) in (None, 'visible') for axis in ('overflow-x', 'overflow-y')): continue
+            left, top, right, bottom = max(left, bounds[0]), max(top, bounds[1]), min(right, bounds[0] + bounds[2]), min(bottom, bounds[1] + bounds[3])
+            if right <= left or bottom <= top: return True
+        return False
 
     def hidden_by(self, backend):
         """The outermost element at or above the node `backend` that the page marks `aria-hidden`, or None. Read up the DOM and not up the browser's tree, which may not have the marked element at all."""
@@ -510,6 +528,7 @@ class Converter:
             out['display'] = 'block'
             if not out.get('selected'): state['invisible'] = True
         if is_offscreen(b, viewport): state['offscreen'] = True
+        if state.get('focusable') and dom.clipped_away(backend): out['clipped'] = True      # read for a focus move alone (predict.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
         if role == 'genericContainer' and not d and parent_role in TEXT_FIELDS: out['htmlTag'] = 'div'; out['display'] = 'flow-root'      # the editor Chromium puts inside a text field is in a closed shadow root: not in the snapshot

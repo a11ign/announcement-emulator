@@ -410,6 +410,14 @@ class FieldsAFormAsksFor(unittest.TestCase):
         self.assertEqual(required, [('input', 'searchBox'), ('select', 'comboBoxSelect'), ('input', 'radioButton'), ('input', 'textField'), ('textarea', 'textField')])
 
 
+class BoxesThatClip(unittest.TestCase):
+    """A11-627: which focusable elements the boxes that contain them clip away, on a recorded page of Chromium's."""
+    def test_one_is_clipped_by_the_boxes_that_contain_it_and_by_no_other(self):
+        links = {n['name']: bool(n.get('clipped')) for n in converted('clipped', 'tree.json.gz')['nodes'] if n['role'] == 'link'}
+        self.assertEqual(links, {'Seen': False, 'In a shut drawer': True, 'Placed outside its parent': False, 'Fixed to the window': False, 'Placed within a shut box': True,
+                                 'First of the list': False, 'Below the fold of the list': True})
+
+
 class Patching(unittest.TestCase):
     def setUp(self):
         with gzip.open(os.path.join(HERE, 'fixtures', 'structure', 'devtools-lists.json.gz'), 'rt') as f: self.raw = json.load(f)
