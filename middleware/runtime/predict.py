@@ -67,7 +67,7 @@ class SweepSession(SnapshotSession):
     def dump(self):
         nodes, focus_ix = super().dump()
         nodes = without_aria_hidden(nodes, focus_ix)      # first: what is hidden beside a dialog leaves the dialog alone in the tree, as the page's was
-        if behind_a_modal_dialog({'nodes': nodes}): nodes = rooted_at_the_dialog(nodes, address_of(self.snap))
+        if behind_a_modal_dialog({'nodes': nodes, 'focusIx': focus_ix}): nodes = rooted_at_the_dialog(nodes, address_of(self.snap))
         return nodes, focus_ix
 
 
@@ -107,9 +107,14 @@ def index_children(snap):
     return snap
 
 
+def swept_nodes(snap):
+    """The nodes of a tree that a sweep of it reads: without what the page hides (`without_aria_hidden`), a part that holds the focus kept."""
+    return without_aria_hidden(snap['nodes'], snap.get('focusIx'))
+
+
 def tree_signature(snap):
     """What a screen reader reads of a state: roles and names, in order. Two states with the same signature are one state to a sweep."""
-    rows = [(n['role'], n.get('name') or '', n.get('value') or '') for n in without_aria_hidden(snap['nodes']) if n['role'] not in ('inlineTextBox', 'lineBreak')]
+    rows = [(n['role'], n.get('name') or '', n.get('value') or '') for n in swept_nodes(snap) if n['role'] not in ('inlineTextBox', 'lineBreak')]
     return hashlib.sha1(json.dumps(rows).encode()).hexdigest()[:16]
 
 
@@ -124,7 +129,7 @@ def tree_digest(snap):
 
 def content_nodes(snap):
     """How many nodes of a tree are there for a screen reader to read: the ones `tree_signature` reads."""
-    return sum(1 for n in without_aria_hidden(snap['nodes']) if n['role'] not in TEXT_NODES)
+    return sum(1 for n in swept_nodes(snap) if n['role'] not in TEXT_NODES)
 
 
 LISTED_ROLES = frozenset(('heading', 'link', 'button', 'popUpButton', 'checkBox', 'radioButton', 'comboBoxSelect', 'textField', 'textFieldWithComboBox', 'searchBox', 'listBox', 'slider', 'spinButton', 'switch',
@@ -133,7 +138,7 @@ LISTED_ROLES = frozenset(('heading', 'link', 'button', 'popUpButton', 'checkBox'
 
 def listed_signature(snap):
     """What a sweep of a tree would list, as a set of (role, name): two trees with the same one give the same lists, whatever else on the page was said or drawn again. Prose is not in it, nor is a node's place."""
-    return frozenset((n['role'], n.get('name') or '') for n in without_aria_hidden(snap['nodes']) if n['role'] in LISTED_ROLES)
+    return frozenset((n['role'], n.get('name') or '') for n in swept_nodes(snap) if n['role'] in LISTED_ROLES)
 
 
 def describe_tree(snap):
@@ -153,7 +158,8 @@ def behind_a_modal_dialog(snap):
     """Whether a tree is a dialog and nothing else. Chromium leaves every node outside an open modal dialog (`showModal()`) out of its accessibility tree (DevTools' `activeModalDialog`, a reason a node is ignored),
     so a page that opens one, a consent notice, is read as the dialog alone from then on. The fleet's NVDA reads the same: only the dialog, as the buffer of a web dialog that is rooted at it (`WebDialog`,
     NVDA's `behaviors.py`; the records are in results/round-2-causes/a11-614-modal-at-load.md). A `load` is swept from the page's own tree, before the notice, where there is one (`keep_in_state`), and a tree that is the dialog alone is swept from the dialog (`rooted_at_the_dialog`)."""
-    children = root_children(snap)
+    nodes = swept_nodes(snap)
+    children = root_children(snap if nodes is snap['nodes'] else {'nodes': nodes})
     return len(children) == 1 and children[0]['role'] in MODAL_ROLES
 
 
@@ -168,7 +174,7 @@ def rooted_at_the_dialog(nodes, address):
 
 def hides_the_page(snap, kept):
     """Whether `snap`, a tree that is a dialog and nothing else, is a page that a modal dialog hides: the tree `kept` is a page it has fewer nodes than (else a page that is a dialog, after a tree with nothing drawn yet, is the dialog's)."""
-    return behind_a_modal_dialog(snap) and not behind_a_modal_dialog(kept) and len(kept['nodes']) > len(snap['nodes'])
+    return behind_a_modal_dialog(snap) and not behind_a_modal_dialog(kept) and len(swept_nodes(kept)) > len(swept_nodes(snap))
 
 
 def nearly_empty(found, about):
@@ -715,7 +721,7 @@ class Predictor:
         for a sweep that finds next to nothing (`retried`)."""
         state = page.state
         state['seen'] = time.time(); state['trees'] += 1; state['last'] = snap
-        if len(without_aria_hidden(snap['nodes'])) >= len(without_aria_hidden(state['fullest']['nodes'])): state['fullest'] = snap
+        if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
         if not hides_the_page(snap, state['snap']): state['snap'] = snap
 
     def end_state(self, page, ended_by):

@@ -41,16 +41,20 @@ stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 # ---- the pages: the rounds listed in rounds.txt, as one file
 ROUND_DIRS=""
 SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
+ELSEWHERE=""; if [ -n "$SCORE_ONLY" ] && [ "$READING" != "$LINUX" ]; then ELSEWHERE=1; fi
 while read -r dir role; do
   case "$dir" in ''|'#'*) continue ;; esac
+  # a saved page is served on this host alone, so no other machine has read it: of its readings the live rounds are all there is, and they are summed as the figure
+  if [ -n "$ELSEWHERE" ] && [ -f "$MW/$dir/frozen-pages.json" ]; then continue; fi
   if [ "$role" = secondary ]; then
     [ -z "$PRIMARY_ONLY" ] || continue
-    SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")"
+    [ -n "$ELSEWHERE" ] || SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")"
   fi
   ROUND_DIRS="$ROUND_DIRS $MW/$dir"
 done < "$MW/results/dev-loop/rounds.txt"
-PAGES="$MW/results/dev-loop/dev-pages.json"      # the committed file lists every round; a primary-only pass writes its own, under the out dir
-if [ -n "$PRIMARY_ONLY" ]; then mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"; fi
+[ -n "$ROUND_DIRS" ] || { echo "dev_loop.sh: no round to read or score (--primary-only leaves none that was read elsewhere)" >&2; exit 2; }
+# the run's own list: results/dev-loop/dev-pages.json is the committed list of the live pages, which the macOS workflow reads, and no run writes it
+mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"
 # shellcheck disable=SC2086
 python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
 
@@ -101,19 +105,27 @@ pick_workers() {
   if [ "$avail" -lt 18 ] || [ "$load" -gt 8 ]; then echo 4; else echo 8; fi
 }
 
-# ---- a round of saved pages (role `frozen`) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
+# ---- a round of saved pages (it has a frozen-pages.json) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
 # The snapshots stay on this host (they are third parties' pages, never committed): $FROZEN_HOME/snapshots, as `frozen_pages.sh record` made them. The server binds the address the fleet was given
-# (FROZEN_BIND, else the one in $FROZEN_HOME/serve.json), so that a page is as secure or not for this browser as it was for the fleet's. SERVED_PAGES is the pages file the browser reads.
+# (FROZEN_BIND, else the one in $FROZEN_HOME/serve.json), so that a page is as secure or not for this browser as it was for the fleet's. SERVED_PAGES is the pages file the browser reads: it holds the address,
+# so it is a temporary file, and the logs of the out dir are written again without it. `read_pages` is called where `set -e` is off, so each step here ends the script itself.
 serve_frozen() {
   SERVED_PAGES="$PAGES"; BIND=""
   grep -q '"http://capture-host:' "$PAGES" || return 0
   export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/frozen-pages}"
-  BIND="${FROZEN_BIND:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$FROZEN_HOME/serve.json")}"
-  SERVED_PAGES="$OUT/served-pages.json"
-  sed "s/\/\/capture-host:/\/\/$BIND:/g" "$PAGES" > "$SERVED_PAGES"
-  sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log"
-  trap 'sh "$HERE/frozen_pages.sh" serve-stop > /dev/null' EXIT
+  BIND="${FROZEN_BIND:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$FROZEN_HOME/serve.json")}" || exit 1
+  [ -n "$BIND" ] || { echo "dev_loop.sh: no address to serve the saved pages on (FROZEN_BIND)" >&2; exit 1; }
+  SERVED_PAGES="$(mktemp)" || exit 1
+  sed "s/\/\/capture-host:/\/\/$BIND:/g" "$PAGES" > "$SERVED_PAGES" || exit 1
+  sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log" || { rm -f "${SERVED_PAGES:?}"; echo "dev_loop.sh: the snapshot server did not start (is another running? frozen_pages.sh serve-stop)" >&2; exit 1; }
+  trap stop_frozen EXIT
   trap 'exit 130' INT TERM
+}
+
+stop_frozen() {
+  sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true
+  rm -f "${SERVED_PAGES:?}"
+  for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir
 }
 
 # ---- one reading of every page, in each build, in the order given

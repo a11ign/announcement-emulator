@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'   (from the repository root)"""
-import json, os, sys, tempfile, unittest
+import json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -53,6 +53,26 @@ class FrozenRound(unittest.TestCase):
             pages = dl.dev_pages([frozen, live])
             self.assertEqual([(p['address'], p['round']) for p in pages['sample']], [('http://capture-host:18100/', 'frozen-pages'), ('https://a/', 'agreement-round-4')])
             self.assertEqual((dl.round_pages_file(frozen), dl.round_pages_file(live)), (os.path.join(frozen, 'frozen-pages.json'), os.path.join(live, 'held-out-pages.json')))
+
+
+class FrozenServer(unittest.TestCase):
+    """A pass whose saved pages cannot be served ends there: a reading of them without their server is no reading."""
+    def run_pass(self, **env):
+        with tempfile.TemporaryDirectory() as d:
+            script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev_loop.sh')
+            return subprocess.run(['sh', script, os.path.join(d, 'out'), '--pass', '1', '--no-build', '--primary-only'], capture_output=True, text=True, timeout=120,
+                                  env={**os.environ, 'DEV_LOOP_HOME': os.path.join(d, 'home'), 'FROZEN_HOME': os.path.join(d, 'frozen'), 'WORKERS': '1', **env})
+
+    def test_no_address_to_serve_on_ends_the_pass_before_any_reading(self):
+        done = self.run_pass(FROZEN_BIND='')
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn('reading in', done.stdout)
+
+    def test_a_server_that_does_not_start_ends_the_pass_before_any_reading(self):
+        done = self.run_pass(FROZEN_BIND='127.0.0.1')      # there is no snapshot to serve
+        self.assertIn('the snapshot server did not start', done.stderr)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn('reading in', done.stdout)
 
 
 class SplitReport(unittest.TestCase):
