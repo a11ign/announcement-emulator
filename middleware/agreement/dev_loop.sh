@@ -15,7 +15,7 @@
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (6; 4 when less than 18 GB is free;
-# WORKERS=<n> takes fewer, never more than 6). The run is a systemd scope of its own, capped at 14 GB with no swap, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time), <round>/bars.txt.
+# WORKERS=<n> takes fewer, never more than 6). The run is a systemd scope of its own, capped at 14 GB with no swap, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 set -eu
 # the whole run, its browsers and servers included, in one control group: what goes over the cap is killed there, and never the host. Only the process that outgrew it is killed (OOMPolicy=continue):
 # one saved page grows its tab without end once it is tabbed through, and its test ends unfinished either way, so the other pages are still read
@@ -199,12 +199,12 @@ if [ -z "$SCORE_ONLY" ]; then
   [ -z "$BUILD" ] || build_and_install
   read_pages || echo "dev_loop.sh: a reading was not kept; the figure below is of those that were" >&2
   printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
-  # said, so that a pass in which the cap killed something is not judged as if it had not
+  # said and kept, so that a pass in which the cap killed something is not judged as if it had not
   killed="$(awk '$1 == "oom_kill" {print $2}' "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.events" 2>/dev/null || true)"
   echo "processes killed at the memory cap: ${killed:-unknown}"
 fi
 stamp "scoring"
 score
 wall=$(( $(date +%s) - START ))
-printf '{ "pass": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s", "scoreOnly": %s }\n' "${PASS:-}" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$wall" "$READINGS" "$([ -n "$SCORE_ONLY" ] && echo true || echo false)" > "$OUT/pass.json"
+printf '{ "pass": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s", "scoreOnly": %s, "memoryKills": %s }\n' "${PASS:-}" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$wall" "$READINGS" "$([ -n "$SCORE_ONLY" ] && echo true || echo false)" "${killed:-null}" > "$OUT/pass.json"
 echo "wall time: $((wall / 60)) min $((wall % 60)) s ($(cat "$OUT/workers.txt" 2>/dev/null || echo 0) workers)"
