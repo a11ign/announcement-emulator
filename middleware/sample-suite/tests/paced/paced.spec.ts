@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { reachField } from "../corpus/field.ts";
 import pages from "../structure/pages.json" with { type: "json" };
 
 // A keyboard walk at the pace of a test that waits for the page: Tab, wait, Tab, as one that asserts after each key would. The structure project's walk presses Tab as fast as Playwright can, so the middleware reads the page
@@ -23,8 +24,9 @@ for (const { address } of pages) {
     expect(stops).toBeGreaterThan(0);
 
     const field = page.locator(TEXT_FIELD).filter({ visible: true }).first();
-    if (await field.count()) {
-      await field.click();
+    const reach = await reachField(field);
+    await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
+    if (reach.reached !== "none") {
       await page.keyboard.type(TYPED, { delay: PAUSE_MS });
     }
   });

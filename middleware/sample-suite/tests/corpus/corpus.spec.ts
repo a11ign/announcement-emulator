@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { tabThrough } from "./walk.ts";
+import { reachField } from "./field.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
 const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("./pages.json", import.meta.url), "utf8")) as { address: string }[] | { sample: { address: string }[] };
@@ -27,8 +28,9 @@ for (const { address } of pages) {
     await page.keyboard.press("Escape");
 
     const field = page.locator(TEXT_FIELD).filter({ visible: true }).first();
-    if (await field.count()) {
-      await field.click();
+    const reach = await reachField(field);
+    await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
+    if (reach.reached !== "none") {
       await page.keyboard.type(TYPED);
       await expect(field).toHaveValue(new RegExp(TYPED));
     }
