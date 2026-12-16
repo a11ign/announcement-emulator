@@ -59,8 +59,8 @@ LISTENER = r"""(() => {
   for (const type of ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll']) addEventListener(type, () => tick(type), true);
   tick('installed');
   addEventListener('keydown', e => { if (e.isTrusted) send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()}); }, true);
-  // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`), in the order the tree has them, such as the arrow of an icon font. A
-  // style of its own can change them (`:focus`), NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).
+  // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`, in its first 100 elements), from U+2100 up (predict.py
+  // `DRAWN_FROM`), in the order the tree has them, such as the arrow of an icon font. A style of its own can change them (`:focus`), NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).
   const drawn = el => {
     try {      // a focus that is not told of is worse than one told of without this
       let out = '', seen = 0;

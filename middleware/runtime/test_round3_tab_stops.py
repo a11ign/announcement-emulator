@@ -153,7 +153,8 @@ class WhatAFocusStyleDraws(unittest.TestCase):
     """A11-627: census.gov's cards show one arrow at rest and another on `:focus`, which is the one the fleet reads."""
     def card(self, drawn):
         """The names of a link holding a title and an arrow (U+FAF8), and of the link after it, once it has taken the focus showing `drawn`."""
-        nodes = [dict(node(1, 'link', 'Data \ufaf8'), childrenIx=[2, 3]), node(2, 'staticText', 'Data'), node(3, 'staticText', '\ufaf8'), dict(node(4, 'link', 'More \ufaf8'), childrenIx=[5]), node(5, 'staticText', '\ufaf8')]
+        nodes = [dict(node(1, 'link', 'Data \ufaf8'), childrenIx=[2, 3]), node(2, 'staticText', 'Data', backendId=2), node(3, 'staticText', '\ufaf8'), dict(node(4, 'link', 'More \ufaf8'), childrenIx=[5]), node(5, 'staticText', '\ufaf8')]
+        for n in nodes: n['nameFrom'] = 'contents'
         snap = predict.index_children({'nodes': nodes, 'focusIx': 1})
         return [n['name'] for n in predict.redrawn(snap, snap['nodes'][0], drawn)['nodes']]
 
@@ -162,13 +163,24 @@ class WhatAFocusStyleDraws(unittest.TestCase):
 
     def names(self, drawn, *held):
         """The names once a link holding the static texts `held`, each (name, whether an element is behind it), has taken the focus showing `drawn`."""
-        texts = [node(i, 'staticText', name, **({'backendId': i} if real else {})) for i, (name, real) in enumerate(held, 2)]
-        nodes = [dict(node(1, 'link', ' '.join(name for name, _ in held)), childrenIx=[t['ix'] for t in texts]), *texts]
+        texts = [dict(node(i, 'staticText', name, **({'backendId': i} if real else {})), nameFrom='contents') for i, (name, real) in enumerate(held, 2)]
+        nodes = [dict(node(1, 'link', ' '.join(name for name, _ in held)), childrenIx=[t['ix'] for t in texts], nameFrom='contents'), *texts]
         return [n['name'] for n in predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], drawn)['nodes']][1:]
 
     def test_a_character_of_the_pages_own_text_is_left_as_it_is(self):
         self.assertEqual(self.names('\ue001', ('\u4e2d', True), ('x', True)), ['\u4e2d', 'x'], 'a hidden icon is not taken for a real character')
         self.assertEqual(self.names('\u2197', ('\u2192', True), ('\u2192', False)), ['\u2192', '\u2192'], 'nor is the text changed with a drawn one like it')
+
+    def test_a_character_the_pages_own_words_have_too_is_left_as_it_is_where_no_name_holds_both(self):
+        """A card named by nothing: a sentence with an arrow in it, and an icon drawing the same arrow."""
+        nodes = [dict(node(1, 'generic'), childrenIx=[2, 3]), dict(node(2, 'staticText', 'Step 1 \u2192 2', backendId=2), nameFrom='contents'), dict(node(3, 'staticText', '\u2192'), nameFrom='contents')]
+        new = predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], '\u2197')
+        self.assertEqual([n['name'] for n in new['nodes']][1:], ['Step 1 \u2192 2', '\u2192'])
+
+    def test_a_name_the_author_gave_is_not_changed_by_what_is_drawn(self):
+        nodes = [dict(node(1, 'link', 'Next \u2192'), childrenIx=[2], nameFrom='attribute'), dict(node(2, 'staticText', '\u2192'), nameFrom='contents')]
+        new = predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], '\u2197')
+        self.assertEqual([n['name'] for n in new['nodes']], ['Next \u2192', '\u2197'])
 
     def test_one_drawn_character_that_would_become_two_is_left_as_it_is(self):
         self.assertEqual(self.names('\u2192\u2197', ('\u2192', False), ('\u2192', False)), ['\u2192', '\u2192'])

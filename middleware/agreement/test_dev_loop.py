@@ -80,7 +80,7 @@ class FrozenServer(unittest.TestCase):
     """A pass whose saved pages cannot be served ends there: a reading of them without their server is no reading."""
     def run_pass(self, **env):
         with tempfile.TemporaryDirectory() as d:
-            return subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**kernel_says(d), 'WORKERS': '1', **env})
+            return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**kernel_says(d), 'WORKERS': '1', **env})
 
     def test_no_address_to_serve_on_ends_the_pass_before_any_reading(self):
         done = self.run_pass(FROZEN_BIND='')
@@ -117,12 +117,18 @@ class OneReadingHeldBack(unittest.TestCase):
         self.assertEqual((done.returncode, args), (1, None))
         self.assertIn('not read', done.stderr)
 
-    def test_nothing_the_caller_sets_stands_in_for_the_scope(self):
-        """A hard cap, or a share that leaves the host less than its 8 GB, is not it; and a variable that says the run is held is not read."""
-        for high, maximum in (('max', 'max'), (str(12 * GIB), str(12 * GIB)), (str(23 * GIB), 'max')):
+    def test_nothing_the_caller_sets_or_inherits_stands_in_for_a_scope_of_the_runs_own(self):
+        """A caller already slowed at a share that would do is in a scope that is not the run's; and a variable that says the run is held is not read."""
+        for high, maximum in ((str(12 * GIB), 'max'), ('max', 'max'), (str(12 * GIB), str(12 * GIB))):
             with tempfile.TemporaryDirectory() as d:
                 done, args = self.started(d, {**kernel_says(d, high=high, max=maximum), 'DEV_LOOP_SCOPED': '1'})
             self.assertIn('--in-scope', args or [], (high, maximum, done.stderr))
+
+    def test_a_scope_with_a_hard_cap_or_less_than_the_hosts_8_gb_left_is_not_read_in(self):
+        for high, maximum in ((str(12 * GIB), str(12 * GIB)), (str(23 * GIB), 'max')):
+            with tempfile.TemporaryDirectory() as d:
+                done = subprocess.run(['sh', SCRIPT, '--in-scope', 'out', *A_PASS], capture_output=True, text=True, timeout=60, env=kernel_says(d, high=high, max=maximum), cwd=d)
+            self.assertIn('did not hold', done.stderr, (high, maximum))
 
     def test_a_scope_that_did_not_hold_the_run_back_ends_it_and_starts_no_other(self):
         with tempfile.TemporaryDirectory() as d:
@@ -135,33 +141,56 @@ class OneReadingHeldBack(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             seen = os.path.join(d, 'seen')      # python3 is the first thing a run starts
             write_fake(d, 'python3', f'printf "%s" "$DBUS_SESSION_BUS_ADDRESS" > "{seen}"\nexit 1')
-            subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=60, env={**kernel_says(d), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/a-bus'})
+            subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=60, env={**kernel_says(d), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/a-bus'})
             with open(seen) as f: self.assertEqual(f.read(), 'disabled:')
 
+    def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0):
+        """A whole pass inside its scope, with stand-ins that read nothing and score nothing. `npx` is run for each batch; by default it leaves a report, a summary and a runtime's log."""
+        env = kernel_says(d, killed=killed)
+        write_fake(d, 'node', 'exit 0')
+        write_fake(d, 'npx', npx or ('echo "$WORKERS" >> ' + d + '/workers; mkdir -p test-results/announcement-emulator; echo said > test-results/announcement-emulator/worker-0.log; '
+                                     'echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json'))
+        listed = json.dumps([{'address': a} for a in pages_to_a_batch])
+        batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in (0, 1))
+        write_fake(d, 'python3', f'case "$2" in pages-file) echo /dev/null ;; batches) echo "$4" > {d}/batch-size; {batches} ;; '
+                                 'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
+                                 'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
+        for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
+        return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env=env)
+
     def test_a_pass_says_and_keeps_how_many_processes_the_cap_killed(self):
-        """A whole pass, with stand-ins that read nothing and score nothing."""
         with tempfile.TemporaryDirectory() as d:
-            env = kernel_says(d, killed=3)
-            write_fake(d, 'node', 'exit 0')
-            write_fake(d, 'npx', 'mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
-            asked = os.path.join(d, 'batch-size')
-            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; batches) echo "$4" > "' + asked + '"; echo "$5/pages-000.json" ;; merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
-                       'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
-            for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
-            out = os.path.join(d, 'out')
-            done = subprocess.run(['sh', SCRIPT, out, *A_PASS], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
+            done = self.whole_pass(d, killed=3)
             self.assertEqual(done.returncode, 0, done.stderr)
-            with open(os.path.join(out, 'pass.json')) as f: saved = json.load(f)
-            with open(asked) as f: self.assertEqual(f.read().strip(), '5')      # five pages to a worker's browser, without being asked
+            with open(os.path.join(d, 'out', 'pass.json')) as f: saved = json.load(f)
+            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '15')      # five pages to a worker's browser, without being asked
         self.assertEqual(saved['memoryKills'], 3)
         self.assertIn('processes killed at the memory cap: 3', done.stdout)
+
+    def test_a_batch_is_read_by_no_more_workers_than_it_has_pages_and_its_runtime_logs_are_kept_and_its_pages_files_are_not(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, pages_to_a_batch=('a',))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(os.path.join(d, 'workers')) as f: self.assertEqual(set(f.read().split()), {'1'})
+            logs = sorted(n for n in os.listdir(os.path.join(d, 'out')) if n.startswith('runtime-'))
+            self.assertIn(f'runtime-{A}-pages-001-worker-0.log', logs)
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'batches')))
+
+    def test_a_batch_that_leaves_no_reading_leaves_its_build_with_none(self):
+        """The batches before it, and whatever files the failed one did leave, are not the reading of the build."""
+        with tempfile.TemporaryDirectory() as d:
+            only_a_summary = 'mkdir -p test-results/announcement-emulator; echo {} > test-results/announcement-emulator/run.json; [ -f ' + d + '/once ] || echo {} > test-results/report.json; touch ' + d + '/once'
+            done = self.whole_pass(d, npx=only_a_summary)
+            self.assertEqual(done.returncode, 1, done.stdout)
+            self.assertIn('left no reading', done.stderr)
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-1', A, 'run.json')))
 
     def test_a_second_reading_is_refused_while_one_runs_in_another_loop_home(self):
         with tempfile.TemporaryDirectory() as d:
             shared = os.path.join(d, '.local', 'share', 'a11ign'); os.makedirs(shared)
             with open(os.path.join(shared, 'dev-loop-reading.lock'), 'w') as held:
                 fcntl.flock(held, fcntl.LOCK_EX)
-                done = subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**kernel_says(d), 'FROZEN_BIND': ''})
+                done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**kernel_says(d), 'FROZEN_BIND': ''})
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn('another reading is running', done.stderr)
 
@@ -196,7 +225,7 @@ class SpoiledReading(unittest.TestCase):
             write_fake(d, 'npx', 'mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
             write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; whole) exit 1 ;; figure) echo SCORED ;; esac\nwhile [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
             for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
-            done = subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn('SCORED', done.stdout)
         self.assertIn('is spoiled: read it again', done.stderr)
@@ -211,7 +240,7 @@ class SpoiledReading(unittest.TestCase):
                 os.makedirs(os.path.join(d, 'readings', build))
                 for name in ('report.json', 'run.json'):
                     with open(os.path.join(d, 'readings', build, name), 'w') as f: f.write('{}')
-            done = subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS, '--score-only', os.path.join(d, 'readings'), 'devtools-linux'], capture_output=True, text=True, timeout=60, env=env, cwd=d)
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS, '--score-only', os.path.join(d, 'readings'), 'devtools-linux'], capture_output=True, text=True, timeout=60, env=env, cwd=d)
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn('SCORED', done.stdout)
         self.assertIn('is spoiled and is not scored', done.stderr)
