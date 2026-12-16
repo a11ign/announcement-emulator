@@ -11,15 +11,15 @@ OUT="$(cd "$1" && pwd)"; READINGS="$(cd "$2" && pwd)"
 HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/frozen-pages}"
 
-python3 "$HERE/unexplained_split.py" job "$OUT/split-job.json" "$OUT/scored/frozen-pages"
-
 mkdir -p "$HOME/.local/share/a11ign"; exec 9> "$HOME/.local/share/a11ign/dev-loop-reading.lock"
 flock -n 9 || { echo "unexplained_split.sh: a reading is running: one at a time" >&2; exit 2; }
+python3 "$HERE/unexplained_split.py" job "$OUT/split-job.json" "$OUT/scored/frozen-pages"
 FROZEN_BIND="${FROZEN_BIND:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$FROZEN_HOME/serve.json")}"
 export FROZEN_BIND
 PROJECT="$(ls -d "$HOME_DIR"/projects/*/package.json | tail -1)"
-sh "$HERE/frozen_pages.sh" serve-start "$FROZEN_BIND" 18100 > /dev/null 9>&- || { echo "unexplained_split.sh: the snapshot server did not start (frozen_pages.sh serve-stop)" >&2; exit 1; }
+sh "$HERE/frozen_pages.sh" serve-start "$FROZEN_BIND" 18100 > /dev/null 9>&- || { echo "unexplained_split.sh: the snapshot server did not start" >&2; exit 1; }
 trap 'sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true' EXIT
 trap 'exit 130' INT TERM
 timeout 600 node "$HERE/unexplained_split.mjs" "$PROJECT" "$FROZEN_HOME/serve.json" "$OUT/split-job.json" "$OUT/split-proof.json" 9>&-
-python3 "$HERE/unexplained_split.py" table "$OUT" "$READINGS" "$OUT/split-proof.json" | tee "$OUT/unexplained-split.txt"
+python3 "$HERE/unexplained_split.py" table "$OUT" "$READINGS" "$OUT/split-proof.json" > "$OUT/unexplained-split.txt"
+cat "$OUT/unexplained-split.txt"
