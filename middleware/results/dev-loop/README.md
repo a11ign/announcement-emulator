@@ -125,11 +125,13 @@ The test's walk ended after one lap, and the fleet's often goes on to 150 stops:
 | | 160 old | 160 new | 159 old | 159 new |
 |---|---|---|---|---|
 | figure | 91.5% (8655) | 93.1% (8808) | 91.6% (8669) | 93.2% (8821) |
-| past the end of the predicted walk | 180 | under 12 | 180 | under 12 |
+| past the end of the predicted walk | 180 | 5 | 180 | 5 |
 | `no counterpart, stops` | 237 | 181 | 238 | 182 |
 | `unexplained, stops` | 228 (2.4%) | 296 (3.1%) | 227 (2.4%) | 294 (3.1%) |
 
 `unexplained, stops` rises, past the keep rule's 0.6 points, and by the rule alone the pass would be dropped. It is kept, as the ticket has decided the walk. The rise is units changing class: of the 76 that newly count there on 160, 62 were past the end before and only 3 had matched. 67 are on the two dictionary pages, where the test's browser shows a consent dialog the fleet did not have, and the longer walk now goes on into it.
+
+**Some of the new figure comes from stops the fleet never pressed Tab for.** `measure.py` cuts the fleet's walk to its first lap and reads the predicted walk whole, so where the fleet's walk began part-way round a page, a second lap of the predicted walk matches its last stops. Units of the fleet's first lap matched only by predicted stops beyond the number of Tabs the fleet pressed, on 160: 21 with the old walk (17 of them on one page) and 50 with the new. Without the 29 the new walk adds, 160 is 8779 units, 92.8%: **under 93%**. With none of either walk's, the old walk is 8634 (91.2%) and the new 8758 (92.6%). The gain of the longer walk holds; that dev is over 93% does not hold counted that way. Cutting the predicted walk to the fleet's Tabs would be a further change of the measure, which has not been decided.
 
 ## Pass 12: smooth scrolling
 
@@ -158,8 +160,8 @@ As of pass 10, three classes are over 1.5% on each build. Their 654 units on 160
 
 * **Page state, panels the fleet opened.** Its probes pressed menus and filters before the walk and left them open. Pressing the same controls on the same frozen pages brings up the controls missing from the test's walk: 66 of 67 on ocw.mit.edu, 58 of 65 on classes.berkeley.edu, and most or all on cms.gov, adafruit.com, nps.gov and epa.gov.
 * **Page state, a consent dialog the fleet did not have.** On dictionary.com and thesaurus.com the fleet's captures hold no trace of the dialog, and the test's walk is held inside it. It is served from the same recording; why the fleet's browser does not show it is not known. Dismissing it in the test would change what is measured.
-* **Ours, the walk stops and the fleet presses on: 186.** The test's walk ends when the focus comes round; the fleet's goes on. trello.com 98 (the fleet is in the same ring of a consent banner and a skip link, up to 108 stops), marksandspencer.com 45, nsw.gov.au 25, bu.edu 14 (its fleet walk began inside an open menu). Pass 11 is this.
+* **Ours, the walk stops and the fleet presses on: 186.** The test's walk ended when the focus came round (until pass 15); the fleet's goes on. trello.com 98 (the fleet is in the same ring of a consent banner and a skip link, up to 108 stops), marksandspencer.com 45, nsw.gov.au 25, bu.edu 14 (its fleet walk began inside an open menu). Passes 11 and 15 are this.
 * **Ours, other words for the same control: 53.** census.gov's arrows (pass 14) are the largest part.
 * **Not settled: 102**, jsfiddle.net's code editor the largest.
 
-93% is 8800 of 9462 units. With pass 15 both builds are over it (8808 and 8821), and one class is over 2%: `unexplained, stops`, at 3.1%.
+93% is 8800 of 9462 units. With pass 15 both builds are over it as the measure counts (8808 and 8821; see pass 15 for how much of that is matched past the fleet's Tabs), and one class is over 2%: `unexplained, stops`, at 3.1%.

@@ -3,6 +3,7 @@ import { tabThrough } from "../corpus/walk.ts";
 
 // The corpus walk, on a made-up page that does nothing with a Tab pressed within 80 ms of the one before (A11-623).
 test("the walk takes each control of a page that swallows hurried Tabs once a lap, and goes on to its cap having seen the focus come round", async ({ page }) => {
+  test.setTimeout(60_000);      // 150 Tabs at the walk's pace are over 15 seconds of waiting
   await page.goto("/swallowed-tab.html");
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const { stops, ended } = await tabThrough(page);

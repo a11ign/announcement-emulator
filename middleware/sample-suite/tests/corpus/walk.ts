@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 
 // A keyboard walk of a page: Tab through it as far as the fleet's focus probe can (screenreader-worker `probeFocusOrder`, read at 5cfcc5a), written as plain Playwright. Nothing here knows about a screen reader.
 // The probe stops at its cap of 150, or where the last three things NVDA SAID are the first three again. A test cannot know what would be said, and the probe often goes round a page more than once: a control reads
-// differently the second time (marksandspencer.com), or a dialog's ring begins one stop late (trello.com). So the walk goes on to the cap, and says whether the focus came round on the way (A11-627). What the fleet did
-// not walk is compared with nothing (measure.py reads the predicted walk whole and the fleet's to its first lap).
+// differently the second time (marksandspencer.com), or a dialog's ring begins one stop late (trello.com). So the walk goes on to the cap, and says whether the focus came round on the way (A11-627). measure.py cuts the
+// fleet's walk to its first lap and reads this one whole: stops past what the fleet walked are not counted against the figure, but the figure's stops can be matched by them (results/dev-loop/README.md, pass 15).
 const MAX_STOPS = 150;
 const CYCLE = 3;
 // How long the walk waits after each Tab. The fleet presses Tab through NVDA and waits for it to say the control before it presses the next, a second or more apart. A test that presses at the speed of the protocol is
@@ -15,7 +15,7 @@ export type Walk = { stops: string[]; ended: "cycled" | "cap" };
 
 const cycled = (stops: string[]): boolean => stops.length >= CYCLE * 2 && stops.slice(-CYCLE).every((stop, i) => stop === stops[i]);
 
-/** The stops the walk met, as `tag#id:text` of the element that had the focus after each Tab (`""` where none did), and whether the focus came round (`"cycled"`) or was still on new ground at the cap. */
+/** The stops the walk met, as `tag#id:text` of the element that had the focus after each Tab (`""` where none did), and whether the first three stops came again on the way (`"cycled"`) or had not by the cap (`"cap"`). */
 export async function tabThrough(page: Page): Promise<Walk> {
   const stops: string[] = [];
   let cameRound = false;
