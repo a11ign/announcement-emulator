@@ -47,7 +47,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 16 | frozen pages: a control still outside the window as it takes the focus is off screen (read together with pass 17's change). Dropped, both fell | none | 93.1% -> 92.9% | 93.2% -> 93.0% | 160: 2 (1), 159: 2 (1) | 4, 39 min, slowed |
 | 17 | frozen pages, mean of two: a description a tooltip gives a control as it takes the focus is said. **Kept** | [#104](https://github.com/a11ign/announcement-emulator/pull/104) | 93.1% -> 93.2% (93.2, 93.2) | 93.2% -> 93.4% (93.3, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min, slowed |
 | 18 | a finished page state is keyed by its own address (A11-640). Not read: no dev page changes address, so it is not counted as a measured pass | [#105](https://github.com/a11ign/announcement-emulator/pull/105) | not read | not read | - | - |
-| 19 | frozen pages, mean of two: focus inside a shadow tree is told as the element that has it, not the tree's host. **Kept**; `unexplained, stops` does not move | PR19 | 93.2% -> 93.3% (93.3, 93.2) | 93.4% -> 93.5% (93.5, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min |
+| 19 | frozen pages, mean of two: focus inside a shadow tree is told as the element that has it, not the tree's host. **Kept**; `unexplained, stops` does not move | [#106](https://github.com/a11ign/announcement-emulator/pull/106) | 93.2% -> 93.3% (93.3, 93.2) | 93.4% -> 93.5% (93.5, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min |
 
 ## Pass 0: what the baseline is made of
 
