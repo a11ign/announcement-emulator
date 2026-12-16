@@ -6,7 +6,10 @@ Acceptance:
 ```bash
 set -eu
 R=middleware/results/production-exam-2
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement
+# the tests of the tools this pull request changes; CI's `python` job runs the whole suite, whose page-selection tests need a Chromium that can launch
+for tests in test_production_exam.py test_round.py; do
+    python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p "$tests"
+done
 W="$(mktemp -d)"
 trap 'rm -rf "${W:?}"' EXIT
 mkdir "$W/records"
