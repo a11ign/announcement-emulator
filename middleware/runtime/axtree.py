@@ -31,6 +31,7 @@ ADDED_ROLES = {(209, 'combobox'): 'comboBoxSelect', (212, 'gridcell'): 'gridCell
 IMAGE_PROMPT, UNLABELLED_GRAPHIC = 'To get missing image descriptions, open the context menu.', 'Unlabelled graphic'
 NAMING_ATTRIBUTES = ('alt', 'aria-label', 'aria-labelledby', 'title')      # an image with one of these is named, or said to need no name (`alt=""`)
 SMALLEST_DESCRIBED_IMAGE = 16      # pixels a side: a smaller one (a spacer, a tracking dot) is not offered a description
+UNCLIPPING_DISPLAYS = ('inline', 'contents', 'table-row', 'table-row-group', 'table-header-group', 'table-footer-group')      # `overflow` does not apply to such a box
 REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `required` attribute is of
 UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 'image')      # and the kinds of <input> it means nothing to
 
@@ -194,23 +195,25 @@ class Dom:
 
     def get(self, backend): return self.by_backend.get(backend) or {}
 
-    def clipped_away(self, backend):
-        """Whether the element's box is wholly cut off by boxes that contain it and clip what they hold: a drawer of no height, a sub-menu that is shut. Chromium calls such an object off screen wherever in the viewport its own
-        box is (`AXTree::RelativeToTreeBounds`). The boxes that contain it are not all those above it: a positioned element leaves the ones that do not place it."""
+    def clipped_by(self, backend):
+        """The box that wholly cuts off the element's, or None: one of the boxes that contain it and clip what they hold, such as a drawer of no height or a sub-menu that is shut. Chromium calls such an object off screen
+        wherever in the viewport its own box is (`AXTree::RelativeToTreeBounds`). The boxes that contain it are not all those above it: a positioned element leaves the ones that do not place it, and one in the top layer
+        (`popover`) leaves them all."""
         element = self.get(backend); box = element.get('bounds')
-        if not box or not box[2] or not box[3]: return False
+        if not box or not box[2] or not box[3] or 'popover' in element.get('attrs', {}): return None
         left, top, right, bottom = box[0], box[1], box[0] + box[2], box[1] + box[3]
         position = element.get('style', {}).get('position'); above = element.get('up')
         while above is not None and position != 'fixed':
-            holder = self.get(above); above = holder.get('up')
+            number, holder = above, self.get(above); above = holder.get('up')
             if holder.get('tag') in ('html', 'body'): break      # what they clip is the viewport's to say
             style = holder.get('style', {}); bounds = holder.get('bounds')      # a style that was not read (no box, an older recording) is the one an element has by default
             if position == 'absolute' and style.get('position') in (None, 'static') and style.get('transform') in (None, 'none'): continue
             position = style.get('position')
-            if bounds is None or all(style.get(axis) in (None, 'visible') for axis in ('overflow-x', 'overflow-y')): continue
-            left, top, right, bottom = max(left, bounds[0]), max(top, bounds[1]), min(right, bounds[0] + bounds[2]), min(bottom, bounds[1] + bounds[3])
-            if right <= left or bottom <= top: return True
-        return False
+            if bounds is not None and style.get('display') not in UNCLIPPING_DISPLAYS and any(style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y')):
+                left, top, right, bottom = max(left, bounds[0]), max(top, bounds[1]), min(right, bounds[0] + bounds[2]), min(bottom, bounds[1] + bounds[3])
+                if right <= left or bottom <= top: return number
+            if 'popover' in holder.get('attrs', {}): break
+        return None
 
     def hidden_by(self, backend):
         """The outermost element at or above the node `backend` that the page marks `aria-hidden`, or None. Read up the DOM and not up the browser's tree, which may not have the marked element at all."""
@@ -529,7 +532,8 @@ class Converter:
             out['display'] = 'block'
             if not out.get('selected'): state['invisible'] = True
         if is_offscreen(b, viewport): state['offscreen'] = True
-        if state.get('focusable') and dom.clipped_away(backend): out['clipped'] = True      # read for a focus move alone (predict.py `stays_off_screen`)
+        clipper = dom.clipped_by(backend) if state.get('focusable') else None
+        if clipper is not None: out['clippedBy'] = clipper      # read for a focus move alone (predict.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
         if role == 'genericContainer' and not d and parent_role in TEXT_FIELDS: out['htmlTag'] = 'div'; out['display'] = 'flow-root'      # the editor Chromium puts inside a text field is in a closed shadow root: not in the snapshot

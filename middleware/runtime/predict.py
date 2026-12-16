@@ -300,6 +300,12 @@ def view_moved(before, after):
     return any(n['uid'] in was and was[n['uid']] != off(n) for n in after['nodes'])
 
 
+def uncovered(before, after, clipper):
+    """Whether the box `clipper` cuts off other nodes in `after` than in `before`, of those both have: it was scrolled or opened between them."""
+    was = {n['uid']: n.get('clippedBy') == clipper for n in before['nodes']}
+    return any(n['uid'] in was and was[n['uid']] != (n.get('clippedBy') == clipper) for n in after['nodes'])
+
+
 SCROLL_SETTLED_MS = 100      # a tree read within this time of a move shows the page before the browser has scrolled to the element: round 3's healthcare.gov trees began 11 to 17 ms after a focus and still had the node off the screen that the next, 76 ms after, has on it
 
 
@@ -320,7 +326,7 @@ def waits_for_scroll(trees, node, event):
     if event.get('backendNodeId') is None: return False
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     was = None if before is None else node_of(before, node['uid'])
-    return after is None and was is not None and bool(was.get('state', {}).get('offscreen') or was.get('clipped'))
+    return after is None and was is not None and bool(was.get('state', {}).get('offscreen') or was.get('clippedBy') is not None)
 
 
 def node_of(snap, uid): return next((n for n in snap['nodes'] if n['uid'] == uid), None)
@@ -332,12 +338,14 @@ def stays_off_screen(trees, node, event):
     that cannot scroll (a consent notice has locked it). NVDA is told the object's state as the browser has it, and says `off screen`. Any scroll between the two trees is the browser bringing something into view, and says
     nothing of this node: it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, or none after it, the node is taken as on the screen.
 
-    A node that the boxes containing it clip away in both trees (`axtree.Dom.clipped_away`) is off the screen whatever was scrolled: the browser could not uncover it (A11-627: a shut drawer or sub-menu that the Tab key still walks)."""
+    A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) is off the screen whatever the page scrolled, where that box did not scroll or open between them (`uncovered`): the browser could not
+    bring it into view (A11-627: a shut drawer or sub-menu that the Tab key still walks). A scroll list that several Tabs went through is one that scrolled."""
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     if before is None or after is None: return False
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False
-    if was.get('clipped') and now.get('clipped'): return True
+    clipper = was.get('clippedBy')
+    if clipper is not None and now.get('clippedBy') == clipper and not uncovered(before, after, clipper): return True
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
     return not view_moved(before, after)
 

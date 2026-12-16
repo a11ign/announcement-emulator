@@ -132,7 +132,7 @@ LISTENER = r"""(() => {
   const counted = root => counter.observe(root, {childList: true, subtree: true, attributes: true, characterData: true, attributeOldValue: false});
   counted(document);
   const documentId = Math.random().toString(36).slice(2);
-  const LOOK = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility'];      // the computed styles axtree.py STYLES reads
+  const LOOK = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility'];      // the computed styles axtree.py STYLES reads that a focus rule changes; `boxesOf` covers the rest
   let committed = null, latest = null;
   const lookOf = (el, pseudo) => { const cs = getComputedStyle(el, pseudo); return LOOK.map(name => cs.getPropertyValue(name)); };
   const pseudoLooks = el => { const out = {}; for (const kind of ['before', 'after', 'marker']) { const content = getComputedStyle(el, '::' + kind).content; if (kind === 'marker' || (content && content !== 'none' && content !== 'normal')) out[kind] = lookOf(el, '::' + kind); } return out; };      // the pseudo-elements that are generated: their style may follow the element's
@@ -147,6 +147,7 @@ LISTENER = r"""(() => {
       let h = Math.round((r.x + sx) * 64);
       h = (Math.imul(h, 31) + Math.round((r.y + sy) * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.width * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.height * 64)) | 0;
       h = (Math.imul(h, 31) + word(cs.display)) | 0; h = (Math.imul(h, 31) + word(cs.visibility)) | 0;
+      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`), which can change with no box moving
       boxes[i] = h;
       if (el.shadowRoot) { shadows++; counted(el.shadowRoot); }
       if (el === focus) active = i;
