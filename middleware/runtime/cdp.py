@@ -48,7 +48,7 @@ LISTENER = r"""(() => {
   const names = el => {      // what the element's accessible name may be made of; the runtime matches one of them to the tree's node
     const out = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('alt'), el.getAttribute('placeholder'), el.value && /^(button|submit|reset)$/.test(el.type) ? el.value : null, words(el.textContent).slice(0, 200)];
     for (const l of (el.labels || [])) out.push(words(l.textContent));
-    for (const id of words(el.getAttribute('aria-labelledby')).split(' ')) { const r = id && el.getRootNode().getElementById(id); if (r) out.push(words(r.textContent)); }      // an id is its own tree's
+    for (const id of words(el.getAttribute('aria-labelledby')).split(' ')) { const tree = el.getRootNode(), r = id && (tree.getElementById ? tree : document).getElementById(id); if (r) out.push(words(r.textContent)); }      // an id is its own tree's (an element a page has removed has none)
     return out.map(words).filter(Boolean);
   };
   const where = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
@@ -75,15 +75,18 @@ LISTENER = r"""(() => {
   };
   // The element that took the focus is kept, numbered, until the runtime has asked the browser which DOM node it is (cdp.py `_resolve`): the focus may have moved on by then, and the names above are only a guess at the tree's.
   // Inside a shadow tree, an event says only the tree's host to a listener outside it: the element is the first of the event's path. A move between two elements of one tree is not told outside it at all, so each
-  // tree the focus is seen in is listened on as well, and an event that two listeners hear is told once. A closed tree's path starts at its host, which is then what is told.
-  const focused = window.__aeFocused = new Map(); let focusSeq = 0, heard = null;
-  const listened = new WeakSet();
-  const inDialog = el => { for (let n = el; n; n = n.getRootNode().host) if (n.closest('dialog, [role="dialog"], [role="alertdialog"]')) return true; return false; };
+  // tree the focus is seen in or on the host of is listened on as well, and an event that two listeners hear is told once. A closed tree's path starts at its host, which is then what is told.
+  const focused = window.__aeFocused = new Map(); let focusSeq = 0;
+  const heard = new WeakSet(), listened = new WeakSet();      // every event told, and not the last alone: a page's own handler may move the focus on before the next listener hears this one
+  const hostOf = node => { const tree = node.getRootNode(); return tree.nodeType === 11 ? tree.host : null; };      // of a shadow tree only: a document's `host` may be a form or a picture of that name
+  const listen = tree => { if (tree && tree.nodeType === 11 && !listened.has(tree)) { listened.add(tree); tree.addEventListener('focusin', onFocus, true); } };
+  const inDialog = el => { for (let n = el; n; n = hostOf(n)) if (n.closest('dialog, [role="dialog"], [role="alertdialog"]')) return true; return false; };
   const onFocus = e => {
-    if (e === heard) return; heard = e;
+    if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
-    for (let tree = el.getRootNode(); tree.host; tree = tree.host.getRootNode()) if (!listened.has(tree)) { listened.add(tree); tree.addEventListener('focusin', onFocus, true); }
+    listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
+    for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
     focused.set(++focusSeq, el); if (focused.size > 64) focused.delete(focused.keys().next().value);
     send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), inDialog: inDialog(el)});
   };

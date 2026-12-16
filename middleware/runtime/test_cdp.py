@@ -68,29 +68,45 @@ console.log(JSON.stringify({focus: told.find(note => note.e === 'focusin'), dial
 """
 
 
-# Two buttons in a shadow tree. The focus comes into it from the page, which hears its host; then it moves inside the tree, which the page does not hear.
-FOCUS_IN_A_SHADOW_TREE = A_PAGE + r"""
-const host = element('my-buttons', {}), dialog = element('div', {'id': 'around'}), inTree = {};
-const tree = {host, getElementById: id => id === 'said' ? element('span', {}, [text('Named in its tree')]) : null, addEventListener: (type, handler) => { (inTree[type] ||= []).push(handler); }};
-const button = attributes => ({...element('button', attributes), getRootNode: () => tree});
-host.closest = () => dialog;
-const first = button({id: 'first', 'aria-labelledby': 'said'}), second = button({id: 'second'});
-const entering = {isTrusted: true, target: host, composedPath: () => [first, tree, host]};
-for (const handler of handlers.focusin) handler(entering);
-for (const handler of inTree.focusin || []) handler(entering);
-const within = {isTrusted: true, target: second, composedPath: () => [second, tree]};
-for (const handler of inTree.focusin || []) handler(within);
-console.log(JSON.stringify(told.filter(note => note.e === 'focusin').map(note => [note.tag, note.id, note.names.includes('Named in its tree'), note.inDialog])));
+# A shadow tree in a shadow tree, in a dialog. A listener outside a tree hears its host, and does not hear a move inside it.
+FOCUS_IN_SHADOW_TREES = A_PAGE + r"""
+const tree = host => { const listeners = []; return {nodeType: 11, host, listeners, getElementById: id => id === 'said' ? element('span', {}, [text('Named in its tree')]) : null, addEventListener: (type, handler) => { listeners.push(handler); }}; };
+const within = (holder, tag, attributes) => ({...element(tag, attributes), getRootNode: () => holder});
+const hear = (listeners, event) => { for (const handler of listeners) handler(event); };
+const from = (...path) => ({isTrusted: true, composedPath: () => path});
+const outerHost = element('my-page', {}); outerHost.closest = () => outerHost;      // the dialog is around it
+const outer = tree(outerHost), innerHost = within(outer, 'my-buttons', {}), inner = tree(innerHost);
+const first = within(inner, 'button', {id: 'first', 'aria-labelledby': 'said'}), second = within(inner, 'button', {id: 'second'}), third = within(outer, 'button', {id: 'third'});
+const window_ = handlers.focusin;
+
+const entering = from(first); hear(window_, entering); hear(outer.listeners, entering); hear(inner.listeners, entering);
+hear(inner.listeners, from(second));
+hear(outer.listeners, from(third));
+
+const host = within(document, 'my-input', {id: 'host'}); host.shadowRoot = tree(host);
+hear(window_, from(host)); hear(host.shadowRoot.listeners, from(within(host.shadowRoot, 'button', {id: 'own'})));
+
+const redirected = from(first); hear(window_, redirected); hear(window_, from(within(document, 'a', {id: 'elsewhere'}))); hear(inner.listeners, redirected);
+
+document.host = {getRootNode: () => document};      // what a form named `host` makes of it
+hear(window_, from(within(document, 'a', {id: 'light'})));
+
+document.activeElement = {tagName: 'MY-INPUT', shadowRoot: {activeElement: {tagName: 'INPUT', type: 'text'}}};
+hear(handlers.keydown, {isTrusted: true, key: 'a'});
+console.log(JSON.stringify({focus: told.filter(note => note.e === 'focusin').map(note => [note.id, note.names.includes('Named in its tree'), note.inDialog]), typed: told.find(note => note.e === 'keydown').at.tag}));
 """
 
 
 @unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
 class AFocusInsideAShadowTree(unittest.TestCase):
     """A11-627: the element was told as the tree's host, a `section` to NVDA, and a move inside the tree was not told."""
-    def test_each_move_tells_the_element_itself_once(self):
-        out = subprocess.run(['node', '-e', FOCUS_IN_A_SHADOW_TREE, cdp.LISTENER], capture_output=True, text=True, timeout=60)
+    def test_each_move_tells_the_element_itself_once_and_a_key_says_where_it_was_typed(self):
+        out = subprocess.run(['node', '-e', FOCUS_IN_SHADOW_TREES, cdp.LISTENER], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
-        self.assertEqual(json.loads(out.stdout), [['button', 'first', True, True], ['button', 'second', False, True]])
+        told = json.loads(out.stdout)
+        self.assertEqual(told['focus'], [['first', True, True], ['second', False, True], ['third', False, True], ['host', False, False], ['own', False, False],
+                                         ['first', True, True], ['elsewhere', False, False], ['light', False, False]])
+        self.assertEqual(told['typed'], 'INPUT')
 
 
 def reports_of_a_link(children, document='html'):
