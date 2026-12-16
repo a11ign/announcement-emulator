@@ -157,6 +157,19 @@ The exam of 28 fresh pages (A11-641) failed on unexplained stops, and `off scree
 
 A tooltip's script adds `aria-describedby` to its button as it takes the focus, so no tree read before the move has it. NVDA says it; the runtime now asks the browser for it with the name. It matches 8 units on each build, all on one dev page.
 
+## The unexplained stops: the fleet's page state and ours
+
+The second exam of fresh pages (A11-642) is filed by this: `unexplained, stops` that are ours at or under 1.5% of all units on the dev pages. `unexplained_split.py` splits the class by rule, from the fleet's captures, the reading and a browser that presses on each saved page what the fleet's probes pressed; a unit no rule shows to be page state is ours. Run it after a pass: `sh middleware/agreement/unexplained_split.sh <the pass's out folder> <its readings folder>`.
+
+On the frozen pages, Chromium 160 (159 is within 2 units), of 9462 units:
+
+| reading | the class | page state | ours |
+|---|---|---|---|
+| pass 14, the test's old walk, about when the first exam ran | 228 (2.4%) | 117 (1.2%) | 111 (1.2%) |
+| pass 17 (second reading), after pass 15's longer walk | 288 (3.0%) | 184 (1.9%) | 104 (1.1%) |
+
+**Ours was already under 1.5% when the first exam ran and failed**, where Foresay's share of the class was 2.8%: the dev pages have guided every pass, and their figure does not tell what fresh pages will give. Of the 184 of pass 17, 85 are every unit of two pages that show the test's browser a consent dialog the fleet did not have: what would be ours under it cannot be seen.
+
 ## What is left on the frozen pages
 
 As of pass 10, three classes are over 1.5% on each build. Their 654 units on 160, by whose they are:
