@@ -44,6 +44,17 @@ class DevPages(unittest.TestCase):
         self.assertEqual(dl.pages_of_round(pages, 'two'), {'sample': [{'address': 'y', 'round': 'two'}]})
 
 
+class FrozenRound(unittest.TestCase):
+    def test_a_round_of_saved_pages_lists_the_pages_of_its_frozen_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            frozen = write_round(d, 'frozen-pages', ['https://live/'])
+            with open(os.path.join(frozen, 'frozen-pages.json'), 'w') as f: json.dump({'sample': [{'url': 'http://capture-host:18100/', 'address': 'http://capture-host:18100/'}]}, f)
+            live = write_round(d, 'agreement-round-4', ['https://a/'])
+            pages = dl.dev_pages([frozen, live])
+            self.assertEqual([(p['address'], p['round']) for p in pages['sample']], [('http://capture-host:18100/', 'frozen-pages'), ('https://a/', 'agreement-round-4')])
+            self.assertEqual((dl.round_pages_file(frozen), dl.round_pages_file(live)), (os.path.join(frozen, 'frozen-pages.json'), os.path.join(live, 'held-out-pages.json')))
+
+
 class SplitReport(unittest.TestCase):
     def test_only_the_pages_asked_for_stay_in_a_nested_report(self):
         spec = lambda a: {'title': f'keyboard walk of {a}', 'tests': []}

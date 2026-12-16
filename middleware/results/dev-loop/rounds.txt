@@ -1,4 +1,5 @@
-# the rounds of the development set, one folder under middleware/ a line; the pages of each held-out-pages.json are read and scored with its own committed fleet records. A round whose line ends in `secondary` is reported apart and never accepts or rejects a fix (the owner's decision of 2026-12-15: the captures of rounds 2 and 3 are stale)
-results/agreement-round-4
+# the rounds of the development set, one folder under middleware/ a line; the pages of each held-out-pages.json are read and scored with its own committed fleet records. A round whose line ends in `secondary` is reported apart and never accepts or rejects a fix. Primary are the frozen pages (A11-630), where nothing drifts; the live rounds are secondary (the owner's decisions of 2026-12-15). A folder with a frozen-pages.json is read from the snapshot server
+results/frozen-pages
+results/agreement-round-4 secondary
 results/agreement-round-2 secondary
 results/agreement-round-3 secondary

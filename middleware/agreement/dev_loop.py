@@ -3,6 +3,7 @@
 
     python3 dev_loop.py pages  <out.json> <round dir> ...        the union of the rounds' held-out-pages.json `sample`, each page tagged with its round
     python3 dev_loop.py split  <report.json> <pages.json> <out.json>   the page entries of one combined report that are the pages file's
+    python3 dev_loop.py pages-file <round dir>                   the round's pages file: frozen-pages.json where it has one, else held-out-pages.json
     python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them
     python3 dev_loop.py keep   <before dev-figure.json> <after dev-figure.json> [<second run's>]   the keep rule: exit 0 to keep a fix, 1 to drop it; with a second run, on the mean of the two
     python3 dev_loop.py row    <pass> <cause> <pr> <after dev-figure.json> [--before <dev-figure.json>] [--workers n] [--wall t]   one row of the running table
@@ -38,13 +39,21 @@ def write_json(path, value):
 def round_name(round_dir): return os.path.basename(os.path.normpath(round_dir))
 
 
+FROZEN_PAGES = 'frozen-pages.json'      # a round of saved pages (A11-630, frozen_pages.py): its addresses name the snapshot server, which the loop starts for the reading
+
+
+def round_pages_file(round_dir):
+    frozen = os.path.join(round_dir, FROZEN_PAGES)
+    return frozen if os.path.exists(frozen) else os.path.join(round_dir, records.PAGES)
+
+
 def dev_pages(round_dirs):
-    """{rule, rounds, sample}: the union of each round's held-out-pages.json `sample`, in the order the rounds are given, each page tagged with its round. An address that two rounds hold is refused: a page
+    """{rule, rounds, sample}: the union of each round's pages file (`round_pages_file`) `sample`, in the order the rounds are given, each page tagged with its round. An address that two rounds hold is refused: a page
     read twice would count twice in the figure."""
     sample, seen = [], {}
     for round_dir in round_dirs:
         name = round_name(round_dir)
-        for page in load(os.path.join(round_dir, records.PAGES))['sample']:
+        for page in load(round_pages_file(round_dir))['sample']:
             if page['address'] in seen: raise ValueError(f"{page['address']} is in {seen[page['address']]} and in {name}")
             seen[page['address']] = name
             sample.append({**page, 'round': name})
@@ -233,6 +242,7 @@ def figure_command(out_dir, scored, secondary=()):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('pages'); p.add_argument('out'); p.add_argument('rounds', nargs='+')
+    sub.add_parser('pages-file').add_argument('round')
     s = sub.add_parser('split'); s.add_argument('report'); s.add_argument('pages'); s.add_argument('out')
     f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR'); f.add_argument('--secondary', action='append', default=[], metavar='ROUND', help='a round that is reported apart and never judges a fix')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
@@ -241,6 +251,7 @@ def main(argv):
     if a.command == 'pages':
         pages = dev_pages(a.rounds); write_json(a.out, pages)
         print(f"{len(pages['sample'])} development pages from {', '.join(pages['rounds'])}")
+    elif a.command == 'pages-file': print(round_pages_file(a.round))
     elif a.command == 'split':
         write_json(a.out, split_report(load(a.report), [p['address'] for p in load(a.pages)['sample']]))
     elif a.command == 'figure':

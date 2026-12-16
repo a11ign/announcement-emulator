@@ -10,6 +10,9 @@
 # --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos). <out dir> is then that of
 # a Linux pass over the same rounds, whose measurement the figure's tables are read beside; DEV_LOOP_BUILDS limits it to the builds that were read elsewhere.
 #
+# A round of saved pages (a frozen-pages.json, A11-630) is read from frozen_pages.sh's snapshot server, which a pass starts and stops: the snapshots are under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages),
+# and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has.
+#
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (8; 4 when less than 18 GB is free
 # or the load is above 8; WORKERS=<n> overrides). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time), <round>/bars.txt.
@@ -98,23 +101,41 @@ pick_workers() {
   if [ "$avail" -lt 18 ] || [ "$load" -gt 8 ]; then echo 4; else echo 8; fi
 }
 
+# ---- a round of saved pages (role `frozen`) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
+# The snapshots stay on this host (they are third parties' pages, never committed): $FROZEN_HOME/snapshots, as `frozen_pages.sh record` made them. The server binds the address the fleet was given
+# (FROZEN_BIND, else the one in $FROZEN_HOME/serve.json), so that a page is as secure or not for this browser as it was for the fleet's. SERVED_PAGES is the pages file the browser reads.
+serve_frozen() {
+  SERVED_PAGES="$PAGES"; BIND=""
+  grep -q '"http://capture-host:' "$PAGES" || return 0
+  export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/frozen-pages}"
+  BIND="${FROZEN_BIND:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$FROZEN_HOME/serve.json")}"
+  SERVED_PAGES="$OUT/served-pages.json"
+  sed "s/\/\/capture-host:/\/\/$BIND:/g" "$PAGES" > "$SERVED_PAGES"
+  sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log"
+  trap 'sh "$HERE/frozen_pages.sh" serve-stop > /dev/null' EXIT
+  trap 'exit 130' INT TERM
+}
+
 # ---- one reading of every page, in each build, in the order given
 read_pages() {
   workers="$(pick_workers)"; echo "$workers" > "$OUT/workers.txt"
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
   status=0
+  serve_frozen
   for spec in $BUILDS; do
     build="${spec%%=*}"; project="$HOME_DIR/projects/$build"; dest="$READINGS/$build"
     stamp "reading in $build with $workers workers"
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$PAGES" WORKERS="$workers" npx playwright test --project=corpus) > "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
+    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$SERVED_PAGES" WORKERS="$workers" npx playwright test --project=corpus) > "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
     fi
     mkdir -p "$dest"
-    cp "$project/test-results/report.json" "$dest/report.json"; cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
+    if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
+    else cp "$project/test-results/report.json" "$dest/report.json"; fi
+    cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
     printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$build" "$started" "$finished" "$workers" > "$dest/times.json"
     (cd "$project" && rm -rf test-results playwright-report)
   done
@@ -132,7 +153,8 @@ score() {
   for round_dir in $ROUND_DIRS; do
     round="$(basename "$round_dir")"; work="$OUT/work/$round"; scored="$OUT/scored/$round"
     mkdir -p "$work" "$scored"
-    cp "$round_dir/held-out-pages.json" "$round_dir/fleet-records.tar.gz" "$round_dir/fleet-records.sha256" "$scored/"
+    cp "$(python3 "$HERE/dev_loop.py" pages-file "$round_dir")" "$scored/held-out-pages.json"
+    cp "$round_dir/fleet-records.tar.gz" "$round_dir/fleet-records.sha256" "$scored/"
     (cd "$MW" && python3 agreement/round2_records.py unpack "$round_dir" "$work/records" > /dev/null)
     for spec in $BUILDS; do
       build="${spec%%=*}"
@@ -141,8 +163,8 @@ score() {
         printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1 }\n' "$READING" "$build" > "$READINGS/$build/times.json"
       fi
       reading="${READING:-$LINUX}"
-      python3 "$HERE/dev_loop.py" split "$READINGS/$build/report.json" "$round_dir/held-out-pages.json" "$work/report-$build.json"      # this round's pages of the one report
-      (cd "$MW" && sh agreement/measure_round.sh "$round_dir/held-out-pages.json" "$work/records" "$work/held-out/$build" "$reading=$work/report-$build.json,$work/report-$build.json") > "$work/measure-$build.txt"
+      python3 "$HERE/dev_loop.py" split "$READINGS/$build/report.json" "$scored/held-out-pages.json" "$work/report-$build.json"      # this round's pages of the one report
+      (cd "$MW" && sh agreement/measure_round.sh "$scored/held-out-pages.json" "$work/records" "$work/held-out/$build" "$reading=$work/report-$build.json,$work/report-$build.json") > "$work/measure-$build.txt"
     done
     (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$scored" > /dev/null
      python3 agreement/round2_records.py runs "$scored" "$reading=$READINGS" ${linux_readings:+"$LINUX=$linux_readings"} > /dev/null
