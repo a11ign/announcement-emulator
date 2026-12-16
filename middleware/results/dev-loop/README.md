@@ -43,7 +43,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 12 | frozen pages: a control out of view on a page that scrolls smoothly is off screen. Dropped, both fell | none | 91.5% -> 91.0% | 91.4% -> 91.2% | 160: 3 (2), 159: 3 (2) | 6, 20 min, memory capped |
 | 13 | frozen pages: a control out of view as it takes the focus is off screen. Dropped, 160 fell | none | 91.5% -> 91.1% | 91.4% -> 91.4% | 160: 3 (2), 159: 3 (2) | 6, 21 min, memory capped |
 | 14 | frozen pages, mean of two: a character that a focus style changes (an icon font's arrow) is said as it is shown on focus. **Kept** | [#101](https://github.com/a11ign/announcement-emulator/pull/101) | 91.5% -> 91.5% (91.6, 91.5) | 91.4% -> 91.6% (91.6, 91.7) | 160: 3 (2), 159: 3 (2) | 5 and 4, 30 and 36 min, slowed |
-| 15 | frozen pages: the test's walk goes on to the fleet's cap of 150 stops. A change of the measure (the ticket's Decision of 2026-12-16): the figure before is the old walk's, on the same runtime. **Kept** | PASS15_PR | 91.5% -> 93.1% | 91.6% -> 93.2% | 160: 2 (1), 159: 2 (1) | 4, 36 and 38 min, slowed |
+| 15 | frozen pages: the test's walk goes on to the fleet's cap of 150 stops. A change of the measure (the ticket's Decision of 2026-12-16): the figure before is the old walk's, on the same runtime. **Kept** | [#103](https://github.com/a11ign/announcement-emulator/pull/103) | 91.5% -> 93.1% | 91.6% -> 93.2% | 160: 2 (1), 159: 2 (1) | 4, 36 and 38 min, slowed |
 
 ## Pass 0: what the baseline is made of
 
