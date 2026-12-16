@@ -29,6 +29,7 @@ KEPT_FREE, BYTES_A_WORKER, MOST_WORKERS = 8 * GIB, 4 * GIB, 8
 BATCH = 25
 LINUX, MACOS = 'devtools-linux', 'devtools-macos'
 FLEET_STATE, FORESAY = 'fleet page state', "Foresay's"
+FIGURES_NOTE = 'A production exam\'s pages, not seen before it, saved once and served identically to the fleet and Foresay, beside the same pages live.'
 
 # What a browser shows of a password field: the inline script, so that it loads the Playwright of the directory it runs in, as frozen_record.mjs does.
 PASSWORD_FIELDS = r'''
@@ -308,7 +309,13 @@ def keep_side(score, side, out):
     write_json(os.path.join(round_dir, 'fleet-differs.json'), differs)
 
 
+def note_the_exam(figures):
+    """`frozen_pages.py figures` calls its pages the development ones, and these are not."""
+    if os.path.exists(figures): write_json(figures, {**load(figures), 'note': FIGURES_NOTE})
+
+
 def keep(score, out):
+    note_the_exam(os.path.join(out, 'figures.json'))
     sides = [side for side in KEPT_SIDES if os.path.isdir(os.path.join(score, side, 'round', 'held-out'))]
     for side in sides: keep_side(score, side, out)
     frozen_round, _ = frozen_pages.round_dirs(score, 'frozen')

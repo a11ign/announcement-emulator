@@ -1,0 +1,877 @@
+{
+ "note": "A production exam's pages, not seen before it, saved once and served identically to the fleet and Foresay, beside the same pages live.",
+ "sides": {
+  "live": {
+   "160.0.8195.19": {
+    "pages": 22,
+    "agreed": 2246,
+    "units": 2741,
+    "rate": 81.9,
+    "withFleetDiffers": {
+     "agreed": 2309,
+     "units": 2816,
+     "rate": 82.0
+    },
+    "fleetSelf": {
+     "agreed": 2741,
+     "units": 2816,
+     "rate": 97.3
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 289,
+      "pages": {
+       "https://www.sfgate.com/": 150,
+       "https://www.wikipedia.org/": 102,
+       "https://validator.w3.org/": 10,
+       "https://sam.gov/": 9,
+       "https://www.qld.gov.au/": 9,
+       "https://fonts.google.com/": 3,
+       "https://wa.gov/": 2,
+       "https://www.bing.com/": 2,
+       "https://www.leeds.gov.uk/": 1,
+       "https://www.swansea.ac.uk/": 1
+      },
+      "share": 10.5
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 125,
+      "pages": {
+       "https://www.bing.com/": 80,
+       "https://www.wikipedia.org/": 33,
+       "https://sam.gov/": 8,
+       "https://fonts.google.com/": 4
+      },
+      "share": 4.6
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 18,
+      "pages": {
+       "https://www.leeds.gov.uk/": 4,
+       "https://www.sfgate.com/": 3,
+       "https://www.brookes.ac.uk/": 2,
+       "https://www.cdw.com/": 2,
+       "https://www.woodcraft.com/": 2,
+       "https://validator.w3.org/": 2,
+       "https://wise.com/": 2,
+       "https://fonts.google.com/": 1
+      },
+      "share": 0.7
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 13,
+      "pages": {
+       "https://www.bing.com/": 7,
+       "https://fonts.google.com/": 5,
+       "https://rubygems.org/": 1
+      },
+      "share": 0.5
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 12,
+      "pages": {
+       "https://wise.com/": 6,
+       "https://fonts.google.com/": 4,
+       "https://www.cdw.com/": 2
+      },
+      "share": 0.4
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 8,
+      "pages": {
+       "https://www.bing.com/": 2,
+       "https://www.leeds.gov.uk/": 1,
+       "https://www.brookes.ac.uk/": 1,
+       "https://thepihut.com/": 1,
+       "https://www.woodcraft.com/": 1,
+       "https://www.sfgate.com/": 1,
+       "https://www.wikipedia.org/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 6,
+      "pages": {
+       "https://www.cdw.com/": 2,
+       "https://www.bing.com/": 2,
+       "https://www.brookes.ac.uk/": 1,
+       "https://www.wikipedia.org/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, links",
+      "count": 6,
+      "pages": {
+       "https://www.sfgate.com/": 4,
+       "https://fonts.google.com/": 1,
+       "https://crontab.guru/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 4,
+      "pages": {
+       "https://sam.gov/": 2,
+       "https://www.wikipedia.org/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, headings",
+      "count": 3,
+      "pages": {
+       "https://www.bing.com/": 3
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 3,
+      "pages": {
+       "https://www.brookes.ac.uk/": 2,
+       "https://www.wikipedia.org/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 2,
+      "pages": {
+       "https://wise.com/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, links",
+      "count": 1,
+      "pages": {
+       "https://rubygems.org/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, graphics",
+      "count": 1,
+      "pages": {
+       "https://rubygems.org/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, landmarks",
+      "count": 1,
+      "pages": {
+       "https://rubygems.org/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, stops",
+      "count": 1,
+      "pages": {
+       "https://rubygems.org/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 1,
+      "pages": {
+       "https://crontab.guru/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, field",
+      "count": 1,
+      "pages": {
+       "https://crontab.guru/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   },
+   "159.0.8154.6": {
+    "pages": 22,
+    "agreed": 2234,
+    "units": 2741,
+    "rate": 81.5,
+    "withFleetDiffers": {
+     "agreed": 2294,
+     "units": 2816,
+     "rate": 81.5
+    },
+    "fleetSelf": {
+     "agreed": 2741,
+     "units": 2816,
+     "rate": 97.3
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 289,
+      "pages": {
+       "https://www.sfgate.com/": 150,
+       "https://www.wikipedia.org/": 102,
+       "https://validator.w3.org/": 10,
+       "https://sam.gov/": 9,
+       "https://www.qld.gov.au/": 9,
+       "https://fonts.google.com/": 3,
+       "https://wa.gov/": 2,
+       "https://www.bing.com/": 2,
+       "https://www.leeds.gov.uk/": 1,
+       "https://www.swansea.ac.uk/": 1
+      },
+      "share": 10.5
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 125,
+      "pages": {
+       "https://www.bing.com/": 80,
+       "https://www.wikipedia.org/": 33,
+       "https://sam.gov/": 8,
+       "https://fonts.google.com/": 4
+      },
+      "share": 4.6
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 18,
+      "pages": {
+       "https://www.leeds.gov.uk/": 4,
+       "https://www.sfgate.com/": 3,
+       "https://www.brookes.ac.uk/": 2,
+       "https://www.cdw.com/": 2,
+       "https://www.woodcraft.com/": 2,
+       "https://validator.w3.org/": 2,
+       "https://wise.com/": 2,
+       "https://fonts.google.com/": 1
+      },
+      "share": 0.7
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 15,
+      "pages": {
+       "https://www.bing.com/": 11,
+       "https://fonts.google.com/": 3,
+       "https://rubygems.org/": 1
+      },
+      "share": 0.5
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 12,
+      "pages": {
+       "https://wise.com/": 6,
+       "https://fonts.google.com/": 4,
+       "https://www.cdw.com/": 2
+      },
+      "share": 0.4
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 8,
+      "pages": {
+       "https://www.bing.com/": 2,
+       "https://www.leeds.gov.uk/": 1,
+       "https://www.brookes.ac.uk/": 1,
+       "https://thepihut.com/": 1,
+       "https://www.woodcraft.com/": 1,
+       "https://www.sfgate.com/": 1,
+       "https://www.wikipedia.org/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 6,
+      "pages": {
+       "https://www.cdw.com/": 2,
+       "https://www.bing.com/": 2,
+       "https://www.brookes.ac.uk/": 1,
+       "https://www.wikipedia.org/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, links",
+      "count": 6,
+      "pages": {
+       "https://www.sfgate.com/": 4,
+       "https://fonts.google.com/": 1,
+       "https://crontab.guru/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 5,
+      "pages": {
+       "https://www.cotswoldoutdoor.com/": 4,
+       "https://www.brookes.ac.uk/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "chromium build, headings",
+      "count": 5,
+      "pages": {
+       "https://www.bing.com/": 5
+      },
+      "share": 0.2
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 4,
+      "pages": {
+       "https://sam.gov/": 2,
+       "https://www.wikipedia.org/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 3,
+      "pages": {
+       "https://www.brookes.ac.uk/": 2,
+       "https://www.wikipedia.org/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, field",
+      "count": 2,
+      "pages": {
+       "https://www.texas.gov/": 1,
+       "https://validator.w3.org/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 2,
+      "pages": {
+       "https://wise.com/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, landmarks",
+      "count": 1,
+      "pages": {
+       "https://www.bing.com/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, links",
+      "count": 1,
+      "pages": {
+       "https://rubygems.org/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, graphics",
+      "count": 1,
+      "pages": {
+       "https://rubygems.org/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, landmarks",
+      "count": 1,
+      "pages": {
+       "https://rubygems.org/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, stops",
+      "count": 1,
+      "pages": {
+       "https://rubygems.org/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 1,
+      "pages": {
+       "https://crontab.guru/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, field",
+      "count": 1,
+      "pages": {
+       "https://crontab.guru/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   }
+  },
+  "frozen": {
+   "160.0.8195.19": {
+    "pages": 25,
+    "agreed": 3145,
+    "units": 3548,
+    "rate": 88.6,
+    "withFleetDiffers": {
+     "agreed": 3217,
+     "units": 3639,
+     "rate": 88.4
+    },
+    "fleetSelf": {
+     "agreed": 3548,
+     "units": 3639,
+     "rate": 97.5
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 299,
+      "pages": {
+       "http://capture-host:18324/": 150,
+       "http://capture-host:18336/": 111,
+       "http://capture-host:18333/": 10,
+       "http://capture-host:18306/": 9,
+       "http://capture-host:18313/": 7,
+       "http://capture-host:18305/": 6,
+       "http://capture-host:18332/": 2,
+       "http://capture-host:18300/": 1,
+       "http://capture-host:18303/": 1,
+       "http://capture-host:18304/": 1,
+       "http://capture-host:18314/": 1
+      },
+      "share": 8.4
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 37,
+      "pages": {
+       "http://capture-host:18336/": 23,
+       "http://capture-host:18332/": 10,
+       "http://capture-host:18305/": 2,
+       "http://capture-host:18303/": 1,
+       "http://capture-host:18308/": 1
+      },
+      "share": 1.0
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 19,
+      "pages": {
+       "http://capture-host:18304/": 4,
+       "http://capture-host:18321/": 4,
+       "http://capture-host:18324/": 3,
+       "http://capture-host:18308/": 2,
+       "http://capture-host:18320/": 2,
+       "http://capture-host:18333/": 2,
+       "http://capture-host:18310/": 1,
+       "http://capture-host:18330/": 1
+      },
+      "share": 0.5
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 12,
+      "pages": {
+       "http://capture-host:18337/": 6,
+       "http://capture-host:18330/": 4,
+       "http://capture-host:18313/": 2
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, links",
+      "count": 10,
+      "pages": {
+       "http://capture-host:18308/": 4,
+       "http://capture-host:18324/": 4,
+       "http://capture-host:18330/": 1,
+       "http://capture-host:18335/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "history, stops",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18330/": 3,
+       "http://capture-host:18328/": 1,
+       "http://capture-host:18332/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18336/": 3,
+       "http://capture-host:18305/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, field",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18307/": 1,
+       "http://capture-host:18314/": 1,
+       "http://capture-host:18336/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18304/": 1,
+       "http://capture-host:18308/": 1,
+       "http://capture-host:18324/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18320/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, landmarks",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18320/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, graphics",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18328/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, landmarks",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18328/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18335/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, links",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18313/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, field",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18335/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18308/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18337/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   },
+   "159.0.8154.6": {
+    "pages": 25,
+    "agreed": 3147,
+    "units": 3548,
+    "rate": 88.7,
+    "withFleetDiffers": {
+     "agreed": 3219,
+     "units": 3639,
+     "rate": 88.5
+    },
+    "fleetSelf": {
+     "agreed": 3548,
+     "units": 3639,
+     "rate": 97.5
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 299,
+      "pages": {
+       "http://capture-host:18324/": 150,
+       "http://capture-host:18336/": 111,
+       "http://capture-host:18333/": 10,
+       "http://capture-host:18306/": 9,
+       "http://capture-host:18313/": 7,
+       "http://capture-host:18305/": 6,
+       "http://capture-host:18332/": 2,
+       "http://capture-host:18300/": 1,
+       "http://capture-host:18303/": 1,
+       "http://capture-host:18304/": 1,
+       "http://capture-host:18314/": 1
+      },
+      "share": 8.4
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 37,
+      "pages": {
+       "http://capture-host:18336/": 23,
+       "http://capture-host:18332/": 10,
+       "http://capture-host:18305/": 2,
+       "http://capture-host:18303/": 1,
+       "http://capture-host:18308/": 1
+      },
+      "share": 1.0
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 19,
+      "pages": {
+       "http://capture-host:18304/": 4,
+       "http://capture-host:18321/": 4,
+       "http://capture-host:18324/": 3,
+       "http://capture-host:18308/": 2,
+       "http://capture-host:18320/": 2,
+       "http://capture-host:18333/": 2,
+       "http://capture-host:18310/": 1,
+       "http://capture-host:18330/": 1
+      },
+      "share": 0.5
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 12,
+      "pages": {
+       "http://capture-host:18337/": 6,
+       "http://capture-host:18330/": 4,
+       "http://capture-host:18313/": 2
+      },
+      "share": 0.3
+     },
+     {
+      "group": "unexplained, links",
+      "count": 10,
+      "pages": {
+       "http://capture-host:18308/": 4,
+       "http://capture-host:18324/": 4,
+       "http://capture-host:18330/": 1,
+       "http://capture-host:18335/": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "history, stops",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18330/": 3,
+       "http://capture-host:18328/": 1,
+       "http://capture-host:18332/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18336/": 3,
+       "http://capture-host:18305/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18304/": 1,
+       "http://capture-host:18308/": 1,
+       "http://capture-host:18324/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18332/": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, field",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18333/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, headings",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18317/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, graphics",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18328/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, landmarks",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18328/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18335/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, links",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18313/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, field",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18335/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18308/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18337/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   }
+  }
+ },
+ "samePages": {
+  "160.0.8195.19": {
+   "pages": 22,
+   "live": {
+    "agreed": 2246,
+    "units": 2741,
+    "rate": 81.9
+   },
+   "frozen": {
+    "agreed": 2358,
+    "units": 2741,
+    "rate": 86.0
+   },
+   "byRound": {
+    "production-exam-2": {
+     "pages": 22,
+     "live": {
+      "agreed": 2246,
+      "units": 2741,
+      "rate": 81.9
+     },
+     "frozen": {
+      "agreed": 2358,
+      "units": 2741,
+      "rate": 86.0
+     }
+    }
+   }
+  },
+  "159.0.8154.6": {
+   "pages": 22,
+   "live": {
+    "agreed": 2234,
+    "units": 2741,
+    "rate": 81.5
+   },
+   "frozen": {
+    "agreed": 2360,
+    "units": 2741,
+    "rate": 86.1
+   },
+   "byRound": {
+    "production-exam-2": {
+     "pages": 22,
+     "live": {
+      "agreed": 2234,
+      "units": 2741,
+      "rate": 81.5
+     },
+     "frozen": {
+      "agreed": 2360,
+      "units": 2741,
+      "rate": 86.1
+     }
+    }
+   }
+  }
+ }
+}

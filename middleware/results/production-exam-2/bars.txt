@@ -1,0 +1,68 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+160.0.8195.19 devtools-linux:
+  figure: 3145 of 3548 units = 88.6% against 90%: not met
+  figure with the 91 units the fleet's two captures disagree on counted too: 3217 of 3639 = 88.4% (the figure above is without them; the bar is read on it)
+  figure with the 596 units set aside for controls the fleet's probe pressed open counted too: 3533 of 4144 = 85.3% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3548 units; largest class `unexplained, stops`, 299 units = 8.4% of the units, on http://capture-host:18324/ (150), http://capture-host:18336/ (111), http://capture-host:18333/ (10), http://capture-host:18306/ (9), http://capture-host:18313/ (7), and 6 more; against 2%: not met
+    over 2%: `unexplained, stops` 299 units = 8.4%, on http://capture-host:18324/ (150), http://capture-host:18336/ (111), http://capture-host:18333/ (10), http://capture-host:18306/ (9), http://capture-host:18313/ (7), and 6 more
+  pages: 25 compared against 20: met
+  spread: first run 88.6%, second run 88.6% (3145 of 3548): 0.0 points against 2: met
+159.0.8154.6 devtools-linux:
+  figure: 3147 of 3548 units = 88.7% against 90%: not met
+  figure with the 91 units the fleet's two captures disagree on counted too: 3219 of 3639 = 88.5% (the figure above is without them; the bar is read on it)
+  figure with the 596 units set aside for controls the fleet's probe pressed open counted too: 3534 of 4144 = 85.3% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3548 units; largest class `unexplained, stops`, 299 units = 8.4% of the units, on http://capture-host:18324/ (150), http://capture-host:18336/ (111), http://capture-host:18333/ (10), http://capture-host:18306/ (9), http://capture-host:18313/ (7), and 6 more; against 2%: not met
+    over 2%: `unexplained, stops` 299 units = 8.4%, on http://capture-host:18324/ (150), http://capture-host:18336/ (111), http://capture-host:18333/ (10), http://capture-host:18306/ (9), http://capture-host:18313/ (7), and 6 more
+  pages: 25 compared against 20: met
+  spread: first run 88.7%, second run 88.7% (3147 of 3548): 0.0 points against 2: met
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)
+
+===== live pages
+160.0.8195.19 devtools-linux:
+  figure: 2246 of 2741 units = 81.9% against 90%: not met
+  figure with the 75 units the fleet's two captures disagree on counted too: 2309 of 2816 = 82.0% (the figure above is without them; the bar is read on it)
+  figure with the 596 units set aside for controls the fleet's probe pressed open counted too: 2620 of 3337 = 78.5% (the figure above is without them; the bar is read on it)
+  class: 2 classes above 2% of 2741 units; largest class `unexplained, stops`, 289 units = 10.5% of the units, on https://www.sfgate.com/ (150), https://www.wikipedia.org/ (102), https://validator.w3.org/ (10), https://sam.gov/ (9), https://www.qld.gov.au/ (9), and 5 more; against 2%: not met
+    over 2%: `unexplained, stops` 289 units = 10.5%, on https://www.sfgate.com/ (150), https://www.wikipedia.org/ (102), https://validator.w3.org/ (10), https://sam.gov/ (9), https://www.qld.gov.au/ (9), and 5 more
+    over 2%: `no counterpart, stops` 125 units = 4.6%, on https://www.bing.com/ (80), https://www.wikipedia.org/ (33), https://sam.gov/ (8), https://fonts.google.com/ (4)
+  pages: 22 compared against 20: met
+  spread: first run 81.9%, second run 81.9% (2246 of 2741): 0.0 points against 2: met
+159.0.8154.6 devtools-linux:
+  figure: 2234 of 2741 units = 81.5% against 90%: not met
+  figure with the 75 units the fleet's two captures disagree on counted too: 2294 of 2816 = 81.5% (the figure above is without them; the bar is read on it)
+  figure with the 596 units set aside for controls the fleet's probe pressed open counted too: 2653 of 3337 = 79.5% (the figure above is without them; the bar is read on it)
+  class: 2 classes above 2% of 2741 units; largest class `unexplained, stops`, 289 units = 10.5% of the units, on https://www.sfgate.com/ (150), https://www.wikipedia.org/ (102), https://validator.w3.org/ (10), https://sam.gov/ (9), https://www.qld.gov.au/ (9), and 5 more; against 2%: not met
+    over 2%: `unexplained, stops` 289 units = 10.5%, on https://www.sfgate.com/ (150), https://www.wikipedia.org/ (102), https://validator.w3.org/ (10), https://sam.gov/ (9), https://www.qld.gov.au/ (9), and 5 more
+    over 2%: `no counterpart, stops` 125 units = 4.6%, on https://www.bing.com/ (80), https://www.wikipedia.org/ (33), https://sam.gov/ (8), https://fonts.google.com/ (4)
+  pages: 22 compared against 20: met
+  spread: first run 81.5%, second run 81.5% (2234 of 2741): 0.0 points against 2: met
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)
+
+===== macos pages
+160.0.8195.19 devtools-macos:
+  figure: 2134 of 2920 units = 73.1% against 90%: not met
+  figure with the 76 units the fleet's two captures disagree on counted too: 2194 of 2996 = 73.2% (the figure above is without them; the bar is read on it)
+  figure with the 797 units set aside for controls the fleet's probe pressed open counted too: 2675 of 3717 = 72.0% (the figure above is without them; the bar is read on it)
+  class: 3 classes above 2% of 2920 units; largest class `unexplained, stops`, 225 units = 7.7% of the units, on https://www.wikipedia.org/ (102), https://www.sfgate.com/ (36), https://www.bing.com/ (28), https://superuser.com/ (16), https://validator.w3.org/ (12), and 7 more; against 2%: not met
+    over 2%: `unexplained, stops` 225 units = 7.7%, on https://www.wikipedia.org/ (102), https://www.sfgate.com/ (36), https://www.bing.com/ (28), https://superuser.com/ (16), https://validator.w3.org/ (12), and 7 more
+    over 2%: `chromium build, stops` 157 units = 5.4%, on https://www.sfgate.com/ (114), https://www.bing.com/ (18), https://superuser.com/ (12), https://www.cdw.com/ (6), https://fonts.google.com/ (5), and 2 more
+    over 2%: `no counterpart, stops` 147 units = 5.0%, on https://www.bing.com/ (87), https://www.wikipedia.org/ (33), https://superuser.com/ (15), https://sam.gov/ (8), https://fonts.google.com/ (4)
+  pages: 23 compared against 20: met
+  spread: first run 73.1%, second run 73.1% (2134 of 2920): 0.0 points against 2: met
+159.0.8154.6 devtools-macos:
+  figure: 2171 of 2815 units = 77.1% against 90%: not met
+  figure with the 75 units the fleet's two captures disagree on counted too: 2232 of 2890 = 77.2% (the figure above is without them; the bar is read on it)
+  figure with the 797 units set aside for controls the fleet's probe pressed open counted too: 2712 of 3612 = 75.1% (the figure above is without them; the bar is read on it)
+  class: 4 classes above 2% of 2815 units; largest class `unexplained, stops`, 197 units = 7.0% of the units, on https://www.wikipedia.org/ (102), https://www.sfgate.com/ (27), https://superuser.com/ (16), https://validator.w3.org/ (12), https://www.bing.com/ (9), and 7 more; against 2%: not met
+    over 2%: `unexplained, stops` 197 units = 7.0%, on https://www.wikipedia.org/ (102), https://www.sfgate.com/ (27), https://superuser.com/ (16), https://validator.w3.org/ (12), https://www.bing.com/ (9), and 7 more
+    over 2%: `chromium build, stops` 151 units = 5.4%, on https://www.sfgate.com/ (114), https://www.bing.com/ (16), https://superuser.com/ (13), https://www.qld.gov.au/ (3), https://fonts.google.com/ (3), and 2 more
+    over 2%: `no counterpart, stops` 70 units = 2.5%, on https://www.wikipedia.org/ (33), https://superuser.com/ (15), https://www.bing.com/ (10), https://sam.gov/ (8), https://fonts.google.com/ (4)
+    over 2%: `unexplained, links` 58 units = 2.1%, on https://wise.com/ (49), https://www.sfgate.com/ (4), https://rubygems.org/ (2), https://validator.w3.org/ (2), https://crontab.guru/ (1)
+  pages: 23 compared against 20: met
+  spread: first run 77.1%, second run 77.1% (2171 of 2815): 0.0 points against 2: met
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)

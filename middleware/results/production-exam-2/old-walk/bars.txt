@@ -1,0 +1,23 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+160.0.8195.19 devtools-linux:
+  figure: 3014 of 3548 units = 84.9% against 90%: not met
+  figure with the 91 units the fleet's two captures disagree on counted too: 3085 of 3639 = 84.8% (the figure above is without them; the bar is read on it)
+  figure with the 596 units set aside for controls the fleet's probe pressed open counted too: 3445 of 4144 = 83.1% (the figure above is without them; the bar is read on it)
+  class: 2 classes above 2% of 3548 units; largest class `past the end of the predicted walk, the test finished`, 336 units = 9.5% of the units, on http://capture-host:18324/ (141), http://capture-host:18336/ (113), http://capture-host:18305/ (82); against 2%: not met
+    over 2%: `past the end of the predicted walk, the test finished` 336 units = 9.5%, on http://capture-host:18324/ (141), http://capture-host:18336/ (113), http://capture-host:18305/ (82)
+    over 2%: `no counterpart, stops` 95 units = 2.7%, on http://capture-host:18332/ (64), http://capture-host:18336/ (23), http://capture-host:18328/ (3), http://capture-host:18304/ (2), http://capture-host:18303/ (1), and 2 more
+  pages: 25 compared against 20: met
+  spread: first run 84.9%, second run 84.9% (3014 of 3548): 0.0 points against 2: met
+159.0.8154.6 devtools-linux:
+  figure: 3008 of 3548 units = 84.8% against 90%: not met
+  figure with the 91 units the fleet's two captures disagree on counted too: 3075 of 3639 = 84.5% (the figure above is without them; the bar is read on it)
+  figure with the 596 units set aside for controls the fleet's probe pressed open counted too: 3440 of 4144 = 83.0% (the figure above is without them; the bar is read on it)
+  class: 2 classes above 2% of 3548 units; largest class `past the end of the predicted walk, the test finished`, 336 units = 9.5% of the units, on http://capture-host:18324/ (141), http://capture-host:18336/ (113), http://capture-host:18305/ (82); against 2%: not met
+    over 2%: `past the end of the predicted walk, the test finished` 336 units = 9.5%, on http://capture-host:18324/ (141), http://capture-host:18336/ (113), http://capture-host:18305/ (82)
+    over 2%: `no counterpart, stops` 95 units = 2.7%, on http://capture-host:18332/ (64), http://capture-host:18336/ (23), http://capture-host:18328/ (3), http://capture-host:18304/ (2), http://capture-host:18303/ (1), and 2 more
+  pages: 25 compared against 20: met
+  spread: first run 84.8%, second run 84.8% (3008 of 3548): 0.0 points against 2: met
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)

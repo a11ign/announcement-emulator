@@ -1,0 +1,94 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+1074 misses in the listed readings' figures (630 more are `page state` and outside them; 182 units are `fleet-differs`, no miss, and outside them)
+
+  672  62.6%  past the end of the predicted walk, the test finished
+        by reading: 159.0.8154.6 devtools-linux 336, 160.0.8195.19 devtools-linux 336
+        pages: http://capture-host:18324/ (282), http://capture-host:18336/ (226), http://capture-host:18305/ (164)
+        stops: 'Show Details, button, focused, collapsed' -> ''
+        stops: 'Show Details, button, focused, collapsed' -> ''
+
+  190  17.7%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 95, 160.0.8195.19 devtools-linux 95
+        pages: http://capture-host:18332/ (128), http://capture-host:18336/ (46), http://capture-host:18328/ (6), http://capture-host:18304/ (4), http://capture-host:18303/ (2), http://capture-host:18305/ (2)
+        stops: 'Open AI Assistant, button, focused' -> ''
+        stops: 'Open AI Assistant, button, focused' -> ''
+
+   88   8.2%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 44, 160.0.8195.19 devtools-linux 44
+        pages: http://capture-host:18333/ (20), http://capture-host:18306/ (18), http://capture-host:18324/ (18), http://capture-host:18313/ (14), http://capture-host:18305/ (6), http://capture-host:18332/ (4)
+        stops: 'Residents, link, focused, linked, off screen, same page' -> 'Residents, link, focused, linked, same page'
+        stops: 'Residents, link, focused, linked, off screen, same page' -> 'Residents, link, focused, linked, same page'
+
+   36   3.4%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 18, 160.0.8195.19 devtools-linux 18
+        pages: http://capture-host:18304/ (8), http://capture-host:18321/ (8), http://capture-host:18324/ (6), http://capture-host:18308/ (4), http://capture-host:18320/ (4), http://capture-host:18333/ (4)
+        formFields: 'Customise, button, opens dialog, Open consent dialog' -> 'main landmark, Pause video, button'
+        formFields: 'Customise, button, opens dialog, Open consent dialog' -> 'main landmark, Pause video, button'
+
+   22   2.0%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 11, 160.0.8195.19 devtools-linux 11
+        pages: http://capture-host:18337/ (12), http://capture-host:18330/ (6), http://capture-host:18313/ (4)
+        formFields: 'Search toggle, button, expanded' -> ''
+        formFields: 'Search toggle, button, expanded' -> ''
+
+   18   1.7%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 9, 160.0.8195.19 devtools-linux 9
+        pages: http://capture-host:18308/ (8), http://capture-host:18324/ (8), http://capture-host:18335/ (2)
+        links: 'clickable, We are offering international students scholarships of £6,000 (per year) for eligible und' -> "clickable, The University of Aberdeen has been recognised among the world's leading universities for"
+        links: 'clickable, We are offering international students scholarships of £6,000 (per year) for eligible und' -> "clickable, The University of Aberdeen has been recognised among the world's leading universities for"
+
+   10   0.9%  history, stops
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18330/ (6), http://capture-host:18328/ (2), http://capture-host:18332/ (2)
+        stops: 'Ruby Gems Home Ruby Gems, link, focused, visited, linked, same page' -> 'Ruby Gems Home Ruby Gems, link, focused, linked, same page'
+        stops: 'Ruby Gems Home Ruby Gems, link, focused, visited, linked, same page' -> 'Ruby Gems Home Ruby Gems, link, focused, linked, same page'
+
+    8   0.7%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 4
+        pages: http://capture-host:18304/ (2), http://capture-host:18308/ (2), http://capture-host:18317/ (2), http://capture-host:18324/ (2)
+        headings: 'Use of personal data and cookies, heading, level 2' -> 'content info landmark, Footer legal, navigation landmark, Footer legal, heading, level 2'
+        headings: 'Use of personal data and cookies, heading, level 2' -> 'content info landmark, Footer legal, navigation landmark, Footer legal, heading, level 2'
+
+    5   0.5%  chromium build, field
+        by reading: 159.0.8154.6 devtools-linux 3, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18333/ (2), http://capture-host:18335/ (2), http://capture-host:18302/ (1)
+        field: 'Address:, edit, focused, blank' -> 'Address:, edit, focused, 1234'
+        field: 'Search Alberta dot ca, edit, focused, Search Alberta dot ca, blank' -> 'Search Alberta dot ca, edit, focused, 123456'
+
+    4   0.4%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18301/ (1), http://capture-host:18318/ (1), http://capture-host:18332/ (1), http://capture-host:18335/ (1)
+        stops: 'Browse all information and services \ue900, link, focused, linked' -> 'Browse all information and services \ue900, link, focused, linked, off screen'
+        stops: 'Privacy and Cookies, link, focused, linked, off screen' -> 'Privacy and Cookies, link, focused, linked'
+
+    3   0.3%  chromium build, formFields
+        by reading: 159.0.8154.6 devtools-linux 3
+        pages: http://capture-host:18330/ (2), http://capture-host:18318/ (1)
+        formFields: 'What can we help you find today? -Search input field Results will show after 3 characters, combo box' -> 'What can we help you find today? -Search input field Results will show after 3 characters, combo box'
+        formFields: 'main landmark, Return to top, button' -> 'main landmark, About these results, button, Search results are based on font and font designer names'
+
+    2   0.2%  chromium build, landmarks
+        by reading: 159.0.8154.6 devtools-linux 2
+        pages: http://capture-host:18318/ (1), http://capture-host:18332/ (1)
+        landmarks: 'clickable, search landmark, What can we help you find today? -Search input field Results will show a' -> 'clickable, search landmark, What can we help you find today? -Search input field Results will show a'
+        landmarks: 'banner landmark, Microsoft Logo Image, heading, level 1' -> 'banner landmark, Account Rewards and Preferences, complementary landmark, Sign in, sub Menu, link'
+
+    2   0.2%  history, graphics
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18328/ (2)
+        graphics: 'banner landmark, Ruby Gems Home, graphic, visited, same page, link' -> 'banner landmark, Ruby Gems Home, graphic, same page, link'
+        graphics: 'banner landmark, Ruby Gems Home, graphic, visited, same page, link' -> 'banner landmark, Ruby Gems Home, graphic, same page, link'
+
+    2   0.2%  history, landmarks
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18328/ (2)
+        landmarks: 'banner landmark, Ruby Gems Home, graphic, visited, same page, link' -> 'banner landmark, Ruby Gems Home, graphic, same page, link'
+        landmarks: 'banner landmark, Ruby Gems Home, graphic, visited, same page, link' -> 'banner landmark, Ruby Gems Home, graphic, same page, link'
+
+    2   0.2%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18335/ (2)
+        graphics: 'graphic, link' -> ''
+        graphics: 'graphic, link' -> ''

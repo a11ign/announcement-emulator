@@ -185,6 +185,19 @@ class Attribution(unittest.TestCase):
         self.assertIn('fleet page state', lines[1])
 
 
+class FiguresNote(unittest.TestCase):
+    def test_an_exams_figures_are_not_called_development_pages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'figures.json')
+            pe.write_json(path, {'note': 'Development pages, SEEN. Never the production figure.', 'sides': {'frozen': 1}})
+            pe.note_the_exam(path)
+            found = pe.load(path)
+            pe.note_the_exam(os.path.join(folder, 'absent.json'))      # a score without a live side writes none
+        self.assertIn("production exam's pages", found['note'])
+        self.assertNotIn('Development', found['note'])
+        self.assertEqual(found['sides'], {'frozen': 1})
+
+
 class Alone(unittest.TestCase):
     def test_the_linux_reading_beside_a_macos_one_is_taken_out_of_the_round(self):
         with tempfile.TemporaryDirectory() as round_dir:
