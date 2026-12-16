@@ -26,6 +26,11 @@ ROLES = {int(k): v for k, v in json.load(open(os.path.join(HERE, 'roles.json')))
 # Roles that Chromium 156 numbers beyond roles.json (made from 155's ax_enums.mojom), as the companion extension names them for the same elements in Playwright 1.64.1's Chromium (156.0.8078.4): a native <select> and a grid cell.
 # A number is taken for the role only where the protocol's own name for the node is the one it had there, so that a build that numbers something else 209 or 212 is not misread.
 ADDED_ROLES = {(209, 'combobox'): 'comboBoxSelect', (212, 'gridcell'): 'gridCell'}
+# What Chromium makes of the first <img> a page does not name, when a screen reader runs and it has not been told to describe images, in the words of the fleet's Edge (its British English). The DevTools tree
+# never has it: the browser adds it where it speaks to the screen reader. One image of a page gets it, so that the reader is told of the menu once.
+IMAGE_PROMPT, UNLABELLED_GRAPHIC = 'To get missing image descriptions, open the context menu.', 'Unlabelled graphic'
+NAMING_ATTRIBUTES = ('alt', 'aria-label', 'aria-labelledby', 'title')      # an image with one of these is named, or said to need no name (`alt=""`)
+SMALLEST_DESCRIBED_IMAGE = 16      # pixels a side: a smaller one (a spacer, a tracking dot) is not offered a description
 
 
 def is_offscreen(bounds, viewport):
@@ -371,6 +376,7 @@ class Converter:
             mark = dom.hidden_by(n.get('backendDOMNodeId'))      # such a node is in the browser's tree only once the focus has been among what hid it: a sweep leaves it out (predict.py `without_aria_hidden`)
             if mark is not None: nodes[i]['ariaHidden'] = mark
         self.relations(nodes, order, ix_of, ix_of_backend)
+        self.offer_image_description(nodes)
         self.counts(nodes, kids, roles)
         self.defaults(nodes, parent_of)
         for i, nd in enumerate(nodes):      # a node with no box of its own (a line of text, a pseudo-element) is where its parent is
@@ -413,6 +419,7 @@ class Converter:
                 if any(now.get(x) != was.get(x) for x in now.keys() | was.keys() if x not in ('focused', 'offscreen')): raise Unpatchable('the state of a node changed')
             elif k not in PATCHABLE: raise Unpatchable(f'{k} of a node changed')
             elif k in ('name', 'nameFrom') and c.roles[i] in TEXTUAL: raise Unpatchable('the text of a node changed')
+            elif k in ('name', 'nameFrom') and c.roles[i] == 'image': raise Unpatchable('the name of an image changed')      # which image is the first unlabelled one may change with it
         new = dict(nodes[i])
         for k in changed:
             if k == 'state': continue
@@ -559,6 +566,18 @@ class Converter:
             if p >= 0: nodes[p]['childrenIx'].append(i); nodes[i]['indexInParent'] = len(nodes[p]['childrenIx']) - 1
         for nd in nodes:
             if not nd['childrenIx']: del nd['childrenIx']; nd['children'] = []
+
+    @staticmethod
+    def is_offered_a_description(nd):
+        """Whether an image is one Chromium offers to describe: an <img> the page shows, large enough, and does not name. One the page hides is in the tree only once the focus has been among what hid it, and a sweep leaves it out."""
+        if nd['role'] != 'image' or nd.get('htmlTag') != 'img' or not nd.get('url') or nd.get('name') or 'ariaHidden' in nd: return False
+        box = nd.get('location') or {}
+        return not any(a in nd['_dom']['attrs'] for a in NAMING_ATTRIBUTES) and min(box.get('width', 0), box.get('height', 0)) >= SMALLEST_DESCRIBED_IMAGE
+
+    def offer_image_description(self, nodes):
+        """Names the page's first unlabelled image as Chromium names it to NVDA on the fleet."""
+        image = next((nd for nd in nodes if self.is_offered_a_description(nd)), None)
+        if image is not None: image.update(name=IMAGE_PROMPT, nameFrom='attribute', roleDescription=UNLABELLED_GRAPHIC, unnamedImage=True)      # `unnamedImage`: the name is the browser's, the page gave none
 
     def defaults(self, nodes, parent_of):
         """A form's default button is its first submit button: Chromium marks it `default`. (A form-associated button outside the form, by the `form` attribute, is not found.)"""
