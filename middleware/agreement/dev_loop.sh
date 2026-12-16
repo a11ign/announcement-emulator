@@ -109,6 +109,7 @@ build_and_install() {
       rm -rf "${project:?}"; cp -R "$MW/sample-suite" "$project"
       (cd "$project" && npm i -D "$HOME_DIR"/pack/a11ign-foresay-*.tgz "@playwright/test@$playwright" && npx playwright install chromium) >> "$OUT/build.log" 2>&1
     else
+      python3 "$HERE/dev_loop.py" suite "$MW/sample-suite" "$project"      # the tests as they are now: they were copied once, when the project was made, and a change to them was never read
       (cd "$project" && npm i -D "$HOME_DIR"/pack/a11ign-foresay-*.tgz) >> "$OUT/build.log" 2>&1
     fi
     rm -rf "${cache:?}"      # the bundle is re-installed: a cache that holds an older one of the same version is not read

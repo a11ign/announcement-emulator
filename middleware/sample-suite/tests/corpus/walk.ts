@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
 
-// A keyboard walk of a page, as a team's end-to-end test might do it: Tab through it until focus comes round again. The steps are the ones the fleet's focus probe takes (screenreader-worker `probeFocusOrder`, read at 5cfcc5a),
-// written as plain Playwright. Nothing here knows about a screen reader.
+// A keyboard walk of a page: Tab through it as far as the fleet's focus probe can (screenreader-worker `probeFocusOrder`, read at 5cfcc5a), written as plain Playwright. Nothing here knows about a screen reader.
+// The probe stops at its cap of 150, or where the last three things NVDA SAID are the first three again. A test cannot know what would be said, and the probe often goes round a page more than once: a control reads
+// differently the second time (marksandspencer.com), or a dialog's ring begins one stop late (trello.com). So the walk goes on to the cap, and says whether the focus came round on the way (A11-627). What the fleet did
+// not walk is compared with nothing (measure.py reads the predicted walk whole and the fleet's to its first lap).
 const MAX_STOPS = 150;
 const CYCLE = 3;
 // How long the walk waits after each Tab. The fleet presses Tab through NVDA and waits for it to say the control before it presses the next, a second or more apart. A test that presses at the speed of the protocol is
@@ -13,13 +15,15 @@ export type Walk = { stops: string[]; ended: "cycled" | "cap" };
 
 const cycled = (stops: string[]): boolean => stops.length >= CYCLE * 2 && stops.slice(-CYCLE).every((stop, i) => stop === stops[i]);
 
-/** The stops the walk met, as `tag#id:text` of the element that had the focus after each Tab (`""` where none did), and what ended it. */
+/** The stops the walk met, as `tag#id:text` of the element that had the focus after each Tab (`""` where none did), and whether the focus came round (`"cycled"`) or was still on new ground at the cap. */
 export async function tabThrough(page: Page): Promise<Walk> {
   const stops: string[] = [];
-  for (let i = 0; i < MAX_STOPS && !cycled(stops); i += 1) {
+  let cameRound = false;
+  for (let i = 0; i < MAX_STOPS; i += 1) {
     await page.keyboard.press("Tab");
     await page.waitForTimeout(TAB_PACE_MS);
     stops.push(await page.evaluate(() => { const el = document.activeElement; return el && el !== document.body ? `${el.tagName}#${el.id}:${(el.textContent ?? "").trim().slice(0, 30)}` : ""; }));
+    cameRound ||= cycled(stops);
   }
-  return { stops, ended: cycled(stops) ? "cycled" : "cap" };
+  return { stops, ended: cameRound ? "cycled" : "cap" };
 }

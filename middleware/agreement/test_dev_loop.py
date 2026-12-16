@@ -204,6 +204,23 @@ class SpoiledReading(unittest.TestCase):
         self.assertIn('is spoiled and is not scored', done.stderr)
 
 
+class TheTestsOfNow(unittest.TestCase):
+    """A11-627: a project's copy of sample-suite was made with the project and never again, so that a changed test was not the one read."""
+    def test_a_project_made_earlier_gets_the_tests_of_now_and_keeps_what_is_its_own(self):
+        with tempfile.TemporaryDirectory() as d:
+            suite, project = os.path.join(d, 'suite'), os.path.join(d, 'project')
+            def write(path, text):
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'w') as f: f.write(text)
+            def read(*parts):
+                with open(os.path.join(project, *parts)) as f: return f.read()
+            write(os.path.join(suite, 'tests', 'corpus', 'walk.ts'), 'new'); write(os.path.join(suite, 'base.config.ts'), 'new'); write(os.path.join(suite, 'package.json'), 'the suite\'s')
+            write(os.path.join(project, 'tests', 'corpus', 'walk.ts'), 'old'); write(os.path.join(project, 'tests', 'gone.spec.ts'), 'old'); write(os.path.join(project, 'package.json'), 'the project\'s')
+            dl.copy_suite(suite, project)
+            self.assertEqual((read('tests', 'corpus', 'walk.ts'), read('base.config.ts'), read('package.json')), ('new', 'new', 'the project\'s'))
+            self.assertFalse(os.path.exists(os.path.join(project, 'tests', 'gone.spec.ts')))
+
+
 class SplitReport(unittest.TestCase):
     def test_only_the_pages_asked_for_stay_in_a_nested_report(self):
         spec = lambda a: {'title': f'keyboard walk of {a}', 'tests': []}
