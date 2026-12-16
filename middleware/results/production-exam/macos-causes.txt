@@ -1,0 +1,91 @@
+651 misses in the listed readings' figures (1060 more are `page state` and outside them; 109 units are `fleet-differs`, no miss, and outside them)
+
+  287  44.1%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-macos 287
+        pages: https://www.evo.com/ (144), https://www.medicare.gov/ (34), https://www.quantamagazine.org/ (19), https://www.blm.gov/ (16), https://www.mortgagecalculator.org/ (12), https://www.wunderground.com/ (12)
+        stops: 'Here’s how you know Arrow icon, button, focused, expanded' -> 'Skip to main content, link, focused, linked, same page'
+        stops: 'Snowboard Packages, link, focused, linked, off screen' -> ''
+
+   84  12.9%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-macos 84
+        pages: https://www.medicare.gov/ (53), https://www.mortgagecalculator.org/ (11), https://www.wunderground.com/ (5), https://www.eeoc.gov/ (4), https://www.caniemail.com/ (4), https://www.blm.gov/ (2)
+        stops: 'Coverage of GLP-1 drugs for weight loss, link, focused, linked, Medicare provides access to certain ' -> ''
+        stops: 'Find care providers, link, focused, linked, off screen' -> ''
+
+   80  12.3%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-macos 80
+        pages: https://www.wordhippo.com/ (46), https://www.arizona.edu/ (25), https://www.quantamagazine.org/ (9)
+        links: 'The University of Arizona, same page, link' -> ''
+        links: 'Plural, link' -> ''
+
+   69  10.6%  the load sweep of the page is empty
+        by reading: 159.0.8154.6 devtools-macos 69
+        pages: https://www.evo.com/ (69)
+        headings: 'content info landmark, Join the Fam, heading, level 4' -> ''
+        headings: 'Snowboards, heading, level 3, link' -> ''
+
+   28   4.3%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-macos 28
+        pages: https://www.quantamagazine.org/ (24), https://www.aa.com.tr/en (4)
+        headings: 'AI Comes for Quantum Field Theory, Partially Solving Yang-Mills Millennium Problem, heading, level 3' -> ''
+        headings: 'Special Features, heading, level 2' -> ''
+
+   18   2.8%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-macos 18
+        pages: https://www.aa.com.tr/en (9), https://www.toolstation.com/ (3), https://www.mortgagecalculator.org/ (2), https://www.blm.gov/ (1), https://www.auckland.ac.nz/en.html (1), https://www.quantamagazine.org/ (1)
+        headings: 'clickable, Energy and Minerals, heading, level 1' -> 'clickable, Oil and Gas Lease Sale in New Mexico and Texas Generates Over $4 Billion, heading, level '
+        headings: 'Australian premier says cyberattack probes focus on â€ ̃criminal actorsâ€ trademark, link, heading, ' -> 'Drone attack targets 2 foreign tankers in Iraqi territorial waters: Report, link, heading, level 3'
+
+   17   2.6%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-macos 17
+        pages: https://www.quantamagazine.org/ (12), https://www.auckland.ac.nz/en.html (4), https://www.arizona.edu/ (1)
+        graphics: "content info landmark, Women's Refuge, graphic, same page, link" -> ''
+        graphics: 'Illustration of a field with a peak and a trough with equations and diagrams in the background, grap' -> ''
+
+   11   1.7%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-macos 11
+        pages: https://www.quantamagazine.org/ (6), https://www.sbs.com.au/news (4), https://www.arizona.edu/ (1)
+        formFields: 'icon, graphic, Back to top, button' -> ''
+        formFields: 'open the menu, menu button, sub Menu' -> ''
+
+   11   1.7%  unexplained, links
+        by reading: 159.0.8154.6 devtools-macos 11
+        pages: https://www.quantamagazine.org/ (4), https://www.toolstation.com/ (3), https://www.wordhippo.com/ (2), https://www.copyright.gov/ (1), https://www.auckland.ac.nz/en.html (1)
+        links: 'Intellectual Property Toolkits, link, heading, level 1' -> 'Welcome to the U dot S. Copyright Office, link, heading, level 1'
+        links: 'JOW - Network Science w Albert..., , link' -> 'JOW - Network Science w Albert..., link'
+
+    9   1.4%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-macos 9
+        pages: https://www.toolstation.com/ (4), https://www.arizona.edu/ (2), https://www.quantamagazine.org/ (2), https://www.auckland.ac.nz/en.html (1)
+        graphics: 'Doctoral candidate wearing gown and hand holding a doctoral cap., graphic' -> 'clickable, Uo A Assistant, graphic, button'
+        graphics: 'Appstore badge, graphic, link' -> 'Winter Trade Essentials, graphic, link'
+
+    8   1.2%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-macos 8
+        pages: https://www.toolstation.com/ (2), https://www.uspto.gov/ (1), https://www.blm.gov/ (1), https://www.copyright.gov/ (1), https://www.webstaurantstore.com/ (1), https://www.aa.com.tr/en (1)
+        landmarks: 'Page actions, region, Share, graphic, Share this page, menu button, collapsed, sub Menu, , Print thi' -> 'Page actions, region, Was this page helpful?, grouping, Was this page helpful?'
+        landmarks: 'Secure Shopping' -> 'Buying From Us, button'
+
+    7   1.1%  history, links
+        by reading: 159.0.8154.6 devtools-macos 7
+        pages: https://www.copyright.gov/ (7)
+        links: 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, visite' -> 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, sub Me'
+        links: 'Registration, collapsed, visited, sub Menu, same page, link' -> 'Registration, collapsed, sub Menu, same page, link'
+
+    6   0.9%  history, stops
+        by reading: 159.0.8154.6 devtools-macos 6
+        pages: https://www.copyright.gov/ (5), https://www.uspto.gov/ (1)
+        stops: 'Print this page, link, focused, visited, linked, same page' -> 'Print this page, link, focused, linked, same page'
+        stops: 'Recordation, link, focused, collapsed, visited, linked, sub Menu, same page' -> 'Recordation, link, focused, collapsed, linked, sub Menu, same page'
+
+    6   0.9%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-macos 6
+        pages: https://www.nottingham.ac.uk/ (3), https://www.sbs.com.au/news (2), https://www.auckland.ac.nz/en.html (1)
+        formFields: 'banner landmark, Menu - Open navigation, button, collapsed' -> ''
+        formFields: 'Ask Auckland. Are you a student or future student with a question for the University. Ask here!, edi' -> 'Clear, button'
+
+    4   0.6%  unexplained, field
+        by reading: 159.0.8154.6 devtools-macos 4
+        pages: https://www.eeoc.gov/ (1), https://www.uq.edu.au/ (1), https://www.nottingham.ac.uk/ (1), https://www.caniemail.com/ (1)
+        field: 'Search the site, edit, focused, Search, blank' -> 'Search the site, edit, focused, blank'
+        field: 'Search our site..., edit, focused, Search our site..., blank' -> 'Search our site..., edit, focused, blank'
