@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'   (from the repository root)"""
-import fcntl, json, os, subprocess, sys, tempfile, unittest
+import contextlib, fcntl, io, json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -397,9 +397,10 @@ class Keep(unittest.TestCase):
         keep, why = dl.keep_decision([reading(A, 90, 100, name='devtools-macos')], [reading(A, 95, 100, name='devtools-macos')])
         self.assertFalse(keep); self.assertEqual(why, ['no Linux reading is in both figures'])
 
-    def test_a_move_of_under_a_point_asks_for_the_mean_of_two_runs_and_a_larger_one_does_not(self):
+    def test_a_margin_under_three_tenths_of_a_point_asks_for_a_second_reading_and_one_of_three_tenths_does_not(self):
         before = [reading(A, 900, 1000)]
-        self.assertTrue(dl.within_a_point(before, [reading(A, 905, 1000)])); self.assertFalse(dl.within_a_point(before, [reading(A, 910, 1000)]))
+        self.assertTrue(dl.decided_narrowly(before, [reading(A, 902, 1000)])); self.assertTrue(dl.decided_narrowly(before, [reading(A, 898, 1000)]))
+        self.assertFalse(dl.decided_narrowly(before, [reading(A, 903, 1000)])); self.assertFalse(dl.decided_narrowly(before, [reading(A, 897, 1000)]))
 
     def test_the_mean_of_two_runs_averages_the_counts_of_each_reading_and_class(self):
         one, two = [reading(A, 900, 1000, [('c', 10, 'p')])], [reading(A, 910, 1000, [('c', 20, 'p')])]
@@ -419,6 +420,14 @@ class KeepCommand(unittest.TestCase):
             first, second = self.write(d, '1.json', [reading(A, 905, 1000)]), self.write(d, '2.json', [reading(A, 895, 1000)])
             self.assertEqual(dl.main(['keep', before, first]), 0)      # one run alone rose
             self.assertEqual(dl.main(['keep', before, first, second]), 1)      # the mean did not
+
+    def test_a_second_run_is_asked_for_only_under_three_tenths_of_a_point(self):
+        with tempfile.TemporaryDirectory() as d:
+            before = self.write(d, 'b.json', [reading(A, 900, 1000)])
+            for agreed, asked in ((902, True), (905, False)):
+                said = io.StringIO()
+                with contextlib.redirect_stdout(said): dl.main(['keep', before, self.write(d, 'after.json', [reading(A, agreed, 1000)])])
+                self.assertEqual('mean of two runs' in said.getvalue(), asked, agreed)
 
 
 class FiguresOfDifferentRounds(unittest.TestCase):
