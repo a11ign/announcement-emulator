@@ -108,6 +108,38 @@ class TheTreesAroundAMove(unittest.TestCase):
         self.assertFalse(predict.stays_off_screen(trees, dict(trees[0]['nodes'][1], uid=99), {'t': 10, 'backendNodeId': 1}))
 
 
+class AControlLeftOfThePageOrAboveIt(unittest.TestCase):
+    """A11-627: a drawer kept left of the page or above it, which the browser still scrolls towards, and a skip link that the page shows while it has the focus."""
+    def trees(self, before, after, scrolled=True):
+        """Two trees of a link off the screen, its box 100 by 20 at `before` and `after` (left, top), and a button that comes into view between them where `scrolled`."""
+        link = lambda left, top: button(1, 'Link', state={'offscreen': True}, location={'left': left, 'top': top, 'width': 100, 'height': 20})
+        return [tree_of(link(*at), button(2, 'Beside', state={'offscreen': True} if off else {}), t=t) for t, at, off in ((1, before, scrolled), (200, after, False))]
+
+    def told_off_screen(self, trees, **said): return predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1, **said})
+
+    def test_one_the_page_saw_beyond_it_is_off_the_screen_though_the_page_was_scrolled(self):
+        self.assertTrue(self.told_off_screen(self.trees((-400, 1500), (-400, 1500)), beyond=True))
+        self.assertTrue(self.told_off_screen(self.trees((20, -600), (20, -600)), beyond=True))
+
+    def test_one_that_has_moved_since_it_took_the_focus_is_left_to_the_scroll_it_was_seen_with(self):
+        self.assertFalse(self.told_off_screen(self.trees((-9999, 4), (-200, 4)), beyond=True))
+        self.assertTrue(self.told_off_screen(self.trees((-9999, 4), (-200, 4), scrolled=False), beyond=True))
+
+    def test_one_the_page_showed_as_it_took_the_focus_is_on_the_screen_though_both_trees_have_it_away(self):
+        """A skip link: the tree read after the next Tab has it back off the page, and nothing was scrolled."""
+        for at in ((-9999, 4), (4, -40)):
+            self.assertFalse(self.told_off_screen(self.trees(at, at, scrolled=False), beyond=False), at)
+
+    def test_one_below_the_page_is_not_taken_for_one_the_page_showed(self):
+        self.assertTrue(self.told_off_screen(self.trees((20, 3000), (20, 3000), scrolled=False), beyond=False))
+
+    def test_where_the_page_told_nothing_the_scroll_decides(self):
+        """An earlier recording, or a page that reads from the right."""
+        for said in ({}, {'beyond': None}):
+            self.assertTrue(self.told_off_screen(self.trees((-9999, 4), (-9999, 4), scrolled=False), **said), said)
+            self.assertFalse(self.told_off_screen(self.trees((-9999, 4), (-9999, 4)), **said), said)
+
+
 class AControlItsContainersClipAway(unittest.TestCase):
     """A11-627: Chromium calls an object off screen where a box that holds it clips it away, wherever its own box is (a shut drawer's links on motherjones.com, a sub-menu's on voanews.com, bu.edu's menu)."""
     def trees(self, before, after, scrolled=False):

@@ -49,7 +49,8 @@ const text = data => ({nodeType: 3, data});
 const handlers = {};
 // What CSS draws in an element is said by its attributes: `data-before`, `data-after`, `data-display`, `data-visibility`.
 globalThis.getComputedStyle = (of, which) => of.getAttribute('data-style-fails') ? (() => { throw new Error('no style'); })() : ({display: of.getAttribute('data-display') || 'inline', visibility: of.getAttribute('data-visibility') || 'visible',
-  content: which && of.getAttribute(which.replace('::', 'data-')) ? '"' + of.getAttribute(which.replace('::', 'data-')) + '"' : 'none'});
+  content: which && of.getAttribute(which.replace('::', 'data-')) ? '"' + of.getAttribute(which.replace('::', 'data-')) + '"' : 'none',
+  direction: of.getAttribute('data-direction') || 'ltr', writingMode: of.getAttribute('data-writing') || 'horizontal-tb'});
 globalThis.window = globalThis;
 globalThis.location = {href: 'http://example.test/'};
 globalThis.addEventListener = (type, handler) => { (handlers[type] ||= []).push(handler); };
@@ -165,6 +166,91 @@ class WhatCssDrawsInAFocusedElement(unittest.TestCase):
 
     def test_an_ordinary_letter_or_a_run_of_text_is_not_an_icon(self):
         self.assertEqual(self.drawn(['i', {'data-before': 'a', 'data-after': '\u2192 next'}]), '')
+
+
+# A link whose box is `[left, top, width, height]` in the window, on a page scrolled to `scroll`, takes the focus. What the page script says of its reach is printed.
+FOCUS_AT = A_PAGE + r"""
+const {box: [left, top, width, height], scroll, root, body, moving, around, inShadow, shownAt} = JSON.parse(process.argv[2]);
+const animating = properties => () => properties.map(transitionProperty => ({transitionProperty}));
+[globalThis.scrollX, globalThis.scrollY] = scroll;
+document.documentElement = element('html', root); document.body = element('body', body);
+const link = element('a', {});
+link.getBoundingClientRect = () => ({width, height, right: left + width, bottom: top + height});
+link.getAnimations = animating(moving);
+const holder = {getAnimations: animating(around), parentElement: null, getRootNode: () => document, closest: () => null};
+if (inShadow) link.getRootNode = () => ({nodeType: 11, host: holder, addEventListener() {}}); else link.parentElement = holder;
+for (const handler of handlers.focusin) handler({isTrusted: true, target: link, composedPath: () => [link]});
+const atFocus = told.find(note => note.e === 'focusin').beyond;
+if (shownAt !== null) link.getBoundingClientRect = () => ({width, height, right: shownAt + width, bottom: top + height});      // the page's own handler of the focus, which runs after the listener
+console.log(JSON.stringify(shownAt === null ? atFocus : [atFocus, window.__aeBeyond(link)]));
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class WhereAFocusedElementIs(unittest.TestCase):
+    """A11-627: whether the element is wholly above the page or left of it, where no scroll shows it."""
+    def beyond(self, box, scroll=(0, 0), root={}, body={}, moving=(), around=(), in_shadow=False, shown_at=None):
+        case = json.dumps({'box': box, 'scroll': scroll, 'root': root, 'body': body, 'moving': moving, 'around': around, 'inShadow': in_shadow, 'shownAt': shown_at})
+        out = subprocess.run(['node', '-e', FOCUS_AT, cdp.LISTENER, case], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        return json.loads(out.stdout)
+
+    def test_one_wholly_left_of_the_page_or_above_it_is_beyond_it(self):
+        self.assertIs(self.beyond([-400, 200, 100, 20]), True)
+        self.assertIs(self.beyond([20, -600, 100, 20]), True)
+
+    def test_one_the_page_can_be_scrolled_to_is_within_reach(self):
+        for box, scroll in (([20, 200, 100, 20], (0, 0)), ([-40, 200, 100, 20], (0, 0)), ([20, 3000, 100, 20], (0, 0)),      # on the page, partly on it, below the window
+                            ([-400, 200, 100, 20], (500, 0)), ([20, -600, 100, 20], (0, 900))):      # before the window, which was scrolled past it
+            self.assertIs(self.beyond(box, scroll=scroll), False, (box, scroll))
+
+    def test_of_one_a_transition_is_moving_nothing_is_told_and_one_that_only_changes_its_looks_is_where_it_is(self):
+        """A skip link that slides in, and a link that only nudges by some pixels as it takes the focus: the box does not say where either ends up."""
+        away = [-9999, 4, 100, 20]
+        for moving in (['left'], ['transform'], ['margin-left'], ['inset-inline-start']):
+            self.assertIsNone(self.beyond(away, moving=moving), moving)
+        self.assertIsNone(self.beyond(away, around=['translate']))      # a menu that slides in with what it holds
+        self.assertIsNone(self.beyond(away, around=['translate'], in_shadow=True))      # the host of the shadow tree that holds it
+        self.assertIs(self.beyond(away, moving=['color', 'background-color']), True)
+
+    def test_left_of_a_page_that_reads_from_the_right_or_in_columns_is_not_told(self):
+        for runs in ({'root': {'data-direction': 'rtl'}}, {'body': {'data-direction': 'rtl'}}, {'root': {'data-writing': 'vertical-rl'}}):
+            self.assertIsNone(self.beyond([-400, 200, 100, 20], **runs), runs)
+            self.assertIs(self.beyond([20, -600, 100, 20], **runs), True, runs)
+
+    def test_asked_again_it_is_where_the_page_has_it_by_then(self):
+        """A skip link that a script of the page's shows as it takes the focus."""
+        self.assertEqual(self.beyond([-9999, 4, 100, 20], shown_at=4), [True, False])
+
+    def test_of_one_with_no_box_nothing_is_told(self):
+        self.assertIsNone(self.beyond([0, 0, 0, 0]))
+
+
+class AskingAgainWhereAnElementIs(unittest.TestCase):
+    """A11-627: the page script looks before the page's own handlers of the focus run, so an element it finds beyond the page is asked about once more, after them."""
+    def told(self, again):
+        """What is told of a `focusin` found beyond the page, where `again` answers the second look."""
+        c = reader(); c.on_tree = lambda snap: None; c.target_of = {'s': 't'}; c.url_of = {'t': 'http://x/'}; told = []; c.on_event = told.append
+        c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'executionContextId': 7, 'payload': json.dumps({'e': 'focusin', 'seq': 3, 'tag': 'a', 'beyond': True})}})
+        def answer(method, reply):
+            sent = next(m for m in c.ws.sent if m['method'] == method)
+            c._handle({'id': sent['id'], **reply})
+            return sent['params']
+        answer('Runtime.evaluate', {'result': {'result': {'objectId': 'obj-1'}}})
+        answer('DOM.describeNode', {'result': {'node': {'backendNodeId': 41}}})
+        answer('Accessibility.getPartialAXTree', {'result': {'nodes': []}})
+        self.assertEqual(told, [])      # the second look is waited for too
+        asked = answer('Runtime.callFunctionOn', again)
+        self.assertEqual((asked['objectId'], asked['returnByValue'], '__aeBeyond' in asked['functionDeclaration']), ('obj-1', True, True))
+        self.assertEqual((len(told), told[0]['backendNodeId']), (1, 41))
+        return told[0]['beyond']
+
+    def test_the_later_answer_stands(self):
+        for value in (True, False, None):
+            self.assertIs(self.told({'result': {'result': {'value': value}}}), value)
+
+    def test_where_it_cannot_be_asked_the_first_answer_stands(self):
+        self.assertIs(self.told({'error': {'message': 'Cannot find context'}}), True)
 
 
 class TheListener(unittest.TestCase):
@@ -283,6 +369,10 @@ class Resolving(unittest.TestCase):
     def test_a_page_that_is_closed_before_the_browser_answers_is_told_on_as_the_page_sent_it_once(self):
         self.c._handle({'method': 'Target.detachedFromTarget', 'params': {'sessionId': 's'}})
         self.assertEqual(len(self.told), 1); self.assertNotIn('backendNodeId', self.told[0])
+
+    def test_an_element_the_page_script_did_not_find_beyond_the_page_is_not_asked_where_it_is(self):
+        self.answer('Runtime.evaluate', {'result': {'objectId': 'obj-1'}})
+        self.assertNotIn('Runtime.callFunctionOn', [m['method'] for m in self.c.ws.sent])
 
     def test_an_element_the_browser_can_name_a_node_for_but_not_a_role_is_told_with_the_node(self):
         self.answer('Runtime.evaluate', {'result': {'objectId': 'obj-1'}})

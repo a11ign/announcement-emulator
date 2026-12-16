@@ -73,6 +73,21 @@ LISTENER = r"""(() => {
       visit(el); return out;
     } catch (x) { return null; }      // not known, which is not the same as nothing drawn: the runtime counts it (`drawnUnread`)
   };
+  // Where the element is as it takes the focus, for what no scroll can reach (predict.py `stays_off_screen`): `true` where it is wholly above the page or left of it, `false` where it is within the page's reach,
+  // `null` where that is not told. A page set right to left, or in vertical lines, scrolls to the left of where it starts, so left of it tells nothing there; nor does the box of one a transition is moving (a skip
+  // link that slides in, and as well a link that only nudges on focus). Asked again for one it finds beyond (cdp.py `Resolution`), after the page's own handlers of the focus have run.
+  const SLIDES = /^(top|right|bottom|left|translate|transform|inset-|margin-)/;      // the properties whose transition moves a box
+  const sliding = el => { for (let n = el; n; n = n.parentElement || hostOf(n)) if (n.getAnimations().some(each => SLIDES.test(each.transitionProperty || ''))) return true; return false; };
+  const scrollsLeftward = () => [document.documentElement, document.body].some(each => { const style = each && getComputedStyle(each); return !!style && (style.direction === 'rtl' || style.writingMode !== 'horizontal-tb'); });
+  const beyond = window.__aeBeyond = el => {
+    try {      // a focus that is not told of is worse than one told of without this
+      const box = el.getBoundingClientRect();
+      if (!box.width || !box.height) return null;
+      const above = box.bottom + scrollY <= 0, left = box.right + scrollX <= 0;
+      if (!(above || left)) return false;
+      return !sliding(el) && (above || !scrollsLeftward()) ? true : null;
+    } catch (x) { return null; }
+  };
   // The element that took the focus is kept, numbered, until the runtime has asked the browser which DOM node it is (cdp.py `_resolve`): the focus may have moved on by then, and the names above are only a guess at the tree's.
   // Inside a shadow tree, an event says only the tree's host to a listener outside it: the element is the first of the event's path. A move between two elements of one tree is not told outside it at all, so each
   // tree the focus is seen in or on the host of is listened on as well, and an event that two listeners hear is told once. A closed tree's path starts at its host, which is then what is told.
@@ -88,7 +103,7 @@ LISTENER = r"""(() => {
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
     for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
     focused.set(++focusSeq, el); if (focused.size > 64) focused.delete(focused.keys().next().value);
-    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), inDialog: inDialog(el)});
+    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), beyond: beyond(el), inDialog: inDialog(el)});
   };
   addEventListener('focusin', onFocus, true);
 
@@ -525,7 +540,8 @@ class Cdp(Devtools):
 class Resolution:
     """Tells on one `focusin` after asking the browser which element it was, as the event arrives and without holding up the tree: the DOM node (`DOM.describeNode`; the number the accessibility tree holds as
     `backendDOMNodeId`), and the role and name the browser computed for it (`Accessibility.getPartialAXTree`). Matching by these is exact where the page script's guess at a name is not (a name that CSS or a hidden span adds
-    to is not in the element's own text). Two round trips, asked before the tree is read again so that the read does not hold them up. A page that is closed first, an element that is gone, a browser that does not answer
+    to is not in the element's own text). An element the page script found beyond the page is asked where it is once more: a script of the page's may have shown it since. Two round trips (three then), asked before the tree is read again so that the read
+    does not hold them up. A page that is closed first, an element that is gone, a browser that does not answer
     within WAIT seconds (a page stopped in an alert, a socket that dropped) leave the event as the page sent it. Every answer is handled on the thread that reads the socket; the timer is the only other."""
     WAIT = 1.5
 
@@ -548,14 +564,18 @@ class Resolution:
         if not self.held: return self.tell()
         self.ask('DOM.describeNode', {'objectId': self.held}, lambda reply: self.on_answer('node', reply))
         self.ask('Accessibility.getPartialAXTree', {'objectId': self.held, 'fetchRelatives': False}, lambda reply: self.on_answer('ax', reply))
+        if self.event.get('beyond'):
+            self.ask('Runtime.callFunctionOn', {'objectId': self.held, 'functionDeclaration': 'function () { return window.__aeBeyond(this); }', 'returnByValue': True}, lambda reply: self.on_answer('beyond', reply))
 
     def on_answer(self, name, reply):
         self.answers[name] = reply.get('result')
-        if len(self.answers) < 2: return
+        if len(self.answers) < (3 if self.event.get('beyond') else 2): return
         try:
             self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
             self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)      # the page is not kept holding the element
             self.event.update(self.what_is(self.answers['node'], self.answers['ax']))
+            later = (self.answers.get('beyond') or {}).get('result') or {}
+            if 'value' in later: self.event['beyond'] = later['value']
         except OSError: pass      # the browser has gone, and its answers with it (`_abandon_replies`)
         finally: self.tell()
 
