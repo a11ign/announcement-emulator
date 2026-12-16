@@ -111,7 +111,7 @@ test("a release's call of the spike is in a concurrency group of its own, not th
 
 test("a workflow with a macOS job, or one that calls a workflow with one, filters its pull_request by paths, filters its push to the stamp that asks for it, and is not run by the merge queue", () => {
   const costly = names.filter((name) => usesMacos(name));
-  assert.deepEqual(costly.sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "release-bundles.yml", "release-dry-run.yml", "release.yml", "middleware-spike.yml", "tab-stops-macos.yml", "tree-source-agreement.yml"].sort());
+  assert.deepEqual(costly.sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "production-exam.yml", "release-bundles.yml", "release-dry-run.yml", "release.yml", "middleware-spike.yml", "tab-stops-macos.yml", "tree-source-agreement.yml"].sort());
   for (const name of costly) {
     const on = workflow(name).on ?? {};
     assert.ok(!("merge_group" in on), `${name}: not on the merge queue`);
@@ -153,7 +153,7 @@ test("the nightly, a dispatch and a release run the spike on every platform, wit
 });
 
 test("a workflow that serves its own bundle to `foresay install` lays the mirror out as a Release is, <host>/v<version>/<file>: the directory alone answers 404", () => {
-  for (const name of [SPIKE, "agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "load-sweep-macos.yml", "tab-stops-macos.yml"]) {
+  for (const name of [SPIKE, "agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "load-sweep-macos.yml", "production-exam.yml", "tab-stops-macos.yml"]) {
     const serving = jobsOf(name).flatMap(([, job]) => stepsOf(job)).filter((step) => /ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=/.test(step.run ?? ""));
     assert.ok(serving.length > 0, `${name} names a mirror`);
     for (const step of serving) assert.match(step.run!, /ln -s "\$RUNNER_TEMP\/bundle" "\$RUNNER_TEMP\/mirror\/v\$\(node -p[\s\S]*cd "\$RUNNER_TEMP\/mirror" && python3 -m http\.server/, name);
@@ -265,8 +265,8 @@ test("the dry run is for a pull request that changes the release machinery, and 
 
 // ---- 5: the measurements run when somebody asks ---------------------------------------------------------------------------------------------------------------------------
 
-test("the nine measurement workflows are found, so that the tests below hold each of them", () => {
-  assert.deepEqual([...MEASUREMENTS].sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "tab-stops-macos.yml", "tree-source-agreement.yml"]);
+test("the ten measurement workflows are found, so that the tests below hold each of them", () => {
+  assert.deepEqual([...MEASUREMENTS].sort(), ["agreement-round-2.yml", "agreement-round-3.yml", "agreement-round-4.yml", "agreement-round.yml", "devtools-source-agreement.yml", "load-sweep-macos.yml", "playwright-versions-agreement.yml", "production-exam.yml", "tab-stops-macos.yml", "tree-source-agreement.yml"]);
 });
 
 test("the agreement workflows run when their stamp file is pushed and on dispatch, never on a schedule or a pull request, and a measurement is never cancelled", () => {
@@ -284,6 +284,14 @@ test("round four's matrix deals the pages into as many shards as shard_pages.py 
   assert.deepEqual(matrix.shard, Array.from({ length: asked }, (_, i) => i + 1));
 });
 
+test("A11-641: the production exam runs at most 5 macOS jobs at once, and deals its pages into as many shards as it asks shard_pages.py for", () => {
+  const exam = workflow("production-exam.yml");
+  const strategy = exam.jobs!.reading!.strategy as unknown as { "max-parallel": number; matrix: { shard: number[] } };
+  assert.ok(strategy["max-parallel"] <= 5, `max-parallel is ${strategy["max-parallel"]}`);
+  const asked = Number((exam as { env?: Record<string, number> }).env!.SHARDS);
+  assert.deepEqual(strategy.matrix.shard, Array.from({ length: asked }, (_, i) => i + 1));
+});
+
 test("a dispatch of a measurement is not refused by the guard that keeps the merge of its stamp from running it again", () => {
   for (const name of MEASUREMENTS.filter((measurement) => workflow(measurement).jobs!.reading!.if !== undefined)) {
     const guard = workflow(name).jobs!.reading!.if!;
@@ -292,8 +300,8 @@ test("a dispatch of a measurement is not refused by the guard that keeps the mer
   }
 });
 
-test("the macOS load sweep, the macOS Tab-stop reading and round four's readings are not started by a stamp pushed to the branch of a draft pull request, and a dispatch still is", () => {
-  for (const name of ["load-sweep-macos.yml", "tab-stops-macos.yml", "agreement-round-4.yml"]) {
+test("the macOS load sweep, the macOS Tab-stop reading round four's readings and the production exam's are not started by a stamp pushed to the branch of a draft pull request, and a dispatch still is", () => {
+  for (const name of ["load-sweep-macos.yml", "tab-stops-macos.yml", "agreement-round-4.yml", "production-exam.yml"]) {
     const load = workflow(name);
     const ask = stepsOf(load.jobs!.draft!)[0]!;
     assert.match(ask.run!, /gh api "repos\/\$\{REPOSITORY\}\/pulls\?state=open&head=\$\{OWNER\}:\$\{BRANCH\}" --jq 'any\(\.\[\]; \.draft\)'/, "it asks for the branch's own pull requests");

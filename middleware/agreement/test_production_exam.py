@@ -1,0 +1,160 @@
+"""python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam.py'   (from the repository root)"""
+import fcntl, json, os, subprocess, sys, tempfile, unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import production_exam as pe
+import round2_records as records
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(HERE, 'production_exam.sh')
+GIB = 1024 ** 3
+
+
+def page(n): return {'url': f'https://p{n}.example/', 'address': f'https://p{n}.example/', 'candidate': f'https://p{n}.example/', 'category': 'news'}
+
+
+def bar(build='160', reading='devtools-linux', figure=True, pages=21, over=()):
+    return {'build': build, 'reading': reading, 'figureMet': figure, 'pages': pages, 'pagesMet': pages >= 20, 'over': list(over), 'classMet': not over}
+
+
+def both(reading='devtools-linux', **changed): return [bar('160', reading, **changed), bar('159', reading)]
+
+
+class Login(unittest.TestCase):
+    def test_a_login_like_path_is_a_login(self):
+        for address in ('https://a.example/login', 'https://a.example/log-in/', 'https://a.example/x/SignIn?next=1', 'https://a.example/sign-in', 'https://a.example/auth/start', 'https://a.example/account?x=1'):
+            self.assertTrue(pe.login_path(address), address)
+
+    def test_a_word_that_only_begins_like_one_is_not(self):
+        for address in ('https://a.example/', 'https://a.example/authors', 'https://a.example/accounting/', 'https://a.example/blog/logins-explained', 'https://account.example/'):
+            self.assertFalse(pe.login_path(address), address)
+
+
+class TwoBoxes(unittest.TestCase):
+    def test_keeps_only_what_both_boxes_end_on_and_says_why_for_the_rest(self):
+        listed = [{'url': u, 'category': 'gov'} for u in ('https://same.example/', 'https://differs.example/', 'https://silent.example/', 'https://wall.example/')]
+        first = {'https://same.example/': 'https://same.example/', 'https://differs.example/': 'https://differs.example/us', 'https://silent.example/': 'https://silent.example/', 'https://wall.example/': 'https://wall.example/login'}
+        second = {**first, 'https://differs.example/': 'https://differs.example/ie', 'https://silent.example/': None}
+        kept, resolved, dropped = pe.two_boxes(listed, first, second)
+        self.assertEqual([c['url'] for c in kept], ['https://same.example/'])
+        self.assertEqual(resolved, {'https://same.example/': 'https://same.example/'})
+        self.assertEqual({d['url']: d['why'].split(':')[0] for d in dropped},
+                         {'https://differs.example/': 'differs between boxes', 'https://silent.example/': 'not resolved from two boxes', 'https://wall.example/': 'needs a login'})
+
+
+class TakeFirst(unittest.TestCase):
+    def test_the_first_thirty_that_pass_in_the_selections_order(self):
+        sample = [page(n) for n in range(40)]
+        gate = {'kept': [p['address'] for p in sample if p not in (sample[2], sample[5])], 'dropped': [{'address': sample[2]['address'], 'reason': 'another title'}]}
+        taken = pe.take_first_passing({'sample': sample, 'rejected': []}, gate, {sample[0]['address']: True, sample[1]['address']: None})
+        self.assertEqual([p['address'] for p in taken['sample']], [sample[n]['address'] for n in [1, 3, 4, *range(6, 33)]])
+        why = {r['url']: r['why'] for r in taken['rejected']}
+        self.assertEqual(why[sample[0]['url']], 'needs a login: a visible password field')
+        self.assertEqual(why[sample[2]['url']], 'the frozen gate: another title')
+        self.assertEqual(why[sample[5]['url']], 'the frozen gate did not read it')
+        self.assertEqual(why[sample[33]['url']], 'passed, after the first 30')
+        self.assertEqual(len(why) + len(taken['sample']), 40)
+
+
+class Sizing(unittest.TestCase):
+    def test_eight_gib_stay_free_and_a_worker_has_four(self):
+        self.assertEqual(pe.sizing(40 * GIB), (32 * GIB, 8))
+        self.assertEqual(pe.sizing(14 * GIB), (6 * GIB, 1))
+        self.assertEqual(pe.sizing(64 * GIB), (56 * GIB, 8))
+        self.assertEqual(pe.sizing(9 * GIB), (1 * GIB, 1))
+
+    def test_a_host_with_nothing_to_give_is_refused(self):
+        with self.assertRaises(ValueError): pe.sizing(8 * GIB)
+
+    def test_available_memory_is_read_from_meminfo(self):
+        self.assertEqual(pe.mem_available('MemTotal: 100 kB\nMemAvailable:    14680064 kB\n'), 14 * GIB)
+
+    def test_browsers_restart_every_25_pages(self):
+        found = pe.batches_of(list(range(60)))
+        self.assertEqual([len(b) for b in found], [25, 25, 10])
+        self.assertEqual(sum(found, []), list(range(60)))
+
+
+class Differing(unittest.TestCase):
+    def test_a_page_whose_two_captures_show_another_title_is_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def capture(address, k, title, status=200, error=None):
+                taken = {'url': address, 'structure': {}, 'diagnostics': [{'event': 'documentReady', 'title': title}]} if not error else {'error': error}
+                with open(os.path.join(folder, records.names_of(address)[k]), 'w') as f: json.dump({'status': status, 'capture': taken}, f)
+            for k, title in enumerate(('One', 'Two')): capture('https://two.example/', k, title)
+            for k in (0, 1): capture('https://one.example/', k, 'One')
+            capture('https://half.example/', 0, 'One'); capture('https://half.example/', 1, 'x', status=500, error='timed out')
+            capture('https://moved.example/', 0, 'One'); capture('https://moved.example/', 1, 'x', status=500, error='the browser is showing x, not the page requested')
+            found = pe.differing(folder, [f'https://{name}.example/' for name in ('two', 'one', 'half', 'moved')])
+        self.assertEqual({page: why.split(':')[0] for page, why in found.items()}, {'https://two.example/': 'differ between boxes', 'https://moved.example/': 'a capture failed for a URL mismatch'})
+
+
+class LiveRecords(unittest.TestCase):
+    def test_the_copys_records_are_read_for_the_live_page_under_its_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, out = os.path.join(folder, 'in'), os.path.join(folder, 'out'); os.makedirs(source)
+            page = {'address': 'http://capture-host:18300/a', 'live': 'https://www.example.org/a'}
+            with open(os.path.join(source, records.names_of(page['address'])[0]), 'w') as f: json.dump({'capture': {'url': page['address']}}, f)
+            pe.move_records([page], source, out)
+            with open(os.path.join(out, records.names_of(page['live'])[0])) as f: self.assertEqual(json.load(f)['capture']['url'], page['live'])
+
+
+class Verdict(unittest.TestCase):
+    def test_both_builds_over_the_bar_with_no_class_over_is_a_pass(self):
+        self.assertEqual(pe.verdict(both(), both('devtools-macos')), 'PASS')
+
+    def test_one_class_over_two_percent_is_a_fail(self):
+        self.assertEqual(pe.verdict(both(over=[{'group': 'unexplained, stops'}]), both('devtools-macos')), 'FAIL')
+
+    def test_a_figure_under_the_bar_is_a_fail(self):
+        self.assertEqual(pe.verdict(both(figure=False), both('devtools-macos')), 'FAIL')
+
+    def test_nineteen_pages_is_a_fail_that_says_so(self):
+        self.assertEqual(pe.verdict(both(pages=19), both('devtools-macos')), 'FAIL: fewer than 20 pages compared (160: 19)')
+
+    def test_one_build_alone_is_a_fail(self):
+        self.assertTrue(pe.verdict([bar()], []).startswith('FAIL: 1 of the 2'))
+
+    def test_macos_under_the_bar_is_said_beside_a_linux_pass(self):
+        self.assertEqual(pe.verdict(both(), both('devtools-macos', figure=False)), 'PASS on Linux (frozen); macOS (live) not met')
+
+    def test_the_bar_is_the_scorers_own_so_a_class_at_2_1_percent_is_over_it(self):
+        self.assertTrue(100 * 21 > records.CLASS_BAR * 1000)
+        self.assertFalse(100 * 20 > records.CLASS_BAR * 1000)
+
+
+class Attribution(unittest.TestCase):
+    def test_mostly_on_pages_the_fleet_was_unsteady_on_is_the_fleets(self):
+        self.assertEqual(pe.attribution({'a': 6, 'b': 4}, {'a'}), 'fleet page state')
+
+    def test_on_pages_the_fleet_agrees_on_is_foresays(self):
+        self.assertEqual(pe.attribution({'a': 5, 'b': 5}, {'a'}), "Foresay's")
+
+    def test_absent_on_the_frozen_side_is_the_fleets(self):
+        self.assertEqual(pe.attribution({}, set()), 'fleet page state')
+
+
+class OneAtATime(unittest.TestCase):
+    """The script against a fake HOME: nothing is read."""
+    def run_script(self, home, *args, **env):
+        return subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**os.environ, 'HOME': home, 'FROZEN_HOME': os.path.join(home, 'exam'), **env})
+
+    def test_a_reading_waits_for_the_hosts_lock_and_names_its_holder(self):
+        with tempfile.TemporaryDirectory() as home:
+            os.makedirs(os.path.join(home, '.local/share/a11ign'))
+            with open(os.path.join(home, '.local/share/a11ign/dev-loop-reading.lock'), 'w') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                done = self.run_script(home, 'read', 'live', '160.0.8195.19', LOCK_WAIT_SECONDS='1')
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn('another reading held the lock for 1 s', done.stderr)
+
+    def test_the_scope_has_a_high_mark_no_hard_cap_and_no_swap(self):
+        with tempfile.TemporaryDirectory() as home:
+            done = self.run_script(home, 'scope-args')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('MemoryHigh=', done.stdout)
+        self.assertIn('MemorySwapMax=0', done.stdout)
+        self.assertNotIn('MemoryMax', done.stdout)
+
+
+if __name__ == '__main__': unittest.main()

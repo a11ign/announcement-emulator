@@ -1,0 +1,525 @@
+{
+ "rule": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sample": [
+  {
+   "url": "http://capture-host:18301/",
+   "address": "http://capture-host:18301/",
+   "candidate": "https://www.bristol.gov.uk/",
+   "category": "gov",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 108,
+   "textFields": 1,
+   "title": "Bristol City Council",
+   "round": "production-exam",
+   "live": "https://www.bristol.gov.uk/"
+  },
+  {
+   "url": "http://capture-host:18302/",
+   "address": "http://capture-host:18302/",
+   "candidate": "https://www.uspto.gov/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 77,
+   "textFields": 1,
+   "title": "United States Patent and Trademark Office",
+   "round": "production-exam",
+   "live": "https://www.uspto.gov/"
+  },
+  {
+   "url": "http://capture-host:18303/",
+   "address": "http://capture-host:18303/",
+   "candidate": "https://www.medicare.gov/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 61,
+   "textFields": 2,
+   "title": "Welcome to Medicare | Medicare",
+   "round": "production-exam",
+   "live": "https://www.medicare.gov/"
+  },
+  {
+   "url": "http://capture-host:18304/",
+   "address": "http://capture-host:18304/",
+   "candidate": "https://www.judiciary.uk/",
+   "category": "gov",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 49,
+   "textFields": 1,
+   "title": "Home - Courts and Tribunals Judiciary",
+   "round": "production-exam",
+   "live": "https://www.judiciary.uk/"
+  },
+  {
+   "url": "http://capture-host:18305/",
+   "address": "http://capture-host:18305/",
+   "candidate": "https://www.blm.gov/",
+   "category": "gov",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 111,
+   "textFields": 2,
+   "title": "Home | Bureau of Land Management",
+   "round": "production-exam",
+   "live": "https://www.blm.gov/"
+  },
+  {
+   "url": "http://capture-host:18306/",
+   "address": "http://capture-host:18306/",
+   "candidate": "https://www.copyright.gov/",
+   "category": "gov",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 87,
+   "textFields": 1,
+   "title": "U.S. Copyright Office | U.S. Copyright Office",
+   "round": "production-exam",
+   "live": "https://www.copyright.gov/"
+  },
+  {
+   "url": "http://capture-host:18307/",
+   "address": "http://capture-host:18307/",
+   "candidate": "https://www.eeoc.gov/",
+   "category": "gov",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 71,
+   "textFields": 1,
+   "title": "Home | U.S. Equal Employment Opportunity Commission",
+   "round": "production-exam",
+   "live": "https://www.eeoc.gov/"
+  },
+  {
+   "url": "http://capture-host:18308/",
+   "address": "http://capture-host:18308/",
+   "candidate": "https://www.adelaide.edu.au/",
+   "category": "education",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 94,
+   "textFields": 4,
+   "title": "Adelaide University – South Australia's university for the future",
+   "round": "production-exam",
+   "live": "https://adelaide.edu.au/"
+  },
+  {
+   "url": "http://capture-host:18309/",
+   "address": "http://capture-host:18309/",
+   "candidate": "https://www.uq.edu.au/",
+   "category": "education",
+   "order": 2,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 60,
+   "textFields": 1,
+   "title": "The University of Queensland",
+   "round": "production-exam",
+   "live": "https://www.uq.edu.au/"
+  },
+  {
+   "url": "http://capture-host:18310/",
+   "address": "http://capture-host:18310/",
+   "candidate": "https://www.nottingham.ac.uk/",
+   "category": "education",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 78,
+   "textFields": 2,
+   "title": "University of Nottingham",
+   "round": "production-exam",
+   "live": "https://www.nottingham.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18311/en.html",
+   "address": "http://capture-host:18311/en.html",
+   "candidate": "https://www.auckland.ac.nz/en.html",
+   "category": "education",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 72,
+   "textFields": 1,
+   "title": "Waipapa Taumata Rau – University of Auckland",
+   "round": "production-exam",
+   "live": "https://www.auckland.ac.nz/en.html"
+  },
+  {
+   "url": "http://capture-host:18312/",
+   "address": "http://capture-host:18312/",
+   "candidate": "https://warwick.ac.uk/",
+   "category": "education",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 66,
+   "textFields": 2,
+   "title": "University of Warwick - Study at a top 10 UK University",
+   "round": "production-exam",
+   "live": "https://warwick.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18313/",
+   "address": "http://capture-host:18313/",
+   "candidate": "https://www.york.ac.uk/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 154,
+   "textFields": 3,
+   "title": "University of York",
+   "round": "production-exam",
+   "live": "https://www.york.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18314/",
+   "address": "http://capture-host:18314/",
+   "candidate": "https://www.arizona.edu/",
+   "category": "education",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "University of Arizona in Tucson, AZ",
+   "round": "production-exam",
+   "live": "https://www.arizona.edu/"
+  },
+  {
+   "url": "http://capture-host:18315/",
+   "address": "http://capture-host:18315/",
+   "candidate": "https://www.bath.ac.uk/",
+   "category": "education",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 85,
+   "textFields": 1,
+   "title": "University of Bath",
+   "round": "production-exam",
+   "live": "https://www.bath.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18317/",
+   "address": "http://capture-host:18317/",
+   "candidate": "https://www.webstaurantstore.com/",
+   "category": "commerce",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 203,
+   "textFields": 2,
+   "title": "WebstaurantStore: Commercial Restaurant Supplies",
+   "round": "production-exam",
+   "live": "https://www.webstaurantstore.com/"
+  },
+  {
+   "url": "http://capture-host:18318/",
+   "address": "http://capture-host:18318/",
+   "candidate": "https://www.wickes.co.uk/",
+   "category": "commerce",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 136,
+   "textFields": 2,
+   "title": "Wickes DIY & Trade Home Improvement Products and Inspiration",
+   "round": "production-exam",
+   "live": "https://www.wickes.co.uk/"
+  },
+  {
+   "url": "http://capture-host:18319/",
+   "address": "http://capture-host:18319/",
+   "candidate": "https://www.toolstation.com/",
+   "category": "commerce",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 429,
+   "textFields": 1,
+   "title": "Toolstation | Low prices on 25,000+ trade quality products",
+   "round": "production-exam",
+   "live": "https://www.toolstation.com/"
+  },
+  {
+   "url": "http://capture-host:18322/",
+   "address": "http://capture-host:18322/",
+   "candidate": "https://www.evo.com/",
+   "category": "commerce",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 848,
+   "textFields": 3,
+   "title": "Ski, Snowboard & Mountain Bike - Sales, Rental & Travel – evo",
+   "round": "production-exam",
+   "live": "https://www.evo.com/"
+  },
+  {
+   "url": "http://capture-host:18323/",
+   "address": "http://capture-host:18323/",
+   "candidate": "https://www.halfords.com/",
+   "category": "commerce",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 73,
+   "textFields": 4,
+   "title": "Halfords - For All Wheelkind",
+   "round": "production-exam",
+   "live": "https://www.halfords.com/"
+  },
+  {
+   "url": "http://capture-host:18324/",
+   "address": "http://capture-host:18324/",
+   "candidate": "https://www.space.com/",
+   "category": "news",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "Space.com: NASA, Space Exploration and Astronomy News",
+   "round": "production-exam",
+   "live": "https://www.space.com/"
+  },
+  {
+   "url": "http://capture-host:18327/",
+   "address": "http://capture-host:18327/",
+   "candidate": "https://www.quantamagazine.org/",
+   "category": "news",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 144,
+   "textFields": 1,
+   "title": "Science and Math News | Quanta Magazine",
+   "round": "production-exam",
+   "live": "https://www.quantamagazine.org/"
+  },
+  {
+   "url": "http://capture-host:18328/en",
+   "address": "http://capture-host:18328/en",
+   "candidate": "https://www.aa.com.tr/en",
+   "category": "news",
+   "order": 23,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 161,
+   "textFields": 1,
+   "title": "Anadolu",
+   "round": "production-exam",
+   "live": "https://www.aa.com.tr/en"
+  },
+  {
+   "url": "http://capture-host:18330/news",
+   "address": "http://capture-host:18330/news",
+   "candidate": "https://www.sbs.com.au/news",
+   "category": "news",
+   "order": 28,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 289,
+   "textFields": 1,
+   "title": "Latest News & Headlines from Australia and the World | SBS News",
+   "round": "production-exam",
+   "live": "https://www.sbs.com.au/news"
+  },
+  {
+   "url": "http://capture-host:18331/",
+   "address": "http://capture-host:18331/",
+   "candidate": "https://www.mortgagecalculator.org/",
+   "category": "app-like",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 45,
+   "textFields": 10,
+   "title": "Mortgage Calculator",
+   "round": "production-exam",
+   "live": "https://www.mortgagecalculator.org/"
+  },
+  {
+   "url": "http://capture-host:18332/",
+   "address": "http://capture-host:18332/",
+   "candidate": "https://caniemail.com/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 46,
+   "textFields": 1,
+   "title": "Can I email… Support tables for HTML and CSS in emails",
+   "round": "production-exam",
+   "live": "https://www.caniemail.com/"
+  },
+  {
+   "url": "http://capture-host:18333/",
+   "address": "http://capture-host:18333/",
+   "candidate": "https://www.wordhippo.com/",
+   "category": "app-like",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms"
+   ],
+   "consent": true,
+   "tabStops": 81,
+   "textFields": 2,
+   "title": "Thesaurus and Word Tools | WordHippo",
+   "round": "production-exam",
+   "live": "https://www.wordhippo.com/"
+  },
+  {
+   "url": "http://capture-host:18334/",
+   "address": "http://capture-host:18334/",
+   "candidate": "https://www.wunderground.com/",
+   "category": "app-like",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 73,
+   "textFields": 1,
+   "title": "Local Weather Forecast, News and Conditions | Weather Underground",
+   "round": "production-exam",
+   "live": "https://www.wunderground.com/"
+  },
+  {
+   "url": "http://capture-host:18335/",
+   "address": "http://capture-host:18335/",
+   "candidate": "https://jsonformatter.org/",
+   "category": "app-like",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 254,
+   "textFields": 2,
+   "title": "Best JSON Formatter and JSON Validator: Online JSON Formatter",
+   "round": "production-exam",
+   "live": "https://jsonformatter.org/"
+  }
+ ]
+}
