@@ -71,7 +71,7 @@ LISTENER = r"""(() => {
         mark(each, '::before'); for (const child of each.children) visit(child); mark(each, '::after');
       };
       visit(el); return out;
-    } catch (x) { return ''; }
+    } catch (x) { return null; }      // not known, which is not the same as nothing drawn: the runtime counts it (`drawnUnread`)
   };
   // The element that took the focus is kept, numbered, until the runtime has asked the browser which DOM node it is (cdp.py `_resolve`): the focus may have moved on by then, and the names above are only a guess at the tree's.
   const focused = window.__aeFocused = new Map(); let focusSeq = 0;

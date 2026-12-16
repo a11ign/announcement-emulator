@@ -48,7 +48,7 @@ const element = (tag, attributes, children = []) => ({
 const text = data => ({nodeType: 3, data});
 const handlers = {};
 // What CSS draws in an element is said by its attributes: `data-before`, `data-after`, `data-display`, `data-visibility`.
-globalThis.getComputedStyle = (of, which) => ({display: of.getAttribute('data-display') || 'inline', visibility: of.getAttribute('data-visibility') || 'visible',
+globalThis.getComputedStyle = (of, which) => of.getAttribute('data-style-fails') ? (() => { throw new Error('no style'); })() : ({display: of.getAttribute('data-display') || 'inline', visibility: of.getAttribute('data-visibility') || 'visible',
   content: which && of.getAttribute(which.replace('::', 'data-')) ? '"' + of.getAttribute(which.replace('::', 'data-')) + '"' : 'none'});
 globalThis.window = globalThis;
 globalThis.location = {href: 'http://example.test/'};
@@ -114,6 +114,11 @@ class WhatCssDrawsInAFocusedElement(unittest.TestCase):
 
     def test_an_element_with_no_box_still_draws(self):
         self.assertEqual(self.drawn(['i', {'data-display': 'contents', 'data-before': '\ue001'}]), '\ue001')
+
+    def test_an_element_that_cannot_be_looked_into_is_told_as_not_known_and_its_focus_is_still_told(self):
+        """`None`, where an element that draws nothing is `''`."""
+        self.assertIsNone(self.drawn(['i', {'data-style-fails': 'yes'}]))
+        self.assertEqual(self.drawn(['i', {}]), '')
 
     def test_an_ordinary_letter_or_a_run_of_text_is_not_an_icon(self):
         self.assertEqual(self.drawn(['i', {'data-before': 'a', 'data-after': '\u2192 next'}]), '')
