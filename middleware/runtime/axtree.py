@@ -345,6 +345,11 @@ def px(css):
     return SIZES[css]
 
 
+def description_from(attributes):
+    """What an element's description is from, as chrome.automation's `descriptionFrom` says it, by the element's attributes."""
+    return 'relatedElement' if attributes.get('aria-describedby') else 'title' if attributes.get('title') else 'ariaDescription'
+
+
 def name_from(sources):
     """Which of the name's sources gave it: the first that has a value and was not superseded."""
     for src in sources or []:
@@ -507,7 +512,7 @@ class Converter:
         out = {'depth': depth, 'ix': i, 'uid': self.uid(key), 'role': role, 'nameFrom': 'contents' if role in ('staticText', 'inlineTextBox') else name_from(n.get('name', {}).get('sources')),
                'value': '' if value is None else str(value), 'indexInParent': 0, 'standardActions': ['doDefault'] if role not in ('inlineTextBox',) else [], 'hasPopup': '' if props.get('hasPopup') in (None, 'false') else props['hasPopup']}
         if name: out['name'] = name
-        if n.get('description', {}).get('value'): out['description'] = n['description']['value']; out['descriptionFrom'] = 'relatedElement' if attrs.get('aria-describedby') else 'title' if attrs.get('title') else 'ariaDescription'
+        if n.get('description', {}).get('value'): out['description'] = n['description']['value']; out['descriptionFrom'] = description_from(attrs)
         if d.get('tag') and d['tag'] != '#text': out['htmlTag'] = '#document' if d['tag'] == '#document' else d['tag']
         if attrs.get('id'): out['htmlId'] = attrs['id']
         if backend is not None: out['backendId'] = backend      # the DOM node the browser holds for this one: what the page's focus is matched to (predict.py `match_focus`)

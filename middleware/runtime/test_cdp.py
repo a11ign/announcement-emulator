@@ -258,6 +258,12 @@ class Resolving(unittest.TestCase):
         said = cdp.Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': nodes})
         self.assertEqual((said['axName'], 'axIgnored' in said), ('Save', False))
 
+    def test_a_description_is_told_with_what_it_is_from(self):
+        nodes = [{'backendDOMNodeId': 41, 'name': {'value': 'Help'}, 'role': {'value': 'button'}, 'description': {'value': 'What the class is'}}]
+        for attributes, source in (([ 'aria-describedby', 'tip-3'], 'relatedElement'), (['title', 'What the class is'], 'title'), (None, 'ariaDescription')):
+            said = cdp.Resolution.what_is({'node': {'backendNodeId': 41, **({} if attributes is None else {'attributes': attributes})}}, {'nodes': nodes})
+            self.assertEqual((said['axDescription'], said['axDescriptionFrom']), ('What the class is', source))
+
     def test_an_element_the_browser_answers_nothing_of_is_told_with_its_node_alone(self):
         self.assertEqual(cdp.Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': []}), {'backendNodeId': 41})
 

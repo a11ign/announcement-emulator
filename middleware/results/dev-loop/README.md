@@ -44,6 +44,8 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 13 | frozen pages: a control out of view as it takes the focus is off screen. Dropped, 160 fell | none | 91.5% -> 91.1% | 91.4% -> 91.4% | 160: 3 (2), 159: 3 (2) | 6, 21 min, memory capped |
 | 14 | frozen pages, mean of two: a character that a focus style changes (an icon font's arrow) is said as it is shown on focus. **Kept** | [#101](https://github.com/a11ign/announcement-emulator/pull/101) | 91.5% -> 91.5% (91.6, 91.5) | 91.4% -> 91.6% (91.6, 91.7) | 160: 3 (2), 159: 3 (2) | 5 and 4, 30 and 36 min, slowed |
 | 15 | frozen pages: the test's walk goes on to the fleet's cap of 150 stops. A change of the measure (the ticket's Decision of 2026-12-16): the figure before is the old walk's, on the same runtime. **Kept** | [#103](https://github.com/a11ign/announcement-emulator/pull/103) | 91.5% -> 93.1% | 91.6% -> 93.2% | 160: 2 (1), 159: 2 (1) | 4, 36 and 38 min, slowed |
+| 16 | frozen pages: a control still outside the window as it takes the focus is off screen (read together with pass 17's change). Dropped, both fell | none | 93.1% -> 92.9% | 93.2% -> 93.0% | 160: 2 (1), 159: 2 (1) | 4, 39 min, slowed |
+| 17 | frozen pages, mean of two: a description a tooltip gives a control as it takes the focus is said. **Kept** | [#104](https://github.com/a11ign/announcement-emulator/pull/104) | 93.1% -> 93.2% (93.2, 93.2) | 93.2% -> 93.4% (93.3, 93.4) | 160: 2 (1), 159: 2 (1) | 4, 38 and 38 min, slowed |
 
 ## Pass 0: what the baseline is made of
 
@@ -146,6 +148,14 @@ Pass 12 again, judged at the moment the control takes the focus and on every pag
 census.gov's cards draw one arrow at rest and another on `:focus`. The fleet reads the second, and the test's walk is on before any tree shows it. The page's listener now says which characters CSS draws in the element as it takes the focus, and the focus is predicted with those. A character is only changed where it can be told which it replaces: the page's own words and an author's `aria-label` are left as they are. The 18 units on census.gov agree in both readings. The last review made the rule narrower after the two readings; it was checked on census.gov's tree (20 of 20 arrow links as before), not read again.
 
 The same pull request changes the harness: a project made earlier gets the tests of now, and the memory rules above.
+
+## Pass 16: off screen, outside the window when it takes the focus
+
+The exam of 28 fresh pages (A11-641) failed on unexplained stops, and `off screen` said by the fleet or by Foresay alone was the largest kind of them, 78 of its 122 units; the dev pages had 32 units of it. Passes 12 and 13 had tried the moment of focus. This one asked more: the control is wholly outside the window as it takes the focus and still is in the tree after the move. Counting only the units where `off screen` changed, it gained 7 and lost 28 on 160, and gained 3 and lost 29 on 159: the fleet did not say it of those controls. Read once, in the same reading as pass 17's change. Neither its code nor its test is kept. Nothing the page's own script sees tells when the fleet's NVDA reads the control, so a further try needs evidence of that from the fleet.
+
+## Pass 17: a description given on focus
+
+A tooltip's script adds `aria-describedby` to its button as it takes the focus, so no tree read before the move has it. NVDA says it; the runtime now asks the browser for it with the name. It matches 8 units on each build, all on one dev page.
 
 ## What is left on the frozen pages
 

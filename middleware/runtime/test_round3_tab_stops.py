@@ -177,6 +177,36 @@ class AMoveIsSpokenWithWhatTheFocusStyleDraws(Moving):
         self.assertEqual(self.spoken_over, ['Data \ufaf8', '\ufaf8'])
 
 
+class ADescriptionGivenOnFocus(Moving):
+    """A11-627: a tooltip's script adds `aria-describedby` as its button takes the focus."""
+    def say(self, cause, t, page, node, action, report=False, tree_at=None):
+        if cause == 'focus':
+            held = next(n for n in self.predictor.doc.s.snap['nodes'] if n['uid'] == 7)
+            self.held = (held.get('description'), held.get('descriptionFrom'))
+            self.assertIsNone(next(n for n in self.predictor.doc.s.snap['nodes'] if n['uid'] == 8).get('description'))
+        return super().say(cause, t, page, node, action, report=report, tree_at=tree_at)
+
+    def told(self, own={}, **event):
+        def see(t):
+            snap = page_tree(t)
+            snap['nodes'].append(dict(node(7, 'button', 'Help', backendId=7, htmlTag='button'), **own))
+            snap['nodes'].append(node(8, 'button', 'Beside', backendId=8, htmlTag='button'))
+            snap['nodes'][0]['childrenIx'] += [7, 8]
+            self.predictor.on_snapshot(snap)
+        see(1)
+        self.hear(focused(5, 'Help', 7, **event))
+        see(10)
+        self.predictor.finish()
+        return self.held
+
+    def test_it_is_in_the_tree_the_move_is_spoken_over(self):
+        self.assertEqual(self.told(axDescription='Online only', axDescriptionFrom='relatedElement'), ('Online only', 'relatedElement'))
+
+    def test_one_the_tree_already_has_stands(self):
+        own = {'description': 'As read', 'descriptionFrom': 'title'}
+        self.assertEqual(self.told(own, axDescription='Online only', axDescriptionFrom='relatedElement'), ('As read', 'title'))
+
+
 class WhatAFocusStyleDraws(unittest.TestCase):
     """A11-627: census.gov's cards show one arrow at rest and another on `:focus`, which is the one the fleet reads."""
     def card(self, drawn):

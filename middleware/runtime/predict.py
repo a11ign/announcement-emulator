@@ -264,15 +264,15 @@ def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
 def squashed(text): return re.sub(r'\s+', '', text or '')
 
 
-def focused_on(snap, node, name=None, offscreen=False):
+def focused_on(snap, node, name=None, offscreen=False, described={}):
     """The snapshot as it was when `node` took the focus: the tree is read some time after the move, and by then its `focused` flag may be on a later stop. The node that takes the focus has it, no other has,
     and it is on the screen (the browser scrolls a focused element into view), whatever the tree says of where it is now, unless `offscreen` says that the browser could not bring it there (`stays_off_screen`).
-    `name` is what the browser named it once it had the focus, where the tree read it with none (`named_on_focus`)."""
+    `name` is what the browser named it once it had the focus, where the tree read it with none (`named_on_focus`), and `described` the description it was given then (`described_on_focus`)."""
     nodes = []
     for n in snap['nodes']:
         want = n['ix'] == node['ix']
         if n is node or bool(n.get('state', {}).get('focused')) != want:
-            n = dict(n, state={**n.get('state', {}), 'focused': want, **({'offscreen': offscreen} if want else {})}, **({'name': name} if want and name is not None else {}))
+            n = dict(n, state={**n.get('state', {}), 'focused': want, **({'offscreen': offscreen} if want else {})}, **({'name': name} if want and name is not None else {}), **(described if want else {}))
         nodes.append(n)
     return dict(snap, focusIx=node['ix'], nodes=nodes)
 
@@ -323,6 +323,14 @@ def named_on_focus(node, event):
     (cdp.py `what_is`), and its `axName` is that name. NVDA reads the name of the object it is told of, which has the focus (A11-622)."""
     name = (event or {}).get('axName')
     return name if isinstance(name, str) and not normal(node.get('name')) and normal(name) else None
+
+
+def described_on_focus(node, event):
+    """The description the element was given as it took the focus, as the fields of its node, where the tree read it with none: a tooltip's script adds `aria-describedby` on focus, so no tree read before the move
+    has it (A11-627). The browser is asked for it with the name (cdp.py `what_is`)."""
+    said = (event or {}).get('axDescription')
+    if node.get('description') or not said: return {}
+    return {'description': said, 'descriptionFrom': event.get('axDescriptionFrom')}
 
 
 def view_moved(before, after):
@@ -587,7 +595,7 @@ class Predictor:
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
         name = named_on_focus(node, event)
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
-        focused = focused_on(snap, node, name=name, offscreen=event is not None and stays_off_screen(page.trees, node, event))
+        focused = focused_on(snap, node, name=name, offscreen=event is not None and stays_off_screen(page.trees, node, event), described=described_on_focus(node, event))
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'])
