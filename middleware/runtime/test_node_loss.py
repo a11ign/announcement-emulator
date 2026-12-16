@@ -30,7 +30,7 @@ class StandInNvda(unittest.TestCase):
                    'driver': types.SimpleNamespace(SPY=types.SimpleNamespace(sequences=[]), _flush=lambda: None),
                    'live': mock.MagicMock(),
                    'livepage': types.SimpleNamespace(LivePage=lambda session: types.SimpleNamespace(b=types.SimpleNamespace(), census=dict, snap=session.snap)),
-                   'sweep': types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(snap=doc.snap, perform=lambda key: None, actions=0, errors=[]), structure_sweep=structure_sweep)}
+                   'sweep': types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(snap=doc.snap, perform=lambda key: None, actions=0, errors=[]), structure_sweep=structure_sweep, anchor_to_top=lambda walker: None, read_through=lambda walker, deadline: ([], 'repeatBottom'))}
         patch = mock.patch.dict(sys.modules, modules); patch.start(); self.addCleanup(patch.stop)
 
 

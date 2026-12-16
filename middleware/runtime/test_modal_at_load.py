@@ -31,7 +31,7 @@ def read_for_a_sweep(snap):
         def __init__(self, session): seen.append(session.dump()); self.b = types.SimpleNamespace()
         def census(self): return {}
     modules = types.SimpleNamespace(livepage=types.SimpleNamespace(LivePage=Doc), driver=None,
-                                    sweep=types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(perform=lambda key: None, actions=0, errors=[]), structure_sweep=lambda walker, deadline: ({}, [])))
+                                    sweep=types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(perform=lambda key: None, actions=0, errors=[]), structure_sweep=lambda walker, deadline: ({}, []), anchor_to_top=lambda walker: None, read_through=lambda walker, deadline: ([], 'repeatBottom')))
     sweeper.sweep_snapshot(snap, modules)
     return seen[0][0]
 
