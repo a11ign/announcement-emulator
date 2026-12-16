@@ -1,0 +1,1017 @@
+{
+ "note": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sides": {
+  "live": {
+   "160.0.8195.19": {
+    "pages": 21,
+    "agreed": 2765,
+    "units": 3052,
+    "rate": 90.6,
+    "withFleetDiffers": {
+     "agreed": 2795,
+     "units": 3105,
+     "rate": 90.0
+    },
+    "fleetSelf": {
+     "agreed": 3052,
+     "units": 3105,
+     "rate": 98.3
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 123,
+      "pages": {
+       "https://www.evo.com/": 48,
+       "https://www.blm.gov/": 17,
+       "https://warwick.ac.uk/": 11,
+       "https://www.mortgagecalculator.org/": 10,
+       "https://www.uq.edu.au/": 9,
+       "https://www.uspto.gov/": 6,
+       "https://www.eeoc.gov/": 6,
+       "https://www.medicare.gov/": 5,
+       "https://www.arizona.edu/": 3,
+       "https://www.nottingham.ac.uk/": 2,
+       "https://www.auckland.ac.nz/en.html": 2,
+       "https://www.space.com/": 2,
+       "https://www.webstaurantstore.com/": 1,
+       "https://www.halfords.com/": 1
+      },
+      "share": 4.0
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 40,
+      "pages": {
+       "https://www.evo.com/": 38,
+       "https://www.medicare.gov/": 2
+      },
+      "share": 1.3
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 27,
+      "pages": {
+       "https://www.mortgagecalculator.org/": 11,
+       "https://www.eeoc.gov/": 4,
+       "https://www.caniemail.com/": 4,
+       "https://www.blm.gov/": 2,
+       "https://www.nottingham.ac.uk/": 2,
+       "https://www.webstaurantstore.com/": 2,
+       "https://jsonformatter.org/": 2
+      },
+      "share": 0.9
+     },
+     {
+      "group": "no counterpart, links",
+      "count": 24,
+      "pages": {
+       "https://www.arizona.edu/": 24
+      },
+      "share": 0.8
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 13,
+      "pages": {
+       "https://www.aa.com.tr/en": 6,
+       "https://www.toolstation.com/": 3,
+       "https://www.medicare.gov/": 1,
+       "https://www.blm.gov/": 1,
+       "https://www.auckland.ac.nz/en.html": 1,
+       "https://www.evo.com/": 1
+      },
+      "share": 0.4
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 8,
+      "pages": {
+       "https://www.toolstation.com/": 2,
+       "https://www.uspto.gov/": 1,
+       "https://www.blm.gov/": 1,
+       "https://www.copyright.gov/": 1,
+       "https://www.webstaurantstore.com/": 1,
+       "https://www.wickes.co.uk/": 1,
+       "https://www.aa.com.tr/en": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "history, links",
+      "count": 7,
+      "pages": {
+       "https://www.copyright.gov/": 7
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 7,
+      "pages": {
+       "https://www.toolstation.com/": 4,
+       "https://www.arizona.edu/": 2,
+       "https://www.auckland.ac.nz/en.html": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "history, stops",
+      "count": 6,
+      "pages": {
+       "https://www.copyright.gov/": 5,
+       "https://www.uspto.gov/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 6,
+      "pages": {
+       "https://www.auckland.ac.nz/en.html": 4,
+       "https://www.arizona.edu/": 1,
+       "https://www.wickes.co.uk/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, links",
+      "count": 6,
+      "pages": {
+       "https://www.toolstation.com/": 3,
+       "https://www.copyright.gov/": 1,
+       "https://www.auckland.ac.nz/en.html": 1,
+       "https://www.wickes.co.uk/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "no counterpart, headings",
+      "count": 5,
+      "pages": {
+       "https://www.aa.com.tr/en": 5
+      },
+      "share": 0.2
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 4,
+      "pages": {
+       "https://www.blm.gov/": 3,
+       "https://www.wickes.co.uk/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 3,
+      "pages": {
+       "https://www.sbs.com.au/news": 2,
+       "https://www.arizona.edu/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, field",
+      "count": 2,
+      "pages": {
+       "https://www.auckland.ac.nz/en.html": 1,
+       "https://www.caniemail.com/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 2,
+      "pages": {
+       "https://www.sbs.com.au/news": 1,
+       "https://jsonformatter.org/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 1,
+      "pages": {
+       "https://www.sbs.com.au/news": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, landmarks",
+      "count": 1,
+      "pages": {
+       "https://www.copyright.gov/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, lists",
+      "count": 1,
+      "pages": {
+       "https://www.copyright.gov/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, frames",
+      "count": 1,
+      "pages": {
+       "https://www.wickes.co.uk/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   },
+   "159.0.8154.6": {
+    "pages": 21,
+    "agreed": 2770,
+    "units": 3134,
+    "rate": 88.4,
+    "withFleetDiffers": {
+     "agreed": 2801,
+     "units": 3245,
+     "rate": 86.3
+    },
+    "fleetSelf": {
+     "agreed": 3134,
+     "units": 3245,
+     "rate": 96.6
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 146,
+      "pages": {
+       "https://www.evo.com/": 48,
+       "https://www.medicare.gov/": 28,
+       "https://www.blm.gov/": 17,
+       "https://warwick.ac.uk/": 11,
+       "https://www.mortgagecalculator.org/": 10,
+       "https://www.uq.edu.au/": 9,
+       "https://www.uspto.gov/": 6,
+       "https://www.eeoc.gov/": 6,
+       "https://www.arizona.edu/": 3,
+       "https://www.nottingham.ac.uk/": 2,
+       "https://www.auckland.ac.nz/en.html": 2,
+       "https://www.space.com/": 2,
+       "https://www.webstaurantstore.com/": 1,
+       "https://www.halfords.com/": 1
+      },
+      "share": 4.7
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 84,
+      "pages": {
+       "https://www.medicare.gov/": 57,
+       "https://www.mortgagecalculator.org/": 11,
+       "https://www.eeoc.gov/": 4,
+       "https://www.caniemail.com/": 4,
+       "https://www.blm.gov/": 2,
+       "https://www.nottingham.ac.uk/": 2,
+       "https://www.webstaurantstore.com/": 2,
+       "https://jsonformatter.org/": 2
+      },
+      "share": 2.7
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 31,
+      "pages": {
+       "https://www.evo.com/": 26,
+       "https://www.medicare.gov/": 2,
+       "https://www.uspto.gov/": 1,
+       "https://www.nottingham.ac.uk/": 1,
+       "https://www.arizona.edu/": 1
+      },
+      "share": 1.0
+     },
+     {
+      "group": "no counterpart, links",
+      "count": 24,
+      "pages": {
+       "https://www.arizona.edu/": 24
+      },
+      "share": 0.8
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 14,
+      "pages": {
+       "https://www.aa.com.tr/en": 7,
+       "https://www.toolstation.com/": 3,
+       "https://www.medicare.gov/": 1,
+       "https://www.blm.gov/": 1,
+       "https://www.auckland.ac.nz/en.html": 1,
+       "https://www.evo.com/": 1
+      },
+      "share": 0.4
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 8,
+      "pages": {
+       "https://www.toolstation.com/": 2,
+       "https://www.uspto.gov/": 1,
+       "https://www.blm.gov/": 1,
+       "https://www.copyright.gov/": 1,
+       "https://www.webstaurantstore.com/": 1,
+       "https://www.wickes.co.uk/": 1,
+       "https://www.aa.com.tr/en": 1
+      },
+      "share": 0.3
+     },
+     {
+      "group": "history, links",
+      "count": 7,
+      "pages": {
+       "https://www.copyright.gov/": 7
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 7,
+      "pages": {
+       "https://www.toolstation.com/": 4,
+       "https://www.arizona.edu/": 2,
+       "https://www.auckland.ac.nz/en.html": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "history, stops",
+      "count": 6,
+      "pages": {
+       "https://www.copyright.gov/": 5,
+       "https://www.uspto.gov/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 6,
+      "pages": {
+       "https://www.auckland.ac.nz/en.html": 4,
+       "https://www.arizona.edu/": 1,
+       "https://www.wickes.co.uk/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, links",
+      "count": 6,
+      "pages": {
+       "https://www.toolstation.com/": 3,
+       "https://www.copyright.gov/": 1,
+       "https://www.auckland.ac.nz/en.html": 1,
+       "https://www.wickes.co.uk/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 4,
+      "pages": {
+       "https://www.sbs.com.au/news": 4
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, headings",
+      "count": 4,
+      "pages": {
+       "https://www.aa.com.tr/en": 4
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 4,
+      "pages": {
+       "https://www.blm.gov/": 3,
+       "https://www.wickes.co.uk/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 3,
+      "pages": {
+       "https://www.sbs.com.au/news": 2,
+       "https://www.arizona.edu/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, landmarks",
+      "count": 2,
+      "pages": {
+       "https://www.aa.com.tr/en": 2
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, field",
+      "count": 2,
+      "pages": {
+       "https://www.auckland.ac.nz/en.html": 1,
+       "https://www.caniemail.com/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 2,
+      "pages": {
+       "https://www.sbs.com.au/news": 1,
+       "https://jsonformatter.org/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, links",
+      "count": 1,
+      "pages": {
+       "https://www.arizona.edu/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, landmarks",
+      "count": 1,
+      "pages": {
+       "https://www.copyright.gov/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, lists",
+      "count": 1,
+      "pages": {
+       "https://www.copyright.gov/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, frames",
+      "count": 1,
+      "pages": {
+       "https://www.wickes.co.uk/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   }
+  },
+  "frozen": {
+   "160.0.8195.19": {
+    "pages": 28,
+    "agreed": 4007,
+    "units": 4399,
+    "rate": 91.1,
+    "withFleetDiffers": {
+     "agreed": 4049,
+     "units": 4513,
+     "rate": 89.7
+    },
+    "fleetSelf": {
+     "agreed": 4399,
+     "units": 4513,
+     "rate": 97.5
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 162,
+      "pages": {
+       "http://capture-host:18322/": 54,
+       "http://capture-host:18305/": 17,
+       "http://capture-host:18312/": 11,
+       "http://capture-host:18334/": 11,
+       "http://capture-host:18304/": 10,
+       "http://capture-host:18309/": 9,
+       "http://capture-host:18327/": 8,
+       "http://capture-host:18303/": 7,
+       "http://capture-host:18335/": 7,
+       "http://capture-host:18302/": 6,
+       "http://capture-host:18307/": 6,
+       "http://capture-host:18314/": 3,
+       "http://capture-host:18315/": 3,
+       "http://capture-host:18310/": 2,
+       "http://capture-host:18311/en.html": 2,
+       "http://capture-host:18324/": 2,
+       "http://capture-host:18313/": 1,
+       "http://capture-host:18317/": 1,
+       "http://capture-host:18323/": 1,
+       "http://capture-host:18333/": 1
+      },
+      "share": 3.7
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 52,
+      "pages": {
+       "http://capture-host:18331/": 11,
+       "http://capture-host:18304/": 9,
+       "http://capture-host:18303/": 7,
+       "http://capture-host:18334/": 5,
+       "http://capture-host:18307/": 4,
+       "http://capture-host:18313/": 4,
+       "http://capture-host:18332/": 4,
+       "http://capture-host:18310/": 2,
+       "http://capture-host:18315/": 2,
+       "http://capture-host:18317/": 2,
+       "http://capture-host:18335/": 2
+      },
+      "share": 1.2
+     },
+     {
+      "group": "no counterpart, links",
+      "count": 37,
+      "pages": {
+       "http://capture-host:18314/": 24,
+       "http://capture-host:18327/": 8,
+       "http://capture-host:18313/": 5
+      },
+      "share": 0.8
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 35,
+      "pages": {
+       "http://capture-host:18322/": 25,
+       "http://capture-host:18331/": 9,
+       "http://capture-host:18327/": 1
+      },
+      "share": 0.8
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 33,
+      "pages": {
+       "http://capture-host:18303/": 33
+      },
+      "share": 0.8
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 19,
+      "pages": {
+       "http://capture-host:18313/": 6,
+       "http://capture-host:18327/": 6,
+       "http://capture-host:18330/news": 4,
+       "http://capture-host:18335/": 2,
+       "http://capture-host:18314/": 1
+      },
+      "share": 0.4
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 9,
+      "pages": {
+       "http://capture-host:18327/": 8,
+       "http://capture-host:18314/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "history, links",
+      "count": 7,
+      "pages": {
+       "http://capture-host:18306/": 7
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 7,
+      "pages": {
+       "http://capture-host:18327/": 5,
+       "http://capture-host:18314/": 2
+      },
+      "share": 0.2
+     },
+     {
+      "group": "history, stops",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18306/": 5,
+       "http://capture-host:18302/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18302/": 1,
+       "http://capture-host:18306/": 1,
+       "http://capture-host:18315/": 1,
+       "http://capture-host:18318/": 1,
+       "http://capture-host:18328/en": 1,
+       "http://capture-host:18334/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, links",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18313/": 2,
+       "http://capture-host:18327/": 2,
+       "http://capture-host:18306/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, field",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18303/": 1,
+       "http://capture-host:18304/": 1,
+       "http://capture-host:18332/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18311/en.html": 1,
+       "http://capture-host:18330/news": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18330/news": 1,
+       "http://capture-host:18335/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, links",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18327/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, landmarks",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18306/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, lists",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18306/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18318/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18305/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18327/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, typed",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18334/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   },
+   "159.0.8154.6": {
+    "pages": 28,
+    "agreed": 3969,
+    "units": 4399,
+    "rate": 90.2,
+    "withFleetDiffers": {
+     "agreed": 4011,
+     "units": 4513,
+     "rate": 88.9
+    },
+    "fleetSelf": {
+     "agreed": 4399,
+     "units": 4513,
+     "rate": 97.5
+    },
+    "classes": [
+     {
+      "group": "unexplained, stops",
+      "count": 162,
+      "pages": {
+       "http://capture-host:18322/": 54,
+       "http://capture-host:18305/": 17,
+       "http://capture-host:18312/": 11,
+       "http://capture-host:18334/": 11,
+       "http://capture-host:18304/": 10,
+       "http://capture-host:18309/": 9,
+       "http://capture-host:18327/": 8,
+       "http://capture-host:18303/": 7,
+       "http://capture-host:18335/": 7,
+       "http://capture-host:18302/": 6,
+       "http://capture-host:18307/": 6,
+       "http://capture-host:18314/": 3,
+       "http://capture-host:18315/": 3,
+       "http://capture-host:18310/": 2,
+       "http://capture-host:18311/en.html": 2,
+       "http://capture-host:18324/": 2,
+       "http://capture-host:18313/": 1,
+       "http://capture-host:18317/": 1,
+       "http://capture-host:18323/": 1,
+       "http://capture-host:18333/": 1
+      },
+      "share": 3.7
+     },
+     {
+      "group": "chromium build, stops",
+      "count": 72,
+      "pages": {
+       "http://capture-host:18331/": 38,
+       "http://capture-host:18322/": 34
+      },
+      "share": 1.6
+     },
+     {
+      "group": "past the end of the predicted walk, the test finished",
+      "count": 44,
+      "pages": {
+       "http://capture-host:18303/": 33,
+       "http://capture-host:18331/": 11
+      },
+      "share": 1.0
+     },
+     {
+      "group": "no counterpart, stops",
+      "count": 41,
+      "pages": {
+       "http://capture-host:18304/": 9,
+       "http://capture-host:18303/": 7,
+       "http://capture-host:18334/": 5,
+       "http://capture-host:18307/": 4,
+       "http://capture-host:18313/": 4,
+       "http://capture-host:18332/": 4,
+       "http://capture-host:18310/": 2,
+       "http://capture-host:18315/": 2,
+       "http://capture-host:18317/": 2,
+       "http://capture-host:18335/": 2
+      },
+      "share": 0.9
+     },
+     {
+      "group": "no counterpart, links",
+      "count": 37,
+      "pages": {
+       "http://capture-host:18314/": 24,
+       "http://capture-host:18327/": 8,
+       "http://capture-host:18313/": 5
+      },
+      "share": 0.8
+     },
+     {
+      "group": "no counterpart, formFields",
+      "count": 19,
+      "pages": {
+       "http://capture-host:18313/": 6,
+       "http://capture-host:18327/": 6,
+       "http://capture-host:18330/news": 4,
+       "http://capture-host:18335/": 2,
+       "http://capture-host:18314/": 1
+      },
+      "share": 0.4
+     },
+     {
+      "group": "no counterpart, graphics",
+      "count": 9,
+      "pages": {
+       "http://capture-host:18327/": 8,
+       "http://capture-host:18314/": 1
+      },
+      "share": 0.2
+     },
+     {
+      "group": "history, links",
+      "count": 7,
+      "pages": {
+       "http://capture-host:18306/": 7
+      },
+      "share": 0.2
+     },
+     {
+      "group": "unexplained, graphics",
+      "count": 7,
+      "pages": {
+       "http://capture-host:18327/": 5,
+       "http://capture-host:18314/": 2
+      },
+      "share": 0.2
+     },
+     {
+      "group": "history, stops",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18306/": 5,
+       "http://capture-host:18302/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, landmarks",
+      "count": 6,
+      "pages": {
+       "http://capture-host:18302/": 1,
+       "http://capture-host:18306/": 1,
+       "http://capture-host:18315/": 1,
+       "http://capture-host:18318/": 1,
+       "http://capture-host:18328/en": 1,
+       "http://capture-host:18334/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "unexplained, links",
+      "count": 5,
+      "pages": {
+       "http://capture-host:18313/": 2,
+       "http://capture-host:18327/": 2,
+       "http://capture-host:18306/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, field",
+      "count": 3,
+      "pages": {
+       "http://capture-host:18304/": 1,
+       "http://capture-host:18311/en.html": 1,
+       "http://capture-host:18332/": 1
+      },
+      "share": 0.1
+     },
+     {
+      "group": "chromium build, formFields",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18330/news": 2
+      },
+      "share": 0.0
+     },
+     {
+      "group": "chromium build, landmarks",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18328/en": 2
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, formFields",
+      "count": 2,
+      "pages": {
+       "http://capture-host:18330/news": 1,
+       "http://capture-host:18335/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, landmarks",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18306/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "history, lists",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18306/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "no counterpart, landmarks",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18318/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, headings",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18305/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, lists",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18327/": 1
+      },
+      "share": 0.0
+     },
+     {
+      "group": "unexplained, typed",
+      "count": 1,
+      "pages": {
+       "http://capture-host:18334/": 1
+      },
+      "share": 0.0
+     }
+    ]
+   }
+  }
+ },
+ "samePages": {
+  "160.0.8195.19": {
+   "pages": 21,
+   "live": {
+    "agreed": 2765,
+    "units": 3052,
+    "rate": 90.6
+   },
+   "frozen": {
+    "agreed": 2852,
+    "units": 3141,
+    "rate": 90.8
+   },
+   "byRound": {
+    "production-exam": {
+     "pages": 21,
+     "live": {
+      "agreed": 2765,
+      "units": 3052,
+      "rate": 90.6
+     },
+     "frozen": {
+      "agreed": 2852,
+      "units": 3141,
+      "rate": 90.8
+     }
+    }
+   }
+  },
+  "159.0.8154.6": {
+   "pages": 21,
+   "live": {
+    "agreed": 2770,
+    "units": 3134,
+    "rate": 88.4
+   },
+   "frozen": {
+    "agreed": 2812,
+    "units": 3141,
+    "rate": 89.5
+   },
+   "byRound": {
+    "production-exam": {
+     "pages": 21,
+     "live": {
+      "agreed": 2770,
+      "units": 3134,
+      "rate": 88.4
+     },
+     "frozen": {
+      "agreed": 2812,
+      "units": 3141,
+      "rate": 89.5
+     }
+    }
+   }
+  }
+ }
+}

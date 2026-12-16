@@ -129,17 +129,18 @@ The figures below say how often the prediction matched, word for word, what real
 
 | Playwright | Chromium | Linux | macOS | Pages compared (Linux, macOS) | Measured |
 |---|---|---|---|---|---|
-| 1.66.0 | 160.0.8195.19 | 89.8% | 86.6% | 21, 20 | 2026-12-15 |
-| 1.65.1, 1.65.2 | 159.0.8154.6 | 89.9% | 88.2% | 21, 21 | 2026-12-15 |
+| 1.66.0 | 160.0.8195.19 | 91.1% | 86.6% | 28, 20 | 2026-12-16 (macOS 2026-12-15) |
+| 1.65.1, 1.65.2 | 159.0.8154.6 | 90.2% | 79.6% | 28, 22 | 2026-12-16 |
 | 1.64.0, 1.64.1 | 156.0.8078.4 | 49.5% | 72.2% | 5, 5 | 2026-10-25 |
 | 1.63.0 | 153.0.8010.12 | 48.7% | 44.6% | 5, 4 | 2026-10-25 |
 
 - The figures for 1.63 and 1.64 are older: a much earlier Foresay, on only a few pages. Use a current Playwright.
-- The comparison leaves some things out: chiefly the words on which two NVDA readings of the same page disagreed with each other, pages that could not be compared (for one, a consent banner open on only one side), and, where a long page ran out of time, everything after the point reached. With the disagreed words counted, the 1.65 and 1.66 figures are 82% to 87%.
+- The comparison leaves some things out: chiefly the words on which two NVDA readings of the same page disagreed with each other, pages that could not be compared (for one, a consent banner open on only one side), and, where a long page ran out of time, everything after the point reached. With the disagreed words counted, the 1.65 and 1.66 figures are 78% to 90%.
+- For 1.65 and 1.66, Linux was measured on saved copies of the pages, the same bytes NVDA read; macOS on the live pages (1.66 on macOS is from an earlier set of pages).
 - The Linux figures were measured on x64. None has been measured on Linux arm64, and a report there says `agreement not measured`.
 - A Playwright version that is not listed still runs, and its report says `agreement not measured for Chromium <build>`.
 
-The details: [`supported-versions.json`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/supported-versions.json) and [the latest measurement](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/agreement-round-4/README.md).
+The details: [`supported-versions.json`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/supported-versions.json) and [the latest measurement](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/production-exam/README.md).
 
 ## What you get
 

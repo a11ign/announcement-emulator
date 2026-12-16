@@ -1,0 +1,13 @@
+159.0.8154.6 devtools-macos:
+  figure: 2534 of 3185 units = 79.6% against 90%: not met
+  figure with the 109 units the fleet's two captures disagree on counted too: 2564 of 3294 = 77.8% (the figure above is without them; the bar is read on it)
+  figure with the 1184 units set aside for controls the fleet's probe pressed open counted too: 3327 of 4369 = 76.2% (the figure above is without them; the bar is read on it)
+  class: 4 classes above 2% of 3185 units; largest class `unexplained, stops`, 287 units = 9.0% of the units, on https://www.evo.com/ (144), https://www.medicare.gov/ (34), https://www.quantamagazine.org/ (19), https://www.blm.gov/ (16), https://www.mortgagecalculator.org/ (12), and 13 more; against 2%: not met
+    over 2%: `unexplained, stops` 287 units = 9.0%, on https://www.evo.com/ (144), https://www.medicare.gov/ (34), https://www.quantamagazine.org/ (19), https://www.blm.gov/ (16), https://www.mortgagecalculator.org/ (12), and 13 more
+    over 2%: `no counterpart, stops` 84 units = 2.6%, on https://www.medicare.gov/ (53), https://www.mortgagecalculator.org/ (11), https://www.wunderground.com/ (5), https://www.eeoc.gov/ (4), https://www.caniemail.com/ (4), and 4 more
+    over 2%: `no counterpart, links` 80 units = 2.5%, on https://www.wordhippo.com/ (46), https://www.arizona.edu/ (25), https://www.quantamagazine.org/ (9)
+    over 2%: `the load sweep of the page is empty` 69 units = 2.2%, on https://www.evo.com/ (69)
+  pages: 22 compared against 20: met
+  spread: first run 79.6%, second run 79.6% (2534 of 3185): 0.0 points against 2: met
+
+90% figure bar: not met (met on 0 of 1 readings); 2% class bar: not met (met on 0 of 1); 20 pages: met (met on 1 of 1); spread within 2 points: met (met on 1 of 1)

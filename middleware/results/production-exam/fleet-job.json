@@ -1,0 +1,127 @@
+{
+ "jobs": [
+  {
+   "job": "fj-20261216T130117Z-298e9a",
+   "label": "A11-641",
+   "submittedAt": "2026-12-16T13:01:17.664Z",
+   "names": {
+    "http://capture-host:18301/": {
+     "1": "capture-host-18301-346d4226.f1.json",
+     "2": "capture-host-18301-346d4226.f2.json"
+    },
+    "http://capture-host:18302/": {
+     "1": "capture-host-18302-66eeac88.f1.json",
+     "2": "capture-host-18302-66eeac88.f2.json"
+    },
+    "http://capture-host:18303/": {
+     "1": "capture-host-18303-a2a53f63.f1.json",
+     "2": "capture-host-18303-a2a53f63.f2.json"
+    },
+    "http://capture-host:18304/": {
+     "1": "capture-host-18304-aca56880.f1.json",
+     "2": "capture-host-18304-aca56880.f2.json"
+    },
+    "http://capture-host:18305/": {
+     "1": "capture-host-18305-0a65e75d.f1.json",
+     "2": "capture-host-18305-0a65e75d.f2.json"
+    },
+    "http://capture-host:18306/": {
+     "1": "capture-host-18306-a310b7ef.f1.json",
+     "2": "capture-host-18306-a310b7ef.f2.json"
+    },
+    "http://capture-host:18307/": {
+     "1": "capture-host-18307-63f03a9e.f1.json",
+     "2": "capture-host-18307-63f03a9e.f2.json"
+    },
+    "http://capture-host:18308/": {
+     "1": "capture-host-18308-a733fa94.f1.json",
+     "2": "capture-host-18308-a733fa94.f2.json"
+    },
+    "http://capture-host:18309/": {
+     "1": "capture-host-18309-213f8b3d.f1.json",
+     "2": "capture-host-18309-213f8b3d.f2.json"
+    },
+    "http://capture-host:18310/": {
+     "1": "capture-host-18310-80628269.f1.json",
+     "2": "capture-host-18310-80628269.f2.json"
+    },
+    "http://capture-host:18311/en.html": {
+     "1": "capture-host-18311-en-html-184f5ddd.f1.json",
+     "2": "capture-host-18311-en-html-184f5ddd.f2.json"
+    },
+    "http://capture-host:18312/": {
+     "1": "capture-host-18312-0698691a.f1.json",
+     "2": "capture-host-18312-0698691a.f2.json"
+    },
+    "http://capture-host:18313/": {
+     "1": "capture-host-18313-fed203e2.f1.json",
+     "2": "capture-host-18313-fed203e2.f2.json"
+    },
+    "http://capture-host:18314/": {
+     "1": "capture-host-18314-5e2d8b34.f1.json",
+     "2": "capture-host-18314-5e2d8b34.f2.json"
+    },
+    "http://capture-host:18315/": {
+     "1": "capture-host-18315-e0ae1420.f1.json",
+     "2": "capture-host-18315-e0ae1420.f2.json"
+    },
+    "http://capture-host:18317/": {
+     "1": "capture-host-18317-3a049cb1.f1.json",
+     "2": "capture-host-18317-3a049cb1.f2.json"
+    },
+    "http://capture-host:18318/": {
+     "1": "capture-host-18318-b76c8824.f1.json",
+     "2": "capture-host-18318-b76c8824.f2.json"
+    },
+    "http://capture-host:18319/": {
+     "1": "capture-host-18319-2ec37391.f1.json",
+     "2": "capture-host-18319-2ec37391.f2.json"
+    },
+    "http://capture-host:18322/": {
+     "1": "capture-host-18322-b8c3e8ce.f1.json",
+     "2": "capture-host-18322-b8c3e8ce.f2.json"
+    },
+    "http://capture-host:18323/": {
+     "1": "capture-host-18323-a25fa568.f1.json",
+     "2": "capture-host-18323-a25fa568.f2.json"
+    },
+    "http://capture-host:18324/": {
+     "1": "capture-host-18324-8cb0e2ce.f1.json",
+     "2": "capture-host-18324-8cb0e2ce.f2.json"
+    },
+    "http://capture-host:18327/": {
+     "1": "capture-host-18327-8484065f.f1.json",
+     "2": "capture-host-18327-8484065f.f2.json"
+    },
+    "http://capture-host:18328/en": {
+     "1": "capture-host-18328-en-927d809d.f1.json",
+     "2": "capture-host-18328-en-927d809d.f2.json"
+    },
+    "http://capture-host:18330/news": {
+     "1": "capture-host-18330-news-ad248109.f1.json",
+     "2": "capture-host-18330-news-ad248109.f2.json"
+    },
+    "http://capture-host:18331/": {
+     "1": "capture-host-18331-941e5cde.f1.json",
+     "2": "capture-host-18331-941e5cde.f2.json"
+    },
+    "http://capture-host:18332/": {
+     "1": "capture-host-18332-531acd37.f1.json",
+     "2": "capture-host-18332-531acd37.f2.json"
+    },
+    "http://capture-host:18333/": {
+     "1": "capture-host-18333-6db6d2d4.f1.json",
+     "2": "capture-host-18333-6db6d2d4.f2.json"
+    },
+    "http://capture-host:18334/": {
+     "1": "capture-host-18334-b5b86896.f1.json",
+     "2": "capture-host-18334-b5b86896.f2.json"
+    },
+    "http://capture-host:18335/": {
+     "1": "capture-host-18335-bc84c241.f1.json",
+     "2": "capture-host-18335-bc84c241.f2.json"
+    }
+   }
+  }
+ ]
+}

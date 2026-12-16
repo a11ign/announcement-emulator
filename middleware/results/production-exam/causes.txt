@@ -1,0 +1,187 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+822 misses in the listed readings' figures (486 more are `page state` and outside them; 228 units are `fleet-differs`, no miss, and outside them)
+
+  324  39.4%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 162, 160.0.8195.19 devtools-linux 162
+        pages: http://capture-host:18322/ (108), http://capture-host:18305/ (34), http://capture-host:18312/ (22), http://capture-host:18334/ (22), http://capture-host:18304/ (20), http://capture-host:18309/ (18)
+        stops: 'Here’s how you know Arrow icon, button, focused, expanded' -> 'Skip to main content, link, focused, linked, same page'
+        stops: 'Here’s how you know Arrow icon, button, focused, expanded' -> 'Skip to main content, link, focused, linked, same page'
+
+  107  13.0%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 72, 160.0.8195.19 devtools-linux 35
+        pages: http://capture-host:18322/ (59), http://capture-host:18331/ (47), http://capture-host:18327/ (1)
+        stops: 'Shop All, link, focused, linked, off screen' -> 'Shop All, link, focused, linked'
+        stops: 'Back to main menu, button, focused, off screen' -> 'Back to main menu, button, focused'
+
+   93  11.3%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 41, 160.0.8195.19 devtools-linux 52
+        pages: http://capture-host:18304/ (18), http://capture-host:18303/ (14), http://capture-host:18331/ (11), http://capture-host:18334/ (10), http://capture-host:18307/ (8), http://capture-host:18313/ (8)
+        stops: 'Coverage of GLP-1 drugs for weight loss, link, focused, linked, Medicare provides access to certain ' -> ''
+        stops: 'Compact, button, focused' -> ''
+
+   77   9.4%  past the end of the predicted walk, the test finished
+        by reading: 159.0.8154.6 devtools-linux 44, 160.0.8195.19 devtools-linux 33
+        pages: http://capture-host:18303/ (66), http://capture-host:18331/ (11)
+        stops: 'Menu, button, focused, expanded' -> ''
+        stops: 'Log in slash create account, link, focused, linked' -> ''
+
+   74   9.0%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 37, 160.0.8195.19 devtools-linux 37
+        pages: http://capture-host:18314/ (48), http://capture-host:18327/ (16), http://capture-host:18313/ (10)
+        links: 'EUROPE CAMPUS Based in Thessaloniki and Athens, Greece, link' -> ''
+        links: 'EUROPE CAMPUS Based in Thessaloniki and Athens, Greece, link' -> ''
+
+   38   4.6%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 19, 160.0.8195.19 devtools-linux 19
+        pages: http://capture-host:18313/ (12), http://capture-host:18327/ (12), http://capture-host:18330/news (8), http://capture-host:18335/ (4), http://capture-host:18314/ (2)
+        formFields: 'Locations, button, expanded, opens dialog' -> ''
+        formFields: 'Locations, button, expanded, opens dialog' -> ''
+
+   18   2.2%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-linux 9, 160.0.8195.19 devtools-linux 9
+        pages: http://capture-host:18327/ (16), http://capture-host:18314/ (2)
+        graphics: 'main landmark, Gila River Health Care ribbon cutting, graphic' -> ''
+        graphics: 'main landmark, Gila River Health Care ribbon cutting, graphic' -> ''
+
+   14   1.7%  history, links
+        by reading: 159.0.8154.6 devtools-linux 7, 160.0.8195.19 devtools-linux 7
+        pages: http://capture-host:18306/ (14)
+        links: 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, visite' -> 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, sub Me'
+        links: 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, visite' -> 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, sub Me'
+
+   14   1.7%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-linux 7, 160.0.8195.19 devtools-linux 7
+        pages: http://capture-host:18327/ (10), http://capture-host:18314/ (4)
+        graphics: 'The University of Arizona, graphic, same page, link' -> 'Gila River Health Care ribbon cutting, graphic'
+        graphics: 'The University of Arizona, graphic, same page, link' -> 'Gila River Health Care ribbon cutting, graphic'
+
+   12   1.5%  history, stops
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18306/ (10), http://capture-host:18302/ (2)
+        stops: 'Print this page, link, focused, visited, linked, same page' -> 'Print this page, link, focused, linked, same page'
+        stops: 'Print this page, link, focused, visited, linked, same page' -> 'Print this page, link, focused, linked, same page'
+
+   12   1.5%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18302/ (2), http://capture-host:18306/ (2), http://capture-host:18315/ (2), http://capture-host:18318/ (2), http://capture-host:18328/en (2), http://capture-host:18334/ (2)
+        landmarks: 'Page actions, region, Share, graphic, Share this page, menu button, collapsed, sub Menu, , Print thi' -> 'Page actions, region, Share, graphic, Share this page, menu button, collapsed, sub Menu, , print, gr'
+        landmarks: 'Page actions, region, Share, graphic, Share this page, menu button, collapsed, sub Menu, , Print thi' -> 'Page actions, region, Share, graphic, Share this page, menu button, collapsed, sub Menu, , print, gr'
+
+   10   1.2%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18313/ (4), http://capture-host:18327/ (4), http://capture-host:18306/ (2)
+        links: 'Intellectual Property Toolkits, link, heading, level 1' -> 'Welcome to the U dot S. Copyright Office, link, heading, level 1'
+        links: 'Intellectual Property Toolkits, link, heading, level 1' -> 'Welcome to the U dot S. Copyright Office, link, heading, level 1'
+
+    6   0.7%  chromium build, field
+        by reading: 159.0.8154.6 devtools-linux 3, 160.0.8195.19 devtools-linux 3
+        pages: http://capture-host:18304/ (2), http://capture-host:18332/ (2), http://capture-host:18303/ (1), http://capture-host:18311/en.html (1)
+        field: 'Search Medicare dot gov, edit, focused, Enter the terms you wish to search for., blank' -> 'Search Medicare dot gov, edit, focused, Enter the terms you wish to search for., 12'
+        field: 'Search on Courts and Tribunals Judiciary, edit, focused, Search, blank' -> 'Enter your email address for email alerts, edit, focused, invalid entry, 12'
+
+    4   0.5%  chromium build, formFields
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18330/news (3), http://capture-host:18311/en.html (1)
+        formFields: 'Ask Auckland. Are you a student or future student with a question for the University. Ask here!, edi' -> 'Ask Auckland. Are you a student or future student with a question for the University. Ask here!, edi'
+        formFields: 'Next, button, unavailable' -> 'Australia marks first anniversary of Bondi attack SBS News in Easy English 14 December 2026Published'
+
+    4   0.5%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18330/news (2), http://capture-host:18335/ (2)
+        formFields: 'Next, button' -> 'Next, button, unavailable'
+        formFields: 'Next, button' -> 'Next, button, unavailable'
+
+===== live pages
+651 misses in the listed readings' figures (1649 more are `page state` and outside them; 164 units are `fleet-differs`, no miss, and outside them)
+
+  269  41.3%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 146, 160.0.8195.19 devtools-linux 123
+        pages: https://www.evo.com/ (96), https://www.blm.gov/ (34), https://www.medicare.gov/ (33), https://warwick.ac.uk/ (22), https://www.mortgagecalculator.org/ (20), https://www.uq.edu.au/ (18)
+        stops: 'Here’s how you know Arrow icon, button, focused, expanded' -> 'Skip to main content, link, focused, linked, same page'
+        stops: 'Log in slash create account, link, focused, linked' -> 'By checking this box, you consent to our data privacy policy., check box, focused, not checked'
+
+  111  17.1%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 84, 160.0.8195.19 devtools-linux 27
+        pages: https://www.medicare.gov/ (57), https://www.mortgagecalculator.org/ (22), https://www.eeoc.gov/ (8), https://www.caniemail.com/ (8), https://www.blm.gov/ (4), https://www.nottingham.ac.uk/ (4)
+        stops: 'Site Search, edit, focused, required, blank' -> ''
+        stops: 'Find Medicare dot gov on You Tube (link opens in a new tab), link, focused, linked' -> ''
+
+   71  10.9%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 31, 160.0.8195.19 devtools-linux 40
+        pages: https://www.evo.com/ (64), https://www.medicare.gov/ (4), https://www.uspto.gov/ (1), https://www.nottingham.ac.uk/ (1), https://www.arizona.edu/ (1)
+        stops: 'Menu, button, focused, expanded' -> 'Close dialog, section, focused, off screen'
+        stops: 'New Arrivals, link, focused, linked, off screen' -> 'New Arrivals, link, focused, linked'
+
+   48   7.4%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 24, 160.0.8195.19 devtools-linux 24
+        pages: https://www.arizona.edu/ (48)
+        links: 'The University of Arizona, same page, link' -> ''
+        links: 'The University of Arizona, same page, link' -> ''
+
+   27   4.1%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 14, 160.0.8195.19 devtools-linux 13
+        pages: https://www.aa.com.tr/en (13), https://www.toolstation.com/ (6), https://www.medicare.gov/ (2), https://www.blm.gov/ (2), https://www.auckland.ac.nz/en.html (2), https://www.evo.com/ (2)
+        headings: 'Helpful Links, navigation landmark, Helpful Links, button, unavailable, expanded, heading, level 2' -> 'support menus, content info landmark, Helpful Links, navigation landmark, Helpful Links, button, una'
+        headings: 'Helpful Links, navigation landmark, Helpful Links, button, unavailable, expanded, heading, level 2' -> 'support menus, content info landmark, Helpful Links, navigation landmark, Helpful Links, button, una'
+
+   16   2.5%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 8, 160.0.8195.19 devtools-linux 8
+        pages: https://www.toolstation.com/ (4), https://www.uspto.gov/ (2), https://www.blm.gov/ (2), https://www.copyright.gov/ (2), https://www.webstaurantstore.com/ (2), https://www.wickes.co.uk/ (2)
+        landmarks: 'Page actions, region, Share, graphic, Share this page, menu button, collapsed, sub Menu, , Print thi' -> 'Page actions, region, Was this page helpful?, grouping, Was this page helpful?'
+        landmarks: 'Page actions, region, Share, graphic, Share this page, menu button, collapsed, sub Menu, , Print thi' -> 'Page actions, region, Was this page helpful?, grouping, Was this page helpful?'
+
+   14   2.2%  history, links
+        by reading: 159.0.8154.6 devtools-linux 7, 160.0.8195.19 devtools-linux 7
+        pages: https://www.copyright.gov/ (14)
+        links: 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, visite' -> 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, sub Me'
+        links: 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, visite' -> 'banner landmark, second navbar, navigation landmark, list, with 5 items, Research, collapsed, sub Me'
+
+   14   2.2%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-linux 7, 160.0.8195.19 devtools-linux 7
+        pages: https://www.toolstation.com/ (8), https://www.arizona.edu/ (4), https://www.auckland.ac.nz/en.html (2)
+        graphics: 'Doctoral candidate wearing gown and hand holding a doctoral cap., graphic' -> 'clickable, Uo A Assistant, graphic, button'
+        graphics: 'Doctoral candidate wearing gown and hand holding a doctoral cap., graphic' -> 'clickable, Uo A Assistant, graphic, button'
+
+   12   1.8%  history, stops
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: https://www.copyright.gov/ (10), https://www.uspto.gov/ (2)
+        stops: 'Print this page, link, focused, visited, linked, same page' -> 'Print this page, link, focused, linked, same page'
+        stops: 'Print this page, link, focused, visited, linked, same page' -> 'Print this page, link, focused, linked, same page'
+
+   12   1.8%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: https://www.auckland.ac.nz/en.html (8), https://www.arizona.edu/ (2), https://www.wickes.co.uk/ (2)
+        graphics: "content info landmark, Women's Refuge, graphic, same page, link" -> ''
+        graphics: "content info landmark, Women's Refuge, graphic, same page, link" -> ''
+
+   12   1.8%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: https://www.toolstation.com/ (6), https://www.copyright.gov/ (2), https://www.auckland.ac.nz/en.html (2), https://www.wickes.co.uk/ (2)
+        links: 'Intellectual Property Toolkits, link, heading, level 1' -> 'Welcome to the U dot S. Copyright Office, link, heading, level 1'
+        links: 'Intellectual Property Toolkits, link, heading, level 1' -> 'Welcome to the U dot S. Copyright Office, link, heading, level 1'
+
+    9   1.4%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 5
+        pages: https://www.aa.com.tr/en (9)
+        headings: 'WORLD, heading, level 2, link' -> ''
+        headings: 'German church group calls for targeted export bans to Israel over Gaza war crimes, link, heading, le' -> ''
+
+    8   1.2%  no counterpart, landmarks
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 4
+        pages: https://www.blm.gov/ (6), https://www.wickes.co.uk/ (2)
+        landmarks: 'section, Search' -> ''
+        landmarks: 'section, Search' -> ''
+
+    6   0.9%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 3, 160.0.8195.19 devtools-linux 3
+        pages: https://www.sbs.com.au/news (4), https://www.arizona.edu/ (2)
+        formFields: 'icon, graphic, Back to top, button' -> ''
+        formFields: 'icon, graphic, Back to top, button' -> ''
+
+    5   0.8%  chromium build, formFields
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 1
+        pages: https://www.sbs.com.au/news (5)
+        formFields: 'Next, button, unavailable' -> ''
+        formFields: 'More information emerges about cybersecurity threats SBS News in Easy English 10 December 2026Publis' -> ''
