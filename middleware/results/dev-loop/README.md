@@ -33,7 +33,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 3 | round 4, mean of two: pass 1's fix again. Dropped, 160 fell (159 rose) | none | 88.3% -> 87.8% | 87.0% -> 87.7% | 160: 1 (1), 159: 1 (1) | 4 and 8, 26 and 14 min |
 | 4 | round 4, mean of two: a node with no name that moves is not a scroll (`off screen` on stops). Dropped, both fell | none | 86.9% -> 86.6% | 86.7% -> 86.7% | 160: 2 (1), 159: 2 (1) | 8, 15 and 14 min |
 | before 5 | frozen pages: the baseline of the primary set, main's runtime (A11-630's reading, scored again) | [#95](https://github.com/a11ign/announcement-emulator/pull/95) | 86.4% | 88.6% | 160: 4 (3), 159: 3 (2) | 8 |
-| 5 | frozen pages, mean of two: a page's lists leave out what it marks `aria-hidden`. **Kept** | this one | 86.4% -> 88.2% (87.9, 88.6) | 88.6% -> 88.6% | 160: 3 (2), 159: 3 (2) | 8, 15 and 16 min |
+| 5 | frozen pages, mean of two: a page's lists leave out what it marks `aria-hidden`. **Kept** | this one | 86.4% -> 88.2% (87.9, 88.6); the code as merged read 88.5% | 88.6% -> 88.6% | 160: 3 (2), 159: 3 (2) | 8, 15 and 16 min |
 
 ## Pass 0: what the baseline is made of
 
@@ -74,7 +74,7 @@ Main's runtime read 88.3% of round 4 on 160 at 22:02Z (pass 2) and 86.9% at 23:1
 
 Chromium takes an `aria-hidden` mark back once the focus has been among what it hides, and keeps it back. A sweep is made from the last tree of a page's state, which is often the one the test's Tabs left, while the fleet's NVDA lists a page it has just loaded. timeanddate.com's world clock showed it: two hidden `<select>`s came back into the header of the table, and every cell was then named by that header, so the list of links collapsed. The lists now leave such parts out; what is said of a focus move is made from the whole tree, as before. 200 units of that page's links agree on Chromium 160 that did not. Chromium 159's reading of the page agreed before, and 159's figure moved by one unit.
 
-The two runs differ by 0.7 point on 160 with the same code and the same pages, as much as most of the causes left are worth. Two things moved. A page that is not quiet for 1.5 s before the test starts to Tab is swept from a later tree (house.gov's form fields on 159, 14 units: the later tree holds its tabs in another order, and the reading of 160 had that tree in the baseline too). And one page (18150 in `frozen-pages.json`) lost its Tab stops in one run: 2 of 60 agreed, 54 in the other run and in the baseline. The frozen pages also run the real clock: a page that writes today's date differs from its record after midnight UTC (house.gov's schedule, 5 units).
+After the review's changes the pass was read a third time: 88.5% on 160 (8377 units) and 88.6% on 159 (8388). The two runs that judged the fix differ by 0.7 point on 160 with the same code and the same pages, as much as most of the causes left are worth. Two things moved. A page that is not quiet for 1.5 s before the test starts to Tab is swept from a later tree (house.gov's form fields on 159, 14 units: the later tree holds its tabs in another order, and the reading of 160 had that tree in the baseline too). And one page (18150 in `frozen-pages.json`) lost its Tab stops in one run: 2 of 60 agreed, 54 in the other run and in the baseline. The frozen pages also run the real clock: a page that writes today's date differs from its record after midnight UTC (house.gov's schedule, 5 units).
 
 ## What is left on the frozen pages
 
