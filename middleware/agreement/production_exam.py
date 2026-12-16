@@ -1,4 +1,4 @@
-"""A11-641: the production exam's own rules (results/production-exam/rule.md). Selection, gate and measure are the committed tools'; this holds what the exam adds to them.
+"""A11-641: the production exam's own rules (results/production-exam/rule.md; `EXAM` in the environment names another exam's results folder, A11-642's is `production-exam-2`). Selection, gate and measure are the committed tools'; this holds what the exam adds to them.
 
     python3 production_exam.py candidates <candidates.json> <box 1's answers> <box 2's answers> <out dir>     the two-box and login-address drops: <out dir>/{candidates-resolved,resolved,dropped}.json
     python3 production_exam.py logins     <held-out selection> <chrome> <out.json>                           the selected pages that show a password field (run from middleware/)
@@ -23,7 +23,7 @@ import round2_records as records       # noqa: E402
 
 LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I)
 MOST, FEWEST_FROZEN = 30, 26
-ROUND_NAME = 'production-exam'
+ROUND_NAME = os.environ.get('EXAM') or 'production-exam'
 GIB = 1024 ** 3
 KEPT_FREE, BYTES_A_WORKER, MOST_WORKERS = 8 * GIB, 4 * GIB, 8
 BATCH = 25
@@ -170,9 +170,25 @@ def shown(record):
     return capture.get('url'), page_title(next((e.get('title') for e in capture.get('diagnostics', []) if e.get('event') == 'documentReady'), None))
 
 
+# Edge's error pages (A11-642): the document at an address of the browser's own, the walk's own tab named for a network error, or the error page's heading. A link or a paragraph saying so is a page's.
+ERROR_ADDRESSES = ('chrome-error://', 'edge://')
+ERROR_TAB = re.compile(r'(?:^| - )(?:Network error|This page isn[\u2019\']t working), tab, (?:focused, )?selected')
+ERROR_HEADING = re.compile(r'(?:^|, )This page isn[\u2019\']t working, (?:.*, )?heading\b')
+
+
+def on_error_page(record):
+    """Whether a capture's walk was on a browser error page in place of the page asked for."""
+    capture = record.get('capture') or {}
+    addresses = [capture.get('url'), *(e.get('walkedUrl') for e in capture.get('diagnostics', []))]
+    if any((a or '').startswith(ERROR_ADDRESSES) for a in addresses): return True
+    if any(ERROR_TAB.search(said) for said in (capture.get('interaction') or {}).get('focusOrder') or []): return True
+    return any(ERROR_HEADING.search(said) for said in (capture.get('structure') or {}).get('headings') or [])
+
+
 def out_for(found):
     """Why a page's two records put it out of the exam, or None. Another failed capture is the measure's to report."""
     if any(mismatched(r) for r in found): return 'a capture failed for a URL mismatch: not retried'
+    if any(on_error_page(r) for r in found): return 'browser error page'
     seen = [s for s in map(shown, found) if s]
     if len(seen) == capture_fleet.PASSES and seen[0] != seen[1]: return f'differ between boxes: {seen[0]} and {seen[1]}'
     return None

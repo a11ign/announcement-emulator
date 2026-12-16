@@ -1,17 +1,22 @@
 #!/bin/sh
-# A11-641: the production exam's driver (results/production-exam/rule.md). The copies, the gate and the fleet's side are frozen_pages.sh's under the exam's own FROZEN_HOME; this holds the exam's readings (one at a
+# A11-641: the production exam's driver (results/$EXAM/rule.md; EXAM names the exam's results folder, `production-exam` unless set, and `production-exam-2` is A11-642's). The copies, the gate and the fleet's side are frozen_pages.sh's under the exam's own FROZEN_HOME; this holds the exam's readings (one at a
 # time, sized from free memory, the browsers restarted every 25 pages) and its scoring, which adds the macOS readings of the live pages.
 #
-#     middleware/agreement/production_exam.sh build                                     the package of this tree, in one project for each Chromium build
-#     middleware/agreement/production_exam.sh read  <frozen|live> <chromium build>      one reading (the snapshot server must run for `frozen`)
-#     middleware/agreement/production_exam.sh score <frozen-pages.json> <out dir>       the frozen and live Linux readings, and $FROZEN_HOME/readings/macos where it is there
+#     middleware/agreement/production_exam.sh build                                     the package of this tree, in one project for each Chromium build, and its copy with the old walk
+#     middleware/agreement/production_exam.sh read  <frozen|live> <chromium build> [old-walk]      one reading (the snapshot server must run for `frozen`)
+#     middleware/agreement/production_exam.sh score <frozen-pages.json> <out dir> [old-walk]       the frozen Linux readings, and the live and macOS ones that are there
 #
-# Then `frozen_pages.sh serve-start <address> 18300`, and serve-stop when the last frozen reading ends. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/production-exam): third parties' pages and
+# Then `frozen_pages.sh serve-start <address> 18300`, and serve-stop when the last frozen reading ends. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/$EXAM): third parties' pages and
 # speech are never committed (ADR 0047). The reading takes the host-wide lock dev_loop.sh takes, and waits LOCK_WAIT_SECONDS (1200) for it.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MW="$(cd "$HERE/.." && pwd)"
-export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/production-exam}"
+export EXAM="${EXAM:-production-exam}"
+export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/$EXAM}"
+# The corpus walk before #103 (it stopped once the focus came round): the commit it is read from, and the blob it must be.
+OLD_WALK_COMMIT=f4fac3538136c3c565ae6ea4008a11f0d6c4b48e
+OLD_WALK_BLOB=a72a47554294e648f474476df3fffeb31bb20255
+WALK_FILE=tests/corpus/walk.ts
 HOME_DIR="$FROZEN_HOME"
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 LOCK="$HOME/.local/share/a11ign/dev-loop-reading.lock"
@@ -20,6 +25,23 @@ LINUX=devtools-linux
 MACOS=devtools-macos
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 die() { echo "production_exam.sh: $*" >&2; exit 1; }
+
+# what a walk's projects, readings and scores are named after: nothing for the tree's own walk
+walk_suffix() {
+  case "$1" in
+    "") ;;
+    old-walk) echo "-old-walk" ;;
+    *) die "the walk is old-walk or none, not $1" ;;
+  esac
+}
+
+# a project with the old walk in place of the tree's, and nothing else different
+old_walk_project() {
+  from="${1:?the project to copy}"; to="${2:?the project to make}"
+  rm -rf "${to:?}"; cp -R "$from" "$to"
+  git -C "$MW" show "$OLD_WALK_COMMIT:middleware/sample-suite/$WALK_FILE" > "$to/$WALK_FILE" || die "the old walk is not in this checkout: fetch $OLD_WALK_COMMIT"
+  [ "$(git hash-object "$to/$WALK_FILE")" = "$OLD_WALK_BLOB" ] || die "$to/$WALK_FILE is not the old walk ($OLD_WALK_BLOB)"
+}
 
 # ---- the package of the working tree, in one project for each build (dev_loop.sh's build_and_install, under the exam's home)
 build() {
@@ -44,6 +66,7 @@ build() {
     rm -rf "${project:?}" "${cache:?}"; cp -R "$MW/sample-suite" "$project"
     (cd "$project" && npm i -D "$HOME_DIR"/pack/a11ign-foresay-*.tgz "@playwright/test@$playwright" && npx playwright install chromium) >> "$HOME_DIR/build.log" 2>&1
     (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$cache" ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST="http://127.0.0.1:$port" npx foresay install) >> "$HOME_DIR/build.log" 2>&1
+    old_walk_project "$project" "$project$(walk_suffix old-walk)"
   done
   stamp "built"
 }
@@ -59,30 +82,31 @@ holder() { lslocks -n -u -o PID,COMMAND,PATH 2>/dev/null | grep -F "$LOCK" || ec
 read_locked() {
   side="${1:?frozen or live}"; name="${2:?the Chromium build}"
   case "$side" in frozen|live) ;; *) die "read frozen or read live, not $side" ;; esac
+  walk="$(walk_suffix "${3:-}")"
   wait="${LOCK_WAIT_SECONDS:-1200}"
   mkdir -p "$(dirname "$LOCK")"; exec 9> "$LOCK"
   flock -w "$wait" 9 || die "another reading held the lock for $wait s: $(holder)"
-  [ -d "$HOME_DIR/projects/$name/node_modules/@playwright" ] || die "no project for $name (build first)"
+  [ -d "$HOME_DIR/projects/$name$walk/node_modules/@playwright" ] || die "no project at $HOME_DIR/projects/$name$walk (build first)"
   answer="$(sized)"; high="${answer% *}"; workers="${answer#* }"
-  stamp "reading $side in $name: MemoryHigh=$high, $workers workers"
+  stamp "reading $side in $name$walk: MemoryHigh=$high, $workers workers"
   # shellcheck disable=SC2046
-  systemd-run $(scope_args "$high") sh "$0" in-scope "$side" "$name" "$workers"
+  systemd-run $(scope_args "$high") sh "$0" in-scope "$side" "$name" "$workers" "$walk"
 }
 
 pages_of_side() {
   case "$1" in
     frozen) echo "$HOME_DIR/frozen-pages-real.json" ;;
-    live) python3 "$HERE/frozen_pages.py" live-pages "$MW/results/production-exam/frozen-pages.json" "$HOME_DIR/live-pages.json"; echo "$HOME_DIR/live-pages.json" ;;
+    live) python3 "$HERE/frozen_pages.py" live-pages "$MW/results/$EXAM/frozen-pages.json" "$HOME_DIR/live-pages.json"; echo "$HOME_DIR/live-pages.json" ;;
   esac
 }
 
 # one `playwright test` for each batch of 25 pages, so that each starts its browsers anew, then put together as the shards of a CI reading are
 read_batches() {
-  side="$1"; name="$2"; workers="$3"
+  side="$1"; name="$2"; workers="$3"; walk="${4:-}"
   # Chromium asks systemd, over the session bus, for a scope of its own: out of this one. With no bus it stays.
   export DBUS_SESSION_BUS_ADDRESS=disabled:
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
-  project="$HOME_DIR/projects/$name"; work="$HOME_DIR/batches/$side-$name"; dest="$HOME_DIR/readings/$side/$name"
+  project="$HOME_DIR/projects/$name$walk"; work="$HOME_DIR/batches/$side-$name$walk"; dest="$HOME_DIR/readings$walk/$side/$name"
   pages="$(pages_of_side "$side")"
   rm -rf "${work:?}" "${dest:?}"; mkdir -p "$work/pages"
   count="$(python3 "$HERE/production_exam.py" batches "$pages" "$work/pages")"
@@ -110,7 +134,7 @@ read_batches() {
     python3 "$HERE/frozen_pages.py" name-report "$merged/report.json" "$host" "$dest/report.json"
   else cp "$merged/report.json" "$dest/report.json"; fi
   cp "$merged/run.json" "$merged/times.json" "$dest/"
-  stamp "read $side in $name"
+  stamp "read $side in $name$walk"
 }
 
 # ---- one side scored as a committed round is scored: measure_round.sh, round.py report, round2_records.py runs, bars and causes
@@ -121,7 +145,7 @@ score_side() {
     [ -f "$readings/$name/report.json" ] || die "no reading of $name under $readings"
     mkdir -p "$work/held-out"
     beside=""      # compare_builds.py reads no build without its Linux reading: the live one, of the same pages, stands beside a macOS reading
-    [ "$reading" = "$LINUX" ] || beside="$LINUX=$HOME_DIR/readings/live/$name/report.json,$HOME_DIR/readings/live/$name/report.json"
+    [ "$reading" = "$LINUX" ] || beside="$LINUX=$READINGS/live/$name/report.json,$READINGS/live/$name/report.json"
     (cd "$MW" && sh agreement/measure_round.sh "$round_dir/held-out-pages.json" "$SCORE/$side/records" "$work/held-out/$name" "$reading=$readings/$name/report.json,$readings/$name/report.json" ${beside:+"$beside"}) > "$SCORE/$side/measure-$name.txt"
   done
   (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$round_dir" > /dev/null
@@ -133,15 +157,19 @@ score_side() {
 
 score() {
   pages="$(realpath "${1:?the frozen pages file}")"; out="$(realpath -m "${2:?the results directory}")"
-  SCORE="$HOME_DIR/score"
+  walk="$(walk_suffix "${3:-}")"
+  READINGS="$HOME_DIR/readings$walk"; SCORE="$HOME_DIR/score$walk"
   rm -rf "${SCORE:?}"; mkdir -p "$out"
-  sides="frozen live"; [ ! -d "$HOME_DIR/readings/macos" ] || sides="frozen live macos"
+  sides=frozen; for side in live macos; do [ ! -d "$READINGS/$side" ] || sides="$sides $side"; done
   stamp "the sides"; python3 "$HERE/production_exam.py" sides "$pages" "$HOME_DIR/records" "$SCORE"
-  stamp "frozen"; score_side frozen "$LINUX" "$HOME_DIR/readings/frozen"
-  stamp "live"; score_side live "$LINUX" "$HOME_DIR/readings/live"
-  [ ! -d "$HOME_DIR/readings/macos" ] || { stamp "macOS"; score_side macos "$MACOS" "$HOME_DIR/readings/macos"; }
-  python3 "$HERE/frozen_pages.py" figures "$pages" "$SCORE" "$out/figures.json" > "$HOME_DIR/figures.md"
+  for side in $sides; do
+    reading="$LINUX"; [ "$side" != macos ] || reading="$MACOS"
+    stamp "$side"; score_side "$side" "$reading" "$READINGS/$side"
+  done
+  case " $sides " in *" live "*) python3 "$HERE/frozen_pages.py" figures "$pages" "$SCORE" "$out/figures.json" > "$HOME_DIR/figures$walk.md" ;; esac      # the two sides' figures need both
   python3 "$HERE/production_exam.py" keep "$SCORE" "$out"
+  # the old walk is scored on the same fleet records, which the tree's own walk's folder keeps
+  [ -z "$walk" ] || rm -f "${out:?}/fleet-records.tar.gz" "${out:?}/fleet-records.sha256" "${out:?}/fleet-job.json"
   host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
   python3 "$HERE/frozen_pages.py" refuse-address "$out" "$host"
   stamp "scored: $sides"
@@ -152,6 +180,7 @@ case "$command" in
   build) build ;;
   read) read_locked "$@" ;;
   in-scope) read_batches "$@" ;;
+  old-walk-project) old_walk_project "$@" ;;
   scope-args) answer="$(sized)"; scope_args "${answer% *}" ;;
   score) score "$@" ;;
   *) die "unknown command $command" ;;

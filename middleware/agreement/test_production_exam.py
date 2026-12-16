@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam.py'   (from the repository root)"""
-import fcntl, json, os, subprocess, sys, tempfile, unittest
+import fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import production_exam as pe
@@ -96,6 +96,44 @@ class WindowTitle(unittest.TestCase):
         self.assertEqual(pe.page_title('Edge and 2 more pages - a guide'), 'Edge and 2 more pages - a guide')
 
 
+class ErrorPage(unittest.TestCase):
+    """A11-641's `space.com`: both captures walked Edge's "Network error" page at the copy's own address."""
+    def record(self, address='http://capture-host:18300/', focus=(), headings=(), walked=None):
+        return {'status': 200, 'capture': {'url': address, 'structure': {'headings': list(headings)}, 'interaction': {'focusOrder': list(focus)},
+                                           'diagnostics': [{'event': 'documentReady', 'title': 'A page'}, {'event': 'focusOrder', 'walkedUrl': walked or address}]}}
+
+    def test_a_walk_on_the_browsers_error_page_drops_the_page(self):
+        for found in ({'focus': ['Refresh, button, focused', 'capture-host - Network error, tab, focused, selected, capture-host:18324, 1 of 2']},
+                      {'headings': ['main landmark, This page isn\u2019t working, heading, level 1']},
+                      {'headings': ["This page isn't working, heading, level 1"]},
+                      {'walked': 'chrome-error://chromewebdata/'},
+                      {'address': 'edge://newtab/'}):
+            self.assertEqual(pe.out_for([self.record(), self.record(**found)]), 'browser error page', found)
+
+    def test_a_page_that_only_writes_of_a_network_error_is_kept(self):
+        kept = self.record(focus=['Network error, link, focused', 'Fixing a Network error - Memory usage - 90 MB, tab, focused, selected, capture-host:18300, 1 of 2'],
+                           headings=['What "This page isn\u2019t working" means, heading, level 2', 'Network error codes, heading, level 1'])
+        self.assertIsNone(pe.out_for([kept, kept]))
+
+
+class ExamName(unittest.TestCase):
+    """`EXAM` names the results folder an exam's pages are taken for; with none it is A11-641's."""
+    def round_taken(self, **env):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = {name: os.path.join(folder, f'{name}.json') for name in ('selection', 'gate', 'logins', 'dropped', 'out')}
+            sample = [page(n) for n in range(pe.FEWEST_FROZEN)]
+            for name, value in (('selection', {'sample': sample, 'rejected': []}), ('gate', {'kept': [p['address'] for p in sample], 'dropped': []}), ('logins', {}), ('dropped', [])):
+                pe.write_json(paths[name], value)
+            clean = {k: v for k, v in os.environ.items() if k != 'EXAM'}
+            done = subprocess.run([sys.executable, os.path.join(HERE, 'production_exam.py'), 'take', *paths.values()], capture_output=True, text=True, env={**clean, **env})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return {p['round'] for p in pe.load(paths['out'])['sample']}
+
+    def test_the_pages_are_taken_for_the_exam_named_and_for_the_first_with_none(self):
+        self.assertEqual(self.round_taken(), {'production-exam'})
+        self.assertEqual(self.round_taken(EXAM='production-exam-2'), {'production-exam-2'})
+
+
 class LiveRecords(unittest.TestCase):
     def test_the_copys_records_are_read_for_the_live_page_under_its_names(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -168,6 +206,24 @@ class OneAtATime(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn('another reading held the lock for 1 s', done.stderr)
 
+    def script_in_a_fresh_home(self, *args, **env):
+        with tempfile.TemporaryDirectory() as home:
+            clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_HOME')}
+            done = subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**clean, 'HOME': home, **env})
+        self.assertNotEqual(done.returncode, 0)
+        return done.stderr.replace(home, '~')
+
+    def test_each_exam_reads_from_its_own_home_and_the_first_is_the_default(self):
+        self.assertIn('no project at ~/.local/share/a11ign/production-exam/projects/160 (build first)', self.script_in_a_fresh_home('read', 'live', '160'))
+        self.assertIn('no project at ~/.local/share/a11ign/production-exam-2/projects/160 (build first)', self.script_in_a_fresh_home('read', 'live', '160', EXAM='production-exam-2'))
+
+    def test_the_old_walk_is_read_in_its_own_project_and_no_other_walk_is_known(self):
+        self.assertIn('/projects/160-old-walk (build first)', self.script_in_a_fresh_home('read', 'frozen', '160', 'old-walk'))
+        self.assertIn('the walk is old-walk or none, not newer', self.script_in_a_fresh_home('read', 'frozen', '160', 'newer'))
+
+    def test_the_live_pages_are_the_named_exams(self):
+        self.assertIn('results/production-exam-9/frozen-pages.json', self.script_in_a_fresh_home('in-scope', 'live', '160', '1', EXAM='production-exam-9'))
+
     def test_the_scope_has_a_high_mark_no_hard_cap_and_no_swap(self):
         with tempfile.TemporaryDirectory() as home:
             done = self.run_script(home, 'scope-args')
@@ -175,6 +231,26 @@ class OneAtATime(unittest.TestCase):
         self.assertIn('MemoryHigh=', done.stdout)
         self.assertIn('MemorySwapMax=0', done.stdout)
         self.assertNotIn('MemoryMax', done.stdout)
+
+
+class OldWalk(unittest.TestCase):
+    """The old walk's project: the tree's sample suite with `walk.ts` as it was before #103. Needs the history (ci.yml fetches it)."""
+    def test_only_walk_ts_differs_and_it_is_the_pinned_one(self):
+        suite = os.path.join(HERE, '..', 'sample-suite', 'tests', 'corpus')
+        with tempfile.TemporaryDirectory() as folder:
+            project, old = os.path.join(folder, '160'), os.path.join(folder, '160-old-walk')
+            shutil.copytree(suite, os.path.join(project, 'tests', 'corpus'))
+            done = subprocess.run(['sh', SCRIPT, 'old-walk-project', project, old], capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            def read(root, name):
+                with open(os.path.join(root, 'tests', 'corpus', name), 'rb') as f: return f.read()
+            walk = read(old, 'walk.ts')
+            self.assertEqual(hashlib.sha1(b'blob %d\0' % len(walk) + walk).hexdigest(), 'a72a47554294e648f474476df3fffeb31bb20255')
+            self.assertIn(b'i < MAX_STOPS && !cycled(stops)', walk)
+            self.assertNotIn(b'i < MAX_STOPS && !cycled(stops)', read(project, 'walk.ts'))
+            names = sorted(os.listdir(os.path.join(project, 'tests', 'corpus')))
+            self.assertEqual(sorted(os.listdir(os.path.join(old, 'tests', 'corpus'))), names)
+            self.assertEqual([n for n in names if read(old, n) != read(project, n)], ['walk.ts'])
 
 
 if __name__ == '__main__': unittest.main()
