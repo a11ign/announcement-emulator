@@ -19,7 +19,18 @@
 set -eu
 # the whole run, its browsers and servers included, in one control group: what goes over the cap is killed there, and never the host. Only the process that outgrew it is killed (OOMPolicy=continue):
 # one saved page grows its tab without end once it is tabbed through, and its test ends unfinished either way, so the other pages are still read
-if [ -z "${DEV_LOOP_SCOPED:-}" ]; then exec env DEV_LOOP_SCOPED=1 systemd-run --user --scope --quiet -p MemoryMax=14G -p MemorySwapMax=0 -p OOMPolicy=continue sh "$0" "$@"; fi
+# Whether it is capped is asked of the kernel, so that nothing a caller sets or inherits can say so in its place; --in-scope only keeps a scope that did not cap the run from starting another for ever.
+CGROUP="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)"
+capped() {
+  limit="$(cat "$CGROUP/memory.max" 2>/dev/null || true)"; swap="$(cat "$CGROUP/memory.swap.max" 2>/dev/null || true)"
+  case "$limit" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$limit" -le 15032385536 ] && [ "$swap" = 0 ]      # 14 GB
+}
+if ! capped; then
+  [ "${1:-}" != --in-scope ] || { echo "dev_loop.sh: the scope did not cap the run: not read" >&2; exit 1; }
+  exec systemd-run --user --scope --quiet -p MemoryMax=14G -p MemorySwapMax=0 -p OOMPolicy=continue sh "$0" --in-scope "$@"
+fi
+[ "${1:-}" != --in-scope ] || shift
 # Chromium asks systemd, over the session bus, for a scope of its own for itself and its children: out of this one and of its cap. With no bus it stays.
 export DBUS_SESSION_BUS_ADDRESS=disabled:
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -200,7 +211,7 @@ if [ -z "$SCORE_ONLY" ]; then
   read_pages || echo "dev_loop.sh: a reading was not kept; the figure below is of those that were" >&2
   printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
   # said and kept, so that a pass in which the cap killed something is not judged as if it had not
-  killed="$(awk '$1 == "oom_kill" {print $2}' "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.events" 2>/dev/null || true)"
+  killed="$(cat "$CGROUP/memory.events" 2>/dev/null | awk '$1 == "oom_kill" {print $2}')"
   echo "processes killed at the memory cap: ${killed:-unknown}"
 fi
 stamp "scoring"
