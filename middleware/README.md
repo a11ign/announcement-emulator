@@ -140,7 +140,7 @@ The figures below say how often the prediction matched, word for word, what real
 - The Linux figures were measured on x64. None has been measured on Linux arm64, and a report there says `agreement not measured`.
 - A Playwright version that is not listed still runs, and its report says `agreement not measured for Chromium <build>`.
 
-The details: [`supported-versions.json`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/supported-versions.json) and [the latest measurement](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/production-exam-2/README.md). A later production exam is a new folder under `results/` and `EXAM=<its name>` (`agreement/production_exam.sh`).
+The details: [`supported-versions.json`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/supported-versions.json) and [the latest measurement](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/production-exam-2/README.md). A later production exam is a new folder under `results/` and `EXAM=<its name>` (`agreement/production_exam.sh`), with its name added to `agreement/round.py`, to the macOS workflow and to the check of the version list's earlier rounds.
 
 ## What you get
 

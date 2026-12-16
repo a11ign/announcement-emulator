@@ -21,6 +21,15 @@ import json
 for build, agreed in (('160.0.8195.19', 3145), ('159.0.8154.6', 3147)):
     h = json.load(open(f'middleware/results/production-exam-2/held-out/{build}/devtools-linux/rates.json'))['headline']
     assert (h['agreed'], h['units']) == (agreed, 3548), (build, h)
+# the version list ships those figures, for Linux and macOS, and keeps the first exam as the latest earlier round
+for build in json.load(open('middleware/supported-versions.json'))['builds']:
+    if build['chromium'] not in ('160.0.8195.19', '159.0.8154.6'): continue
+    for key, figure in build['measured'].items():
+        folder = f"middleware/results/production-exam-2/held-out/{build['chromium']}/{key}/"
+        assert figure['figure'] == folder, (build['chromium'], key, figure['figure'])
+        h = json.load(open(folder + 'rates.json'))['headline']
+        assert figure['units'] == h['units'] and abs(figure['agreement'] - h['agreed'] / h['units']) <= 0.0006, (key, figure['agreement'], h)
+    assert build['earlier'][0]['round'] == 4.5, build['earlier'][0]['round']
 PY
 # no committed file names the address the copies were served at
 test -z "$(grep -rlE '192\.168\.[0-9]+\.[0-9]+' "$R" "$W/records" || true)"

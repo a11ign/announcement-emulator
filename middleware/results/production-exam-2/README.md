@@ -125,7 +125,8 @@ No page was dropped after the capture. The new `browser error page` rule, run ov
 * **Linux readings:** 17:48:26Z to 18:34:44Z, one at a time, 4 workers, all six in the rule's order, beside the fleet capture for the first 33 minutes. None was skipped or read twice.
 * **macOS:** run 49871098269, 2 builds × 2 shards, 18:23Z to 18:36Z, every job got a runner ([`macos-run.txt`](macos-run.txt)).
 * **Changed after the freeze**, nothing in the runtime, the package's source or the measure as read: `production_exam.py` (`figures.json`'s note called the pages the development ones; it now says what they are), and `src/supported.ts`,
-  whose check of the version list refused an exam kept as an earlier round (its number is 4.5). Neither is read by a figure.
+  whose check of the version list refused an exam kept as an earlier round (its number is 4.5). Neither is read by a figure. The `src/` change is allowed by the
+  [ticket's Decisions entry](https://linear.app/a11ign/issue/A11-642/featmiddleware-production-exam-2-foresay-on-30-new-fresh-pages-after) "Decisions (Owner (Claude, delegated by the chairman), 2026-12-16)".
 * The unit-by-unit verdicts used the fleet's captures and a Tab walk of each untouched copy in Chromium 160, headless, 1008x729, made after the figures. It changes none of them.
 
 ## Each page
