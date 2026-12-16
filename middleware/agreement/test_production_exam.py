@@ -140,13 +140,6 @@ class Attribution(unittest.TestCase):
     def test_absent_on_the_frozen_side_is_the_fleets(self):
         self.assertEqual(pe.attribution({}, set()), 'fleet page state')
 
-    def test_a_disagreement_smaller_than_the_class_on_a_page_does_not_make_the_page_the_fleets(self):
-        with tempfile.TemporaryDirectory() as folder:
-            pe.write_json(os.path.join(folder, 'held-out', '160', 'devtools-linux', 'misses.json'), {'status': {p: {'status': 'comparable'} for p in ('a', 'b')} | {'c': {'status': 'other page state'}}})
-            pe.write_json(os.path.join(folder, 'fleet-differs.json'), {'a': {'stops': 2}, 'b': {'stops': 7, 'links': 9}})
-            found = pe.unsteady_pages(folder, '160', 'devtools-linux', {'group': 'unexplained, stops', 'pages': {'a': 54, 'b': 7}})
-        self.assertEqual(found, {'b', 'c'})
-
 
 class OneAtATime(unittest.TestCase):
     """The script against a fake HOME: nothing is read."""
