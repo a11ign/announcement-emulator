@@ -402,6 +402,14 @@ class TablePageUnits(unittest.TestCase):
 # ------------------------------------------------------------------------------------------------ a list of nodes brought up to date (A11-229, step 2)
 # `Converter.patch` makes again the nodes that can have changed and takes the rest of the list as it was; the list it gives is the one `convert` gives of the page as it is now.
 
+class FieldsAFormAsksFor(unittest.TestCase):
+    """A11-627: the protocol gives `required` to a text field and not to a searchbox, a select or a radio that have the attribute; NVDA on the fleet says it of all of them (NIST's and ox.ac.uk's on the development set)."""
+    def test_every_field_with_the_attribute_is_required_and_no_other_element(self):
+        tree = converted('required-fields', 'tree.json.gz')
+        required = [(n.get('htmlTag'), n['role']) for n in tree['nodes'] if n['state'].get('required')]
+        self.assertEqual(required, [('input', 'searchBox'), ('select', 'comboBoxSelect'), ('input', 'radioButton'), ('input', 'textField'), ('textarea', 'textField')])
+
+
 class Patching(unittest.TestCase):
     def setUp(self):
         with gzip.open(os.path.join(HERE, 'fixtures', 'structure', 'devtools-lists.json.gz'), 'rt') as f: self.raw = json.load(f)

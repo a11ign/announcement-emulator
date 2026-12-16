@@ -38,7 +38,16 @@ TEXT_NODES = ('inlineTextBox', 'lineBreak')
 MODAL_ROLES = ('dialog', 'alertDialog')
 
 
-def phrase(strings): return ', '.join(s for s in (re.sub(r'\s+', ' ', x).strip() for x in strings if isinstance(x, str)) if s)
+JS_SPACE = r'[\s\ufeff]'      # JavaScript's `\s`, which takes the zero-width mark U+FEFF; Python's does not
+
+
+def as_logged(text):
+    """A string of speech as the fleet's records have it: Guidepup, which logs NVDA there, trims it and makes one space of a run, by JavaScript's `\s` (q3/sweep.py `phrase_of`). A single mark inside a word stays."""
+    text = re.sub(r'\s+', ' ', re.sub(JS_SPACE + '{2,}', ' ', text))
+    return re.sub(f'^{JS_SPACE}+|{JS_SPACE}+$', '', text)
+
+
+def phrase(strings): return ', '.join(s for s in (as_logged(x) for x in strings if isinstance(x, str)) if s)
 
 
 class SnapshotSession:
