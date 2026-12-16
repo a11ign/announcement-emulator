@@ -16,9 +16,9 @@ def write_fake(directory, name, body):
     os.chmod(path, 0o755)
 
 
-def kernel_says(directory, limit='15032385536', swap='0', killed=0):
+def kernel_says(directory, high='1073741824', max='max', killed=0):
     """An environment in which the run's control group reads as given: a `cat` that answers for its files, first on the PATH."""
-    write_fake(directory, 'cat', f'case "$1" in */memory.max) echo {limit} ;; */memory.swap.max) echo {swap} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; *) exec /bin/cat "$@" ;; esac')
+    write_fake(directory, 'cat', f'case "$1" in */memory.high) echo {high} ;; */memory.max) echo {max} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; *) exec /bin/cat "$@" ;; esac')
     return {**os.environ, 'PATH': directory + os.pathsep + os.environ['PATH'], 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
 
 
@@ -90,8 +90,9 @@ class FrozenServer(unittest.TestCase):
         self.assertNotIn('reading in', done.stdout)
 
 
-class OneCappedReading(unittest.TestCase):
-    """The ticket's MEMORY LIMIT: readings run at once, and eight workers, filled the agents host's memory and swap until the kernel killed what every session ran in."""
+class OneReadingHeldBack(unittest.TestCase):
+    """The ticket's MEMORY LIMIT: readings run at once, and eight workers, filled the agents host's memory and swap until the kernel killed what every session ran in. A hard cap on the run's own scope then
+    killed the readings themselves, so the run is slowed at a share of the free memory and never capped."""
     def started(self, d, env):
         """What a run asks systemd-run for, and None where it asks for nothing."""
         asked = os.path.join(d, 'asked')
@@ -100,25 +101,29 @@ class OneCappedReading(unittest.TestCase):
         if not os.path.exists(asked): return done, None
         with open(asked) as f: return done, f.read().splitlines()
 
-    def test_an_uncapped_run_starts_itself_again_in_a_scope_of_capped_memory_and_no_swap(self):
+    def test_a_run_that_is_not_held_back_starts_itself_again_in_a_scope_slowed_at_a_share_of_the_free_memory_and_never_capped(self):
         with tempfile.TemporaryDirectory() as d:
-            done, args = self.started(d, kernel_says(d, limit='max', swap='max'))
+            done, args = self.started(d, kernel_says(d, high='max'))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(args, ['--user', '--scope', '--quiet', '-p', 'MemoryMax=14G', '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', 'sh', SCRIPT, '--in-scope', 'out', *A_PASS])
+        high = args.pop(4)
+        self.assertEqual(args, ['--user', '--scope', '--quiet', '-p', '-p', 'OOMPolicy=continue', 'sh', SCRIPT, '--in-scope', 'out', *A_PASS])
+        with open('/proc/meminfo') as f: total = int(next(line for line in f if line.startswith('MemTotal:')).split()[1]) * 1024
+        self.assertRegex(high, r'^MemoryHigh=[0-9]+$')
+        self.assertTrue(0 < int(high.split('=')[1]) <= total * 0.7, high)
 
-    def test_nothing_the_caller_sets_stands_in_for_the_cap(self):
-        """A larger cap, or swap, is no cap either; and a variable that says the run is capped is not read."""
-        for limit, swap in (('max', '0'), ('15032385537', '0'), ('15032385536', 'max')):
+    def test_nothing_the_caller_sets_stands_in_for_the_scope(self):
+        """A hard cap, or a share larger than the run's own, is not it; and a variable that says the run is held is not read."""
+        for high, maximum in (('max', 'max'), ('1073741824', '1073741824'), (str(2 ** 50), 'max')):
             with tempfile.TemporaryDirectory() as d:
-                done, args = self.started(d, {**kernel_says(d, limit=limit, swap=swap), 'DEV_LOOP_SCOPED': '1'})
-            self.assertIn('MemoryMax=14G', args or [], (limit, swap, done.stderr))
+                done, args = self.started(d, {**kernel_says(d, high=high, max=maximum), 'DEV_LOOP_SCOPED': '1'})
+            self.assertIn('--in-scope', args or [], (high, maximum, done.stderr))
 
-    def test_a_scope_that_did_not_cap_the_run_ends_it_and_starts_no_other(self):
+    def test_a_scope_that_did_not_hold_the_run_back_ends_it_and_starts_no_other(self):
         with tempfile.TemporaryDirectory() as d:
             write_fake(d, 'systemd-run', 'echo asked again; exit 0')
-            done = subprocess.run(['sh', SCRIPT, '--in-scope', 'out', *A_PASS], capture_output=True, text=True, timeout=60, env=kernel_says(d, limit='max'), cwd=d)
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', 'out', *A_PASS], capture_output=True, text=True, timeout=60, env=kernel_says(d, high='max'), cwd=d)
         self.assertEqual((done.returncode, done.stdout), (1, ''))
-        self.assertIn('the scope did not cap the run', done.stderr)
+        self.assertIn('did not hold', done.stderr)
 
     def test_inside_the_scope_there_is_no_session_bus_through_which_chromium_could_leave_it(self):
         with tempfile.TemporaryDirectory() as d:
@@ -133,12 +138,15 @@ class OneCappedReading(unittest.TestCase):
             env = kernel_says(d, killed=3)
             write_fake(d, 'node', 'exit 0')
             write_fake(d, 'npx', 'mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
-            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; esac\nwhile [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
+            asked = os.path.join(d, 'batch-size')
+            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; batches) echo "$4" > "' + asked + '"; echo "$5/pages-000.json" ;; merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
+                       'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
             for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
             out = os.path.join(d, 'out')
             done = subprocess.run(['sh', SCRIPT, out, *A_PASS], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(os.path.join(out, 'pass.json')) as f: saved = json.load(f)
+            with open(asked) as f: self.assertEqual(f.read().strip(), '25')      # a reading restarts its browsers as it goes, without being asked
         self.assertEqual(saved['memoryKills'], 3)
         self.assertIn('processes killed at the memory cap: 3', done.stdout)
 
@@ -202,6 +210,24 @@ class SpoiledReading(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn('SCORED', done.stdout)
         self.assertIn('is spoiled and is not scored', done.stderr)
+
+
+class PagesReadAFewAtATime(unittest.TestCase):
+    """A11-627: a tab and a runtime keep what they grew to, so the walk to the fleet's cap is read a few pages to a run and the runs joined."""
+    def test_the_pages_are_split_in_order_into_files_of_the_size_asked(self):
+        with tempfile.TemporaryDirectory() as d:
+            pages = os.path.join(d, 'pages.json')
+            with open(pages, 'w') as f: json.dump({'sample': [{'address': a} for a in 'abcde']}, f)
+            names = dl.write_batches(pages, 2, d)
+            def addresses(name):
+                with open(name) as f: return [p['address'] for p in json.load(f)]
+            self.assertEqual([addresses(n) for n in names], [['a', 'b'], ['c', 'd'], ['e']])
+
+    def test_runs_are_joined_into_one_report_and_summary_and_a_failed_runtime_is_still_told(self):
+        runs = [{'label': 'x', 'wallMs': 5, 'tests': 2, 'workers': [{'startup': 1}]}, {'label': 'x', 'wallMs': 7, 'tests': 1, 'workers': [{'failure': 'SIGKILL'}]}]
+        report, run = dl.merge_runs([{'config': 1, 'suites': ['a']}, {'config': 2, 'suites': ['b', 'c']}], runs)
+        self.assertEqual((report, run['wallMs'], run['tests'], len(run['workers'])), ({'config': 1, 'suites': ['a', 'b', 'c']}, 12, 3, 2))
+        self.assertEqual(dl.broken_runtimes(run), ['SIGKILL'])
 
 
 class TheTestsOfNow(unittest.TestCase):

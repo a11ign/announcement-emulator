@@ -113,6 +113,39 @@ def copy_suite(suite, project):
             else: shutil.copy(source, target)
 
 
+def write_batches(pages_file, size, folder):
+    """The pages of `pages_file` in files of `size` under `folder`, for one run of the suite each; their names, in order."""
+    with open(pages_file, encoding='utf-8') as f: listed = json.load(f)
+    pages = listed if isinstance(listed, list) else listed['sample']
+    names = []
+    for n, start in enumerate(range(0, len(pages), size)):
+        names.append(os.path.join(folder, f'pages-{n:03}.json'))
+        with open(names[-1], 'w', encoding='utf-8') as f: json.dump(pages[start:start + size], f)
+    return names
+
+
+SUMMED = ('wallMs', 'drainMs', 'tests', 'flags', 'lostEvents', 'recordsOutsideAnyTest')      # of a run summary: what adds up over runs
+
+
+def merge_runs(reports, runs):
+    """The one report and run summary of several runs of the suite over different pages."""
+    report = {**reports[0], 'suites': [suite for each in reports for suite in each.get('suites', [])]}
+    run = {**runs[0], 'workers': [worker for each in runs for worker in each.get('workers', [])]}
+    for key in SUMMED:
+        if key in run: run[key] = sum(each.get(key) or 0 for each in runs)
+    return report, run
+
+
+def merge_folders(folders, results):
+    """`merge_runs` of the `report.json` and `run.json` kept in `folders`, written as a suite's run leaves them under `results`."""
+    def load(folder, name):
+        with open(os.path.join(folder, name), encoding='utf-8') as f: return json.load(f)
+    report, run = merge_runs([load(d, 'report.json') for d in folders], [load(d, 'run.json') for d in folders])
+    os.makedirs(os.path.join(results, 'announcement-emulator'), exist_ok=True)
+    for path, value in (('report.json', report), (os.path.join('announcement-emulator', 'run.json'), run)):
+        with open(os.path.join(results, path), 'w', encoding='utf-8') as f: json.dump(value, f)
+
+
 def rate(agreed, units): return 100 * agreed / units if units else 0.0
 
 
@@ -264,6 +297,8 @@ def main(argv):
     f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR'); f.add_argument('--secondary', action='append', default=[], metavar='ROUND', help='a round that is reported apart and never judges a fix')
     sub.add_parser('whole', help="refuse a reading in which a worker's runtime failed").add_argument('run')
     u = sub.add_parser('suite', help="put the tests of now in a project made earlier"); u.add_argument('suite'); u.add_argument('project')
+    b = sub.add_parser('batches', help="the pages in files of a few each"); b.add_argument('pages'); b.add_argument('size', type=int); b.add_argument('folder')
+    m = sub.add_parser('merge', help="one report and run summary of several runs"); m.add_argument('results'); m.add_argument('folders', nargs='+')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
     t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
     a = ap.parse_args(argv)
@@ -279,6 +314,8 @@ def main(argv):
         broken = broken_runtimes(load(a.run))
         if broken: print(f"{len(broken)} of the reading's workers lost their runtime ({', '.join(sorted(set(broken)))})"); return 1
     elif a.command == 'suite': copy_suite(a.suite, a.project)
+    elif a.command == 'batches': print('\n'.join(write_batches(a.pages, a.size, a.folder)))
+    elif a.command == 'merge': merge_folders(a.folders, a.results)
     elif a.command == 'row':
         print(table_row(a.number, a.cause, a.pr, load(a.before)['readings'] if a.before else None, load(a.after)['readings'], a.workers, a.wall))
     else:
