@@ -109,6 +109,8 @@ Its own reading is thrown away. It was of every set at once, and the memory cap 
 
 The first reading of it showed one fault: a link round an image is an inline box, one line high, which lay past the box that clips the image (14 links of one page were wrongly called off screen). An inline element is now as large as what is in it.
 
+The two readings that judged the pass were of the code before a second review's fixes. One of those fixes took a node that had moved to be one its box could show, and the next reading gave back most of the gain (90.6% on 160): the browser scrolls a shut box's content too, and moves the link that takes the focus to the top of a box of no height. What a box of no width or height clips is now off screen whether it moved or not. The code as merged read 91.5% on 160 (8656 units) and 91.4% on 159 (8648).
+
 ## What is left on the frozen pages
 
 As of pass 10, three classes are over 1.5% on each build:
