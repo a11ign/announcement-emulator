@@ -33,6 +33,11 @@ def is_offscreen(bounds, viewport):
     return bool(bounds and viewport and (bounds[1] + bounds[3] < 0 or bounds[1] > viewport.get('pageY', 0) + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < 0 or bounds[0] > viewport.get('pageX', 0) + viewport.get('clientWidth', 1e9)))
 
 
+def is_aria_hidden(element):
+    """Whether the page marks an element (of DOMSnapshot) `aria-hidden="true"`. Chromium does not take the mark from <html> or <body>."""
+    return element.get('tag') not in ('html', 'body') and element.get('attrs', {}).get('aria-hidden', '').lower() == 'true'
+
+
 def role_of(ax):
     """chrome.automation's name for the role of a DevTools AX node: its `chromeRole` number in roles.json, else one of ADDED_ROLES, else `unknown`."""
     number = (ax.get('chromeRole') or {}).get('value')
@@ -319,14 +324,20 @@ class Converter:
         ax.update(frame_nodes)
 
         row_group = {}      # a row's node id -> the node id of the row group (<thead>, <tbody>, <tfoot>) it was in: a row span ends there
-        def unignored_children(n, group=None):
+        # The nodes at or just below an element the page marks `aria-hidden`. They are in the browser's tree only once the focus has been among them: from then on Chromium leaves the mark aside for good, so a tree read
+        # after a test's Tabs holds what a tree read as the page loaded did not. The speech of a focus move reads them as they are; a sweep leaves them out (predict.py `without_aria_hidden`).
+        aria_hidden = set()
+        def unignored_children(n, group=None, hidden=False):
             for child_id in n.get('childIds', []):
                 child = ax.get(child_id)
                 if child is None: continue
-                is_group = role_of(child) == 'rowGroup' or (child.get('ignored') and dom.get(child.get('backendDOMNodeId')).get('tag') in ROW_GROUP_TAGS)
-                if child.get('ignored') or is_group: yield from unignored_children(child, child['nodeId'] if is_group else group)      # a row group is not in the tree chrome.automation gives: its rows are the table's
+                element = dom.get(child.get('backendDOMNodeId'))
+                is_group = role_of(child) == 'rowGroup' or (child.get('ignored') and element.get('tag') in ROW_GROUP_TAGS)
+                marked = hidden or is_aria_hidden(element)
+                if child.get('ignored') or is_group: yield from unignored_children(child, child['nodeId'] if is_group else group, marked)      # a row group is not in the tree chrome.automation gives: its rows are the table's
                 else:
                     if group is not None: row_group[child['nodeId']] = group
+                    if marked: aria_hidden.add(child['nodeId'])
                     yield child
             held = frame_root.get(dom.frame_of_owner.get(n.get('backendDOMNodeId')))      # an iframe holds the document of its frame, which the browser's tree reads as its child
             if held is not None: yield held
@@ -354,6 +365,7 @@ class Converter:
             if retain: base.append({**nodes[-1], 'state': dict(nodes[-1]['state'])})      # what `node` made, before the passes below add to it
         for i, (n, _, _) in enumerate(order):
             if n['nodeId'] in row_group: nodes[i]['_dom']['group'] = row_group[n['nodeId']]
+            if n['nodeId'] in aria_hidden: nodes[i]['ariaHidden'] = True
         self.relations(nodes, order, ix_of, ix_of_backend)
         self.counts(nodes, kids, roles)
         self.defaults(nodes, parent_of)

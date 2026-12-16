@@ -7,9 +7,11 @@ import axtree
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def convert(name):
-    with gzip.open(os.path.join(HERE, 'fixtures', 'devtools', f'{name}.json.gz'), 'rt') as f: raw = json.load(f)
-    return axtree.Converter().convert(raw)
+def converted(*fixture):
+    with gzip.open(os.path.join(HERE, 'fixtures', *fixture), 'rt') as f: return axtree.Converter().convert(json.load(f))
+
+
+def convert(name): return converted('devtools', f'{name}.json.gz')
 
 
 def find(result, role, name=None):

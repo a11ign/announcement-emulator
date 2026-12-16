@@ -62,11 +62,26 @@ class SnapshotSession:
 
 
 class SweepSession(SnapshotSession):
-    """The session a sweep reads a tree through: a tree that is a modal dialog alone is read from the dialog (`rooted_at_the_dialog`), as NVDA's buffer of it is. The speech of a page is made from `SnapshotSession`, from the document."""
+    """The session a sweep reads a tree through: a tree that is a modal dialog alone is read from the dialog (`rooted_at_the_dialog`), as NVDA's buffer of it is, and what the page marks `aria-hidden` is left out
+    (`without_aria_hidden`). The speech of a page is made from `SnapshotSession`, from the document."""
     def dump(self):
         nodes, focus_ix = super().dump()
-        if behind_a_modal_dialog(self.snap): return rooted_at_the_dialog(nodes, address_of(self.snap)), focus_ix
-        return nodes, focus_ix
+        if behind_a_modal_dialog(self.snap): nodes = rooted_at_the_dialog(nodes, address_of(self.snap))
+        return without_aria_hidden(nodes, focus_ix), focus_ix
+
+
+def without_aria_hidden(nodes, focus_ix):
+    """The nodes of a tree without those the page marks `aria-hidden` (axtree.py `ariaHidden`) and what is below them, as the page's tree was before the focus went among them: a screen reader lists a page it has
+    just loaded, and the tree a sweep is made from is often the one the test's Tabs left. A part that holds the focus stays, as Chromium keeps it, and so does the root of the buffer."""
+    parent = {kid: n['ix'] for n in nodes for kid in n.get('childrenIx', [])}
+    holding = {focus_ix}
+    at = focus_ix
+    while at in parent: at = parent[at]; holding.add(at)
+    gone = set()
+    for n in nodes[1:]:      # depth first: a node is listed before what is below it
+        if n['ix'] in gone or (n.get('ariaHidden') and n['ix'] not in holding): gone.update((n['ix'], *n.get('childrenIx', [])))
+    if not gone: return nodes
+    return [{**n, **({'childrenIx': [kid for kid in n['childrenIx'] if kid not in gone]} if 'childrenIx' in n else {})} for n in nodes if n['ix'] not in gone]
 
 
 def by_uid(snap): return {n['uid']: n for n in snap['nodes']}
