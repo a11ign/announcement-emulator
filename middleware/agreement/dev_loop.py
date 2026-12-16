@@ -3,7 +3,7 @@
 
     python3 dev_loop.py pages  <out.json> <round dir> ...        the union of the rounds' held-out-pages.json `sample`, each page tagged with its round
     python3 dev_loop.py split  <report.json> <pages.json> <out.json>   the page entries of one combined report that are the pages file's
-    python3 dev_loop.py figure <out dir> <round>=<scored dir> ...      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, and prints them
+    python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them
     python3 dev_loop.py keep   <before dev-figure.json> <after dev-figure.json> [<second run's>]   the keep rule: exit 0 to keep a fix, 1 to drop it; with a second run, on the mean of the two
     python3 dev_loop.py row    <pass> <cause> <pr> <after dev-figure.json> [--before <dev-figure.json>] [--workers n] [--wall t]   one row of the running table
 
@@ -117,9 +117,9 @@ def pages_text(pages, top=4):
     return ', '.join(f'{a} ({n})' for a, n in items[:top]) + (f', and {len(items) - top} more' if len(items) > top else '')
 
 
-def figure_text(readings, label=''):
+def figure_text(readings, label='', headline=True):
     """What a pass prints: for each reading the figure against 93%, each round's own beside the sum, every class above 1.5% and the top miss causes. The first line says what these figures are."""
-    lines = [HEADLINE, *([label] if label else [])]
+    lines = [*([HEADLINE] if headline else []), *([label] if label else [])]
     for r in readings:
         lines.append(f"\n{r['build']} {r['reading']}: {r['agreed']} of {r['units']} units = {share(r['agreed'], r['units'])} against {FIGURE_BAR}%: {'met' if r['figureMet'] else 'not met'} ({r['pages']} pages compared)")
         lines.append('  by round: ' + ', '.join(f"{name} {share(v['agreed'], v['units'])} ({v['agreed']}/{v['units']})" for name, v in r['rounds'].items()))
@@ -150,12 +150,17 @@ def class_regressions(before, after):
     return reasons
 
 
+def rounds_of(reading_): return ', '.join(sorted(reading_['rounds']))
+
+
 def keep_decision(before, after):
     """(keep, reasons): keep a fix only when the Linux figure rises on at least one build and falls on neither, and no class's share of a reading's units rises by more than BAND points. `before` and `after` are
     the readings of two dev-figure.json files. A reading only one side has is not compared."""
     b, a = by_reading(before), by_reading(after)
     shared = sorted(k for k in b if k in a and k[1] == LINUX)
     if not shared: return False, ['no Linux reading is in both figures']
+    other_pages = next((k for k in shared if rounds_of(b[k]) != rounds_of(a[k])), None)
+    if other_pages: return False, [f'the figures are of different rounds ({rounds_of(b[other_pages])}; {rounds_of(a[other_pages])}): they are not compared']
     moves = {k: rate(a[k]['agreed'], a[k]['units']) - rate(b[k]['agreed'], b[k]['units']) for k in shared}
     reasons = [f'{k[0]} {k[1]} fell by {-m:.2f} points' for k, m in moves.items() if m < 0]
     if not any(m > 0 for m in moves.values()): reasons.append('the figure rose on no Linux build')
@@ -206,13 +211,21 @@ def table_row(number, cause, pr, before, after, workers, wall):
 
 # ---- the commands
 
-def figure_command(out_dir, scored):
-    """Sums the scored rounds, writes <out>/dev-figure.json and dev-figure.txt, and returns the text."""
-    rounds = [(name, records.bars(path)) for name, path in scored]
-    readings = dev_figure(rounds)
-    text = figure_text(readings)
+def figures_of(rounds, secondary=()):
+    """(primary readings, secondary readings, text) of [(round name, bars)]: the rounds named in `secondary` are summed apart and reported after the others, which are the set a fix is judged on (the owner's decision of
+    2026-12-15: the older rounds' captures are stale, so they are reported and never accept or reject a fix)."""
+    judged = [r for r in rounds if r[0] not in secondary]; reported = [r for r in rounds if r[0] in secondary]
+    primary_readings, secondary_readings = dev_figure(judged), dev_figure(reported)
+    text = figure_text(primary_readings, f"PRIMARY set ({', '.join(name for name, _ in judged)}), the one a fix is judged on:" if reported else '')
+    if reported: text += '\n\n' + figure_text(secondary_readings, f"SECONDARY set ({', '.join(name for name, _ in reported)}): reported, never used to accept or reject a fix:", headline=False)
+    return primary_readings, secondary_readings, text
+
+
+def figure_command(out_dir, scored, secondary=()):
+    """Sums the scored rounds, writes <out>/dev-figure.json (`readings` are the primary set's, `secondary` the others') and dev-figure.txt, and returns the text."""
+    readings, secondary_readings, text = figures_of([(name, records.bars(path)) for name, path in scored], secondary)
     os.makedirs(out_dir, exist_ok=True)
-    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'met': met(readings)})
+    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings)})
     with open(os.path.join(out_dir, 'dev-figure.txt'), 'w', encoding='utf-8') as f: f.write(text + '\n')
     return text
 
@@ -221,7 +234,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('pages'); p.add_argument('out'); p.add_argument('rounds', nargs='+')
     s = sub.add_parser('split'); s.add_argument('report'); s.add_argument('pages'); s.add_argument('out')
-    f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR')
+    f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR'); f.add_argument('--secondary', action='append', default=[], metavar='ROUND', help='a round that is reported apart and never judges a fix')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
     t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
     a = ap.parse_args(argv)
@@ -231,7 +244,7 @@ def main(argv):
     elif a.command == 'split':
         write_json(a.out, split_report(load(a.report), [p['address'] for p in load(a.pages)['sample']]))
     elif a.command == 'figure':
-        print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored]))
+        print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored], a.secondary))
     elif a.command == 'row':
         print(table_row(a.number, a.cause, a.pr, load(a.before)['readings'] if a.before else None, load(a.after)['readings'], a.workers, a.wall))
     else:
@@ -240,7 +253,7 @@ def main(argv):
         keep, reasons = keep_decision(before, after)
         again = within_a_point(before, after)
         print('keep' if keep else 'drop'); [print(' ', r) for r in reasons]
-        if again: print('  within one point on every Linux reading: judge it on the mean of two runs')
+        if again and not a.again: print('  within one point on every Linux reading: judge it on the mean of two runs')
         return 0 if keep else 1
     return 0
 

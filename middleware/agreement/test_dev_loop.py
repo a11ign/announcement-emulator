@@ -101,6 +101,30 @@ class Figure(unittest.TestCase):
         self.assertEqual(printed.strip(), text); self.assertEqual(saved['readings'][0]['agreed'], 180); self.assertFalse(saved['met']); self.assertIn('SEEN', saved['note'])
 
 
+class PrimaryAndSecondary(unittest.TestCase):
+    ROUNDS = [('r4', [bar(A, 'devtools-linux', 90, 100)]), ('r2', [bar(A, 'devtools-linux', 50, 100)])]
+
+    def test_a_round_that_is_secondary_is_not_in_the_readings_a_fix_is_judged_on(self):
+        primary, secondary, _ = dl.figures_of(self.ROUNDS, ['r2'])
+        self.assertEqual([(r['agreed'], r['units']) for r in primary], [(90, 100)])
+        self.assertEqual([(r['agreed'], r['units']) for r in secondary], [(50, 100)])
+
+    def test_with_no_secondary_round_every_round_is_primary_as_before(self):
+        primary, secondary, text = dl.figures_of(self.ROUNDS)
+        self.assertEqual([(r['agreed'], r['units']) for r in primary], [(140, 200)]); self.assertEqual(secondary, [])
+        self.assertNotIn('SECONDARY', text)
+
+    def test_the_text_says_which_set_is_which_and_that_the_secondary_never_judges_a_fix(self):
+        text = dl.figures_of(self.ROUNDS, ['r2'])[2]
+        self.assertTrue(text.startswith('Development figure on SEEN pages'))
+        self.assertLess(text.index('PRIMARY set (r4)'), text.index('SECONDARY set (r2)'))
+        self.assertIn('never used to accept or reject a fix', text)
+
+    def test_the_figure_is_met_on_the_primary_set_whatever_the_secondary_reads(self):
+        primary, _, _ = dl.figures_of([('r4', [bar(A, 'devtools-linux', 95, 100)]), ('r2', [bar(A, 'devtools-linux', 10, 100)])], ['r2'])
+        self.assertTrue(dl.met(primary))
+
+
 class Keep(unittest.TestCase):
     def test_a_fix_is_kept_when_one_linux_build_rises_and_neither_falls(self):
         before = [reading(A, 900, 1000), reading(B, 900, 1000)]
@@ -158,6 +182,15 @@ class KeepCommand(unittest.TestCase):
             first, second = self.write(d, '1.json', [reading(A, 905, 1000)]), self.write(d, '2.json', [reading(A, 895, 1000)])
             self.assertEqual(dl.main(['keep', before, first]), 0)      # one run alone rose
             self.assertEqual(dl.main(['keep', before, first, second]), 1)      # the mean did not
+
+
+class FiguresOfDifferentRounds(unittest.TestCase):
+    def test_they_are_not_compared(self):
+        """A figure of rounds 2 and 3 beside one of round 4 moves by the pages alone, and says nothing of a fix."""
+        of = lambda name, agreed: [dl.reading_summary(dl.sum_readings([(name, [bar(A, 'devtools-linux', agreed, 1000)])])[(A, 'devtools-linux')])]
+        keep, reasons = dl.keep_decision(of('agreement-round-2', 700), of('agreement-round-4', 900))
+        self.assertFalse(keep)
+        self.assertEqual(reasons, ['the figures are of different rounds (agreement-round-2; agreement-round-4): they are not compared'])
 
 
 class Table(unittest.TestCase):

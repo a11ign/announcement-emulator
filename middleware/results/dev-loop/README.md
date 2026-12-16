@@ -1,31 +1,37 @@
-Every figure on this page is a DEVELOPMENT figure on SEEN pages (the pages of rounds 2 and 3, and round 4's once it has merged), never the production figure. The pages were read by the fleet before this loop began, and the loop was fitted to them, so their figures flatter the middleware. The production figure is a fresh held-out round, the final exam, which is a separate ticket. Nothing here goes into `supported-versions.json` or the middleware README.
+Every figure on this page is a DEVELOPMENT figure on SEEN pages (the pages of round 4, the PRIMARY set, and of rounds 2 and 3, the secondary set), never the production figure. The pages were read by the fleet before this loop began, and the loop was fitted to them, so their figures flatter the middleware. The production figure is a fresh held-out round, the final exam, which is a separate ticket. Nothing here goes into `supported-versions.json` or the middleware README.
 
 # The development loop (A11-627)
 
-One run fixes, measures, and fixes again, against the fleet captures already committed (`../agreement-round-2/`, `../agreement-round-3/`), instead of one ticket and one fresh round for each batch of fixes.
+One run fixes, measures, and fixes again, against the fleet captures already committed (`../agreement-round-4/`, `../agreement-round-2/`, `../agreement-round-3/`), instead of one ticket and one fresh round for each batch of fixes.
+
+**Primary and secondary.** Round 4's records were captured and read within the hour. Rounds 2 and 3 were hours old when the loop first read them (round 2 about 20, round 3 about 7), and the live pages had changed since: the same runtime reads 68.7% on them. So a fix is judged on round 4 alone, and rounds 2 and 3 are reported beside it and never keep or drop one (the ticket's Decisions, A11-627). A line of `rounds.txt` that ends in `secondary` is such a round.
 
 ## One pass
 
 ```sh
-middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build]
+middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only]
 ```
 
 1. Builds the Linux bundle and the package from the working tree (`bundle/build.sh linux-x64`, `pnpm run build`, `npm pack`) and installs them into one project for each build under `~/.local/share/a11ign/dev-loop/projects/<build>/`: Chromium `160.0.8195.19` with `@playwright/test` 1.66.0, and `159.0.8154.6` with 1.65.2. Each project has its own `ANNOUNCEMENT_EMULATOR_PATH` cache (`dev-loop/cache/<build>`), as round three's lesson was.
 2. Reads the development pages (`dev-pages.json`, the union of the rounds listed in `rounds.txt`, each page tagged with its round) once in each build, with the DevTools tree and 8 Playwright workers (the corpus project is `fullyParallel`, so Playwright's workers are the shards; 4 when less than 18 GB is free or the load is above 8). A reading whose workers report another Chromium build is not kept. The reports hold third parties' speech and the repository is public (ADR 0047): they stay on the host and are never committed.
-3. Scores each round with its own pages file and committed fleet records, with the measure as the rounds ran it (`measure_round.sh`, `round.py report`, `round2_records.py runs` and `bars`, unchanged), and adds the rounds up (`dev_loop.py figure`): the figure against 93%, each round's own figure beside the sum, every class above 1.5% of the units, the top 10 miss causes. It writes `dev-figure.txt` and `dev-figure.json` to `<out dir>`.
+3. Scores each round with its own pages file and committed fleet records, with the measure as the rounds ran it (`measure_round.sh`, `round.py report`, `round2_records.py runs` and `bars`, unchanged), and adds the rounds up (`dev_loop.py figure`): the primary figure against 93% (the secondary rounds apart, below it), each round's own figure beside the sum, every class above 1.5% of the units, the top 10 miss causes. `--primary-only` reads only the primary rounds, which is what a pass needs. It writes `dev-figure.txt` and `dev-figure.json` to `<out dir>`.
 4. One run stands for both runs `measure_round.sh` takes (as `check_round3_tab_stops.sh` did), so the spread between two runs, a production-round bar, is not this loop's.
 
-The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged (its stamp's `pages:` line names `dev-pages.json`), at pass 0, when the Linux figures first meet the bar, and at the last pass; they are scored by `dev_loop.sh <out> --score-only <readings dir> devtools-macos`.
+The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged (its stamp's `pages:` line names `dev-pages.json`), every few passes, in the background: a pass does not wait for one. They are scored by `dev_loop.sh <out> --score-only <readings dir> devtools-macos`, where `<out>` is the directory of a Linux pass over the same rounds: the figure's tables are read beside `devtools-linux`'s, and the script stops without it.
 
 **The keep rule** (`dev_loop.py keep <before> <after>`): a fix is kept only if the Linux development figure rises on at least one build and falls on neither, and no class's share of a reading's units rises by more than 0.6 points (`round.py`'s `BAND`: what the same pages moved with nothing changed but the run). A move under 1 point is judged on the mean of two runs, never more than two. A dropped fix is reverted and its row says why.
 
-**Done when:** the development figure is at least 93% on every listed reading with no class above 1.5%, or 10 passes are made and the table says what is left and why.
+**When the loop stops** (the ticket's Decisions, in place of the plan's 10 passes): three passes in a row each add less than 0.5 points to the Linux primary figure, or every class left is the fleet's page state. **Done when** (the last pull request only): at least 93% on every listed reading with no class above 1.5%, or the table says what is left and why.
 
 ## The table
 
 | pass | cause (fixed, or dropped) | PR | Linux 160 before -> after | Linux 159 before -> after | classes over 1.5% (over 2%) | workers, wall time |
 |---|---|---|---|---|---|---|
-| 0 | the baseline: main's runtime, read with the harness (the same code read before the harness existed: 160 67.8%, 159 68.7%, so a run moves a figure by about 1 point) | #1 | 68.7% | 68.7% | 160: 7 (7), 159: 7 (7) | 8, 20 min 44 s |
+| 0 | rounds 2 and 3: the baseline, main's runtime | [#88](https://github.com/a11ign/announcement-emulator/pull/88) | 68.7% | 68.7% | 160: 7 (7), 159: 7 (7) | 8, 20 min 44 s |
+| 1 | rounds 2 and 3, mean of two: the sweeps start where the read-through ended. Dropped, the heading classes rose; judged again in pass 3 | none | 68.7% -> 68.6% | 68.7% -> 68.2% | 160: 7 (6), 159: 7 (6) | 8, 21 min |
+| 2 | round 4: the baseline of the primary set, main's runtime | none | 88.3% | 87.0% | 160: 2 (1), 159: 2 (1) | 4, 24 min 50 s |
+| 3 | round 4, mean of two: pass 1's fix again. Dropped, 160 fell (159 rose) | none | 88.3% -> 87.8% | 87.0% -> 87.7% | 160: 1 (1), 159: 1 (1) | 4 and 8, 26 and 14 min |
+| 4 | round 4, mean of two: a node with no name that moves is not a scroll (`off screen` on stops). Dropped, both fell | none | 86.9% -> 86.6% | 86.7% -> 86.7% | 160: 2 (1), 159: 2 (1) | 8, 15 and 14 min |
 
 ## Pass 0: what the baseline is made of
 
@@ -35,7 +41,30 @@ What the largest classes are made of, read off the pages (the rows are in `pass-
 
 * **The page changed since the fleet captured it** (a drift, recorded and skipped): the news and aggregator pages (news.ycombinator.com, independent.co.uk, voanews.com, slashdot.org, nbcnews.com, epa.gov's news list) list other stories now than in their capture, so the same index holds another heading or link. They are most of `no counterpart, stops`, `unexplained, links`, `unexplained, headings` and a part of `no counterpart, links`. The pass cannot tell these from the middleware's own misses (only two passive readings of one page could, and the plan keeps one), so each is a candidate for the owner's fresh capture of the development set.
 * **The fleet's page state** (recorded and skipped): the fleet's sweep pressed disclosures open before it read the lists that follow (regex101.com's menus, the government banners' "Here's how you know"), and its Edge scrolled the page, so elements that appear on scroll are in its lists (noaa.gov's "Back to top"). The middleware reads the page it is given and presses nothing.
-* **Not yet attributed**: timeanddate.com's table (144 + 56 units on 160). The fleet speaks the table's header cell as its heading alone ("Current Local Times Around the World, column 3, Denver, link"); the live tree's header cell holds the heading and the two "Sort By" and "Cities Shown" selects too, and NVDA's buffer text of that cell (`virtualBuffers/__init__.py`, the `table-columnheadercells` handling) then names the whole of it, so the sweep's 80-character key (`q3/sweep.py` `DEDUPE_KEY_LEN`) is the same for every cell and the list collapses to 108 of 211 links. Whether the fleet's page had no selects there (the page's own state or a drift) or the emulator takes them into the cell is not settled.
+* **Not yet attributed**: timeanddate.com's table (144 + 56 units on 160). The fleet speaks the table's header cell as its heading alone ("Current Local Times Around the World, column 3, Denver, link"); the live tree's header cell holds the heading and the two "Sort By" and "Cities Shown" selects, and NVDA's buffer text of that cell (`virtualBuffers/__init__.py`, the `table-columnheadercells` handling) then names the whole of it, so the sweep's 80-character key (`q3/sweep.py` `DEDUPE_KEY_LEN`) is the same for every cell and the list collapses to 108 of 211 links. The fleet's page had the two selects (its Tab stops include both; its form-field list holds neither), so why NVDA on the fleet names the cell by the heading alone is not settled.
 * **A reading that depends on the host's load** (noise to be measured, not a cause): costco.com, homedepot.com, zappos.com and walmart.com load their lists as the test's own Tab walk scrolls, so a reading under load (the host runs another ticket's captures beside this one) has fewer headings, form fields and graphics than the same page replayed from a recording (costco.com: 8 headings in the pass, 29 replayed). Two readings of the same code differed by 0.9 point on 160 and 0.0 on 159.
 
 No measure question stands between the figure and the bar yet: the classes are the measure's own.
+
+**On macOS**, pass 0's reading of Chromium 160 (run [49644075082](https://github.com/a11ign/announcement-emulator/actions/runs/49644075082)) is 66.6% of rounds 2 and 3 (3743 of 5617 units, 41 pages compared) against 68.7% on Linux, with 8 classes over 1.5%. The job for 159 was cancelled before it read.
+
+## Pass 2: what is left in round 4, the primary set
+
+The baseline on round 4 (main's runtime): 87.0% on Chromium 159 (3017 of 3468 units) and 88.3% on 160 (3062), 21 pages compared. Two classes are over 1.5%: `unexplained, stops` (102 units) and `no counterpart, stops` (57). What is behind the largest classes:
+
+* **The fleet's page state.** bu.edu (49 + 14 units), cms.gov (11) and nist.gov: the fleet's disclosure probe opened a menu or a search box before the walk, so its stops are those of the open page ("Close Site Search ... expanded"). dictionary.com and thesaurus.com (and tutorialspoint.com, staples.com, purdue.edu): a consent banner that one of the two readings saw and the other did not. The middleware presses nothing on the page it is given.
+* **The page changed since the capture, or between visits.** vitacost.com's headings and landmarks (28 and 18 units) are other products at each visit; the lists of motherjones.com and businessinsider.com hold newer stories.
+* **U+FEFF** (doi.gov, wisc.edu, 1 or 2 units): the character is in the prediction and not in the fleet's speech. Where NVDA or its synthesizer path removes it is not found.
+
+## Pass 3: pass 1's fix on round 4
+
+The first reading with the fix was 88.0% on 160 and 87.8% on 159, the second 87.5% and 87.7%. The keep rule takes the mean of two and drops a fix whose figure falls on either build, so it is dropped, though 159 rose by more than 160 fell. The two readings are 45 minutes apart and `unexplained, headings` went from 11 units (pass 2) to 26 and then 33 on 160, most of them motherjones.com: the live pages move away from the 19:00 captures as the night goes on. From pass 4 on, the "before" of a pass is main's runtime read just before the "after".
+
+## Pass 4: `off screen` on stops
+
+The fleet says `off screen` for utexas.edu's "More ... pages" menu buttons and the prediction did not: between the two trees that `stays_off_screen` reads, a slide track (a box with no name) went off the screen and another came on, which `view_moved` took as the page being scrolled. The fix counted only nodes with a name. It did what it was for (utexas.edu's four stops agreed in both readings) and it cost about as much on northwestern.edu, where menu links that the fleet does not call `off screen` were now called so. On the mean of two readings both builds fell (160 by 0.23, 159 by 0.06), so it is dropped. Its test is not kept. bu.edu had 31 `off screen` differences in the one "before" reading and 2 in every other reading of round 4, so they say nothing of either runtime.
+
+## What these readings can still tell apart
+
+Main's runtime read 88.3% of round 4 on 160 at 22:02Z (pass 2) and 86.9% at 23:10Z (pass 4's "before"), with no change of code: the pages move away from the 19:00 captures, motherjones.com most (20 more units differ 15 minutes apart). Of the 456 counted differences on 160 in that "before", 404 are on eight pages whose largest differences are the fleet's page state or a change of the page (bu.edu, cms.gov, dictionary.com, thesaurus.com, adafruit.com, vitacost.com, motherjones.com, businessinsider.com; not every unit of them was read). The 52 on the other pages are 1.5% of the units, the largest family being `off screen` said or left out on a stop (15 units). So a fix of the runtime can now add less than round 4's captures move in an hour. The next passes need pages that do not move (A11-630's frozen snapshots, which become the primary set when they land) or a fresh capture of the development set.
+
