@@ -23,6 +23,7 @@ PRODUCTION_CLASS_BAR = 2
 BAND = scoring.BAND    # points: what the same pages moved with nothing changed but the run (round.py)
 TOP_CAUSES = 10
 LINUX = 'devtools-linux'
+NARROW = 0.3      # points: a pass decided by less is read twice (the ticket's Decisions)
 HEADLINE = 'Development figure on SEEN pages (rounds the fleet read before this loop began), never the production figure; the final exam is a fresh held-out round.'
 
 
@@ -227,11 +228,11 @@ def keep_decision(before, after):
     return not reasons, reasons
 
 
-def within_a_point(before, after):
-    """True when the figure moved by less than one point on every shared Linux reading: the change is judged on the mean of two runs (the ticket's `a second only when a change is within 1 point`)."""
+def decided_narrowly(before, after):
+    """True when the figure moved by less than NARROW points on every shared Linux reading: one reading does not decide it, and the change is judged on the mean of two."""
     b, a = by_reading(before), by_reading(after)
     shared = [k for k in b if k in a and k[1] == LINUX]
-    return bool(shared) and all(abs(rate(a[k]['agreed'], a[k]['units']) - rate(b[k]['agreed'], b[k]['units'])) < 1 for k in shared)
+    return bool(shared) and all(round(abs(rate(a[k]['agreed'], a[k]['units']) - rate(b[k]['agreed'], b[k]['units'])), 6) < NARROW for k in shared)      # rounded: 90.3 - 90.0 is not under 0.3
 
 
 def class_count(reading_, group): return next((c['count'] for c in reading_['classes'] if c['group'] == group), 0)
@@ -322,9 +323,9 @@ def main(argv):
         before, after = (load(path)['readings'] for path in (a.before, a.after))
         if a.again: after = mean_figure(after, load(a.again)['readings'])
         keep, reasons = keep_decision(before, after)
-        again = within_a_point(before, after)
+        again = decided_narrowly(before, after)
         print('keep' if keep else 'drop'); [print(' ', r) for r in reasons]
-        if again and not a.again: print('  within one point on every Linux reading: judge it on the mean of two runs')
+        if again and not a.again: print(f'  decided by under {NARROW} points: judge it on the mean of two runs')
         return 0 if keep else 1
     return 0
 
