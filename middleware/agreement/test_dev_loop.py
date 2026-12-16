@@ -16,9 +16,13 @@ def write_fake(directory, name, body):
     os.chmod(path, 0o755)
 
 
-def kernel_says(directory, limit='15032385536', swap='0', killed=0):
-    """An environment in which the run's control group reads as given: a `cat` that answers for its files, first on the PATH."""
-    write_fake(directory, 'cat', f'case "$1" in */memory.max) echo {limit} ;; */memory.swap.max) echo {swap} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; *) exec /bin/cat "$@" ;; esac')
+GIB = 1024 ** 3
+
+
+def kernel_says(directory, high=str(12 * GIB), max='max', killed=0, total=30, available=22):
+    """An environment in which the run's control group and the host's memory (in GiB) read as given: a `cat` that answers for their files, first on the PATH."""
+    write_fake(directory, 'cat', f'case "$1" in */memory.high) echo {high} ;; */memory.max) echo {max} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; '
+               f'/proc/meminfo) printf "MemTotal: {total * 1024 ** 2} kB\\nMemAvailable: {available * 1024 ** 2} kB\\n" ;; *) exec /bin/cat "$@" ;; esac')
     return {**os.environ, 'PATH': directory + os.pathsep + os.environ['PATH'], 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
 
 
@@ -90,8 +94,9 @@ class FrozenServer(unittest.TestCase):
         self.assertNotIn('reading in', done.stdout)
 
 
-class OneCappedReading(unittest.TestCase):
-    """The ticket's MEMORY LIMIT: readings run at once, and eight workers, filled the agents host's memory and swap until the kernel killed what every session ran in."""
+class OneReadingHeldBack(unittest.TestCase):
+    """The ticket's MEMORY LIMIT: readings run at once, and eight workers, filled the agents host's memory and swap until the kernel killed what every session ran in. A hard cap on the run's own scope then
+    killed the readings themselves, so the run is slowed at a share of the free memory and never capped."""
     def started(self, d, env):
         """What a run asks systemd-run for, and None where it asks for nothing."""
         asked = os.path.join(d, 'asked')
@@ -100,25 +105,31 @@ class OneCappedReading(unittest.TestCase):
         if not os.path.exists(asked): return done, None
         with open(asked) as f: return done, f.read().splitlines()
 
-    def test_an_uncapped_run_starts_itself_again_in_a_scope_of_capped_memory_and_no_swap(self):
+    def test_a_run_that_is_not_held_back_starts_itself_again_in_a_scope_slowed_at_what_is_free_less_the_hosts_8_gb_and_never_capped(self):
         with tempfile.TemporaryDirectory() as d:
-            done, args = self.started(d, kernel_says(d, limit='max', swap='max'))
+            done, args = self.started(d, kernel_says(d, high='max', available=22))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(args, ['--user', '--scope', '--quiet', '-p', 'MemoryMax=14G', '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', 'sh', SCRIPT, '--in-scope', 'out', *A_PASS])
+        self.assertEqual(args, ['--user', '--scope', '--quiet', '-p', f'MemoryHigh={14 * GIB}', '-p', 'OOMPolicy=continue', 'sh', SCRIPT, '--in-scope', 'out', *A_PASS])
 
-    def test_nothing_the_caller_sets_stands_in_for_the_cap(self):
-        """A larger cap, or swap, is no cap either; and a variable that says the run is capped is not read."""
-        for limit, swap in (('max', '0'), ('15032385537', '0'), ('15032385536', 'max')):
+    def test_a_host_with_no_room_beside_its_8_gb_is_not_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, args = self.started(d, kernel_says(d, high='max', available=11))
+        self.assertEqual((done.returncode, args), (1, None))
+        self.assertIn('not read', done.stderr)
+
+    def test_nothing_the_caller_sets_stands_in_for_the_scope(self):
+        """A hard cap, or a share that leaves the host less than its 8 GB, is not it; and a variable that says the run is held is not read."""
+        for high, maximum in (('max', 'max'), (str(12 * GIB), str(12 * GIB)), (str(23 * GIB), 'max')):
             with tempfile.TemporaryDirectory() as d:
-                done, args = self.started(d, {**kernel_says(d, limit=limit, swap=swap), 'DEV_LOOP_SCOPED': '1'})
-            self.assertIn('MemoryMax=14G', args or [], (limit, swap, done.stderr))
+                done, args = self.started(d, {**kernel_says(d, high=high, max=maximum), 'DEV_LOOP_SCOPED': '1'})
+            self.assertIn('--in-scope', args or [], (high, maximum, done.stderr))
 
-    def test_a_scope_that_did_not_cap_the_run_ends_it_and_starts_no_other(self):
+    def test_a_scope_that_did_not_hold_the_run_back_ends_it_and_starts_no_other(self):
         with tempfile.TemporaryDirectory() as d:
             write_fake(d, 'systemd-run', 'echo asked again; exit 0')
-            done = subprocess.run(['sh', SCRIPT, '--in-scope', 'out', *A_PASS], capture_output=True, text=True, timeout=60, env=kernel_says(d, limit='max'), cwd=d)
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', 'out', *A_PASS], capture_output=True, text=True, timeout=60, env=kernel_says(d, high='max'), cwd=d)
         self.assertEqual((done.returncode, done.stdout), (1, ''))
-        self.assertIn('the scope did not cap the run', done.stderr)
+        self.assertIn('did not hold', done.stderr)
 
     def test_inside_the_scope_there_is_no_session_bus_through_which_chromium_could_leave_it(self):
         with tempfile.TemporaryDirectory() as d:
@@ -133,12 +144,15 @@ class OneCappedReading(unittest.TestCase):
             env = kernel_says(d, killed=3)
             write_fake(d, 'node', 'exit 0')
             write_fake(d, 'npx', 'mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
-            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; esac\nwhile [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
+            asked = os.path.join(d, 'batch-size')
+            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; batches) echo "$4" > "' + asked + '"; echo "$5/pages-000.json" ;; merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
+                       'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
             for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
             out = os.path.join(d, 'out')
             done = subprocess.run(['sh', SCRIPT, out, *A_PASS], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(os.path.join(out, 'pass.json')) as f: saved = json.load(f)
+            with open(asked) as f: self.assertEqual(f.read().strip(), '5')      # five pages to a worker's browser, without being asked
         self.assertEqual(saved['memoryKills'], 3)
         self.assertIn('processes killed at the memory cap: 3', done.stdout)
 
@@ -151,13 +165,12 @@ class OneCappedReading(unittest.TestCase):
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn('another reading is running', done.stderr)
 
-    def test_a_reading_has_six_workers_four_where_memory_is_short_and_never_more_than_six(self):
+    def test_a_reading_has_one_worker_to_4_gb_of_its_share_at_least_2_at_most_5_and_fewer_when_asked(self):
         with open(SCRIPT) as f: script = f.read()
         picking = script[script.index('pick_workers() {'):script.index('\n}', script.index('pick_workers() {')) + 2]
-        picked = lambda free, **asked: subprocess.run(['sh', '-c', f'free() {{ echo "Mem: 30 1 1 1 1 {free}"; }}\n{picking}\npick_workers'], capture_output=True, text=True,
-                                                      env={**{k: v for k, v in os.environ.items() if k != 'WORKERS'}, **asked}).stdout.strip()
-        self.assertEqual((picked(26), picked(17), picked(26, WORKERS='2'), picked(26, WORKERS='16')), ('6', '4', '2', '6'))
-
+        picked = lambda share, **asked: subprocess.run(['sh', '-c', f'GIB={GIB}; CGROUP=/nowhere; cat() {{ echo {share * GIB}; }}\n{picking}\npick_workers'], capture_output=True, text=True,
+                                                       env={**{k: v for k, v in os.environ.items() if k != 'WORKERS'}, **asked}).stdout.strip()
+        self.assertEqual((picked(4), picked(14), picked(30), picked(14, WORKERS='1'), picked(14, WORKERS='16')), ('2', '3', '5', '1', '3'))
 
 class SpoiledReading(unittest.TestCase):
     """A11-627: a runtime killed at the memory cap left the rest of its worker's pages without predictions, and the pass was scored all the same, 5 to 7 points down."""
