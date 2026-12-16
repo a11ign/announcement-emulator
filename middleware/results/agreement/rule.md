@@ -26,7 +26,7 @@ The corpus test (`middleware/sample-suite/tests/corpus/corpus.spec.ts`) takes th
 
 | the worker's probe | what it does | the corpus test |
 |---|---|---|
-| `probeFocusOrder` (`capture-probes.mjs:1935`) | anchors to the top, blurs the focused element, presses Tab and asks NVDA to repeat the focus, until the last three stops equal the first three, 150 presses at most | blurs the active element, presses Tab, notes the active element, until the last three equal the first three, 150 at most |
+| `probeFocusOrder` (`capture-probes.mjs:1935`) | anchors to the top, blurs the focused element, presses Tab and asks NVDA to repeat the focus, until the last three stops equal the first three, 150 presses at most | blurs the active element, presses Tab and notes the active element 150 times, saying whether the focus came round on the way (until A11-627 it ended there) |
 | `probeDialogEscape` (`:3325`) | presses Escape twice where the walk ended | presses Escape twice |
 | `probeTypedFeedback` (`:3180`) | goes to the first edit field, types `123456` | clicks the first visible text field, types `123456` |
 
