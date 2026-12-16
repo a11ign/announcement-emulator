@@ -66,22 +66,34 @@ class SweepSession(SnapshotSession):
     (`without_aria_hidden`). The speech of a page is made from `SnapshotSession`, from the document."""
     def dump(self):
         nodes, focus_ix = super().dump()
-        if behind_a_modal_dialog(self.snap): nodes = rooted_at_the_dialog(nodes, address_of(self.snap))
-        return without_aria_hidden(nodes, focus_ix), focus_ix
+        nodes = without_aria_hidden(nodes, focus_ix)      # first: what is hidden beside a dialog leaves the dialog alone in the tree, as the page's was
+        if behind_a_modal_dialog({'nodes': nodes}): nodes = rooted_at_the_dialog(nodes, address_of(self.snap))
+        return nodes, focus_ix
 
 
-def without_aria_hidden(nodes, focus_ix):
+def without_aria_hidden(nodes, focus_ix=None):
     """The nodes of a tree without those the page marks `aria-hidden` (axtree.py `ariaHidden`) and what is below them, as the page's tree was before the focus went among them: a screen reader lists a page it has
-    just loaded, and the tree a sweep is made from is often the one the test's Tabs left. A part that holds the focus stays, as Chromium keeps it, and so does the root of the buffer."""
-    parent = {kid: n['ix'] for n in nodes for kid in n.get('childrenIx', [])}
-    holding = {focus_ix}
-    at = focus_ix
-    while at in parent: at = parent[at]; holding.add(at)
+    just loaded, and the tree a sweep is made from is often the one the test's Tabs left. A part that holds the focus stays whole, as Chromium keeps it, and so does the root of the buffer."""
+    if not any(n.get('ariaHidden') for n in nodes): return nodes
+    holding = with_ancestors(nodes, focus_ix)
+    kept = {None} | {n.get('ariaHidden') for n in nodes if n['ix'] in holding}      # the marks that stay: none, and those the focus is under
     gone = set()
     for n in nodes[1:]:      # depth first: a node is listed before what is below it
-        if n['ix'] in gone or (n.get('ariaHidden') and n['ix'] not in holding): gone.update((n['ix'], *n.get('childrenIx', [])))
-    if not gone: return nodes
-    return [{**n, **({'childrenIx': [kid for kid in n['childrenIx'] if kid not in gone]} if 'childrenIx' in n else {})} for n in nodes if n['ix'] not in gone]
+        if n['ix'] in gone or n.get('ariaHidden') not in kept: gone.update((n['ix'], *n.get('childrenIx', [])))
+    return [without_children(n, gone) for n in nodes if n['ix'] not in gone]
+
+
+def with_ancestors(nodes, ix):
+    """The node `ix` and every node above it, by ix."""
+    parent = {kid: n['ix'] for n in nodes for kid in n.get('childrenIx', [])}
+    found = {ix}
+    while ix in parent: ix = parent[ix]; found.add(ix)
+    return found
+
+
+def without_children(node, gone):
+    if 'childrenIx' not in node: return node
+    return {**node, 'childrenIx': [kid for kid in node['childrenIx'] if kid not in gone]}
 
 
 def by_uid(snap): return {n['uid']: n for n in snap['nodes']}
@@ -97,7 +109,7 @@ def index_children(snap):
 
 def tree_signature(snap):
     """What a screen reader reads of a state: roles and names, in order. Two states with the same signature are one state to a sweep."""
-    rows = [(n['role'], n.get('name') or '', n.get('value') or '') for n in snap['nodes'] if n['role'] not in ('inlineTextBox', 'lineBreak')]
+    rows = [(n['role'], n.get('name') or '', n.get('value') or '') for n in without_aria_hidden(snap['nodes']) if n['role'] not in ('inlineTextBox', 'lineBreak')]
     return hashlib.sha1(json.dumps(rows).encode()).hexdigest()[:16]
 
 
@@ -112,7 +124,7 @@ def tree_digest(snap):
 
 def content_nodes(snap):
     """How many nodes of a tree are there for a screen reader to read: the ones `tree_signature` reads."""
-    return sum(1 for n in snap['nodes'] if n['role'] not in TEXT_NODES)
+    return sum(1 for n in without_aria_hidden(snap['nodes']) if n['role'] not in TEXT_NODES)
 
 
 LISTED_ROLES = frozenset(('heading', 'link', 'button', 'popUpButton', 'checkBox', 'radioButton', 'comboBoxSelect', 'textField', 'textFieldWithComboBox', 'searchBox', 'listBox', 'slider', 'spinButton', 'switch',
@@ -121,7 +133,7 @@ LISTED_ROLES = frozenset(('heading', 'link', 'button', 'popUpButton', 'checkBox'
 
 def listed_signature(snap):
     """What a sweep of a tree would list, as a set of (role, name): two trees with the same one give the same lists, whatever else on the page was said or drawn again. Prose is not in it, nor is a node's place."""
-    return frozenset((n['role'], n.get('name') or '') for n in snap['nodes'] if n['role'] in LISTED_ROLES)
+    return frozenset((n['role'], n.get('name') or '') for n in without_aria_hidden(snap['nodes']) if n['role'] in LISTED_ROLES)
 
 
 def describe_tree(snap):
@@ -703,7 +715,7 @@ class Predictor:
         for a sweep that finds next to nothing (`retried`)."""
         state = page.state
         state['seen'] = time.time(); state['trees'] += 1; state['last'] = snap
-        if len(snap['nodes']) >= len(state['fullest']['nodes']): state['fullest'] = snap
+        if len(without_aria_hidden(snap['nodes'])) >= len(without_aria_hidden(state['fullest']['nodes'])): state['fullest'] = snap
         if not hides_the_page(snap, state['snap']): state['snap'] = snap
 
     def end_state(self, page, ended_by):

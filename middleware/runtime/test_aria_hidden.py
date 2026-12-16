@@ -1,13 +1,14 @@
 """A11-627: Chromium takes an `aria-hidden` mark back once the focus has been among what it hides, and keeps it back. The runtime sweeps the last tree of a page's state, which is often the one a test's Tabs left, so its lists held
 what the fleet's NVDA, which lists a page it has just loaded, does not: timeanddate.com's world clock names every cell by a header that held two hidden <select>s.
 
-`fixtures/aria-hidden-discarded/tree.json.gz` is what `axtree.fetch` reads of `aria-hidden-discarded.html`, made up for this, in Chromium 160.0.8195.19 after four Tabs: into a hidden form, to a link in a hidden block and on
-out of both. A third hidden block, which the focus did not reach, is in no tree."""
-import json, os, subprocess, unittest
+`fixtures/aria-hidden-discarded/tree.json.gz` is what `axtree.fetch` reads of `aria-hidden-discarded.html`, made up for this, in Chromium 160.0.8195.19 after six Tabs: into a hidden form, to a link in a hidden block, to two
+buttons in a hidden box that is not itself in the tree, and on out of them all. A fourth hidden block, which the focus did not reach, is in no tree."""
+import json, os, subprocess, types, unittest
 
-import predict
+import axtree, predict
 from test_axtree import converted
 from test_modal_at_load import read_for_a_sweep
+from test_pure import node, snap
 from test_replay import DOWNLOADS, HAVE, PYTHON
 
 FIXTURE = ('aria-hidden-discarded', 'tree.json.gz')
@@ -20,8 +21,13 @@ class TheTreeAfterTheFocusHasBeenInAHiddenPart(unittest.TestCase):
     @classmethod
     def setUpClass(cls): cls.tree = converted(*FIXTURE)
 
-    def test_the_parts_the_page_hides_are_marked_at_their_top(self):
-        self.assertEqual(names(n for n in self.tree['nodes'] if n.get('ariaHidden')), [('form', None), ('genericContainer', None)])
+    def test_each_node_of_a_hidden_part_is_marked_with_the_element_that_hides_it(self):
+        marked = [n for n in self.tree['nodes'] if n.get('ariaHidden') and n['role'] not in ('inlineTextBox', 'staticText')]
+        self.assertEqual(names(marked), [('form', None), ('labelText', None), ('comboBoxSelect', 'Sort By:'), ('menuListOption', 'City'), ('genericContainer', None), ('link', 'Table settings'),
+                                         ('button', 'One'), ('button', 'Two')])
+        marks = [n['ariaHidden'] for n in marked]
+        self.assertEqual(marks, [marks[0]] * 4 + [marks[4]] * 2 + [marks[6]] * 2)
+        self.assertEqual(len(set(marks)), 3)
 
     def test_a_sweep_leaves_them_out_and_what_is_below_them(self):
         nodes = read_for_a_sweep(dict(self.tree, sel=None, url='http://times.test/'))
@@ -35,9 +41,49 @@ class TheTreeAfterTheFocusHasBeenInAHiddenPart(unittest.TestCase):
         nodes = predict.without_aria_hidden(self.tree['nodes'], select['ix'])
         self.assertEqual([n['name'] for n in nodes if n['role'] in ('comboBoxSelect', 'link')], ['Sort By:', 'Accra'])
 
+    def test_what_one_mark_hid_stays_together_when_the_focus_is_in_it(self):
+        one = next(n for n in self.tree['nodes'] if n.get('name') == 'One' and n['role'] == 'button')
+        nodes = predict.without_aria_hidden(self.tree['nodes'], one['ix'])
+        self.assertEqual([n['name'] for n in nodes if n['role'] == 'button'], ['One', 'Two', 'After the table'])
+
     def test_the_speech_of_a_focus_move_is_made_from_the_whole_tree(self):
         nodes, _ = predict.SnapshotSession(dict(self.tree, sel=None, url='http://times.test/')).dump()
         self.assertEqual(len(nodes), len(self.tree['nodes']))
+
+
+def page(*kids, nodes):
+    return snap([node(0, 'rootWebArea', kids=kids), *nodes])
+
+
+class BesideADialog(unittest.TestCase):
+    def test_a_dialog_whose_only_company_is_hidden_is_swept_as_the_dialog_alone(self):
+        tree = page(1, 3, nodes=[node(1, 'genericContainer', kids=[2], ariaHidden=7), node(2, 'button', 'Open'), node(3, 'dialog', 'Cookies', kids=[4]), node(4, 'button', 'Accept')])
+        tree['nodes'] = [dict(n, depth=depth) for n, depth in zip(tree['nodes'], (0, 1, 2, 1, 2))]
+        self.assertEqual(names(read_for_a_sweep(tree)), [('dialog', 'Cookies'), ('button', 'Accept')])
+
+
+class StatesOfAPageThatHides(unittest.TestCase):
+    """Which trees are one state to a sweep goes by what a sweep reads of them."""
+    def slides(self, hidden):
+        return page(1, 3, nodes=[node(1, 'genericContainer', kids=[2], **({'ariaHidden': 7} if hidden == 1 else {})), node(2, 'link', 'one'),
+                                 node(3, 'genericContainer', kids=[4], **({'ariaHidden': 8} if hidden == 3 else {})), node(4, 'link', 'two')])
+
+    def test_two_that_hide_different_parts_differ(self):
+        for signature in (predict.tree_signature, predict.listed_signature):
+            self.assertNotEqual(signature(self.slides(1)), signature(self.slides(3)))
+
+    def test_one_with_a_hidden_part_put_back_is_the_one_without_it(self):
+        loaded = page(3, nodes=[node(3, 'genericContainer', kids=[4]), node(4, 'link', 'two')])
+        for read in (predict.tree_signature, predict.listed_signature, predict.content_nodes):
+            self.assertEqual(read(self.slides(1)), read(loaded))
+
+
+    def test_the_fullest_tree_of_a_state_is_the_one_with_most_to_sweep(self):
+        shown = page(1, 2, nodes=[node(1, 'link', 'one'), node(2, 'link', 'two')])
+        padded = page(1, 2, nodes=[node(1, 'link', 'one'), node(2, 'genericContainer', kids=[3, 4], ariaHidden=7), node(3, 'link', 'two'), node(4, 'link', 'three')])
+        state = {'snap': shown, 'fullest': shown, 'last': shown, 'trees': 0, 'seen': 0}
+        predict.Predictor.keep_in_state(None, types.SimpleNamespace(state=state), padded)
+        self.assertIs(state['fullest'], shown)
 
 
 SWEEP = """import gzip, json, sys
@@ -60,10 +106,12 @@ class WithNvda(unittest.TestCase):
 
 class Marks(unittest.TestCase):
     def test_chromium_takes_no_mark_from_the_body(self):
-        import axtree
         self.assertFalse(axtree.is_aria_hidden({'tag': 'body', 'attrs': {'aria-hidden': 'true'}}))
         self.assertTrue(axtree.is_aria_hidden({'tag': 'div', 'attrs': {'aria-hidden': 'TRUE'}}))
         self.assertFalse(axtree.is_aria_hidden({'tag': 'div', 'attrs': {'aria-hidden': 'false'}}))
+
+    def test_an_attribute_with_no_value_hides_nothing(self):
+        self.assertFalse(axtree.is_aria_hidden({'tag': 'div', 'attrs': {'aria-hidden': None}}))      # as `axtree.Dom` gives `<div aria-hidden>`
 
 
 if __name__ == '__main__': unittest.main()
