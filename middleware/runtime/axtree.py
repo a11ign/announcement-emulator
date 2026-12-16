@@ -568,14 +568,16 @@ class Converter:
             if not nd['childrenIx']: del nd['childrenIx']; nd['children'] = []
 
     @staticmethod
-    def offer_image_description(nodes):
-        """Names the page's first unlabelled image as Chromium names it to NVDA on the fleet. One the page hides is passed over: it is in the tree only once the focus has been among what hid it, and a sweep leaves it out."""
-        for nd in nodes:
-            box = nd.get('location') or {}
-            if (nd['role'] == 'image' and nd.get('htmlTag') == 'img' and nd.get('url') and not nd.get('name') and 'ariaHidden' not in nd and not any(a in nd['_dom']['attrs'] for a in NAMING_ATTRIBUTES)
-                    and min(box.get('width', 0), box.get('height', 0)) >= SMALLEST_DESCRIBED_IMAGE):
-                nd.update(name=IMAGE_PROMPT, nameFrom='attribute', roleDescription=UNLABELLED_GRAPHIC, unnamedImage=True)      # `unnamedImage`: the name is the browser's, the page gave none
-                return
+    def is_offered_a_description(nd):
+        """Whether an image is one Chromium offers to describe: an <img> the page shows, large enough, and does not name. One the page hides is in the tree only once the focus has been among what hid it, and a sweep leaves it out."""
+        if nd['role'] != 'image' or nd.get('htmlTag') != 'img' or not nd.get('url') or nd.get('name') or 'ariaHidden' in nd: return False
+        box = nd.get('location') or {}
+        return not any(a in nd['_dom']['attrs'] for a in NAMING_ATTRIBUTES) and min(box.get('width', 0), box.get('height', 0)) >= SMALLEST_DESCRIBED_IMAGE
+
+    def offer_image_description(self, nodes):
+        """Names the page's first unlabelled image as Chromium names it to NVDA on the fleet."""
+        image = next((nd for nd in nodes if self.is_offered_a_description(nd)), None)
+        if image is not None: image.update(name=IMAGE_PROMPT, nameFrom='attribute', roleDescription=UNLABELLED_GRAPHIC, unnamedImage=True)      # `unnamedImage`: the name is the browser's, the page gave none
 
     def defaults(self, nodes, parent_of):
         """A form's default button is its first submit button: Chromium marks it `default`. (A form-associated button outside the form, by the `form` attribute, is not found.)"""

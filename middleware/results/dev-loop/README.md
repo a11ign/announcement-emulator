@@ -34,8 +34,9 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 4 | round 4, mean of two: a node with no name that moves is not a scroll (`off screen` on stops). Dropped, both fell | none | 86.9% -> 86.6% | 86.7% -> 86.7% | 160: 2 (1), 159: 2 (1) | 8, 15 and 14 min |
 | before 5 | frozen pages: the baseline of the primary set, main's runtime (A11-630's reading, scored again) | [#95](https://github.com/a11ign/announcement-emulator/pull/95) | 86.4% | 88.6% | 160: 4 (3), 159: 3 (2) | 8 |
 | 5 | frozen pages, mean of two: a page's lists leave out what it marks `aria-hidden`. **Kept** | [#96](https://github.com/a11ign/announcement-emulator/pull/96) | 86.4% -> 88.2% (87.9, 88.6); the code as merged read 88.5% | 88.6% -> 88.6% | 160: 3 (2), 159: 3 (2) | 8, 15 and 16 min |
-| 6 | frozen pages: the sweeps start where the read-through ends (pass 1's idea again). **Kept** | this one | 88.5% -> 89.6% | 88.6% -> 90.3% | 160: 3 (2), 159: 3 (2) | 8, 17 min |
+| 6 | frozen pages: the sweeps start where the read-through ends (pass 1's idea again). **Kept** | [#97](https://github.com/a11ign/announcement-emulator/pull/97) | 88.5% -> 89.6% | 88.6% -> 90.3% | 160: 3 (2), 159: 3 (2) | 8, 17 min |
 | 7 | frozen pages, mean of two: a scroll is told by where the page is scrolled to (`off screen`). Dropped, 159 fell | none | 89.6% -> 90.1% (90.2, 90.0) | 90.3% -> 90.0% (90.0, 90.1) | 160: 3 (2), 159: 3 (2) | 8 and 6, 18 and 19 min |
+| 8 | frozen pages, mean of two: the page's first unlabelled image is offered a description, as the fleet's Edge does. **Kept** | this one | 89.6% -> 90.5% (90.5, 90.5) | 90.3% -> 90.7% (90.7, 90.6) | 160: 3 (2), 159: 3 (2) | 6, 21 and 20 min, memory capped |
 
 ## Pass 0: what the baseline is made of
 
@@ -90,14 +91,20 @@ It costs sweep time: the reading is one key a line, in the sweeper's own process
 
 Pass 4's idea in another form. `view_moved` takes the page as scrolled from which nodes are on the screen; this fix read the scroll position that `DOMSnapshot` gives instead. Its own effect was small: the `off screen` word agreed on 8 more units on 160 and on none on 159, bu.edu gained a few stops, and skip links on nps.gov that move by a CSS transition were newly, and wrongly, called `off screen`. The rest of the difference between the figures is between runs. On the mean of two readings 160 rose by 0.49 points and 159 fell by 0.22, so the keep rule drops it. Neither its code nor its test is kept.
 
+## Pass 8: the image that asks for a description
+
+The fleet's Edge says "To get missing image descriptions, open the context menu., Unlabelled graphic" of one image on a page: the first `<img>` with no `alt`, `aria-label` or `title`. Nine of the development pages have it, each once. The DevTools tree never does, as the browser adds it where it speaks to a screen reader. The converter now names that image so. It does two things: the prompt itself agrees wherever it is said, and the image is found by the graphics sweep, which leaves the caret where the fleet's left it before the links sweep begins. On news.ycombinator.com the whole list of links had run the other way.
+
+Both readings were under the memory cap. In the second the cap killed the tab of irs.gov's forms page (18128 in `frozen-pages.json`) as well as the businessinsider one it kills in every pass, so 160 has 14 units fewer there.
+
 ## What is left on the frozen pages
 
-As of pass 6 (one run), three classes are over 1.5% on each build:
+As of pass 8, three classes are over 1.5% on each build:
 
 | class | 160 | 159 | largest pages | what is known |
 |---|---|---|---|---|
-| `unexplained, stops` | 3.1% | 3.1% | ocw.mit.edu/search 104 | the fleet's page state: its disclosure probe opened a panel before the walk. The other pages have under 20 units each and are not attributed |
+| `unexplained, stops` | 3.3% | 3.3% | ocw.mit.edu/search 104 | the fleet's page state: its disclosure probe opened a panel before the walk. The other pages have under 20 units each and are not attributed |
 | `no counterpart, stops` | 2.5% | 2.5% | classes.berkeley.edu 65, marksandspencer.com 49, jsfiddle.net 25, nps.gov 21 | the fleet's page state on classes.berkeley.edu, marksandspencer.com and nps.gov: its form-field sweep pressed collapsed controls and left them open (7, 4 and 2 presses in their records). On jsfiddle.net the test's walk is held in a code editor |
 | past the end of the predicted walk | 1.9% | 1.9% | trello.com 98, thesaurus.com 34, dictionary.com 28 | a consent dialog holds the test's walk: the test takes the focus off the page's element before it presses Tab, and the fleet presses Tab from the top. The test's walk is part of the measure, so changing it is the owner's decision |
 
-93% is 8800 of 9462 units: 160 is 324 short of it and 159 is 259.
+93% is 8800 of 9462 units: 160 is about 240 short of it and 159 about 220.
