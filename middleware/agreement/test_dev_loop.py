@@ -16,9 +16,13 @@ def write_fake(directory, name, body):
     os.chmod(path, 0o755)
 
 
-def kernel_says(directory, high='1073741824', max='max', killed=0):
-    """An environment in which the run's control group reads as given: a `cat` that answers for its files, first on the PATH."""
-    write_fake(directory, 'cat', f'case "$1" in */memory.high) echo {high} ;; */memory.max) echo {max} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; *) exec /bin/cat "$@" ;; esac')
+GIB = 1024 ** 3
+
+
+def kernel_says(directory, high=str(12 * GIB), max='max', killed=0, total=30, available=22):
+    """An environment in which the run's control group and the host's memory (in GiB) read as given: a `cat` that answers for their files, first on the PATH."""
+    write_fake(directory, 'cat', f'case "$1" in */memory.high) echo {high} ;; */memory.max) echo {max} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; '
+               f'/proc/meminfo) printf "MemTotal: {total * 1024 ** 2} kB\\nMemAvailable: {available * 1024 ** 2} kB\\n" ;; *) exec /bin/cat "$@" ;; esac')
     return {**os.environ, 'PATH': directory + os.pathsep + os.environ['PATH'], 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
 
 
@@ -101,19 +105,21 @@ class OneReadingHeldBack(unittest.TestCase):
         if not os.path.exists(asked): return done, None
         with open(asked) as f: return done, f.read().splitlines()
 
-    def test_a_run_that_is_not_held_back_starts_itself_again_in_a_scope_slowed_at_a_share_of_the_free_memory_and_never_capped(self):
+    def test_a_run_that_is_not_held_back_starts_itself_again_in_a_scope_slowed_at_what_is_free_less_the_hosts_8_gb_and_never_capped(self):
         with tempfile.TemporaryDirectory() as d:
-            done, args = self.started(d, kernel_says(d, high='max'))
+            done, args = self.started(d, kernel_says(d, high='max', available=22))
         self.assertEqual(done.returncode, 0, done.stderr)
-        high = args.pop(4)
-        self.assertEqual(args, ['--user', '--scope', '--quiet', '-p', '-p', 'OOMPolicy=continue', 'sh', SCRIPT, '--in-scope', 'out', *A_PASS])
-        with open('/proc/meminfo') as f: total = int(next(line for line in f if line.startswith('MemTotal:')).split()[1]) * 1024
-        self.assertRegex(high, r'^MemoryHigh=[0-9]+$')
-        self.assertTrue(0 < int(high.split('=')[1]) <= total * 0.7, high)
+        self.assertEqual(args, ['--user', '--scope', '--quiet', '-p', f'MemoryHigh={14 * GIB}', '-p', 'OOMPolicy=continue', 'sh', SCRIPT, '--in-scope', 'out', *A_PASS])
+
+    def test_a_host_with_no_room_beside_its_8_gb_is_not_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            done, args = self.started(d, kernel_says(d, high='max', available=11))
+        self.assertEqual((done.returncode, args), (1, None))
+        self.assertIn('not read', done.stderr)
 
     def test_nothing_the_caller_sets_stands_in_for_the_scope(self):
-        """A hard cap, or a share larger than the run's own, is not it; and a variable that says the run is held is not read."""
-        for high, maximum in (('max', 'max'), ('1073741824', '1073741824'), (str(2 ** 50), 'max')):
+        """A hard cap, or a share that leaves the host less than its 8 GB, is not it; and a variable that says the run is held is not read."""
+        for high, maximum in (('max', 'max'), (str(12 * GIB), str(12 * GIB)), (str(23 * GIB), 'max')):
             with tempfile.TemporaryDirectory() as d:
                 done, args = self.started(d, {**kernel_says(d, high=high, max=maximum), 'DEV_LOOP_SCOPED': '1'})
             self.assertIn('--in-scope', args or [], (high, maximum, done.stderr))
@@ -146,7 +152,7 @@ class OneReadingHeldBack(unittest.TestCase):
             done = subprocess.run(['sh', SCRIPT, out, *A_PASS], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(os.path.join(out, 'pass.json')) as f: saved = json.load(f)
-            with open(asked) as f: self.assertEqual(f.read().strip(), '25')      # a reading restarts its browsers as it goes, without being asked
+            with open(asked) as f: self.assertEqual(f.read().strip(), '5')      # five pages to a worker's browser, without being asked
         self.assertEqual(saved['memoryKills'], 3)
         self.assertIn('processes killed at the memory cap: 3', done.stdout)
 
@@ -159,13 +165,12 @@ class OneReadingHeldBack(unittest.TestCase):
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn('another reading is running', done.stderr)
 
-    def test_a_reading_has_six_workers_four_where_memory_is_short_and_never_more_than_six(self):
+    def test_a_reading_has_one_worker_to_4_gb_of_its_share_at_least_2_at_most_5_and_fewer_when_asked(self):
         with open(SCRIPT) as f: script = f.read()
         picking = script[script.index('pick_workers() {'):script.index('\n}', script.index('pick_workers() {')) + 2]
-        picked = lambda free, **asked: subprocess.run(['sh', '-c', f'free() {{ echo "Mem: 30 1 1 1 1 {free}"; }}\n{picking}\npick_workers'], capture_output=True, text=True,
-                                                      env={**{k: v for k, v in os.environ.items() if k != 'WORKERS'}, **asked}).stdout.strip()
-        self.assertEqual((picked(26), picked(17), picked(26, WORKERS='2'), picked(26, WORKERS='16')), ('6', '4', '2', '6'))
-
+        picked = lambda share, **asked: subprocess.run(['sh', '-c', f'GIB={GIB}; CGROUP=/nowhere; cat() {{ echo {share * GIB}; }}\n{picking}\npick_workers'], capture_output=True, text=True,
+                                                       env={**{k: v for k, v in os.environ.items() if k != 'WORKERS'}, **asked}).stdout.strip()
+        self.assertEqual((picked(4), picked(14), picked(30), picked(14, WORKERS='1'), picked(14, WORKERS='16')), ('2', '3', '5', '1', '3'))
 
 class SpoiledReading(unittest.TestCase):
     """A11-627: a runtime killed at the memory cap left the rest of its worker's pages without predictions, and the pass was scored all the same, 5 to 7 points down."""

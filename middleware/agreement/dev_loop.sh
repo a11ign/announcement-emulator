@@ -14,22 +14,26 @@
 # and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has.
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
-# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads WORKERS (6; 4 when less than 18 GB is free;
-# WORKERS=<n> takes fewer, never more than 6). The pages are read DEV_LOOP_BATCH (25) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at 70% of the free memory and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
+# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 5;
+# WORKERS=<n> takes fewer). The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 set -eu
-# the whole run, its browsers and servers included, in one control group that the kernel slows once it holds 70% of the memory that was free as it started (MemoryHigh). There is no hard cap (the chairman:
-# dynamic, no ceiling): a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits, and not the host's other work.
+# the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
+# hard cap (the chairman: dynamic, no ceiling): a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
 # Whether it is held so is asked of the kernel, so that nothing a caller sets or inherits can say so in its place; --in-scope only keeps a scope that did not hold the run from starting another for ever.
 CGROUP="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)"
-share() { awk -v field="$1:" '$1 == field { printf "%.0f", int($2 * 7 / 10) * 1024 }' /proc/meminfo; }      # 70% of a line of /proc/meminfo, in bytes
+GIB=1073741824
+# the bytes of a line of /proc/meminfo, less the 8 GB left to the rest of the host
+less_headroom() { cat /proc/meminfo | awk -v field="$1:" -v gib="$GIB" '$1 == field { printf "%.0f", $2 * 1024 - 8 * gib }'; }
 held() {
   high="$(cat "$CGROUP/memory.high" 2>/dev/null || true)"; max="$(cat "$CGROUP/memory.max" 2>/dev/null || true)"
   case "$high" in ''|*[!0-9]*) return 1 ;; esac
-  [ "$max" = max ] && [ "$high" -le "$(share MemTotal)" ]
+  [ "$max" = max ] && [ "$high" -le "$(less_headroom MemTotal)" ]
 }
 if ! held; then
   [ "${1:-}" != --in-scope ] || { echo "dev_loop.sh: the scope did not hold the run's memory back: not read" >&2; exit 1; }
-  exec systemd-run --user --scope --quiet -p MemoryHigh="$(share MemAvailable)" -p OOMPolicy=continue sh "$0" --in-scope "$@"
+  room="$(less_headroom MemAvailable)"
+  [ "$room" -ge $((4 * GIB)) ] || { echo "dev_loop.sh: less than 4 GB is free beside the 8 GB left to the host: not read" >&2; exit 1; }
+  exec systemd-run --user --scope --quiet -p MemoryHigh="$room" -p OOMPolicy=continue sh "$0" --in-scope "$@"
 fi
 [ "${1:-}" != --in-scope ] || shift
 # Chromium asks systemd, over the session bus, for a scope of its own for itself and its children: out of this one and of its cap. With no bus it stays.
@@ -119,11 +123,13 @@ build_and_install() {
   kill "$mirror" 2>/dev/null || true; trap - EXIT
 }
 
-# ---- how many workers: 6, or 4 when memory is short (about 2 GB a worker at peak)
+# ---- how many workers: one to each 4 GB of what the run may hold, at least 2 and never more than 5; WORKERS=<n> takes fewer
 pick_workers() {
-  if [ -n "${WORKERS:-}" ]; then echo $(( WORKERS < 6 ? WORKERS : 6 )); return; fi
-  avail=$(free -g | awk '/^Mem:/ {print $7}')
-  if [ "$avail" -lt 18 ]; then echo 4; else echo 6; fi
+  n=$(( $(cat "$CGROUP/memory.high") / (4 * GIB) ))
+  [ "$n" -ge 2 ] || n=2
+  [ "$n" -le 5 ] || n=5
+  [ -z "${WORKERS:-}" ] || [ "$WORKERS" -ge "$n" ] || n="$WORKERS"
+  echo "$n"
 }
 
 # ---- a round of saved pages (it has a frozen-pages.json) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
@@ -154,12 +160,12 @@ run_corpus() {
   (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$1" WORKERS="$workers" npx playwright test --project=corpus)
 }
 
-# A browser and the runtime that reads its tabs keep what they grew to for as long as the run lasts. So the pages are read DEV_LOOP_BATCH (25, about five to a worker) to a run, each run with browsers and
+# A browser and the runtime that reads its tabs keep what they grew to for as long as the run lasts. So the pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with browsers and
 # runtimes of its own, and the runs are joined into the one report and run summary the rest of the loop reads.
 read_corpus() {
   batches="$(mktemp -d)" || exit 1
   : > "$OUT/read-$build.log"; kept=""
-  for pages in $(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "${DEV_LOOP_BATCH:-25}" "$batches"); do
+  for pages in $(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "${DEV_LOOP_BATCH:-$((5 * workers))}" "$batches"); do
     (cd "$project" && rm -rf test-results playwright-report)
     run_corpus "$pages" >> "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
     mkdir -p "${pages%.json}"
@@ -189,7 +195,7 @@ read_pages() {
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
     fi
     if ! python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2; then      # not copied, so that it cannot be scored
-      echo "dev_loop.sh: the reading in $build is spoiled: read it again (with fewer WORKERS where the cap killed them); its logs are in $project/test-results" >&2; status=1; continue
+      echo "dev_loop.sh: the reading in $build is spoiled: read it again (with fewer WORKERS where they were killed for memory); its logs are in $project/test-results" >&2; status=1; continue
     fi
     mkdir -p "$dest"
     if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
