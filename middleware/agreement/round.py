@@ -193,7 +193,7 @@ def list_entry(rates, date, figure):
 
 
 ROUND_OF_FIGURE = re.compile(r'(?:^|/)(?:agreement-round-(\d+)|(production-exam))/')
-PRODUCTION_EXAM_ROUND = 5      # the production exam (A11-641) is the fifth measurement on held-out pages, and its folder names no number
+PRODUCTION_EXAM_ROUND = 4.5    # the production exam (A11-641) was measured after round four, and its folder names no number: between four and five, so a round five takes neither's place in the record
 
 
 def round_of(figure):

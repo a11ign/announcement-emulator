@@ -120,9 +120,12 @@ score_side() {
     name="${spec%%=*}"
     [ -f "$readings/$name/report.json" ] || die "no reading of $name under $readings"
     mkdir -p "$work/held-out"
-    (cd "$MW" && sh agreement/measure_round.sh "$round_dir/held-out-pages.json" "$SCORE/$side/records" "$work/held-out/$name" "$reading=$readings/$name/report.json,$readings/$name/report.json") > "$SCORE/$side/measure-$name.txt"
+    beside=""      # compare_builds.py reads no build without its Linux reading: the live one, of the same pages, stands beside a macOS reading
+    [ "$reading" = "$LINUX" ] || beside="$LINUX=$HOME_DIR/readings/live/$name/report.json,$HOME_DIR/readings/live/$name/report.json"
+    (cd "$MW" && sh agreement/measure_round.sh "$round_dir/held-out-pages.json" "$SCORE/$side/records" "$work/held-out/$name" "$reading=$readings/$name/report.json,$readings/$name/report.json" ${beside:+"$beside"}) > "$SCORE/$side/measure-$name.txt"
   done
   (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$round_dir" > /dev/null
+   [ -z "$beside" ] || python3 agreement/production_exam.py alone "$round_dir" "$reading"
    python3 agreement/round2_records.py runs "$round_dir" "$reading=$readings" > /dev/null
    python3 agreement/round2_records.py bars "$round_dir" > "$round_dir/bars.txt"
    python3 agreement/round2_records.py causes "$round_dir" > "$round_dir/causes.txt")

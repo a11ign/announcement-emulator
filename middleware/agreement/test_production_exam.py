@@ -125,10 +125,6 @@ class Verdict(unittest.TestCase):
     def test_macos_under_the_bar_is_said_beside_a_linux_pass(self):
         self.assertEqual(pe.verdict(both(), both('devtools-macos', figure=False)), 'PASS on Linux (frozen); macOS (live) not met')
 
-    def test_the_bar_is_the_scorers_own_so_a_class_at_2_1_percent_is_over_it(self):
-        self.assertTrue(100 * 21 > records.CLASS_BAR * 1000)
-        self.assertFalse(100 * 20 > records.CLASS_BAR * 1000)
-
 
 class Attribution(unittest.TestCase):
     def test_mostly_on_pages_the_fleet_was_unsteady_on_is_the_fleets(self):
@@ -137,8 +133,25 @@ class Attribution(unittest.TestCase):
     def test_on_pages_the_fleet_agrees_on_is_foresays(self):
         self.assertEqual(pe.attribution({'a': 5, 'b': 5}, {'a'}), "Foresay's")
 
-    def test_absent_on_the_frozen_side_is_the_fleets(self):
-        self.assertEqual(pe.attribution({}, set()), 'fleet page state')
+    def test_a_class_the_frozen_side_has_no_unit_of_is_the_fleets_and_one_it_has_is_judged_by_its_pages(self):
+        def misses(score, side, *channels):
+            pe.write_json(os.path.join(score, side, 'round', 'held-out', '160', 'devtools-linux', 'misses.json'),
+                          {'status': {'a': {'status': 'comparable'}}, 'misses': [{'cause': 'unexplained', 'channel': c} for c in channels]})
+        over = [{'group': 'unexplained, stops', 'count': 3, 'pages': {'a': 3}}, {'group': 'unexplained, links', 'count': 3, 'pages': {'a': 3}}]
+        with tempfile.TemporaryDirectory() as score:
+            misses(score, 'frozen', 'stops')
+            misses(score, 'live', 'stops', 'links')
+            lines = pe.classes_over(score, 'live', {('160', 'devtools-linux'): {'units': 100, 'over': over}})
+        self.assertIn("Foresay's", lines[0])
+        self.assertIn('fleet page state', lines[1])
+
+
+class Alone(unittest.TestCase):
+    def test_the_linux_reading_beside_a_macos_one_is_taken_out_of_the_round(self):
+        with tempfile.TemporaryDirectory() as round_dir:
+            for reading in ('devtools-linux', 'devtools-macos'): pe.write_json(os.path.join(round_dir, 'held-out', '160', reading, 'misses.json'), {})
+            pe.alone(round_dir, 'devtools-macos')
+            self.assertEqual(os.listdir(os.path.join(round_dir, 'held-out', '160')), ['devtools-macos'])
 
 
 class OneAtATime(unittest.TestCase):

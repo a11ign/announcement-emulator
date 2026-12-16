@@ -321,11 +321,11 @@ def verdict(linux, macos):
     return 'PASS'
 
 
-def attribution(frozen_pages, unsteady):
-    """Whose a class over 2% is: `frozen_pages` is {page: the class's units on it} on the frozen side, `unsteady` the pages where the fleet's two captures disagree or are in another page state."""
-    total = sum(frozen_pages.values())
+def attribution(pages, unsteady):
+    """Whose a class over 2% is: `pages` is {page: the class's units on it}, none for a class the frozen side does not have, `unsteady` the pages where the fleet's two captures disagree or are in another page state."""
+    total = sum(pages.values())
     if not total: return FLEET_STATE      # there on the live side alone
-    return FLEET_STATE if 2 * sum(n for page, n in frozen_pages.items() if page in unsteady) > total else FORESAY
+    return FLEET_STATE if 2 * sum(n for page, n in pages.items() if page in unsteady) > total else FORESAY
 
 
 def unsteady_pages(round_dir, build, reading, group):
@@ -337,6 +337,14 @@ def unsteady_pages(round_dir, build, reading, group):
     return {page for page, s in status.items() if s['status'] != 'comparable'} | {page for page, channels in by_page.items() if channel in channels}
 
 
+def alone(round_dir, reading):
+    """Takes every other reading out of a scored round: a macOS round is scored beside the live Linux reading, which compare_builds.py needs and which is no figure of macOS's."""
+    held = os.path.join(round_dir, 'held-out')
+    for build in os.listdir(held):
+        for other in os.listdir(os.path.join(held, build)):
+            if other != reading and os.path.isdir(os.path.join(held, build, other)): shutil.rmtree(os.path.join(held, build, other))
+
+
 def side_bars(score, side):
     """{(build, reading): bar} of one scored side, none where it was not scored."""
     round_dir, _ = frozen_pages.round_dirs(score, side)
@@ -345,14 +353,21 @@ def side_bars(score, side):
     return {(b['build'], b['reading']): b for b in records.bars(round_dir) if b['reading'] == reading}
 
 
+def groups_missed(round_dir, build, reading):
+    """The classes a reading has any unit in, over the bar or not."""
+    return {f"{m['cause']}, {m['channel']}" for m in load(os.path.join(round_dir, 'held-out', build, reading, 'misses.json'))['misses']}
+
+
 def classes_over(score, side, found):
-    """A line for each class over 2% of a reading's units, with whose it is."""
+    """A line for each class over 2% of a reading's units, with whose it is. A class of another side that the frozen side of the same build has no unit of is the fleet's (rule.md)."""
     round_dir, _ = frozen_pages.round_dirs(score, side)
+    frozen_round, _ = frozen_pages.round_dirs(score, 'frozen')
     lines = []
     for (build, reading), bar in found.items():
         for over in bar['over']:
             unsteady = unsteady_pages(round_dir, build, reading, over['group'])
-            lines.append(f"{build} {side}: `{over['group']}` {over['count']} of {bar['units']} units = {records.share(over['count'], bar['units'])}: {attribution(over['pages'], unsteady)}"
+            on_frozen = side == 'frozen' or over['group'] in groups_missed(frozen_round, build, KEPT_SIDES['frozen'][0])
+            lines.append(f"{build} {side}: `{over['group']}` {over['count']} of {bar['units']} units = {records.share(over['count'], bar['units'])}: {attribution(over['pages'] if on_frozen else {}, unsteady)}"
                          f" ({sum(n for p, n in over['pages'].items() if p in unsteady)} of them on pages the fleet was unsteady on)")
     return lines
 
@@ -407,6 +422,7 @@ COMMANDS = {
     'batches': (lambda a: print(write_batches(load(a.pages), a.out)), ('pages', 'out')),
     'differing': (differing_command, ('records', 'pages', 'out')),
     'sides': (lambda a: make_sides(a.pages, a.records, a.score), ('pages', 'records', 'score')),
+    'alone': (lambda a: alone(a.round, a.reading), ('round', 'reading')),
     'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
     'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),
 }
