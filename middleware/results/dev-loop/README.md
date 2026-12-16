@@ -157,6 +157,21 @@ The exam of 28 fresh pages (A11-641) failed on unexplained stops, and `off scree
 
 A tooltip's script adds `aria-describedby` to its button as it takes the focus, so no tree read before the move has it. NVDA says it; the runtime now asks the browser for it with the name. It matches 8 units on each build, all on one dev page.
 
+## The unexplained stops: the fleet's page state, ours, and unknown
+
+The second exam of fresh pages (A11-642) was filed on this: `unexplained, stops` that are ours at or under 1.5% of all units on the dev pages. `unexplained_split.py` splits the class by rule, from the fleet's captures, the reading and a browser that presses on each saved page what the fleet's probes pressed. A unit is **page state** where a rule shows it, **unknown** where the test's browser had a consent dialog the fleet did not have (every unit of such a page), and **ours** otherwise. Run it after a pass: `sh middleware/agreement/unexplained_split.sh <the pass's out folder> <its readings folder>`.
+
+On the frozen pages, Chromium 160, of 9462 units:
+
+| reading | the class | page state | unknown | ours |
+|---|---|---|---|---|
+| pass 14, the test's old walk, about when the first exam ran | 228 (2.4%) | 94 (1.0%) | 18 (0.2%) | 116 (1.2%) |
+| pass 17, second reading | 288 (3.0%) | 94 (1.0%) | 85 (0.9%) | 109 (1.2%) |
+
+**The unknown units, settled once.** The two pages (dictionary.com and thesaurus.com, 85 units) were walked again with their dialog dismissed first, one at a time (the suite's `banner` project): 81 of the units then match, and 4 do not (three of a third party's video player, one `off screen`). With those 4 counted as ours, pass 17 is **page state 175 (1.8%), ours 113 (1.2%)**.
+
+**The dev figure does not tell what fresh pages will give.** The dev pages have guided every pass, and ours was 1.4% or less at the time of the first exam, which failed with Foresay's share of the class at 2.8%.
+
 ## What is left on the frozen pages
 
 As of pass 10, three classes are over 1.5% on each build. Their 654 units on 160, by whose they are:
