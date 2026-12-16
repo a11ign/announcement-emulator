@@ -1,0 +1,188 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+2367 misses in the listed readings' figures (1983 more are `page state` and outside them; 828 units are `fleet-differs`, no miss, and outside them)
+
+  643  27.2%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 323, 160.0.8195.19 devtools-linux 320
+        pages: http://capture-host:18135/search/ (208), http://capture-host:18108/ (98), http://capture-host:18182/ (36), http://capture-host:18133/ (30), http://capture-host:18145/ (28), http://capture-host:18117/ (26)
+        stops: "Here's how you know, button, focused, expanded" -> 'Skip to main content, link, focused, linked, same page'
+        stops: 'Interior Announces Establishment of Coltsville National Historical Park, link, focused, linked' -> 'Interior Announces Establishment of \ufeff \ufeffColtsville National Historical Park, link, focused, linked'
+
+  483  20.4%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 241, 160.0.8195.19 devtools-linux 242
+        pages: http://capture-host:18133/ (134), http://capture-host:18167/ (98), http://capture-host:18180/ (50), http://capture-host:18130/findapark/index.htm (42), http://capture-host:18108/ (28), http://capture-host:18113/ (28)
+        stops: 'You Tube, document, focused, read only, ￼' -> ''
+        stops: '11 March 2027, button, focused' -> ''
+
+  361  15.3%  past the end of the predicted walk, the test finished
+        by reading: 159.0.8154.6 devtools-linux 181, 160.0.8195.19 devtools-linux 180
+        pages: http://capture-host:18121/ (196), http://capture-host:18124/ (68), http://capture-host:18120/ (56), http://capture-host:18156/ (35), http://capture-host:18140/gb/en (4), http://capture-host:18180/ (2)
+        stops: 'Unable to play media., grouping, unavailable, focused' -> ''
+        stops: 'Unable to play media., grouping, unavailable, focused' -> ''
+
+  260  11.0%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-linux 130, 160.0.8195.19 devtools-linux 130
+        pages: http://capture-host:18118/ (122), http://capture-host:18114/ (80), http://capture-host:18109/ (24), http://capture-host:18181/ (16), http://capture-host:18174/ (12), http://capture-host:18102/ (2)
+        headings: '3 slash 3, grouping, Combatting Fraud in Federally Funded, State-Administered Programs, heading, lev' -> ''
+        headings: '3 slash 3, grouping, Combatting Fraud in Federally Funded, State-Administered Programs, heading, lev' -> ''
+
+  218   9.2%  chromium build, links
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 213
+        pages: http://capture-host:18148/worldclock/ (200), http://capture-host:18146/newshour/ (9), http://capture-host:18106/ (5), http://capture-host:18107/ (4)
+        links: 'Mc Gill University, same page, link, heading, level 1' -> 'list, with 1 item, Fr, link'
+        links: 'Current Local Times Around the World, column 5, Los Angeles, link' -> ''
+
+  110   4.6%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 55, 160.0.8195.19 devtools-linux 55
+        pages: http://capture-host:18151/search?q=parser (54), http://capture-host:18171/ (30), http://capture-host:18120/ (10), http://capture-host:18124/ (10), http://capture-host:18107/ (4), http://capture-host:18146/newshour/ (2)
+        links: '6 slash 9, grouping, March Through the Arch, link, heading, level 2' -> ''
+        links: '6 slash 9, grouping, March Through the Arch, link, heading, level 2' -> ''
+
+   48   2.0%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 24, 160.0.8195.19 devtools-linux 24
+        pages: http://capture-host:18107/ (8), http://capture-host:18180/ (8), http://capture-host:18118/ (4), http://capture-host:18176/ (4), http://capture-host:18105/ (2), http://capture-host:18108/ (2)
+        headings: 'Opportunity Zones, heading, level 2' -> 'English, Opportunity Zones, heading, level 2'
+        headings: 'Opportunity Zones, heading, level 2' -> 'English, Opportunity Zones, heading, level 2'
+
+   31   1.3%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 11, 160.0.8195.19 devtools-linux 20
+        pages: http://capture-host:18107/ (10), http://capture-host:18125/ (7), http://capture-host:18176/ (6), http://capture-host:18114/ (4), http://capture-host:18151/search?q=parser (4)
+        formFields: 'Go to slide 8, button' -> 'Go to slide 8, button, current'
+        formFields: 'Dark, button, menu item' -> 'navigation landmark, Change color scheme. Current: system, button, collapsed'
+
+   29   1.2%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 15, 160.0.8195.19 devtools-linux 14
+        pages: http://capture-host:18107/ (5), http://capture-host:18133/ (4), http://capture-host:18182/ (4), http://capture-host:18176/ (3), http://capture-host:18117/ (2), http://capture-host:18155/ (2)
+        stops: 'Visiting Campus, link, focused, linked' -> 'Visiting Campus, link, focused, invisible, linked'
+        stops: 'Search for:, edit, focused, off screen, Search..., blank' -> 'edit, focused, Search..., blank'
+
+   28   1.2%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 12, 160.0.8195.19 devtools-linux 16
+        pages: http://capture-host:18107/ (10), http://capture-host:18151/search?q=parser (9), http://capture-host:18125/ (7), http://capture-host:18171/ (2)
+        formFields: 'Ask Northwestern, button, expanded' -> ''
+        formFields: 'search landmark, Search, button' -> ''
+
+   24   1.0%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 15, 160.0.8195.19 devtools-linux 9
+        pages: http://capture-host:18107/ (6), http://capture-host:18125/ (6), http://capture-host:18174/ (4), http://capture-host:18108/ (2), http://capture-host:18171/ (2), http://capture-host:18176/ (2)
+        links: 'clickable, 7 slash 9, grouping, The Garage, link, heading, level 2' -> 'clickable, 6 slash 9, grouping, March Through the Arch, link, heading, level 2'
+        links: 'main landmark, For 25 Years, the CAS Writing Program Has Been the Backbone of Undergraduate Educatio' -> 'For 25 Years, the CAS Writing Program Has Been the Backbone of Undergraduate Education at BU, link, '
+
+   12   0.5%  no counterpart, typed
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18181/ (12)
+        typed: '1' -> ''
+        typed: '1' -> ''
+
+   12   0.5%  prompt, graphics
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18108/ (2), http://capture-host:18120/ (2), http://capture-host:18124/ (2), http://capture-host:18148/worldclock/ (2), http://capture-host:18171/ (2), http://capture-host:18174/ (2)
+        graphics: 'content info landmark, navigation landmark, list, with 3 items, figure, To get missing image descrip' -> ''
+        graphics: 'content info landmark, navigation landmark, list, with 3 items, figure, To get missing image descrip' -> ''
+
+   12   0.5%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18174/ (4), http://capture-host:18113/ (2), http://capture-host:18114/ (2), http://capture-host:18170/ (2), http://capture-host:18173/ (2)
+        landmarks: 'Latest News from the Adafruit Blog, region, Latest Newsfrom the Adafruit Blog, heading, level 2, Giv' -> 'Latest News from the Adafruit Blog, region, Latest Newsfrom the Adafruit Blog, heading, level 2, Cir'
+        landmarks: 'Latest News from the Adafruit Blog, region, Latest Newsfrom the Adafruit Blog, heading, level 2, Giv' -> 'Latest News from the Adafruit Blog, region, Latest Newsfrom the Adafruit Blog, heading, level 2, Cir'
+
+   10   0.4%  chromium build, landmarks
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18109/ (2), http://capture-host:18117/ (2), http://capture-host:18174/ (2), http://capture-host:18170/ (1), http://capture-host:18182/ (1), http://capture-host:18106/ (1)
+        landmarks: 'main landmark, section, Search for:, edit, I' -> 'main landmark, section, Search for:, edit, Ac'
+        landmarks: 'navigation landmark, Admissions, button, Research, button, Student life, button, Why Montreal, butto' -> 'navigation landmark, Admissions, button'
+
+===== live pages
+3605 misses in the listed readings' figures (3326 more are `page state` and outside them; 2268 units are `fleet-differs`, no miss, and outside them)
+
+  840  23.3%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 421, 160.0.8195.19 devtools-linux 419
+        pages: https://www.timeanddate.com/worldclock/ (288), https://news.ycombinator.com/ (178), https://slashdot.org/ (98), https://www.walmart.com/ (57), https://crates.io/search?q=parser (54), https://www.businessinsider.com/ (50)
+        links: 'Ask Northwestern, region, Learn more about Ask Northwestern, link' -> ''
+        links: 'Stream Business Insider, link' -> ''
+
+  621  17.2%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 311, 160.0.8195.19 devtools-linux 310
+        pages: https://news.ycombinator.com/ (198), https://www.voanews.com/ (66), https://jsfiddle.net/ (52), https://www.independent.co.uk/ (50), https://www.nps.gov/findapark/index.htm (46), https://www.bu.edu/ (28)
+        stops: 'Energy Department Announces $3 Billion Loan to Strengthen Grid Reliability and Energy Security in Ha' -> ''
+        stops: 'Energy Department Announces $3 Billion Loan to Strengthen Grid Reliability and Energy Security in Ha' -> ''
+
+  433  12.0%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 214, 160.0.8195.19 devtools-linux 219
+        pages: https://www.timeanddate.com/worldclock/ (112), https://www.voanews.com/ (82), https://www.abebooks.co.uk/ (74), https://www.businessinsider.com/ (34), https://news.ycombinator.com/ (28), https://slashdot.org/ (20)
+        links: 'Start your application, link' -> 'Find your program, link'
+        links: 'Are The Bitcoin Faithful Losing Their Religion and Cashing Out?, link, heading, level 2' -> '(bleepingcomputer dot com), link, External link - https: slash slash www dot bleepingcomputer dot co'
+
+  414  11.5%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 207, 160.0.8195.19 devtools-linux 207
+        pages: https://www.voanews.com/ (52), https://www.independent.co.uk/ (40), https://www.bu.edu/ (38), https://www.census.gov/ (34), https://www.walmart.com/ (24), https://news.ycombinator.com/ (24)
+        stops: 'Interior Announces Establishment of Coltsville National Historical Park, link, focused, linked' -> 'Interior Announces Establishment of \ufeff \ufeffColtsville National Historical Park, link, focused, linked'
+        stops: 'Interior Announces Establishment of Coltsville National Historical Park, link, focused, linked' -> 'Interior Announces Establishment of \ufeff \ufeffColtsville National Historical Park, link, focused, linked'
+
+  254   7.0%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 127, 160.0.8195.19 devtools-linux 127
+        pages: https://www.independent.co.uk/ (84), https://www.voanews.com/ (54), https://www.motherjones.com/ (34), https://slashdot.org/ (22), https://www.ucla.edu/ (14), https://www.epa.gov/ (12)
+        headings: 'content info landmark, HEADQUARTERS, heading, level 3' -> 'content info landmark, English, HEADQUARTERS, heading, level 3'
+        headings: 'content info landmark, HEADQUARTERS, heading, level 3' -> 'content info landmark, English, HEADQUARTERS, heading, level 3'
+
+  178   4.9%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-linux 89, 160.0.8195.19 devtools-linux 89
+        pages: https://www.vitacost.com/ (56), https://www.independent.co.uk/ (54), https://www.voanews.com/ (20), https://www.motherjones.com/ (18), https://www.tablesgenerator.com/ (16), https://www.nsw.gov.au/ (4)
+        headings: '3 slash 3, grouping, Combatting Fraud in Federally Funded, State-Administered Programs, heading, lev' -> ''
+        headings: '3 slash 3, grouping, Combatting Fraud in Federally Funded, State-Administered Programs, heading, lev' -> ''
+
+  150   4.2%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 75, 160.0.8195.19 devtools-linux 75
+        pages: https://regex101.com/ (90), https://www.vitacost.com/ (14), https://www.dictionary.com/ (12), https://www.businessinsider.com/ (10), https://www.walmart.com/ (8), https://crates.io/search?q=parser (6)
+        formFields: 'Submit question, button, unavailable' -> ''
+        formFields: 'Submit question, button, unavailable' -> ''
+
+  118   3.3%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 60, 160.0.8195.19 devtools-linux 58
+        pages: https://www.bu.edu/ (59), https://news.ycombinator.com/ (14), https://www.independent.co.uk/ (14), https://caniuse.com/ (12), https://www.census.gov/ (6), https://www.utexas.edu/ (3)
+        stops: 'Campus Life, link, focused, linked, off screen' -> 'Campus Life, link, focused, linked'
+        stops: 'Campus Life, link, focused, linked, off screen' -> 'Degree Programs, link, focused, linked'
+
+   77   2.1%  past the end of the predicted walk, the test finished
+        by reading: 159.0.8154.6 devtools-linux 38, 160.0.8195.19 devtools-linux 39
+        pages: https://www.nsw.gov.au/ (45), https://www.thesaurus.com/ (24), https://www.dictionary.com/ (6), https://jsfiddle.net/ (2)
+        stops: 'link, focused, linked' -> ''
+        stops: 'Editor content, editor, focused, has auto complete, multi line, blank' -> ''
+
+   57   1.6%  chromium build, links
+        by reading: 159.0.8154.6 devtools-linux 26, 160.0.8195.19 devtools-linux 31
+        pages: https://news.ycombinator.com/ (30), https://caniuse.com/ (10), https://slashdot.org/ (10), https://www.mcgill.ca/ (4), https://www.northwestern.edu/ (2), https://www.house.gov/ (1)
+        links: 'English, Mc Gill University, same page, link, heading, level 1' -> 'navigation landmark, list, with 7 items, English, Scholarships and financial aid, link'
+        links: '116, link, heading, level 2' -> 'unable to perform basic tasks with their universal remotes since December 9, link'
+
+   56   1.6%  chromium build, headings
+        by reading: 159.0.8154.6 devtools-linux 28, 160.0.8195.19 devtools-linux 28
+        pages: https://slashdot.org/ (16), https://www.independent.co.uk/ (15), https://www.dictionary.com/ (8), https://www.thesaurus.com/ (8), https://www.northwestern.edu/ (4), https://www.irs.gov/forms-instructions-and-publications (2)
+        headings: 'clickable, 7 slash 9, grouping, The Garage, link, heading, level 2' -> 'clickable, 6 slash 9, grouping, March Through the Arch, link, heading, level 2'
+        headings: 'main landmark, Leeroy Jenkins video game person facepalming, heading, level 3, link' -> 'main landmark, deepfake disguised face robot, heading, level 3, link'
+
+   54   1.5%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-linux 27, 160.0.8195.19 devtools-linux 27
+        pages: https://www.walmart.com/ (26), https://slashdot.org/ (12), https://www.voanews.com/ (6), https://www.timeanddate.com/worldclock/ (6), https://www.motherjones.com/ (4)
+        graphics: 'People stand outside a one-story building with a sign that reads, Milwaukee Islamic Dawah Center. Th' -> ''
+        graphics: 'People stand outside a one-story building with a sign that reads, Milwaukee Islamic Dawah Center. Th' -> ''
+
+   46   1.3%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-linux 23, 160.0.8195.19 devtools-linux 23
+        pages: https://www.motherjones.com/ (30), https://www.voanews.com/ (6), https://slashdot.org/ (6), https://www.euronews.com/ (2), https://caniuse.com/ (2)
+        graphics: 'list, with 2 items, A photograph of a Caucasian man in a black t-shirt and jeans standing outdoors a' -> 'list, with 2 items, A protest sign reading Assault weapons bans save lives is held aloft in front of'
+        graphics: 'list, with 2 items, A photograph of a Caucasian man in a black t-shirt and jeans standing outdoors a' -> 'list, with 2 items, A protest sign reading Assault weapons bans save lives is held aloft in front of'
+
+   44   1.2%  unexplained, lists
+        by reading: 159.0.8154.6 devtools-linux 22, 160.0.8195.19 devtools-linux 22
+        pages: https://crates.io/search?q=parser (18), https://www.motherjones.com/ (8), https://www.voanews.com/ (8), https://slashdot.org/ (6), https://www.abebooks.co.uk/ (4)
+        lists: 'main landmark, list, with 2 items, The Trump Administration Says His Arch Will Stop Terrorists, head' -> 'main landmark, list, with 2 items, Border Patrol Agent Charged With Murder of Alex Pretti, heading, '
+        lists: 'main landmark, list, with 2 items, The Trump Administration Says His Arch Will Stop Terrorists, head' -> 'main landmark, list, with 2 items, Border Patrol Agent Charged With Murder of Alex Pretti, heading, '
+
+   42   1.2%  no counterpart, landmarks
+        by reading: 159.0.8154.6 devtools-linux 21, 160.0.8195.19 devtools-linux 21
+        pages: https://www.vitacost.com/ (36), https://www.businessinsider.com/ (4), https://www.walmart.com/ (2)
+        landmarks: 'clickable, section, Add to cart - California Gold Nutrition, GLP-1 Support Formula with Collagen Pep' -> ''
+        landmarks: 'clickable, section, Add to cart - California Gold Nutrition, GLP-1 Support Formula with Collagen Pep' -> ''
+
