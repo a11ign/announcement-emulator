@@ -25,6 +25,7 @@ os.environ.setdefault('EMU_FLEET_VOICES', '1')
 import flags
 from sweeper import sweep_snapshot
 
+DRAWN_FROM = 0x2100      # the first code point an icon CSS draws is taken to have (cdp.py `LISTENER` takes the same): symbols, arrows and private-use glyphs lie above it, Latin letters and punctuation below
 PAGE_SWEEP_LIMIT = 6      # the most sweeps of one page's later states (a route, a dialog): each costs seconds on a real page, and a page can change state without end. A `load` is always swept, and is not counted
 STATE_QUIET = 1.5      # seconds without a new tree after which the state of a page is taken as complete and swept
 LATE_SWEEPS = 1      # how many times a page whose `load` went quiet is swept again because it changed afterwards (A11-609): a page can change without end, and each sweep costs seconds on a real page
@@ -284,6 +285,38 @@ def named_while_focused(snap, uid, name):
     return dict(snap, nodes=[dict(m, name=name) if m is n else m for m in snap['nodes']])
 
 
+def subtree(snap, node):
+    """`node` and every node it holds, in tree order."""
+    waiting = [node]
+    while waiting:
+        each = waiting.pop(); yield each
+        waiting.extend(reversed(snap['_index'].get(each['ix'], [])))
+
+
+def redrawn(snap, node, drawn):
+    """`snap` with the characters CSS draws in `node` and what it holds made those the element showed as it took the focus (`drawn`, cdp.py `LISTENER`), in the drawn texts and in the names made from contents. A
+    character CSS draws is a text of its own in the tree, with no element behind it (no `backendId`). Where the tree has as many of them as the element showed, each is taken for the one shown in its place. The tree
+    stands as it was read where it has not, where one character would become two, or where the page's own words have that character too, in a text or a name: which is which is not told. A name an author gave
+    (`aria-label`) is never changed (A11-627: census.gov's cards change their arrow on `:focus`, and the walk was on before a tree showed it)."""
+    inside = list(subtree(snap, node))
+    texts = [n for n in inside if n['role'] == 'staticText' and n.get('name')]
+    held = [n['name'] for n in texts if n.get('backendId') is None and len(n['name']) == 1 and ord(n['name']) >= DRAWN_FROM]
+    if not drawn or len(held) != len(drawn) or held == list(drawn): return snap
+    shown = dict(zip(held, drawn))
+    if any(shown[old] != new for old, new in zip(held, drawn)): return snap      # one character would become two
+    own = ''.join(n['name'] for n in texts if n.get('backendId') is not None)
+    if any(old in own or any((n.get('name') or '').count(old) > held.count(old) for n in inside) for old in shown): return snap
+    table, ixs = str.maketrans(shown), {n['ix'] for n in inside if n.get('nameFrom') == 'contents'}
+    return index_children(dict(snap, nodes=[dict(n, name=n['name'].translate(table)) if n['ix'] in ixs and n.get('name') else n for n in snap['nodes']]))
+
+
+def drawn_on_focus(snap, node, event):
+    """What the element showed drawn as it took the focus, for a tree that may not show it: '' where `snap` itself was read with the focus on `node`, and so has what the page drew once it had it, the page's own
+    handlers of the focus included, which run after the listener asked."""
+    held = focus_node(snap)
+    return '' if held is not None and held['uid'] == node['uid'] else (event or {}).get('drawn') or ''
+
+
 def named_on_focus(node, event):
     """The name the browser gave the element once it had the focus, for a node the tree read without one, else None. Blink names a focusable list item or section from its content only while it has the focus
     (`AXObject::SupportsNameFromContents`: `consider_focus && IsFocused()`), so a tree read before the move has `''` for it; the page's `focusin` is asked what the browser says of the element right after the move
@@ -422,7 +455,7 @@ class Predictor:
         self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
         self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.unfound = []      # `unfound`: focus moves given up on, each with its cause, until they are reported
         self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
-        self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0}
+        self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0}
 
     # ---- output
     def emit(self, record):
@@ -553,7 +586,9 @@ class Predictor:
         what it says of the element once it had the focus (its name, and whether the browser could scroll it to) is what a tree read before the move does not."""
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
         name = named_on_focus(node, event)
-        self.read_from(focused_on(snap, node, name=name, offscreen=event is not None and stays_off_screen(page.trees, node, event)))
+        if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
+        focused = focused_on(snap, node, name=name, offscreen=event is not None and stays_off_screen(page.trees, node, event))
+        self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'])
         self.read_from(page.last)
@@ -931,4 +966,4 @@ class Predictor:
         """What the run counted, as `finish` answers it and as `abandon` does when `finish` failed."""
         return {'snapshots': self.stats['snapshots'], 'speechMs': round(self.stats['speechMs']), 'sweepMs': self.stats['sweeps'], 'keys': self.stats['keys'], 'focusEvents': self.stats['focusEvents'],
                 'unresolvedFocus': self.stats['unresolvedFocus'], 'earlierTreeFocus': self.stats['earlierTreeFocus'], 'skippedSweeps': self.skipped_sweeps, 'lostEvents': self.stats['lostEvents'],
-                'failedSweeps': self.stats['failedSweeps']}
+                'failedSweeps': self.stats['failedSweeps'], 'drawnUnread': self.stats['drawnUnread']}
