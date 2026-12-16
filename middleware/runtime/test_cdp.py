@@ -40,12 +40,16 @@ FOCUS_A_LINK = r"""
 const xhtml = process.argv[3] === 'xhtml';      // an XHTML document gives tag names as they are written, an HTML one in capitals
 const element = (tag, attributes, children = []) => ({
   nodeType: 1, tagName: xhtml ? tag : tag.toUpperCase(), localName: tag, childNodes: children, id: attributes.id || '', alt: attributes.alt || '', labels: null,
+  get children() { return children.filter(c => c.nodeType === 1); }, checkVisibility: () => attributes['data-display'] !== 'none' && attributes['data-display'] !== 'contents',
   get textContent() { return children.map(c => c.nodeType === 3 ? c.data : c.textContent).join(''); },
   getAttribute: name => name in attributes ? attributes[name] : null, closest: () => null,
   querySelector(wanted) { return children.find(c => c.nodeType === 1 && (c.localName === wanted || c.querySelector(wanted))) || null; },
 });
 const text = data => ({nodeType: 3, data});
 const handlers = {};
+// What CSS draws in an element is said by its attributes: `data-before`, `data-after`, `data-display`, `data-visibility`.
+globalThis.getComputedStyle = (of, which) => ({display: of.getAttribute('data-display') || 'inline', visibility: of.getAttribute('data-visibility') || 'visible',
+  content: which && of.getAttribute(which.replace('::', 'data-')) ? '"' + of.getAttribute(which.replace('::', 'data-')) + '"' : 'none'});
 globalThis.window = globalThis;
 globalThis.location = {href: 'http://example.test/'};
 globalThis.addEventListener = (type, handler) => { (handlers[type] ||= []).push(handler); };
@@ -94,6 +98,25 @@ class TheNamesOfAFocusedElement(unittest.TestCase):
 
     def test_the_pictures_are_not_among_the_names_so_a_dialog_is_reported_as_before(self):
         self.assertEqual(reports_of_a_link(self.LOGO)['dialog']['names'], [])
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class WhatCssDrawsInAFocusedElement(unittest.TestCase):
+    """A11-627: the characters `::before` and `::after` draw, as the tree has them."""
+    def drawn(self, *children): return reports_of_a_link(list(children))['focus']['drawn']
+
+    def test_they_are_told_in_the_order_of_the_tree(self):
+        self.assertEqual(self.drawn(['span', {'data-before': '\u2605', 'data-after': '\u2192'}, [['i', {'data-before': '\ufaf7'}]]]), '\u2605\ufaf7\u2192')
+
+    def test_what_is_not_shown_or_is_hidden_from_a_reader_is_not_told(self):
+        hidden = [{'data-display': 'none'}, {'data-visibility': 'hidden'}, {'aria-hidden': 'true'}]
+        self.assertEqual(self.drawn(*(['i', dict(how, **{'data-before': '\ue001'})] for how in hidden)), '')
+
+    def test_an_element_with_no_box_still_draws(self):
+        self.assertEqual(self.drawn(['i', {'data-display': 'contents', 'data-before': '\ue001'}]), '\ue001')
+
+    def test_an_ordinary_letter_or_a_run_of_text_is_not_an_icon(self):
+        self.assertEqual(self.drawn(['i', {'data-before': 'a', 'data-after': '\u2192 next'}]), '')
 
 
 class TheListener(unittest.TestCase):

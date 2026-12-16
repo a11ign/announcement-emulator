@@ -59,16 +59,18 @@ LISTENER = r"""(() => {
   for (const type of ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll']) addEventListener(type, () => tick(type), true);
   tick('installed');
   addEventListener('keydown', e => { if (e.isTrusted) send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()}); }, true);
-  // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown), in order, such as the arrow of an icon font. A style of its own can change them (`:focus`),
-  // NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).
+  // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`), in the order the tree has them, such as the arrow of an icon font. A
+  // style of its own can change them (`:focus`), NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).
   const drawn = el => {
     try {      // a focus that is not told of is worse than one told of without this
-      let out = '';
-      for (const each of [el, ...el.querySelectorAll('*')].slice(0, 100)) {
-        if (each !== el && !each.checkVisibility()) continue;
-        for (const which of ['::before', '::after']) { const style = getComputedStyle(each, which), one = style.display !== 'none' && /^"(.)"$/u.exec(style.content); if (one && one[1].codePointAt(0) >= 0x2100) out += one[1]; }
-      }
-      return out;
+      let out = '', seen = 0;
+      const mark = (each, which) => { const style = getComputedStyle(each, which), one = style.display !== 'none' && style.visibility === 'visible' && /^"(.)"$/u.exec(style.content); if (one && one[1].codePointAt(0) >= 0x2100) out += one[1]; };
+      const visit = each => {
+        if (++seen > 100 || each.getAttribute('aria-hidden') === 'true') return;
+        if (each !== el && getComputedStyle(each).display !== 'contents' && !each.checkVisibility()) return;      // `checkVisibility` says no of an element with no box, whose content is shown all the same
+        mark(each, '::before'); for (const child of each.children) visit(child); mark(each, '::after');
+      };
+      visit(el); return out;
     } catch (x) { return ''; }
   };
   // The element that took the focus is kept, numbered, until the runtime has asked the browser which DOM node it is (cdp.py `_resolve`): the focus may have moved on by then, and the names above are only a guess at the tree's.

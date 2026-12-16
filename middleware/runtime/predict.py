@@ -286,16 +286,27 @@ def named_while_focused(snap, uid, name):
 
 def redrawn(snap, node, drawn):
     """`snap` with the characters CSS draws in `node` and what it holds made those the element showed as it took the focus (`drawn`, cdp.py `LISTENER`), in the node's name and in every name under it. A character CSS
-    draws is a text of its own in the tree. Where the tree has as many of them as the element showed, each is taken for the one shown in its place; where it has not, the tree stands as it was read (A11-627:
-    census.gov's cards change their arrow on `:focus`, and the walk was on before a tree showed it)."""
+    draws is a text of its own in the tree, with no element behind it (no `backendId`). Where the tree has as many of them as the element showed, each is taken for the one shown in its place. The tree stands as it
+    was read where it has not, where one character would become two, or where the page's own text has that character too: which is which is not told (A11-627: census.gov's cards change their arrow on `:focus`, and
+    the walk was on before a tree showed it)."""
     inside, waiting = [], [node]
     while waiting:
         each = waiting.pop(); inside.append(each)
         waiting.extend(reversed(snap['_index'].get(each['ix'], [])))
-    held = [n['name'] for n in inside if n['role'] == 'staticText' and len(n.get('name') or '') == 1 and ord(n['name']) >= 0x2100]
+    held = [n['name'] for n in inside if n['role'] == 'staticText' and n.get('backendId') is None and len(n.get('name') or '') == 1 and ord(n['name']) >= 0x2100]
     if not drawn or len(held) != len(drawn) or held == list(drawn): return snap
-    shown, ixs = str.maketrans(''.join(held), drawn), {n['ix'] for n in inside}
-    return index_children(dict(snap, nodes=[dict(n, name=n['name'].translate(shown)) if n['ix'] in ixs and n.get('name') else n for n in snap['nodes']]))
+    shown = {}
+    if any(shown.setdefault(old, new) != new for old, new in zip(held, drawn)): return snap
+    if any((n.get('name') or '').count(old) > held.count(old) for n in inside for old in shown): return snap
+    table, ixs = str.maketrans(shown), {n['ix'] for n in inside}
+    return index_children(dict(snap, nodes=[dict(n, name=n['name'].translate(table)) if n['ix'] in ixs and n.get('name') else n for n in snap['nodes']]))
+
+
+def drawn_on_focus(snap, node, event):
+    """What the element showed drawn as it took the focus, for a tree that may not show it: '' where `snap` itself was read with the focus on `node`, and so has what the page drew once it had it, the page's own
+    handlers of the focus included, which run after the listener asked."""
+    held = focus_node(snap)
+    return '' if held is not None and held['uid'] == node['uid'] else (event or {}).get('drawn') or ''
 
 
 def named_on_focus(node, event):
@@ -568,7 +579,7 @@ class Predictor:
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
         name = named_on_focus(node, event)
         focused = focused_on(snap, node, name=name, offscreen=event is not None and stays_off_screen(page.trees, node, event))
-        self.read_from(redrawn(focused, node_of(focused, node['uid']), (event or {}).get('drawn') or ''))
+        self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'])
         self.read_from(page.last)

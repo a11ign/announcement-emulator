@@ -160,6 +160,25 @@ class WhatAFocusStyleDraws(unittest.TestCase):
     def test_the_character_shown_as_it_took_the_focus_is_the_one_said(self):
         self.assertEqual(self.card('\ufaf7'), ['Data \ufaf7', 'Data', '\ufaf7', 'More \ufaf8', '\ufaf8'])
 
+    def names(self, drawn, *held):
+        """The names once a link holding the static texts `held`, each (name, whether an element is behind it), has taken the focus showing `drawn`."""
+        texts = [node(i, 'staticText', name, **({'backendId': i} if real else {})) for i, (name, real) in enumerate(held, 2)]
+        nodes = [dict(node(1, 'link', ' '.join(name for name, _ in held)), childrenIx=[t['ix'] for t in texts]), *texts]
+        return [n['name'] for n in predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], drawn)['nodes']][1:]
+
+    def test_a_character_of_the_pages_own_text_is_left_as_it_is(self):
+        self.assertEqual(self.names('\ue001', ('\u4e2d', True), ('x', True)), ['\u4e2d', 'x'], 'a hidden icon is not taken for a real character')
+        self.assertEqual(self.names('\u2197', ('\u2192', True), ('\u2192', False)), ['\u2192', '\u2192'], 'nor is the text changed with a drawn one like it')
+
+    def test_one_drawn_character_that_would_become_two_is_left_as_it_is(self):
+        self.assertEqual(self.names('\u2192\u2197', ('\u2192', False), ('\u2192', False)), ['\u2192', '\u2192'])
+
+    def test_a_tree_read_with_the_focus_on_the_node_has_what_it_shows(self):
+        link = dict(node(1, 'link'), uid=7)
+        for focus_ix, drawn in ((1, ''), (0, '\ufaf7')):
+            snap = {'nodes': [node(0, 'rootWebArea'), link], 'focusIx': focus_ix}
+            self.assertEqual(predict.drawn_on_focus(snap, link, {'drawn': '\ufaf7'}), drawn, focus_ix)
+
     def test_the_tree_stands_where_it_cannot_be_told_which_is_which(self):
         for drawn in ('', '\ufaf7\ufaf7', '\ufaf8'):
             self.assertEqual(self.card(drawn)[:3], ['Data \ufaf8', 'Data', '\ufaf8'], repr(drawn))
