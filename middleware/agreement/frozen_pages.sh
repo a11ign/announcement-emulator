@@ -152,7 +152,7 @@ score() {
 refuse_address() {
   [ -f "$HOME_DIR/serve.json" ] || return 0
   host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
-  ! grep -rlF "$host" "$1" || die "the files above hold the server's address: commit none of them"
+  python3 "$HERE/frozen_pages.py" refuse-address "$1" "$host"
 }
 
 command="${1:?record, serve-start, gate, serve-stop, collect, read or score}"; shift

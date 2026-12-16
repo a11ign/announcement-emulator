@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 frozen_pages.py on a HAR, a fleet job and censuses made up for the purpose (no third party's content): a page served the same twice, and what the two sides are made from."""
-import contextlib, io, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, unittest, urllib.error, urllib.request
+import contextlib, io, json, os, re, shutil, signal, socket, subprocess, sys, tarfile, tempfile, unittest, urllib.error, urllib.request
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -277,6 +277,19 @@ class Pages(unittest.TestCase):
         self.assertNotIn(BOX_HOST, json.dumps(named))
         self.assertEqual([(p['url'], p['address']) for p in fp.live_pages(named)['sample']], [(PAGE, PAGE)])
         self.assertEqual(len(fp.frozen_pages(DEV, SERVED)[0]['sample']), 2)
+
+
+class RefuseAddress(Base):
+    def test_the_address_is_found_in_a_file_and_inside_a_packed_record_and_capture_host_is_not(self):
+        self.write('clean/figures.json', {'url': 'http://capture-host:18100/'})
+        self.assertEqual(fp.holding(self.path('clean'), BOX_HOST), [])
+        record = json.dumps({'capture': {'transcript': [f'link, http://{BOX_HOST}/a']}}).encode()
+        os.makedirs(self.path('dirty'))
+        with tarfile.open(self.path('dirty', 'fleet-records.tar.gz'), 'w:gz') as archive:
+            entry = tarfile.TarInfo('a.f1.json'); entry.size = len(record); archive.addfile(entry, io.BytesIO(record))
+        self.write('dirty/bars.txt', {'url': f'http://{BOX_HOST}:18100/'})
+        self.assertEqual(fp.holding(self.path('dirty'), BOX_HOST), ['bars.txt', 'fleet-records.tar.gz: a.f1.json'])
+        with self.assertRaisesRegex(SystemExit, 'commit none of them'): fp.main(['refuse-address', self.path('dirty'), BOX_HOST])
 
 
 class NameReport(unittest.TestCase):

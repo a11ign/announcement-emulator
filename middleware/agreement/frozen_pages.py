@@ -12,9 +12,10 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py name-report <report.json> <host> <out.json>             `capture-host` for the host in a Foresay report
     python3 frozen_pages.py sides     <frozen-pages.json> <results dir> <frozen records dir> <score dir>          the two round folders to score: the frozen pages, and the same pages live with their committed records
     python3 frozen_pages.py figures   <frozen-pages.json> <score dir> <figures.json>   both sides' figures, read from the scored folders
+    python3 frozen_pages.py refuse-address <results dir> <host>                     fails where a file of the results, or a record packed in one, holds the server's address
 
 The snapshot holds third parties' pages: it is never committed (the repository is public, ADR 0047), and the server's real address is not written into anything that is."""
-import argparse, base64, functools, hashlib, http.server, json, os, re, signal, sys, threading, urllib.parse
+import argparse, base64, functools, hashlib, http.server, json, os, re, signal, sys, tarfile, threading, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
@@ -398,6 +399,28 @@ def renamed(value, pattern):
 def name_report(text, host): return json.dumps(renamed(json.loads(text), re.compile(rf'(?<![\d.]){re.escape(host)}(?!\.?\d)')), ensure_ascii=False)
 
 
+# ---- what is committed
+
+def holding(directory, host):
+    """The files of `directory` that hold `host`, a packed record by its archive and name: a search of the files as they are on disk does not see inside one."""
+    found, wanted = [], host.encode()
+    for name in sorted(os.listdir(directory)):
+        path = os.path.join(directory, name)
+        if name.endswith('.tar.gz'):
+            with tarfile.open(path) as archive:
+                found += [f'{name}: {entry.name}' for entry in archive.getmembers() if entry.isfile() and wanted in archive.extractfile(entry).read()]
+        else:
+            with open(path, 'rb') as f:
+                if wanted in f.read(): found.append(name)
+    return found
+
+
+def refuse_address(directory, host):
+    """The repository is public: the server's address is in no file of the results."""
+    found = holding(directory, host)
+    if found: sys.exit('these hold the server\'s address, commit none of them:\n  ' + '\n  '.join(found))
+
+
 # ---- the two sides
 
 def round_dirs(score_dir, side): return tuple(os.path.join(score_dir, side, name) for name in ('round', 'records'))
@@ -497,6 +520,7 @@ def parser():
     command('name-report', 'report', 'host', 'out')
     command('sides', 'pages', 'results', 'records', 'score')
     command('figures', 'pages', 'score', 'out')
+    command('refuse-address', 'results', 'host')
     return ap
 
 
@@ -530,6 +554,7 @@ def main(argv):
         with open(a.report, encoding='utf-8') as f: text = f.read()
         with open(a.out, 'w', encoding='utf-8') as f: f.write(name_report(text, a.host))
     elif a.command == 'sides': make_sides(a.pages, a.results, a.records, a.score)
+    elif a.command == 'refuse-address': refuse_address(a.results, a.host)
     else:
         found = figures(a.pages, a.score); write_json(a.out, found); print(table(found))
     return 0

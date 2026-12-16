@@ -49,8 +49,9 @@ const census = () => ({
   links: document.querySelectorAll("a[href], area[href], [role=link]").length,
 });
 
-/** Refuse every http request of `page` to a host other than `url`'s, and list in `left` the addresses it tried to navigate itself to: the served policy stops what a page fetches, not where its script sends the window. */
-async function holdToServer(context, page, url, left) {
+/** Refuse every http request of `page` to a host other than `url`'s; the list returned fills with the addresses it tried to navigate itself to. The served policy stops what a page fetches, not where its script sends the window. */
+async function holdToServer(context, page, url) {
+  const left = [];
   const served = new URL(url).origin;
   await context.route(/^https?:/, (route) => {
     const request = route.request();
@@ -58,6 +59,7 @@ async function holdToServer(context, page, url, left) {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) left.push(request.url());
     return route.abort();
   });
+  return left;
 }
 
 /** Load `url` in a context of its own and count it. With `har`, the context records it. With `held`, the load is kept to the url's own server and `left` says where it tried to go. An answer of 400 or more is no page: a bot wall or an error is not a copy of the page asked for. */
@@ -66,10 +68,10 @@ export async function readPage(browser, url, { har, held = false } = {}) {
     viewport: VIEWPORT, serviceWorkers: "block",      // a service worker would answer requests the HAR then lacks
     ...(har ? { recordHar: { path: har, content: "embed", mode: "full" } } : {}),
   });
-  const left = [];
+  let left = [];
   try {
     const page = await context.newPage();
-    if (held) await holdToServer(context, page, url, left);
+    if (held) left = await holdToServer(context, page, url);
     const response = await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
     if (response && response.status() >= 400) return { error: `the page answered ${response.status()}` };
     await settle(page);
