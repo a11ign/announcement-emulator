@@ -46,9 +46,11 @@ def passes_by(position, style):
     return position == 'absolute' and style.get('position') in (None, 'static') and style.get('transform') in (None, 'none')
 
 
-def clips(style):
-    """Whether a box of this style cuts off what it holds: its `overflow` is not visible, and `overflow` applies to it."""
-    return style.get('display') not in UNCLIPPING_DISPLAYS and any(style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y'))
+def clips(element):
+    """Whether an element's box cuts off what it holds: its `overflow` is not visible, and `overflow` applies to it (it does to an <svg>, which is replaced, though its box be an inline one)."""
+    style = element.get('style', {})
+    applies = element.get('tag') == 'svg' or style.get('display') not in UNCLIPPING_DISPLAYS
+    return applies and any(style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y'))
 
 
 def is_required(properties, element):
@@ -212,9 +214,11 @@ class Dom:
     def get(self, backend): return self.by_backend.get(backend) or {}
 
     def extent(self, backend):
-        """The box the browser gives an element's object: its own, and for an inline element what is in it too, since an inline box is one line high whatever it holds (a link round an image)."""
+        """The box the browser gives an element's object: its own, and for an inline element what is laid out in it too, since an inline box is one line high whatever it holds (a link round an image). What is positioned out of
+        the line (a screen reader's hidden words, an overlay) is not in it; an element with no box of its own (`display: contents`) stands for what it holds."""
         element = self.get(backend); boxes = [element.get('bounds')]
-        if element.get('style', {}).get('display') == 'inline': boxes += [self.extent(child) for child in element.get('children', [])]
+        if element.get('style', {}).get('display') == 'inline' or not element.get('bounds'):
+            boxes += [self.extent(child) for child in element.get('children', []) if self.get(child).get('style', {}).get('position') not in ('absolute', 'fixed')]
         boxes = [box for box in boxes if box and box[2] and box[3]]
         if not boxes: return None
         left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
@@ -234,7 +238,7 @@ class Dom:
             style = holder.get('style', {}); bounds = holder.get('bounds')      # a style that was not read (no box, an older recording) is the one an element has by default
             if passes_by(position, style): continue
             position = style.get('position')
-            if bounds is not None and clips(style):
+            if bounds is not None and clips(holder):
                 left, top, right, bottom = max(left, bounds[0]), max(top, bounds[1]), min(right, bounds[0] + bounds[2]), min(bottom, bounds[1] + bounds[3])
                 if right <= left or bottom <= top: return number
             if 'popover' in holder.get('attrs', {}): break

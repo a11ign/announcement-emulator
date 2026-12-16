@@ -466,6 +466,18 @@ class WhichBoxClips(unittest.TestCase):
         self.assertIsNone(dom.clipped_by(2))
         self.assertEqual(self.clipper(box, line), 1)      # the same link with nothing in it
 
+    def test_what_is_positioned_out_of_an_inline_element_does_not_make_it_larger_and_what_has_no_box_does_not_hide_what_it_holds(self):
+        box, line, image = ([0, 0, 500, 100], self.HIDDEN), ([0, 100, 500, 16], {'display': 'inline'}), [0, 0, 500, 100]
+        for position, clipper in (('static', None), ('absolute', 1), ('fixed', 1)):
+            dom = dom_of(box, line, (image, {'position': position})); dom.by_backend[2]['children'] = [3]
+            self.assertEqual(dom.clipped_by(2), clipper, position)
+        dom = dom_of(box, line, (None, {}), (image, {})); dom.by_backend[2]['children'] = [3]; dom.by_backend[3]['children'] = [4]
+        self.assertIsNone(dom.clipped_by(2))
+
+    def test_an_svg_clips_what_it_holds_though_its_box_is_inline(self):
+        svg = (self.SHUT, {**self.HIDDEN, 'display': 'inline'}, {'tag': 'svg'})
+        self.assertEqual(self.clipper(svg, (self.LINK, {})), 1)
+
     def test_the_document_s_own_boxes_and_a_box_of_no_size_say_nothing(self):
         self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN, {'tag': 'body'}), (self.LINK, {})))
         self.assertIsNone(self.clipper((self.SHUT, self.HIDDEN), ([0, 100, 0, 20], {})))

@@ -189,6 +189,21 @@ class SpoiledReading(unittest.TestCase):
         self.assertIn('is spoiled: read it again', done.stderr)
 
 
+    def test_a_spoiled_reading_made_elsewhere_is_not_scored_either(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = kernel_says(d)
+            write_fake(d, 'python3', 'case "$2" in pages-file) echo /dev/null ;; whole) exit 1 ;; figure) echo SCORED ;; esac')
+            write_fake(d, 'node', 'exit 0')
+            for build in (A, B):
+                os.makedirs(os.path.join(d, 'readings', build))
+                for name in ('report.json', 'run.json'):
+                    with open(os.path.join(d, 'readings', build, name), 'w') as f: f.write('{}')
+            done = subprocess.run(['sh', SCRIPT, os.path.join(d, 'out'), *A_PASS, '--score-only', os.path.join(d, 'readings'), 'devtools-linux'], capture_output=True, text=True, timeout=60, env=env, cwd=d)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn('SCORED', done.stdout)
+        self.assertIn('is spoiled and is not scored', done.stderr)
+
+
 class SplitReport(unittest.TestCase):
     def test_only_the_pages_asked_for_stay_in_a_nested_report(self):
         spec = lambda a: {'title': f'keyboard walk of {a}', 'tests': []}

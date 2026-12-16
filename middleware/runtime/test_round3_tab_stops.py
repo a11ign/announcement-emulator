@@ -127,12 +127,17 @@ class AControlItsContainersClipAway(unittest.TestCase):
 
     def test_one_in_a_list_that_scrolled_between_the_trees_is_not_said_to_be_off_it(self):
         """Three Tabs through a list of one line: the second item is below it in the tree read before and above it in the one read after."""
-        trees = [tree_of(*(button(i, f'Item {i}', **({} if i == shown else {'clippedBy': 7})) for i in (1, 2, 3)), t=t) for t, shown in ((1, 1), (200, 3))]
-        self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][2], {'t': 10, 'backendNodeId': 2}))
+        trees = [tree_of(button(1, 'Item 2', clippedBy=7, location={'top': top}), t=t) for t, top in ((1, 30), (200, -30))]
+        self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
-    def test_another_box_that_opens_says_nothing_of_it(self):
-        trees = [tree_of(button(1, 'Link', clippedBy=7), button(2, 'Elsewhere', **extra), t=t) for t, extra in ((1, {'clippedBy': 8}), (200, {}))]
+    def test_what_happens_to_another_node_of_the_box_says_nothing_of_it(self):
+        """A skip link that the same box shows while it has the focus, and clips once it has not."""
+        trees = [tree_of(button(1, 'Link', clippedBy=7, location={'top': 30}), button(2, 'Skip', **extra), t=t) for t, extra in ((1, {}), (200, {'clippedBy': 7}))]
         self.assertTrue(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+
+    def test_one_that_another_box_clips_in_the_second_tree_is_not_said_to_be_off_it(self):
+        trees = [tree_of(button(1, 'Link', clippedBy=box), t=t) for t, box in ((1, 7), (200, 8))]
+        self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_a_move_to_it_waits_for_the_tree_that_shows_whether_it_was_uncovered(self):
         trees = self.trees(True, True)[:1]

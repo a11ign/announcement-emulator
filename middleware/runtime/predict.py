@@ -295,18 +295,14 @@ def named_on_focus(node, event):
 def view_moved(before, after):
     """Whether a node that both trees have is off the screen in one and on it in the other: the page was scrolled between them. The tree does not say where the page is scrolled to (the document's `scrollX` and `scrollY`
     are not read), only which nodes are in the viewport."""
-    return differs_between(before, after, lambda n: bool(n.get('state', {}).get('offscreen')))
+    off = lambda n: bool(n.get('state', {}).get('offscreen'))
+    was = {n['uid']: off(n) for n in before['nodes']}
+    return any(n['uid'] in was and was[n['uid']] != off(n) for n in after['nodes'])
 
 
-def differs_between(before, after, told):
-    """Whether `told` says one thing of a node in `before` and another of it in `after`, for any node that both trees have."""
-    was = {n['uid']: told(n) for n in before['nodes']}
-    return any(n['uid'] in was and was[n['uid']] != told(n) for n in after['nodes'])
-
-
-def clips_differently(before, after, clipper):
-    """Whether the box `clipper` cuts off other nodes in `after` than in `before`: it was scrolled or opened between them."""
-    return differs_between(before, after, lambda n: n.get('clippedBy') == clipper)
+def stays_clipped(was, now):
+    """Whether one box cuts a node off in both trees with the node where it was on the page: a box that scrolled between them, as a list does for the item a Tab goes to, moved it."""
+    return was.get('clippedBy') is not None and now.get('clippedBy') == was['clippedBy'] and now.get('location') == was.get('location')
 
 
 SCROLL_SETTLED_MS = 100      # a tree read within this time of a move shows the page before the browser has scrolled to the element: round 3's healthcare.gov trees began 11 to 17 ms after a focus and still had the node off the screen that the next, 76 ms after, has on it
@@ -341,14 +337,13 @@ def stays_off_screen(trees, node, event):
     that cannot scroll (a consent notice has locked it). NVDA is told the object's state as the browser has it, and says `off screen`. Any scroll between the two trees is the browser bringing something into view, and says
     nothing of this node: it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, or none after it, the node is taken as on the screen.
 
-    A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) is off the screen whatever the page scrolled, where that box did not scroll or open between them (`clips_differently`): the browser could not
-    bring it into view (A11-627: a shut drawer or sub-menu that the Tab key still walks). A scroll list that several Tabs went through is one that scrolled."""
+    A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and that has not moved (`stays_clipped`) is off the screen whatever the page scrolled: the browser could not bring it into view (A11-627: a
+    shut drawer or sub-menu that the Tab key still walks). An item of a scroll list that several Tabs went through has moved."""
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     if before is None or after is None: return False
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False
-    clipper = was.get('clippedBy')
-    if clipper is not None and now.get('clippedBy') == clipper and not clips_differently(before, after, clipper): return True
+    if stays_clipped(was, now): return True
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
     return not view_moved(before, after)
 
