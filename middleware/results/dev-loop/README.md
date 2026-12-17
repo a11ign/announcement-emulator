@@ -51,6 +51,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 20 | not a reading, so not counted as a measured pass: when the fleet says `off screen`, from two fleet jobs on test pages. No rule for the runtime came out of it and nothing changed | [#107](https://github.com/a11ign/announcement-emulator/pull/107) | not read | not read | - | - |
 | 21 | frozen pages, mean of two: `off screen` for a control kept left of the page or above it, which no scroll reaches. **Dropped** by the keep rule (the figure fell on both builds) | [#109](https://github.com/a11ign/announcement-emulator/pull/109) | 93.3% -> 93.1% (93.2, 93.0) | 93.5% -> 92.9% (92.5, 93.4) | 160: 2 (1), 159: 2 (1); first reading 2 (2) | 4, 38 and 37 min |
 | 22 | frozen pages, mean of two: a frame that takes the focus itself is a stop of the walk (`no counterpart, stops`, the one Foresay-own kind). **Kept** on the unit evidence (3 of its 4 units agree, in both readings) with the figure inside the band | [#117](https://github.com/a11ign/announcement-emulator/pull/117) | 93.1% -> 93.2% (93.0, 93.4) | not read (160 decides) | 160: 2 (2), then 2 (1); before 2 (2) | 4, 12 min 45 s and 11 min 20 s |
+| 23 | frozen pages: no fix, a final reading of merged `main` (#116 and #117 together, which no pass had read), both builds, recorded. `unexplained, stops` has no Foresay-own kind worth a fix (below). **The loop ends here** by the stop rule, with the table of what is left | this pull request | 93.2% -> 93.4% (the same package read again: 93.4 and 93.0 in pass 22) | not read -> 93.2% | 160: 2 (1), 159: 2 (1) | 4, 26 min 4 s for both builds, no process killed |
 
 ## Pass 0: what the baseline is made of
 
@@ -290,6 +291,60 @@ The ticket's Decision of 2026-12-16 ("On #111"): before any fix, say which kinds
 - **The macOS reading** was not run: the frozen pages are served on the agents host alone, and the Decision queues it behind A11-645 and A11-647's.
 
 **Next pass.** What `no counterpart, stops` leaves (200 units) is not Foresay's: the fleet's page state (109), the walk's start (28: jsfiddle.net's editor, catalog.data.gov), a lap's alignment (gao.gov 18), trello.com's skip link (17, the browser), and a tail. Two of those want a decision about the measure and not a fix: whether the walk starts from the top of the page when the page takes the focus on load (jsfiddle.net, the fleet's `resetFocusToDocumentStart` does it) and whether trello.com's ring may hold a link that Playwright's Chromium never reaches (the measure names no such thing). The pass after this one takes `unexplained, stops` (293 to 299 units, 3.1-3.2%, three pages hold 189 of them: the search page 104, 18124 43, 18120 42).
+
+## Pass 23: the last reading, and where the loop ends
+
+Development figures on seen pages (the frozen pages), never the production figure. The reading is of `main` as merged (the pull requests #116, A11-646, and #117, pass 22, which no pass had read together: #116 changed `main.py`'s recording and #117 `cdp.py` and `predict.py`), both builds, recorded (`--record`), 4 workers, 26 min 4 s, no process killed at the memory cap, 65 pages of which 60 are compared.
+
+| build | figure | `unexplained, stops` | `no counterpart, stops` | other classes over 1% |
+|---|---|---|---|---|
+| Chromium 160.0.8195.19 | 8846 of 9475 = **93.4%** | 290 (3.1%) | 180 (1.9%) | none |
+| Chromium 159.0.8154.6 | 8832 of 9475 = **93.2%** | 291 (3.1%) | 180 (1.9%) | none |
+
+Both builds are over the 93% bar. Two classes are over 1.5% and one over 2%, so the ticket's "no class above 1.5%" is not met as the measure counts. What stands in the way is not Foresay's, as the two tables below show.
+
+### What `unexplained, stops` (290 units on 160) is made of
+
+Counted from the pass's units table (`units/units.jsonl`), by what the fleet's text and Foresay's text differ in. The kinds are read off the units, by a script that compares the two texts; "page state" is the fleet's browser showing a page the test's does not, and not a fault of the prediction.
+
+| kind | units | whose | pages |
+|---|---|---|---|
+| ocw.mit.edu: panels the fleet's probes left open, whose controls its Tab walk meets | 104 | the fleet's page state | ocw.mit.edu 104 |
+| A consent dialog the fleet's captures hold no trace of | 85 | the fleet's page state (81 of 85 match once the dialog is dismissed, "The unknown units, settled once" above) | dictionary.com 43, thesaurus.com 42 |
+| The two sides differ only in `off screen` | 38 | the race between NVDA and the scroll, parked until the fleet's 1920x1080 (A11-643, "The fleet does not repeat `off screen`" above) | marksandspencer.com 10, nsw.gov.au 7, house.gov 4 |
+| The two sides differ only in `expanded` against `collapsed` | 10 | state the fleet's probes pressed | nine pages, one or two units each (nps.gov's find-a-park 2) |
+| The fleet's first stop is the `Here's how you know` button, open | 6 | state the fleet's probes pressed | six pages, one unit each: the `.gov` banner's `Here's how you know` button, the fleet's first stop, which its probes had opened |
+| Others, one cause each | 47 | cms.gov 11 (a menu open), classes.berkeley.edu 6 (a filter open), census.gov 6 (the calendar's date), northwestern.edu 5 (a video's text `Unable to play media.`), the rest one to four each: not looked at one by one | 30 pages |
+
+By the pages' own behaviour no large kind here is Foresay's: 243 of the 290 are page state or parked, and the 47 left are 0.5% of the units, spread over 30 pages with no kind of more than 11 units. The one-unit differences read (the order of a label and a role on one page's search field, an empty description on two others) are not one cause. A fix for any of them moves the figure by about 0.01 points, which no reading can tell from the run-to-run band (0.4 points on this loop's readings), so no pass could keep it by the keep rule. `no counterpart, stops` (180 units) is the table of pass 22, of which the one Foresay-own kind, the frame, is fixed: its 178 units are the fleet's page state (109), the walk's start (28), a lap's alignment (18), the browsers' (17, trello.com) and a dialog (6), and the tail of 21 is under 0.3%.
+
+### Why the loop ends
+
+The ticket's Decision of 2026-12-15 (overnight) has the loop stop "when 3 passes in a row each add less than 0.5 points to the Linux development figure, or every remaining class is the fleet's page state rather than the prediction". Both hold:
+
+- The measured passes since the walk went to the fleet's cap (pass 15, the last to add more than 0.5 points, a change of the measure) are 16 (dropped, -0.2), 17 (+0.1), 19 (+0.1), 21 (dropped, -0.2) and 22 (+0.1 on the mean of two readings): five in a row under 0.5. Passes 18 and 20 were not readings.
+- The two classes over 1.5% are, by the units above, the fleet's page state (`ocw.mit.edu`, the dictionary dialog, the panels), a parked question of the fleet's own timing (`off screen`), and two questions about the measure (below). What is Foresay's in them is 47 and about 21 units, 0.7% together.
+
+The Decision of 2026-12-16 ("Only measured passes count, and the loop does not stop while a large class is not shown to be the fleet's page state") is met: each large class is shown above, by its units, to be page state, the browsers', or the measure's. The shares of `unexplained, stops` that are "ours" are 0.5% of the units, under the 1.5% the second exam asked for (A11-642).
+
+### What is left, and why
+
+| what | units (160) | share | why it is left | what would decide it |
+|---|---|---|---|---|
+| `unexplained, stops`: ocw.mit.edu's open panels | 104 | 1.1% | the fleet's page state | a fresh capture whose probes close what they open, or a measure that starts the walk as the fleet's probes left the page |
+| `unexplained, stops`: the dictionary.com and thesaurus.com dialog | 85 | 0.9% | the fleet's captures hold no trace of a dialog the test's browser shows; dismissing it in the test would change what is measured | the owner: whether the test dismisses a consent dialog (a measure change) |
+| `off screen` only | 38 | 0.4% | the fleet itself does not repeat it on a smooth-scrolling page (#110, #111); the measure was kept | the fleet at 1920x1080 (A11-643, under way): recheck then |
+| `no counterpart, stops`: panels and menus the fleet's probes left open | 109 | 1.2% | the fleet's page state (classes.berkeley.edu 65, nps.gov 21, adafruit.com 14, epa.gov 9) | as ocw.mit.edu's |
+| `no counterpart, stops`: the walk starts elsewhere | 28 | 0.3% | jsfiddle.net's editor takes the focus on load and the fleet's walk begins at the top of the page: a question of the measure | the owner (found on the path, below) |
+| `no counterpart, stops`: a lap's alignment | 18 | 0.2% | gao.gov's carousel has three `READ MORE` stops in Foresay's Chromium and two in the fleet's Edge | not Foresay's: the browsers' |
+| `no counterpart, stops`: trello.com's skip link | 17 | 0.2% | Playwright's Chromium never gives a consent ring's skip link the focus: the browsers' | the owner: whether the measure names such a unit (found on the path, below) |
+| the tails (`no counterpart, links` 38, the formFields, headings and graphics classes under 0.2% each) | 159 | 1.7% | none of them is over 0.4%; each is a page or two | not a class of the bar |
+
+**The fresh capture the plan names.** `page moved` and `fleet-differs` are not among the classes over 1.5% (the frozen pages do not drift), so the plan's ask for a fresh capture of the development set is not made.
+
+**Questions about the measure** (none was changed by this loop): whether the corpus walk resets the focus to the document start as the fleet's does (jsfiddle.net, 25 units), and whether trello.com's ring may hold a link that Playwright's Chromium never reaches (17 units). They are in the pull request's `found-on-path.json` of pass 22 and are for the owner's Decision.
+
+**The final exam** is the fresh held-out round of A11-642 and what follows it, and is not this ticket's. The figures on this page are development figures on seen pages.
 
 ## What is left on the frozen pages
 
