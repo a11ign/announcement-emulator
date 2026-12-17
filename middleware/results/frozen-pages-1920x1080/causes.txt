@@ -1,0 +1,91 @@
+762 misses in the listed readings' figures (1043 more are `page state` and outside them; 476 units are `fleet-differs`, no miss, and outside them)
+
+  306  40.2%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 153, 160.0.8195.19 devtools-linux 153
+        pages: http://capture-host:18120/ (90), http://capture-host:18124/ (90), http://capture-host:18167/ (38), http://capture-host:18135/search/ (30), http://capture-host:18111/ (12), http://capture-host:18122/ (12)
+        stops: 'Enter Your Email Address, edit, focused, blank' -> 'Enter Your Email Address, edit, focused, Enter Your Email Address, blank'
+        stops: 'Enter Your Email Address, edit, focused, blank' -> 'Enter Your Email Address, edit, focused, Enter Your Email Address, blank'
+
+  100  13.1%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 50, 160.0.8195.19 devtools-linux 50
+        pages: http://capture-host:18157/ (64), http://capture-host:18153/ (22), http://capture-host:18106/ (4), http://capture-host:18102/ (2), http://capture-host:18113/ (2), http://capture-host:18135/search/ (2)
+        links: '3 slash 3, grouping, READ MORE, link' -> ''
+        links: '3 slash 3, grouping, READ MORE, link' -> ''
+
+   58   7.6%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 53, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18111/ (54), http://capture-host:18117/ (2), http://capture-host:18182/ (2)
+        stops: 'UT News; external link, link, focused, linked' -> 'UT News; external link, link, focused, linked, off screen'
+        stops: 'A row of server racks, a person in a lab coat analyzing 3D data on a computer screen, and an offshor' -> ''
+
+   50   6.6%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 25, 160.0.8195.19 devtools-linux 25
+        pages: http://capture-host:18120/ (12), http://capture-host:18124/ (12), http://capture-host:18123/ (4), http://capture-host:18131/en/services/taxes.html (4), http://capture-host:18145/ (4), http://capture-host:18181/ (4)
+        stops: 'Read More, link, focused, linked' -> ''
+        stops: 'Read More, link, focused, linked' -> ''
+
+   32   4.2%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-linux 16, 160.0.8195.19 devtools-linux 16
+        pages: http://capture-host:18103/ (26), http://capture-host:18153/ (2), http://capture-host:18157/ (2), http://capture-host:18173/ (2)
+        graphics: "NIST logo with phrases celebrating 125 years' and est. 1901' on it., graphic, link, NIST's 125 celeb" -> ''
+        graphics: "NIST logo with phrases celebrating 125 years' and est. 1901' on it., graphic, link, NIST's 125 celeb" -> ''
+
+   26   3.4%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 13, 160.0.8195.19 devtools-linux 13
+        pages: http://capture-host:18107/ (6), http://capture-host:18176/ (4), http://capture-host:18102/ (2), http://capture-host:18128/forms-instructions-and-publications (2), http://capture-host:18129/safety/recalls-market-withdrawals-safety-alerts (2), http://capture-host:18135/search/ (2)
+        headings: 'clickable, 1 slash 3, grouping, $62.5 Billion in Financial Benefits in Fiscal Year 2026, heading, le' -> 'clickable, 3 slash 3, grouping, Combatting Fraud in Federally Funded, State-Administered Programs, h'
+        headings: 'clickable, 1 slash 3, grouping, $62.5 Billion in Financial Benefits in Fiscal Year 2026, heading, le' -> 'clickable, 3 slash 3, grouping, Combatting Fraud in Federally Funded, State-Administered Programs, h'
+
+   24   3.1%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 12, 160.0.8195.19 devtools-linux 12
+        pages: http://capture-host:18135/search/ (10), http://capture-host:18176/ (8), http://capture-host:18114/ (2), http://capture-host:18123/ (2), http://capture-host:18173/ (2)
+        formFields: 'main landmark, Previous, button' -> 'main landmark, Next, button'
+        formFields: 'main landmark, Previous, button' -> 'main landmark, Next, button'
+
+   20   2.6%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 10, 160.0.8195.19 devtools-linux 10
+        pages: http://capture-host:18122/ (14), http://capture-host:18173/ (4), http://capture-host:18167/ (2)
+        formFields: 'Ask Netlify, button' -> ''
+        formFields: 'Ask Netlify, button' -> ''
+
+   14   1.8%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 7, 160.0.8195.19 devtools-linux 7
+        pages: http://capture-host:18174/ (4), http://capture-host:18105/ (2), http://capture-host:18150/ (2), http://capture-host:18170/ (2), http://capture-host:18173/ (2), http://capture-host:18182/ (2)
+        landmarks: 'content info landmark, U dot S. Department of Housing and Urban Development, same page, link, U dot ' -> 'content info landmark, U dot S. Department of Housing and Urban Development, same page, link, U dot '
+        landmarks: 'content info landmark, U dot S. Department of Housing and Urban Development, same page, link, U dot ' -> 'content info landmark, U dot S. Department of Housing and Urban Development, same page, link, U dot '
+
+   13   1.7%  chromium build, formFields
+        by reading: 159.0.8154.6 devtools-linux 10, 160.0.8195.19 devtools-linux 3
+        pages: http://capture-host:18103/ (8), http://capture-host:18117/ (2), http://capture-host:18167/ (2), http://capture-host:18106/ (1)
+        formFields: 'About NIST, button, collapsed' -> 'Back to top, navigation landmark, Back to top, button'
+        formFields: 'search landmark, Search, graphic, button' -> ''
+
+   13   1.7%  chromium build, typed
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 7
+        pages: http://capture-host:18113/ (6), http://capture-host:18118/ (6), http://capture-host:18106/ (1)
+        typed: '1' -> 'English, 1'
+        typed: '6' -> ''
+
+   12   1.6%  no counterpart, typed
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18181/ (12)
+        typed: '1' -> ''
+        typed: '1' -> ''
+
+   12   1.6%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18102/ (4), http://capture-host:18174/ (4), http://capture-host:18173/ (2), http://capture-host:18176/ (2)
+        links: 'clickable, 2 slash 3, grouping, READ MORE, link' -> 'clickable, 3 slash 3, grouping, READ MORE, link'
+        links: 'clickable, 2 slash 3, grouping, READ MORE, link' -> 'clickable, 3 slash 3, grouping, READ MORE, link'
+
+   10   1.3%  unexplained, lists
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18174/ (4), http://capture-host:18102/ (2), http://capture-host:18122/ (2), http://capture-host:18143/ (2)
+        lists: 'clickable, list, clickable, with 3 items, 1, current, 2, 3' -> 'clickable, list, clickable, with 3 items, current, 1, 2, 3'
+        lists: 'clickable, list, clickable, with 3 items, 1, current, 2, 3' -> 'clickable, list, clickable, with 3 items, current, 1, 2, 3'
+
+   10   1.3%  unexplained, title
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18131/en/services/taxes.html (2), http://capture-host:18133/ (2), http://capture-host:18145/ (2), http://capture-host:18158/ (2), http://capture-host:18176/ (2)
+        title: 'taxes canada ca profile 1 microsoft edge' -> 'taxes canada ca'
+        title: 'taxes canada ca profile 1 microsoft edge' -> 'taxes canada ca'
