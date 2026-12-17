@@ -576,6 +576,9 @@ class Cdp(Devtools):
         if self.ending: self.ending.join()
 
 
+SELECTION = '''function () { try { return typeof this.selectionStart === "number" && typeof this.selectionEnd === "number" ? [this.selectionStart, this.selectionEnd] : null } catch (e) { return null } }'''      # the selection of a field as it is once it has the focus: Chromium selects the text of a field that a Tab reaches (A11-660)
+
+
 class Resolution:
     """Tells on one `focusin` after asking the browser which element it was, as the event arrives and without holding up the tree: the DOM node (`DOM.describeNode`; the number the accessibility tree holds as
     `backendDOMNodeId`), and the role and name the browser computed for it (`Accessibility.getPartialAXTree`). Matching by these is exact where the page script's guess at a name is not (a name that CSS or a hidden span adds
@@ -602,6 +605,7 @@ class Resolution:
         if not self.held: return self.tell(self.ended_without(message, 'no-element'))
         self.ask('DOM.describeNode', {'objectId': self.held}, lambda reply: self.on_answer('node', reply))
         self.ask('Accessibility.getPartialAXTree', {'objectId': self.held, 'fetchRelatives': False}, lambda reply: self.on_answer('ax', reply))
+        self.ask('Runtime.callFunctionOn', {'objectId': self.held, 'functionDeclaration': SELECTION, 'returnByValue': True}, lambda reply: self.on_answer('selection', reply))
 
     @staticmethod
     def ended_without(message, otherwise):
@@ -613,11 +617,11 @@ class Resolution:
     def on_answer(self, name, reply):
         self.answers[name] = reply.get('result')
         if 'error' in reply: self.failure = self.failure or self.ended_without(reply, 'failed')
-        if len(self.answers) < 2: return
+        if len(self.answers) < 3: return
         try:
             self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
             self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)      # the page is not kept holding the element
-            self.event.update(self.what_is(self.answers['node'], self.answers['ax']))
+            self.event.update(self.what_is(self.answers['node'], self.answers['ax'], self.answers['selection']))
         except OSError: self.failure = self.failure or 'closed'      # the browser has gone, and its answers with it (`_abandon_replies`)
         finally: self.tell(self.failure or self.how_it_ended())
 
@@ -638,8 +642,8 @@ class Resolution:
         self.cdp._want(self.session, 'focusin')      # and now the tree is read
 
     @staticmethod
-    def what_is(node, ax):
-        """What the browser said of an element: `{backendNodeId, axName, axRole}`, and `axDescription` and `axDescriptionFrom` where it describes the element, with what it could not say left out. For an element it leaves out of the accessibility tree there is no name or role, and its
+    def what_is(node, ax, selection=None):
+        """What the browser said of an element: `{backendNodeId, axName, axRole}`, and `axDescription` and `axDescriptionFrom` where it describes the element, `axExpanded` where it says the element is expanded or collapsed, and `textSel` (`[start, end]`) where the element is a field with a selection (`SELECTION`), with what it could not say left out. For an element it leaves out of the accessibility tree there is no name or role, and its
         answer is `{backendNodeId, axIgnored}`: the names of its reasons, in its order. It is asked some milliseconds after the focus, so that is how the element is by then, and not how it was when it was focused."""
         import axtree
         backend = ((node or {}).get('node') or {}).get('backendNodeId')
@@ -649,6 +653,10 @@ class Resolution:
         own = next((n for n in of_element if not n.get('ignored')), None)
         if own is None: return {'backendNodeId': backend, 'axIgnored': [reason['name'] for reason in of_element[0].get('ignoredReasons') or []]}
         said = {'backendNodeId': backend, 'axName': own['name'].get('value', '') if isinstance(own.get('name'), dict) else '', 'axRole': axtree.role_of(own)}
+        expanded = next((p['value'].get('value') for p in own.get('properties') or [] if p.get('name') == 'expanded' and isinstance(p.get('value'), dict)), None)
+        if isinstance(expanded, bool): said['axExpanded'] = expanded
+        chosen = ((selection or {}).get('result') or {}).get('value')
+        if isinstance(chosen, list) and len(chosen) == 2 and all(isinstance(i, int) for i in chosen): said['textSel'] = chosen
         description = own['description'].get('value') if isinstance(own.get('description'), dict) else None
         if not description: return said
         listed = node['node'].get('attributes') or []      # name, value, name, value

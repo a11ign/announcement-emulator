@@ -290,11 +290,14 @@ class Routing(unittest.TestCase):
 class Resolving(unittest.TestCase):
     """A11-234: a `focusin` is told on once the browser has said which DOM node the element is, and what role and name it computed; and told on as it was if the browser cannot say."""
     def setUp(self):
-        self.c = reader(); self.c.on_tree = lambda snap: None; self.c.target_of = {'s': 't'}; self.c.url_of = {'t': 'http://x/'}; self.told = []; self.c.on_event = self.told.append
+        self.c = reader(); self.c.on_tree = lambda snap: None; self.c.target_of = {'s': 't'}; self.c.url_of = {'t': 'http://x/'}; self.told = []; self.c.on_event = self.told.append; self.answered = set()
         self.c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'executionContextId': 7, 'payload': json.dumps({'e': 'focusin', 'seq': 3, 'tag': 'a', 'names': ['Read more']})}})
 
     def answer(self, method, result=None, error=None):
-        sent = next(m for m in self.c.ws.sent if m['method'] == method)
+        asked = next((m for m in self.c.ws.sent if m['method'] == 'Runtime.callFunctionOn'), None)      # the field's selection (A11-660): answered with none unless the test answers it
+        if asked is not None and method != 'Runtime.callFunctionOn' and asked['id'] not in self.answered:
+            self.answered.add(asked['id']); self.c._handle({'id': asked['id'], 'result': {'result': {'value': None}}})
+        sent = next(m for m in self.c.ws.sent if m['method'] == method); self.answered.add(sent['id'])
         self.c._handle({'id': sent['id'], **({'error': {'message': error}} if error else {'result': result})})
         return sent
 
@@ -434,7 +437,7 @@ class Resolving(unittest.TestCase):
         c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'payload': json.dumps({'e': 'focusin', 'seq': 5, 'tag': 'a'})}})
         self.assertNotIn('contextId', c.ws.sent[0]['params'])
         for m in list(c.ws.sent): c._handle({'id': m['id'], 'result': {'result': {'objectId': 'o'}}})
-        c._handle({'id': c.ws.sent[1]['id'], 'result': {'node': {'backendNodeId': 4}}}); c._handle({'id': c.ws.sent[2]['id'], 'result': {'nodes': []}})
+        c._handle({'id': c.ws.sent[1]['id'], 'result': {'node': {'backendNodeId': 4}}}); c._handle({'id': c.ws.sent[2]['id'], 'result': {'nodes': []}}); c._handle({'id': c.ws.sent[3]['id'], 'result': {'result': {'value': None}}})
         self.assertTrue(any(m['method'] == 'Runtime.evaluate' and 'delete(5)' in m['params']['expression'] for m in c.ws.sent))
 
 
@@ -598,7 +601,7 @@ class WhereTheFocusHasBeen(unittest.TestCase):
         c = reader(); c.on_tree = lambda snap: None; c.url_of = {}; c.on_event = lambda e: None; c.target_of = {'s': 't'}
         c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'payload': json.dumps({'e': 'focusin', 'seq': 1, 'tag': 'a'})}})
         for m in list(c.ws.sent): c._handle({'id': m['id'], 'result': {'result': {'objectId': 'o'}}})
-        c._handle({'id': c.ws.sent[1]['id'], 'result': {'node': {'backendNodeId': 42}}}); c._handle({'id': c.ws.sent[2]['id'], 'result': {'nodes': []}})
+        c._handle({'id': c.ws.sent[1]['id'], 'result': {'node': {'backendNodeId': 42}}}); c._handle({'id': c.ws.sent[2]['id'], 'result': {'nodes': []}}); c._handle({'id': c.ws.sent[3]['id'], 'result': {'result': {'value': None}}})
         self.assertEqual(c.visited, {'s': {42}})
 
     def test_a_focus_the_browser_could_not_name_is_not_kept(self):
@@ -666,7 +669,7 @@ class WhatTheBrowserStillHasToGive(unittest.TestCase):
         resolution = cdp.Resolution(self.c, 's', {'e': 'focusin', 'seq': 1}, self.c.outbox[0])
         def gone(text): raise OSError('closed')
         self.c.ws.send = gone
-        resolution.on_answer('node', {}); resolution.on_answer('ax', {})
+        resolution.on_answer('node', {}); resolution.on_answer('ax', {}); resolution.on_answer('selection', {})
         self.assertEqual(len(self.told), 1)
 
     def test_what_waits_for_a_browser_that_has_gone_is_told_at_once_though_no_other_comes(self):
