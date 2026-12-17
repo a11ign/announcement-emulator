@@ -109,6 +109,46 @@ class AFocusInsideAShadowTree(unittest.TestCase):
         self.assertEqual(told['typed'], 'INPUT')
 
 
+# A frame's window hears the focus when the frame itself takes it (nothing in it can), and the page above hears nothing of it. `process.argv[2]` is `top` for the page's own window. The listener decides a moment
+# later (a frame that holds a control hears its window first, with the body still the active element, and the control's `focusin` after it): each case waits for it.
+FOCUS_A_FRAME = "globalThis.top = process.argv[2] === 'top' ? globalThis : {};\n" + A_PAGE + r"""
+const body = {tagName: 'BODY'}, button = {tagName: 'BUTTON'};
+document.body = body; document.documentElement = {tagName: 'HTML'}; document.title = '  Intro \n video '; document.hasFocus = () => true;
+const later = () => new Promise(done => setTimeout(done, 5));
+const focus = async (at, event = {}, then = () => {}) => { document.activeElement = at; for (const handler of handlers.focus || []) handler({isTrusted: true, target: globalThis, ...event}); then(); await later(); };
+(async () => {
+  await focus(body);                                     // told
+  await focus(button);                                   // an element of the frame has it
+  await focus(body, {}, () => { document.activeElement = button; });      // the window first, the control after it, as the browser does for a frame that holds one
+  await focus(null);                                     // told
+  await focus(body, {isTrusted: false});
+  await focus(body, {target: button});
+  document.hasFocus = () => false; await focus(body);     // the frame lost it again at once
+  console.log(JSON.stringify(told.filter(note => note.e === 'focusin')));
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class AFrameThatTakesTheFocus(unittest.TestCase):
+    """A11-627: the frame of a video or an advertisement, with nothing in it to focus, is a Tab stop: the page above hears only the `focusout` of the control before it."""
+    def told(self, window):
+        out = subprocess.run(['node', '-e', FOCUS_A_FRAME, cdp.LISTENER, window], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        return json.loads(out.stdout)
+
+    def test_a_move_to_the_frames_document_is_told_by_the_frames_title(self):
+        told = self.told('frame')
+        self.assertEqual([(note['tag'], note['names'], note['frame'], note['inDialog']) for note in told[:1]], [('html', ['Intro video'], True, False)])
+
+    def test_it_is_told_only_where_no_element_of_the_frame_has_the_focus_a_moment_later(self):
+        """Told here: the body having it, and no element at all. Not told: an element having it, a control that takes it right after the window does, an event a script made, one aimed at an element, a frame that has lost it."""
+        self.assertEqual(len(self.told('frame')), 2)
+
+    def test_the_pages_own_window_does_not_tell_it(self):
+        self.assertEqual(self.told('top'), [])
+
+
 def reports_of_a_link(children, document='html'):
     """What the page script tells of a link with these children, as the focus and as a dialog: a text is a string, an element is [tag, attributes, children]."""
     out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children), document], capture_output=True, text=True, timeout=60)
