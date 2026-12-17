@@ -477,6 +477,12 @@ def boot_nvda():
     return types.SimpleNamespace(boot=boot, driver=driver, live=live, livepage=livepage, sweep=sweep)
 
 
+def focus_facts(e):
+    """What a `lost` record says of a focus move beyond its cause: `resolution`, how the runtime's question to the browser ended (`cdp.py` `Resolution`; `none` for an event recorded without one, such as the extension's), and `element`, `{tag, id, name}` of the element the page script named: the name is the browser's own (`axName`) where it gave one, else the page script's first, cut to 80 characters."""
+    name = e.get('axName') or (e.get('names') or [''])[0] or ''
+    return {'resolution': e.get('resolution') or 'none', 'element': {'tag': e.get('tag'), 'id': e.get('id') or None, 'name': name[:80]}}
+
+
 class Predictor:
     def __init__(self, emit, sweeps=True, report_focus=False, sweep_with=None):
         """`sweep_with` is a `Sweeper` (sweeper.py), which sweeps in a process of its own; without one a sweep is made here, where nothing else is waiting for Python's lock (replay.py)."""
@@ -735,7 +741,7 @@ class Predictor:
     def record_lost(self, e, cause):
         """One `lost` record for an event that was not told, and what took it: the causes are `no-tree`, `undelivered`, `no-node`, `ignored` (`report_lost`), and, for a focus move that was answered and then not told as a stop, `silent` and `same-node` (`answer_focus`)."""
         self.stats['lostEvents'] += 1
-        self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause, **({'reasons': e['axIgnored']} if cause == 'ignored' else {})})
+        self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause, **({'reasons': e['axIgnored']} if cause == 'ignored' else {}), **(focus_facts(e) if e['e'] == 'focusin' else {})})
 
     def answer(self, page, e, final, may_wait=True):
         """Tell an event of a page. False for a focus move that a later tree may yet have the element of, `SCROLLING` for one that waits for the browser's scroll (unless `may_wait` is off: the page is leaving the address, and no later tree is of it)."""

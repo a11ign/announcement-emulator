@@ -324,6 +324,51 @@ class Resolving(unittest.TestCase):
         self.c._handle({'method': 'Target.detachedFromTarget', 'params': {'sessionId': 's'}})
         self.assertEqual(len(self.told), 1); self.assertNotIn('backendNodeId', self.told[0])
 
+    def test_the_event_says_how_the_question_to_the_browser_ended_node(self):
+        self.answer('Runtime.evaluate', {'result': {'objectId': 'obj-1'}})
+        self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
+        self.answer('Accessibility.getPartialAXTree', {'nodes': [{'backendDOMNodeId': 41, 'name': {'value': 'x'}, 'chromeRole': {'value': 110}}]})
+        self.assertEqual(self.told[0]['resolution'], 'node')
+
+    def test_the_event_says_how_the_question_to_the_browser_ended_ignored(self):
+        self.answer('Runtime.evaluate', {'result': {'objectId': 'obj-1'}})
+        self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
+        self.answer('Accessibility.getPartialAXTree', {'nodes': [{'backendDOMNodeId': 41, 'ignored': True, 'ignoredReasons': [{'name': 'notRendered'}]}]})
+        self.assertEqual(self.told[0]['resolution'], 'ignored')
+
+    def test_the_event_says_how_the_question_to_the_browser_ended_no_element(self):
+        self.answer('Runtime.evaluate', {'result': {'type': 'undefined'}})
+        self.assertEqual(self.told[0]['resolution'], 'no-element')
+
+    def test_the_event_says_how_the_question_to_the_browser_ended_timeout(self):
+        import time
+        cdp.Resolution.WAIT = 0.05
+        try:
+            self.setUp()
+            for _ in range(100):
+                if self.told: break
+                time.sleep(0.02)
+        finally: cdp.Resolution.WAIT = 1.5
+        self.assertEqual(self.told[0]['resolution'], 'timeout')
+
+    def test_the_event_says_how_the_question_to_the_browser_ended_failed(self):
+        self.answer('Runtime.evaluate', {'result': {'objectId': 'obj-1'}})
+        self.answer('DOM.describeNode', error='No node with given id found')
+        self.answer('Accessibility.getPartialAXTree', {'nodes': []})
+        self.assertEqual(self.told[0]['resolution'], 'failed')
+        self.setUp(); self.answer('Runtime.evaluate', error='Cannot find context with specified id')
+        self.assertEqual(self.told[0]['resolution'], 'failed')
+
+    def test_a_node_the_browser_named_is_a_node_though_the_name_could_not_be_asked_for(self):
+        self.answer('Runtime.evaluate', {'result': {'objectId': 'obj-1'}})
+        self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
+        self.answer('Accessibility.getPartialAXTree', error='gone')
+        self.assertEqual((self.told[0]['backendNodeId'], self.told[0]['resolution']), (41, 'node'))
+
+    def test_the_event_says_how_the_question_to_the_browser_ended_closed(self):
+        self.c._handle({'method': 'Target.detachedFromTarget', 'params': {'sessionId': 's'}})
+        self.assertEqual(self.told[0]['resolution'], 'closed')
+
     def test_an_element_the_browser_can_name_a_node_for_but_not_a_role_is_told_with_the_node(self):
         self.answer('Runtime.evaluate', {'result': {'objectId': 'obj-1'}})
         self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
