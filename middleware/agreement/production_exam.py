@@ -41,7 +41,7 @@ const [chrome, ...urls] = process.argv.slice(1);
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < urls.length; i = next++) {
-      const context = await browser.newContext({ viewport: { width: 1008, height: 729 } });
+      const context = await browser.newContext({ viewport: { width: 1920, height: 1009 } });
       try {
         const page = await context.newPage();
         await page.goto(urls[i], { waitUntil: "load", timeout: 45000 });

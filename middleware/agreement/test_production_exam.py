@@ -4,6 +4,7 @@ import fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import production_exam as pe
 import round2_records as records
+import round as round_mod
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, 'production_exam.sh')
@@ -133,6 +134,11 @@ class ExamName(unittest.TestCase):
     def test_the_pages_are_taken_for_the_exam_named_and_for_the_first_with_none(self):
         self.assertEqual(self.round_taken(), {'production-exam'})
         self.assertEqual(self.round_taken(EXAM='production-exam-2'), {'production-exam-2'})
+        self.assertEqual(self.round_taken(EXAM='production-exam-3'), {'production-exam-3'})
+
+    def test_the_third_exam_is_a_round_between_the_second_and_a_fifth(self):
+        self.assertEqual(round_mod.PRODUCTION_EXAM_ROUNDS['production-exam-3'], 4.7)
+        self.assertEqual(round_mod.round_of({'figure': 'middleware/results/production-exam-3/held-out/160/devtools-linux/rates.json'}), 4.7)
 
 
 class LiveRecords(unittest.TestCase):
@@ -299,3 +305,75 @@ class OldWalk(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+def fake_exam_home(home, names=('p1', 'p2', 'p3')):
+    """An exam home with `frozen-pages-real.json` of pages, and records that say each page's own viewport (or none)."""
+    exam = os.path.join(home, 'exam')
+    os.makedirs(os.path.join(exam, 'records'))
+    return exam
+
+
+class RecordedViewport(unittest.TestCase):
+    """A frozen reading reads each page at the viewport its own fleet records say (A11-665), where the exam's records are there."""
+    def pages_of_side(self, with_records):
+        import capture_fleet, fleet_capture as fc
+        with tempfile.TemporaryDirectory() as home:
+            exam = fake_exam_home(home)
+            sample = [page(1), page(2)]
+            pe.write_json(os.path.join(exam, 'frozen-pages-real.json'), {'sample': sample})
+            if with_records:
+                address = sample[0]['url']
+                pe.write_json(os.path.join(exam, 'records', capture_fleet.file_name(fc.named(address, [address]), 1)), {'capture': {'environment': {'innerWidth': 1920, 'innerHeight': 1009}}})
+            else: shutil.rmtree(os.path.join(exam, 'records'))
+            clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_HOME', 'FROZEN_RECORDS_DIR')}
+            done = subprocess.run(['sh', SCRIPT, 'pages-of-side', 'frozen'], capture_output=True, text=True, timeout=60, env={**clean, 'HOME': home, 'FROZEN_HOME': exam})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return done.stdout.strip().replace(exam, '~'), pe.load(done.stdout.strip())['sample']
+
+    def test_a_page_carries_the_viewport_its_records_say_and_one_with_none_carries_none(self):
+        where, sample = self.pages_of_side(True)
+        self.assertEqual(where, '~/frozen-pages-read.json')
+        self.assertEqual(sample[0]['viewport'], {'width': 1920, 'height': 1009})
+        self.assertNotIn('viewport', sample[1])
+
+    def test_with_no_records_the_pages_are_read_as_they_are(self):
+        where, sample = self.pages_of_side(False)
+        self.assertEqual(where, '~/frozen-pages-real.json')
+        self.assertTrue(all('viewport' not in p for p in sample))
+
+    def test_the_login_check_looks_at_the_pages_at_the_window_foresay_reads_them_in(self):
+        self.assertIn('width: 1920, height: 1009', pe.PASSWORD_FIELDS)
+        self.assertNotIn('1008', pe.PASSWORD_FIELDS)
+
+
+class Shards(unittest.TestCase):
+    """SHARDS=8 deals the pages into 8 shards the reading runs side by side, and the merge refuses a shard that is missing (A11-665)."""
+    def pages(self, count=24): return {'sample': [page(n) for n in range(count)], 'round': 'production-exam-3'}
+
+    def test_every_page_is_in_exactly_one_of_eight_shards(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = os.path.join(folder, 'pages.json'); pe.write_json(source, self.pages())
+            done = subprocess.run([sys.executable, os.path.join(HERE, 'shard_pages.py'), source, '8', os.path.join(folder, 'out')], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            dealt = [p['url'] for n in range(1, 9) for p in pe.load(os.path.join(folder, 'out', f'shard-{n}.json'))['sample']]
+        self.assertEqual(sorted(dealt), sorted(p['url'] for p in self.pages()['sample']))
+        self.assertEqual(len(dealt), len(set(dealt)))
+
+    def test_the_script_reads_how_many_shards_it_is_asked_for_and_defaults_to_one(self):
+        with open(SCRIPT, encoding='utf-8') as f: text = f.read()
+        self.assertIn('SHARDS="${SHARDS:-1}"', text)
+        self.assertIn('agent-org budget run --name="a11-665-$side-$name-shard-$shard"', text)
+
+    def test_a_merge_without_one_of_its_eight_shards_is_refused_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = os.path.join(folder, 'pages.json'); pe.write_json(source, self.pages())
+            for n in range(1, 8):
+                run = os.path.join(folder, 'shards', f'shard-{n}', 'held-out', '160', 'devtools-1')
+                os.makedirs(run)
+                pe.write_json(os.path.join(run, 'report.json'), {'config': {'version': '1.66.0'}, 'suites': []})
+                pe.write_json(os.path.join(run, 'run.json'), {'workers': [], 'tests': 0, 'flags': 0, 'lostEvents': 0, 'recordsOutsideAnyTest': 0, 'wallMs': 1, 'drainMs': 1, 'failures': []})
+                pe.write_json(os.path.join(run, 'times.json'), {'reading': 'devtools-linux', 'set': 'held-out', 'chromium': '160', 'run': 1, 'startedAt': 'a', 'finishedAt': 'b', 'workers': 1})
+            done = subprocess.run([sys.executable, os.path.join(HERE, 'merge_shards.py'), os.path.join(folder, 'shards'), os.path.join(folder, 'merged'), '--pages', source, '--shards', '8'], capture_output=True, text=True)
+            self.assertNotEqual(done.returncode, 0)
+            self.assertFalse(os.path.exists(os.path.join(folder, 'merged')))
