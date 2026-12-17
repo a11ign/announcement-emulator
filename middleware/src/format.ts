@@ -19,7 +19,7 @@ export const LAG_MS = 1000;
 
 /**
  * Which test each record belongs to. A test's records are those of the pages it opened, and a page is the test whose window holds the page's first record: a record that arrives after its test
- * ended (the lag above) is still that test's, and not the next one's. Records with no page (errors) belong to no test, but for `lost` ones, which have a time of their own. Returns the records for each window, and how many belonged to none.
+ * ended (the lag above) is still that test's, and not the next one's. A record with no page belongs to no test, but for `lost` and `error` ones, which have a time of their own (an `error` with a page goes with its page, like speech). One with neither a page nor a time belongs to none. Returns the records for each window, and how many belonged to none.
  */
 export function assign(records: RuntimeRecord[], windows: Window[]): { byWindow: Map<Window, RuntimeRecord[]>; unassigned: number } {
   const byWindow = new Map<Window, RuntimeRecord[]>(windows.map((w) => [w, []]));
@@ -27,8 +27,8 @@ export function assign(records: RuntimeRecord[], windows: Window[]): { byWindow:
   for (const r of records) if (typeof r.page === "number") first.set(r.page, Math.min(first.get(r.page) ?? Infinity, r.t));
   let unassigned = 0;
   for (const r of records) {
-    // A `lost` record has no page: its time is that of its event, on the same clock as the windows.
-    const t = typeof r.page === "number" ? first.get(r.page)! : r.kind === "lost" ? r.t : NaN;
+    // A `lost` or `error` record with no page has a time of its own, on the same clock as the windows.
+    const t = typeof r.page === "number" ? first.get(r.page)! : r.kind === "lost" || r.kind === "error" ? r.t : NaN;
     const owner = windows.filter((w) => t >= w.start && t <= w.end + LAG_MS).sort((a, b) => b.start - a.start)[0];
     if (owner) byWindow.get(owner)!.push(r); else unassigned += 1;
   }
@@ -114,6 +114,27 @@ function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
   return [...losses.values()];
 }
 
+/** What the runtime was doing when it failed (`where` of an `error` record), in words for a reader. */
+function failedWhile(where: unknown): string {
+  switch (where) {
+    case "page": case "page-event": return "handling a page event";
+    case "snapshot": return "reading an accessibility tree";
+    case "swept": return "taking a sweep's results";
+    case "idle": return "in a quiet moment";
+    case "restart": return "starting again after the browser was replaced";
+    case "finish": return "finishing the run";
+    default: return `handling ${String(where)}`;
+  }
+}
+
+/** The runtime's `error` records of one test, in time order: what the predictor raised while it ran (A11-656). */
+function errorsIn(w: Window, records: RuntimeRecord[]) {
+  return records.filter((r) => r.kind === "error").map((r) => ({ atMs: typeof r.t === "number" ? ms(r.t, w) : 0, where: r.where as string, message: r.message as string, ...(typeof r.url === "string" ? { url: r.url } : {}) }));
+}
+
+const errorLine = (e: ReturnType<typeof errorsIn>[number], w: Window) =>
+  `${seconds(w.start + e.atMs, w)}  the runtime failed while ${failedWhile(e.where)} (${e.message}): speech for what this test did around then may be missing, and may not be counted among the events not told.`;
+
 export interface Output { text: string; json: Record<string, unknown>; flags: { flag: string; detail: string }[] }
 
 /** How a report says the measured rate of an announcement's shape: `NAME + ROLE: 86.0% of 57`, with `, low confidence` where the list marks the shape weak, or `shape not measured`. */
@@ -137,11 +158,13 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
   const lostEvents = lossesIn(w, mine);
   const pageFacts = pageFactsOf(w, mine);
+  const runtimeErrors = errorsIn(w, mine);
   const json = {
     label: LABEL, test: w.title, emulator, treeSource: "devtools", ...(note.agreement ? { agreement: note.agreement } : {}),
     notes: [TREE_NOTE],
     predictedSpeech: predicted, sweeps: sweepRows, sweepsNotMade, flags: flagRows, lostEvents,
     ...(pageFacts.length ? { pageFacts } : {}),
+    ...(runtimeErrors.length ? { runtimeErrors } : {}),
     ...(note.runtimeFailure ? { runtimeFailure: note.runtimeFailure } : {}),
   };
   return { text: textOf(w, mine, emulator, note), json, flags: flagRows.map(({ flag, detail }) => ({ flag, detail })) };
@@ -154,12 +177,14 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
   lines.push("");
   const speech = mine.filter((r) => r.kind === "speech");
   const losses = lossesIn(w, mine);
-  if (!speech.length) lines.push(losses.length ? "(no speech was predicted for this test: its events were lost, see below)" : "(no speech was predicted while this test ran)");
+  const errors = errorsIn(w, mine);
+  if (!speech.length) lines.push(losses.length ? "(no speech was predicted for this test: its events were lost, see below)" : errors.length ? "(no speech was predicted for this test: the runtime failed while it ran, see below)" : "(no speech was predicted while this test ran)");
   for (const r of speech) {
     const rate = shapeRateFor(note.agreement, r.shape);
     lines.push(`${seconds(r.t, w)}  ${String(r.cause).padEnd(6)}  ${r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`);
   }
   lines.push(...lossLines(losses));
+  if (errors.length) lines.push("", ...errors.map((e) => errorLine(e, w)));
   if (note.runtimeFailure) lines.push("", `The runtime did not reach the end of the run (${note.runtimeFailure}): events of this test may be missing from the predicted speech, and they were not counted. Sweeps of its pages may be missing too.`);
   for (const r of mine) {
     if (r.kind === "sweep") lines.push("", ...sweepLines(r, w));

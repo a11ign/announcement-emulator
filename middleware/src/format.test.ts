@@ -25,11 +25,54 @@ test("a page belongs to the test its first record falls in, however late its lat
   assert.equal(byWindow.get(second)!.length, 0);
 });
 
-test("a record with no page, and a page that began outside every test, belong to none", () => {
+test("a record with no page, no time, and a page that began outside every test, belong to none", () => {
   const only = w("only", 1000, 2000);
-  const { byWindow, unassigned } = assign([{ kind: "error", t: 1500, message: "x" }, speech(9000, 3, "outside")], [only]);
+  const { byWindow, unassigned } = assign([{ kind: "error", where: "idle", message: "x" } as unknown as RuntimeRecord, speech(9000, 3, "outside")], [only]);
   assert.equal(byWindow.get(only)!.length, 0);
   assert.equal(unassigned, 2);
+});
+
+test("an error with no page goes by its own time, as a lost event does", () => {
+  const first = w("first", 1000, 2000), second = w("second", 3000, 4000);
+  const at = (t: number): RuntimeRecord => ({ kind: "error", t, where: "idle", message: String(t) });
+  const { byWindow, unassigned } = assign([at(1500), at(2900), at(3500), at(9000)], [first, second]);
+  assert.deepEqual(byWindow.get(first)!.map((r) => r.message), ["1500", "2900"]);
+  assert.deepEqual(byWindow.get(second)!.map((r) => r.message), ["3500"]);
+  assert.equal(unassigned, 1);
+});
+
+test("an error with a page goes with that page's test, also inside the lag after the test ended", () => {
+  const first = w("first", 1000, 2000), second = w("second", 2100, 3000);
+  const err: RuntimeRecord = { kind: "error", t: 2900, page: 1, where: "snapshot", message: "boom" };
+  const { byWindow } = assign([speech(1100, 1, "in the first"), err, speech(2200, 2, "in the second")], [first, second]);
+  assert.deepEqual(byWindow.get(first)!.map((r) => r.kind), ["speech", "error"]);
+  assert.deepEqual(byWindow.get(second)!.map((r) => r.kind), ["speech"]);
+});
+
+const failure = (t: number, where: string, extra: Partial<RuntimeRecord> = {}): RuntimeRecord => ({ kind: "error", t, where, message: "TypeError: boom", ...extra });
+
+test("a runtime failure during a test is in its text and its JSON", () => {
+  const out = describe(w("t", 1000, 2000), [speech(1100, 1, "Save, button"), failure(2230, "snapshot", { url: "http://x/" })], null);
+  assert.match(out.text, /\n\+1\.23s {2}the runtime failed while reading an accessibility tree \(TypeError: boom\): speech for what this test did around then may be missing, and may not be counted among the events not told\.\n/);
+  assert.deepEqual(out.json.runtimeErrors, [{ atMs: 1230, where: "snapshot", message: "TypeError: boom", url: "http://x/" }]);
+});
+
+test("the failure's place is told in words", () => {
+  const said = (where: string) => describe(w("t", 0, 5000), [failure(10, where)], null).text.match(/failed while (.*) \(TypeError/)![1];
+  assert.deepEqual(["page", "page-event", "snapshot", "swept", "idle", "restart", "finish", "verify"].map(said), [
+    "handling a page event", "handling a page event", "reading an accessibility tree", "taking a sweep's results", "in a quiet moment", "starting again after the browser was replaced", "finishing the run", "handling verify"]);
+});
+
+test("a test with no speech and no lost events says the runtime failed, and a test with lost events keeps its line", () => {
+  assert.match(describe(w("t", 0, 5000), [failure(10, "idle")], null).text, /\(no speech was predicted for this test: the runtime failed while it ran, see below\)/);
+  const lost: RuntimeRecord = { kind: "lost", t: 20, url: "http://x/", event: "keydown", cause: "no-tree" };
+  assert.match(describe(w("t", 0, 5000), [failure(10, "idle"), lost], null).text, /its events were lost, see below/);
+});
+
+test("a test with no failure has no runtimeErrors and no failure line", () => {
+  const out = describe(w("t", 1000, 2000), [speech(1100, 1, "Save, button")], null);
+  assert.equal("runtimeErrors" in out.json, false);
+  assert.doesNotMatch(out.text, /runtime failed/);
 });
 
 test("every output says it is a prediction, and none carries an evidence field name", () => {
