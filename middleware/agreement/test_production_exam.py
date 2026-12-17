@@ -326,7 +326,7 @@ def fake_exam_home(home, names=('p1', 'p2', 'p3')):
 
 class RecordedViewport(unittest.TestCase):
     """A frozen reading reads each page at the viewport its own fleet records say (A11-665), where the exam's records are there."""
-    def pages_of_side(self, with_records):
+    def pages_of_side(self, with_records, name='production-exam-3'):
         import capture_fleet, fleet_capture as fc
         with tempfile.TemporaryDirectory() as home:
             exam = fake_exam_home(home)
@@ -337,7 +337,7 @@ class RecordedViewport(unittest.TestCase):
                 pe.write_json(os.path.join(exam, 'records', capture_fleet.file_name(fc.named(address, [address]), 1)), {'capture': {'environment': {'innerWidth': 1920, 'innerHeight': 1009}}})
             else: shutil.rmtree(os.path.join(exam, 'records'))
             clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_HOME', 'FROZEN_RECORDS_DIR')}
-            done = subprocess.run(['sh', SCRIPT, 'pages-of-side', 'frozen'], capture_output=True, text=True, timeout=60, env={**clean, 'HOME': home, 'FROZEN_HOME': exam})
+            done = subprocess.run(['sh', SCRIPT, 'pages-of-side', 'frozen'], capture_output=True, text=True, timeout=60, env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': name})
             self.assertEqual(done.returncode, 0, done.stderr)
             return done.stdout.strip().replace(exam, '~'), pe.load(done.stdout.strip())['sample']
 
@@ -347,14 +347,22 @@ class RecordedViewport(unittest.TestCase):
         self.assertEqual(sample[0]['viewport'], {'width': 1920, 'height': 1009})
         self.assertNotIn('viewport', sample[1])
 
+    def test_the_first_two_exams_are_read_as_they_were_whatever_records_are_there(self):
+        for name in ('production-exam', 'production-exam-2'):
+            where, sample = self.pages_of_side(True, name)
+            self.assertEqual(where, '~/frozen-pages-real.json', name)
+            self.assertTrue(all('viewport' not in p for p in sample))
+
     def test_with_no_records_the_pages_are_read_as_they_are(self):
         where, sample = self.pages_of_side(False)
         self.assertEqual(where, '~/frozen-pages-real.json')
         self.assertTrue(all('viewport' not in p for p in sample))
 
     def test_the_login_check_looks_at_the_pages_at_the_window_foresay_reads_them_in(self):
-        self.assertIn('width: 1920, height: 1009', pe.PASSWORD_FIELDS)
-        self.assertNotIn('1008', pe.PASSWORD_FIELDS)
+        for exam, window in (('production-exam', '(1008, 729)'), ('production-exam-2', '(1008, 729)'), ('production-exam-3', '(1920, 1009)')):
+            clean = {k: v for k, v in os.environ.items() if k != 'EXAM'}
+            done = subprocess.run([sys.executable, '-c', 'import production_exam as pe; print(pe.WINDOW)'], capture_output=True, text=True, cwd=HERE, env={**clean, 'EXAM': exam})
+            self.assertEqual(done.stdout.strip(), window, exam)
 
 
 class Shards(unittest.TestCase):

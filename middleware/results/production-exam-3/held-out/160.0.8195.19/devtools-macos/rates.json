@@ -1,0 +1,3054 @@
+{
+ "heldOut": true,
+ "pages": 22,
+ "headline": {
+  "agreed": 2834,
+  "units": 3214
+ },
+ "ceiling": {
+  "agreed": 3214,
+  "units": 3322
+ },
+ "byChannel": {
+  "title": {
+   "agreed": 16,
+   "units": 18,
+   "ceiling": {
+    "agreed": 18,
+    "units": 22
+   }
+  },
+  "stops": {
+   "agreed": 863,
+   "units": 1032,
+   "ceiling": {
+    "agreed": 1032,
+    "units": 1110
+   }
+  },
+  "field": {
+   "agreed": 5,
+   "units": 9,
+   "ceiling": {
+    "agreed": 9,
+    "units": 9
+   }
+  },
+  "typed": {
+   "agreed": 54,
+   "units": 54,
+   "ceiling": {
+    "agreed": 54,
+    "units": 54
+   }
+  },
+  "headings": {
+   "agreed": 350,
+   "units": 423,
+   "ceiling": {
+    "agreed": 423,
+    "units": 424
+   }
+  },
+  "landmarks": {
+   "agreed": 111,
+   "units": 129,
+   "ceiling": {
+    "agreed": 129,
+    "units": 135
+   }
+  },
+  "formFields": {
+   "agreed": 97,
+   "units": 107,
+   "ceiling": {
+    "agreed": 107,
+    "units": 107
+   }
+  },
+  "graphics": {
+   "agreed": 139,
+   "units": 164,
+   "ceiling": {
+    "agreed": 164,
+    "units": 169
+   }
+  },
+  "links": {
+   "agreed": 1055,
+   "units": 1128,
+   "ceiling": {
+    "agreed": 1128,
+    "units": 1137
+   }
+  },
+  "lists": {
+   "agreed": 143,
+   "units": 149,
+   "ceiling": {
+    "agreed": 149,
+    "units": 154
+   }
+  },
+  "frames": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   }
+  }
+ },
+ "shapes": {
+  "NAME + ROLE + STATE + STATE": {
+   "agreed": 650,
+   "units": 762,
+   "ceiling": {
+    "agreed": 762,
+    "units": 772
+   },
+   "misses": {
+    "page state": 95,
+    "chromium build": 43,
+    "unexplained": 37,
+    "no counterpart": 32
+   },
+   "lowConfidence": true
+  },
+  "NAME + ROLE": {
+   "agreed": 623,
+   "units": 650,
+   "ceiling": {
+    "agreed": 650,
+    "units": 653
+   },
+   "misses": {
+    "page state": 57,
+    "no counterpart": 21,
+    "unexplained": 6
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + LEVEL": {
+   "agreed": 118,
+   "units": 135,
+   "ceiling": {
+    "agreed": 135,
+    "units": 136
+   },
+   "misses": {
+    "no counterpart": 14,
+    "unexplained": 3
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE": {
+   "agreed": 116,
+   "units": 124,
+   "ceiling": {
+    "agreed": 124,
+    "units": 124
+   },
+   "misses": {
+    "page state": 9,
+    "unexplained": 5,
+    "no counterpart": 3
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 77,
+   "units": 93,
+   "ceiling": {
+    "agreed": 93,
+    "units": 93
+   },
+   "misses": {
+    "no counterpart": 16
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE": {
+   "agreed": 75,
+   "units": 85,
+   "ceiling": {
+    "agreed": 85,
+    "units": 85
+   },
+   "misses": {
+    "no counterpart": 8,
+    "page state": 4,
+    "unexplained": 1,
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 75,
+   "units": 76,
+   "ceiling": {
+    "agreed": 76,
+    "units": 76
+   },
+   "misses": {
+    "page state": 18,
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME": {
+   "agreed": 71,
+   "units": 74,
+   "ceiling": {
+    "agreed": 74,
+    "units": 78
+   },
+   "misses": {
+    "unexplained": 3
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE": {
+   "agreed": 39,
+   "units": 52,
+   "ceiling": {
+    "agreed": 52,
+    "units": 52
+   },
+   "misses": {
+    "page state": 91,
+    "chromium build": 7,
+    "no counterpart": 4,
+    "unexplained": 2
+   },
+   "lowConfidence": true
+  },
+  "NAME + NAME + ROLE": {
+   "agreed": 44,
+   "units": 50,
+   "ceiling": {
+    "agreed": 50,
+    "units": 50
+   },
+   "misses": {
+    "unexplained": 5,
+    "page state": 5,
+    "prompt": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + STATE": {
+   "agreed": 36,
+   "units": 43,
+   "ceiling": {
+    "agreed": 43,
+    "units": 101
+   },
+   "misses": {
+    "page state": 6,
+    "unexplained": 5,
+    "chromium build": 2
+   },
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 25,
+   "units": 43,
+   "ceiling": {
+    "agreed": 43,
+    "units": 43
+   },
+   "misses": {
+    "page state": 12,
+    "unexplained": 11,
+    "no counterpart": 7
+   },
+   "lowConfidence": true
+  },
+  "NAME + STATE + ROLE": {
+   "agreed": 37,
+   "units": 39,
+   "ceiling": {
+    "agreed": 39,
+    "units": 40
+   },
+   "misses": {
+    "unexplained": 1,
+    "no counterpart": 1,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + STATE + STATE": {
+   "agreed": 28,
+   "units": 31,
+   "ceiling": {
+    "agreed": 31,
+    "units": 31
+   },
+   "misses": {
+    "page state": 10,
+    "chromium build": 1,
+    "unexplained": 1,
+    "prompt": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 27,
+   "units": 29,
+   "ceiling": {
+    "agreed": 29,
+    "units": 29
+   },
+   "misses": {
+    "unexplained": 1,
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + STATE + NAME": {
+   "agreed": 21,
+   "units": 27,
+   "ceiling": {
+    "agreed": 27,
+    "units": 28
+   },
+   "misses": {
+    "unexplained": 5,
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + NAME": {
+   "agreed": 24,
+   "units": 25,
+   "ceiling": {
+    "agreed": 25,
+    "units": 26
+   },
+   "misses": {
+    "page state": 5,
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE": {
+   "agreed": 21,
+   "units": 24,
+   "ceiling": {
+    "agreed": 24,
+    "units": 24
+   },
+   "misses": {
+    "unexplained": 2,
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 21,
+   "units": 24,
+   "ceiling": {
+    "agreed": 24,
+    "units": 24
+   },
+   "misses": {
+    "no counterpart": 3
+   },
+   "lowConfidence": false
+  },
+  "STATE + NAME + NAME + ROLE": {
+   "agreed": 23,
+   "units": 23,
+   "ceiling": {
+    "agreed": 23,
+    "units": 23
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 19,
+   "units": 22,
+   "ceiling": {
+    "agreed": 22,
+    "units": 22
+   },
+   "misses": {
+    "no counterpart": 3
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME": {
+   "agreed": 20,
+   "units": 22,
+   "ceiling": {
+    "agreed": 22,
+    "units": 22
+   },
+   "misses": {
+    "page state": 3,
+    "chromium build": 1,
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE": {
+   "agreed": 16,
+   "units": 19,
+   "ceiling": {
+    "agreed": 19,
+    "units": 19
+   },
+   "misses": {
+    "page state": 3,
+    "no counterpart": 2,
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + STATE + STATE": {
+   "agreed": 18,
+   "units": 19,
+   "ceiling": {
+    "agreed": 19,
+    "units": 19
+   },
+   "misses": {
+    "page state": 18,
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE": {
+   "agreed": 17,
+   "units": 18,
+   "ceiling": {
+    "agreed": 18,
+    "units": 18
+   },
+   "misses": {
+    "page state": 3,
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 16,
+   "units": 18,
+   "ceiling": {
+    "agreed": 18,
+    "units": 18
+   },
+   "misses": {
+    "no counterpart": 2
+   },
+   "lowConfidence": false
+  },
+  "STATE + ROLE + COUNT + NAME + ROLE + ROLE": {
+   "agreed": 15,
+   "units": 18,
+   "ceiling": {
+    "agreed": 18,
+    "units": 30
+   },
+   "misses": {
+    "unexplained": 2,
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 13,
+   "units": 14,
+   "ceiling": {
+    "agreed": 14,
+    "units": 14
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME": {
+   "agreed": 12,
+   "units": 14,
+   "ceiling": {
+    "agreed": 14,
+    "units": 14
+   },
+   "misses": {
+    "unexplained": 2
+   },
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE": {
+   "agreed": 9,
+   "units": 14,
+   "ceiling": {
+    "agreed": 14,
+    "units": 15
+   },
+   "misses": {
+    "page state": 25,
+    "no counterpart": 4,
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + STATE + NAME + ROLE": {
+   "agreed": 13,
+   "units": 13,
+   "ceiling": {
+    "agreed": 13,
+    "units": 13
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME": {
+   "agreed": 13,
+   "units": 13,
+   "ceiling": {
+    "agreed": 13,
+    "units": 13
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + NAME + POSITION": {
+   "agreed": 0,
+   "units": 12,
+   "ceiling": {
+    "agreed": 12,
+    "units": 13
+   },
+   "misses": {
+    "chromium build": 12,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + LEVEL + NAME + ROLE": {
+   "agreed": 11,
+   "units": 11,
+   "ceiling": {
+    "agreed": 11,
+    "units": 11
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + STATE + STATE": {
+   "agreed": 5,
+   "units": 11,
+   "ceiling": {
+    "agreed": 11,
+    "units": 12
+   },
+   "misses": {
+    "chromium build": 4,
+    "unexplained": 1,
+    "no counterpart": 1,
+    "page state": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + ROLE + STATE + ROLE": {
+   "agreed": 9,
+   "units": 10,
+   "ceiling": {
+    "agreed": 10,
+    "units": 10
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + ROLE": {
+   "agreed": 9,
+   "units": 10,
+   "ceiling": {
+    "agreed": 10,
+    "units": 10
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + STATE + STATE + STATE": {
+   "agreed": 7,
+   "units": 10,
+   "ceiling": {
+    "agreed": 10,
+    "units": 10
+   },
+   "misses": {
+    "no counterpart": 3,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 9,
+   "units": 9,
+   "ceiling": {
+    "agreed": 9,
+    "units": 9
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + LEVEL": {
+   "agreed": 9,
+   "units": 9,
+   "ceiling": {
+    "agreed": 9,
+    "units": 9
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + NAME": {
+   "agreed": 5,
+   "units": 9,
+   "ceiling": {
+    "agreed": 9,
+    "units": 9
+   },
+   "misses": {
+    "page state": 7,
+    "unexplained": 4
+   },
+   "lowConfidence": true
+  },
+  "NAME + ROLE + STATE + NAME + NAME": {
+   "agreed": 8,
+   "units": 9,
+   "ceiling": {
+    "agreed": 9,
+    "units": 9
+   },
+   "misses": {
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + STATE + STATE + ROLE": {
+   "agreed": 5,
+   "units": 9,
+   "ceiling": {
+    "agreed": 9,
+    "units": 9
+   },
+   "misses": {
+    "history": 4
+   },
+   "lowConfidence": true
+  },
+  "STATE + NAME + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 5,
+   "units": 9,
+   "ceiling": {
+    "agreed": 9,
+    "units": 9
+   },
+   "misses": {
+    "page state": 4,
+    "no counterpart": 3,
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "STATE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 6,
+   "units": 9,
+   "ceiling": {
+    "agreed": 9,
+    "units": 9
+   },
+   "misses": {
+    "unexplained": 3,
+    "page state": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 8,
+   "units": 8,
+   "ceiling": {
+    "agreed": 8,
+    "units": 8
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + STATE + STATE": {
+   "agreed": 8,
+   "units": 8,
+   "ceiling": {
+    "agreed": 8,
+    "units": 8
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + LEVEL + ROLE + NAME + NAME + NAME + ROLE": {
+   "agreed": 8,
+   "units": 8,
+   "ceiling": {
+    "agreed": 8,
+    "units": 8
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + ROLE": {
+   "agreed": 8,
+   "units": 8,
+   "ceiling": {
+    "agreed": 8,
+    "units": 8
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE": {
+   "agreed": 6,
+   "units": 8,
+   "ceiling": {
+    "agreed": 8,
+    "units": 8
+   },
+   "misses": {
+    "chromium build": 1,
+    "unexplained": 1,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + POSITION": {
+   "agreed": 5,
+   "units": 7,
+   "ceiling": {
+    "agreed": 7,
+    "units": 7
+   },
+   "misses": {
+    "chromium build": 2
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 7,
+   "units": 7,
+   "ceiling": {
+    "agreed": 7,
+    "units": 7
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 7,
+   "units": 7,
+   "ceiling": {
+    "agreed": 7,
+    "units": 7
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + LEVEL": {
+   "agreed": 6,
+   "units": 6,
+   "ceiling": {
+    "agreed": 6,
+    "units": 6
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + ROLE": {
+   "agreed": 6,
+   "units": 6,
+   "ceiling": {
+    "agreed": 6,
+    "units": 6
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + ROLE": {
+   "agreed": 2,
+   "units": 6,
+   "ceiling": {
+    "agreed": 6,
+    "units": 6
+   },
+   "misses": {
+    "no counterpart": 4
+   },
+   "lowConfidence": true
+  },
+  "STATE + NAME + NAME + NAME + ROLE": {
+   "agreed": 6,
+   "units": 6,
+   "ceiling": {
+    "agreed": 6,
+    "units": 6
+   },
+   "misses": {
+    "page state": 2
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + STATE": {
+   "agreed": 4,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 5
+   },
+   "misses": {
+    "unexplained": 1,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + STATE + NAME + STATE": {
+   "agreed": 5,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 5
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + STATE + ROLE": {
+   "agreed": 5,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 5
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + STATE + STATE + ROLE": {
+   "agreed": 3,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 5
+   },
+   "misses": {
+    "history": 2
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME + STATE + ROLE": {
+   "agreed": 5,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 5
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME": {
+   "agreed": 5,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 5
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 4,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 5
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME + ROLE": {
+   "agreed": 5,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 5
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + ROLE + COUNT + NAME + ROLE + NAME + ROLE": {
+   "agreed": 2,
+   "units": 5,
+   "ceiling": {
+    "agreed": 5,
+    "units": 5
+   },
+   "misses": {
+    "chromium build": 2,
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 3,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {
+    "unexplained": 1,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + NAME + NAME + ROLE + LEVEL": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + LEVEL + NAME + ROLE": {
+   "agreed": 3,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + STATE + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + STATE + NAME + ROLE": {
+   "agreed": 3,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 5
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + POSITION": {
+   "agreed": 2,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {
+    "unexplained": 1,
+    "chromium build": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {
+    "unexplained": 3
+   },
+   "lowConfidence": true
+  },
+  "ROLE + NAME + ROLE + STATE + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE": {
+   "agreed": 3,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {
+    "unexplained": 1,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + STATE + ROLE + COUNT + NAME + ROLE + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + STATE + COUNT + NAME + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + STATE + ROLE": {
+   "agreed": 4,
+   "units": 4,
+   "ceiling": {
+    "agreed": 4,
+    "units": 4
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + NAME + ROLE + STATE + STATE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + LEVEL + NAME + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + NAME + NAME + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + NAME + ROLE + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + LEVEL": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + ROLE + COUNT + NAME + NAME + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + ROLE + NAME": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {
+    "page state": 3
+   },
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + NAME + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + STATE + COUNT + NAME + STATE + NAME + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE": {
+   "agreed": 2,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + STATE + COUNT + NAME + ROLE": {
+   "agreed": 3,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + STATE + ROLE + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "STATE + ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 3,
+   "ceiling": {
+    "agreed": 3,
+    "units": 3
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + NAME + STATE + ROLE": {
+   "agreed": 0,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 3
+   },
+   "misses": {
+    "unexplained": 2
+   },
+   "lowConfidence": true
+  },
+  "NAME + NAME + NAME + NAME + ROLE + STATE + STATE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + NAME + NAME + NAME + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + LEVEL + NAME + NAME + NAME + NAME + NAME + ROLE + LEVEL + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + STATE + STATE + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + LEVEL + ROLE + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + LEVEL + ROLE + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME + ROLE + LEVEL + NAME + ROLE": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + LEVEL + NAME + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + LEVEL + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + ROLE + LEVEL": {
+   "agreed": 0,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "no counterpart": 1,
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + STATE + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + NAME + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + STATE + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + LEVEL + ROLE + NAME + NAME + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + NAME + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + STATE + NAME": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "chromium build": 1,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + STATE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + STATE + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + STATE + ROLE + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + STATE + STATE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + STATE + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + STATE + ROLE + NAME + STATE + ROLE + NAME + STATE + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME + ROLE + STATE": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "unexplained": 1,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME + STATE + ROLE": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + COUNT + NAME + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + ROLE + COUNT + NAME + STATE + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + ROLE + STATE + COUNT + NAME + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE + STATE + STATE + STATE": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + NAME + STATE + ROLE + NAME": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + ROLE": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 2,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + ROLE + COUNT + NAME + ROLE + ROLE + COUNT + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": false
+  },
+  "STATE + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 0,
+   "units": 2,
+   "ceiling": {
+    "agreed": 2,
+    "units": 2
+   },
+   "misses": {
+    "no counterpart": 2
+   },
+   "lowConfidence": true
+  },
+  "NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + NAME + ROLE + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "NAME + NAME + NAME + NAME + ROLE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + STATE + STATE + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + NAME + ROLE + STATE + STATE + STATE + STATE + NAME + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + LEVEL + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + NAME + ROLE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + LEVEL + STATE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + NAME + STATE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + LEVEL + NAME + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + NAME + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + ROLE + STATE + NAME": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "chromium build": 1,
+    "page state": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + STATE + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + NAME + STATE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + NAME + STATE + ROLE + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + ROLE + COUNT + STATE + NAME + ROLE + LEVEL": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + ROLE + STATE + ROLE + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + STATE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "NAME + STATE + ROLE + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + NAME + ROLE + NAME + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + NAME + ROLE + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + NAME + ROLE + NAME + NAME + ROLE + NAME + NAME + ROLE + NAME + NAME + ROLE + NAME + NAME + ROLE + NAME + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + ROLE + LEVEL + NAME + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + ROLE + LEVEL + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + ROLE + LEVEL + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + ROLE + NAME + NAME + ROLE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + ROLE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + NAME + STATE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + STATE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + COUNT + STATE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + NAME + NAME + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + NAME + NAME + NAME + ROLE + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + NAME + NAME + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "prompt": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + NAME + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME + ROLE + ROLE + COUNT + NAME + STATE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + NAME + ROLE + STATE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + ROLE + COUNT + NAME + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + NAME + ROLE + ROLE + NAME + NAME + NAME + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + NAME + ROLE + ROLE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + ROLE + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + NAME + ROLE + STATE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "unexplained": 1,
+    "page state": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + ROLE + COUNT + NAME + NAME + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + ROLE + NAME + ROLE + LEVEL + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + NAME + STATE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + ROLE + COUNT + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + COUNT + ROLE + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + ROLE + NAME + NAME + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME + NAME + ROLE + NAME": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME + ROLE + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + NAME + ROLE + STATE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + COUNT + NAME + STATE + ROLE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + COUNT + STATE + ROLE + COUNT + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + NAME + NAME + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + NAME + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + ROLE + COUNT + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + STATE + NAME + NAME + ROLE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + ROLE + STATE + NAME + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "ROLE + ROLE + ROLE + STATE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + STATE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + ROLE + STATE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME + NAME + NAME + ROLE + STATE + STATE + STATE + STATE + NAME + NAME + NAME": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME + NAME + ROLE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME + ROLE + COUNT + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE + NAME + ROLE + ROLE + LEVEL": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "ROLE + STATE + ROLE + COUNT + NAME + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + NAME + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + NAME + NAME + ROLE + LEVEL + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "no counterpart": 1,
+    "page state": 1
+   },
+   "lowConfidence": true
+  },
+  "STATE + NAME + NAME + NAME + ROLE + STATE + STATE + STATE + STATE + NAME + NAME + NAME": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "chromium build": 1
+   },
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + NAME": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": true
+  },
+  "STATE + NAME + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + NAME + ROLE + NAME + ROLE + LEVEL + NAME + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "unexplained": 1
+   },
+   "lowConfidence": true
+  },
+  "STATE + NAME + ROLE + STATE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + ROLE + COUNT + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + ROLE + COUNT + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + NAME + NAME + NAME + NAME + NAME + NAME + NAME + ROLE + NAME + ROLE": {
+   "agreed": 0,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {
+    "no counterpart": 1
+   },
+   "lowConfidence": true
+  },
+  "STATE + ROLE + COUNT + NAME + ROLE + ROLE + COUNT + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + ROLE + NAME + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + ROLE + NAME + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + ROLE + NAME + ROLE + NAME + STATE + ROLE + NAME": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  },
+  "STATE + ROLE + ROLE + COUNT + NAME + ROLE + ROLE": {
+   "agreed": 1,
+   "units": 1,
+   "ceiling": {
+    "agreed": 1,
+    "units": 1
+   },
+   "misses": {},
+   "lowConfidence": false
+  }
+ },
+ "causes": {
+  "page state": 440,
+  "no counterpart": 151,
+  "unexplained": 132,
+  "chromium build": 88,
+  "history": 6,
+  "prompt": 3
+ },
+ "otherPageState": {
+  "units": 1802,
+  "pages": 8
+ },
+ "secondRunUnread": {
+  "pages": [],
+  "headlineWithout": {
+   "agreed": 2834,
+   "units": 3214
+  }
+ },
+ "fleetDiffers": {
+  "units": 108,
+  "agreed": 14,
+  "pages": 12
+ },
+ "headlineWithFleetDiffers": {
+  "agreed": 2848,
+  "units": 3322
+ },
+ "pressedOpen": {
+  "units": 0,
+  "agreed": 0,
+  "pages": 0
+ },
+ "headlineWithPressedOpen": {
+  "agreed": 2834,
+  "units": 3214
+ }
+}

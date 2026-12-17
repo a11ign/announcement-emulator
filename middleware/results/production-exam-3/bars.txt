@@ -17,3 +17,21 @@ Foresay read each side once: a "second run" or "spread" below compares the secon
   spread: first run 94.0%, second run 92.1% (2959 of 3214): 1.9 points against 2: met
 
 90% figure bar: met (met on 2 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)
+
+===== macos pages
+160.0.8195.19 devtools-macos:
+  figure: 2834 of 3214 units = 88.2% against 90%: not met
+  figure with the 108 units the fleet's two captures disagree on counted too: 2848 of 3322 = 85.7% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3214 units; largest class `chromium build, stops`, 74 units = 2.3% of the units, on https://www.shopbop.com/ (70), https://lordandtaylor.com/ (4); against 2%: not met
+    over 2%: `chromium build, stops` 74 units = 2.3%, on https://www.shopbop.com/ (70), https://lordandtaylor.com/ (4)
+  pages: 22 compared against 20: met
+  spread: first run 88.2%, second run 87.7% (2819 of 3214): 0.5 points against 2: met
+159.0.8154.6 devtools-macos:
+  figure: 2809 of 3214 units = 87.4% against 90%: not met
+  figure with the 108 units the fleet's two captures disagree on counted too: 2823 of 3322 = 85.0% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 3214 units; largest class `chromium build, stops`, 94 units = 2.9% of the units, on https://www.shopbop.com/ (71), https://www.schneier.com/ (11), https://lordandtaylor.com/ (9), https://www.carleton.edu/ (2), https://www.abebooks.com/ (1); against 2%: not met
+    over 2%: `chromium build, stops` 94 units = 2.9%, on https://www.shopbop.com/ (71), https://www.schneier.com/ (11), https://lordandtaylor.com/ (9), https://www.carleton.edu/ (2), https://www.abebooks.com/ (1)
+  pages: 22 compared against 20: met
+  spread: first run 87.4%, second run 88.5% (2843 of 3214): 1.1 points against 2: met
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)

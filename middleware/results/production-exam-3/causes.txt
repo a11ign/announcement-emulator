@@ -92,3 +92,96 @@ Foresay read each side once: a "second run" or "spread" below compares the secon
         pages: http://capture-host:18305/ (2), http://capture-host:18312/ (2)
         field: 'search, edit, focused, , blank' -> 'search, edit, focused, blank'
         field: 'search, edit, focused, , blank' -> 'search, edit, focused, blank'
+
+===== macos pages
+785 misses in the listed readings' figures (904 more are `page state` and outside them; 216 units are `fleet-differs`, no miss, and outside them)
+
+  168  21.4%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-macos 94, 160.0.8195.19 devtools-macos 74
+        pages: https://www.shopbop.com/ (141), https://lordandtaylor.com/ (13), https://www.schneier.com/ (11), https://www.carleton.edu/ (2), https://www.abebooks.com/ (1)
+        stops: 'FREE express international delivery plus EASY returns, link, focused, linked' -> 'FREE shipping and FREE returns Prime., link, focused, linked'
+        stops: 'Shopping bag, 0 items, link, focused, linked' -> 'Email Address, edit, focused, required, invalid entry, Email Address, blank'
+
+  112  14.3%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-macos 55, 160.0.8195.19 devtools-macos 57
+        pages: https://reason.com/ (34), https://www.nd.edu/ (24), https://www.inquirer.com/ (22), https://www.regent.edu/ (20), https://www.shopbop.com/ (10), https://lordandtaylor.com/ (2)
+        headings: 'Footer Menu, navigation landmark, list, with 4 items, Contact Us, heading, level 3' -> ''
+        headings: 'The COVID Backstory to the Supreme Court Case About Whether Zoning Codes Can Ban Private Prayer Gath' -> ''
+
+  108  13.8%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-macos 54, 160.0.8195.19 devtools-macos 54
+        pages: https://lordandtaylor.com/ (80), https://frostburg.edu/ (8), https://www.nebraska.gov/ (6), https://idaho.gov/ (6), https://www.virginia.gov/ (2), https://www.towson.edu/ (2)
+        stops: 'Not secure, button, focused, collapsed' -> 'Skip to main content, link, focused, linked, same page'
+        stops: 'Not secure, button, focused, collapsed' -> 'Skip to main content, link, focused, linked, same page'
+
+   80  10.2%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-macos 40, 160.0.8195.19 devtools-macos 40
+        pages: https://idaho.gov/ (74), https://lordandtaylor.com/ (2), https://www.koreaherald.com/ (2), https://www.schneier.com/ (2)
+        stops: 'Brandon Linkedin, link, focused, linked' -> ''
+        stops: 'Brandon Linkedin, link, focused, linked' -> ''
+
+   65   8.3%  unexplained, links
+        by reading: 159.0.8154.6 devtools-macos 32, 160.0.8195.19 devtools-macos 33
+        pages: https://www.koreaherald.com/ (33), https://www.shopbop.com/ (14), https://georgia.gov/ (10), https://idaho.gov/ (4), https://www.virginia.gov/ (2), https://www.carleton.edu/ (2)
+        links: 'Virginia dot gov, link' -> 'Virginia dot gov, same page, link'
+        links: '사회, 수능 뜯어고치자’ 의견 쏟아졌다...차정인 국교위원장 AI시대 맞는 교육 평가체제 준비 세상 and, link' -> '정치, 北, 김정일 15주기 중앙추모대회...김정은에 충성 결집, link'
+
+   60   7.6%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-macos 30, 160.0.8195.19 devtools-macos 30
+        pages: https://www.koreaherald.com/ (22), https://krebsonsecurity.com/ (20), https://www.shopbop.com/ (14), https://frostburg.edu/ (2), https://lordandtaylor.com/ (2)
+        links: 'Rotating Featured Content, region, list, with 4 items, clickable, Find YOUR program », link' -> ''
+        links: 'Rotating Featured Content, region, list, with 4 items, clickable, Find YOUR program », link' -> ''
+
+   38   4.8%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-macos 19, 160.0.8195.19 devtools-macos 19
+        pages: https://georgia.gov/ (18), https://www.nebraska.gov/ (10), https://www.shopbop.com/ (8), https://www.koreaherald.com/ (2)
+        graphics: 'Joe Kelly, graphic, link' -> ''
+        graphics: 'Joe Kelly, graphic, link' -> ''
+
+   30   3.8%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-macos 15, 160.0.8195.19 devtools-macos 15
+        pages: https://www.inquirer.com/ (26), https://www.utah.gov/index.html (2), https://georgia.gov/ (2)
+        headings: 'Wild mustangs, heading, level 3' -> 'Factory Butte, heading, level 3'
+        headings: 'Wild mustangs, heading, level 3' -> 'Factory Butte, heading, level 3'
+
+   28   3.6%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-macos 14, 160.0.8195.19 devtools-macos 14
+        pages: https://www.regent.edu/ (10), https://www.utah.gov/index.html (4), https://idaho.gov/ (2), https://www.nd.edu/ (2), https://www.abebooks.com/ (2), https://www.shopbop.com/ (2)
+        landmarks: 'section, Suggested:' -> 'section, Search:'
+        landmarks: 'section, Suggested:' -> 'section, Search:'
+
+   15   1.9%  chromium build, links
+        by reading: 159.0.8154.6 devtools-macos 11, 160.0.8195.19 devtools-macos 4
+        pages: https://www.schneier.com/ (9), https://www.koreaherald.com/ (5), https://lordandtaylor.com/ (1)
+        links: "Woman in a red sequin slip dress laughing with a glass of champagne at a New Year's Eve party by the" -> "clickable, Woman in a red sequin slip dress laughing with a glass of champagne at a New Year's Eve p"
+        links: 'Posted on December 7, 2026 at 7:03 AM, link' -> ''
+
+   10   1.3%  history, links
+        by reading: 159.0.8154.6 devtools-macos 5, 160.0.8195.19 devtools-macos 5
+        pages: https://www.shopbop.com/ (10)
+        links: 'My Wish List, visited, same page, link' -> 'My Wish List, same page, link'
+        links: 'My Wish List, visited, same page, link' -> 'My Wish List, same page, link'
+
+   10   1.3%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-macos 5, 160.0.8195.19 devtools-macos 5
+        pages: https://lordandtaylor.com/ (4), https://idaho.gov/ (2), https://www.abebooks.com/ (2), https://www.koreaherald.com/ (2)
+        formFields: 'I am disabled, button, collapsed' -> 'I am disabled, button, expanded'
+        formFields: 'I am disabled, button, collapsed' -> 'I am disabled, button, expanded'
+
+    8   1.0%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-macos 4, 160.0.8195.19 devtools-macos 4
+        pages: https://www.nebraska.gov/ (2), https://georgia.gov/ (2), https://www.carleton.edu/ (2), https://www.koreaherald.com/ (2)
+        graphics: 'list, with 3 items, A crafstman style home, graphic, link' -> 'content info landmark, Official Nebraska Government Website, graphic'
+        graphics: 'list, with 3 items, A crafstman style home, graphic, link' -> 'content info landmark, Official Nebraska Government Website, graphic'
+
+    6   0.8%  unexplained, lists
+        by reading: 159.0.8154.6 devtools-macos 3, 160.0.8195.19 devtools-macos 3
+        pages: https://www.shopbop.com/ (2), https://www.thenation.com/ (2), https://www.koreaherald.com/ (2)
+        lists: 'clickable, list, with 3 items, Enjoy Free Shipping and Easy Returns EXPLORE YOUR BENEFITS, link' -> 'clickable, content info landmark, list, with 6 items, About Us, link'
+        lists: 'clickable, list, with 3 items, Enjoy Free Shipping and Easy Returns EXPLORE YOUR BENEFITS, link' -> 'clickable, content info landmark, list, with 6 items, About Us, link'
+
+    5   0.6%  chromium build, field
+        by reading: 159.0.8154.6 devtools-macos 3, 160.0.8195.19 devtools-macos 2
+        pages: https://www.alabama.gov/ (2), https://georgia.gov/ (2), https://www.carleton.edu/ (1)
+        field: 'Search, edit, focused, Type here to search..., blank' -> 'Search, edit, focused, 123456'
+        field: 'Search, edit, focused, Type here to search..., blank' -> 'Search, edit, focused, 123'

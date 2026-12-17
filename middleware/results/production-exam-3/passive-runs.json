@@ -199,5 +199,210 @@
     "http://capture-host:18317/"
    ]
   }
+ },
+ "macos": {
+  "devtools-macos/159.0.8154.6": {
+   "reading": "devtools-macos",
+   "set": "held-out",
+   "chromium": "159.0.8154.6",
+   "run": 1,
+   "startedAt": "2026-12-17T11:52:36Z",
+   "finishedAt": "2026-12-17T12:07:37Z",
+   "workers": [
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 77.1% of 2815 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.4% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 77.1% of 2815 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.4% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 77.1% of 2815 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.4% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 77.1% of 2815 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.4% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 77.1% of 2815 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.4% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 77.1% of 2815 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.4% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 77.1% of 2815 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.4% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 77.1% of 2815 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.4% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-macos/)"
+    }
+   ],
+   "shards": 4,
+   "playwright": "1.65.2",
+   "where": "devtools-macos",
+   "tests": 24,
+   "wallMs": 131173,
+   "lostEvents": {
+    "total": 56,
+    "byCause": {
+     "no-node": 1,
+     "same-node": 55
+    },
+    "pages": {
+     "https://lordandtaylor.com/": 1,
+     "https://payless.com/": 55
+    }
+   },
+   "sweeps": {
+    "skipped": 0,
+    "noSweep": [],
+    "emptyLoad": []
+   },
+   "stops": {
+    "https://www.utah.gov/index.html": 147,
+    "https://mt.gov/": 150,
+    "https://www.nd.edu/": 149,
+    "https://frostburg.edu/": 149,
+    "https://lordandtaylor.com/": 151,
+    "https://www.koreaherald.com/": 150,
+    "https://www.nebraska.gov/": 147,
+    "https://idaho.gov/": 149,
+    "https://www.marshall.edu/": 149,
+    "https://www.carleton.edu/": 148,
+    "https://payless.com/": 40,
+    "https://www.schneier.com/": 150,
+    "https://www.virginia.gov/": 149,
+    "https://georgia.gov/": 147,
+    "https://www.towson.edu/": 148,
+    "https://www.abebooks.com/": 150,
+    "https://www.inquirer.com/": 130,
+    "https://krebsonsecurity.com/": 149,
+    "https://www.alabama.gov/": 148,
+    "https://www.regent.edu/": 150,
+    "https://www.tamu.edu/": 149,
+    "https://www.shopbop.com/": 126,
+    "https://www.thenation.com/": 150,
+    "https://reason.com/": 150
+   },
+   "unfinished": [
+    "https://www.tamu.edu/",
+    "https://www.shopbop.com/"
+   ]
+  },
+  "devtools-macos/160.0.8195.19": {
+   "reading": "devtools-macos",
+   "set": "held-out",
+   "chromium": "160.0.8195.19",
+   "run": 1,
+   "startedAt": "2026-12-17T11:52:45Z",
+   "finishedAt": "2026-12-17T11:55:16Z",
+   "workers": [
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 73.1% of 2920 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 73.1% of 2920 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 73.1% of 2920 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 73.1% of 2920 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 73.1% of 2920 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 73.1% of 2920 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 73.1% of 2920 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 73.1% of 2920 units on 23 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-macos/)"
+    }
+   ],
+   "shards": 4,
+   "playwright": "1.66.0",
+   "where": "devtools-macos",
+   "tests": 24,
+   "wallMs": 146144,
+   "lostEvents": {
+    "total": 49,
+    "byCause": {
+     "no-node": 2,
+     "same-node": 47
+    },
+    "pages": {
+     "https://lordandtaylor.com/": 2,
+     "https://www.koreaherald.com/": 3,
+     "https://payless.com/": 44
+    }
+   },
+   "sweeps": {
+    "skipped": 0,
+    "noSweep": [],
+    "emptyLoad": []
+   },
+   "stops": {
+    "https://www.utah.gov/index.html": 147,
+    "https://mt.gov/": 150,
+    "https://www.nd.edu/": 149,
+    "https://frostburg.edu/": 149,
+    "https://lordandtaylor.com/": 150,
+    "https://www.koreaherald.com/": 147,
+    "https://www.nebraska.gov/": 147,
+    "https://idaho.gov/": 149,
+    "https://www.marshall.edu/": 149,
+    "https://www.carleton.edu/": 148,
+    "https://payless.com/": 62,
+    "https://www.schneier.com/": 150,
+    "https://www.virginia.gov/": 149,
+    "https://georgia.gov/": 147,
+    "https://www.towson.edu/": 148,
+    "https://www.abebooks.com/": 150,
+    "https://www.inquirer.com/": 130,
+    "https://krebsonsecurity.com/": 149,
+    "https://www.alabama.gov/": 148,
+    "https://www.regent.edu/": 150,
+    "https://www.tamu.edu/": 149,
+    "https://www.shopbop.com/": 128,
+    "https://www.thenation.com/": 150,
+    "https://reason.com/": 150
+   },
+   "unfinished": [
+    "https://www.tamu.edu/",
+    "https://www.shopbop.com/"
+   ]
+  }
  }
 }

@@ -103,7 +103,8 @@ pages_of_side() {
   case "$1" in
     frozen)
       # each page at the viewport its fleet records say (A11-665, as frozen_pages.sh does since A11-644), where this capture's records are here; a page with none is read at Foresay's default
-      if [ -d "$FROZEN_RECORDS_DIR" ]; then
+      # (the first two exams were read at Foresay's default and stay so: their records are here too)
+      if [ "$EXAM" = production-exam-3 ] && [ -d "$FROZEN_RECORDS_DIR" ]; then
         python3 "$HERE/capture_viewport.py" pages "$HOME_DIR/frozen-pages-real.json" "$FROZEN_RECORDS_DIR" "$HOME_DIR/frozen-pages-read.json" > /dev/null
         echo "$HOME_DIR/frozen-pages-read.json"
       else echo "$HOME_DIR/frozen-pages-real.json"; fi ;;
@@ -128,7 +129,7 @@ read_one() {
 
 # One shard of a sharded reading: its own copy of the project (a run writes test-results beside its config, so two runs in one project would spoil each other), read under `agent-org budget run`, which waits until the host can take it.
 read_shard() {
-  project="$1"; name="$2"; shard="$3"; work="$4"; workers="$5"
+  project="$1"; name="$2"; shard="$3"; work="$4"; workers="$5"; side="$6"; count="$7"
   copy="$work/projects/shard-$shard"
   rm -rf "${copy:?}"; mkdir -p "$work/projects"; cp -R "$project" "$copy"
   # the suite's local server is on port 4173 in its config, and a shard of its own needs another: only this copy's config says so (the corpus walk opens no page of it)
@@ -157,7 +158,7 @@ read_batches() {
     each=$((workers / count)); [ "$each" -ge 1 ] || each=1
     pids=""; n=1
     while [ "$n" -le "$count" ]; do
-      read_shard "$project" "$name" "$n" "$work" "$each" &
+      read_shard "$project" "$name" "$n" "$work" "$each" "$side" "$count" &
       pids="$pids $!"; n=$((n + 1))
     done
     failed=0

@@ -25,6 +25,8 @@ LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I
 ROUND_NAME = os.environ.get('EXAM') or 'production-exam'
 # the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26
 MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22)}.get(ROUND_NAME, (30, 26))
+# the window the login check looks at a page in: the window Foresay reads it in (the first two exams were read at 1008x729; A11-665's is the fleet's 1920x1009)
+WINDOW = {'production-exam-3': (1920, 1009)}.get(ROUND_NAME, (1008, 729))
 GIB = 1024 ** 3
 KEPT_FREE, BYTES_A_WORKER, MOST_WORKERS = 8 * GIB, 4 * GIB, 8
 BATCH = 25
@@ -42,7 +44,7 @@ const [chrome, ...urls] = process.argv.slice(1);
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < urls.length; i = next++) {
-      const context = await browser.newContext({ viewport: { width: 1920, height: 1009 } });
+      const context = await browser.newContext({ viewport: { width: __WIDTH__, height: __HEIGHT__ } });
       try {
         const page = await context.newPage();
         await page.goto(urls[i], { waitUntil: "load", timeout: 45000 });
@@ -101,7 +103,7 @@ def answers(path): return {a['url']: a.get('final') for a in load(path)}
 
 
 def password_fields(addresses, chrome):
-    done = subprocess.run(['node', '-e', PASSWORD_FIELDS, '--', chrome, *addresses], capture_output=True, text=True, timeout=900)
+    done = subprocess.run(['node', '-e', PASSWORD_FIELDS.replace('__WIDTH__', str(WINDOW[0])).replace('__HEIGHT__', str(WINDOW[1])), '--', chrome, *addresses], capture_output=True, text=True, timeout=900)
     if done.returncode: raise RuntimeError(done.stderr.strip()[-600:])
     return json.loads(done.stdout)
 
