@@ -111,7 +111,8 @@ function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
     loss.count += 1;
     loss.byKind[kind] = (loss.byKind[kind] ?? 0) + 1;
     if (Array.isArray(r.reasons)) loss.reasons = distinct([...(loss.reasons ?? []), ...(r.reasons as string[])]);
-    if (typeof r.resolution === "string") loss.byResolution = { ...loss.byResolution, [r.resolution]: (loss.byResolution?.[r.resolution] ?? 0) + 1 };
+    const resolution = typeof r.resolution === "string" ? r.resolution : kind === "focusin" ? "none" : undefined;      // a focus move recorded without one (an old recording, the extension's) is `none`
+    if (resolution) loss.byResolution = { ...loss.byResolution, [resolution]: (loss.byResolution?.[resolution] ?? 0) + 1 };
     const element = elementOf(r.element);
     if (element) loss.elements = distinct([...(loss.elements ?? []), element]).slice(0, MOST_ELEMENTS);
     losses.set(key, loss);
@@ -226,7 +227,7 @@ function lossLine(cause: string, losses: Loss[]): string {
 /** ` (the browser's answer: timeout 2; elements: `a#x "Y"`)` for lost focus moves that say it, else nothing. */
 function focusFacts(losses: Loss[]): string {
   const answers = new Map<string, number>();
-  for (const [how, n] of losses.flatMap((l) => Object.entries(l.byResolution ?? {}))) answers.set(how, (answers.get(how) ?? 0) + n);
+  for (const [how, n] of losses.flatMap((l) => Object.entries(l.byResolution ?? {}))) if (how !== "none") answers.set(how, (answers.get(how) ?? 0) + n);      // `none` says nothing to a reader: it is in the JSON
   const elements = distinct(losses.flatMap((l) => l.elements ?? [])).slice(0, MOST_ELEMENTS);
   const parts = [...(answers.size ? [`the browser's answer: ${[...answers].map(([how, n]) => `${how} ${n}`).join(", ")}`] : []), ...(elements.length ? [`elements: ${elements.join(", ")}`] : [])];
   return parts.length ? ` (${parts.join("; ")})` : "";

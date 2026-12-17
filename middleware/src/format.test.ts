@@ -201,7 +201,7 @@ test("a report says which events were not told, and why, one line for each cause
   const records = [speech(1100, 1, "Save, button"), lost(1200), lost(1210, { event: "focusin" }), lost(1220), lost(1300, { url: "http://y/" }), lost(1400, { cause: "undelivered", event: "live" })];
   const out = describe(w("t", 1000, 2000), records, null);
   assert.deepEqual(out.json.lostEvents, [
-    { cause: "no-tree", count: 3, byKind: { keydown: 2, focusin: 1 }, atMs: 200, url: "http://x/" },
+    { cause: "no-tree", count: 3, byKind: { keydown: 2, focusin: 1 }, atMs: 200, url: "http://x/", byResolution: { none: 1 } },
     { cause: "no-tree", count: 1, byKind: { keydown: 1 }, atMs: 300, url: "http://y/" },
     { cause: "undelivered", count: 1, byKind: { live: 1 }, atMs: 400, url: "http://x/" },
   ]);
@@ -228,6 +228,12 @@ test("lost focus moves add up how the browser answered and name at most five dis
   assert.deepEqual(loss.byResolution, { timeout: 2, node: 1, "no-element": 5 });
   assert.deepEqual(loss.elements, ['`a#a "Go"`', '`a "Go"`', '`a#b "Go"`', '`a#c "Go"`', '`a#d "Go"`']);
   assert.match(out.text, /\(the browser's answer: timeout 2, node 1, no-element 5; elements: `a#a "Go"`, `a "Go"`/);
+});
+
+test("a lost focus move recorded without a resolution is counted as none, and says so", () => {
+  const out = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "no-node" }), lost(1210, { event: "focusin", cause: "no-node", resolution: "node" })], null);
+  assert.deepEqual((out.json.lostEvents as { byResolution: Record<string, number> }[])[0].byResolution, { none: 1, node: 1 });
+  assert.match(out.text, /\(the browser's answer: node 1\)\./);
 });
 
 test("a lost key has neither the browser's answer nor an element", () => {
