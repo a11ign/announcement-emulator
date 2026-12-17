@@ -23,26 +23,40 @@ def told_by(c, payload, session='s'):
     return told
 
 
+NOW = 1700000000200      # the receipt, near the page times below
+
+
 class TheTimeOfAnEventAtTheBoundary(unittest.TestCase):
     """cdp.py: the predictor sees numbers, whatever the page's `JSON.stringify` made of `Date.now()`."""
-    def event(self, t):
+    def event(self, t, received=1234568):
         c = reader(); c.on_tree = lambda snap: None
-        with mock.patch('cdp.time.time', return_value=1234.5678): return told_by(c, {'e': 'keydown', 't': t, 'key': 'a'})[0]
+        with mock.patch('cdp.time.time', return_value=received / 1000): return told_by(c, {'e': 'keydown', 't': t, 'key': 'a'})[0]
 
     def test_a_number_is_unchanged(self):
-        self.assertEqual((self.event(1700000000123)['t'], 'clock' in self.event(1700000000123)), (1700000000123, False))
-        self.assertEqual(self.event(1700000000123.5)['t'], 1700000000123.5)
+        self.assertEqual((self.event(1700000000123, NOW)['t'], 'clock' in self.event(1700000000123, NOW)), (1700000000123, False))
+        self.assertEqual(self.event(1700000000123.5, NOW)['t'], 1700000000123.5)
 
     def test_a_string_that_reads_as_a_number_becomes_that_number(self):
         for text, number in (('1700000000123', 1700000000123), ('1700000000123.5', 1700000000123.5), (' 42 ', 42)):
-            event = self.event(text)
+            event = self.event(text, number)
             self.assertEqual((event['t'], type(event['t']), 'clock' in event), (number, type(number), False), text)
 
     def test_a_date_with_its_zone_becomes_its_milliseconds(self):
         """What `JSON.stringify` writes for a `Date.now` that returns a Date (cornell.edu's shim)."""
         for text, ms in (('2026-12-15T14:50:17.867Z', 1797346217867), ('2026-12-15T14:50:17Z', 1797346217000), ('2026-12-15T15:50:17.867+01:00', 1797346217867)):
-            event = self.event(text)
+            event = self.event(text, ms + 50)
             self.assertEqual((event['t'], type(event['t']), 'clock' in event), (ms, int, False), text)
+
+    def test_a_time_far_from_the_receipt_is_a_moved_page_clock_and_is_dated_by_the_runtime(self):
+        now = 1797346217867
+        for t in (now + 3600000, now - 6 * 365 * 86400000, '2020-01-01T00:00:00Z', str(now + 3600000)):
+            event = self.event(t, now)
+            self.assertEqual((event['t'], event['clock']), (now, 'runtime'), repr(t))
+
+    def test_the_tolerance_is_in_both_directions_and_a_millisecond_decides_it(self):
+        now, tolerance = 1797346217867, cdp.PAGE_CLOCK_TOLERANCE_MS
+        for t in (now + tolerance, now - tolerance): self.assertEqual((self.event(t, now)['t'], 'clock' in self.event(t, now)), (t, False))
+        for t in (now + tolerance + 1, now - tolerance - 1): self.assertEqual((self.event(t, now)['t'], self.event(t, now)['clock']), (now, 'runtime'))
 
     def test_what_cannot_be_read_is_dated_by_the_runtime_and_says_so(self):
         for t in ({}, [], None, True, 'now', '', 'NaN', 'Infinity', 'inf', '1e999', {'toString': 'x'}, '2026-12-15T14:50:17.867', '2026-12-15', 'Tue Dec 15 2026 14:50:51 GMT+0000'):
@@ -252,6 +266,12 @@ def replayed_with_clock(path, offset):
     return json.loads(out.stdout)
 
 
+def received_when_told(body):
+    """The page in the fixture ran on the real clock: it was received when its own time says (0 where that cannot be read)."""
+    t = body.get('t')
+    return (cdp.read_time(t) if isinstance(t, str) else t) or 0
+
+
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class ThePageThatGivesDateNowADate(unittest.TestCase):
     """`fixtures/event-time/patched-date-now.html` (a made-up page: its script makes `Date.now` return a Date, as cornell.edu's does) as the runtime was told of it, with the DevTools port, Chromium 160.0.8195.19 and
@@ -261,7 +281,7 @@ class ThePageThatGivesDateNowADate(unittest.TestCase):
     def setUpClass(cls):
         with gzip.open(FIXTURES / 'event-time' / 'patched-date-now.jsonl.gz', 'rt') as f: cls.rows = [json.loads(line) for line in f]
         cls.raw = through_the_runtime(cls.rows)      # as it is recorded: what a recording, or any way in that is not cdp.py, gives the predictor
-        cls.stamped = through_the_runtime([dict(row, body=cdp.stamp_time(row['body'], 0)) if row['k'] == 'page' else row for row in cls.rows])      # as cdp.py gives it
+        cls.stamped = through_the_runtime([dict(row, body=cdp.stamp_time(row['body'], received_when_told(row['body']))) if row['k'] == 'page' else row for row in cls.rows])      # as cdp.py gives it
 
     @staticmethod
     def records(run): return [m['rec'] for m in run[0] if m and m['type'] == 'record']

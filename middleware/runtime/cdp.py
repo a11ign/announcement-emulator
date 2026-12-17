@@ -13,15 +13,24 @@ import page_reader
 from devtools import Devtools, connect
 from predict import is_time      # what the predictor orders events by
 
+# How far a page's `Date.now()` may be from the runtime's receipt of its event and still be the real clock: the delivery of the binding call takes tens of milliseconds. The same bound as `LAG_MS` in format.ts.
+PAGE_CLOCK_TOLERANCE_MS = 1000
+
+
 def stamp_time(event, received_ms):
-    """The time of a page's event, as a number of milliseconds (A11-619). The page makes it: the listener runs in the page, with the page's own `Date.now` and `JSON.stringify`, and a page that patches either sends a `t`
+    """The time of a page's event, as a number of milliseconds on the runtime's clock (A11-619, A11-655). The page makes it: the listener runs in the page, with the page's own `Date.now` and `JSON.stringify`, and a page that patches either sends a `t`
     that is not a number: cornell.edu gives `Date.now` an old shim, `function () { return new Date(); }`, and `JSON.stringify` writes the Date as `"2026-12-15T14:50:17.867Z"`. One such time among the numbers of the others made the
     predictor's sort of its events raise, for every event after it. A number is kept; a string that reads as a finite number, or as a date with its zone, becomes that many milliseconds; anything else is dated by when the
-    runtime received it, and says so (`clock: 'runtime'`), as a reader of the record may want to know."""
+    runtime received it, and says so (`clock: 'runtime'`), as a reader of the record may want to know.
+
+    A time more than `PAGE_CLOCK_TOLERANCE_MS` from the receipt, either way, is the clock of a page that a test has moved (`page.clock`): every tree, page fact and test window is on the runtime's clock, so the event is dated by the
+    receipt too, and says so. Within the tolerance the page's own time is kept."""
     t = event.get('t')
-    if is_time(t): return event
-    read = read_time(t) if isinstance(t, str) else None
-    return {**event, 't': read} if read is not None else {**event, 't': received_ms, 'clock': 'runtime'}
+    if not is_time(t):
+        t = read_time(t) if isinstance(t, str) else None
+        if t is None: return {**event, 't': received_ms, 'clock': 'runtime'}
+        event = {**event, 't': t}
+    return event if abs(t - received_ms) <= PAGE_CLOCK_TOLERANCE_MS else {**event, 't': received_ms, 'clock': 'runtime'}
 
 
 def read_time(text):
