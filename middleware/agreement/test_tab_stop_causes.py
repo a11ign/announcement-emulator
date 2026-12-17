@@ -179,7 +179,8 @@ class Round3(unittest.TestCase):
         self.assertEqual([u['address'] for u in of_cause_on_host(units, 'name on focus', 'ucas.com')], ['https://www.ucas.com/a'])
 
     def test_the_list_items_that_have_a_name_only_while_focused_are_the_name_on_focus_cause(self):
-        named = of_cause_on_host(self.units, 'name on focus', 'ucas.com')
+        hostile = [{'cause': 'name on focus', 'address': a, 'expected': 'list item', 'group': t.UNEXPLAINED} for a in ('https://ucas.com.evil.example/', 'https://evil.example/?next=ucas.com')]
+        named = of_cause_on_host(self.units + hostile, 'name on focus', 'ucas.com')   # the corpus holds no hostile address, so these two show a substring selection here
         self.assertEqual(len(named), 56)
         self.assertTrue(all('list item' in u['expected'] and u['group'] == t.UNEXPLAINED for u in named))
 
