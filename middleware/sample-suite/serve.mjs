@@ -1,4 +1,4 @@
-// Serves ./pages on the port in $PORT (default 4173): what the `webServer` of playwright.config.ts starts. Static files and nothing else.
+// Serves ./pages on the port in $PORT (default 4173, for a person who runs it by hand): the `webServer` of base.config.ts starts it on the port of its run. Static files and nothing else.
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";

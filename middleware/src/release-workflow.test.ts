@@ -243,7 +243,7 @@ const steps = (expectation: string) => ["npx foresay install", "npx foresay doct
 
 /**
  * Runs install-check.sh on `platform` with npm, npx, uname and the suite's checker stubbed: each call is recorded, and the call named `failing` exits 1. The mirror and the curl that waits for it are real, on this machine.
- * `playwright test` also fails outside a copy of the sample suite, and when it is handed a `PORT`: the caller here has one set, and the suite's server must not listen on it.
+ * `playwright test` also fails outside a copy of the sample suite. The caller here has a `PORT` set, which the suite no longer minds: it serves on a port of its own and gives its server that one (A11-654).
  */
 function installCheck({ platform = "linux-x64" as keyof typeof MACHINES, failing = "", copyFails = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "ae-install-"));
@@ -258,7 +258,7 @@ function installCheck({ platform = "linux-x64" as keyof typeof MACHINES, failing
   stub("npx", `${record("npx")}
 case "$call" in
   "npx foresay install") echo "sha256 ${"a".repeat(64)} matches the pin" ;;
-  "npx playwright test"*) [ -d tests/fixtures ] && [ "$(pwd -P)" != "$(cd "${REPOSITORY}middleware/sample-suite" && pwd -P)" ] && [ -z "\${PORT-}" ] ;;
+  "npx playwright test"*) [ -d tests/fixtures ] && [ "$(pwd -P)" != "$(cd "${REPOSITORY}middleware/sample-suite" && pwd -P)" ] ;;
 esac`);
   if (copyFails) stub("cp", `case "$*" in *sample-suite*) exit 1 ;; *) exec /bin/cp "$@" ;; esac`);
   stub("node", `[ "$1" = check-report.mjs ] || exec "${process.execPath}" "$@"\n${record("node")}\n[ -f check-report.mjs ]`);
