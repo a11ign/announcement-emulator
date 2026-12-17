@@ -396,3 +396,39 @@ class Shards(unittest.TestCase):
             done = subprocess.run([sys.executable, os.path.join(HERE, 'merge_shards.py'), os.path.join(folder, 'shards'), os.path.join(folder, 'merged'), '--pages', source, '--shards', '8'], capture_output=True, text=True)
             self.assertNotEqual(done.returncode, 0)
             self.assertFalse(os.path.exists(os.path.join(folder, 'merged')))
+
+
+class ShardedReading(unittest.TestCase):
+    """The sharded path of `in-scope`, run for real with a stub `agent-org` that only records what it was asked to run: each shard gets a budget run of its own name and its own copy of the project with its own port (A11-665)."""
+    def run_sharded(self, shards):
+        with tempfile.TemporaryDirectory() as home:
+            exam, bin_dir = os.path.join(home, 'exam'), os.path.join(home, 'bin')
+            project = os.path.join(exam, 'projects', '160')
+            os.makedirs(os.path.join(project, 'node_modules', '@playwright')); os.makedirs(bin_dir)
+            with open(os.path.join(project, 'base.config.ts'), 'w') as f: f.write('url: "http://127.0.0.1:4173/index.html", baseURL: "http://127.0.0.1:4173"\n')
+            pe.write_json(os.path.join(exam, 'frozen-pages-real.json'), {'sample': [page(n) for n in range(6)]})
+            log = os.path.join(home, 'agent-org.log'); copies = os.path.join(home, 'copies.log')
+            with open(os.path.join(bin_dir, 'agent-org'), 'w') as f:
+                f.write(f'#!/bin/sh\necho "$*" >> "{log}"\nfor a in "$@"; do case "$a" in /*/projects/shard-*) cat "$a/base.config.ts" >> "{copies}" ;; esac; done\n')
+            os.chmod(os.path.join(bin_dir, 'agent-org'), 0o755)
+            clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR')}
+            done = subprocess.run(['sh', SCRIPT, 'in-scope', 'frozen', '160', '8'], capture_output=True, text=True, timeout=60,
+                                  env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-3', 'SHARDS': str(shards), 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
+            with open(log) as f: calls = f.read().splitlines()
+            with open(copies) as f: configs = f.read().splitlines()
+            return done, calls, configs
+
+    def test_each_shard_has_a_budget_run_of_its_own_and_a_port_of_its_own(self):
+        done, calls, configs = self.run_sharded(3)
+        self.assertEqual(len(calls), 3, done.stderr)
+        names = sorted(c.split('--name=')[1].split()[0] for c in calls)
+        self.assertEqual(names, [f'a11-665-frozen-160-shard-{n}' for n in (1, 2, 3)])
+        ports = sorted(c.split('PORT=')[1].split()[0] for c in calls)
+        self.assertEqual(ports, ['4174', '4175', '4176'])
+        self.assertTrue(all('--jobs=2' in c for c in calls), calls)      # 8 sized workers over 3 shards: 2 each
+        for config in configs: self.assertNotIn('4173', config)
+        self.assertEqual(sorted({c.split('127.0.0.1:')[1][:4] for c in configs}), ['4174', '4175', '4176'])
+
+    def test_a_reading_with_a_shard_that_wrote_nothing_is_not_kept(self):
+        done, _, _ = self.run_sharded(3)
+        self.assertNotEqual(done.returncode, 0)
