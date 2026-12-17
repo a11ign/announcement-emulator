@@ -380,6 +380,28 @@ def waits_for_scroll(trees, node, event):
 def node_of(snap, uid): return next((n for n in snap['nodes'] if n['uid'] == uid), None)
 
 
+def beyond_the_page(was, now):
+    """Whether a node off the screen before the move lies wholly left of the page or wholly above it in the first tree read after it: no scroll reaches a box with a negative edge in page coordinates (`left:-9999px`, a drawer at `left:-300px`), though the
+    browser scrolls towards it vertically all the same. A box that is only partly outside, or has a non-negative edge, may be shown on the focus (a skip link that moves in on `:focus`, one that slides in by a transition: A11-627 pass 7), so it is not (A11-660)."""
+    if not was.get('state', {}).get('offscreen'): return False
+    box = now.get('location') or {}
+    left, top, width, height = (box.get(key) for key in ('left', 'top', 'width', 'height'))
+    if not all(isinstance(v, (int, float)) for v in (left, top, width, height)): return False
+    return left + width <= 0 or top + height <= 0
+
+
+def decided_by(trees, node, event):
+    """The rule of `stays_off_screen` that said the browser could not bring `node` onto the screen: `'clipped'` (`stays_clipped`), `'unreachable'` (`beyond_the_page`), `'not scrolled'` (it was off the screen in both trees and the page was not scrolled between them), or None."""
+    before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
+    if before is None or after is None: return None
+    was, now = node_of(before, node['uid']), node_of(after, node['uid'])
+    if was is None or now is None: return None
+    if stays_clipped(was, now): return 'clipped'
+    if beyond_the_page(was, now): return 'unreachable'
+    if was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen') and not view_moved(before, after): return 'not scrolled'
+    return None
+
+
 def stays_off_screen(trees, node, event):
     """Whether the browser could not bring `node` onto the screen when it took the focus. Chromium scrolls a focused element into view, so a node that was off the screen in the tree read before the move and
     still is in the first tree read `SCROLL_SETTLED_MS` after it, with no node coming into the viewport or leaving it between the two (the page was not scrolled), is one it could not scroll to: a link in a box fixed beyond the window, left of the page, in a clipped container, or on a page
@@ -387,21 +409,15 @@ def stays_off_screen(trees, node, event):
     nothing of this node: it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, or none after it, the node is taken as on the screen.
 
     A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
-    that the Tab key still walks)."""
-    before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
-    if before is None or after is None: return False
-    was, now = node_of(before, node['uid']), node_of(after, node['uid'])
-    if was is None or now is None: return False
-    if stays_clipped(was, now): return True
-    if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
-    return not view_moved(before, after)
+    that the Tab key still walks), and so is one whose box lies wholly left of the page or above it in the later tree, whatever the page scrolled (`beyond_the_page`; A11-660: a skip link at `left:-9999px`, an off-canvas drawer)."""
+    return decided_by(trees, node, event) is not None
 
 
 def focus_geometry(trees, node, event, stays):
     """What the two trees `stays_off_screen` reads hold of where `node` is, and what it decided from them: a diagnostic of agreement mode, for the table of units (A11-645). NVDA is told nothing of it. `after` is None
     where no tree had been read `SCROLL_SETTLED_MS` after the move when it was told, as for an element that was on the screen (`waits_for_scroll`)."""
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
-    return {'before': geometry_in(before, node['uid']), 'after': geometry_in(after, node['uid']), 'staysOffScreen': stays}
+    return {'before': geometry_in(before, node['uid']), 'after': geometry_in(after, node['uid']), 'staysOffScreen': stays, 'decidedBy': decided_by(trees, node, event)}
 
 
 def geometry_in(snap, uid):

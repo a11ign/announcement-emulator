@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Focus state</title>
+<style>
+.skip-shown { position: absolute; left: -9999px; top: 0 }
+.skip-shown.shown { left: 8px; top: 8px }
+#list { display: none }
+body { min-height: 3000px }
+#drawer { position: absolute; top: 1800px; left: -300px; width: 200px }      /* below the window and left of the page: the browser scrolls down to the link, and cannot scroll left to it */
+</style></head>
+<body>
+<!-- A11-660: the shapes of round two's Tab stops that NVDA says `off screen`, `expanded` and `selected` of, and the prediction did not. Written for the faults; no held-out page is copied. -->
+<a class="skip-shown" href="#main">Skip to main content</a>
+<main id="main">
+<h1>Focus state</h1>
+<label for="amount">Receiving amount</label>
+<input type="text" id="amount" value="0.93">
+<label for="find">Search tasks and forms</label>
+<input type="search" id="find" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list">
+<ul id="list"><li>Tax forms</li><li>Refunds</li></ul>
+<script>
+  // The skip link moves into the window as it takes the focus, and stays there: a tree read after the move has it on the screen whenever it is read.
+  document.querySelector('.skip-shown').addEventListener('focus', (event) => event.target.classList.add('shown'));
+  const find = document.getElementById('find');
+  find.addEventListener('focus', () => { find.setAttribute('aria-expanded', 'true'); document.getElementById('list').style.display = 'block'; });
+  find.addEventListener('blur', () => { find.setAttribute('aria-expanded', 'false'); document.getElementById('list').style.display = 'none'; });
+</script>
+</main>
+<a href="#main" style="position:absolute;left:-9999px">Skip back to content</a>
+<nav id="drawer" aria-label="Off-canvas menu"><a href="/index.html">Menu link</a></nav>
+<p><a href="/index.html">Last link</a></p>
+</body></html>
