@@ -11,6 +11,6 @@ Acceptance:
 pnpm -C middleware install --frozen-lockfile
 pnpm -C middleware exec playwright install chromium
 pnpm -C middleware exec playwright test -c sample-suite/playwright.plain.config.ts --project=field --reporter=line
-pages="$(mktemp)" && printf '[{"address":"file://%s/middleware/sample-suite/pages/field/blocked.html"}]' "$PWD" > "$pages" && CORPUS_PAGES="$pages" pnpm -C middleware exec playwright test -c sample-suite/playwright.plain.config.ts --project=corpus --reporter=line --timeout=60000
+bash -c 'pages="$(mktemp)"; printf "[{\"address\":\"file://%s/middleware/sample-suite/pages/field/blocked.html\"}]" "$PWD" > "$pages"; CORPUS_PAGES="$pages" pnpm -C middleware exec playwright test -c sample-suite/playwright.plain.config.ts --project=corpus --reporter=line --timeout=60000'
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_*walk.py'
 ```
