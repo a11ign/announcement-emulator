@@ -119,6 +119,7 @@ function failedWhile(where: unknown): string {
   switch (where) {
     case "page": case "page-event": return "handling a page event";
     case "snapshot": return "reading an accessibility tree";
+    case "sweeper": return "making a sweep";
     case "swept": return "taking a sweep's results";
     case "idle": return "in a quiet moment";
     case "restart": return "starting again after the browser was replaced";

@@ -59,8 +59,8 @@ test("a runtime failure during a test is in its text and its JSON", () => {
 
 test("the failure's place is told in words", () => {
   const said = (where: string) => describe(w("t", 0, 5000), [failure(10, where)], null).text.match(/failed while (.*) \(TypeError/)![1];
-  assert.deepEqual(["page", "page-event", "snapshot", "swept", "idle", "restart", "finish", "verify"].map(said), [
-    "handling a page event", "handling a page event", "reading an accessibility tree", "taking a sweep's results", "in a quiet moment", "starting again after the browser was replaced", "finishing the run", "handling verify"]);
+  assert.deepEqual(["page", "page-event", "snapshot", "sweeper", "swept", "idle", "restart", "finish", "verify"].map(said), [
+    "handling a page event", "handling a page event", "reading an accessibility tree", "making a sweep", "taking a sweep's results", "in a quiet moment", "starting again after the browser was replaced", "finishing the run", "handling verify"]);
 });
 
 test("a test with no speech and no lost events says the runtime failed, and a test with lost events keeps its line", () => {
