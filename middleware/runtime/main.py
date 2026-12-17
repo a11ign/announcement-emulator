@@ -57,28 +57,29 @@ def idle(predictor, cdp_busy, held, now):
     if may_sweep(cdp_busy, predictor.awaiting_tree(now), held): predictor.run_sweep()
 
 
-def tell_failure(send, where, error, told=None):
-    """An `error` record for what went wrong in `where`. With `told` (what `guarded` has told and not seen work since), the same failure in a row is said once (an idle moment comes every 50 ms)."""
+def tell_failure(send, where, error, told=None, t=None):
+    """An `error` record for what went wrong in `where`. With `told` (what `guarded` has told and not seen work since), the same failure in a row is said once (an idle moment comes every 50 ms).
+    With `t` (a function that gives the time in ms: read only when there is a failure to tell, as a recording keeps each read of the clock in order) the record has a time, so that the middleware can give it to the test that was running (A11-656); a caller that gives none gets the record as before."""
     message = f'{type(error).__name__}: {error}'
     if told is not None and told.get(where) == message: return
     if told is not None: told[where] = message
     import traceback; traceback.print_exception(error)
-    send({'type': 'record', 'rec': {'kind': 'error', 'where': where, 'message': message}})
+    send({'type': 'record', 'rec': {'kind': 'error', **({} if t is None else {'t': t()}), 'where': where, 'message': message}})
 
 
-def guarded(send, where, work, told):
+def guarded(send, where, work, told, t=None):
     """Runs `work` so that what it raises does not end the runtime (A11-619: an exception in a drain or in an idle moment ended the main loop, the middleware's `drain` was never answered and the runtime exited 1)."""
     try: work()
-    except Exception as e: tell_failure(send, where, e, told)
+    except Exception as e: tell_failure(send, where, e, told, t)
     else: told.pop(where, None)      # it works again: the next failure is told
 
 
-def finished(predictor, send):
+def finished(predictor, send, t=None):
     """The totals of a run, from `predictor.finish()`. A finish that fails is told, and what it did not sweep is told as `sweep-skipped` (`Predictor.abandon`): the drain is answered whatever happens, as the middleware
     waits for it and a run that has no answer has none of the records (A11-619)."""
     try: return predictor.finish()
     except Exception as e:
-        tell_failure(send, 'finish', e)
+        tell_failure(send, 'finish', e, t=t)
         return predictor.abandon(f'{type(e).__name__}: {e}')
 
 
@@ -141,6 +142,16 @@ class Feed:
         self.predictor, self.send, self.clock = predictor, send, clock
         self.ordered = Ordered(); self.told = {}; self.taken = 0      # `told`: the last failure that `guarded` said; `taken`: the results the last `collect_sweeps` took
 
+    def now_ms(self): return round(self.clock() * 1000)
+
+    def error_record(self, where, error, body):
+        """The `error` record for what the predictor raised on `body` (a page event or a tree), dated and, when the body names its page, with the page, so that the middleware gives it to the test that was running (A11-656).
+        The time is the body's own when that is a number, and otherwise the Feed's clock (a replay gives it the recorded one, so a replay dates the record as the run did)."""
+        from predict import is_time      # here, as predict.py boots NVDA when it is imported
+        body = body if isinstance(body, dict) else {}
+        t, page, url = body.get('t'), body.get('page'), body.get('url')
+        return {'kind': 'error', 't': t if is_time(t) else self.now_ms(), **({'page': page} if type(page) is int else {}), **({'url': url} if isinstance(url, str) else {}), 'where': where, 'message': f'{type(error).__name__}: {error}'}
+
     def handle(self, kind, body, arrived_at=0):
         try:
             if kind in ('snap', 'failed'): pass      # a failed read is for AE_DUMP alone: a later tree may still answer what waits
@@ -151,7 +162,7 @@ class Feed:
             elif kind in ('ready', 'attached'): self.send({'type': 'record', 'rec': start_record(kind, body, arrived_at)})
         except BaseException as e:
             import traceback; traceback.print_exc()
-            self.send({'type': 'record', 'rec': {'kind': 'error', 'where': kind, 'message': f'{type(e).__name__}: {e}'}})
+            self.send({'type': 'record', 'rec': self.error_record(kind, e, body)})
 
     def collect_sweeps(self):
         """What the sweeper has sent back; how many results that took is what a recording keeps of it (`Recording.swept`)."""
@@ -164,14 +175,14 @@ class Feed:
             try: self.predictor.on_snapshot(snap)
             except BaseException as e:
                 import traceback; traceback.print_exc()
-                self.send({'type': 'record', 'rec': {'kind': 'error', 'where': 'snapshot', 'message': f'{type(e).__name__}: {e}'}})
+                self.send({'type': 'record', 'rec': self.error_record('snapshot', e, snap)})
 
     def arrive(self, kind, body, arrived):
         """One thing that came while the runtime was not draining."""
         if kind == 'snap': self.ordered.add(body, arrived); self.snapshots()
         elif kind == 'page': self.handle('page', body)
         elif kind == 'ready':      # the browser was reached again (Playwright replaced the worker's browser): what it told before is done with, and its numbers begin again
-            self.snapshots(final=True); self.ordered.reset(); guarded(self.send, 'restart', self.predictor.restart, self.told); self.handle(kind, body, arrived)
+            self.snapshots(final=True); self.ordered.reset(); guarded(self.send, 'restart', self.predictor.restart, self.told, self.now_ms); self.handle(kind, body, arrived)
         else: self.handle(kind, body, arrived)
 
     def take(self, kind, body, arrived):
@@ -183,12 +194,12 @@ class Feed:
     def tick(self, busy):
         """Nothing came for a moment. `busy` is asked after the snapshots are read, in this order: a tree is in the inbox before the browser's side stops being busy."""
         self.snapshots()
-        guarded(self.send, 'idle', lambda: idle(self.predictor, busy(), self.ordered.held, self.clock()), self.told)
+        guarded(self.send, 'idle', lambda: idle(self.predictor, busy(), self.ordered.held, self.clock()), self.told, self.now_ms)
 
     def drained(self):
         """The drain's end: what is held is read, the sweeps are made and the flags derived. The totals of the run."""
         self.snapshots(final=True)
-        stats = finished(self.predictor, self.send); stats['lostSnapshots'] = self.ordered.lost
+        stats = finished(self.predictor, self.send, self.now_ms); stats['lostSnapshots'] = self.ordered.lost
         return stats
 
 
