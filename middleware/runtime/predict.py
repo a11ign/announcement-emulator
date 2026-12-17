@@ -422,7 +422,7 @@ def node_of_element(snap, event):
 def match_focus(snap, event, last_resort=True):
     """The node of the tree the page's `focusin` is about. In the order of how exactly each says it:
     1. the DOM node the browser says took the focus (`node_of_element`);
-    2. an element of that tag (and id) whose name is the one the browser computed for it (`axName`): a node of a tree that holds no DOM node (the recordings the extension made have none), and its name is Chromium's too;
+    2. an element of that tag (and id) whose name is the one the browser computed for it (`axName`): only in a tree that holds no DOM node (the recordings the extension made have none), and its name is Chromium's too. Where the browser named the DOM node and the tree has DOM nodes but not that one, there is no match: a namesake is another element;
     3. an element of that tag (and id) whose accessible name is one of the strings the page script could make it from: a guess, so only when `last_resort`, or when the browser could say nothing of the element.
     An element the browser leaves out of the accessibility tree (`axIgnored`) is in a tree under its DOM node or not at all, so it is never matched by a name.
     The node the tree itself has focused if several fit. None if the tree does not have it (yet)."""
@@ -430,12 +430,12 @@ def match_focus(snap, event, last_resort=True):
     if exact is not None: return exact
     if 'axIgnored' in event: return None
     backend = event.get('backendNodeId')
+    if backend is not None and any('backendId' in n for n in snap['nodes']): return None      # the browser named the DOM node and this tree has DOM nodes and not that one: an element of the same name is another element (A11-659)
     fits = [n for n in snap['nodes'] if n.get('htmlTag') == event['tag'] and (not event.get('id') or n.get('htmlId') == event['id'])]
     if event.get('axName') is not None:
         named = [n for n in fits if normal(n.get('name')) == normal(event['axName']) and (not event.get('axRole') or n['role'] == event['axRole'])]
         if named: return focused_of(snap, named)
         if not last_resort: return None      # the browser has named it and this tree does not have it yet: the next tree may
-    elif backend is not None and not last_resort and any('backendId' in n for n in snap['nodes']): return None      # the browser has named its node and this tree does not have it yet
     names = {normal(n) for n in event.get('names', [])}
     if not names and event.get('pictured'):      # an element of pictures only (a logo link) is named by their `alt` words; where no node has them, it is guessed as one with no name
         drawn = [n for n in fits if squashed(n.get('name')) == squashed(event['pictured'])]

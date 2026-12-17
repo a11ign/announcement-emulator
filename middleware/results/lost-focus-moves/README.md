@@ -41,9 +41,14 @@ Pages: `pages.json` (the 11 pages of round two's `lost focus move` and `other` u
 
 None is a runtime cause that this read shows, so none is fixed here.
 
-## Decision for step 2
+## Step 2 (A11-659, step 2 of 2)
 
-The one `node` loss could be fixed only by guessing at `axtree.py`'s conversion. Step 2 is therefore left open: it should start from a page that reproduces a `node` loss (fda.gov's search input, with its tab order, or the focusable table cells of round two), and the fixture page shape is that page. The ticket stays open for it.
+Step 1 showed no `timeout`, `no-element`, `failed` or `closed` loss, and no namesake told, so those four get no change and the plan's `WAIT` stays at 1.5 s.
+
+- **Made:** `match_focus` (`runtime/predict.py`) no longer matches by name a move whose `backendNodeId` the browser gave, when the tree has DOM nodes (`backendId`) and not that one. It was the plan's decision that a namesake is never told for a move whose DOM node the browser named (`held_before` already rules this for earlier trees). Such a move waits as before and is lost as `no-node`. A tree with no `backendId` is matched by name as before. Test: `runtime/test_lost_focus_moves.py` (fails on the base: the namesake was returned at the last try); `test_pure.py` changed its one assertion that expected the guess.
+- **Not made:** the one `node` loss with no tree node (fda.gov's search input) is not reproduced, so `axtree.py`/`devtools.py` are not changed: the plan says to fix nothing that no run showed. No fixture page or recording was made for it.
+- **Re-read counts:** none. No page showed a namesake told, so the rule has nothing to change on the 11 pages; it is checked by the unit tests only.
+- **Still open:** why fda.gov's search input is in no tree. Start from that page's tab order if it recurs.
 
 ## Follow-ups
 
