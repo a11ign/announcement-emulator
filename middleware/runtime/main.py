@@ -147,10 +147,9 @@ class Feed:
     def error_record(self, where, error, body):
         """The `error` record for what the predictor raised on `body` (a page event or a tree), dated and, when the body names its page, with the page, so that the middleware gives it to the test that was running (A11-656).
         The time is the body's own when that is a number, and otherwise the Feed's clock (a replay gives it the recorded one, so a replay dates the record as the run did)."""
-        from predict import is_time
-        t = body.get('t') if isinstance(body, dict) else None
-        page = body.get('page') if isinstance(body, dict) else None
-        url = body.get('url') if isinstance(body, dict) else None
+        from predict import is_time      # here, as predict.py boots NVDA when it is imported
+        body = body if isinstance(body, dict) else {}
+        t, page, url = body.get('t'), body.get('page'), body.get('url')
         return {'kind': 'error', 't': t if is_time(t) else self.now_ms(), **({'page': page} if type(page) is int else {}), **({'url': url} if isinstance(url, str) else {}), 'where': where, 'message': f'{type(error).__name__}: {error}'}
 
     def handle(self, kind, body, arrived_at=0):

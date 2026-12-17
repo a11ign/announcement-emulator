@@ -132,8 +132,8 @@ function errorsIn(w: Window, records: RuntimeRecord[]) {
   return records.filter((r) => r.kind === "error").map((r) => ({ atMs: typeof r.t === "number" ? ms(r.t, w) : 0, where: r.where as string, message: r.message as string, ...(typeof r.url === "string" ? { url: r.url } : {}) }));
 }
 
-const errorLine = (e: ReturnType<typeof errorsIn>[number], w: Window) =>
-  `${seconds(w.start + e.atMs, w)}  the runtime failed while ${failedWhile(e.where)} (${e.message}): speech for what this test did around then may be missing, and may not be counted among the events not told.`;
+const errorLine = (e: ReturnType<typeof errorsIn>[number]) =>
+  `+${(e.atMs / 1000).toFixed(2)}s  the runtime failed while ${failedWhile(e.where)} (${e.message}): speech for what this test did around then may be missing, and may not be counted among the events not told.`;
 
 export interface Output { text: string; json: Record<string, unknown>; flags: { flag: string; detail: string }[] }
 
@@ -184,7 +184,7 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
     lines.push(`${seconds(r.t, w)}  ${String(r.cause).padEnd(6)}  ${r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`);
   }
   lines.push(...lossLines(losses));
-  if (errors.length) lines.push("", ...errors.map((e) => errorLine(e, w)));
+  if (errors.length) lines.push("", ...errors.map((e) => errorLine(e)));
   if (note.runtimeFailure) lines.push("", `The runtime did not reach the end of the run (${note.runtimeFailure}): events of this test may be missing from the predicted speech, and they were not counted. Sweeps of its pages may be missing too.`);
   for (const r of mine) {
     if (r.kind === "sweep") lines.push("", ...sweepLines(r, w));
