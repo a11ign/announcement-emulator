@@ -5,7 +5,7 @@
 #     middleware/agreement/frozen_pages.sh serve-start <bind address> [port]  serve them (in the background) on that one address, from port 18100
 #     middleware/agreement/frozen_pages.sh gate        <dev-pages.json> <out frozen-pages.json>   the fidelity gate; writes the frozen pages file
 #     middleware/agreement/frozen_pages.sh serve-stop
-#     middleware/agreement/frozen_pages.sh collect     <fleet job ID>          fetch a finished capture job's records into $RECORDS_DIR (default $FROZEN_HOME/records; A11-644 collects into $FROZEN_HOME/records-1920x1080, so that A11-630's stay)
+#     middleware/agreement/frozen_pages.sh collect     <fleet job ID>          fetch a finished capture job's records into $FROZEN_RECORDS_DIR (default $FROZEN_HOME/records; A11-644 collects into $FROZEN_HOME/records-1920x1080, so that A11-630's stay)
 #     middleware/agreement/frozen_pages.sh read frozen                         Foresay reads the served pages in each build
 #     middleware/agreement/frozen_pages.sh read live   <frozen-pages.json>     the same pages at their live addresses, with the same installed package
 #     middleware/agreement/frozen_pages.sh score       <frozen-pages.json> <out dir>
@@ -16,7 +16,7 @@ set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MW="$(cd "$HERE/.." && pwd)"
 HOME_DIR="${FROZEN_HOME:-$HOME/.local/share/a11ign/frozen-pages}"
-RECORDS_DIR="${RECORDS_DIR:-$HOME_DIR/records}"      # where `collect` writes the fleet job's records and `score` reads them: another folder keeps an earlier capture's
+FROZEN_RECORDS_DIR="${FROZEN_RECORDS_DIR:-$HOME_DIR/records}"      # where `collect` writes the fleet job's records and `score` reads them: another folder keeps an earlier capture's
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 READING=devtools-linux
 SERVE_WAIT_SECONDS=60
@@ -65,9 +65,11 @@ gate() {
   stamp "loading the snapshots"; browse census "$HOME_DIR/serve.json" "$HOME_DIR/snapshot-census.json"
   python3 "$HERE/frozen_pages.py" check "$HOME_DIR/hars/census.json" "$HOME_DIR/snapshot-census.json" "$HOME_DIR/check.json"
   # a page carries the viewport its records say where there are records of it: none at a first gate, the last capture's at a later one
-  records=""; [ ! -d "$RECORDS_DIR" ] || records="--records $RECORDS_DIR"
-  # shellcheck disable=SC2086
-  python3 "$HERE/frozen_pages.py" pages "$dev" "$HOME_DIR/serve.json" "$out" --real "$HOME_DIR/frozen-pages-real.json" --check "$HOME_DIR/check.json" $records
+  if [ -d "$FROZEN_RECORDS_DIR" ]; then
+    python3 "$HERE/frozen_pages.py" pages "$dev" "$HOME_DIR/serve.json" "$out" --real "$HOME_DIR/frozen-pages-real.json" --check "$HOME_DIR/check.json" --records "$FROZEN_RECORDS_DIR"
+  else
+    python3 "$HERE/frozen_pages.py" pages "$dev" "$HOME_DIR/serve.json" "$out" --real "$HOME_DIR/frozen-pages-real.json" --check "$HOME_DIR/check.json"
+  fi
 }
 
 # ---- 8 workers, or 4 when memory or load is short, as dev_loop.sh picks them
@@ -79,9 +81,9 @@ pick_workers() {
 
 collect() {
   job="${1:?the fleet job ID}"
-  rm -rf "${HOME_DIR:?}/job" "${RECORDS_DIR:?}"
+  rm -rf "${HOME_DIR:?}/job" "${FROZEN_RECORDS_DIR:?}"
   fleet job fetch "$job" --to "$HOME_DIR/job"
-  python3 "$HERE/frozen_pages.py" collect "$HOME_DIR/job/$job" "$RECORDS_DIR"
+  python3 "$HERE/frozen_pages.py" collect "$HOME_DIR/job/$job" "$FROZEN_RECORDS_DIR"
 }
 
 # ---- one reading of every page of a side in each build, as dev_loop.sh's read_pages reads the development set
@@ -93,12 +95,15 @@ read_side() {
       host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
       pages="$HOME_DIR/frozen-pages-real.json"
       # each page is read at the viewport its fleet records say (A11-644), where this capture's records are here
-      if [ -d "$RECORDS_DIR" ]; then
-        python3 "$HERE/capture_viewport.py" pages "$pages" "$RECORDS_DIR" "$HOME_DIR/frozen-pages-read.json" > /dev/null; pages="$HOME_DIR/frozen-pages-read.json"
+      if [ -d "$FROZEN_RECORDS_DIR" ]; then
+        python3 "$HERE/capture_viewport.py" pages "$pages" "$FROZEN_RECORDS_DIR" "$HOME_DIR/frozen-pages-read.json" > /dev/null; pages="$HOME_DIR/frozen-pages-read.json"
       fi ;;
     live)
       pages="$HOME_DIR/live-pages.json"
-      python3 "$HERE/frozen_pages.py" live-pages "${2:?the frozen pages file}" "$pages" ;;
+      frozen="${2:?the frozen pages file}"
+      # the same pages at the same viewports as the frozen side reads them (A11-644), so that the two sides differ in their bytes alone
+      if [ -d "$FROZEN_RECORDS_DIR" ]; then python3 "$HERE/capture_viewport.py" pages "$frozen" "$FROZEN_RECORDS_DIR" "$HOME_DIR/frozen-pages-viewports.json" > /dev/null; frozen="$HOME_DIR/frozen-pages-viewports.json"; fi
+      python3 "$HERE/frozen_pages.py" live-pages "$frozen" "$pages" ;;
     *) die "read frozen or read live, not $side" ;;
   esac
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
@@ -144,7 +149,7 @@ score() {
   pages="$(realpath "${1:?the frozen pages file}")"; out="$(realpath -m "${2:?the results directory}")"
   SCORE="$HOME_DIR/score"
   rm -rf "${SCORE:?}"; mkdir -p "$out"
-  stamp "the two sides"; python3 "$HERE/frozen_pages.py" sides "$pages" "$MW/results" "$RECORDS_DIR" "$SCORE"
+  stamp "the two sides"; python3 "$HERE/frozen_pages.py" sides "$pages" "$MW/results" "$FROZEN_RECORDS_DIR" "$SCORE"
   stamp "scoring frozen"; score_side frozen "$HOME_DIR/readings/frozen"
   stamp "scoring live"; score_side live "$HOME_DIR/readings/live"
   cp "$SCORE/frozen/round/fleet-records.tar.gz" "$SCORE/frozen/round/fleet-records.sha256" "$SCORE/frozen/round/fleet-job.json" "$out/"

@@ -3,7 +3,7 @@
 A record's `capture.environment` holds `innerWidth` and `innerHeight`: what the page was laid out at, which is not the window's size (`windowSize`) and, at 1920x1080 maximised, is 1920 x 1009 (control:docs/fleet-reading-1920x1080.md).
 The old development set's records are not all one size: 107 of the 130 read 1008 x 729, 22 read 1000 x 676 and one has no environment. A fixed size was wrong for those pages before the fleet moved.
 
-    python3 capture_viewport.py pages <pages.json> <records dir|round dir> <out.json>      the pages file with `viewport` on each page whose records give one
+    python3 capture_viewport.py pages <pages.json> <records dir> <out.json>      the pages file with `viewport` on each page whose records give one
 
 A page entry's `viewport` is `{ "width": W, "height": H }`: `corpus.spec.ts` sets it before the page is opened."""
 import argparse, collections, json, os, sys
