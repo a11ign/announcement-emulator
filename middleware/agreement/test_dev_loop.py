@@ -51,6 +51,19 @@ class DevPages(unittest.TestCase):
             pages = dl.dev_pages([write_round(d, 'agreement-round-2', ['https://a/', 'https://b/']), write_round(d, 'agreement-round-3', ['https://c/'])])
         self.assertEqual([(p['address'], p['round']) for p in pages['sample']], [('https://a/', 'agreement-round-2'), ('https://b/', 'agreement-round-2'), ('https://c/', 'agreement-round-3')])
 
+    def test_a_page_is_given_the_viewport_its_rounds_records_say_and_a_round_with_no_records_gives_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            recorded, bare = write_round(d, 'frozen-pages', ['https://a/']), write_round(d, 'agreement-round-4', ['https://b/'])
+            names, kept = dl.records.names_of('https://a/'), os.path.join(d, 'records')
+            os.makedirs(os.path.join(kept, dl.records.PENDING))
+            for n in names:
+                with open(os.path.join(kept, n), 'w') as f: json.dump({'status': 200, 'capture': {'environment': {'innerWidth': 1920, 'innerHeight': 1009}}}, f)
+            with open(os.path.join(kept, dl.records.PENDING, 'fj-20261217T000000Z-abc123.json'), 'w') as f:
+                json.dump({'job': 'fj-20261217T000000Z-abc123', 'submittedAt': '2026-12-17T00:00:00Z', 'names': {'https://a/': dict(zip('12', names))}}, f)
+            dl.records.pack(kept, recorded)
+            pages = dl.dev_pages([recorded, bare])
+        self.assertEqual([p.get('viewport') for p in pages['sample']], [{'width': 1920, 'height': 1009}, None])
+
     def test_the_file_says_in_its_rule_that_these_are_development_figures_on_seen_pages(self):
         with tempfile.TemporaryDirectory() as d: pages = dl.dev_pages([write_round(d, 'agreement-round-2', ['https://a/'])])
         self.assertIn('SEEN pages', pages['rule']); self.assertIn('never the production figure', pages['rule'])

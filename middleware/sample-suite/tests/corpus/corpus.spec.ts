@@ -4,8 +4,16 @@ import { tabThrough } from "./walk.ts";
 import { reachField } from "./field.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
-const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("./pages.json", import.meta.url), "utf8")) as { address: string }[] | { sample: { address: string }[] };
+// A page may carry the `viewport` its fleet records say it was captured in (agreement/capture_viewport.py, A11-644): it is read at that size. One that carries none is read at the project's, which is Foresay's own default, the fleet's.
+type Page = { address: string; viewport?: { width: number; height: number } };
+const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("./pages.json", import.meta.url), "utf8")) as Page[] | { sample: Page[] };
 const pages = Array.isArray(listed) ? listed : listed.sample;
+// The size is set before the test body, which stays the walk the structure and large projects take unchanged.
+const viewports = new Map(pages.flatMap((p) => (p.viewport ? [[`keyboard walk of ${p.address}`, p.viewport] as const] : [])));
+test.beforeEach(async ({ page }, info) => {
+  const viewport = viewports.get(info.title);
+  if (viewport) await page.setViewportSize(viewport);
+});
 
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in

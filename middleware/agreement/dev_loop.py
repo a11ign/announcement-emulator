@@ -1,7 +1,7 @@
 """A11-627: the development loop's pure parts. One pass reads the development set (the pages of the committed agreement rounds, SEEN pages) with this working tree's runtime, scores each round with the current measure
 (measure_round.sh, round.py, round2_records.py: unchanged) and adds the rounds' figures up. Everything printed here is a DEVELOPMENT figure on seen pages: never the production figure (that is a fresh held-out round).
 
-    python3 dev_loop.py pages  <out.json> <round dir> ...        the union of the rounds' held-out-pages.json `sample`, each page tagged with its round
+    python3 dev_loop.py pages  <out.json> <round dir> ...        the union of the rounds' held-out-pages.json `sample`, each page tagged with its round and given the `viewport` its round's records recorded (A11-644)
     python3 dev_loop.py split  <report.json> <pages.json> <out.json>   the page entries of one combined report that are the pages file's
     python3 dev_loop.py pages-file <round dir>                   the round's pages file: frozen-pages.json where it has one, else held-out-pages.json
     python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them
@@ -14,6 +14,7 @@ import argparse, collections, glob, json, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import capture_viewport             # noqa: E402
 import round as scoring            # noqa: E402
 import round2_records as records   # noqa: E402
 
@@ -54,7 +55,7 @@ def dev_pages(round_dirs):
     sample, seen = [], {}
     for round_dir in round_dirs:
         name = round_name(round_dir)
-        for page in load(round_pages_file(round_dir))['sample']:
+        for page in capture_viewport.with_viewports(load(round_pages_file(round_dir)), capture_viewport.records_in_round(round_dir))['sample']:
             if page['address'] in seen: raise ValueError(f"{page['address']} is in {seen[page['address']]} and in {name}")
             seen[page['address']] = name
             sample.append({**page, 'round': name})

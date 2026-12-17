@@ -15,8 +15,9 @@ export const config: PlaywrightTestConfig = {
     { name: "contexts", testDir: "./tests/contexts" },
     // pages written for the faults the agreement measurement attributed to the middleware (A11-234): one test for each, recorded and replayed in middleware/runtime
     { name: "misses", testDir: "./tests/misses" },
-    // the window the fleet's Edge reports (innerWidth x innerHeight, as emu/session.mjs sets it), so that what is on the screen when a stop is read is what was on its screen
-    { name: "corpus", testDir: "./tests/corpus", timeout: 180_000, use: { viewport: { width: 1008, height: 729 } } },
+    // the window the fleet's Edge reports (innerWidth x innerHeight), so that what is on the screen when a stop is read is what was on its screen (A11-644): a page is set to the size its fleet records say (corpus.spec.ts),
+    // and a page whose records say none is read at Foresay's default, which is the fleet's own, 1920 x 1009. No size is fixed here: it was 1008 x 729, which 22 of the first set's records were not.
+    { name: "corpus", testDir: "./tests/corpus", timeout: 180_000 },
     // the corpus walk with each page's consent banner dismissed first, as a team's own suite would (A11-583): the setup dismisses and keeps the browser's memory of it, the walk loads the page with it
     { name: "banner-setup", testDir: "./tests/banner", testMatch: "dismiss.setup.ts", timeout: 180_000 },
     { name: "banner", testDir: "./tests/banner", testMatch: "banner-held.spec.ts", dependencies: ["banner-setup"], timeout: 180_000, use: { viewport: { width: 1008, height: 729 }, storageState: STATE } },

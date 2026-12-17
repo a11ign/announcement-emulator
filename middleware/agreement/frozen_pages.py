@@ -6,7 +6,7 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py build-all <har dir> <snapshots dir>                     `build` for every page frozen_record.mjs recorded (<har dir>/census.json)
     python3 frozen_pages.py serve     <snapshots dir> --bind <address> --base-port <port> --out <serve.json>     one server for each page, page i on base port + i, until SIGINT or SIGTERM
     python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
-    python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>]     the frozen pages file, its host written as `capture-host`
+    python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>] [--records <records dir>]     the frozen pages file, its host written as `capture-host`; with the records of a capture, each page's `viewport` (capture_viewport.py)
     python3 frozen_pages.py live-pages <frozen-pages.json> <out.json>               the same pages at their live addresses
     python3 frozen_pages.py collect   <fetched job dir> <records dir>               `fleet job fetch` output as the <slug>.f<k>.json files measure.py reads
     python3 frozen_pages.py name-report <report.json> <host> <out.json>             `capture-host` for the host in a Foresay report
@@ -20,6 +20,7 @@ import argparse, base64, functools, hashlib, http.server, json, os, re, signal, 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
 import capture_fleet                    # noqa: E402
+import capture_viewport                 # noqa: E402
 import fleet_capture as fc             # noqa: E402
 import measure                         # noqa: E402
 import round2_records as records       # noqa: E402
@@ -515,7 +516,7 @@ def parser():
     command('build-all', 'hars', 'out')
     s = command('serve', 'snapshots'); s.add_argument('--bind', required=True); s.add_argument('--base-port', type=int, required=True); s.add_argument('--out', required=True)
     command('check', 'live', 'snapshot', 'out')
-    p = command('pages', 'dev', 'served', 'out'); p.add_argument('--real'); p.add_argument('--check')
+    p = command('pages', 'dev', 'served', 'out'); p.add_argument('--real'); p.add_argument('--check'); p.add_argument('--records')
     command('live-pages', 'pages', 'out')
     command('collect', 'job', 'out')
     command('name-report', 'report', 'host', 'out')
@@ -528,6 +529,7 @@ def parser():
 def run_pages(a):
     kept = set(load(a.check)['kept']) if a.check else None
     named, real = frozen_pages(load(a.dev), load(a.served), kept)
+    if a.records: named, real = (capture_viewport.with_viewports(pages, capture_viewport.records_in_dir(a.records)) for pages in (named, real))
     write_json(a.out, named)
     if a.real: write_json(a.real, real)
     print(f'{len(named["sample"])} frozen pages')

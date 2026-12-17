@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,4 +51,40 @@ test("an empty `--config=`, as an unset variable leaves it, runs the config here
   const dir = project();
   writeFileSync(join(dir, "playwright.config.ts"), "export default {};\n");
   assert.deepEqual(handedOn(["--config=", "--headed"], dir), ["test", "--config", ".foresay.config.ts", "--headed"]);
+});
+
+/** The wrapper config `foresay test <args>` writes, read while `playwright` runs: the fake `playwright` copies it before the CLI removes it. */
+function wrapperFor(args: string[]): { argv: string[]; wrapper: string } {
+  const dir = project();
+  writeFileSync(join(dir, "node_modules", "@playwright", "test", "cli.js"), 'const fs = require("node:fs"); fs.writeFileSync("argv.json", JSON.stringify(process.argv.slice(2))); fs.copyFileSync(process.argv[process.argv.indexOf("--config") + 1], "wrapper.txt");\n');
+  const argv = handedOn(["--config", "mine.config.ts", ...args], dir);
+  return { argv, wrapper: readFileSync(join(dir, "wrapper.txt"), "utf8") };
+}
+
+test("`--viewport` is taken out of the arguments, in either spelling, and written into the wrapper", () => {
+  for (const args of [["--viewport", "1280x720"], ["--viewport=1280x720"]]) {
+    const { argv, wrapper } = wrapperFor([...args, "--headed"]);
+    assert.deepEqual(argv, ["test", "--config", ".foresay.config.ts", "--headed"], args.join(" "));
+    assert.match(wrapper, /withAnnouncements\(config, \{ viewport: \{"width":1280,"height":720\} \}\)/, args.join(" "));
+  }
+});
+
+test("`--viewport none` leaves Playwright's own window size, and no flag leaves the wrapper as it was", () => {
+  assert.match(wrapperFor(["--viewport", "none"]).wrapper, /withAnnouncements\(config, \{ viewport: null \}\)/);
+  assert.match(wrapperFor(["--headed"]).wrapper, /withAnnouncements\(config\);\n$/);
+});
+
+test("a `--viewport` that is not a size stops the run and says what to write, and nothing is run", () => {
+  for (const args of [["--viewport", "wide"], ["--viewport=1920"], ["--viewport"], ["--viewport", "--headed"]]) {
+    const dir = project();
+    const done = spawnSync(process.execPath, [CLI, "test", "--config", "mine.config.ts", ...args], { cwd: dir, encoding: "utf8" });
+    assert.equal(done.status, 1, args.join(" "));
+    assert.match(done.stderr, /is not a window size: write it as <width>x<height>/, args.join(" "));
+    assert.equal(existsSync(join(dir, "argv.json")), false, "playwright was not run");
+  }
+});
+
+test("the usage names the flag", () => {
+  const done = spawnSync(process.execPath, [CLI], { encoding: "utf8" });
+  assert.match(done.stdout, /--viewport <width>x<height>\|none/);
 });

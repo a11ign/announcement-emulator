@@ -21,21 +21,22 @@ import { withAnnouncements } from "@a11ign/foresay";
 export default defineConfig(withAnnouncements({ /* your config, as it was */ }, { sweeps: true }));
 ```
 
-`withAnnouncements(config, options?)` returns your config with Foresay's reporter added first and, for each Chromium project, two launch arguments (`--force-renderer-accessibility` and `--remote-debugging-port`). Your other reporters are kept, and you do not list Foresay's yourself. It throws if the runtime is not installed.
+`withAnnouncements(config, options?)` returns your config with Foresay's reporter added first and, for each Chromium project, two launch arguments (`--force-renderer-accessibility` and `--remote-debugging-port`) and, where it has none of its own, the window size (`viewport` below). Your other reporters are kept, and you do not list Foresay's yourself. It throws if the runtime is not installed.
 
 | option | default | |
 |---|---|---|
 | `sweeps` | `true` | At each new state (a page, a route change, a dialog), list the page's headings, landmarks, form fields, graphics, links, lists and frames. `false` leaves the lists out. No key is sent to your browser either way |
 | `verify` | `false` | A check for debugging Foresay: compare each incremental read of the page's accessibility tree with one made from scratch |
+| `viewport` | `{ width: 1920, height: 1009 }` | The window a Chromium project's pages are laid out in, which changes what NVDA says (what is `off screen`, what a responsive layout shows). The default is the viewport of the maximised 1920x1080 window the agreement is measured at. It is given only to a project that has no `viewport` of its own (a `devices[...]` descriptor's counts): yours is kept. `null` leaves Playwright's default (1280 x 720) alone |
 
-The package also exports the type `Options` and `LABEL`, the sentence every report carries to say it is a prediction. `@a11ign/foresay/reporter` is the reporter `withAnnouncements` adds; you do not need to import it.
+The package also exports the types `Options` and `Viewport`, `FLEET_VIEWPORT` (the default window) and `LABEL`, the sentence every report carries to say it is a prediction. `@a11ign/foresay/reporter` is the reporter `withAnnouncements` adds; you do not need to import it.
 
 ## Command line
 
 | command | |
 |---|---|
 | `npx foresay install` | Downloads the runtime this package version pins, checks its sha256 and unpacks it into the cache. It does nothing if it is there already |
-| `npx foresay test [playwright test arguments]` | Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config; a directory means the config in it |
+| `npx foresay test [playwright test arguments]` | Runs `playwright test` with Foresay attached and no file of yours changed: it writes `.foresay.config.*` beside your config, runs it, and removes it. `-c <file>` or `--config <file>` chooses your config; a directory means the config in it. `--viewport <width>x<height>` (or `--viewport=<width>x<height>`) sets the window of a Chromium project that has none, as the `viewport` option does; `--viewport none` leaves Playwright's own |
 | `npx foresay doctor` | Prints your Playwright version, its Chromium build, whether that build has a measured figure, where the runtime is, and whether the runtime's Python and Playwright's Chromium start. It does not start a run |
 
 `--reporter` on the command line replaces every reporter in the config, Foresay's too, so a run with it has no predicted speech.
