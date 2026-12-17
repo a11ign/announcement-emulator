@@ -75,10 +75,10 @@ class FocusByNode(unittest.TestCase):
         event = {'tag': 'a', 'id': None, 'names': ['Read more (link opens a new window)'], 'backendNodeId': 41, 'axName': 'Read more (link opens a new window)'}
         self.assertEqual(predict.match_focus(self.links(), event)['ix'], 2)
 
-    def test_a_tree_that_does_not_hold_the_dom_node_yet_is_waited_for_and_not_guessed_at(self):
+    def test_a_tree_that_does_not_hold_the_dom_node_yet_is_waited_for_and_never_guessed_at_by_name(self):
         event = {'tag': 'a', 'id': None, 'names': ['Read more (link opens a new window)'], 'backendNodeId': 99}
         self.assertIsNone(predict.match_focus(self.links(), event, last_resort=False))
-        self.assertEqual(predict.match_focus(self.links(), event, last_resort=True)['ix'], 1)      # the last try is a guess from the names, as it was
+        self.assertIsNone(predict.match_focus(self.links(), event, last_resort=True))      # not even at the last try: a namesake is another element (A11-659)
 
     def test_the_extensions_tree_has_no_dom_node_and_is_matched_by_the_name_and_role_the_browser_computed(self):
         tree = predict.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'link', 'Home', htmlTag='a'), node(2, 'link', 'Advanced search Link opens in new window', htmlTag='a')], focus=1))
