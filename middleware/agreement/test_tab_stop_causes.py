@@ -22,6 +22,11 @@ def on_host(address, host):
     return (urlsplit(address).hostname or '').removeprefix('www.') == host
 
 
+def of_cause_on_host(units, cause, host):
+    """The units of `cause` whose page is on `host`, chosen by `on_host`."""
+    return [u for u in units if u['cause'] == cause and on_host(u['address'], host)]
+
+
 def rows_of_round(number): return [row for row in (*t.WHERE, *t.OTHER) if row.round == number]
 
 
@@ -168,8 +173,13 @@ class Round3(unittest.TestCase):
         for elsewhere in ('https://ucas.com.evil.example/', 'https://evil.example/?next=ucas.com', 'https://notucas.com/', 'https://evil.example/ucas.com/'):
             with self.subTest(elsewhere): self.assertFalse(on_host(elsewhere, 'ucas.com'))
 
+    def test_the_units_of_a_cause_on_a_host_leave_out_a_page_that_only_names_the_host_in_its_url(self):
+        units = [{'cause': 'name on focus', 'address': a} for a in ('https://www.ucas.com/a', 'https://ucas.com.evil.example/', 'https://evil.example/?next=ucas.com')]
+        units.append({'cause': 'other', 'address': 'https://www.ucas.com/b'})
+        self.assertEqual([u['address'] for u in of_cause_on_host(units, 'name on focus', 'ucas.com')], ['https://www.ucas.com/a'])
+
     def test_the_list_items_that_have_a_name_only_while_focused_are_the_name_on_focus_cause(self):
-        named = [u for u in self.units if u['cause'] == 'name on focus' and on_host(u['address'], 'ucas.com')]
+        named = of_cause_on_host(self.units, 'name on focus', 'ucas.com')
         self.assertEqual(len(named), 56)
         self.assertTrue(all('list item' in u['expected'] and u['group'] == t.UNEXPLAINED for u in named))
 
