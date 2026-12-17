@@ -58,13 +58,15 @@ const pageFactsOf = (w: Window, records: RuntimeRecord[]) => records.filter((r) 
 /** What a run knows about a test's browser that its own records do not say: what is measured of the browser's build, and why the runtime did not reach the end of the run, where it did not. */
 export interface RunNote { agreement?: Agreement; runtimeFailure?: string }
 
-/** Events of one test that were not told, for one address and cause. `reasons` are the browser's, for an element it leaves out of the accessibility tree. */
-export interface Loss { cause: string; count: number; byKind: Record<string, number>; atMs: number; url: unknown; reasons?: string[] }
+/** Events of one test that were not told, for one address and cause. `reasons` are the browser's, for an element it leaves out of the accessibility tree. For focus moves, `byResolution` counts how the runtime's question to the browser ended (`node`, `ignored`, `timeout`, `no-element`, `failed`, `closed`, `none`), and `elements` are at most `MOST_ELEMENTS` of the elements, as `tag#id "name"` (A11-659). */
+export interface Loss { cause: string; count: number; byKind: Record<string, number>; atMs: number; url: unknown; reasons?: string[]; byResolution?: Record<string, number>; elements?: string[] }
+
+const MOST_ELEMENTS = 5;
 
 const LOSS_REASONS: Record<string, string> = {
   "no-tree": "its page was closed or left before it had loaded and its accessibility tree had been read",
   undelivered: "the browser's side had not delivered them when the run ended",
-  "no-node": "the element that took the focus was not found in the accessibility tree",
+  "no-node": "no accessibility tree of its page held the element that took the focus",
   ignored: "the browser leaves the element that took the focus out of the accessibility tree",
   silent: "NVDA said nothing when the focus moved to it",
   "same-node": "the element that took the focus was the one that already had it",
@@ -109,9 +111,20 @@ function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
     loss.count += 1;
     loss.byKind[kind] = (loss.byKind[kind] ?? 0) + 1;
     if (Array.isArray(r.reasons)) loss.reasons = distinct([...(loss.reasons ?? []), ...(r.reasons as string[])]);
+    if (typeof r.resolution === "string") loss.byResolution = { ...loss.byResolution, [r.resolution]: (loss.byResolution?.[r.resolution] ?? 0) + 1 };
+    const element = elementOf(r.element);
+    if (element) loss.elements = distinct([...(loss.elements ?? []), element]).slice(0, MOST_ELEMENTS);
     losses.set(key, loss);
   }
   return [...losses.values()];
+}
+
+/** A lost focus move's element as a reader writes it: `a#more "Read more"`. */
+function elementOf(element: unknown): string | undefined {
+  if (typeof element !== "object" || element === null) return undefined;
+  const { tag, id, name } = element as { tag?: unknown; id?: unknown; name?: unknown };
+  if (typeof tag !== "string") return undefined;
+  return `\`${tag}${typeof id === "string" && id ? `#${id}` : ""}${typeof name === "string" && name ? ` "${name}"` : ""}\``;
 }
 
 /** What the runtime was doing when it failed (`where` of an `error` record), in words for a reader. */
@@ -207,7 +220,16 @@ function lossLine(cause: string, losses: Loss[]): string {
   const count = losses.reduce((sum, l) => sum + l.count, 0);
   const [events, them] = count === 1 ? ["1 event of this test was", "it"] : [`${count} events of this test were`, "them"];
   const reasons = distinct(losses.flatMap((l) => l.reasons ?? []));
-  return `${events} not told (${namedKinds(losses)}): ${LOSS_REASONS[cause] ?? cause}${reasons.length ? ` (${reasons.join(", ")})` : ""}. ${ONE_MOVE_CAUSES.has(cause) ? `${count === 1 ? "It is" : "They are"} not among the predicted stops.` : `The predicted speech above is missing what came after ${them}.`}`;
+  return `${events} not told (${namedKinds(losses)}): ${LOSS_REASONS[cause] ?? cause}${reasons.length ? ` (${reasons.join(", ")})` : ""}${focusFacts(losses)}. ${ONE_MOVE_CAUSES.has(cause) ? `${count === 1 ? "It is" : "They are"} not among the predicted stops.` : `The predicted speech above is missing what came after ${them}.`}`;
+}
+
+/** ` (the browser's answer: timeout 2; elements: `a#x "Y"`)` for lost focus moves that say it, else nothing. */
+function focusFacts(losses: Loss[]): string {
+  const answers = new Map<string, number>();
+  for (const [how, n] of losses.flatMap((l) => Object.entries(l.byResolution ?? {}))) answers.set(how, (answers.get(how) ?? 0) + n);
+  const elements = distinct(losses.flatMap((l) => l.elements ?? [])).slice(0, MOST_ELEMENTS);
+  const parts = [...(answers.size ? [`the browser's answer: ${[...answers].map(([how, n]) => `${how} ${n}`).join(", ")}`] : []), ...(elements.length ? [`elements: ${elements.join(", ")}`] : [])];
+  return parts.length ? ` (${parts.join("; ")})` : "";
 }
 
 /** `3 keys, 1 focus move`. */

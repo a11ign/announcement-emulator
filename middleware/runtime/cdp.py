@@ -10,7 +10,7 @@ Each page's tree is read and converted in a process of its own (page_reader.py, 
 import datetime, json, math, os, re, sys, threading, time
 
 import page_reader
-from devtools import Devtools, connect
+from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools, connect
 from predict import is_time      # what the predictor orders events by
 
 # How far a page's `Date.now()` may be from the runtime's receipt of its event and still be the real clock: the delivery of the binding call takes tens of milliseconds. The same bound as `LAG_MS` in format.ts.
@@ -585,8 +585,8 @@ class Resolution:
 
     def __init__(self, cdp, session, event, entry):
         self.cdp, self.session, self.event, self.entry = cdp, session, event, entry
-        self.context = None; self.held = None; self.answers = {}; self.told = False; self.lock = threading.Lock()
-        self.timer = threading.Timer(self.WAIT, self.tell); self.timer.daemon = True
+        self.context = None; self.held = None; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock()
+        self.timer = threading.Timer(self.WAIT, self.tell, ('timeout',)); self.timer.daemon = True
 
     def start(self, context):
         self.context = context; self.timer.start()
@@ -595,28 +595,43 @@ class Resolution:
 
     def ask(self, method, params, then):
         try: self.cdp._post(method, params, self.session, then)
-        except (OSError, ConnectionError, AttributeError): self.tell()
+        except (OSError, ConnectionError, AttributeError): self.tell('failed')
 
     def on_element(self, message):
         self.held = ((message.get('result') or {}).get('result') or {}).get('objectId')
-        if not self.held: return self.tell()
+        if not self.held: return self.tell(self.ended_without(message, 'no-element'))
         self.ask('DOM.describeNode', {'objectId': self.held}, lambda reply: self.on_answer('node', reply))
         self.ask('Accessibility.getPartialAXTree', {'objectId': self.held, 'fetchRelatives': False}, lambda reply: self.on_answer('ax', reply))
 
+    @staticmethod
+    def ended_without(message, otherwise):
+        """How a resolution ended whose answer held no element: `closed` where the page was closed or the browser went, `failed` for any other error of the command, else `otherwise`."""
+        error = (message.get('error') or {}).get('message')
+        if error is None: return otherwise
+        return 'closed' if error in (PAGE_CLOSED, BROWSER_GONE) else 'failed'
+
     def on_answer(self, name, reply):
         self.answers[name] = reply.get('result')
+        if 'error' in reply: self.failure = self.failure or self.ended_without(reply, 'failed')
         if len(self.answers) < 2: return
         try:
             self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
             self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)      # the page is not kept holding the element
             self.event.update(self.what_is(self.answers['node'], self.answers['ax']))
-        except OSError: pass      # the browser has gone, and its answers with it (`_abandon_replies`)
-        finally: self.tell()
+        except OSError: self.failure = self.failure or 'closed'      # the browser has gone, and its answers with it (`_abandon_replies`)
+        finally: self.tell(self.failure or self.how_it_ended())
 
-    def tell(self):
+    def how_it_ended(self):
+        """`node` where the browser named the element's DOM node, `ignored` where it is out of the accessibility tree, else `failed`: it answered, and named no node."""
+        if 'axIgnored' in self.event: return 'ignored'
+        return 'node' if self.event.get('backendNodeId') is not None else 'failed'
+
+    def tell(self, how='failed'):
+        """Told on, once, with how the resolution ended (`resolution` of the event; the predictor's `lost` record says it): `node`, `ignored`, `timeout` (no answer within WAIT), `no-element` (the listener no longer held the element), `failed` (a command failed), `closed` (the page or the browser went first)."""
         with self.lock:
             if self.told: return
             self.told = True
+        self.event['resolution'] = self.how_it_ended() if self.event.get('backendNodeId') is not None else how      # a node the browser named is a `node`, whatever else failed
         self.timer.cancel(); self.cdp._release(self.entry)
         if self.event.get('backendNodeId') is not None:      # the reader reads the nodes the focus has been on again
             with self.cdp.wake: self.cdp.visited.setdefault(self.session, set()).add(self.event['backendNodeId'])

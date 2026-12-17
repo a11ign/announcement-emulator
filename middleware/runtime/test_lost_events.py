@@ -42,7 +42,7 @@ class EventsThatCannotBeTold(Predicting):
         self.hear(key(20), key(30), focus(10), key(40))
         stats = self.predictor.finish()
         self.assertEqual(self.lost_events(), [(10, 'focusin', 'no-tree'), (20, 'keydown', 'no-tree'), (30, 'keydown', 'no-tree'), (40, 'keydown', 'no-tree')])
-        self.assertEqual(self.lost()[0], {'kind': 'lost', 't': 10, 'url': 'http://x/', 'event': 'focusin', 'cause': 'no-tree'})
+        self.assertEqual(self.lost()[0], {'kind': 'lost', 't': 10, 'url': 'http://x/', 'event': 'focusin', 'cause': 'no-tree', 'resolution': 'none', 'element': {'tag': 'a', 'id': None, 'name': 'Law'}})
         self.assertEqual(stats['lostEvents'], 4)
 
     def test_each_lost_event_keeps_its_own_time_so_that_tests_sharing_a_page_are_each_told_theirs(self):
@@ -65,6 +65,26 @@ class EventsThatCannotBeTold(Predicting):
         self.assertEqual(stats['unresolvedFocus'], 1)
         self.assertEqual(self.lost_events(), [(20, 'focusin', 'no-node')])
         self.assertEqual(stats['lostEvents'], 1)
+
+    def test_a_lost_focus_move_says_how_the_browser_answered_and_which_element_it_was(self):
+        self.predictor.on_snapshot(page_tree(1))
+        self.hear(dict(focus(20), tag='video', id='player', names=['Player'], resolution='timeout'))
+        self.predictor.finish()
+        self.assertEqual([(r['resolution'], r['element']) for r in self.lost()], [('timeout', {'tag': 'video', 'id': 'player', 'name': 'Player'})])
+
+    def test_the_element_is_named_as_the_browser_named_it_and_the_name_is_cut(self):
+        self.predictor.on_snapshot(page_tree(1))
+        self.hear(dict(focus(20), tag='td', names=['page script'], axName='x' * 100, backendNodeId=9, resolution='node'))
+        self.predictor.finish()
+        self.assertEqual(self.lost()[0]['element'], {'tag': 'td', 'id': None, 'name': 'x' * 80})
+        self.assertEqual(self.lost()[0]['resolution'], 'node')
+
+    def test_a_recorded_focus_move_with_no_resolution_reads_as_none_and_a_key_has_neither_field(self):
+        self.hear(focus(10), key(20))
+        self.predictor.finish()
+        by_event = {r['event']: r for r in self.lost()}
+        self.assertEqual(by_event['focusin']['resolution'], 'none')
+        self.assertNotIn('resolution', by_event['keydown']); self.assertNotIn('element', by_event['keydown'])
 
     def test_a_page_that_had_its_tree_loses_nothing(self):
         self.predictor.speak = lambda *a, **k: {'kind': 'speech'}      # the stand-in NVDA says nothing, and a move it says nothing for is `lost` as `silent` (test_walk_ends_early.py)

@@ -1,0 +1,13 @@
+{
+  "runs": "2026-12-17, agents host, passive Tab walk of the corpus project, runtime of this branch, ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1; 11 pages; two runs per build",
+  "builds": { "1.66.0": "Playwright 1.66.0, Chromium 160.0.8195.19", "1.65.2": "Playwright 1.65.2, Chromium 159.0.8154.6" },
+  "lostFocusMoves": [
+    { "page": "fda.gov", "build": "1.66.0", "run": 2, "cause": "no-node", "resolution": "node", "element": "input#search-query \"Search FDA\"" },
+    { "page": "regex101.com", "build": "both", "runs": "all four", "cause": "ignored", "resolution": "ignored", "count": "3 or 4 a run", "elements": ["div \"Regular expression\"", "input#base-ui-_r_79_-hidden-input (twice)", "button \"Dismiss\" (1.65.2 run 1)"] },
+    { "page": "regex101.com", "build": "both", "runs": "all four", "cause": "same-node", "resolution": "node", "count": 1, "element": "button#base-ui-_r_79_ \"Reference category\"" },
+    { "page": "catalog.data.gov", "build": "both", "runs": "all four", "cause": "ignored", "resolution": "ignored", "count": 1, "element": "span (no name)" },
+    { "page": "caniuse.com", "build": "1.66.0", "run": 1, "cause": "same-node", "resolution": "node", "count": 1, "element": "div \"This site asks for consent to use your data\"" }
+  ],
+  "noLossOnAnyRun": ["voanews.com", "tcd.ie", "timeanddate.com", "irs.gov", "gutenberg.org", "canada.ca", "abebooks.co.uk"],
+  "resolutionsSeen": { "timeout": 0, "no-element": 0, "failed": 0, "closed": 0 }
+}

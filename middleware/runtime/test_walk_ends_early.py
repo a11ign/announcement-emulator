@@ -101,7 +101,7 @@ class ARecordOfAMoveThatIsNoStopHasWhatTheTestReadsBy(Walking):
     def test_it_names_the_event_and_the_address_as_every_lost_record_does(self):
         self.tabs('One', 'One')
         self.predictor.finish()
-        self.assertEqual(self.lost(), [{'kind': 'lost', 't': 10, 'url': 'http://x/', 'event': 'focusin', 'cause': 'same-node'}])
+        self.assertEqual(self.lost(), [{'kind': 'lost', 't': 10, 'url': 'http://x/', 'event': 'focusin', 'cause': 'same-node', 'resolution': 'none', 'element': {'tag': 'button', 'id': None, 'name': 'One'}}])
 
 
 if __name__ == '__main__': unittest.main()
