@@ -170,3 +170,74 @@ test("a project's launchOptions replace the config's, as Playwright merges them:
   assert.equal(config.projects![0]!.use!.launchOptions!.slowMo, 50);
   assert.deepEqual(config.projects![0]!.use!.launchOptions!.args, ["--force-renderer-accessibility", "--remote-debugging-port=41002"]);
 });
+
+const FLEET = { width: 1920, height: 1009 };
+
+test("a chromium project that says nothing of its window is given the fleet's", () => {
+  const config = inWorker({}, [{ name: "a", use: { browserName: "chromium" } }, { name: "plain" }]);
+  assert.deepEqual(config.projects![0]!.use!.viewport, FLEET);
+  assert.deepEqual(config.projects![1]!.use!.viewport, FLEET);
+  assert.equal(config.use!.viewport, undefined, "a config with projects keeps the size on the projects, where a firefox project does not inherit it");
+});
+
+test("a config with no projects is given the fleet's window on its `use`", () => {
+  assert.deepEqual(inWorker({}).use!.viewport, FLEET);
+  assert.deepEqual(inWorker({ baseURL: "http://x" }).use!.viewport, FLEET);
+});
+
+test("the window is the one asked for, and `null` leaves Playwright's own", () => {
+  const bundle = fakeBundle();
+  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
+    const asked = announce({ projects: [{ name: "a" }] } as PlaywrightTestConfig, { viewport: { width: 1280, height: 720 } });
+    assert.deepEqual(asked.projects![0]!.use!.viewport, { width: 1280, height: 720 });
+    const none = announce({ projects: [{ name: "a" }] } as PlaywrightTestConfig, { viewport: null });
+    assert.equal(none.projects![0]!.use!.viewport, undefined);
+    assert.equal("viewport" in none.projects![0]!.use!, false);
+  });
+});
+
+test("a viewport the team wrote down is kept: a project's, the config's, a device's, and `null`", () => {
+  const own = { width: 375, height: 667 };
+  assert.deepEqual(inWorker({}, [{ name: "a", use: { viewport: own } }]).projects![0]!.use!.viewport, own);
+  assert.equal(inWorker({ viewport: own }).use!.viewport, own);
+  const device = { defaultBrowserType: "chromium", viewport: { width: 412, height: 915 } } as NonNullable<PlaywrightTestConfig["use"]>;
+  assert.deepEqual(inWorker({}, [{ name: "phone", use: device }]).projects![0]!.use!.viewport, { width: 412, height: 915 });
+  const off = inWorker({ viewport: null }, [{ name: "a", use: { browserName: "chromium" } }]);
+  assert.equal(off.use!.viewport, null, "a team that turned the emulation off at the top is kept off");
+  assert.equal(off.projects![0]!.use!.viewport, undefined, "and the project is given no size to put over it");
+  assert.equal(inWorker({}, [{ name: "a", use: { viewport: null } }]).projects![0]!.use!.viewport, null);
+});
+
+test("a project that reads the config's `use` whole keeps the config's viewport and launch options, and is given the window only where the config has none", () => {
+  const withOwn = inWorker({ viewport: { width: 800, height: 600 }, launchOptions: { slowMo: 5 } }, [{ name: "a" }]);
+  assert.deepEqual(withOwn.projects![0], { name: "a" });
+  const without = inWorker({ launchOptions: { slowMo: 5 } }, [{ name: "a" }]);
+  assert.deepEqual(without.projects![0]!.use, { viewport: FLEET });
+  assert.equal(without.use!.launchOptions!.slowMo, 5, "the config's launch options still reach the project: the project's `use` holds only the window");
+});
+
+test("firefox and webkit projects get no window, and nor does a project that inherits the config's firefox", () => {
+  const config = inWorker({}, [{ name: "ff", use: { browserName: "firefox" } }, { name: "wk", use: { browserName: "webkit" } }]);
+  assert.deepEqual(config.projects!.map((p) => p.use), [{ browserName: "firefox" }, { browserName: "webkit" }]);
+  const inherited = inWorker({ browserName: "firefox" }, [{ name: "a" }]);
+  assert.equal(inherited.projects![0]!.use, undefined);
+  assert.equal(inherited.use!.viewport, undefined);
+});
+
+test("outside a worker no window is set either", () => {
+  const bundle = fakeBundle();
+  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: undefined, TEST_PARALLEL_INDEX: undefined }, () => {
+    const config = withAnnouncements({ use: { baseURL: "http://x" }, projects: [{ name: "a" }, { name: "b", use: {} }] });
+    assert.deepEqual(config.use, { baseURL: "http://x" });
+    assert.deepEqual(config.projects!.map((p) => p.use), [undefined, {}]);
+  });
+});
+
+test("a window that is not a size is refused when the config is wrapped, and the viewport is not passed to the reporter", () => {
+  const bundle = fakeBundle();
+  withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle }, () => {
+    assert.throws(() => announce({}, { viewport: { width: 0, height: 5 } }), /is not a window size/);
+    const options = ((announce({}, { viewport: { width: 1280, height: 720 }, sweeps: false }) as PlaywrightTestConfig).reporter as unknown as [string, Record<string, unknown>][])[0]![1];
+    assert.deepEqual(options, { bundle, sweeps: false });
+  });
+});

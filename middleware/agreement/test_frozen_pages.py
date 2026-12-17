@@ -279,6 +279,20 @@ class Pages(unittest.TestCase):
         self.assertEqual(len(fp.frozen_pages(DEV, SERVED)[0]['sample']), 2)
 
 
+class PagesWithViewports(Base):
+    """A11-644: the frozen pages file, written again once a capture's records are here, carries the viewport each page's records say."""
+    def test_the_command_puts_each_pages_recorded_viewport_on_both_files_and_writes_none_without_records(self):
+        named, real = fp.frozen_pages(DEV, SERVED, kept={PAGE})
+        address = named['sample'][0]['url']
+        for n in fp.records.names_of(address): self.write(f'records/{n}', {'status': 200, 'capture': {'environment': {'innerWidth': 1920, 'innerHeight': 1009}}})
+        dev, served = self.write('dev.json', DEV), self.write('serve.json', SERVED)
+        for extra, expected in (([], None), (['--records', self.path('records')], {'width': 1920, 'height': 1009})):
+            done = subprocess.run([sys.executable, TOOL, 'pages', dev, served, self.path('out.json'), '--real', self.path('real.json'), *extra], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual([p.get('viewport') for p in fp.load(self.path('out.json'))['sample']][:1], [expected])
+            self.assertEqual([p.get('viewport') for p in fp.load(self.path('real.json'))['sample']][:1], [expected])
+
+
 class RefuseAddress(Base):
     def test_the_address_is_found_in_a_file_and_inside_a_packed_record_and_capture_host_is_not(self):
         self.write('clean/figures.json', {'url': 'http://capture-host:18100/'})

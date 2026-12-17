@@ -1,0 +1,642 @@
+{
+ "note": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630), captured again on the fleet at 1920x1080 maximised (A11-644). A DEVELOPMENT figure, never the production figure.",
+ "window": {
+  "windowSize": "1920x1080",
+  "viewport": "1920x1009 on 102 of the 127 records that captured; the others are in README.md",
+  "devicePixelRatio": 1
+ },
+ "new": {
+  "159.0.8154.6": {
+   "pages": 61,
+   "agreed": 8839,
+   "units": 9246,
+   "rate": 95.6,
+   "fleetDiffersUnits": 238,
+   "fleetSelfRate": 97.5,
+   "classes": [
+    {
+     "group": "unexplained, stops",
+     "count": 153,
+     "pages": {
+      "http://capture-host:18120/": 45,
+      "http://capture-host:18124/": 45,
+      "http://capture-host:18167/": 19,
+      "http://capture-host:18135/search/": 15,
+      "http://capture-host:18111/": 6,
+      "http://capture-host:18122/": 6,
+      "http://capture-host:18123/": 3,
+      "http://capture-host:18102/": 2,
+      "http://capture-host:18146/newshour/": 2,
+      "http://capture-host:18155/": 2,
+      "http://capture-host:18158/": 2,
+      "http://capture-host:18110/": 1,
+      "http://capture-host:18117/": 1,
+      "http://capture-host:18134/programmes": 1,
+      "http://capture-host:18145/": 1,
+      "http://capture-host:18157/": 1,
+      "http://capture-host:18176/": 1
+     }
+    },
+    {
+     "group": "chromium build, stops",
+     "count": 53,
+     "pages": {
+      "http://capture-host:18111/": 50,
+      "http://capture-host:18182/": 2,
+      "http://capture-host:18117/": 1
+     }
+    },
+    {
+     "group": "no counterpart, links",
+     "count": 50,
+     "pages": {
+      "http://capture-host:18157/": 32,
+      "http://capture-host:18153/": 11,
+      "http://capture-host:18106/": 2,
+      "http://capture-host:18102/": 1,
+      "http://capture-host:18113/": 1,
+      "http://capture-host:18135/search/": 1,
+      "http://capture-host:18146/newshour/": 1,
+      "http://capture-host:18173/": 1
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 25,
+     "pages": {
+      "http://capture-host:18120/": 6,
+      "http://capture-host:18124/": 6,
+      "http://capture-host:18123/": 2,
+      "http://capture-host:18131/en/services/taxes.html": 2,
+      "http://capture-host:18145/": 2,
+      "http://capture-host:18181/": 2,
+      "http://capture-host:18105/": 1,
+      "http://capture-host:18142/": 1,
+      "http://capture-host:18146/newshour/": 1,
+      "http://capture-host:18171/": 1,
+      "http://capture-host:18176/": 1
+     }
+    },
+    {
+     "group": "no counterpart, graphics",
+     "count": 16,
+     "pages": {
+      "http://capture-host:18103/": 13,
+      "http://capture-host:18153/": 1,
+      "http://capture-host:18157/": 1,
+      "http://capture-host:18173/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 13,
+     "pages": {
+      "http://capture-host:18107/": 3,
+      "http://capture-host:18176/": 2,
+      "http://capture-host:18102/": 1,
+      "http://capture-host:18128/forms-instructions-and-publications": 1,
+      "http://capture-host:18129/safety/recalls-market-withdrawals-safety-alerts": 1,
+      "http://capture-host:18135/search/": 1,
+      "http://capture-host:18140/gb/en": 1,
+      "http://capture-host:18153/": 1,
+      "http://capture-host:18170/": 1,
+      "http://capture-host:18173/": 1
+     }
+    },
+    {
+     "group": "unexplained, formFields",
+     "count": 12,
+     "pages": {
+      "http://capture-host:18135/search/": 5,
+      "http://capture-host:18176/": 4,
+      "http://capture-host:18114/": 1,
+      "http://capture-host:18123/": 1,
+      "http://capture-host:18173/": 1
+     }
+    },
+    {
+     "group": "chromium build, formFields",
+     "count": 10,
+     "pages": {
+      "http://capture-host:18103/": 7,
+      "http://capture-host:18167/": 2,
+      "http://capture-host:18117/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 10,
+     "pages": {
+      "http://capture-host:18122/": 7,
+      "http://capture-host:18173/": 2,
+      "http://capture-host:18167/": 1
+     }
+    },
+    {
+     "group": "unexplained, landmarks",
+     "count": 7,
+     "pages": {
+      "http://capture-host:18174/": 2,
+      "http://capture-host:18105/": 1,
+      "http://capture-host:18150/": 1,
+      "http://capture-host:18170/": 1,
+      "http://capture-host:18173/": 1,
+      "http://capture-host:18182/": 1
+     }
+    },
+    {
+     "group": "chromium build, typed",
+     "count": 6,
+     "pages": {
+      "http://capture-host:18118/": 6
+     }
+    },
+    {
+     "group": "no counterpart, typed",
+     "count": 6,
+     "pages": {
+      "http://capture-host:18181/": 6
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 6,
+     "pages": {
+      "http://capture-host:18102/": 2,
+      "http://capture-host:18174/": 2,
+      "http://capture-host:18173/": 1,
+      "http://capture-host:18176/": 1
+     }
+    },
+    {
+     "group": "unexplained, lists",
+     "count": 5,
+     "pages": {
+      "http://capture-host:18174/": 2,
+      "http://capture-host:18102/": 1,
+      "http://capture-host:18122/": 1,
+      "http://capture-host:18143/": 1
+     }
+    },
+    {
+     "group": "unexplained, title",
+     "count": 5,
+     "pages": {
+      "http://capture-host:18131/en/services/taxes.html": 1,
+      "http://capture-host:18133/": 1,
+      "http://capture-host:18145/": 1,
+      "http://capture-host:18158/": 1,
+      "http://capture-host:18176/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 4,
+     "pages": {
+      "http://capture-host:18129/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "http://capture-host:18102/": 1,
+      "http://capture-host:18107/": 1
+     }
+    },
+    {
+     "group": "history, links",
+     "count": 3,
+     "pages": {
+      "http://capture-host:18122/": 2,
+      "http://capture-host:18146/newshour/": 1
+     }
+    },
+    {
+     "group": "unexplained, field",
+     "count": 3,
+     "pages": {
+      "http://capture-host:18110/": 1,
+      "http://capture-host:18122/": 1,
+      "http://capture-host:18145/": 1
+     }
+    },
+    {
+     "group": "unexplained, graphics",
+     "count": 3,
+     "pages": {
+      "http://capture-host:18103/": 1,
+      "http://capture-host:18114/": 1,
+      "http://capture-host:18122/": 1
+     }
+    },
+    {
+     "group": "chromium build, field",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18103/": 1,
+      "http://capture-host:18118/": 1
+     }
+    },
+    {
+     "group": "history, headings",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18174/": 2
+     }
+    },
+    {
+     "group": "language, links",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18106/": 2
+     }
+    },
+    {
+     "group": "language, lists",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18106/": 2
+     }
+    },
+    {
+     "group": "no counterpart, landmarks",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18173/": 2
+     }
+    },
+    {
+     "group": "past the end of the predicted walk, the test finished",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18111/": 2
+     }
+    },
+    {
+     "group": "chromium build, landmarks",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18117/": 1
+     }
+    },
+    {
+     "group": "chromium build, lists",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18117/": 1
+     }
+    },
+    {
+     "group": "history, stops",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18146/newshour/": 1
+     }
+    },
+    {
+     "group": "no counterpart, field",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18181/": 1
+     }
+    },
+    {
+     "group": "unexplained, frames",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18150/": 1
+     }
+    }
+   ]
+  },
+  "160.0.8195.19": {
+   "pages": 61,
+   "agreed": 8891,
+   "units": 9246,
+   "rate": 96.16,
+   "fleetDiffersUnits": 238,
+   "fleetSelfRate": 97.5,
+   "classes": [
+    {
+     "group": "unexplained, stops",
+     "count": 153,
+     "pages": {
+      "http://capture-host:18120/": 45,
+      "http://capture-host:18124/": 45,
+      "http://capture-host:18167/": 19,
+      "http://capture-host:18135/search/": 15,
+      "http://capture-host:18111/": 6,
+      "http://capture-host:18122/": 6,
+      "http://capture-host:18123/": 3,
+      "http://capture-host:18102/": 2,
+      "http://capture-host:18146/newshour/": 2,
+      "http://capture-host:18155/": 2,
+      "http://capture-host:18158/": 2,
+      "http://capture-host:18110/": 1,
+      "http://capture-host:18117/": 1,
+      "http://capture-host:18134/programmes": 1,
+      "http://capture-host:18145/": 1,
+      "http://capture-host:18157/": 1,
+      "http://capture-host:18176/": 1
+     }
+    },
+    {
+     "group": "no counterpart, links",
+     "count": 50,
+     "pages": {
+      "http://capture-host:18157/": 32,
+      "http://capture-host:18153/": 11,
+      "http://capture-host:18106/": 2,
+      "http://capture-host:18102/": 1,
+      "http://capture-host:18113/": 1,
+      "http://capture-host:18135/search/": 1,
+      "http://capture-host:18146/newshour/": 1,
+      "http://capture-host:18173/": 1
+     }
+    },
+    {
+     "group": "no counterpart, stops",
+     "count": 25,
+     "pages": {
+      "http://capture-host:18120/": 6,
+      "http://capture-host:18124/": 6,
+      "http://capture-host:18123/": 2,
+      "http://capture-host:18131/en/services/taxes.html": 2,
+      "http://capture-host:18145/": 2,
+      "http://capture-host:18181/": 2,
+      "http://capture-host:18105/": 1,
+      "http://capture-host:18142/": 1,
+      "http://capture-host:18146/newshour/": 1,
+      "http://capture-host:18171/": 1,
+      "http://capture-host:18176/": 1
+     }
+    },
+    {
+     "group": "no counterpart, graphics",
+     "count": 16,
+     "pages": {
+      "http://capture-host:18103/": 13,
+      "http://capture-host:18153/": 1,
+      "http://capture-host:18157/": 1,
+      "http://capture-host:18173/": 1
+     }
+    },
+    {
+     "group": "unexplained, headings",
+     "count": 13,
+     "pages": {
+      "http://capture-host:18107/": 3,
+      "http://capture-host:18176/": 2,
+      "http://capture-host:18102/": 1,
+      "http://capture-host:18128/forms-instructions-and-publications": 1,
+      "http://capture-host:18129/safety/recalls-market-withdrawals-safety-alerts": 1,
+      "http://capture-host:18135/search/": 1,
+      "http://capture-host:18140/gb/en": 1,
+      "http://capture-host:18153/": 1,
+      "http://capture-host:18170/": 1,
+      "http://capture-host:18173/": 1
+     }
+    },
+    {
+     "group": "unexplained, formFields",
+     "count": 12,
+     "pages": {
+      "http://capture-host:18135/search/": 5,
+      "http://capture-host:18176/": 4,
+      "http://capture-host:18114/": 1,
+      "http://capture-host:18123/": 1,
+      "http://capture-host:18173/": 1
+     }
+    },
+    {
+     "group": "no counterpart, formFields",
+     "count": 10,
+     "pages": {
+      "http://capture-host:18122/": 7,
+      "http://capture-host:18173/": 2,
+      "http://capture-host:18167/": 1
+     }
+    },
+    {
+     "group": "chromium build, typed",
+     "count": 7,
+     "pages": {
+      "http://capture-host:18113/": 6,
+      "http://capture-host:18106/": 1
+     }
+    },
+    {
+     "group": "unexplained, landmarks",
+     "count": 7,
+     "pages": {
+      "http://capture-host:18174/": 2,
+      "http://capture-host:18105/": 1,
+      "http://capture-host:18150/": 1,
+      "http://capture-host:18170/": 1,
+      "http://capture-host:18173/": 1,
+      "http://capture-host:18182/": 1
+     }
+    },
+    {
+     "group": "no counterpart, typed",
+     "count": 6,
+     "pages": {
+      "http://capture-host:18181/": 6
+     }
+    },
+    {
+     "group": "unexplained, links",
+     "count": 6,
+     "pages": {
+      "http://capture-host:18102/": 2,
+      "http://capture-host:18174/": 2,
+      "http://capture-host:18173/": 1,
+      "http://capture-host:18176/": 1
+     }
+    },
+    {
+     "group": "chromium build, stops",
+     "count": 5,
+     "pages": {
+      "http://capture-host:18111/": 4,
+      "http://capture-host:18117/": 1
+     }
+    },
+    {
+     "group": "unexplained, lists",
+     "count": 5,
+     "pages": {
+      "http://capture-host:18174/": 2,
+      "http://capture-host:18102/": 1,
+      "http://capture-host:18122/": 1,
+      "http://capture-host:18143/": 1
+     }
+    },
+    {
+     "group": "unexplained, title",
+     "count": 5,
+     "pages": {
+      "http://capture-host:18131/en/services/taxes.html": 1,
+      "http://capture-host:18133/": 1,
+      "http://capture-host:18145/": 1,
+      "http://capture-host:18158/": 1,
+      "http://capture-host:18176/": 1
+     }
+    },
+    {
+     "group": "no counterpart, headings",
+     "count": 4,
+     "pages": {
+      "http://capture-host:18129/safety/recalls-market-withdrawals-safety-alerts": 2,
+      "http://capture-host:18102/": 1,
+      "http://capture-host:18107/": 1
+     }
+    },
+    {
+     "group": "chromium build, field",
+     "count": 3,
+     "pages": {
+      "http://capture-host:18106/": 1,
+      "http://capture-host:18113/": 1,
+      "http://capture-host:18153/": 1
+     }
+    },
+    {
+     "group": "chromium build, formFields",
+     "count": 3,
+     "pages": {
+      "http://capture-host:18103/": 1,
+      "http://capture-host:18106/": 1,
+      "http://capture-host:18117/": 1
+     }
+    },
+    {
+     "group": "history, links",
+     "count": 3,
+     "pages": {
+      "http://capture-host:18122/": 2,
+      "http://capture-host:18146/newshour/": 1
+     }
+    },
+    {
+     "group": "unexplained, field",
+     "count": 3,
+     "pages": {
+      "http://capture-host:18110/": 1,
+      "http://capture-host:18122/": 1,
+      "http://capture-host:18145/": 1
+     }
+    },
+    {
+     "group": "unexplained, graphics",
+     "count": 3,
+     "pages": {
+      "http://capture-host:18103/": 1,
+      "http://capture-host:18114/": 1,
+      "http://capture-host:18122/": 1
+     }
+    },
+    {
+     "group": "history, headings",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18174/": 2
+     }
+    },
+    {
+     "group": "language, links",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18106/": 2
+     }
+    },
+    {
+     "group": "language, lists",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18106/": 2
+     }
+    },
+    {
+     "group": "no counterpart, landmarks",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18173/": 2
+     }
+    },
+    {
+     "group": "past the end of the predicted walk, the test finished",
+     "count": 2,
+     "pages": {
+      "http://capture-host:18111/": 2
+     }
+    },
+    {
+     "group": "chromium build, frames",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18103/": 1
+     }
+    },
+    {
+     "group": "chromium build, landmarks",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18117/": 1
+     }
+    },
+    {
+     "group": "chromium build, lists",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18117/": 1
+     }
+    },
+    {
+     "group": "history, stops",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18146/newshour/": 1
+     }
+    },
+    {
+     "group": "no counterpart, field",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18181/": 1
+     }
+    },
+    {
+     "group": "unexplained, frames",
+     "count": 1,
+     "pages": {
+      "http://capture-host:18150/": 1
+     }
+    }
+   ]
+  }
+ },
+ "old": {
+  "devLoopPass23_1008x729": {
+   "160.0.8195.19": {
+    "agreed": 8846,
+    "units": 9475,
+    "rate": 93.4,
+    "pages": 60
+   },
+   "159.0.8154.6": {
+    "agreed": 8832,
+    "units": 9475,
+    "rate": 93.2,
+    "pages": 60
+   }
+  },
+  "a11_630_first_reading_1008x729": {
+   "160.0.8195.19": {
+    "rate": 86.4,
+    "pages": 60,
+    "fleetSelfRate": 95.8
+   },
+   "159.0.8154.6": {
+    "rate": 88.6,
+    "pages": 60,
+    "fleetSelfRate": 95.8
+   }
+  }
+ }
+}

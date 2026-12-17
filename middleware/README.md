@@ -123,6 +123,26 @@ How to read it:
 
 If something is missing or wrong, run `npx foresay doctor`, then see [Troubleshooting](#troubleshooting).
 
+## Window size
+
+What NVDA says depends on the window the page is laid out in: what it calls `off screen`, and what a responsive layout shows or hides. So Foresay takes the window size, the viewport, as an input.
+
+The default is **1920 x 1009**, the viewport of the maximised 1920x1080 window the agreement figures below are measured against. A Chromium project that sets no `viewport` of its own is given it, in place of Playwright's 1280 x 720.
+
+```ts
+export default defineConfig(withAnnouncements(config, { viewport: { width: 1280, height: 720 } }));
+```
+
+```sh
+npx foresay test --viewport 1280x720
+```
+
+- `viewport: null`, or `--viewport none`, leaves Playwright's own default alone.
+- A viewport you wrote down is never changed: a project's own `use.viewport`, the one in your top-level `use`, and the one of a `devices[...]` descriptor all win over the default and over the option. To read such a project at another size, change that project.
+- Firefox and WebKit projects, and projects Foresay is not attached to, are left as they were.
+- A test that reads a page at another size gets a prediction that is less like what NVDA said on the fleet's window.
+- The agreement figures below were measured at the earlier 1008 x 729 window, and have not yet been measured again at 1920 x 1009.
+
 ## How far to trust it
 
 The figures below say how often the prediction matched, word for word, what real NVDA said on the same web pages. The pages were ones Foresay had not been tuned on. **This is below what you could rely on as a check: treat every line as advisory**, and confirm with NVDA before you act on it.
