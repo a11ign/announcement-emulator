@@ -8,11 +8,9 @@ no-release: `middleware/sample-suite` is private; nothing of the published packa
 
 Acceptance:
 ```bash
-cd middleware
-pnpm install --frozen-lockfile
-npx playwright install chromium
-npx playwright test -c sample-suite/playwright.plain.config.ts --project=field --reporter=line
-pages="$(mktemp)"; printf '[{"address":"file://%s/sample-suite/pages/field/blocked.html"}]' "$PWD" > "$pages"
-CORPUS_PAGES="$pages" npx playwright test -c sample-suite/playwright.plain.config.ts --project=corpus --reporter=line --timeout=60000
-python3 -m unittest discover -s agreement -t agreement -p 'test_*walk.py'
+pnpm -C middleware install --frozen-lockfile
+pnpm -C middleware exec playwright install chromium
+pnpm -C middleware exec playwright test -c sample-suite/playwright.plain.config.ts --project=field --reporter=line
+pages="$(mktemp)" && printf '[{"address":"file://%s/middleware/sample-suite/pages/field/blocked.html"}]' "$PWD" > "$pages" && CORPUS_PAGES="$pages" pnpm -C middleware exec playwright test -c sample-suite/playwright.plain.config.ts --project=corpus --reporter=line --timeout=60000
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_*walk.py'
 ```
