@@ -193,6 +193,8 @@ score() {
   host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
   python3 "$HERE/frozen_pages.py" refuse-address "$out" "$host"
   stamp "scored: $sides"
+  # the table of units and its pages (units/README.md) of the tree's own walk; the old walk's scores are not in the folder the builder reads
+  [ -n "$walk" ] || sh "$HERE/units/units.sh" build "$HOME_DIR" "$READINGS" || echo "production_exam.sh: the table of units was not built" >&2
 }
 
 command="${1:?build, read or score}"; shift

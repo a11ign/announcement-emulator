@@ -153,7 +153,7 @@ serve_frozen() {
 stop_frozen() {
   sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true
   rm -f "${SERVED_PAGES:?}"; rm -rf "${HOME_DIR:?}/batches"
-  for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir
+  for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir, but for the table of units built at the end (units/), whose links are to the frozen pages here
 }
 
 # ---- one run of the corpus over the pages of the file `$1`, in the build's project
@@ -258,3 +258,5 @@ score
 wall=$(( $(date +%s) - START ))
 printf '{ "pass": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s", "scoreOnly": %s, "memoryKills": %s }\n' "${PASS:-}" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$wall" "$READINGS" "$([ -n "$SCORE_ONLY" ] && echo true || echo false)" "${killed:-null}" > "$OUT/pass.json"
 echo "wall time: $((wall / 60)) min $((wall % 60)) s ($(cat "$OUT/workers.txt" 2>/dev/null || echo 0) workers)"
+# the table of units and its pages (units/README.md), a debugging aid: the figure is what a pass is for, so a failure here is told and ends nothing
+sh "$HERE/units/units.sh" build "$OUT" "$READINGS" || echo "dev_loop.sh: the table of units was not built" >&2

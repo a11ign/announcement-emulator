@@ -134,11 +134,12 @@ def sweep_key(snap):
 
 
 CAPTURE_FIELDS = ('t', 'seq', 'ms', 'why')      # of the capture of a tree, not of the tree: they differ between any two
+DIAGNOSTIC_FIELDS = ('viewport',)      # of a tree, for the table of units (A11-645): no walk reads them, so that two trees that differ in them alone are one tree to sweep
 
 
 def tree_digest(snap):
     """Everything a walk can read of a tree, the states, levels and positions the signature leaves out included."""
-    read = {k: v for k, v in snap.items() if k not in CAPTURE_FIELDS and not k.startswith('_')}      # `_pos` and the like are index_children's, made from the nodes
+    read = {k: v for k, v in snap.items() if k not in CAPTURE_FIELDS + DIAGNOSTIC_FIELDS and not k.startswith('_')}      # `_pos` and the like are index_children's, made from the nodes
     return hashlib.sha1(json.dumps(read, sort_keys=True).encode()).hexdigest()
 
 
@@ -396,6 +397,22 @@ def stays_off_screen(trees, node, event):
     return not view_moved(before, after)
 
 
+def focus_geometry(trees, node, event, stays):
+    """What the two trees `stays_off_screen` reads hold of where `node` is, and what it decided from them: a diagnostic of agreement mode, for the table of units (A11-645). NVDA is told nothing of it. `after` is None
+    where no tree had been read `SCROLL_SETTLED_MS` after the move when it was told, as for an element that was on the screen (`waits_for_scroll`)."""
+    before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
+    return {'before': geometry_in(before, node['uid']), 'after': geometry_in(after, node['uid']), 'staysOffScreen': stays}
+
+
+def geometry_in(snap, uid):
+    """The box of node `uid` in one tree, with the viewport the tree was converted with; None where there is no tree, or the node is not in it."""
+    node = None if snap is None else node_of(snap, uid)
+    if node is None: return None
+    viewport = snap.get('viewport')      # a tree recorded before A11-645 has none
+    return {'location': node.get('location'), 'offscreen': bool(node.get('state', {}).get('offscreen')), 'clippedBy': node.get('clippedBy'), 'clippedShut': node.get('clippedShut'),
+            'viewport': {key: viewport.get(key) for key in ('pageX', 'pageY', 'clientWidth', 'clientHeight')} if viewport else None, 'treeAt': snap['t']}
+
+
 def node_of_element(snap, event):
     """The node of the very DOM element the browser says took the focus (`backendNodeId`, cdp.py `Resolution`), where the tree holds it (the DevTools source: `backendId`)."""
     backend = event.get('backendNodeId')
@@ -478,9 +495,10 @@ class Predictor:
         """The utterances NVDA made since `start`: each speech sequence, its strings joined as Guidepup logs them."""
         return [p for p in (phrase(seq) for seq in self.driver.SPY.sequences[start:]) if p]
 
-    def speak(self, cause, t, page, node, action, report=False, tree_at=None):
+    def speak(self, cause, t, page, node, action, report=False, tree_at=None, diagnostics=None):
         """Run `action` (something NVDA does) and record what it said. With `report`, and the runtime started to measure agreement, also what NVDA says when asked to repeat the focus (NVDA+Tab),
-        which is the phrase the fleet's focus probe records for a Tab (screenreader-worker `reportFocusedControl`). `tree_at` is the time of the tree it was said from, where that was not the newest of its page."""
+        which is the phrase the fleet's focus probe records for a Tab (screenreader-worker `reportFocusedControl`). `tree_at` is the time of the tree it was said from, where that was not the newest of its page.
+        `diagnostics` are further fields of the record, which nothing that is said reads."""
         start = len(self.driver.SPY.sequences); t0 = time.perf_counter()
         action(); self.driver._flush()
         ms = (time.perf_counter() - t0) * 1000; self.stats['speechMs'] += ms
@@ -491,7 +509,7 @@ class Predictor:
         import shapes
         record = {'kind': 'speech', 'cause': cause, 't': t, 'page': page.uid, 'url': page.url, 'text': text, 'utterances': utterances,
                   'shape': list(shapes.shape_of(utterances[0])), 'node': node, 'ms': round(ms, 1), **({'repeatFocus': repeated, 'repeatFocusShape': list(shapes.shape_of(repeated))} if repeated is not None else {}),
-                  **({} if tree_at is None else {'treeAt': tree_at})}
+                  **({} if tree_at is None else {'treeAt': tree_at}), **(diagnostics or {})}
         self.emit(record)
         return record
 
@@ -600,10 +618,12 @@ class Predictor:
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
         name = named_on_focus(node, event)
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
-        focused = focused_on(snap, node, name=name, offscreen=event is not None and stays_off_screen(page.trees, node, event), described=described_on_focus(node, event))
+        offscreen = event is not None and stays_off_screen(page.trees, node, event)
+        geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
+        focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event))
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
-        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'])
+        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'], **geometry)
         self.read_from(page.last)
         page.focus_uid, page.focus_name = node['uid'], name
         return told
