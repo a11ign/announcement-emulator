@@ -106,8 +106,8 @@ def refusal(index, root=MW):
     return ['the capture side of this working tree is not the one the recordings were made with (they were made at ' + index.get('commit', 'unknown') + '); changed: ' + ', '.join(changed), 'a replay of them would judge the change on a browser side that is gone']
 
 
-def refuse_command(readings, out_dir):
-    lines = refusal(read_index(readings))
+def refuse_command(readings, out_dir, root=MW):
+    lines = refusal(read_index(readings), root)
     for line in lines: print(f'replay_pass: {line}', file=sys.stderr)
     if lines: print(f're-record: dev_loop.sh {out_dir} --record', file=sys.stderr)
     return 1 if lines else 0
@@ -115,42 +115,48 @@ def refuse_command(readings, out_dir):
 
 # ---- which recording is which worker's
 
-def first_tree_source_time(path):
-    """The time (ms) of the first `ready` the recording was told, which is the `start` record of the tree source in the records of its worker."""
+def recording_key(path):
+    """What a recording says of how its worker began: the time (ms) of the first `ready` it was told, which is the `start` record of the tree source in the records of the worker, and the time and address of the first tree
+    it was told, which is the worker's first `navigation` (several workers can be reached in the same millisecond, and each begins on a page of its own)."""
+    reached = tree = None
     with gzip.open(path, 'rt', encoding='utf-8') as f:
         for line in f:
-            if '"k":"ready"' not in line[:20]: continue
-            return json.loads(line)['body']['t']
-    return None
+            head = line[:40]
+            if reached is None and '"ready"' in head:
+                row = json.loads(line)
+                if row['k'] == 'ready': reached = row['body']['t']
+            elif tree is None and '"snap"' in head:
+                row = json.loads(line)
+                if row['k'] == 'snap': tree = (row['body']['t'], row['body']['url'])      # a tree is far larger than the head: no row is parsed to see what it is
+            if reached is not None and tree is not None: break
+    if reached is None: raise ValueError(f'{path} was never told that the browser was reached: it is not a recording of a worker')
+    return reached, tree
 
 
-def worker_start_time(records):
-    return next((r['t'] for r in records if r.get('kind') == 'start' and r.get('what') == 'tree-source'), None)
+def worker_key(records):
+    started = next((r['t'] for r in records if r.get('kind') == 'start' and r.get('what') == 'tree-source'), None)
+    first = next((r for r in records if r.get('kind') == 'observe' and r.get('what') == 'navigation'), None)
+    return None if started is None else (started, (first['t'], first['url']) if first else None)
 
 
 def pair(batch):
-    """{worker index: recording path} of a batch folder: a recording belongs to the worker whose `records-<i>.json` has the start record of the tree source at the time the recording was first told the browser was
-    reached. Anything that is not one recording to one worker stops the pass: a replay of a recording against another worker's tests would be a wrong reading."""
-    recordings = sorted(glob.glob(os.path.join(batch, 'recording-*.jsonl.gz')))
+    """{worker index: recording path} of a batch folder: a recording belongs to the worker whose `records-<i>.json` began as the recording did (`recording_key`). Anything that is not one recording to one worker stops
+    the pass: a replay of a recording against another worker's tests would be a wrong reading."""
     started = {}
-    for path in recordings:
-        t = first_tree_source_time(path)
-        if t is None: raise ValueError(f'{path} was never told that the browser was reached: it is not a recording of a worker')
-        started.setdefault(t, []).append(path)
+    for path in sorted(glob.glob(os.path.join(batch, 'recording-*.jsonl.gz'))): started.setdefault(recording_key(path), []).append(path)
     workers = {}
     for path in sorted(glob.glob(os.path.join(batch, 'records-*.json'))):
-        i = int(os.path.basename(path)[len('records-'):-len('.json')])
-        t = worker_start_time(loop.load(path))
-        if t is not None: workers[i] = t
-    twice = {t: p for t, p in started.items() if len(p) > 1}
-    if twice: raise ValueError('recordings that began at the same time: ' + '; '.join(', '.join(sorted(map(os.path.basename, p))) for p in twice.values()))
-    unpaired_workers = sorted(i for i, t in workers.items() if t not in started)
+        key = worker_key(loop.load(path))
+        if key is not None: workers[int(os.path.basename(path)[len('records-'):-len('.json')])] = key
+    twice = {key: p for key, p in started.items() if len(p) > 1}
+    if twice: raise ValueError('recordings that began alike: ' + '; '.join(', '.join(sorted(map(os.path.basename, p))) for p in twice.values()))
+    unpaired_workers = sorted(i for i, key in workers.items() if key not in started)
     if unpaired_workers: raise ValueError(f'workers {unpaired_workers} of {batch} have no recording')
-    by_time = {t: i for i, t in workers.items()}
-    if len(by_time) != len(workers): raise ValueError(f'two workers of {batch} began at the same time')
-    unpaired = sorted(os.path.basename(p[0]) for t, p in started.items() if t not in by_time)
+    by_key = {key: i for i, key in workers.items()}
+    if len(by_key) != len(workers): raise ValueError(f'two workers of {batch} began alike')
+    unpaired = sorted(os.path.basename(p[0]) for key, p in started.items() if key not in by_key)
     if unpaired: raise ValueError(f'recordings {unpaired} of {batch} belong to no worker')
-    return {by_time[t]: p[0] for t, p in started.items()}
+    return {by_key[key]: p[0] for key, p in started.items()}
 
 
 # ---- the replays
@@ -195,27 +201,30 @@ def rebuild_batch(batch, folder, out):
     if done.returncode: raise RuntimeError(f'the report of {batch} could not be made again: {done.stderr[-2000:]}')
 
 
+def rebuild_build(build, batches, outputs, work, results, index, readings):
+    """The reading of one build as it would have been: each batch's report made again from its replays, the batches joined, the address of this host out of the report, and the live reading's times beside them."""
+    kept = []
+    for batch, workers in batches.items():
+        folder = os.path.join(work, build, os.path.basename(os.path.normpath(batch)))
+        write_replayed_batch(folder, {w: outputs[(build, batch, w)] for w in workers})
+        rebuild_batch(batch, folder, os.path.join(folder, 'made')); kept.append(os.path.join(folder, 'made'))
+    merged = os.path.join(work, build, 'merged'); loop.merge_folders(kept, merged)
+    os.makedirs(results, exist_ok=True)
+    with open(os.path.join(merged, 'report.json'), encoding='utf-8') as f: text = f.read()
+    with open(os.path.join(results, 'report.json'), 'w', encoding='utf-8') as f: f.write(frozen_pages.name_report(text, index['bind']) if index.get('bind') else text)      # the address of this host is in no file that is kept (dev_loop.sh)
+    shutil.copy(os.path.join(merged, 'announcement-emulator', 'run.json'), os.path.join(results, 'run.json'))
+    shutil.copy(os.path.join(readings, build, 'times.json'), os.path.join(results, 'times.json'))
+
+
 def replay_command(readings, out_dir, jobs):
     index = read_index(readings); home = os.path.dirname(os.path.dirname(os.path.abspath(readings)))
     work = os.path.join(out_dir, 'replay-work'); replayed = os.path.join(out_dir, 'replayed')
     bundles = {build: bundle_of(home, build) for build in index['builds']}
-    pairs = {(build, batch): pair(batch) for build in index['builds'] for batch in batches_of(readings, build)}
-    tasks = [(build, batch, worker, recording) for (build, batch), workers in pairs.items() for worker, recording in workers.items()]
+    pairs = {build: {batch: pair(batch) for batch in batches_of(readings, build)} for build in index['builds']}
+    tasks = [(build, batch, worker, recording) for build, batches in pairs.items() for batch, workers in batches.items() for worker, recording in workers.items()]
+    tasks.sort(key=lambda task: -os.path.getsize(task[3]))      # the longest first: the pass ends when the last one does
     outputs = run_replays(jobs, work, tasks, bundles)
-    for build in index['builds']:
-        kept = []
-        for (b, batch), workers in pairs.items():
-            if b != build: continue
-            folder = os.path.join(work, build, os.path.basename(os.path.normpath(batch)))
-            write_replayed_batch(folder, {w: outputs[(build, batch, w)] for w in workers})
-            rebuild_batch(batch, folder, os.path.join(folder, 'made')); kept.append(os.path.join(folder, 'made'))
-        results = os.path.join(replayed, build); os.makedirs(results, exist_ok=True)
-        merged = os.path.join(work, build, 'merged'); loop.merge_folders(kept, merged)
-        report_path = os.path.join(results, 'report.json')
-        with open(os.path.join(merged, 'report.json'), encoding='utf-8') as f: text = f.read()
-        with open(report_path, 'w', encoding='utf-8') as f: f.write(frozen_pages.name_report(text, index['bind']) if index.get('bind') else text)      # the address of this host is in no file that is kept (dev_loop.sh)
-        shutil.copy(os.path.join(merged, 'announcement-emulator', 'run.json'), os.path.join(results, 'run.json'))
-        shutil.copy(os.path.join(readings, build, 'times.json'), os.path.join(results, 'times.json'))
+    for build, batches in pairs.items(): rebuild_build(build, batches, outputs, work, os.path.join(replayed, build), index, readings)
     return replayed
 
 

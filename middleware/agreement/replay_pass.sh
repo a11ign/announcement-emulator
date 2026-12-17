@@ -33,7 +33,7 @@ stamp "replaying $RECORDINGS with ${AGENT_ORG_BUDGET_JOBS:-all the} cores"
 python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$OUT" ${AGENT_ORG_BUDGET_JOBS:+--jobs "$AGENT_ORG_BUDGET_JOBS"}
 REPLAYED=$(date +%s)
 # the builds the pass was recorded in, as dev_loop.sh names them (<chromium build>=<@playwright/test version>)
-BUILDS="$(python3 -c 'import json, sys; print(" ".join(f"{b}={v[\"playwright\"]}" for b, v in json.load(open(sys.argv[1]))["builds"].items()))' "$RECORDINGS/recordings.json")"
+BUILDS="$(python3 -c 'import json, sys; print(" ".join(b + "=" + v["playwright"] for b, v in json.load(open(sys.argv[1]))["builds"].items()))' "$RECORDINGS/recordings.json")"
 DEV_LOOP_BUILDS="$BUILDS" sh "$HERE/dev_loop.sh" "$OUT" $PRIMARY_ONLY --score-only "$OUT/replayed" devtools-linux
 END=$(date +%s)
 python3 "$HERE/replay_pass.py" finish "$OUT" "$RECORDINGS" $((END - START)) $((REPLAYED - START))

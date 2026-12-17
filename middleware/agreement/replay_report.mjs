@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "../src/label.ts";
+import { ANNOTATION, ATTACH_JSON } from "../src/label.ts";
 import { annotationsFor, assign, attachments, describe } from "../src/format.ts";
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -73,4 +73,3 @@ function main([batch, replayed, out]) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2));
-export { ATTACH_JSON, ATTACH_TEXT };

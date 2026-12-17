@@ -15,7 +15,8 @@ import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import import_trace; import_trace.install()      # first, so that an import that fails is in the trace; only when ANNOUNCEMENT_EMULATOR_IMPORT_TRACE is set: what the run read from the bundle (A11-231)
-import collections, gzip, itertools, json, time
+import gzip, collections, itertools, json, time
+import sweeper
 
 
 def read_rows(path):
@@ -39,18 +40,20 @@ class ReplayClock:
         return self.last
 
 
+class RecordedSweeper(sweeper.Sweeper):
+    """The sweeper process of a run, whose results are taken as the run took them: `allowed` of them at a row that took some, and all that wait where the predictor waits for them (`finish`)."""
+    allowed = 0
+
+    def next_result(self, wait):
+        if not wait and self.allowed <= 0: return None
+        self.allowed -= 1
+        return self.results.get()      # the run had it by then: the process is waited for
+
+
 def replay_recorded(meta, rows, sweeps=True, report_focus=False):
     """The records and totals of a recording that kept the runtime's own inputs (`Recording`)."""
-    import predict, sweeper
+    import predict
     from main import Feed
-
-    class RecordedSweeper(sweeper.Sweeper):
-        """The sweeper process of a run, whose results are taken as the run took them: `allowed` of them at a row that took some, and all that wait where the predictor waits for them (`finish`)."""
-        allowed = 0
-        def next_result(self, wait):
-            if not wait and self.allowed <= 0: return None
-            self.allowed -= 1
-            return self.results.get()      # the run had it by then: the process is waited for
 
     loop, own = ReplayClock(), ReplayClock()
     records, stats = [], None
@@ -110,6 +113,7 @@ def replay(path, quiet=False, **options):
 
 def main(argv):
     args = [a for a in argv if not a.startswith('--')]
+    if argv[-1:] == ['--out']: raise SystemExit('replay.py: --out needs a file')
     out = os.path.abspath(argv[argv.index('--out') + 1]) if '--out' in argv else None      # NVDA's boot changes the working directory
     if out: args = [a for a in args if os.path.abspath(a) != out]
     records, stats = replay(args[0], quiet='--quiet' in argv, sweeps='--no-sweeps' not in argv, report_focus='--report-focus' in argv)
