@@ -22,7 +22,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 for sub in ('emu', 'q3'): sys.path.insert(0, os.path.join(ROOT, sub))      # the bundle keeps the repository's own layout
 os.environ.setdefault('EMU_NVDA_INI', os.path.join(ROOT, 'q3', 'nvda-fleet.ini'))      # the fleet's NVDA settings, as q3/emulate.py runs them
 os.environ.setdefault('EMU_FLEET_VOICES', '1')
-import axtree, flags
+import flags
 from sweeper import sweep_snapshot
 
 DRAWN_FROM = 0x2100      # the first code point an icon CSS draws is taken to have (cdp.py `LISTENER` takes the same): symbols, arrows and private-use glyphs lie above it, Latin letters and punctuation below
@@ -270,15 +270,15 @@ def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
 def squashed(text): return re.sub(r'\s+', '', text or '')
 
 
-def focused_on(snap, node, name=None, offscreen=False, described={}, state={}):
+def focused_on(snap, node, name=None, offscreen=False, described={}):
     """The snapshot as it was when `node` took the focus: the tree is read some time after the move, and by then its `focused` flag may be on a later stop. The node that takes the focus has it, no other has,
     and it is on the screen (the browser scrolls a focused element into view), whatever the tree says of where it is now, unless `offscreen` says that the browser could not bring it there (`stays_off_screen`).
-    `name` is what the browser named it once it had the focus, where the tree read it with none (`named_on_focus`), `described` the description it was given then (`described_on_focus`), and `state` what the page and the browser did to it then (`state_on_focus`)."""
+    `name` is what the browser named it once it had the focus, where the tree read it with none (`named_on_focus`), and `described` the description it was given then (`described_on_focus`)."""
     nodes = []
     for n in snap['nodes']:
         want = n['ix'] == node['ix']
         if n is node or bool(n.get('state', {}).get('focused')) != want:
-            n = dict(n, state={k: v for k, v in {**n.get('state', {}), 'focused': want, **({'offscreen': offscreen} if want else {}), **(state.get('state', {}) if want else {})}.items() if v is not None}, **({'name': name} if want and name is not None else {}), **(described if want else {}), **(state.get('fields', {}) if want else {}))
+            n = dict(n, state={**n.get('state', {}), 'focused': want, **({'offscreen': offscreen} if want else {})}, **({'name': name} if want and name is not None else {}), **(described if want else {}))
         nodes.append(n)
     return dict(snap, focusIx=node['ix'], nodes=nodes)
 
@@ -337,20 +337,6 @@ def described_on_focus(node, event):
     said = (event or {}).get('axDescription')
     if node.get('description') or not said: return {}
     return {'description': said, 'descriptionFrom': event.get('axDescriptionFrom')}
-
-
-def state_on_focus(snap, node, event):
-    """What the browser had of the element as it took the focus, laid over its node: `{'state': {...}, 'fields': {...}}`, empty where there is none. A tree read before the move has the element as it was before the page's handlers of the focus ran: its list
-    not yet opened (`axExpanded`, from the accessibility node the browser computed right after the move), the text of a field not yet selected (`textSel`, which Chromium sets when a Tab reaches the field; the tree has the selection of the field that had
-    the focus when it was read, `axtree.py`). Nothing where `snap` was itself read with the focus on `node` (`drawn_on_focus`): that tree has what the page did. A11-660."""
-    held = focus_node(snap)
-    if held is not None and held['uid'] == node['uid']: return {}
-    state, fields = {}, {}
-    expanded = (event or {}).get('axExpanded')
-    if isinstance(expanded, bool): state['expanded'], state['collapsed'] = (True, None) if expanded else (None, True)      # None: the flag is taken off
-    selected = (event or {}).get('textSel')
-    if node['role'] in axtree.TEXT_FIELDS and isinstance(selected, list) and len(selected) == 2 and selected[0] != selected[1]: fields = {'textSelStart': selected[0], 'textSelEnd': selected[1]}
-    return {'state': state, 'fields': fields}
 
 
 def view_moved(before, after):
@@ -640,7 +626,7 @@ class Predictor:
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
         offscreen = event is not None and stays_off_screen(page.trees, node, event)
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
-        focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event), state=state_on_focus(snap, node, event))
+        focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event))
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         frame_document = event is not None and bool(event.get('frame'))
