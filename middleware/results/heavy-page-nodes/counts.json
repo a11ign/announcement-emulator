@@ -1,0 +1,455 @@
+{
+ "after-loaded": {
+  "https://caselaw.nationalarchives.gov.uk/search?query=": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 150
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://sheffield.ac.uk/postgraduate/taught/courses/2027": {
+   "byResolution": {
+    "node": 152
+   },
+   "moves": 152,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 152
+  },
+  "https://tfl.gov.uk/plan-a-journey/": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 150
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://www.mygov.scot/scottish-child-payment": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 148
+   },
+   "moves": 149,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 149
+  },
+  "https://www.nidirect.gov.uk/information-and-services/motoring/mot-and-vehicle-testing": {
+   "byResolution": {
+    "node": 150
+   },
+   "moves": 150,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 150
+  }
+ },
+ "after1": {
+  "https://caselaw.nationalarchives.gov.uk/search?query=": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 150
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://sheffield.ac.uk/postgraduate/taught/courses/2027": {
+   "byResolution": {
+    "node": 152
+   },
+   "moves": 152,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 152
+  },
+  "https://tfl.gov.uk/plan-a-journey/": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 150
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://www.mygov.scot/scottish-child-payment": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 148
+   },
+   "moves": 149,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 149
+  },
+  "https://www.nidirect.gov.uk/information-and-services/motoring/mot-and-vehicle-testing": {
+   "byResolution": {
+    "closed": 1,
+    "node": 149
+   },
+   "moves": 150,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 149
+  }
+ },
+ "after2": {
+  "https://caselaw.nationalarchives.gov.uk/search?query=": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 150
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://sheffield.ac.uk/postgraduate/taught/courses/2027": {
+   "byResolution": {
+    "node": 152
+   },
+   "moves": 152,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 152
+  },
+  "https://tfl.gov.uk/plan-a-journey/": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 150
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://www.mygov.scot/scottish-child-payment": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 148
+   },
+   "moves": 149,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 149
+  },
+  "https://www.nidirect.gov.uk/information-and-services/motoring/mot-and-vehicle-testing": {
+   "byResolution": {
+    "node": 150
+   },
+   "moves": 150,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 150
+  }
+ },
+ "before-loaded": {
+  "https://caselaw.nationalarchives.gov.uk/search?query=": {
+   "byResolution": {
+    "ignored": 4,
+    "node": 147
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://sheffield.ac.uk/postgraduate/taught/courses/2027": {
+   "byResolution": {
+    "node": 152
+   },
+   "moves": 152,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 152
+  },
+  "https://tfl.gov.uk/plan-a-journey/": {
+   "byResolution": {
+    "node": 150,
+    "timeout": 1
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 1,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 150
+  },
+  "https://www.mygov.scot/scottish-child-payment": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 148
+   },
+   "moves": 149,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 149
+  },
+  "https://www.nidirect.gov.uk/information-and-services/motoring/mot-and-vehicle-testing": {
+   "byResolution": {
+    "node": 150
+   },
+   "moves": 150,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 150
+  }
+ },
+ "before1": {
+  "https://caselaw.nationalarchives.gov.uk/search?query=": {
+   "byResolution": {
+    "ignored": 2,
+    "node": 149
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://sheffield.ac.uk/postgraduate/taught/courses/2027": {
+   "byResolution": {
+    "closed": 1,
+    "node": 151
+   },
+   "moves": 152,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://tfl.gov.uk/plan-a-journey/": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 150
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://www.mygov.scot/scottish-child-payment": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 148
+   },
+   "moves": 149,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 149
+  },
+  "https://www.nidirect.gov.uk/information-and-services/motoring/mot-and-vehicle-testing": {
+   "byResolution": {
+    "node": 150
+   },
+   "moves": 150,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 150
+  }
+ },
+ "before2": {
+  "https://caselaw.nationalarchives.gov.uk/search?query=": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 150
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://sheffield.ac.uk/postgraduate/taught/courses/2027": {
+   "byResolution": {
+    "closed": 1,
+    "node": 151
+   },
+   "moves": 152,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://tfl.gov.uk/plan-a-journey/": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 150
+   },
+   "moves": 151,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 151
+  },
+  "https://www.mygov.scot/scottish-child-payment": {
+   "byResolution": {
+    "ignored": 1,
+    "node": 148
+   },
+   "moves": 149,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 149
+  },
+  "https://www.nidirect.gov.uk/information-and-services/motoring/mot-and-vehicle-testing": {
+   "byResolution": {
+    "node": 150
+   },
+   "moves": 150,
+   "timeout": {
+    "answered": {},
+    "medianMs": {},
+    "moves": 0,
+    "p90Ms": {},
+    "readInFlight": 0
+   },
+   "withNode": 150
+  }
+ }
+}

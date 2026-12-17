@@ -585,11 +585,12 @@ class Resolution:
 
     def __init__(self, cdp, session, event, entry):
         self.cdp, self.session, self.event, self.entry = cdp, session, event, entry
-        self.context = None; self.held = None; self.root = None; self.identified = False; self.expected = {'node', 'ax'}; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock()
+        self.context = None; self.held = None; self.root = None; self.identified = False; self.expected = {'node', 'ax'}; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock(); self.began = time.monotonic(); self.answered_at = {}
         self.timer = threading.Timer(self.WAIT, self.tell, ('timeout',)); self.timer.daemon = True
 
     def start(self, context):
-        self.context = context; self.timer.start()
+        self.context = context; self.began = time.monotonic(); self.timer.start()
+        with self.cdp.wake: self.event['readInFlight'] = self.session in self.cdp.serving      # whether this page's tree was being read as the question was asked: a read holds the page's main thread
         expression = f'window.__aeFocused && window.__aeFocused.get({self.event["seq"]})'      # the element the listener kept (LISTENER)
         where = {'contextId': context} if context is not None else {}
         self.ask('Runtime.evaluate', {'expression': expression, **where}, self.on_element)
@@ -600,7 +601,12 @@ class Resolution:
         except (OSError, ConnectionError, AttributeError):
             if not optional: self.tell('failed')      # a question for the focus tree that cannot be sent leaves the tree out, and is no failure of the resolution
 
+    def stamp(self, stage):
+        """Notes when a stage answered, in milliseconds from `start()`: `resolveMs` of the event says which answers came before it was told. Called with the lock held."""
+        if not self.told and stage not in self.answered_at: self.answered_at[stage] = round((time.monotonic() - self.began) * 1000, 1)
+
     def on_element(self, message):
+        with self.lock: self.stamp('element')
         self.held = ((message.get('result') or {}).get('result') or {}).get('objectId')
         if not self.held: return self.tell(self.ended_without(message, 'no-element'))
         self.ask('DOM.describeNode', {'objectId': self.held}, lambda reply: self.on_answer('node', reply))
@@ -610,6 +616,7 @@ class Resolution:
         """The nearest list or menu above the element: its AX subtree, the nodes above it and its DOM are asked at once, and the event is told when they are answered too. The browser answers in the order it was asked, so this answer is in before the element's
         own: an event that has been told by the time it comes, or whose root the browser could not give, goes without a focus tree and is told as it was."""
         with self.lock:
+            self.stamp('root')
             if self.told or 'error' in message:
                 released = ((message.get('result') or {}).get('result') or {}).get('objectId')
                 if released: self.cdp._send('Runtime.releaseObject', {'objectId': released}, self.session)
@@ -629,20 +636,34 @@ class Resolution:
         return 'closed' if error in (PAGE_CLOSED, BROWSER_GONE) else 'failed'
 
     def on_answer(self, name, reply):
-        self.answers[name] = reply.get('result')
-        if 'error' in reply and name in ('node', 'ax'): self.failure = self.failure or self.ended_without(reply, 'failed')      # a failed question for the focus tree leaves it out and is no failure of the resolution
+        """An answer that comes after the event was told changes nothing of it (it has been handed on, and what the predictor and the recording saw would depend on timing); it still lets the browser's objects go."""
         try:
-            if {'node', 'ax'} <= self.answers.keys() and not self.identified:
-                self.identified = True      # the element is named as soon as the browser has said so: where the focus tree is not answered in time, the move is told with the node and not as the page sent it
-                self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
-                self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)      # the page is not kept holding the element
-                self.event.update(self.what_is(self.answers['node'], self.answers['ax']))
+            with self.lock:
+                self.answers[name] = reply.get('result'); self.stamp(name)
+                if 'error' in reply and name in ('node', 'ax'): self.failure = self.failure or self.ended_without(reply, 'failed')      # a failed question for the focus tree leaves it out and is no failure of the resolution
+                named = {'node', 'ax'} <= self.answers.keys() and not self.identified
+                if named: self.identified = True
+            if named:
+                self.let_go_of_element()      # first: a browser that has gone leaves the event as the page sent it, and `closed`
+                with self.lock:
+                    if not self.told: self.event.update(self.said_by_browser())      # the element is named as soon as the browser has said so: where the focus tree is not answered in time, the move is told with the node and not as the page sent it
             if not self.expected <= self.answers.keys(): return
             if self.root: self.cdp._send('Runtime.releaseObject', {'objectId': self.root}, self.session)
-            if not self.told: self.add_focus_tree()      # an event told already (the timer) is not written to again
+            with self.lock:
+                if not self.told: self.add_focus_tree()
         except OSError: self.failure = self.failure or 'closed'      # the browser has gone, and its answers with it (`_abandon_replies`)
         finally:
             if self.expected <= self.answers.keys(): self.tell(self.failure or self.how_it_ended())
+
+    def said_by_browser(self):
+        """What the answers so far say of the element (`what_is`); an answer of a shape it does not read says nothing, and the event is told as it was."""
+        try: return self.what_is(self.answers.get('node'), self.answers.get('ax'))
+        except (KeyError, IndexError, TypeError, AttributeError, ValueError): return {}
+
+    def let_go_of_element(self):
+        """The browser's object for the element is released, and the page is not kept holding it."""
+        self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
+        self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)
 
     def add_focus_tree(self):
         """The part of the browser's tree that holds the element, on the event as `focusTree`: only for an element the browser has in its tree, and where every answer it needs came and no command failed (`focus_tree.capture`)."""
@@ -661,8 +682,10 @@ class Resolution:
         """Told on, once, with how the resolution ended (`resolution` of the event; the predictor's `lost` record says it): `node`, `ignored`, `timeout` (no answer within WAIT), `no-element` (the listener no longer held the element), `failed` (a command failed), `closed` (the page or the browser went first)."""
         with self.lock:
             if self.told: return
-            self.told = True
-        self.event['resolution'] = self.how_it_ended() if self.event.get('backendNodeId') is not None else how      # a node the browser named is a `node`, whatever else failed
+            self.told = True      # from here on no answer writes to the event
+            if how == 'timeout' and self.event.get('backendNodeId') is None and 'node' in self.answers: self.event.update(self.said_by_browser())      # the timer: the browser named the element and has not yet said its role and name, and the node alone matches it exactly
+            self.event['resolution'] = self.how_it_ended() if self.event.get('backendNodeId') is not None else how      # a node the browser named is a `node`, whatever else failed
+            self.event['resolveMs'] = dict(self.answered_at)
         self.timer.cancel(); self.cdp._release(self.entry)
         if self.event.get('backendNodeId') is not None:      # the reader reads the nodes the focus has been on again
             with self.cdp.wake: self.cdp.visited.setdefault(self.session, set()).add(self.event['backendNodeId'])
