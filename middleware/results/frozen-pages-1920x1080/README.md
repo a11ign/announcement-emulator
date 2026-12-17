@@ -67,7 +67,7 @@ A page's size is the page's: voanews.com, vox.com and archives.gov give 1912 x 9
 
 ## The classes left
 
-`unexplained, stops` is 153 units (1.7%) in both builds: dictionary.com 45 and thesaurus.com 45 (the consent dialog: the same stops, `Enter Your Email Address, edit, focused, blank` against the same with the label repeated), marksandspencer.com 19, ocw.mit.edu's search page 15, then pages with 6 or fewer. `no counterpart, stops` is 25 (0.3%), `chromium build, stops` is 5 on 160 and 53 on 159 (utexas.edu 50 of them). The full table is in [`bars.txt`](bars.txt) and the causes in [`causes.txt`](causes.txt). They have not been looked at one by one, and no fix is made here.
+`unexplained, stops` is 153 units (1.7%) in both builds: dictionary.com 45 and thesaurus.com 45 (the consent dialog Foresay's frozen copy opens and the fleet's page had closed: [`../dev-loop/pass-a11-664.md`](../dev-loop/pass-a11-664.md); the label-repeat stop quoted in `causes.txt` is gao.gov's, not theirs), marksandspencer.com 19, ocw.mit.edu's search page 15, then pages with 6 or fewer. `no counterpart, stops` is 25 (0.3%), `chromium build, stops` is 5 on 160 and 53 on 159 (utexas.edu 50 of them). The full table is in [`bars.txt`](bars.txt) and the causes in [`causes.txt`](causes.txt). They have not been looked at one by one, and no fix is made here.
 
 ## Limits
 
