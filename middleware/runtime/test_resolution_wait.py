@@ -70,6 +70,22 @@ class Waiting(unittest.TestCase):
         self.element(); self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
         self.assertNotIn('backendNodeId', self.told[0]); self.assertEqual(self.told[0]['resolution'], 'timeout')
 
+    def test_an_answer_the_converter_cannot_read_still_lets_the_element_go_and_tells_the_event(self):
+        self.focus(); self.element()
+        self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
+        self.answer('Accessibility.getPartialAXTree', {'nodes': [{'backendDOMNodeId': 41, 'ignored': True, 'ignoredReasons': [{}]}]})
+        self.until_told()
+        self.assertIn('Runtime.releaseObject', [m['method'] for m in self.c.ws.sent]); self.assertEqual(len(self.told), 1); self.assertIn('resolution', self.told[0])
+
+    def test_a_browser_that_goes_while_the_element_is_let_go_leaves_the_move_closed_and_without_a_node(self):
+        self.focus(); self.element()
+        def gone(text): raise OSError('closed')
+        self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
+        self.c.ws.send = gone
+        self.answer('Accessibility.getPartialAXTree', {'nodes': []})
+        self.until_told()
+        self.assertEqual((self.told[0]['resolution'], 'backendNodeId' in self.told[0]), ('closed', False))
+
 
 def counter():
     spec = importlib.util.spec_from_file_location('count_nodes', os.path.join(os.path.dirname(__file__), '..', 'results', 'heavy-page-nodes', 'count_nodes.py'))

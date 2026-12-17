@@ -643,10 +643,10 @@ class Resolution:
                 if 'error' in reply and name in ('node', 'ax'): self.failure = self.failure or self.ended_without(reply, 'failed')      # a failed question for the focus tree leaves it out and is no failure of the resolution
                 named = {'node', 'ax'} <= self.answers.keys() and not self.identified
                 if named: self.identified = True
-                if named and not self.told: self.event.update(self.what_is(self.answers['node'], self.answers['ax']))      # the element is named as soon as the browser has said so: where the focus tree is not answered in time, the move is told with the node and not as the page sent it
             if named:
-                self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
-                self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)      # the page is not kept holding the element
+                self.let_go_of_element()      # first: a browser that has gone leaves the event as the page sent it, and `closed`
+                with self.lock:
+                    if not self.told: self.event.update(self.said_by_browser())      # the element is named as soon as the browser has said so: where the focus tree is not answered in time, the move is told with the node and not as the page sent it
             if not self.expected <= self.answers.keys(): return
             if self.root: self.cdp._send('Runtime.releaseObject', {'objectId': self.root}, self.session)
             with self.lock:
@@ -654,6 +654,16 @@ class Resolution:
         except OSError: self.failure = self.failure or 'closed'      # the browser has gone, and its answers with it (`_abandon_replies`)
         finally:
             if self.expected <= self.answers.keys(): self.tell(self.failure or self.how_it_ended())
+
+    def said_by_browser(self):
+        """What the answers so far say of the element (`what_is`); an answer of a shape it does not read says nothing, and the event is told as it was."""
+        try: return self.what_is(self.answers.get('node'), self.answers.get('ax'))
+        except (KeyError, IndexError, TypeError, AttributeError, ValueError): return {}
+
+    def let_go_of_element(self):
+        """The browser's object for the element is released, and the page is not kept holding it."""
+        self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
+        self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)
 
     def add_focus_tree(self):
         """The part of the browser's tree that holds the element, on the event as `focusTree`: only for an element the browser has in its tree, and where every answer it needs came and no command failed (`focus_tree.capture`)."""
@@ -673,7 +683,7 @@ class Resolution:
         with self.lock:
             if self.told: return
             self.told = True      # from here on no answer writes to the event
-            if self.event.get('backendNodeId') is None and 'node' in self.answers: self.event.update(self.what_is(self.answers['node'], self.answers.get('ax')))      # the timer: the browser named the element and has not yet said its role and name, and the node alone matches it exactly
+            if how == 'timeout' and self.event.get('backendNodeId') is None and 'node' in self.answers: self.event.update(self.said_by_browser())      # the timer: the browser named the element and has not yet said its role and name, and the node alone matches it exactly
             self.event['resolution'] = self.how_it_ended() if self.event.get('backendNodeId') is not None else how      # a node the browser named is a `node`, whatever else failed
             self.event['resolveMs'] = dict(self.answered_at)
         self.timer.cancel(); self.cdp._release(self.entry)
