@@ -31,10 +31,10 @@ jobs:
       run:
         working-directory: middleware
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with: { package_json_file: middleware/package.json }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: pnpm, cache-dependency-path: middleware/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
       # `.github/dependabot.yml` is GENERATED (A11-253, under A11-251) by `@a11ign/toolchain`'s `dependabot-config`, which this package installs; the file must be exactly its output.
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # the history too: the production exam's old walk is read from an earlier commit (middleware/agreement/production_exam.sh), and its test reads it
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       - run: python3 -m unittest discover -s emu/gatefixes -t emu/gatefixes -p 'test_*.py' -v
       - run: python3 -m unittest discover -s emu/langnames -t emu/langnames -p 'test_*.py' -v

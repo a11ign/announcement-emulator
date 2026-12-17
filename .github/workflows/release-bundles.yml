@@ -28,7 +28,7 @@ jobs:
           - { platform: darwin-arm64, runner: macos-latest, required: false }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build the bundle
@@ -58,7 +58,7 @@ jobs:
           python3 middleware/bundle/check_no_browser.py "$RUNNER_TEMP/first/$ARCHIVE"
           mkdir "$RUNNER_TEMP/unpacked" && tar -xf "$RUNNER_TEMP/first/$ARCHIVE" -C "$RUNNER_TEMP/unpacked"
           python3 middleware/bundle/check_no_browser.py "$RUNNER_TEMP/unpacked"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-bundle-${{ matrix.platform }}
           path: ${{ runner.temp }}/leg
@@ -71,10 +71,10 @@ jobs:
     needs: bundle
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: release-bundle-*
           path: ${{ runner.temp }}/legs
@@ -82,7 +82,7 @@ jobs:
       - name: Gather the release files
         run: middleware/release/gather.sh "$RUNNER_TEMP/legs" "$RUNNER_TEMP/release-files" | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-files
           path: ${{ runner.temp }}/release-files

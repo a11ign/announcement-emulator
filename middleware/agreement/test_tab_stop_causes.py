@@ -2,6 +2,7 @@
 
 tab_stop_causes.py on misses made up for each cause, on the re-pairing of a shifted run, and on round two's committed records."""
 import os, sys, unittest
+from urllib.parse import urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -157,7 +158,7 @@ class Round3(unittest.TestCase):
                 self.assertEqual(stops_named(row, self.round2), set())
 
     def test_the_list_items_that_have_a_name_only_while_focused_are_the_name_on_focus_cause(self):
-        named = [u for u in self.units if u['cause'] == 'name on focus' and 'ucas.com' in u['address']]
+        named = [u for u in self.units if u['cause'] == 'name on focus' and (urlsplit(u['address']).hostname or '').removeprefix('www.') == 'ucas.com']
         self.assertEqual(len(named), 56)
         self.assertTrue(all('list item' in u['expected'] and u['group'] == t.UNEXPLAINED for u in named))
 
