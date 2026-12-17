@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fields a click never reaches</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  header { position: fixed; inset: 0 0 auto 0; height: 80px; background: #ddd; }
+  input { position: absolute; left: 20px; width: 200px; height: 24px; }
+  #covered { top: 20px; }
+  #ordinary { top: 120px; }
+  #off-window { position: fixed; left: 1100px; top: 200px; }
+  #moving { top: 280px; animation: slide 0.4s linear infinite alternate; }
+  @keyframes slide { from { left: 20px; } to { left: 300px; } }
+</style>
+</head>
+<body>
+<main>
+  <!-- A11-647: what a text field of a real page does to a click: a fixed header lies over it, it stands past a 1008 px window, or it never holds still. The last field is an ordinary one. -->
+  <input id="covered" type="text" aria-label="Covered by the header">
+  <input id="ordinary" type="text" aria-label="Ordinary">
+  <input id="off-window" type="text" aria-label="Past the window">
+  <input id="moving" type="text" aria-label="Never still">
+</main>
+<header>A fixed header</header>
+</body>
+</html>

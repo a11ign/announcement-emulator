@@ -28,6 +28,8 @@ export const config: PlaywrightTestConfig = {
     { name: "large", testDir: "./tests/large", timeout: 900_000, use: { viewport: { width: 1008, height: 729 } } },
     // two small local pages that carry the fields the DevTools tree source was found to lack; their recordings are the fixtures it is held to (A11-229, step 1)
     { name: "fields", testDir: "./tests/fields" },
+    // how the walk's test reaches the first text field where a click cannot (A11-647): a local page, run with no middleware
+    { name: "field", testDir: "./tests/field", timeout: 60_000, use: { viewport: { width: 1008, height: 729 } } },
     // four tests on a local page of 6000 rows, whose tree takes seconds to read (A11-598): run by hand with one worker, not in CI
     { name: "heavy", testDir: "./tests/heavy", timeout: 180_000 },
   ],

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
+import { reachField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
 
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the five pages that the structure measurement left out for their size (A11-229, results/tree-source-structure/rule.md, "The first freeze"): 705 to 1,770 tab stops,
@@ -25,8 +26,9 @@ for (const { address } of pages) {
     await page.keyboard.press("Escape");
 
     const field = page.locator(TEXT_FIELD).filter({ visible: true }).first();
-    if (await field.count()) {
-      await field.click();
+    const reach = await reachField(field);
+    await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
+    if (reach.reached !== "none") {
       await page.keyboard.type(TYPED);
       await expect(field).toHaveValue(new RegExp(TYPED));
     }
