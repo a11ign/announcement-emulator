@@ -3,13 +3,13 @@
 The middleware adds `--remote-debugging-port` beside Playwright's pipe, and this connects to it, attaches to every page (the contexts a suite opens with `browser.newContext()` included) and installs a listener that reports
 each trusted `keydown`, each `focusin`, each live region that changed and a note that something did, for the tree to be read again after (`Cdp`, incremental.py, axtree.py). The page itself sees every focus move and every key, which a tree
 that is read after the fact does not: a test that presses Tab three times in ten milliseconds leaves one tree update for the three. Nothing is sent to a page but that listener, and, for each `focusin`, questions that change nothing:
-which DOM node the element is and what the browser calls it (`Resolution`).
+which DOM node the element is and what the browser calls it, and the small part of its tree that holds the element, which a menu shown only while it has the focus has no other tree to be read from (`Resolution`, focus_tree.py).
 
 Each page's tree is read and converted in a process of its own (page_reader.py, A11-613), so that a very large page does not hold back the events and trees of the others; what the page says is heard here.
 """
 import datetime, json, math, os, re, sys, threading, time
 
-import page_reader
+import focus_tree, page_reader
 from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools, connect
 from predict import is_time      # what the predictor orders events by
 
@@ -579,29 +579,47 @@ class Cdp(Devtools):
 class Resolution:
     """Tells on one `focusin` after asking the browser which element it was, as the event arrives and without holding up the tree: the DOM node (`DOM.describeNode`; the number the accessibility tree holds as
     `backendDOMNodeId`), and the role and name the browser computed for it (`Accessibility.getPartialAXTree`). Matching by these is exact where the page script's guess at a name is not (a name that CSS or a hidden span adds
-    to is not in the element's own text). Two round trips, asked before the tree is read again so that the read does not hold them up. A page that is closed first, an element that is gone, a browser that does not answer
+    to is not in the element's own text). Two round trips, asked before the tree is read again so that the read does not hold them up, and three more for the nearest list or menu (its subtree, its place in the tree and its DOM) (`focusTree`, A11-663), asked at once with the others. A page that is closed first, an element that is gone, a browser that does not answer
     within WAIT seconds (a page stopped in an alert, a socket that dropped) leave the event as the page sent it. Every answer is handled on the thread that reads the socket; the timer is the only other."""
     WAIT = 1.5
 
     def __init__(self, cdp, session, event, entry):
         self.cdp, self.session, self.event, self.entry = cdp, session, event, entry
-        self.context = None; self.held = None; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock()
+        self.context = None; self.held = None; self.root = None; self.identified = False; self.expected = {'node', 'ax'}; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock()
         self.timer = threading.Timer(self.WAIT, self.tell, ('timeout',)); self.timer.daemon = True
 
     def start(self, context):
         self.context = context; self.timer.start()
         expression = f'window.__aeFocused && window.__aeFocused.get({self.event["seq"]})'      # the element the listener kept (LISTENER)
-        self.ask('Runtime.evaluate', {'expression': expression, **({'contextId': context} if context is not None else {})}, self.on_element)
+        where = {'contextId': context} if context is not None else {}
+        self.ask('Runtime.evaluate', {'expression': expression, **where}, self.on_element)
+        self.ask('Runtime.evaluate', {'expression': focus_tree.menu_root_expression(self.event['seq']), **where}, self.on_root)      # answered after the element's, in the order sent
 
-    def ask(self, method, params, then):
+    def ask(self, method, params, then, optional=False):
         try: self.cdp._post(method, params, self.session, then)
-        except (OSError, ConnectionError, AttributeError): self.tell('failed')
+        except (OSError, ConnectionError, AttributeError):
+            if not optional: self.tell('failed')      # a question for the focus tree that cannot be sent leaves the tree out, and is no failure of the resolution
 
     def on_element(self, message):
         self.held = ((message.get('result') or {}).get('result') or {}).get('objectId')
         if not self.held: return self.tell(self.ended_without(message, 'no-element'))
         self.ask('DOM.describeNode', {'objectId': self.held}, lambda reply: self.on_answer('node', reply))
         self.ask('Accessibility.getPartialAXTree', {'objectId': self.held, 'fetchRelatives': False}, lambda reply: self.on_answer('ax', reply))
+
+    def on_root(self, message):
+        """The nearest list or menu above the element: its AX subtree, the nodes above it and its DOM are asked at once, and the event is told when they are answered too. The browser answers in the order it was asked, so this answer is in before the element's
+        own: an event that has been told by the time it comes, or whose root the browser could not give, goes without a focus tree and is told as it was."""
+        with self.lock:
+            if self.told or 'error' in message:
+                released = ((message.get('result') or {}).get('result') or {}).get('objectId')
+                if released: self.cdp._send('Runtime.releaseObject', {'objectId': released}, self.session)
+                return
+            self.root = ((message.get('result') or {}).get('result') or {}).get('objectId')
+            if self.root: self.expected |= {'subtree', 'relatives', 'described'}
+        if self.root:
+            self.ask('Accessibility.queryAXTree', {'objectId': self.root}, lambda reply: self.on_answer('subtree', reply), optional=True)
+            self.ask('Accessibility.getPartialAXTree', {'objectId': self.root, 'fetchRelatives': True}, lambda reply: self.on_answer('relatives', reply), optional=True)      # the nodes above the root, up to the document
+            self.ask('DOM.describeNode', {'objectId': self.root, 'depth': -1}, lambda reply: self.on_answer('described', reply), optional=True)
 
     @staticmethod
     def ended_without(message, otherwise):
@@ -612,14 +630,27 @@ class Resolution:
 
     def on_answer(self, name, reply):
         self.answers[name] = reply.get('result')
-        if 'error' in reply: self.failure = self.failure or self.ended_without(reply, 'failed')
-        if len(self.answers) < 2: return
+        if 'error' in reply and name in ('node', 'ax'): self.failure = self.failure or self.ended_without(reply, 'failed')      # a failed question for the focus tree leaves it out and is no failure of the resolution
         try:
-            self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
-            self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)      # the page is not kept holding the element
-            self.event.update(self.what_is(self.answers['node'], self.answers['ax']))
+            if {'node', 'ax'} <= self.answers.keys() and not self.identified:
+                self.identified = True      # the element is named as soon as the browser has said so: where the focus tree is not answered in time, the move is told with the node and not as the page sent it
+                self.cdp._send('Runtime.releaseObject', {'objectId': self.held}, self.session)
+                self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)      # the page is not kept holding the element
+                self.event.update(self.what_is(self.answers['node'], self.answers['ax']))
+            if not self.expected <= self.answers.keys(): return
+            if self.root: self.cdp._send('Runtime.releaseObject', {'objectId': self.root}, self.session)
+            if not self.told: self.add_focus_tree()      # an event told already (the timer) is not written to again
         except OSError: self.failure = self.failure or 'closed'      # the browser has gone, and its answers with it (`_abandon_replies`)
-        finally: self.tell(self.failure or self.how_it_ended())
+        finally:
+            if self.expected <= self.answers.keys(): self.tell(self.failure or self.how_it_ended())
+
+    def add_focus_tree(self):
+        """The part of the browser's tree that holds the element, on the event as `focusTree`: only for an element the browser has in its tree, and where every answer it needs came and no command failed (`focus_tree.capture`)."""
+        if self.failure or 'axIgnored' in self.event or self.event.get('backendNodeId') is None or 'subtree' not in self.answers: return
+        try: found = focus_tree.capture(self.event['backendNodeId'], self.answers['relatives'], self.answers['subtree'], self.answers['described'])
+        except (KeyError, IndexError, TypeError, ValueError) as error:      # an answer of a shape the converter does not read: the focus tree is an addition, and the event is told without it
+            self.event['focusTreeError'] = type(error).__name__; return
+        if found: self.event['focusTree'] = found
 
     def how_it_ended(self):
         """`node` where the browser named the element's DOM node, `ignored` where it is out of the accessibility tree, else `failed`: it answered, and named no node."""

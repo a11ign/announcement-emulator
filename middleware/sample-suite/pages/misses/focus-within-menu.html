@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Court records</title>
+<style>
+  body { font: 16px sans-serif; margin: 1rem; }
+  nav ul { list-style: none; margin: 0; padding: 0; }
+  nav > ul { display: flex; gap: 1.5rem; }
+  nav li { position: relative; }
+  /* The sub-menu is not drawn at all until the focus is inside its item: its links are in the browser's tree only while one of them has the focus. */
+  nav li > ul { display: none; position: absolute; top: 1.6rem; left: 0; background: #fff; border: 1px solid #333; padding: .5rem; white-space: nowrap; }
+  nav li:focus-within > ul { display: block; }
+  nav li > ul li { display: block; }
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <ul>
+    <li><a href="/misses/home.html">Home</a></li>
+    <li>
+      <a href="/misses/records.html">Records</a>
+      <ul>
+        <li><a href="/misses/judgments.html">Reading judgments</a></li>
+        <li><a href="/misses/advanced.html">Advanced search</a></li>
+        <li><a href="/misses/glossary.html">Glossary</a></li>
+        <li><a href="/misses/contact.html">Contact us</a></li>
+      </ul>
+    </li>
+    <li><a href="/misses/about.html">About</a></li>
+  </ul>
+</nav>
+<main>
+  <h1>Court records</h1>
+  <p>Find a judgment by its court, its date or a word in it.</p>
+  <a href="/misses/top.html">Back to the top</a>
+  <!-- A page that is long to read: the browser's tree of it takes some hundreds of milliseconds, so that a tree read after a Tab is read after the next one, as a large page's is. Nothing here takes the focus. -->
+  <section id="filler" aria-label="Notes"></section>
+</main>
+<script>
+  const filler = document.getElementById("filler");
+  for (let i = 0; i < 3500; i++) {
+    const p = document.createElement("p");
+    p.textContent = "Note " + i + ": the court sat on the day and gave its reasons in writing.";
+    filler.append(p);
+  }
+</script>
+</body>
+</html>
