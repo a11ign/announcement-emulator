@@ -141,7 +141,7 @@ npx foresay test --viewport 1280x720
 - A viewport you wrote down is never changed: a project's own `use.viewport`, the one in your top-level `use`, and the one of a `devices[...]` descriptor all win over the default and over the option. To read such a project at another size, change that project.
 - Firefox and WebKit projects, and projects Foresay is not attached to, are left as they were.
 - A test that reads a page at another size gets a prediction that is less like what NVDA said on the fleet's window.
-- The agreement figures below were measured at the earlier 1008 x 729 window, and have not yet been measured again at 1920 x 1009.
+- The agreement figures below were measured at the fleet's 1920 x 1080 window, each page read at the viewport its fleet records give.
 
 ## How far to trust it
 
@@ -149,8 +149,8 @@ The figures below say how often the prediction matched, word for word, what real
 
 | Playwright | Chromium | Linux | macOS | Pages compared (Linux, macOS) | Measured |
 |---|---|---|---|---|---|
-| 1.66.0 | 160.0.8195.19 | 88.6% | 73.1% | 25, 23 | 2026-12-16 |
-| 1.65.1, 1.65.2 | 159.0.8154.6 | 88.7% | 77.1% | 25, 23 | 2026-12-16 |
+| 1.66.0 | 160.0.8195.19 | 94.3% | 88.2% | 22, 22 | 2026-12-17 |
+| 1.65.1, 1.65.2 | 159.0.8154.6 | 94.0% | 87.4% | 22, 22 | 2026-12-17 |
 | 1.64.0, 1.64.1 | 156.0.8078.4 | 49.5% | 72.2% | 5, 5 | 2026-10-25 |
 | 1.63.0 | 153.0.8010.12 | 48.7% | 44.6% | 5, 4 | 2026-10-25 |
 
@@ -160,7 +160,7 @@ The figures below say how often the prediction matched, word for word, what real
 - The Linux figures were measured on x64. None has been measured on Linux arm64, and a report there says `agreement not measured`.
 - A Playwright version that is not listed still runs, and its report says `agreement not measured for Chromium <build>`.
 
-The details: [`supported-versions.json`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/supported-versions.json) and [the latest measurement](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/production-exam-2/README.md). A later production exam is a new folder under `results/` and `EXAM=<its name>` (`agreement/production_exam.sh`), with its name added to `agreement/round.py`, to the macOS workflow and to the check of the version list's earlier rounds.
+The details: [`supported-versions.json`](https://github.com/a11ign/announcement-emulator/blob/main/middleware/supported-versions.json) and [the latest measurement](https://github.com/a11ign/announcement-emulator/blob/main/middleware/results/production-exam-3/README.md). A later production exam is a new folder under `results/` and `EXAM=<its name>` (`agreement/production_exam.sh`), with its name added to `agreement/round.py`, to the macOS workflow and to the check of the version list's earlier rounds.
 
 ## What you get
 

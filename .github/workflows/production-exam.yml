@@ -1,6 +1,6 @@
-# A production exam's macOS readings (A11-641, middleware/results/production-exam/rule.md; A11-642, middleware/results/production-exam-2/rule.md): the sample suite's `corpus` project over the exam's LIVE pages, once in each of the two supported Playwright's
+# A production exam's macOS readings (A11-641, middleware/results/production-exam/rule.md; A11-642, middleware/results/production-exam-2/rule.md; A11-665, middleware/results/production-exam-3/rule.md): the sample suite's `corpus` project over the exam's LIVE pages, once in each of the two supported Playwright's
 # Chromium, on `macos-latest` runners, with the DevTools tree. A runner cannot reach the agents host's snapshot server and the copies are never published (ADR 0047), so the frozen side is Linux's alone.
-# The pages are dealt into 2 shards (agreement/shard_pages.py) and at most 4 jobs run at once; agreement/merge_shards.py puts them together again.
+# The pages are dealt into 4 shards (agreement/shard_pages.py) and at most 5 jobs run at once; agreement/merge_shards.py puts them together again.
 #
 # It is started by committing the exam's middleware/results/<exam>/macos-run.txt, once the fleet's captures are taken, or by hand with the exam's name. It never runs on the default branch.
 #
@@ -13,6 +13,7 @@ on:
     paths:
       - middleware/results/production-exam/macos-run.txt
       - middleware/results/production-exam-2/macos-run.txt
+      - middleware/results/production-exam-3/macos-run.txt
   # By hand, from a branch.
   workflow_dispatch:
     inputs:
@@ -29,7 +30,7 @@ concurrency:
 
 env:
   # how many shards the pages are dealt into; the matrix's `shard` column runs from 1 to this
-  SHARDS: 2
+  SHARDS: 4
 
 jobs:
   # A push has no pull request in its event, so a draft cannot be read from it: the branch's own is asked for (public data, which the token's `contents: read` can read). A stamp pushed to the branch of a
@@ -67,7 +68,7 @@ jobs:
             case "${BEFORE}" in *[!0]*) changed="compare/${BEFORE}...${SHA}" ;; *) changed="commits/${SHA}" ;; esac
             exam=$(gh api "repos/${REPOSITORY}/${changed}" --jq '[.files[].filename | capture("^middleware/results/(?<exam>production-exam[^/]*)/macos-run[.]txt$").exam] | join(" ")')
           fi
-          case "${exam}" in production-exam|production-exam-2) ;; *) echo "not one exam's name: '${exam}'" >&2; exit 1 ;; esac
+          case "${exam}" in production-exam|production-exam-2|production-exam-3) ;; *) echo "not one exam's name: '${exam}'" >&2; exit 1 ;; esac
           echo "exam=${exam}" >> "$GITHUB_OUTPUT"
   reading:
     needs: draft
@@ -75,12 +76,12 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && needs.draft.outputs.draft != 'true')
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 5
       matrix:
         build:
           - { build: 160.0.8195.19, version: 1.66.0 }
           - { build: 159.0.8154.6, version: 1.65.2 }
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     runs-on: macos-latest
     timeout-minutes: 45
     env:

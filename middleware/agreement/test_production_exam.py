@@ -4,6 +4,7 @@ import fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import production_exam as pe
 import round2_records as records
+import round as round_mod
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, 'production_exam.sh')
@@ -133,6 +134,17 @@ class ExamName(unittest.TestCase):
     def test_the_pages_are_taken_for_the_exam_named_and_for_the_first_with_none(self):
         self.assertEqual(self.round_taken(), {'production-exam'})
         self.assertEqual(self.round_taken(EXAM='production-exam-2'), {'production-exam-2'})
+        self.assertEqual(self.round_taken(EXAM='production-exam-3'), {'production-exam-3'})
+
+    def test_the_third_exam_takes_24_pages_and_freezes_with_22_and_the_first_two_30_and_26(self):
+        for exam, expected in (('production-exam', '30 26'), ('production-exam-2', '30 26'), ('production-exam-3', '24 22')):
+            clean = {k: v for k, v in os.environ.items() if k != 'EXAM'}
+            done = subprocess.run([sys.executable, '-c', 'import production_exam as pe; print(pe.MOST, pe.FEWEST_FROZEN)'], capture_output=True, text=True, cwd=HERE, env={**clean, 'EXAM': exam})
+            self.assertEqual(done.stdout.strip(), expected, exam)
+
+    def test_the_third_exam_is_a_round_between_the_second_and_a_fifth(self):
+        self.assertEqual(round_mod.PRODUCTION_EXAM_ROUNDS['production-exam-3'], 4.7)
+        self.assertEqual(round_mod.round_of({'figure': 'middleware/results/production-exam-3/held-out/160/devtools-linux/rates.json'}), 4.7)
 
 
 class LiveRecords(unittest.TestCase):
@@ -252,11 +264,11 @@ class OneAtATime(unittest.TestCase):
 
 class ScoredSides(unittest.TestCase):
     """A score is made of the frozen side and of each other side read in every build, so that a reading the stop rule skipped does not lose the frozen figures."""
-    def sides(self, **read):
+    def sides(self, exam=None, **read):
         with tempfile.TemporaryDirectory() as readings:
             for side, builds in read.items():
                 for build in builds: pe.write_json(os.path.join(readings, side, build, 'report.json'), {})
-            return subprocess.run(['sh', SCRIPT, 'scored-sides', readings], capture_output=True, text=True, timeout=60, env={**os.environ, 'DEV_LOOP_BUILDS': '160=1 159=2'})
+            return subprocess.run(['sh', SCRIPT, 'scored-sides', readings], capture_output=True, text=True, timeout=60, env={**{k: v for k, v in os.environ.items() if k != 'EXAM'}, 'DEV_LOOP_BUILDS': '160=1 159=2', **({'EXAM': exam} if exam else {})})
 
     def test_every_side_read_in_every_build_is_scored(self):
         both_builds = ('160', '159')
@@ -271,6 +283,10 @@ class ScoredSides(unittest.TestCase):
         done = self.sides(frozen=('160', '159'), macos=('160', '159'))
         self.assertEqual(done.stdout, 'frozen\n')
         self.assertIn('left out: macos (no live reading to stand beside it)', done.stderr)
+
+    def test_the_third_exam_scores_macos_beside_its_frozen_reading_as_it_reads_no_live_one(self):
+        done = self.sides(exam='production-exam-3', frozen=('160', '159'), macos=('160', '159'))
+        self.assertEqual(done.stdout, 'frozen macos\n')
 
     def test_without_the_frozen_reading_of_every_build_nothing_is_scored(self):
         done = self.sides(frozen=('160',), live=('160', '159'))
@@ -299,3 +315,120 @@ class OldWalk(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+def fake_exam_home(home, names=('p1', 'p2', 'p3')):
+    """An exam home with `frozen-pages-real.json` of pages, and records that say each page's own viewport (or none)."""
+    exam = os.path.join(home, 'exam')
+    os.makedirs(os.path.join(exam, 'records'))
+    return exam
+
+
+class RecordedViewport(unittest.TestCase):
+    """A frozen reading reads each page at the viewport its own fleet records say (A11-665), where the exam's records are there."""
+    def pages_of_side(self, with_records, name='production-exam-3'):
+        import capture_fleet, fleet_capture as fc
+        with tempfile.TemporaryDirectory() as home:
+            exam = fake_exam_home(home)
+            sample = [page(1), page(2)]
+            pe.write_json(os.path.join(exam, 'frozen-pages-real.json'), {'sample': sample})
+            if with_records:
+                address = sample[0]['url']
+                pe.write_json(os.path.join(exam, 'records', capture_fleet.file_name(fc.named(address, [address]), 1)), {'capture': {'environment': {'innerWidth': 1920, 'innerHeight': 1009}}})
+            else: shutil.rmtree(os.path.join(exam, 'records'))
+            clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_HOME', 'FROZEN_RECORDS_DIR')}
+            done = subprocess.run(['sh', SCRIPT, 'pages-of-side', 'frozen'], capture_output=True, text=True, timeout=60, env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': name})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return done.stdout.strip().replace(exam, '~'), pe.load(done.stdout.strip())['sample']
+
+    def test_a_page_carries_the_viewport_its_records_say_and_one_with_none_carries_none(self):
+        where, sample = self.pages_of_side(True)
+        self.assertEqual(where, '~/frozen-pages-read.json')
+        self.assertEqual(sample[0]['viewport'], {'width': 1920, 'height': 1009})
+        self.assertNotIn('viewport', sample[1])
+
+    def test_the_first_two_exams_are_read_as_they_were_whatever_records_are_there(self):
+        for name in ('production-exam', 'production-exam-2'):
+            where, sample = self.pages_of_side(True, name)
+            self.assertEqual(where, '~/frozen-pages-real.json', name)
+            self.assertTrue(all('viewport' not in p for p in sample))
+
+    def test_with_no_records_the_pages_are_read_as_they_are(self):
+        where, sample = self.pages_of_side(False)
+        self.assertEqual(where, '~/frozen-pages-real.json')
+        self.assertTrue(all('viewport' not in p for p in sample))
+
+    def test_the_login_check_looks_at_the_pages_at_the_window_foresay_reads_them_in(self):
+        for exam, window in (('production-exam', '(1008, 729)'), ('production-exam-2', '(1008, 729)'), ('production-exam-3', '(1920, 1009)')):
+            clean = {k: v for k, v in os.environ.items() if k != 'EXAM'}
+            done = subprocess.run([sys.executable, '-c', 'import production_exam as pe; print(pe.WINDOW)'], capture_output=True, text=True, cwd=HERE, env={**clean, 'EXAM': exam})
+            self.assertEqual(done.stdout.strip(), window, exam)
+
+
+class Shards(unittest.TestCase):
+    """SHARDS=8 deals the pages into 8 shards the reading runs side by side, and the merge refuses a shard that is missing (A11-665)."""
+    def pages(self, count=24): return {'sample': [page(n) for n in range(count)], 'round': 'production-exam-3'}
+
+    def test_every_page_is_in_exactly_one_of_eight_shards(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = os.path.join(folder, 'pages.json'); pe.write_json(source, self.pages())
+            done = subprocess.run([sys.executable, os.path.join(HERE, 'shard_pages.py'), source, '8', os.path.join(folder, 'out')], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            dealt = [p['url'] for n in range(1, 9) for p in pe.load(os.path.join(folder, 'out', f'shard-{n}.json'))['sample']]
+        self.assertEqual(sorted(dealt), sorted(p['url'] for p in self.pages()['sample']))
+        self.assertEqual(len(dealt), len(set(dealt)))
+
+    def test_the_script_reads_how_many_shards_it_is_asked_for_and_defaults_to_one(self):
+        with open(SCRIPT, encoding='utf-8') as f: text = f.read()
+        self.assertIn('SHARDS="${SHARDS:-1}"', text)
+        self.assertIn('agent-org budget run --name="a11-665-$side-$name-shard-$shard"', text)
+        self.assertIn('port=$((4173 + shard))', text)      # each shard's suite server has a port of its own: eight on 4173 refuse to start
+
+    def test_a_merge_without_one_of_its_eight_shards_is_refused_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = os.path.join(folder, 'pages.json'); pe.write_json(source, self.pages())
+            for n in range(1, 8):
+                run = os.path.join(folder, 'shards', f'shard-{n}', 'held-out', '160', 'devtools-1')
+                os.makedirs(run)
+                pe.write_json(os.path.join(run, 'report.json'), {'config': {'version': '1.66.0'}, 'suites': []})
+                pe.write_json(os.path.join(run, 'run.json'), {'workers': [], 'tests': 0, 'flags': 0, 'lostEvents': 0, 'recordsOutsideAnyTest': 0, 'wallMs': 1, 'drainMs': 1, 'failures': []})
+                pe.write_json(os.path.join(run, 'times.json'), {'reading': 'devtools-linux', 'set': 'held-out', 'chromium': '160', 'run': 1, 'startedAt': 'a', 'finishedAt': 'b', 'workers': 1})
+            done = subprocess.run([sys.executable, os.path.join(HERE, 'merge_shards.py'), os.path.join(folder, 'shards'), os.path.join(folder, 'merged'), '--pages', source, '--shards', '8'], capture_output=True, text=True)
+            self.assertNotEqual(done.returncode, 0)
+            self.assertFalse(os.path.exists(os.path.join(folder, 'merged')))
+
+
+class ShardedReading(unittest.TestCase):
+    """The sharded path of `in-scope`, run for real with a stub `agent-org` that only records what it was asked to run: each shard gets a budget run of its own name and its own copy of the project with its own port (A11-665)."""
+    def run_sharded(self, shards):
+        with tempfile.TemporaryDirectory() as home:
+            exam, bin_dir = os.path.join(home, 'exam'), os.path.join(home, 'bin')
+            project = os.path.join(exam, 'projects', '160')
+            os.makedirs(os.path.join(project, 'node_modules', '@playwright')); os.makedirs(bin_dir)
+            with open(os.path.join(project, 'base.config.ts'), 'w') as f: f.write('url: "http://127.0.0.1:4173/index.html", baseURL: "http://127.0.0.1:4173"\n')
+            pe.write_json(os.path.join(exam, 'frozen-pages-real.json'), {'sample': [page(n) for n in range(6)]})
+            log = os.path.join(home, 'agent-org.log'); copies = os.path.join(home, 'copies.log')
+            with open(os.path.join(bin_dir, 'agent-org'), 'w') as f:
+                f.write(f'#!/bin/sh\necho "$*" >> "{log}"\nfor a in "$@"; do case "$a" in /*/projects/shard-*) cat "$a/base.config.ts" >> "{copies}" ;; esac; done\n')
+            os.chmod(os.path.join(bin_dir, 'agent-org'), 0o755)
+            clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR')}
+            done = subprocess.run(['sh', SCRIPT, 'in-scope', 'frozen', '160', '8'], capture_output=True, text=True, timeout=60,
+                                  env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-3', 'SHARDS': str(shards), 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
+            with open(log) as f: calls = f.read().splitlines()
+            with open(copies) as f: configs = f.read().splitlines()
+            return done, calls, configs
+
+    def test_each_shard_has_a_budget_run_of_its_own_and_a_port_of_its_own(self):
+        done, calls, configs = self.run_sharded(3)
+        self.assertEqual(len(calls), 3, done.stderr)
+        names = sorted(c.split('--name=')[1].split()[0] for c in calls)
+        self.assertEqual(names, [f'a11-665-frozen-160-shard-{n}' for n in (1, 2, 3)])
+        ports = sorted(c.split('PORT=')[1].split()[0] for c in calls)
+        self.assertEqual(ports, ['4174', '4175', '4176'])
+        self.assertTrue(all('--jobs=2' in c for c in calls), calls)      # 8 sized workers over 3 shards: 2 each
+        for config in configs: self.assertNotIn('4173', config)
+        self.assertEqual(sorted({c.split('127.0.0.1:')[1][:4] for c in configs}), ['4174', '4175', '4176'])
+
+    def test_a_reading_with_a_shard_that_wrote_nothing_is_not_kept(self):
+        done, _, _ = self.run_sharded(3)
+        self.assertNotEqual(done.returncode, 0)

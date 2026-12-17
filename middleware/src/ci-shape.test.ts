@@ -284,6 +284,14 @@ test("round four's matrix deals the pages into as many shards as shard_pages.py 
   assert.deepEqual(matrix.shard, Array.from({ length: asked }, (_, i) => i + 1));
 });
 
+test("A11-665: the production exam deals each build's pages into 4 shards, so 8 jobs, at most 5 of them at once", () => {
+  const exam = workflow("production-exam.yml");
+  const strategy = exam.jobs!.reading!.strategy as unknown as { "max-parallel": number; matrix: { build: unknown[]; shard: number[] } };
+  assert.equal(strategy["max-parallel"], 5);
+  assert.deepEqual(strategy.matrix.shard, [1, 2, 3, 4]);
+  assert.equal(strategy.matrix.build.length * strategy.matrix.shard.length, 8);
+});
+
 test("A11-641: the production exam runs at most 5 macOS jobs at once, and deals its pages into as many shards as it asks shard_pages.py for", () => {
   const exam = workflow("production-exam.yml");
   const strategy = exam.jobs!.reading!.strategy as unknown as { "max-parallel": number; matrix: { shard: number[] } };
@@ -312,6 +320,8 @@ test("A11-642: a push names the exam by the stamp it changed among its other fil
   assert.deepEqual(namedExam([...beside, stamp("production-exam-2")]), { status: 0, output: "exam=production-exam-2", asked: "repos/o/r/compare/a1...b2" });
   assert.deepEqual(namedExam([stamp("production-exam"), ...beside], { BEFORE: "0000000000" }), { status: 0, output: "exam=production-exam", asked: "repos/o/r/commits/b2" });
   assert.deepEqual(namedExam([], { ASKED: "production-exam-2" }), { status: 0, output: "exam=production-exam-2", asked: "" });
+  assert.deepEqual(namedExam([...beside, stamp("production-exam-3")]), { status: 0, output: "exam=production-exam-3", asked: "repos/o/r/compare/a1...b2" });
+  assert.deepEqual(namedExam([], { ASKED: "production-exam-3" }), { status: 0, output: "exam=production-exam-3", asked: "" });
   for (const refused of [namedExam(beside), namedExam([stamp("production-exam"), stamp("production-exam-2")]), namedExam([stamp("production-exam-9")]), namedExam([], { ASKED: "../x" })]) {
     assert.notEqual(refused.status, 0);
     assert.equal(refused.output, "");

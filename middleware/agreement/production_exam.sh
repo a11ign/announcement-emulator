@@ -8,6 +8,8 @@
 #
 # Then `frozen_pages.sh serve-start <address> 18300`, and serve-stop when the last frozen reading ends. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/$EXAM): third parties' pages and
 # speech are never committed (ADR 0047). The reading takes the host-wide lock dev_loop.sh takes, and waits LOCK_WAIT_SECONDS (1200) for it.
+# A frozen reading reads each page at the viewport its own fleet records say (A11-665; A11-644's way in frozen_pages.sh), from FROZEN_RECORDS_DIR (default $FROZEN_HOME/records), and Foresay's default where there is none.
+# SHARDS (default 1) deals the pages into that many shards, each its own `playwright test` side by side under `agent-org budget run`, and puts them together as a CI reading's shards are (A11-665: 8 for a Linux reading).
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MW="$(cd "$HERE/.." && pwd)"
@@ -18,6 +20,9 @@ OLD_WALK_COMMIT=f4fac3538136c3c565ae6ea4008a11f0d6c4b48e
 OLD_WALK_BLOB=a72a47554294e648f474476df3fffeb31bb20255
 WALK_FILE=tests/corpus/walk.ts
 HOME_DIR="$FROZEN_HOME"
+FROZEN_RECORDS_DIR="${FROZEN_RECORDS_DIR:-$HOME_DIR/records}"
+SHARDS="${SHARDS:-1}"
+BATCH_PAGES=25
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 LOCK="$HOME/.local/share/a11ign/dev-loop-reading.lock"
 MEMINFO="${MEMINFO:-/proc/meminfo}"
@@ -96,12 +101,47 @@ read_locked() {
 
 pages_of_side() {
   case "$1" in
-    frozen) echo "$HOME_DIR/frozen-pages-real.json" ;;
+    frozen)
+      # each page at the viewport its fleet records say (A11-665, as frozen_pages.sh does since A11-644), where this capture's records are here; a page with none is read at Foresay's default
+      # (the first two exams were read at Foresay's default and stay so: their records are here too)
+      if [ "$EXAM" = production-exam-3 ] && [ -d "$FROZEN_RECORDS_DIR" ]; then
+        python3 "$HERE/capture_viewport.py" pages "$HOME_DIR/frozen-pages-real.json" "$FROZEN_RECORDS_DIR" "$HOME_DIR/frozen-pages-read.json" > /dev/null
+        echo "$HOME_DIR/frozen-pages-read.json"
+      else echo "$HOME_DIR/frozen-pages-real.json"; fi ;;
     live) python3 "$HERE/frozen_pages.py" live-pages "$MW/results/$EXAM/frozen-pages.json" "$HOME_DIR/live-pages.json"; echo "$HOME_DIR/live-pages.json" ;;
   esac
 }
 
-# one `playwright test` for each batch of 25 pages, so that each starts its browsers anew, then put together as the shards of a CI reading are
+# one `playwright test` over one pages file in one project, kept as the reading `$run` names (the folder a CI reading's shard writes). A test that fails is a reading too; a reading in another Chromium build, or a spoiled one, is not kept.
+read_one() {
+  project="$1"; name="$2"; pages_file="$3"; run="$4"; workers="$5"; log="$6"
+  (cd "$project" && rm -rf test-results playwright-report)
+  started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$name" CORPUS_PAGES="$pages_file" WORKERS="$workers" npx playwright test --project=corpus) > "$log" 2>&1 || true      # a test that fails is a reading too
+  finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$name") || die "the reading in $name ran in another Chromium build (or none): not kept"
+  python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2 || die "the reading in $name is spoiled: not kept"
+  mkdir -p "$run"
+  cp "$project/test-results/report.json" "$run/report.json"; cp "$project/test-results/announcement-emulator/run.json" "$run/run.json"
+  printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$name" "$started" "$finished" "$workers" > "$run/times.json"
+  (cd "$project" && rm -rf test-results playwright-report)
+}
+
+# One shard of a sharded reading: its own copy of the project (a run writes test-results beside its config, so two runs in one project would spoil each other), read under `agent-org budget run`, which waits until the host can take it.
+read_shard() {
+  project="$1"; name="$2"; shard="$3"; work="$4"; workers="$5"; side="$6"; count="$7"
+  copy="$work/projects/shard-$shard"
+  rm -rf "${copy:?}"; mkdir -p "$work/projects"; cp -R "$project" "$copy"
+  # the suite's local server is on port 4173 in its config, and a shard of its own needs another: only this copy's config says so (the corpus walk opens no page of it)
+  port=$((4173 + shard))
+  sed -i "s/4173/$port/g" "$copy/base.config.ts"
+  agent-org budget run --name="a11-665-$side-$name-shard-$shard" --jobs="$workers" -- env PORT="$port" \
+    sh "$0" read-one "$copy" "$name" "$work/pages/shard-$shard.json" "$work/shards/shard-$shard/held-out/$name/devtools-1" "$workers" "$work/shard-$shard.log"
+  rm -rf "${copy:?}"
+  stamp "shard $shard of $count read"
+}
+
+# the readings of every batch or shard, one after the other for batches of 25 pages (SHARDS 1) and side by side for shards
 read_batches() {
   side="$1"; name="$2"; workers="$3"; walk="${4:-}"
   # Chromium asks systemd, over the session bus, for a scope of its own: out of this one. With no bus it stays.
@@ -110,23 +150,29 @@ read_batches() {
   project="$HOME_DIR/projects/$name$walk"; work="$HOME_DIR/batches/$side-$name$walk"; dest="$HOME_DIR/readings$walk/$side/$name"
   pages="$(pages_of_side "$side")"
   rm -rf "${work:?}" "${dest:?}"; mkdir -p "$work/pages"
-  count="$(python3 "$HERE/production_exam.py" batches "$pages" "$work/pages")"
-  i=0
-  while [ "$i" -lt "$count" ]; do
-    run="$work/shards/batch-$i/held-out/$name/devtools-1"
-    (cd "$project" && rm -rf test-results playwright-report)
-    started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$name" CORPUS_PAGES="$work/pages/batch-$i.json" WORKERS="$workers" npx playwright test --project=corpus) > "$work/batch-$i.log" 2>&1 || true      # a test that fails is a reading too
-    finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$name") || die "the reading in $name ran in another Chromium build (or none): not kept"
-    python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2 || die "the reading in $name is spoiled: not kept"
-    mkdir -p "$run"
-    cp "$project/test-results/report.json" "$run/report.json"; cp "$project/test-results/announcement-emulator/run.json" "$run/run.json"
-    printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$name" "$started" "$finished" "$workers" > "$run/times.json"
-    stamp "batch $((i + 1)) of $count read"
-    i=$((i + 1))
-  done
-  (cd "$project" && rm -rf test-results playwright-report)
+  if [ "$SHARDS" -gt 1 ]; then
+    python3 "$HERE/shard_pages.py" "$pages" "$SHARDS" "$work/pages" > /dev/null
+    count="$SHARDS"
+    [ "$(python3 -c 'import json, sys; print(max(len(json.load(open(sys.argv[1] + "/shard-%d.json" % n))["sample"]) for n in range(1, int(sys.argv[2]) + 1)))' "$work/pages" "$count")" -le "$BATCH_PAGES" ] || die "a shard of more than $BATCH_PAGES pages: deal them into more shards"
+    # the sized workers are the reading's; each shard has its share, and no more than the budget grants it
+    each=$((workers / count)); [ "$each" -ge 1 ] || each=1
+    pids=""; n=1
+    while [ "$n" -le "$count" ]; do
+      read_shard "$project" "$name" "$n" "$work" "$each" "$side" "$count" &
+      pids="$pids $!"; n=$((n + 1))
+    done
+    failed=0
+    for pid in $pids; do wait "$pid" || failed=$((failed + 1)); done
+    [ "$failed" -eq 0 ] || die "$failed of $count shards of the reading in $name failed: not kept (logs under $work)"
+  else
+    count="$(python3 "$HERE/production_exam.py" batches "$pages" "$work/pages")"
+    i=0
+    while [ "$i" -lt "$count" ]; do
+      read_one "$project" "$name" "$work/pages/batch-$i.json" "$work/shards/batch-$i/held-out/$name/devtools-1" "$workers" "$work/batch-$i.log"
+      stamp "batch $((i + 1)) of $count read"
+      i=$((i + 1))
+    done
+  fi
   python3 "$HERE/merge_shards.py" "$work/shards" "$work/merged" --pages "$pages" --shards "$count" > /dev/null
   mkdir -p "$dest"
   merged="$work/merged/held-out/$name/devtools-1"
@@ -146,7 +192,9 @@ score_side() {
     [ -f "$readings/$name/report.json" ] || die "no reading of $name under $readings"
     mkdir -p "$work/held-out"
     beside=""      # compare_builds.py reads no build without its Linux reading: the live one, of the same pages, stands beside a macOS reading
-    [ "$reading" = "$LINUX" ] || beside="$LINUX=$READINGS/live/$name/report.json,$READINGS/live/$name/report.json"
+    # (A11-665 reads no live Linux one: the frozen one stands beside it, and `alone` takes it out of the macOS round again)
+    stand="$READINGS/live"; [ -d "$stand" ] || stand="$READINGS/frozen"
+    [ "$reading" = "$LINUX" ] || beside="$LINUX=$stand/$name/report.json,$stand/$name/report.json"
     (cd "$MW" && sh agreement/measure_round.sh "$round_dir/held-out-pages.json" "$SCORE/$side/records" "$work/held-out/$name" "$reading=$readings/$name/report.json,$readings/$name/report.json" ${beside:+"$beside"}) > "$SCORE/$side/measure-$name.txt"
   done
   (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$round_dir" > /dev/null
@@ -169,7 +217,7 @@ scored_sides() {
   for side in live macos; do
     [ -d "$readings/$side" ] || { echo "left out: $side (not read)" >&2; continue; }
     read_in_every_build "$readings/$side" || { echo "left out: $side (not read in every build)" >&2; continue; }
-    case "$side:$found" in macos:frozen) echo "left out: macos (no live reading to stand beside it)" >&2; continue ;; esac
+    case "$side:$found" in macos:frozen) [ "${EXAM}" = production-exam-3 ] || { echo "left out: macos (no live reading to stand beside it)" >&2; continue; } ;; esac      # production-exam-3 reads no live Linux one: its frozen one stands beside the macOS reading
     found="$found $side"
   done
   echo "$found"
@@ -202,6 +250,8 @@ case "$command" in
   build) build ;;
   read) read_locked "$@" ;;
   in-scope) read_batches "$@" ;;
+  read-one) read_one "$@" ;;
+  pages-of-side) pages_of_side "$@" ;;
   old-walk-project) old_walk_project "$@" ;;
   scored-sides) scored_sides "$@" ;;
   scope-args) answer="$(sized)"; scope_args "${answer% *}" ;;

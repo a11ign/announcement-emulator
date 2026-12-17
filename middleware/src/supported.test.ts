@@ -230,7 +230,7 @@ test("every figure the list ships is in the repository, and its agreement.txt gi
 });
 
 /** The folder under `results/` a round's figures are in: a production exam's names no number (agreement/round.py `PRODUCTION_EXAM_ROUNDS`). */
-const roundFolder = (round: number) => ({ 4.5: "production-exam", 4.6: "production-exam-2" } as Record<number, string>)[round] ?? `agreement-round-${round}`;
+const roundFolder = (round: number) => ({ 4.5: "production-exam", 4.6: "production-exam-2", 4.7: "production-exam-3" } as Record<number, string>)[round] ?? `agreement-round-${round}`;
 
 test("every earlier round's figure the list keeps as the record is in the repository under its own round, and its agreement.txt gives the same rate and units", () => {
   for (const build of shipped.builds) {

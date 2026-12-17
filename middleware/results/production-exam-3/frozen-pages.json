@@ -1,0 +1,416 @@
+{
+ "rule": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sample": [
+  {
+   "url": "http://capture-host:18300/index.html",
+   "address": "http://capture-host:18300/index.html",
+   "candidate": "https://utah.gov/",
+   "category": "gov",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 47,
+   "textFields": 1,
+   "title": "Home | Utah.gov",
+   "round": "production-exam-3",
+   "live": "https://www.utah.gov/index.html"
+  },
+  {
+   "url": "http://capture-host:18301/",
+   "address": "http://capture-host:18301/",
+   "candidate": "https://nebraska.gov/",
+   "category": "gov",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 47,
+   "textFields": 1,
+   "title": "Home | Nebraska.gov",
+   "round": "production-exam-3",
+   "live": "https://www.nebraska.gov/"
+  },
+  {
+   "url": "http://capture-host:18302/",
+   "address": "http://capture-host:18302/",
+   "candidate": "https://virginia.gov/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 79,
+   "textFields": 1,
+   "title": "Home | Virginia.gov",
+   "round": "production-exam-3",
+   "live": "https://www.virginia.gov/"
+  },
+  {
+   "url": "http://capture-host:18303/",
+   "address": "http://capture-host:18303/",
+   "candidate": "https://alabama.gov/",
+   "category": "gov",
+   "order": 6,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 68,
+   "textFields": 1,
+   "title": "Alabama.gov | The Official Website of the State of Alabama",
+   "round": "production-exam-3",
+   "live": "https://www.alabama.gov/"
+  },
+  {
+   "url": "http://capture-host:18304/",
+   "address": "http://capture-host:18304/",
+   "candidate": "https://mt.gov/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 118,
+   "textFields": 2,
+   "title": "MT.gov - Official State Website",
+   "round": "production-exam-3",
+   "live": "https://mt.gov/"
+  },
+  {
+   "url": "http://capture-host:18305/",
+   "address": "http://capture-host:18305/",
+   "candidate": "https://idaho.gov/",
+   "category": "gov",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 109,
+   "textFields": 1,
+   "title": "Home | Official Website for the State of Idaho",
+   "round": "production-exam-3",
+   "live": "https://idaho.gov/"
+  },
+  {
+   "url": "http://capture-host:18307/",
+   "address": "http://capture-host:18307/",
+   "candidate": "https://georgia.gov/",
+   "category": "gov",
+   "order": 11,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 41,
+   "textFields": 1,
+   "title": "Georgia.gov",
+   "round": "production-exam-3",
+   "live": "https://georgia.gov/"
+  },
+  {
+   "url": "http://capture-host:18308/",
+   "address": "http://capture-host:18308/",
+   "candidate": "https://regent.edu/",
+   "category": "education",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 161,
+   "textFields": 2,
+   "title": "Top Christian College in Virginia & Online | Regent University",
+   "round": "production-exam-3",
+   "live": "https://www.regent.edu/"
+  },
+  {
+   "url": "http://capture-host:18309/",
+   "address": "http://capture-host:18309/",
+   "candidate": "https://nd.edu/",
+   "category": "education",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 103,
+   "textFields": 1,
+   "title": "University of Notre Dame",
+   "round": "production-exam-3",
+   "live": "https://www.nd.edu/"
+  },
+  {
+   "url": "http://capture-host:18310/",
+   "address": "http://capture-host:18310/",
+   "candidate": "https://marshall.edu/",
+   "category": "education",
+   "order": 13,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 45,
+   "textFields": 1,
+   "title": "Marshall University | Live Your Marshall Moment",
+   "round": "production-exam-3",
+   "live": "https://www.marshall.edu/"
+  },
+  {
+   "url": "http://capture-host:18312/",
+   "address": "http://capture-host:18312/",
+   "candidate": "https://towson.edu/",
+   "category": "education",
+   "order": 15,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "Towson University | Maryland’s University of Opportunities",
+   "round": "production-exam-3",
+   "live": "https://www.towson.edu/"
+  },
+  {
+   "url": "http://capture-host:18313/",
+   "address": "http://capture-host:18313/",
+   "candidate": "https://tamu.edu/",
+   "category": "education",
+   "order": 17,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 115,
+   "textFields": 1,
+   "title": "Texas A&M University | Texas A&M University",
+   "round": "production-exam-3",
+   "live": "https://www.tamu.edu/"
+  },
+  {
+   "url": "http://capture-host:18314/",
+   "address": "http://capture-host:18314/",
+   "candidate": "https://frostburg.edu/",
+   "category": "education",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 97,
+   "textFields": 1,
+   "title": "Frostburg State University",
+   "round": "production-exam-3",
+   "live": "https://frostburg.edu/"
+  },
+  {
+   "url": "http://capture-host:18315/",
+   "address": "http://capture-host:18315/",
+   "candidate": "https://carleton.edu/",
+   "category": "education",
+   "order": 22,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 62,
+   "textFields": 1,
+   "title": "Carleton College: A Leading Liberal Arts College in Northfield, Minnesota",
+   "round": "production-exam-3",
+   "live": "https://www.carleton.edu/"
+  },
+  {
+   "url": "http://capture-host:18316/",
+   "address": "http://capture-host:18316/",
+   "candidate": "https://abebooks.com/",
+   "category": "commerce",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 198,
+   "textFields": 4,
+   "title": "AbeBooks | Shop for Books, Art & Collectibles",
+   "round": "production-exam-3",
+   "live": "https://www.abebooks.com/"
+  },
+  {
+   "url": "http://capture-host:18317/",
+   "address": "http://capture-host:18317/",
+   "candidate": "https://shopbop.com/",
+   "category": "commerce",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 222,
+   "textFields": 1,
+   "title": "Shopbop - Designer Clothing, Shoes, Bags & Accessories",
+   "round": "production-exam-3",
+   "live": "https://www.shopbop.com/"
+  },
+  {
+   "url": "http://capture-host:18318/",
+   "address": "http://capture-host:18318/",
+   "candidate": "https://lordandtaylor.com/",
+   "category": "commerce",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 98,
+   "textFields": 1,
+   "title": "Lord & Taylor",
+   "round": "production-exam-3",
+   "live": "https://lordandtaylor.com/"
+  },
+  {
+   "url": "http://capture-host:18319/",
+   "address": "http://capture-host:18319/",
+   "candidate": "https://payless.com/",
+   "category": "commerce",
+   "order": 24,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 33,
+   "textFields": 4,
+   "title": "Payless ShoeSource USA | Shoes for the Whole Family",
+   "round": "production-exam-3",
+   "live": "https://payless.com/"
+  },
+  {
+   "url": "http://capture-host:18320/",
+   "address": "http://capture-host:18320/",
+   "candidate": "https://inquirer.com/",
+   "category": "news",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 246,
+   "textFields": 1,
+   "title": "Philadelphia news, sports, business, politics, food",
+   "round": "production-exam-3",
+   "live": "https://www.inquirer.com/"
+  },
+  {
+   "url": "http://capture-host:18321/",
+   "address": "http://capture-host:18321/",
+   "candidate": "https://thenation.com/",
+   "category": "news",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 165,
+   "textFields": 1,
+   "title": "The Nation",
+   "round": "production-exam-3",
+   "live": "https://www.thenation.com/"
+  },
+  {
+   "url": "http://capture-host:18322/",
+   "address": "http://capture-host:18322/",
+   "candidate": "https://koreaherald.com/",
+   "category": "news",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 145,
+   "textFields": 1,
+   "title": "The Korea Herald",
+   "round": "production-exam-3",
+   "live": "https://www.koreaherald.com/"
+  },
+  {
+   "url": "http://capture-host:18323/",
+   "address": "http://capture-host:18323/",
+   "candidate": "https://schneier.com/",
+   "category": "news",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 186,
+   "textFields": 1,
+   "title": "Schneier on Security -",
+   "round": "production-exam-3",
+   "live": "https://www.schneier.com/"
+  },
+  {
+   "url": "http://capture-host:18325/",
+   "address": "http://capture-host:18325/",
+   "candidate": "https://krebsonsecurity.com/",
+   "category": "news",
+   "order": 11,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 118,
+   "textFields": 1,
+   "title": "Krebs on Security – In-depth security news and investigation",
+   "round": "production-exam-3",
+   "live": "https://krebsonsecurity.com/"
+  },
+  {
+   "url": "http://capture-host:18326/",
+   "address": "http://capture-host:18326/",
+   "candidate": "https://reason.com/",
+   "category": "news",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 211,
+   "textFields": 1,
+   "title": "Reason Magazine - Free Minds and Free Markets",
+   "round": "production-exam-3",
+   "live": "https://reason.com/"
+  }
+ ]
+}
