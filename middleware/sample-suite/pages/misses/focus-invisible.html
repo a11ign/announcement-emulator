@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Focus invisible</title>
 <style>
-  /* a mega-menu panel that is hidden until something inside it or its trigger has the focus; it hides again after a delay, as menus do */
+  /* a mega-menu panel that is hidden until something inside it or its trigger has the focus; it hides again as soon as the focus leaves */
   .panel { visibility: hidden; opacity: 0; transition: none; }
   .menu:focus-within .panel { visibility: visible; opacity: 1 }
   /* a panel that a script opens on focusin and closes on focusout */
