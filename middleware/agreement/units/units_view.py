@@ -40,7 +40,7 @@ def geometry_cell(unit):
     if unit['before_top'] is None: return ''
     shown = lambda side: f'{unit[f"{side}_top"]}' + (' (off screen)' if unit[f'{side}_offscreen'] else '')
     after = 'not read' if unit['after_top'] is None else shown('after')
-    scrolled = '' if unit['scroll_dy'] is None else f'<br>scrolled {unit["scroll_dy"]:g} down'
+    scrolled = '' if unit['scroll_dy'] is None else f'<br>page {unit["scroll_dy"]:g} further down in the second tree'
     return f'top at press {shown("before")}<br>after {after}{scrolled}'
 
 

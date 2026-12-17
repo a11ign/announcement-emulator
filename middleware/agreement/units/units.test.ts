@@ -14,13 +14,18 @@ const scrolled = {
   before_left: 10, before_top: 900, before_width: 80, before_height: 20, before_scroll_x: 0, before_scroll_y: 0, viewport_width: 1000, viewport_height: 700,
   after_left: 10, after_top: 900, after_width: 80, after_height: 20, after_scroll_x: 0, after_scroll_y: 700,
 };
+// a stop whose own box moved into the window, which did not move
+const revealed = { ...scrolled, scroll_behavior_html: "auto", before_top: -50, after_top: 100, after_scroll_y: 0 };
 const rows = [
   scrolled,
-  { ...scrolled, i: 2, scroll_behavior_html: "auto", fleet_text_1: "News, link", fleet_says_off_screen: false },
+  { ...scrolled, i: 2, scroll_behavior_html: "auto", fleet_text_1: "News, link", fleet_says_off_screen: false, after_scroll_y: 800 },
   { ...scrolled, i: 3, after_scroll_y: 0 }, // never brought into the window
-  { ...scrolled, i: 4, same_control: false }, // Foresay's element is not the fleet's
-  { ...scrolled, i: 5, fleet_text_2: "Fees, link", fleet_agrees: false }, // the two captures differ on `off screen`
+  { ...scrolled, i: 4, same_control: false, after_scroll_y: 710 }, // Foresay's element is not the fleet's
+  { ...scrolled, i: 5, fleet_text_2: "Fees, link", fleet_agrees: false, after_scroll_y: 720 }, // the two captures differ on `off screen`
   { ...stop, i: 6, verdict: "agree", class: "agree", whose: null },
+  { ...scrolled, i: 7 }, // the same move of the window as stop 1: its tree was older than that scroll, and it was in view at its press
+  { ...revealed, i: 8 },
+  { ...revealed, i: 9 },
 ];
 
 const units = (...args: string[]) => spawnSync(process.execPath, [join(here, "units.mjs"), ...args], { encoding: "utf8" });
@@ -58,10 +63,10 @@ test("every saved query runs, and the README names the same ones", () => {
 test("the saved queries answer from the rows", () => {
   const out = table();
   try {
-    assert.deepEqual(asked(out, "misses-by-class"), [["r", "b", "devtools-linux", "unexplained, stops", "http://capture-host:18101/", "5"]]);
-    assert.deepEqual(asked(out, "two-by-two", "--a", "verdict", "--b", "fleet_agrees"), [["agree", "0", "1", "0"], ["miss", "1", "0", "4"]]);
+    assert.deepEqual(asked(out, "misses-by-class"), [["r", "b", "devtools-linux", "unexplained, stops", "http://capture-host:18101/", "8"]]);
+    assert.deepEqual(asked(out, "two-by-two", "--a", "verdict", "--b", "fleet_agrees"), [["agree", "0", "1", "0"], ["miss", "1", "0", "7"]]);
     assert.deepEqual(asked(out, "fleet-disagrees").map((row) => row.slice(3)), [["5", "Fees, link, off screen", "Fees, link"]]);
-    assert.deepEqual(asked(out, "smooth-scroll"), [["r", "b", "devtools-linux", "true", "1", "0"], ["r", "b", "devtools-linux", "false", "0", "1"]]);
+    assert.deepEqual(asked(out, "smooth-scroll"), [["r", "b", "devtools-linux", "true", "1", "0"], ["r", "b", "devtools-linux", "false", "2", "1"]]);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

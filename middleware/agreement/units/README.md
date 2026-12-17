@@ -19,7 +19,7 @@ said of third parties' pages: **they stay on this host, and are never committed 
 | `misses-by-class` | misses by class and page |
 | `two-by-two` | how many units hold each pair of values of any two columns: `--a verdict --b fleet_agrees` |
 | `fleet-disagrees` | units whose two fleet captures were not told the same |
-| `smooth-scroll` | stops off the screen at the key press that the scroll brought into the window, by `scroll-behavior` and by whether the fleet said `off screen` (A11-627) |
+| `smooth-scroll` | stops off the screen at the key press that the scroll brought into the window, by `scroll-behavior` and by whether the fleet said `off screen` (A11-627); the first stop of each move of the window |
 
 `two-by-two` counts every build and reading of the table: name one of them as `--a`, or write SQL with a `WHERE`, to keep them apart.
 
@@ -71,6 +71,9 @@ sh agreement/frozen_pages.sh serve-start "$(python3 -c 'import json,os; print(js
 
 ## What the element columns do not say
 
+- The tree in force at a key press can be older than the last scroll: Tabs are 100 ms apart, and a tree takes time to read. `before_scroll_y` then lags the window at the press, `before_offscreen` can be true of an element
+  already in view, and `scroll_dy` can hold an earlier press's scroll. `smooth-scroll` counts one stop for each move of the window for this reason, and on a page that scrolls smoothly, where each tree catches the window
+  somewhere else on its way, it still counts some stops that were in view.
 - `after_*` is empty where the element was on the screen at the press: the runtime tells that move at once and reads no later tree for it, and no later tree is read for the table. It is empty too where the element had gone from the later tree.
 - The element is the one Foresay's walk was on, at Foresay's own pace (100 ms between Tabs) and with the page's own smooth scrolling. Where `same_control` is false, it is not the fleet's.
 - A stop inside a frame has the frame's own coordinates.
