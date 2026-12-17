@@ -22,8 +22,9 @@ import measure       # noqa: E402
 import round2_records as records       # noqa: E402
 
 LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I)
-MOST, FEWEST_FROZEN = 30, 26
 ROUND_NAME = os.environ.get('EXAM') or 'production-exam'
+# the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26
+MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22)}.get(ROUND_NAME, (30, 26))
 GIB = 1024 ** 3
 KEPT_FREE, BYTES_A_WORKER, MOST_WORKERS = 8 * GIB, 4 * GIB, 8
 BATCH = 25

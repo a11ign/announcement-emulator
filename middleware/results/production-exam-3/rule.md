@@ -24,6 +24,9 @@ state, walk start, Foresay's own).
 
 * `candidates.json` is committed with this file, **before any candidate is opened** by a browser, the emulator or the fleet: 32 addresses in each of five categories (`gov`, `education`, `commerce`, `news`,
   `app-like`), no two on one host, none of them on a host seen before.
+* **Added before the freeze (said as the rule allows).** The first 160 gave 23 pages before the gate (commerce 2, news 3, app-like 4: the boxes could not resolve 57 of them, 22 redirected away, 44 had fewer than ten tab stops
+  or no text field), short of the 22 the freeze needs. 141 candidates were added to `candidates.json` in a second commit, before any of them was resolved or opened: 40 commerce, 33 news, 40 app-like, 14 gov and 14
+  education. The write-up's first line says so. The first 160 keep their place and the rest of the rule is applied to all 301.
 * **Seen hosts are dropped** by `agreement/select_round_pages.py` (every JSON under `middleware/results/` except this folder, `not-held-out.json`, the banner pages and the sample suite). This takes out the
   development pages (now at 1920x1080 too), A11-641's exam, A11-642's exam and every earlier round.
 * **Final address, from two boxes.** Each candidate is resolved from two ready fleet boxes through Ansible (a PowerShell script on each box, every redirect followed). A candidate whose final address differs between

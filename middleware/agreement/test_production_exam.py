@@ -136,6 +136,12 @@ class ExamName(unittest.TestCase):
         self.assertEqual(self.round_taken(EXAM='production-exam-2'), {'production-exam-2'})
         self.assertEqual(self.round_taken(EXAM='production-exam-3'), {'production-exam-3'})
 
+    def test_the_third_exam_takes_24_pages_and_freezes_with_22_and_the_first_two_30_and_26(self):
+        for exam, expected in (('production-exam', '30 26'), ('production-exam-2', '30 26'), ('production-exam-3', '24 22')):
+            clean = {k: v for k, v in os.environ.items() if k != 'EXAM'}
+            done = subprocess.run([sys.executable, '-c', 'import production_exam as pe; print(pe.MOST, pe.FEWEST_FROZEN)'], capture_output=True, text=True, cwd=HERE, env={**clean, 'EXAM': exam})
+            self.assertEqual(done.stdout.strip(), expected, exam)
+
     def test_the_third_exam_is_a_round_between_the_second_and_a_fifth(self):
         self.assertEqual(round_mod.PRODUCTION_EXAM_ROUNDS['production-exam-3'], 4.7)
         self.assertEqual(round_mod.round_of({'figure': 'middleware/results/production-exam-3/held-out/160/devtools-linux/rates.json'}), 4.7)
