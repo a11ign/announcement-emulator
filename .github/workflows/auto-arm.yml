@@ -77,6 +77,9 @@ on:
         required: false
         type: string
 
+# Nothing by default: each job below names the scopes it needs.
+permissions: {}
+
 jobs:
   arm:
     # The sweep's own group, on the JOB: a workflow-level group would also hold `relay` and `arm-approved`, and a group keeps one running and

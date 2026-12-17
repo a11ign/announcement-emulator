@@ -115,7 +115,7 @@ jobs:
       matrix: ${{ fromJSON(needs.mode.outputs.bundle) }}
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: build
         run: |
           start=$(date +%s)
@@ -146,18 +146,18 @@ jobs:
           done
       - run: |
           { echo "### Bundle ${{ matrix.platform }}"; echo; echo "built in ${{ steps.build.outputs.seconds }} s"; echo; ls -l "$RUNNER_TEMP/bundle"; cat "$RUNNER_TEMP/bundle"/pin-*.json; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bundle-${{ matrix.platform }}
           path: ${{ runner.temp }}/bundle
           compression-level: 0
           retention-days: 14
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: formats-${{ matrix.platform }}
           path: ${{ runner.temp }}/formats-out
           retention-days: 14
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-${{ matrix.platform }}
           path: ${{ runner.temp }}/full-out
@@ -174,10 +174,10 @@ jobs:
       matrix: ${{ fromJSON(needs.mode.outputs.bundle) }}
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "bundle-${{ matrix.platform }}", path: "${{ runner.temp }}/bundle" }
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "full-${{ matrix.platform }}", path: "${{ runner.temp }}/full-tar" }
       - run: |
           tar -xf "$RUNNER_TEMP/full-tar/full-${{ matrix.platform }}.tar" -C "$RUNNER_TEMP"
@@ -192,8 +192,8 @@ jobs:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { pattern: "formats-*", path: "${{ runner.temp }}/formats", merge-multiple: true }
       - run: |
           cd "$RUNNER_TEMP/formats"
@@ -214,12 +214,12 @@ jobs:
       matrix: ${{ fromJSON(needs.mode.outputs.trace) }}
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with: { package_json_file: middleware/package.json }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "full-${{ matrix.platform }}", path: "${{ runner.temp }}/full-tar" }
       - run: tar -xf "$RUNNER_TEMP/full-tar/full-${{ matrix.platform }}.tar" -C "$RUNNER_TEMP"
       - run: |
@@ -229,7 +229,7 @@ jobs:
           { echo "### Trace ${{ matrix.platform }}"; echo; echo "files the runs read that keep/${{ matrix.platform }}.txt lacks:"; echo '```'; comm -13 "$RUNNER_TEMP/committed.txt" "$RUNNER_TEMP/keep-${{ matrix.platform }}.txt"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           [ -z "$(comm -13 "$RUNNER_TEMP/committed.txt" "$RUNNER_TEMP/keep-${{ matrix.platform }}.txt")" ]
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: keep-${{ matrix.platform }}
           path: |
@@ -249,20 +249,20 @@ jobs:
       matrix: ${{ fromJSON(needs.mode.outputs.demo) }}
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with: { package_json_file: middleware/package.json }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       - if: ${{ !matrix.build }}
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "bundle-${{ matrix.platform }}", path: "${{ runner.temp }}/bundle" }
       - if: ${{ matrix.build }}
         run: |
           middleware/bundle/build.sh ${{ matrix.platform }} "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full"
           python3 middleware/bundle/check_no_browser.py "$(ls "$RUNNER_TEMP"/bundle/announcement-emulator-bundle-*.tar.* | grep -v '\.sha256$')"
       - if: ${{ !matrix.build && matrix.primary }}
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "full-${{ matrix.platform }}", path: "${{ runner.temp }}/full-tar" }
       - if: ${{ !matrix.build && matrix.primary }}
         run: tar -xf "$RUNNER_TEMP/full-tar/full-${{ matrix.platform }}.tar" -C "$RUNNER_TEMP"
@@ -332,7 +332,7 @@ jobs:
             for f in run-with run-zero run-without; do echo; echo "#### $f"; tail -8 "$RUNNER_TEMP/$f.log" 2>/dev/null || true; done
             echo; echo '```'; cat "$RUNNER_TEMP/announcement-emulator-run/run.json" 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sample-suite-report-${{ matrix.platform }}-playwright-${{ matrix.playwright }}
           path: |

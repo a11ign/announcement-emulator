@@ -23,7 +23,7 @@ export interface NotesInput {
   edgeOf: (figure: string) => string[];
 }
 
-const cell = (text: string | number) => String(text).replace(/\|/g, "\\|");
+const cell = (text: string | number) => String(text).replace(/[\\|]/g, "\\$&");
 const row = (cells: (string | number)[]) => `| ${cells.map(cell).join(" | ")} |`;
 const table = (head: string[], rows: (string | number)[][]) => [row(head), row(head.map(() => "---")), ...rows.map(row)];
 

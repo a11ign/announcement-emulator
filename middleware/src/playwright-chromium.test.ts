@@ -17,7 +17,8 @@ function project(fake: Fake): string {
   const browsers = [{ name: "chromium", revision: fake.chromium[0], browserVersion: fake.chromium[1] }, ...(fake.shell ? [{ name: "chromium-headless-shell", revision: fake.shell[0], browserVersion: fake.shell[1] }] : [])];
   put("node_modules/playwright-core/browsers.json", JSON.stringify({ browsers }));
   const executable = join(dir, "browsers", `chromium-${fake.chromium[0]}`, "chrome-linux64", "chrome");
-  put("node_modules/playwright-core/index.js", `exports.chromium = { executablePath: () => ${JSON.stringify(executable)} };`);
+  put("node_modules/playwright-core/executable.json", JSON.stringify(executable));
+  put("node_modules/playwright-core/index.js", `const executable = require("./executable.json");\nexports.chromium = { executablePath: () => executable };`);
   if (fake.install === "both") put(`browsers/chromium-${fake.chromium[0]}/chrome-linux64/chrome`, "");
   if (fake.shell && fake.install !== "none") put(`browsers/chromium_headless_shell-${fake.shell[0]}/chrome-linux/headless_shell`, "");
   return dir;

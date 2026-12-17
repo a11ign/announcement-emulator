@@ -2,6 +2,7 @@
 
 tab_stop_causes.py on misses made up for each cause, on the re-pairing of a shifted run, and on round two's committed records."""
 import os, sys, unittest
+from urllib.parse import urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -14,6 +15,16 @@ PAGE = 'https://a.example/'
 
 def unit(expected, predicted=None, address=PAGE, i=0, lost=0, group=None, build='160', reading='devtools-linux'):
     return {'group': group or (t.UNEXPLAINED if predicted else t.NO_COUNTERPART), 'build': build, 'reading': reading, 'address': address, 'i': i, 'expected': expected, 'predicted': predicted, 'lost': lost}
+
+
+def on_host(address, host):
+    """Whether `address` is a page on `host` (with or without `www.`), by its hostname and not by a substring of the URL."""
+    return (urlsplit(address).hostname or '').removeprefix('www.') == host
+
+
+def of_cause_on_host(units, cause, host):
+    """The units of `cause` whose page is on `host`, chosen by `on_host`."""
+    return [u for u in units if u['cause'] == cause and on_host(u['address'], host)]
 
 
 def rows_of_round(number): return [row for row in (*t.WHERE, *t.OTHER) if row.round == number]
@@ -156,8 +167,20 @@ class Round3(unittest.TestCase):
                 self.assertEqual(sorted(row.stops - stops_named(row, self.units)), [])
                 self.assertEqual(stops_named(row, self.round2), set())
 
+    def test_a_page_is_on_a_host_by_its_hostname_and_not_by_a_substring_of_its_url(self):
+        self.assertTrue(on_host('https://www.ucas.com/undergraduate', 'ucas.com'))
+        self.assertTrue(on_host('https://ucas.com/', 'ucas.com'))
+        for elsewhere in ('https://ucas.com.evil.example/', 'https://evil.example/?next=ucas.com', 'https://notucas.com/', 'https://evil.example/ucas.com/'):
+            with self.subTest(elsewhere): self.assertFalse(on_host(elsewhere, 'ucas.com'))
+
+    def test_the_units_of_a_cause_on_a_host_leave_out_a_page_that_only_names_the_host_in_its_url(self):
+        units = [{'cause': 'name on focus', 'address': a} for a in ('https://www.ucas.com/a', 'https://ucas.com.evil.example/', 'https://evil.example/?next=ucas.com')]
+        units.append({'cause': 'other', 'address': 'https://www.ucas.com/b'})
+        self.assertEqual([u['address'] for u in of_cause_on_host(units, 'name on focus', 'ucas.com')], ['https://www.ucas.com/a'])
+
     def test_the_list_items_that_have_a_name_only_while_focused_are_the_name_on_focus_cause(self):
-        named = [u for u in self.units if u['cause'] == 'name on focus' and 'ucas.com' in u['address']]
+        hostile = [{'cause': 'name on focus', 'address': a, 'expected': 'list item', 'group': t.UNEXPLAINED} for a in ('https://ucas.com.evil.example/', 'https://evil.example/?next=ucas.com')]
+        named = of_cause_on_host(self.units + hostile, 'name on focus', 'ucas.com')   # the corpus holds no hostile address, so these two show a substring selection here
         self.assertEqual(len(named), 56)
         self.assertTrue(all('list item' in u['expected'] and u['group'] == t.UNEXPLAINED for u in named))
 
