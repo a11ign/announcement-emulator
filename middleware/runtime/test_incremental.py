@@ -581,7 +581,7 @@ class Recorded(unittest.TestCase):
             if row['told']['loaded']: reader.loaded()
             tree = reader.read(call_many, {frame: context for frame, context in row['contexts'].items()}.get)
             self.assertEqual(script, [], 'the reader asked for less than it did when the read was made')
-            self.assertEqual(json.loads(json.dumps(tree)), row['tree'])
+            self.assertEqual({key: value for key, value in json.loads(json.dumps(tree)).items() if key != 'viewport'}, row['tree'])      # recorded before a tree kept its viewport (A11-645)
             hows.append(reader.cost['how'])
         return hows
 

@@ -150,7 +150,8 @@ def main():
         import cdp as cdp_module
         cdp = cdp_module.Cdp(args.cdp, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
-                             on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())))
+                             on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())),
+                             on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None)
     def browser_busy(): return cdp is not None and cdp.busy()
     send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})
     ordered = Ordered(); told = {}      # `told`: the last failure that `guarded` said
@@ -169,6 +170,7 @@ def main():
             elif kind == 'page': predictor.on_page_event(body)
             elif kind == 'swept': predictor.collect_sweeps()
             elif kind in ('error', 'verify'): send({'type': 'record', 'rec': {'kind': kind, **body}})
+            elif kind == 'facts': send({'type': 'record', 'rec': {'kind': 'page-facts', **body}})      # agreement mode's, for the table of units (cdp.py)
             elif kind in ('ready', 'attached'): send({'type': 'record', 'rec': start_record(kind, body, arrived_at)})
         except BaseException as e:
             import traceback; traceback.print_exc()

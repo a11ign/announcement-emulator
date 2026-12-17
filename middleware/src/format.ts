@@ -41,6 +41,20 @@ export const EVIDENCE_FIELDS = ["transcript", "structure", "interaction", "obser
 const ms = (t: number, w: Window) => Math.max(0, Math.round(t - w.start));
 const seconds = (t: number, w: Window) => `+${(ms(t, w) / 1000).toFixed(2)}s`;
 
+/** Where the element of a focus move was in the trees the runtime had (predict.py `focus_geometry`, agreement mode only), with each tree's time the test's own. */
+function focusGeometry(found: unknown, w: Window): Record<string, unknown> {
+  const { before, after, staysOffScreen } = found as { before: { treeAt: number } | null; after: { treeAt: number } | null; staysOffScreen: boolean };
+  const side = (tree: { treeAt: number } | null) => { if (!tree) return null; const { treeAt, ...rest } = tree; return { ...rest, treeAtMs: ms(treeAt, w) }; };
+  return { before: side(before), after: side(after), staysOffScreen };
+}
+
+/** What the runtime read of each document a test opened (predict.py, agreement mode only). */
+const pageFactsOf = (w: Window, records: RuntimeRecord[]) => records.filter((r) => r.kind === "page-facts").map((r) => {
+  const facts: Record<string, unknown> = { atMs: ms(r.t, w), ...r };
+  for (const own of ["kind", "t", "page"]) delete facts[own];
+  return facts;
+});
+
 /** What a run knows about a test's browser that its own records do not say: what is measured of the browser's build, and why the runtime did not reach the end of the run, where it did not. */
 export interface RunNote { agreement?: Agreement; runtimeFailure?: string }
 
@@ -113,7 +127,7 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   const flags = mine.filter((r) => r.kind === "flag");
   const predicted = speech.map((r) => {
     const rate = shapeRateFor(note.agreement, r.shape);
-    return { atMs: ms(r.t, w), cause: r.cause, text: r.text, utterances: r.utterances, shape: r.shape, ...(rate ? { shapeRate: rate } : {}), ...(rate?.lowConfidence ? { lowConfidence: true } : {}), node: r.node, runtimeMs: r.ms, ...(r.treeAt === undefined ? {} : { treeAtMs: ms(r.treeAt as number, w) }), ...(r.repeatFocus === undefined ? {} : { repeatFocus: r.repeatFocus, repeatFocusShape: r.repeatFocusShape }) };
+    return { atMs: ms(r.t, w), cause: r.cause, text: r.text, utterances: r.utterances, shape: r.shape, ...(rate ? { shapeRate: rate } : {}), ...(rate?.lowConfidence ? { lowConfidence: true } : {}), node: r.node, runtimeMs: r.ms, ...(r.treeAt === undefined ? {} : { treeAtMs: ms(r.treeAt as number, w) }), ...(r.repeatFocus === undefined ? {} : { repeatFocus: r.repeatFocus, repeatFocusShape: r.repeatFocusShape }), ...(r.focusGeometry === undefined ? {} : { focusGeometry: focusGeometry(r.focusGeometry, w) }) };
   });
   const sweepRows = sweeps.map((r) => {
     const cut = cutShort(r);
@@ -122,10 +136,12 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   const sweepsNotMade = mine.filter((r) => r.kind === "sweep-skipped").map((r) => ({ atMs: ms(r.t, w), trigger: r.trigger, url: r.url, reason: r.reason }));
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
   const lostEvents = lossesIn(w, mine);
+  const pageFacts = pageFactsOf(w, mine);
   const json = {
     label: LABEL, test: w.title, emulator, treeSource: "devtools", ...(note.agreement ? { agreement: note.agreement } : {}),
     notes: [TREE_NOTE],
     predictedSpeech: predicted, sweeps: sweepRows, sweepsNotMade, flags: flagRows, lostEvents,
+    ...(pageFacts.length ? { pageFacts } : {}),
     ...(note.runtimeFailure ? { runtimeFailure: note.runtimeFailure } : {}),
   };
   return { text: textOf(w, mine, emulator, note), json, flags: flagRows.map(({ flag, detail }) => ({ flag, detail })) };

@@ -39,6 +39,7 @@
   },
   "devDependencies": {
     "@a11ign/toolchain": "0.17.0",
+    "@duckdb/node-api": "2.0.1-r.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.65.2",
     "@rslib/core": "1.1.1",

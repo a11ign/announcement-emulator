@@ -449,7 +449,7 @@ class Converter:
         focus = flagged[-1] if flagged else -1
         for i in flagged[:-1]: del nodes[i]['state']['focused']
         if retain: self.context = Retained(order, parent_of, roles, keys, ix_of, ix_of_backend, nodes, base, self.linked, viewport, focus, dom)
-        return {'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}
+        return {'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'viewport': viewport, 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}
 
     def patch(self, ax, ids, backends, dom, page, viewport):
         """The node list of the last conversion (`retain`) brought up to date when only the nodes in `ids` (AX node ids) and `backends` (DOM nodes whose style changed) can have changed, and the viewport and the page's state: the nodes
@@ -467,7 +467,7 @@ class Converter:
         for i in flagged[:-1]: nodes[i]['state'].pop('focused')
         if viewport != c.viewport: self.scroll(c, nodes, ax, dom, viewport)
         c.nodes, c.base, c.linked, c.viewport, c.focus = nodes, base, self.linked, viewport, focus
-        return {'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}
+        return {'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'viewport': viewport, 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}
 
     def remake(self, c, i, nodes, kept, ax, dom, page, viewport):
         """Node `i` made again as `convert` makes it, taken into the list made before: the new node, and what `node` made of it (the next `kept`). Only what may change in a node is taken from the new one; the rest stays as the passes after

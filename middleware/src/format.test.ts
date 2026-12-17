@@ -310,3 +310,18 @@ test("a load that was swept again after its page changed says so, in the text an
 test("a sweep that was not made again says nothing of it", () => {
   assert.doesNotMatch(describe(w("t", 1000, 2000), [swept(1100)], null).text, /changed after its load went quiet/);
 });
+
+// A11-645: agreement mode's diagnostics of a focus move and of a page
+test("a focus move's geometry and a page's facts are reported with the test's own times", () => {
+  const moved = { ...speech(1100, 1, "Fees, link"), focusGeometry: { before: { offscreen: true, treeAt: 1050 }, after: null, staysOffScreen: false } };
+  const facts: RuntimeRecord = { kind: "page-facts", t: 1200, page: 1, url: "http://x/", scrollBehavior: "smooth" };
+  const { json } = describe(w("t", 1000, 2000), [moved, facts], null);
+  assert.deepEqual((json.predictedSpeech as Record<string, unknown>[])[0].focusGeometry, { before: { offscreen: true, treeAtMs: 50 }, after: null, staysOffScreen: false });
+  assert.deepEqual((json as Record<string, unknown>).pageFacts, [{ atMs: 200, url: "http://x/", scrollBehavior: "smooth" }]);
+});
+
+test("a run that records neither has a report without them", () => {
+  const { json } = describe(w("t", 1000, 2000), [speech(1100, 1, "Fees, link")], null);
+  assert.equal("focusGeometry" in (json.predictedSpeech as object[])[0], false);
+  assert.equal("pageFacts" in json, false);
+});

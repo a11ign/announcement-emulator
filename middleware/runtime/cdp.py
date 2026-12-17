@@ -228,6 +228,22 @@ LISTENER = r"""(() => {
 })()"""
 
 
+# What the table of units says of a page (A11-645), asked after a document's first loaded tree and only where the runtime measures agreement: a user's run asks its page nothing more. A consent platform is told by the
+# container its own script adds, as its documentation names it, so one that is added after it is asked, or is themed out of those names, reads as none. The
+# viewport's scroll behaviour is the root element's in every document (`body`'s is not passed on to it).
+PAGE_FACTS_JS = r"""(() => {
+  const behavior = el => el ? getComputedStyle(el).scrollBehavior : null;
+  const platforms = [
+    ['OneTrust', '#onetrust-consent-sdk, #onetrust-banner-sdk'], ['Didomi', '#didomi-host'], ['Sourcepoint', '[id^="sp_message_container_"]'], ['Cookiebot', '#CybotCookiebotDialog'],
+    ['TrustArc', '#truste-consent-track, #consent_blackbar, .truste_box_overlay'], ['Quantcast Choice', '.qc-cmp2-container, #qc-cmp2-container'], ['Usercentrics', '#usercentrics-root, #usercentrics-cmp-ui'],
+    ['Osano', '.osano-cm-window'], ['CookieYes', '.cky-consent-container'], ['Termly', '#termly-code-snippet-support'], ['Axeptio', '#axeptio_overlay'],
+  ];
+  const found = platforms.find(([, marker]) => document.querySelector(marker));
+  return {scrollBehavior: behavior(document.documentElement), scrollBehaviorHtml: behavior(document.documentElement), scrollBehaviorBody: behavior(document.body),
+    reducedMotionNoPreference: matchMedia('(prefers-reduced-motion: no-preference)').matches, viewportWidth: innerWidth, viewportHeight: innerHeight, consentVendor: found ? found[0] : null};
+})()"""
+
+
 LOAD_SAID_TWICE = 2.0      # seconds: a load that both this connection and a page's process say they heard is one load
 RAW_LOG = os.environ.get('AE_RAW')      # a file to append the raw answers of each tree read to: how a DevTools fixture is made
 CONVERSATION_LOG = os.environ.get('AE_CONVERSATION')      # a file to append one line to for each tree read: the commands it sent, what the browser answered, and the tree it made (middleware/runtime/fixtures/incremental)
@@ -246,13 +262,16 @@ class Cdp(Devtools):
     It is also where the trees come from (axtree.py, the only tree source): each note that a page changed makes it read the page's accessibility tree and
     DOM through the same port (incremental.py: whole, or from what changed when only the focus did), and `on_tree(snapshot)` is called with the node list the emulator reads. With `verify`, each incremental read is
     checked against one from scratch, and `on_verify(record)` is called where they differ. `on_connect()` is called each time the browser is reached (the first, and again after a launch),
-    and `on_read_failed(body)` for each tree read that raised. Each event carries the number of its page, which is the one its trees carry (`page`).
+    and `on_read_failed(body)` for each tree read that raised. With `on_facts`, each document's page is asked for PAGE_FACTS_JS after its first loaded tree is handed on, and `on_facts(body)` is called with the answer. Each event carries the number of its page, which is the one its trees carry (`page`).
 
     A page is read by a process of its own (`page_reader.PageReaders`). It is read here instead where no process can be had for it, and in a run that keeps what each read was given (AE_RAW, AE_CONVERSATION), which
     is written from this process; `reads['inProcess']` counts the trees read here."""
-    def __init__(self, port, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None):
+    on_facts = None      # until `__init__` says otherwise
+
+    def __init__(self, port, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None):
         self.port, self.on_event, self.on_attach, self.on_tree, self.on_connect = port, on_event, on_attach, on_tree, on_connect
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
+        self.on_facts, self.facts_asked = on_facts, {}      # `facts_asked`: session -> the root of the document whose facts have been asked for
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
         self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
@@ -493,7 +512,21 @@ class Cdp(Devtools):
         with self.wake:      # numbered and handed on in one step: `Ordered` (main.py) starts from the first number it is given, and drops a lower one that comes after it
             self.seq += 1
             self.on_tree({'kind': 'snap', 'seq': self.seq, 't': round(started * 1000), 'page': number, 'why': sorted(w for w in why if w), 'ms': round(took * 1000, 1), **converted})
+        if self.on_facts: self._ask_page_facts(session, converted, {'t': round(started * 1000), 'page': number, 'url': converted['url']})
         return took
+
+    def _ask_page_facts(self, session, tree, of):
+        """Asks a document's page for PAGE_FACTS_JS, once its first loaded tree has been handed on, and waits for nothing: the tree is not held up, and `on_facts` is called when the answer comes, with `of` (the
+        tree's time, page and address). A page that does not answer is asked again after its next tree."""
+        root = tree['nodes'][0]
+        if not root.get('docLoaded', True) or self.facts_asked.get(session) == root['uid']: return
+        self.facts_asked[session] = root['uid']
+        def answered(message):
+            found = message.get('result', {}).get('result', {}).get('value')
+            if found is None: self.facts_asked.pop(session, None)
+            else: self.on_facts({**found, **of})
+        try: self._post('Runtime.evaluate', {'expression': PAGE_FACTS_JS, 'returnByValue': True}, session, then=answered)
+        except (RuntimeError, ConnectionError, OSError): self.facts_asked.pop(session, None)
 
     def _read_failed(self, generation, target, error):
         with self.wake: self.reads['failed'] += 1
