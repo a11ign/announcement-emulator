@@ -40,6 +40,12 @@ test("every build's rate is given for each tree source, with its units and its d
   assert.match(notes, /^\| 153\.0\.8010\.12 \| 1\.63\.0 \| devtools-linux \| 85\.0% \| 1100 \| 2026-10-26 \|/m);
 });
 
+test("a table cell escapes a backslash as well as a pipe, so a value ending in a backslash cannot unescape the pipe after it", () => {
+  const list: SupportedVersions = { builds: [{ chromium: "1\\|2", playwright: ["1.64.1"], measured: { "devtools-linux": figure(0.9, 10, "devtools-linux", { date: "a\\b" }) } }] };
+  const notes = renderNotes(input(list));
+  assert.match(notes, /^\| 1\\\\\\\|2 \| 1\.64\.1 \| devtools-linux \| 90\.0% \| 10 \| a\\\\b \|/m);
+});
+
 test("a figure's population and ceiling are given where it has them, and its shapes are a table of the rate per announcement type", () => {
   const notes = renderNotes(input());
   assert.match(notes, /\| devtools-linux \| 91\.2% \| 1131 \| 2026-10-26 \| 12, held out \| 99\.5% \|/);

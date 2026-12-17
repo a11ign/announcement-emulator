@@ -17,6 +17,11 @@ def unit(expected, predicted=None, address=PAGE, i=0, lost=0, group=None, build=
     return {'group': group or (t.UNEXPLAINED if predicted else t.NO_COUNTERPART), 'build': build, 'reading': reading, 'address': address, 'i': i, 'expected': expected, 'predicted': predicted, 'lost': lost}
 
 
+def on_host(address, host):
+    """Whether `address` is a page on `host` (with or without `www.`), by its hostname and not by a substring of the URL."""
+    return (urlsplit(address).hostname or '').removeprefix('www.') == host
+
+
 def rows_of_round(number): return [row for row in (*t.WHERE, *t.OTHER) if row.round == number]
 
 
@@ -157,8 +162,14 @@ class Round3(unittest.TestCase):
                 self.assertEqual(sorted(row.stops - stops_named(row, self.units)), [])
                 self.assertEqual(stops_named(row, self.round2), set())
 
+    def test_a_page_is_on_a_host_by_its_hostname_and_not_by_a_substring_of_its_url(self):
+        self.assertTrue(on_host('https://www.ucas.com/undergraduate', 'ucas.com'))
+        self.assertTrue(on_host('https://ucas.com/', 'ucas.com'))
+        for elsewhere in ('https://ucas.com.evil.example/', 'https://evil.example/?next=ucas.com', 'https://notucas.com/', 'https://evil.example/ucas.com/'):
+            with self.subTest(elsewhere): self.assertFalse(on_host(elsewhere, 'ucas.com'))
+
     def test_the_list_items_that_have_a_name_only_while_focused_are_the_name_on_focus_cause(self):
-        named = [u for u in self.units if u['cause'] == 'name on focus' and (urlsplit(u['address']).hostname or '').removeprefix('www.') == 'ucas.com']
+        named = [u for u in self.units if u['cause'] == 'name on focus' and on_host(u['address'], 'ucas.com')]
         self.assertEqual(len(named), 56)
         self.assertTrue(all('list item' in u['expected'] and u['group'] == t.UNEXPLAINED for u in named))
 
