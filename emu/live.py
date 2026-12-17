@@ -137,7 +137,9 @@ class LiveDoc:
                 try: ix = o.IAccessibleObject.pn.ix
                 except AttributeError: continue
                 if not moved:
-                    o.IAccessibleObject = self.world.facade(self.world.by_ix[ix]); o._treeInterceptor = weakref.ref(self.b) if o is old else getattr(o, '_treeInterceptor', None)
+                    node = self.world.by_ix.get(ix)
+                    if node is None: continue      # a node of the focus chain that the new read no longer holds (a closed menu's link): there is no state of it to say
+                    o.IAccessibleObject = self.world.facade(node); o._treeInterceptor = weakref.ref(self.b) if o is old else getattr(o, '_treeInterceptor', None)
                 o.invalidateCache(); o.event_stateChange()
 
     def refresh_in_place(self):

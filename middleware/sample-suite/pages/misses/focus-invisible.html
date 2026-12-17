@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Focus invisible</title>
+<style>
+  /* a mega-menu panel that is hidden until something inside it or its trigger has the focus; it hides again as soon as the focus leaves */
+  .panel { visibility: hidden; opacity: 0; transition: none; }
+  .menu:focus-within .panel { visibility: visible; opacity: 1 }
+  /* a panel that a script opens on focusin and closes on focusout */
+  .script-panel { visibility: hidden; }
+  .script-panel.open { visibility: visible; }
+</style></head>
+<body>
+<!-- A11-671: NVDA says `invisible` for no focus object, whatever the visibility of its ancestors. Written for the shapes; no held-out page is copied. -->
+<h1>Focus invisible</h1>
+<main id="m"><nav class="menu" aria-label="Shop">
+  <a href="/index.html" id="trigger">Shoes</a>
+  <div class="panel">
+    <a href="/index.html" id="panel-1">Boots</a>
+    <a href="/index.html" id="panel-2">Sandals</a>
+    <a href="/index.html" id="panel-3">Sneakers</a>
+    <a href="/index.html" id="panel-4">Slippers</a>
+  </div>
+</nav>
+<nav id="scripted" aria-label="Brands">
+  <a href="/index.html" id="brand-trigger">Brands</a>
+  <div class="script-panel" id="brand-panel">
+    <a href="/index.html" id="brand-1">Alpha</a>
+    <a href="/index.html" id="brand-2">Beta</a>
+  </div>
+</nav>
+<script>
+  const trigger = document.getElementById('brand-trigger'), panel = document.getElementById('brand-panel'), nav = document.getElementById('scripted');
+  trigger.addEventListener('focusin', () => panel.classList.add('open'));
+  nav.addEventListener('focusout', (e) => { if (!nav.contains(e.relatedTarget)) panel.classList.remove('open'); });
+</script>
+<div aria-hidden="true"><a href="/index.html" id="hidden-container-link">Gift cards</a></div>
+<!-- the control: a link of a panel that never opens, which no key reaches and which the browse-mode lists must still say `invisible` for -->
+<div style="visibility:hidden"><a href="/index.html" id="never">Closed panel link</a></div>
+<!-- a menu that closes itself a moment after one of its links takes the focus (a timer that hides the panel), so the browser's tree holds the focused link inside a panel that is already hidden -->
+<div id="timed"><a href="/index.html" id="timed-1">Outlet</a></div>
+<script>
+  document.getElementById('timed-1').addEventListener('focus', () => setTimeout(() => { document.getElementById('timed').style.visibility = 'hidden'; }, 40));
+</script>
+<a href="/index.html" id="last">Contact</a></main>
+</body></html>

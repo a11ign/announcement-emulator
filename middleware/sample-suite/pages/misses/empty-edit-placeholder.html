@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Empty edit placeholder</title></head>
+<body>
+<!-- A11-671: an empty edit says `blank`, and says its placeholder only where Chromium exposes it. One field for each shape of name against placeholder, all empty unless said. Written for the shapes; no held-out page is copied. -->
+<h1>Empty edit placeholder</h1>
+<form onsubmit="return false">
+<!-- named by a <label for> -->
+<label for="f1">Alpha one</label><input id="f1" type="text" placeholder="Alpha one">
+<label for="f2">Bravo two</label><input id="f2" type="text" placeholder="Bravo hint">
+<label for="f3">Charlie the site</label><input id="f3" type="text" placeholder="Charlie">
+<label for="f3b">Charlie hint</label><input id="f3b" type="text" placeholder="Charlie hint more">
+<!-- named by aria-label -->
+<input id="f4" type="text" aria-label="Delta four" placeholder="Delta four">
+<input id="f5" type="text" aria-label="Echo five" placeholder="Echo hint">
+<input id="f6" type="text" aria-label="Foxtrot the site search" placeholder="Foxtrot">
+<input id="f7" type="text" aria-label="Golf" placeholder="Golf the site search">
+<input id="f7b" type="search" aria-label="Hotel six search" placeholder="Hotel six">
+<input id="f7c" type="text" aria-label="India Seven" placeholder="india seven">
+<!-- named by aria-labelledby -->
+<span id="l8">Juliet eight</span><input id="f8" type="text" aria-labelledby="l8" placeholder="Juliet eight">
+<span id="l9">Kilo nine</span><input id="f9" type="text" aria-labelledby="l9" placeholder="Kilo hint">
+<!-- named by title, or by the placeholder alone -->
+<input id="f10" type="text" title="Lima ten" placeholder="Lima hint">
+<input id="f11" type="text" placeholder="Mike eleven">
+<input id="f12" type="text" aria-label="November twelve" title="November tip" placeholder="November hint">
+<!-- a label wrapped around the field -->
+<label>Oscar thirteen <input id="f13" type="text" placeholder="Oscar thirteen"></label>
+<label>Papa fourteen <input id="f14" type="text" placeholder="Papa hint"></label>
+<!-- not empty: a value, and only white space -->
+<label for="f15">Quebec fifteen</label><input id="f15" type="text" value="typed" placeholder="Quebec hint">
+<label for="f16">Romeo sixteen</label><input id="f16" type="text" value=" " placeholder="Romeo hint">
+<!-- a text area, an email field, a field with aria-placeholder -->
+<label for="f17">Sierra seventeen</label><textarea id="f17" placeholder="Sierra hint"></textarea>
+<input id="f18" type="email" aria-label="Tango eighteen" placeholder="Tango eighteen">
+<input id="f19" type="text" aria-label="Uniform nineteen" aria-placeholder="Uniform hint">
+<!-- a placeholder the page clears a moment after the focus (the shape of a field that says "blank" in NVDA: the fleet reads it after the script ran) -->
+<input id="f20" type="email" aria-label="Victor twenty" placeholder="Victor twenty" onfocus="setTimeout(() => { this.placeholder = ''; }, 80)">
+<!-- and one that clears it in the focus handler itself -->
+<input id="f21" type="email" aria-label="Whiskey twenty-one" placeholder="Whiskey twenty-one" onfocus="this.placeholder = ''" onblur="this.placeholder = 'Whiskey twenty-one'">
+</form>
+</body></html>
