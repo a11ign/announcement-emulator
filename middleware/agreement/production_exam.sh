@@ -131,7 +131,10 @@ read_shard() {
   project="$1"; name="$2"; shard="$3"; work="$4"; workers="$5"
   copy="$work/projects/shard-$shard"
   rm -rf "${copy:?}"; mkdir -p "$work/projects"; cp -R "$project" "$copy"
-  agent-org budget run --name="a11-665-$side-$name-shard-$shard" --jobs="$workers" -- \
+  # the suite's local server is on port 4173 in its config, and a shard of its own needs another: only this copy's config says so (the corpus walk opens no page of it)
+  port=$((4173 + shard))
+  sed -i "s/4173/$port/g" "$copy/base.config.ts"
+  agent-org budget run --name="a11-665-$side-$name-shard-$shard" --jobs="$workers" -- env PORT="$port" \
     sh "$0" read-one "$copy" "$name" "$work/pages/shard-$shard.json" "$work/shards/shard-$shard/held-out/$name/devtools-1" "$workers" "$work/shard-$shard.log"
   rm -rf "${copy:?}"
   stamp "shard $shard of $count read"
@@ -188,7 +191,9 @@ score_side() {
     [ -f "$readings/$name/report.json" ] || die "no reading of $name under $readings"
     mkdir -p "$work/held-out"
     beside=""      # compare_builds.py reads no build without its Linux reading: the live one, of the same pages, stands beside a macOS reading
-    [ "$reading" = "$LINUX" ] || beside="$LINUX=$READINGS/live/$name/report.json,$READINGS/live/$name/report.json"
+    # (A11-665 reads no live Linux one: the frozen one stands beside it, and `alone` takes it out of the macOS round again)
+    stand="$READINGS/live"; [ -d "$stand" ] || stand="$READINGS/frozen"
+    [ "$reading" = "$LINUX" ] || beside="$LINUX=$stand/$name/report.json,$stand/$name/report.json"
     (cd "$MW" && sh agreement/measure_round.sh "$round_dir/held-out-pages.json" "$SCORE/$side/records" "$work/held-out/$name" "$reading=$readings/$name/report.json,$readings/$name/report.json" ${beside:+"$beside"}) > "$SCORE/$side/measure-$name.txt"
   done
   (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$round_dir" > /dev/null
@@ -211,7 +216,7 @@ scored_sides() {
   for side in live macos; do
     [ -d "$readings/$side" ] || { echo "left out: $side (not read)" >&2; continue; }
     read_in_every_build "$readings/$side" || { echo "left out: $side (not read in every build)" >&2; continue; }
-    case "$side:$found" in macos:frozen) echo "left out: macos (no live reading to stand beside it)" >&2; continue ;; esac
+    case "$side:$found" in macos:frozen) [ "${EXAM}" = production-exam-3 ] || { echo "left out: macos (no live reading to stand beside it)" >&2; continue; } ;; esac      # production-exam-3 reads no live Linux one: its frozen one stands beside the macOS reading
     found="$found $side"
   done
   echo "$found"

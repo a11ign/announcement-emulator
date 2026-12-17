@@ -1,0 +1,203 @@
+{
+ "frozen": {
+  "devtools-linux/159.0.8154.6": {
+   "reading": "devtools-linux",
+   "set": "held-out",
+   "chromium": "159.0.8154.6",
+   "run": 1,
+   "startedAt": "2026-12-17T11:54:44Z",
+   "finishedAt": "2026-12-17T11:56:39Z",
+   "workers": [
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 88.7% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-linux/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 88.7% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-linux/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 88.7% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-linux/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 88.7% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-linux/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 88.7% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-linux/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 88.7% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-linux/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 88.7% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-linux/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 88.7% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/159.0.8154.6/devtools-linux/)"
+    }
+   ],
+   "shards": 8,
+   "playwright": "1.65.2",
+   "where": "devtools-linux",
+   "tests": 24,
+   "wallMs": 109106,
+   "lostEvents": {
+    "total": 2,
+    "byCause": {
+     "no-node": 2
+    },
+    "pages": {
+     "http://capture-host:18318/": 2
+    }
+   },
+   "sweeps": {
+    "skipped": 0,
+    "noSweep": [],
+    "emptyLoad": []
+   },
+   "stops": {
+    "http://capture-host:18300/index.html": 147,
+    "http://capture-host:18309/": 149,
+    "http://capture-host:18318/": 148,
+    "http://capture-host:18301/": 146,
+    "http://capture-host:18310/": 149,
+    "http://capture-host:18319/": 148,
+    "http://capture-host:18302/": 149,
+    "http://capture-host:18312/": 148,
+    "http://capture-host:18320/": 150,
+    "http://capture-host:18303/": 148,
+    "http://capture-host:18313/": 149,
+    "http://capture-host:18321/": 150,
+    "http://capture-host:18304/": 150,
+    "http://capture-host:18314/": 149,
+    "http://capture-host:18322/": 150,
+    "http://capture-host:18305/": 149,
+    "http://capture-host:18315/": 148,
+    "http://capture-host:18323/": 150,
+    "http://capture-host:18307/": 147,
+    "http://capture-host:18316/": 149,
+    "http://capture-host:18325/": 149,
+    "http://capture-host:18308/": 150,
+    "http://capture-host:18317/": 128,
+    "http://capture-host:18326/": 150
+   },
+   "unfinished": [
+    "http://capture-host:18313/",
+    "http://capture-host:18317/"
+   ]
+  },
+  "devtools-linux/160.0.8195.19": {
+   "reading": "devtools-linux",
+   "set": "held-out",
+   "chromium": "160.0.8195.19",
+   "run": 1,
+   "startedAt": "2026-12-17T11:52:53Z",
+   "finishedAt": "2026-12-17T11:54:42Z",
+   "workers": [
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.6% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-linux/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.6% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-linux/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.6% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-linux/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.6% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-linux/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.6% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-linux/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.6% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-linux/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.6% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-linux/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.6% of 3548 units on 25 held-out pages, 2026-12-16; two NVDA readings of the same pages agree on 97.5% (middleware/results/production-exam-2/held-out/160.0.8195.19/devtools-linux/)"
+    }
+   ],
+   "shards": 8,
+   "playwright": "1.66.0",
+   "where": "devtools-linux",
+   "tests": 24,
+   "wallMs": 105515,
+   "lostEvents": {
+    "total": 3,
+    "byCause": {
+     "no-node": 3
+    },
+    "pages": {
+     "http://capture-host:18318/": 2,
+     "http://capture-host:18310/": 1
+    }
+   },
+   "sweeps": {
+    "skipped": 0,
+    "noSweep": [],
+    "emptyLoad": []
+   },
+   "stops": {
+    "http://capture-host:18300/index.html": 147,
+    "http://capture-host:18309/": 149,
+    "http://capture-host:18318/": 148,
+    "http://capture-host:18301/": 146,
+    "http://capture-host:18310/": 148,
+    "http://capture-host:18319/": 148,
+    "http://capture-host:18302/": 149,
+    "http://capture-host:18312/": 149,
+    "http://capture-host:18320/": 150,
+    "http://capture-host:18303/": 148,
+    "http://capture-host:18313/": 149,
+    "http://capture-host:18321/": 150,
+    "http://capture-host:18304/": 150,
+    "http://capture-host:18314/": 149,
+    "http://capture-host:18322/": 150,
+    "http://capture-host:18305/": 149,
+    "http://capture-host:18315/": 148,
+    "http://capture-host:18323/": 150,
+    "http://capture-host:18307/": 147,
+    "http://capture-host:18316/": 149,
+    "http://capture-host:18325/": 149,
+    "http://capture-host:18308/": 150,
+    "http://capture-host:18317/": 128,
+    "http://capture-host:18326/": 150
+   },
+   "unfinished": [
+    "http://capture-host:18313/",
+    "http://capture-host:18317/"
+   ]
+  }
+ }
+}

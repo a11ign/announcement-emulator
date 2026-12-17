@@ -1,0 +1,149 @@
+tree source: devtools
+pages 24: comparable 22, other page state 2
+  unstable channels on http://capture-host:18301/: stops
+  stops out of the figure on http://capture-host:18301/: 12 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18302/: title
+  stops out of the figure on http://capture-host:18303/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: http://capture-host:18304/: the banner was open for the fleet and dismissed for the passive browser: 101 units not compared
+  unstable channels on http://capture-host:18305/: stops, landmarks
+  stops out of the figure on http://capture-host:18305/: 0 outside the page (the browser's own UI), 63 after the walk's first lap
+  stops out of the figure on http://capture-host:18307/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18308/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: banner landmark, Main, navigation landmark, Search, button, collapsed; Submit Search, button, collapsed: 3 units not compared
+  unstable channels on http://capture-host:18308/: landmarks, formFields
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18309/: the fleet's form-field sweep left 5 disclosure(s) not shown closed: clickable, Community, plus, button, collapsed; clickable, Global, plus, button, collapsed; clickable, Research, plus, button, collapsed and 2 more: 160 units not compared
+  unstable channels on http://capture-host:18309/: stops, formFields
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18310/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: banner landmark, FIND INFO FOR, button, collapsed: 34 units not compared
+  unstable channels on http://capture-host:18310/: stops, landmarks, links
+  stops out of the figure on http://capture-host:18310/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18312/: title, stops
+  stops out of the figure on http://capture-host:18312/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18313/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: navigation landmark, Primary, navigation landmark, navigation landmark, b, a, r, s, l, i, n, k, l, i, n, k, f, l, a, t, graphic, Quicklinks and Search, toggle button, not pressed, collapsed; b, a, r, s, l, i, n, k, l, i, n, k, f, l, a, t, graphic, Quicklinks and Search, toggle button, not pressed, collapsed: 139 units not compared
+  unstable channels on http://capture-host:18313/: stops
+  stops out of the figure on http://capture-host:18313/: 13 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18314/: stops, links, lists
+  stops out of the figure on http://capture-host:18314/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18315/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18317/: links
+  stops out of the figure on http://capture-host:18317/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18318/: stops, headings, graphics, links
+  other page state: http://capture-host:18319/: the banner was dismissed for the fleet and open for the passive browser; the fleet's form-field sweep left 1 disclosure(s) not shown closed: navigation landmark, United States, graphic, UNITED STATES, button, collapsed, opens dialog: 66 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18320/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: Search, menu button, collapsed, sub Menu; Full navigation, menu button, collapsed, sub Menu: 222 units not compared
+  unstable channels on http://capture-host:18320/: stops, lists
+  unstable channels on http://capture-host:18321/: stops, lists
+  unstable channels on http://capture-host:18322/: title, graphics, links, lists
+  unstable channels on http://capture-host:18323/: title
+  unstable channels on http://capture-host:18325/: stops
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18326/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: navigation landmark, menu button, collapsed, sub Menu: 165 units not compared
+  unstable channels on http://capture-host:18326/: stops
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     16 / 18     88.9% |    18 / 18    100.0% |    18 / 18    100.0%  title
+    436 / 509    85.7% |   509 / 509   100.0% |  1316 / 1316  100.0%  stops
+      4 / 9      44.4% |     9 / 9     100.0% |    13 / 13    100.0%  field
+     54 / 54    100.0% |    54 / 54    100.0% |    78 / 78    100.0%  typed
+    380 / 404    94.1% |   404 / 404   100.0% |   463 / 463   100.0%  headings
+    101 / 104    97.1% |   104 / 104   100.0% |   109 / 109   100.0%  landmarks
+     99 / 107    92.5% |   107 / 107   100.0% |   115 / 115   100.0%  formFields
+    126 / 127    99.2% |   127 / 127   100.0% |   131 / 131   100.0%  graphics
+    717 / 729    98.4% |   729 / 729   100.0% |   951 / 951   100.0%  links
+    101 / 102    99.0% |   102 / 102   100.0% |   108 / 108   100.0%  lists
+      1 / 1     100.0% |     1 / 1     100.0% |     1 / 1     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    500 / 511    97.8% |   511 / 511   100.0% |   635 / 635   100.0%  NAME + ROLE
+    323 / 365    88.5% |   365 / 365   100.0% |   810 / 810   100.0%  NAME + ROLE + STATE + STATE
+    122 / 133    91.7% |   133 / 133   100.0% |   142 / 142   100.0%  NAME + ROLE + LEVEL
+     83 / 85     97.6% |    85 / 85    100.0% |   146 / 146   100.0%  NAME + ROLE + ROLE + LEVEL
+     85 / 85    100.0% |    85 / 85    100.0% |    97 / 97    100.0%  ROLE + COUNT + NAME + ROLE
+     72 / 74     97.3% |    74 / 74    100.0% |    98 / 98    100.0%  NAME
+     64 / 64    100.0% |    64 / 64    100.0% |    69 / 69    100.0%  NAME + ROLE + ROLE
+     60 / 60    100.0% |    60 / 60    100.0% |    60 / 60    100.0%  NAME + ROLE + LEVEL + ROLE
+     43 / 43    100.0% |    43 / 43    100.0% |    43 / 43    100.0%  STATE + NAME + ROLE + LEVEL + ROLE
+     28 / 38     73.7% |    38 / 38    100.0% |   112 / 112   100.0%  NAME + ROLE + STATE
+
+all channels: 2035 of 2164 units agreed = 94.0%
+with the 0 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 2035 of 2164 units agreed = 94.0%
+the 10 commonest shapes: 1380 of 1458 = 94.7%
+
+misses by cause (all channels): no counterpart 106, unexplained 20, prompt 2, history 1
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 24: comparable 22, other page state 2
+  unstable channels on http://capture-host:18301/: stops
+  stops out of the figure on http://capture-host:18301/: 12 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18302/: title
+  stops out of the figure on http://capture-host:18303/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  other page state: http://capture-host:18304/: the banner was open for the fleet and dismissed for the passive browser: 372 units not compared
+  unstable channels on http://capture-host:18305/: stops, landmarks
+  stops out of the figure on http://capture-host:18305/: 0 outside the page (the browser's own UI), 63 after the walk's first lap
+  stops out of the figure on http://capture-host:18307/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18308/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: banner landmark, Main, navigation landmark, Search, button, collapsed; Submit Search, button, collapsed: 32 units not compared
+  unstable channels on http://capture-host:18308/: landmarks, formFields
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18309/: the fleet's form-field sweep left 5 disclosure(s) not shown closed: clickable, Community, plus, button, collapsed; clickable, Global, plus, button, collapsed; clickable, Research, plus, button, collapsed and 2 more: 203 units not compared
+  unstable channels on http://capture-host:18309/: stops, formFields
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18310/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: banner landmark, FIND INFO FOR, button, collapsed: 198 units not compared
+  unstable channels on http://capture-host:18310/: stops, landmarks, links
+  stops out of the figure on http://capture-host:18310/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18312/: title, stops
+  stops out of the figure on http://capture-host:18312/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18313/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: navigation landmark, Primary, navigation landmark, navigation landmark, b, a, r, s, l, i, n, k, l, i, n, k, f, l, a, t, graphic, Quicklinks and Search, toggle button, not pressed, collapsed; b, a, r, s, l, i, n, k, l, i, n, k, f, l, a, t, graphic, Quicklinks and Search, toggle button, not pressed, collapsed: 243 units not compared
+  unstable channels on http://capture-host:18313/: stops
+  stops out of the figure on http://capture-host:18313/: 13 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18314/: stops, links, lists
+  stops out of the figure on http://capture-host:18314/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  stops out of the figure on http://capture-host:18315/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18317/: links
+  stops out of the figure on http://capture-host:18317/: 0 outside the page (the browser's own UI), 3 after the walk's first lap
+  unstable channels on http://capture-host:18318/: stops, headings, graphics, links
+  other page state: http://capture-host:18319/: the banner was dismissed for the fleet and open for the passive browser; the fleet's form-field sweep left 1 disclosure(s) not shown closed: navigation landmark, United States, graphic, UNITED STATES, button, collapsed, opens dialog: 176 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18320/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: Search, menu button, collapsed, sub Menu; Full navigation, menu button, collapsed, sub Menu: 307 units not compared
+  unstable channels on http://capture-host:18320/: stops, lists
+  unstable channels on http://capture-host:18321/: stops, lists
+  unstable channels on http://capture-host:18322/: title, graphics, links, lists
+  unstable channels on http://capture-host:18323/: title
+  unstable channels on http://capture-host:18325/: stops
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18326/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: navigation landmark, menu button, collapsed, sub Menu: 271 units not compared
+  unstable channels on http://capture-host:18326/: stops
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     16 / 18     88.9% |    18 / 22     81.8% |    22 / 22    100.0%  title
+    937 / 1032   90.8% |  1032 / 1110   93.0% |  2355 / 2355  100.0%  stops
+      4 / 9      44.4% |     9 / 9     100.0% |    13 / 13    100.0%  field
+     54 / 54    100.0% |    54 / 54    100.0% |    78 / 78    100.0%  typed
+    397 / 423    93.9% |   423 / 424    99.8% |   485 / 485   100.0%  headings
+    119 / 129    92.2% |   129 / 135    95.6% |   139 / 139   100.0%  landmarks
+     99 / 107    92.5% |   107 / 107   100.0% |   115 / 115   100.0%  formFields
+    161 / 164    98.2% |   164 / 169    97.0% |   172 / 172   100.0%  graphics
+   1089 / 1128   96.5% |  1128 / 1137   99.2% |  1369 / 1369  100.0%  links
+    144 / 149    96.6% |   149 / 154    96.8% |   159 / 159   100.0%  lists
+      1 / 1     100.0% |     1 / 1     100.0% |     1 / 1     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    712 / 762    93.4% |   762 / 772    98.7% |  1554 / 1554  100.0%  NAME + ROLE + STATE + STATE
+    633 / 650    97.4% |   650 / 653    99.5% |   786 / 786   100.0%  NAME + ROLE
+    124 / 135    91.9% |   135 / 136    99.3% |   145 / 145   100.0%  NAME + ROLE + LEVEL
+    118 / 124    95.2% |   124 / 124   100.0% |   140 / 140   100.0%  ROLE + COUNT + NAME + ROLE
+     91 / 93     97.8% |    93 / 93    100.0% |   154 / 154   100.0%  NAME + ROLE + ROLE + LEVEL
+     84 / 85     98.8% |    85 / 85    100.0% |    90 / 90    100.0%  NAME + ROLE + ROLE
+     75 / 76     98.7% |    76 / 76    100.0% |    76 / 76    100.0%  NAME + ROLE + LEVEL + ROLE
+     72 / 74     97.3% |    74 / 78     94.9% |   103 / 103   100.0%  NAME
+     41 / 52     78.8% |    52 / 52    100.0% |   137 / 137   100.0%  NAME + ROLE + STATE
+     49 / 50     98.0% |    50 / 50    100.0% |    54 / 54    100.0%  NAME + NAME + ROLE
+
+all channels: 3021 of 3214 units agreed = 94.0%
+with the 108 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 3049 of 3322 units agreed = 91.8%
+  fleet-differs on http://capture-host:18301/: stops 1
+  fleet-differs on http://capture-host:18302/: title 1
+  fleet-differs on http://capture-host:18305/: stops 1, landmarks 1
+  fleet-differs on http://capture-host:18308/: landmarks 4
+  fleet-differs on http://capture-host:18310/: landmarks 1
+  fleet-differs on http://capture-host:18312/: title 1
+  fleet-differs on http://capture-host:18314/: stops 3, links 1, lists 1
+  fleet-differs on http://capture-host:18317/: links 1
+  fleet-differs on http://capture-host:18318/: headings 1, graphics 1, links 1
+  fleet-differs on http://capture-host:18321/: stops 73, lists 1
+  fleet-differs on http://capture-host:18322/: title 1, graphics 4, links 6, lists 3
+  fleet-differs on http://capture-host:18323/: title 1
+the 10 commonest shapes: 1999 of 2101 = 95.1%
+
+misses by cause (all channels): no counterpart 123, unexplained 61, history 6, prompt 3

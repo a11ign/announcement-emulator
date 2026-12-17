@@ -264,11 +264,11 @@ class OneAtATime(unittest.TestCase):
 
 class ScoredSides(unittest.TestCase):
     """A score is made of the frozen side and of each other side read in every build, so that a reading the stop rule skipped does not lose the frozen figures."""
-    def sides(self, **read):
+    def sides(self, exam=None, **read):
         with tempfile.TemporaryDirectory() as readings:
             for side, builds in read.items():
                 for build in builds: pe.write_json(os.path.join(readings, side, build, 'report.json'), {})
-            return subprocess.run(['sh', SCRIPT, 'scored-sides', readings], capture_output=True, text=True, timeout=60, env={**os.environ, 'DEV_LOOP_BUILDS': '160=1 159=2'})
+            return subprocess.run(['sh', SCRIPT, 'scored-sides', readings], capture_output=True, text=True, timeout=60, env={**{k: v for k, v in os.environ.items() if k != 'EXAM'}, 'DEV_LOOP_BUILDS': '160=1 159=2', **({'EXAM': exam} if exam else {})})
 
     def test_every_side_read_in_every_build_is_scored(self):
         both_builds = ('160', '159')
@@ -283,6 +283,10 @@ class ScoredSides(unittest.TestCase):
         done = self.sides(frozen=('160', '159'), macos=('160', '159'))
         self.assertEqual(done.stdout, 'frozen\n')
         self.assertIn('left out: macos (no live reading to stand beside it)', done.stderr)
+
+    def test_the_third_exam_scores_macos_beside_its_frozen_reading_as_it_reads_no_live_one(self):
+        done = self.sides(exam='production-exam-3', frozen=('160', '159'), macos=('160', '159'))
+        self.assertEqual(done.stdout, 'frozen macos\n')
 
     def test_without_the_frozen_reading_of_every_build_nothing_is_scored(self):
         done = self.sides(frozen=('160',), live=('160', '159'))
@@ -370,6 +374,7 @@ class Shards(unittest.TestCase):
         with open(SCRIPT, encoding='utf-8') as f: text = f.read()
         self.assertIn('SHARDS="${SHARDS:-1}"', text)
         self.assertIn('agent-org budget run --name="a11-665-$side-$name-shard-$shard"', text)
+        self.assertIn('port=$((4173 + shard))', text)      # each shard's suite server has a port of its own: eight on 4173 refuse to start
 
     def test_a_merge_without_one_of_its_eight_shards_is_refused_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as folder:
