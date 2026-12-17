@@ -85,8 +85,8 @@ function windowOf(use: Use, inherited: Use | undefined, viewport: Viewport | nul
 
 /** A project with no `use` of its own reads the config's whole: it is given a `use` only for the window size, so that it does not hide the config's launch options. */
 function inheriting<P extends { use?: Use }>(project: P, inherited: Use, run: RunEnv | null, viewport: Viewport | null): P {
-  const window = inWorker(run) ? windowOf({}, inherited, viewport) : {};
-  return window.viewport ? { ...project, use: window } : project;
+  const size = inWorker(run) ? windowOf({}, inherited, viewport) : {};
+  return size.viewport ? { ...project, use: size } : project;
 }
 
 /**

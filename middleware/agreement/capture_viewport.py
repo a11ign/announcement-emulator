@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
 import capture_fleet       # noqa: E402
 import fleet_capture as fc  # noqa: E402
+import round2_records as records  # noqa: E402
 
 
 def recorded_viewport(record):
@@ -56,7 +57,6 @@ def records_in_dir(directory):
 
 def records_in_round(round_dir):
     """`records_of` for a committed round's `fleet-records.tar.gz`, where it has one. A round with none (a pages file alone) gives no records."""
-    import round2_records as records      # noqa: E402 (it reads q3's measure.py: only a round's records need it)
     if not os.path.exists(os.path.join(round_dir, records.ARCHIVE)): return lambda page: []
     held = records.records_in(round_dir)
     def records_of(page):
