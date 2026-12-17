@@ -495,20 +495,20 @@ class Predictor:
         """The utterances NVDA made since `start`: each speech sequence, its strings joined as Guidepup logs them."""
         return [p for p in (phrase(seq) for seq in self.driver.SPY.sequences[start:]) if p]
 
-    def speak(self, cause, t, page, node, action, report=False, tree_at=None, diagnostics=None):
+    def speak(self, cause, t, page, node, action, report=False, tree_at=None, diagnostics=None, stop_if_silent=False):
         """Run `action` (something NVDA does) and record what it said. With `report`, and the runtime started to measure agreement, also what NVDA says when asked to repeat the focus (NVDA+Tab),
         which is the phrase the fleet's focus probe records for a Tab (screenreader-worker `reportFocusedControl`). `tree_at` is the time of the tree it was said from, where that was not the newest of its page.
-        `diagnostics` are further fields of the record, which nothing that is said reads."""
+        `diagnostics` are further fields of the record, which nothing that is said reads. `stop_if_silent`: a move NVDA says nothing on is still a stop of the walk where NVDA+Tab has words for it (`repeatFocus`), and is recorded with none said."""
         start = len(self.driver.SPY.sequences); t0 = time.perf_counter()
         action(); self.driver._flush()
         ms = (time.perf_counter() - t0) * 1000; self.stats['speechMs'] += ms
         utterances = self.spoken_since(start)
         repeated = self.repeat_focus() if report and self.report_focus else None
-        if not utterances: return None
+        if not utterances and not (stop_if_silent and repeated): return None
         text = utterances[0] if len(utterances) == 1 else ' | '.join(utterances)
         import shapes
         record = {'kind': 'speech', 'cause': cause, 't': t, 'page': page.uid, 'url': page.url, 'text': text, 'utterances': utterances,
-                  'shape': list(shapes.shape_of(utterances[0])), 'node': node, 'ms': round(ms, 1), **({'repeatFocus': repeated, 'repeatFocusShape': list(shapes.shape_of(repeated))} if repeated is not None else {}),
+                  'shape': list(shapes.shape_of(utterances[0])) if utterances else [], 'node': node, 'ms': round(ms, 1), **({'repeatFocus': repeated, 'repeatFocusShape': list(shapes.shape_of(repeated))} if repeated is not None else {}),
                   **({} if tree_at is None else {'treeAt': tree_at}), **(diagnostics or {})}
         self.emit(record)
         return record
@@ -623,7 +623,8 @@ class Predictor:
         focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event))
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
-        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'], **geometry)
+        frame_document = event is not None and bool(event.get('frame'))
+        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'], **({'stop_if_silent': True} if frame_document else {}), **geometry)
         self.read_from(page.last)
         page.focus_uid, page.focus_name = node['uid'], name
         return told
@@ -641,6 +642,7 @@ class Predictor:
     # ---- what the page itself reports: the focus and the keys (cdp.py)
     def on_page_event(self, event):
         """A trusted `focusin` or `keydown` from a page. It waits for the first tree at or after its time: the tree is what NVDA's answer is made from."""
+        if event.get('frame') and not self.report_focus: return      # the document of a frame that took the focus itself (cdp.py): NVDA says nothing as it gets there, and only the agreement measure's NVDA+Tab has words for it
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
         self.note_page_time(event['t'])
         self.events.append(event); self.events.sort(key=lambda e: e['t'])

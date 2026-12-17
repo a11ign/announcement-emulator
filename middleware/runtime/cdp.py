@@ -91,6 +91,18 @@ LISTENER = r"""(() => {
     send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), inDialog: inDialog(el)});
   };
   addEventListener('focusin', onFocus, true);
+  // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's
+  // document. The frame's own window hears the focus: told as a move to its document when, a moment later, no element of the frame has it. A frame that holds a control hears the window first, with the body still the active
+  // element (measured), and then the control's own `focusin`, which tells it.
+  if (window !== window.top) addEventListener('focus', e => {
+    if (!e.isTrusted || e.target !== window) return;
+    setTimeout(() => {
+      const at = document.activeElement;
+      if (!document.hasFocus() || (at && at !== document.body && at !== document.documentElement)) return;
+      focused.set(++focusSeq, document); if (focused.size > 64) focused.delete(focused.keys().next().value);
+      send({e: 'focusin', seq: focusSeq, tag: 'html', id: null, role: null, names: [words(document.title)].filter(Boolean), pictured: '', drawn: '', inDialog: false, frame: true});
+    }, 0);
+  }, true);
 
   // Live regions. The tree is read some tens of milliseconds after the page changes, and a test that ends on the change closes the page first; the page's own change does not wait.
   // These are the rules of nvdaHelper/remote/ia2LiveRegions.cpp (NVDA 2026.1.1, winEventProcHook, :147-189 and :233-255) on the DOM that Chromium's events are made from.
