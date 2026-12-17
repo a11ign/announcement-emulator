@@ -246,6 +246,59 @@ class SpoiledReading(unittest.TestCase):
         self.assertIn('is spoiled and is not scored', done.stderr)
 
 
+class RecordedPass(unittest.TestCase):
+    """A11-646: `--record` keeps what a reading is made of beside it, so that replay_pass.sh can score a pass that changes the predictor alone from it. Stand-ins read nothing and write what the real run does."""
+    def pass_with(self, d, *options, record=True):
+        env = kernel_says(d)
+        write_fake(d, 'node', 'exit 0')
+        write_fake(d, 'npx', f'echo "${{AE_RECORD:-unset}} ${{AE_RECORD_META:-unset}}" >> {d}/asked; mkdir -p test-results/announcement-emulator; echo {{}} > test-results/report.json; echo {{}} > test-results/announcement-emulator/run.json; '
+                             'echo "[]" > test-results/announcement-emulator/records-0.json; [ -z "$AE_RECORD" ] || echo "{}" > "$(echo "$AE_RECORD" | sed s/%p/42/)"')
+        listed = json.dumps([{'address': 'a'}])
+        batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in (0, 1))
+        write_fake(d, 'python3', f'case "$2" in pages-file) echo /dev/null ;; batches) {batches} ;; meta) echo "{{\\"commit\\":\\"abc\\"}}" ;; index) echo "$3 $5 $6" > {d}/indexed; echo {{}} > "$3/recordings.json" ;; '
+                                 'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
+                                 'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
+        for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
+        return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS, *(['--record'] if record else []), *options], capture_output=True, text=True, timeout=120, env={**env, 'WORKERS': '1'})
+
+    def test_each_batch_is_kept_with_its_report_its_summary_its_records_and_the_packed_recording_of_its_runtime(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.pass_with(d)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            for build in (A, B):
+                for batch in ('pages-000', 'pages-001'):
+                    kept = os.path.join(d, 'home', 'readings', 'pass-1', build, 'batches', batch)
+                    self.assertEqual(sorted(os.listdir(kept)), ['recording-42.jsonl.gz', 'records-0.json', 'report.json', 'run.json'])
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'batches')))
+
+    def test_a_runtime_is_told_where_to_record_and_what_it_is_recorded_with(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.pass_with(d)
+            with open(os.path.join(d, 'asked')) as f: asked = f.read().split('\n')[0].split(' ', 1)
+        self.assertRegex(asked[0], r'/batches/pages-000/recording-%p\.jsonl$'); self.assertEqual(asked[1], '{"commit":"abc"}')
+
+    def test_the_pass_is_indexed_with_its_builds_and_the_loop_points_at_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.pass_with(d)
+            with open(os.path.join(d, 'indexed')) as f: readings, first, second = f.read().split()
+            self.assertEqual(readings, os.path.join(d, 'home', 'readings', 'pass-1')); self.assertEqual((first, second), (f'{A}=1.66.0', f'{B}=1.65.2'))
+            self.assertEqual(os.path.realpath(os.path.join(d, 'home', 'recordings', 'current')), os.path.realpath(readings))
+            self.assertTrue(os.path.exists(os.path.join(readings, 'recordings.json')))
+
+    def test_a_pass_without_record_records_nothing_and_keeps_no_batch(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.pass_with(d, record=False)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(os.path.join(d, 'asked')) as f: self.assertEqual(set(f.read().split()), {'unset'})
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-1', A, 'batches')))
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'recordings')))
+
+    def test_a_pass_that_only_scores_has_no_runtime_to_record_and_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS, '--record', '--score-only', d, 'devtools-linux'], capture_output=True, text=True, timeout=60, env=kernel_says(d), cwd=d)
+        self.assertEqual(done.returncode, 2); self.assertIn('--record is for a pass that reads', done.stderr)
+
+
 class PagesReadAFewAtATime(unittest.TestCase):
     """A11-627: a tab and a runtime keep what they grew to, so the walk to the fleet's cap is read a few pages to a run and the runs joined."""
     def test_the_pages_are_split_in_order_into_files_of_the_size_asked(self):

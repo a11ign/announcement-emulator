@@ -2,11 +2,13 @@
 # A11-627: one pass of the development loop. The package of this working tree reads the development set (the pages of the committed agreement rounds: SEEN pages) on this host, the readings are scored with the current
 # measure (measure_round.sh, round.py, round2_records.py: unchanged), and the pass prints its DEVELOPMENT figure, the class table and the top miss causes. Never the production figure: that is a fresh held-out round.
 #
-#     middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only]
+#     middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only] [--record]
 #     middleware/agreement/dev_loop.sh <out dir> [--primary-only] --score-only <readings dir> <reading>
 #
 # The default is a pass: it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
 # ANNOUNCEMENT_EMULATOR_PATH cache, as the rounds did), reads the pages with the corpus project, then scores. --no-build reads with the projects as the last pass left them (nothing of the runtime changed).
+# --record also keeps what a reading is made of beside it (A11-646): each runtime's recording (AE_RECORD) and each batch's report.json, run.json and records-<i>.json, under readings/pass-<n>/<build>/batches/, and
+# readings/pass-<n>/recordings.json; $DEV_LOOP_HOME/recordings/current points at the pass. replay_pass.sh scores a pass that changes the predictor alone from them, in minutes (results/dev-loop/replay.md).
 # --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos). <out dir> is then that of
 # a Linux pass over the same rounds, whose measurement the figure's tables are read beside; DEV_LOOP_BUILDS limits it to the builds that were read elsewhere.
 #
@@ -46,12 +48,13 @@ HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 LINUX=devtools-linux
 OUT="${1:?the output directory}"; shift
-PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""
+PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --pass) PASS="${2:?a number}"; shift 2 ;;
     --no-build) BUILD=""; shift ;;
     --primary-only) PRIMARY_ONLY=1; shift ;;      # read and score the primary rounds alone: a pass that judges a fix needs no more, and the secondary ones are read now and then
+    --record) RECORD=1; shift ;;      # keep the recordings of the runtimes, so that a pass that changes the predictor alone is scored by replay_pass.sh
     --score-only) SCORE_ONLY="${2:?the readings directory}"; READING="${3:?the reading, e.g. devtools-macos}"; shift 3 ;;
     *) echo "dev_loop.sh: unknown option $1" >&2; exit 2 ;;
   esac
@@ -89,6 +92,7 @@ if [ -z "$SCORE_ONLY" ]; then
   [ ! -d "$READINGS" ] || { echo "dev_loop.sh: $READINGS exists: a pass is read once (give --pass <n>, or remove it)" >&2; exit 2; }
 else
   READINGS="$(cd "$SCORE_ONLY" && pwd)"
+  [ -z "$RECORD" ] || { echo "dev_loop.sh: --record is for a pass that reads (a score-only pass has no runtime to record)" >&2; exit 2; }
 fi
 
 # ---- the package of the working tree, in one project for each build
@@ -170,10 +174,19 @@ read_corpus() {
   : > "$OUT/read-$build.log"; kept=""
   for pages in $(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "${DEV_LOOP_BATCH:-$((5 * workers))}" "$batches"); do
     (cd "$project" && rm -rf test-results playwright-report)
-    run_corpus "$pages" >> "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
     mkdir -p "${pages%.json}"
+    if [ -n "$RECORD" ]; then      # each runtime writes its own recording, beside the batch's report, and says in it what it was made with
+      meta="$(python3 "$HERE/replay_pass.py" meta "$build")" || { echo "dev_loop.sh: the recordings' header could not be made" >&2; exit 1; }
+      export AE_RECORD="${pages%.json}/recording-%p.jsonl" AE_RECORD_META="$meta"
+    fi
+    run_corpus "$pages" >> "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
+    unset AE_RECORD AE_RECORD_META
     for log in "$project"/test-results/announcement-emulator/*.log; do [ ! -f "$log" ] || cp "$log" "$OUT/runtime-$build-$(basename "${pages%.json}")-$(basename "$log")"; done      # the next batch removes test-results
     cp "$project/test-results/report.json" "$project/test-results/announcement-emulator/run.json" "${pages%.json}/" || { echo "dev_loop.sh: a batch of $build left no reading" >&2; return 1; }
+    if [ -n "$RECORD" ]; then      # the records the reporter was sent are what a replay's are compared with; the recordings are packed, as the others are
+      cp "$project"/test-results/announcement-emulator/records-*.json "${pages%.json}/" || { echo "dev_loop.sh: a batch of $build left no records" >&2; return 1; }
+      for recording in "${pages%.json}"/recording-*.jsonl; do [ ! -f "$recording" ] || gzip -f "$recording"; done
+    fi
     kept="$kept ${pages%.json}"
   done
   (cd "$project" && rm -rf test-results playwright-report)
@@ -204,11 +217,24 @@ read_pages() {
     if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
     else cp "$project/test-results/report.json" "$dest/report.json"; fi
     cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
+    if [ -n "$RECORD" ]; then      # the next build's reading removes the batches: they are kept with this one
+      mkdir -p "$dest/batches"; for batch in $kept; do mv "$batch" "$dest/batches/$(basename "$batch")"; done
+    fi
     printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$build" "$started" "$finished" "$workers" > "$dest/times.json"
     (cd "$project" && rm -rf test-results playwright-report)
   done
   rm -rf "${HOME_DIR:?}/batches"
+  if [ -n "$RECORD" ] && [ "$status" -eq 0 ]; then keep_recordings; fi
   return $status
+}
+
+# ---- the recordings of a pass: which they are and what they were made with (recordings.json), and the one `replay_pass.sh` takes when it is not told
+# The address of this host is in the recordings, as it is in what the browser was told: they stay under $DEV_LOOP_HOME with the reading and are never committed (ADR 0047). recordings.json names it, so that a replayed
+# reading is renamed as a live one is.
+keep_recordings() {
+  python3 "$HERE/replay_pass.py" index "$READINGS" "$BIND" $BUILDS || { echo "dev_loop.sh: the recordings were not indexed" >&2; return 1; }
+  mkdir -p "$HOME_DIR/recordings"; ln -sfn "$READINGS" "$HOME_DIR/recordings/current"
+  stamp "recordings kept in $READINGS"
 }
 
 # ---- scored round by round, as the committed tooling scores a round, then added up

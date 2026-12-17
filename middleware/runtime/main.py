@@ -8,6 +8,7 @@ stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "drained", "id": n, "stats": {...}}                the answer to a drain
 The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no-sweeps`: a sweep in this one would hold up the reading of every tree.
 stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags), {"cmd": "quit"}.
+AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646).
 
 This is GPL code, as the emulator is. The middleware that starts it is a separate program and never imports it (ADR 0047, Decision 3).
 """
@@ -133,6 +134,105 @@ class Ordered:
         return out
 
 
+class Feed:
+    """What the runtime does with each thing it is told, and the one place that does it: the loop below calls it, and so does replay.py over a recording (A11-646), so that a replay is the same calls the run made and not a copy of them.
+    `clock` is the time the runtime reads for the order of snapshots and for the idle moments."""
+    def __init__(self, predictor, send, clock=time.time):
+        self.predictor, self.send, self.clock = predictor, send, clock
+        self.ordered = Ordered(); self.told = {}; self.taken = 0      # `told`: the last failure that `guarded` said; `taken`: the results the last `collect_sweeps` took
+
+    def handle(self, kind, body, arrived_at=0):
+        try:
+            if kind in ('snap', 'failed'): pass      # a failed read is for AE_DUMP alone: a later tree may still answer what waits
+            elif kind == 'page': self.predictor.on_page_event(body)
+            elif kind == 'swept': self.collect_sweeps()
+            elif kind in ('error', 'verify'): self.send({'type': 'record', 'rec': {'kind': kind, **body}})
+            elif kind == 'facts': self.send({'type': 'record', 'rec': {'kind': 'page-facts', **body}})      # agreement mode's, for the table of units (cdp.py)
+            elif kind in ('ready', 'attached'): self.send({'type': 'record', 'rec': start_record(kind, body, arrived_at)})
+        except BaseException as e:
+            import traceback; traceback.print_exc()
+            self.send({'type': 'record', 'rec': {'kind': 'error', 'where': kind, 'message': f'{type(e).__name__}: {e}'}})
+
+    def collect_sweeps(self):
+        """What the sweeper has sent back; how many results that took is what a recording keeps of it (`Recording.swept`)."""
+        waiting = len(self.predictor.sweeping)
+        try: self.predictor.collect_sweeps()
+        finally: self.taken = waiting - len(self.predictor.sweeping)
+
+    def snapshots(self, final=False):
+        for snap in self.ordered.ready(self.clock(), final):
+            try: self.predictor.on_snapshot(snap)
+            except BaseException as e:
+                import traceback; traceback.print_exc()
+                self.send({'type': 'record', 'rec': {'kind': 'error', 'where': 'snapshot', 'message': f'{type(e).__name__}: {e}'}})
+
+    def arrive(self, kind, body, arrived):
+        """One thing that came while the runtime was not draining."""
+        if kind == 'snap': self.ordered.add(body, arrived); self.snapshots()
+        elif kind == 'page': self.handle('page', body)
+        elif kind == 'ready':      # the browser was reached again (Playwright replaced the worker's browser): what it told before is done with, and its numbers begin again
+            self.snapshots(final=True); self.ordered.reset(); guarded(self.send, 'restart', self.predictor.restart, self.told); self.handle(kind, body, arrived)
+        else: self.handle(kind, body, arrived)
+
+    def take(self, kind, body, arrived):
+        """One thing that came while a drain waits."""
+        if kind == 'snap': self.ordered.add(body, arrived)
+        elif kind == 'page': self.handle('page', body)
+        else: self.handle(kind, body, arrived)
+
+    def tick(self, busy):
+        """Nothing came for a moment. `busy` is asked after the snapshots are read, in this order: a tree is in the inbox before the browser's side stops being busy."""
+        self.snapshots()
+        guarded(self.send, 'idle', lambda: idle(self.predictor, busy(), self.ordered.held, self.clock()), self.told)
+
+    def drained(self):
+        """The drain's end: what is held is read, the sweeps are made and the flags derived. The totals of the run."""
+        self.snapshots(final=True)
+        stats = finished(self.predictor, self.send); stats['lostSnapshots'] = self.ordered.lost
+        return stats
+
+
+class Recording:
+    """AE_RECORD: one row for each thing the runtime did, for replay.py. A row is written when the next begins, with what the runtime read from the clock while it did it, for the loop (`clock`) and for the predictor
+    (`predict`: predict.py's own `time.time()`), and with the answers of the browser's side that it asked (`busy`) and the sweeps' results that it took (`taken`). A replay gives each call the same time and the same answers,
+    so what the predictor does is what it did, whatever the machine is doing meanwhile (A11-646). A row of what the browser's side told is the old recording's (`k`, `arrived`, `body`), and `drain` marks one taken in a drain.
+    The body is written as it came, before the predictor indexes it."""
+    VERSION = 2
+
+    def __init__(self, path, **meta):
+        self.file = open(path, 'a', buffering=1); self.row = None
+        self.file.write(json.dumps({'k': 'meta', 'v': self.VERSION, **meta}, separators=(',', ':')) + '\n')
+
+    def step(self, kind, **fields):
+        self.flush()
+        self.row = {'head': json.dumps({'k': kind, **fields}, separators=(',', ':')), 'clock': [], 'predict': [], 'extra': {}}
+
+    def flush(self):
+        row, self.row = self.row, None
+        if row is None: return
+        extra = {k: v for k, v in {'clock': row['clock'], 'predict': row['predict'], **row['extra']}.items() if v or v == 0}
+        self.file.write(row['head'][:-1] + ''.join(f',"{k}":{json.dumps(v, separators=(",", ":"))}' for k, v in extra.items()) + '}\n')
+
+    def clock(self): return self.read(time.time(), 'clock')
+
+    def predict_clock(self): return self.read(time.time(), 'predict')
+
+    def read(self, now, which):
+        if self.row is not None: self.row[which].append(now)
+        return now
+
+    def answered(self, **fields):
+        if self.row is not None: self.row['extra'].update(fields)
+
+    def close(self): self.flush(); self.file.close()
+
+
+class RecordedTime:
+    """What predict.py reads `time` as while a run is recorded: the real clock, read through the recording."""
+    perf_counter = staticmethod(time.perf_counter)
+    def __init__(self, recording): self.time = recording.predict_clock
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int, required=True); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure')
     args = ap.parse_args()
@@ -144,6 +244,8 @@ def main():
     t0 = time.time()
     sweeper = start_sweeper(not args.no_sweeps, inbox)      # before the boot here, so that the two boot side by side
     import predict      # NVDA's boot: seconds
+    record = open_recording(args)      # %p: this process's number, for a run with more than one runtime
+    if record: predict.time = RecordedTime(record)
     predictor = predict.Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper)
     cdp = None
     if args.cdp:
@@ -154,70 +256,64 @@ def main():
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None)
     def browser_busy(): return cdp is not None and cdp.busy()
     send({'type': 'ready', 'bootMs': round((time.time() - t0) * 1000)})
-    ordered = Ordered(); told = {}      # `told`: the last failure that `guarded` said
+    feed = Feed(predictor, send, record.clock if record else time.time)
     dump = open(os.environ['AE_DUMP'], 'a', buffering=1) if os.environ.get('AE_DUMP') else None      # a log of what arrived and when, for finding what a run lost
-    record = open(os.environ['AE_RECORD'].replace('%p', str(os.getpid())), 'a', buffering=1) if os.environ.get('AE_RECORD') else None      # everything the runtime was told, whole, for replay.py (%p: this process's number, for a run with more than one runtime)
-    def note(kind, body, arrived):
-        if record and kind in ('snap', 'page', 'ready'): record.write(json.dumps({'k': kind, 'arrived': arrived, 'body': body}, separators=(',', ':')) + '\n')
+    def note(kind, body, arrived, draining=False):
+        if record and kind in ('snap', 'page', 'ready', 'attached', 'error', 'verify', 'facts'): record.step(kind, arrived=arrived, body=body, **({'drain': 1} if draining else {}))      # `attached` and the rest: records the runtime sends as they came
+        elif record and kind == 'swept': record.step(kind, arrived=arrived, **({'drain': 1} if draining else {}))      # what a sweep found is not kept: replay.py asks the sweeper again
         if not dump: return
         row = {'kind': kind, 'arrived': round(arrived * 1000), **{k: body[k] for k in ('seq', 't', 'page', 'why', 'url', 'ms', 'key', 'cmd', 'error') if k in body}}
         if kind == 'snap': f = next((n for n in body['nodes'] if n['ix'] == body['focusIx']), None); row.update(nodes=len(body['nodes']), focus=f and f'{f["role"]} {f.get("name")}')
         dump.write(json.dumps(row) + '\n')
 
-    def handle(kind, body, arrived_at=0):
-        try:
-            if kind in ('snap', 'failed'): pass      # a failed read is for AE_DUMP alone: a later tree may still answer what waits
-            elif kind == 'page': predictor.on_page_event(body)
-            elif kind == 'swept': predictor.collect_sweeps()
-            elif kind in ('error', 'verify'): send({'type': 'record', 'rec': {'kind': kind, **body}})
-            elif kind == 'facts': send({'type': 'record', 'rec': {'kind': 'page-facts', **body}})      # agreement mode's, for the table of units (cdp.py)
-            elif kind in ('ready', 'attached'): send({'type': 'record', 'rec': start_record(kind, body, arrived_at)})
-        except BaseException as e:
-            import traceback; traceback.print_exc()
-            send({'type': 'record', 'rec': {'kind': 'error', 'where': kind, 'message': f'{type(e).__name__}: {e}'}})
-
-    def snapshots(final=False):
-        for snap in ordered.ready(time.time(), final):
-            try: predictor.on_snapshot(snap)
-            except BaseException as e:
-                import traceback; traceback.print_exc()
-                send({'type': 'record', 'rec': {'kind': 'error', 'where': 'snapshot', 'message': f'{type(e).__name__}: {e}'}})
-
     def take(kind, body, arrived):
         """One thing that came while a drain waits; False for a quit."""
-        note(kind, body, arrived)
-        if kind == 'snap': ordered.add(body, arrived)
-        elif kind == 'page': handle('page', body)
-        elif kind == 'cmd' and body['cmd'] == 'quit': return False
-        else: handle(kind, body, arrived)
+        note(kind, body, arrived, draining=True)
+        if kind == 'cmd' and body['cmd'] == 'quit': return False
+        feed.take(kind, body, arrived)
+        if record and kind == 'swept': record.answered(taken=feed.taken)
+
+    def busy():
+        answer = browser_busy() or not inbox.empty()
+        if record: record.answered(busy=answer)
+        return answer
 
     while True:
         try: kind, body, arrived = inbox.get(timeout=0.05)
         except queue.Empty:
             if cdp: cdp.wait_for_first_reads()      # a page's first tree is read before the speech of the last one goes on: the page may be closed before it is
-            snapshots()
-            guarded(send, 'idle', lambda: idle(predictor, browser_busy() or not inbox.empty(), ordered.held, time.time()), told)      # in this order: a tree is in the inbox before the browser's side stops being busy
+            if record: record.step('tick', arrived=time.time())
+            feed.tick(busy)
             continue
         if cdp and kind in ('page', 'snap'): cdp.wait_for_first_reads()
         note(kind, body, arrived)
-        if kind == 'snap': ordered.add(body, arrived); snapshots()
-        elif kind == 'page': handle('page', body)
-        elif kind == 'ready':      # the browser was reached again (Playwright replaced the worker's browser): what it told before is done with, and its numbers begin again
-            snapshots(final=True); ordered.reset(); guarded(send, 'restart', predictor.restart, told); handle(kind, body, arrived)
-        elif kind == 'cmd':
+        if kind == 'cmd':
             if body['cmd'] == 'quit': break
             if body['cmd'] == 'drain':
                 drain_inbox(inbox, take, browser_busy)      # whatever the browser is still posting, and reading
                 take_the_rest(inbox, take, cdp)
-                snapshots(final=True)
-                stats = finished(predictor, send); stats['lostSnapshots'] = ordered.lost
+                if record: record.step('drained', id=body.get('id'))
+                stats = feed.drained()
                 if cdp: stats['treeReads'] = cdp.reads
+                if record: record.flush()
                 send({'type': 'drained', 'id': body.get('id'), 'stats': stats})
-        else: handle(kind, body, arrived)
+        else:
+            feed.arrive(kind, body, arrived)
+            if record and kind == 'swept': record.answered(taken=feed.taken)
+    if record: record.close()
     if cdp: cdp.stop()      # the reader processes end meanwhile with the sweeper: they are all given the 3 s before the middleware kills this process
     if sweeper: sweeper.close()
     if cdp: cdp.join()
     server.shutdown()
+
+
+def open_recording(args):
+    """The recording AE_RECORD asks for, or None. Its first row says how the runtime was started, and AE_RECORD_META (a JSON object: what the run's maker knows, the commit and the capture side's fingerprint) is in it."""
+    path = os.environ.get('AE_RECORD')
+    if not path: return None
+    try: made_by = json.loads(os.environ.get('AE_RECORD_META') or '{}')
+    except ValueError: made_by = {}      # a header that cannot be read is no reason to lose the recording
+    return Recording(path.replace('%p', str(os.getpid())), **{**made_by, 'sweeps': not args.no_sweeps, 'reportFocus': args.report_focus})
 
 
 if __name__ == '__main__': main()
