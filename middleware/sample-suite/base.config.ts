@@ -1,5 +1,12 @@
+import { execFileSync } from "node:child_process";
 import type { PlaywrightTestConfig } from "@playwright/test";
 import { STATE } from "./tests/banner/state.ts";
+
+// Each run serves its pages on a port of its own (A11-654): SAMPLE_SUITE_PORT where a person pins one, else a free loopback port the system names. The runner writes it to the environment while it loads this file,
+// and its workers inherit that environment, so every load of the file agrees. The port is found here in a child process, because a config cannot await, and not through ../src/ports.ts, because the suite runs from copies with no ../src.
+process.env.SAMPLE_SUITE_PORT ||= execFileSync(process.execPath, ["-e", `const s = require("node:net").createServer(); s.listen(0, "127.0.0.1", () => { console.log(s.address().port); s.close(); });`], { encoding: "utf8" }).trim();
+const port = process.env.SAMPLE_SUITE_PORT;
+const origin = `http://127.0.0.1:${port}`;
 
 // The suite's configuration as a team has it. Nothing here mentions a screen reader.
 export const config: PlaywrightTestConfig = {
@@ -7,8 +14,9 @@ export const config: PlaywrightTestConfig = {
   fullyParallel: true,
   workers: process.env.WORKERS ? Number(process.env.WORKERS) : 2,
   reporter: [["html", { open: "never" }], ["json", { outputFile: "test-results/report.json" }]],
-  webServer: { command: "node serve.mjs", url: "http://127.0.0.1:4173/index.html", reuseExistingServer: true },
-  use: { baseURL: "http://127.0.0.1:4173" },
+  // never reuse a server: one already on the port (a pinned port a stale server holds) stops the run, it is not tested in place of this checkout's pages
+  webServer: { command: "node serve.mjs", url: `${origin}/index.html`, env: { PORT: port }, reuseExistingServer: false },
+  use: { baseURL: origin },
   projects: [
     { name: "fixtures", testDir: "./tests/fixtures" },
     // contexts the suite opens itself (`browser.newContext()`): the DevTools tree serves them like any other page (A11-229)

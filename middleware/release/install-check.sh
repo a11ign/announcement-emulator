@@ -6,7 +6,7 @@
 #
 #     middleware/release/install-check.sh <dry-run output directory> <release-files directory> <log file>
 #
-# <dry-run output> is what dry-run.sh wrote (the packed package and its version). The suite serves its pages on port 4173 (sample-suite/base.config.ts). PLAYWRIGHT_DEPS ("--with-deps" on Ubuntu) is passed to `npx playwright install`. Needs: node, npm, python3, curl.
+# <dry-run output> is what dry-run.sh wrote (the packed package and its version). The suite serves its pages on a free port of its own (SAMPLE_SUITE_PORT pins one; sample-suite/base.config.ts). PLAYWRIGHT_DEPS ("--with-deps" on Ubuntu) is passed to `npx playwright install`. Needs: node, npm, python3, curl.
 set -eu
 DRY="$(cd "${1:?the dry-run output directory}" && pwd)"
 FILES="$(cd "${2:?the release-files directory}" && pwd)"
@@ -17,7 +17,6 @@ W="$(mktemp -d)"; trap 'kill "${SERVER:-}" 2>/dev/null || true; rm -rf "${W:?}"'
 
 mkdir -p "$W/mirror" && cp -R "$FILES/assets" "$W/mirror/v$VERSION"
 SERVE_PORT="${MIRROR_PORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}"      # a free port: another job on the machine may hold 8099
-unset PORT      # the sample suite's server listens on $PORT where it is set, and Playwright waits for it on 4173
 python3 -m http.server "$SERVE_PORT" --bind 127.0.0.1 --directory "$W/mirror" >/dev/null 2>&1 & SERVER=$!
 for _ in $(seq 1 50); do curl -sf -o /dev/null "http://127.0.0.1:$SERVE_PORT/v$VERSION/SHA256SUMS" && break; sleep 0.2; done
 curl -sf -o /dev/null "http://127.0.0.1:$SERVE_PORT/v$VERSION/SHA256SUMS" || { echo "the mirror did not start" >&2; exit 1; }
