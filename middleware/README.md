@@ -141,7 +141,7 @@ npx foresay test --viewport 1280x720
 - A viewport you wrote down is never changed: a project's own `use.viewport`, the one in your top-level `use`, and the one of a `devices[...]` descriptor all win over the default and over the option. To read such a project at another size, change that project.
 - Firefox and WebKit projects, and projects Foresay is not attached to, are left as they were.
 - A test that reads a page at another size gets a prediction that is less like what NVDA said on the fleet's window.
-- The agreement figures below were measured at the fleet's 1920 x 1080 window, each page read at the viewport its fleet records give (A11-665).
+- The agreement figures below were measured at the fleet's 1920 x 1080 window, each page read at the viewport its fleet records give.
 
 ## How far to trust it
 
