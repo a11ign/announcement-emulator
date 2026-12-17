@@ -34,11 +34,11 @@ The ticket's figures predate A11-597, A11-613, A11-659, A11-660 and A11-663 and 
 
 ## What it shows
 
-- **The loss did not recur on today's `main` on this host.** In 12 page reads (6 runs of 5 pages) 1 move of about 3,700 had no node because it timed out (TfL, loaded, before); the others without one were `closed` (the page went first: nidirect once, Sheffield twice, as the walk ended). The cause the ticket looked for is therefore **not established by this read**, and it is not shown to be gone: the five fixes that merged since the ticket was written are the likelier reason, and the host's speed may be another.
+- **The loss did not recur on today's `main` on this host.** In 30 page reads (6 runs of 5 pages) 1 move of about 4,500 had no node because it timed out (TfL, loaded, before); the others without one were `closed` (the page went first: nidirect once, Sheffield twice, as the walk ended). The cause the ticket looked for is therefore **not established by this read**, and it is not shown to be gone: the five fixes that merged since the ticket was written are the likelier reason, and the host's speed may be another.
 - **The one `timeout` (before, loaded)** had no stage answered and no read running: the page's own main thread. That is F3's case, and it is not fixed here (below).
 - **F1's live effect is unmeasured**: no timeout with a node answered came up, so only the unit tests (`runtime/test_resolution_wait.py`) show it.
 - **A read is often running when a move is asked** (`readInFlight`: 557 of 753 moves in after run 1) and the browser still answers in time: median 8 to 13 ms for the node and for the role and name; the slowest answer was 462 ms on a calm host and 840 ms loaded, under the 1.5 s wait. F2's rule (at least half of the `timeout` moves had a read running) is not met, so **F2 is not made**.
-- **F4 (`no-element`, `failed`)**: none seen. `closed`: 4 moves in 6 runs, all at a walk's end.
+- **F4 (`no-element`, `failed`)**: none seen. `closed`: 3 moves in 6 runs, all at a walk's end.
 
 ## Follow-ups
 
