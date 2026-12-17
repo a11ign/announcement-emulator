@@ -230,7 +230,7 @@ LISTENER = r"""(() => {
 
 # What the table of units says of a page (A11-645), asked after a document's first loaded tree and only where the runtime measures agreement: a user's run asks its page nothing more. A consent platform is told by the
 # container its own script adds, as its documentation names it, so one that is added after it is asked, or is themed out of those names, reads as none. The
-# viewport's scroll behaviour is the root element's in every document (`body`'s is not passed on to it).
+# viewport takes `html`'s scroll behaviour in every document: in quirks mode the scrolling element is `body`, whose own is not passed on to it.
 PAGE_FACTS_JS = r"""(() => {
   const behavior = el => el ? getComputedStyle(el).scrollBehavior : null;
   const platforms = [
@@ -239,7 +239,7 @@ PAGE_FACTS_JS = r"""(() => {
     ['Osano', '.osano-cm-window'], ['CookieYes', '.cky-consent-container'], ['Termly', '#termly-code-snippet-support'], ['Axeptio', '#axeptio_overlay'],
   ];
   const found = platforms.find(([, marker]) => document.querySelector(marker));
-  return {scrollBehavior: behavior(document.documentElement), scrollBehaviorHtml: behavior(document.documentElement), scrollBehaviorBody: behavior(document.body),
+  return {scrollBehavior: behavior(document.scrollingElement), scrollBehaviorHtml: behavior(document.documentElement), scrollBehaviorBody: behavior(document.body),
     reducedMotionNoPreference: matchMedia('(prefers-reduced-motion: no-preference)').matches, viewportWidth: innerWidth, viewportHeight: innerHeight, consentVendor: found ? found[0] : null};
 })()"""
 

@@ -10,13 +10,13 @@ const here = import.meta.dirname;
 const stop = { round: "r", build: "b", reading: "devtools-linux", address: "http://capture-host:18101/", channel: "stops", verdict: "miss", class: "unexplained, stops", whose: "foresay" };
 // a stop below a 700-high window at the press, in it after a scroll of 700: smooth scrolling, and the fleet said `off screen`
 const scrolled = {
-  ...stop, i: 1, same_control: true, scroll_behavior: "smooth", fleet_text_1: "Fees, link, off screen", fleet_says_off_screen: true, fleet_agrees: true,
+  ...stop, i: 1, same_control: true, scroll_behavior_html: "smooth", fleet_text_1: "Fees, link, off screen", fleet_says_off_screen: true, fleet_agrees: true,
   before_left: 10, before_top: 900, before_width: 80, before_height: 20, before_scroll_x: 0, before_scroll_y: 0, viewport_width: 1000, viewport_height: 700,
   after_left: 10, after_top: 900, after_width: 80, after_height: 20, after_scroll_x: 0, after_scroll_y: 700,
 };
 const rows = [
   scrolled,
-  { ...scrolled, i: 2, scroll_behavior: "auto", fleet_text_1: "News, link", fleet_says_off_screen: false },
+  { ...scrolled, i: 2, scroll_behavior_html: "auto", fleet_text_1: "News, link", fleet_says_off_screen: false },
   { ...scrolled, i: 3, after_scroll_y: 0 }, // never brought into the window
   { ...scrolled, i: 4, same_control: false }, // Foresay's element is not the fleet's
   { ...scrolled, i: 5, fleet_text_2: "Fees, link", fleet_agrees: false }, // the two captures differ on `off screen`

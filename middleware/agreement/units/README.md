@@ -42,7 +42,7 @@ The table is `units`; `columns.json` has the types. A column the reading did not
 | `before_*`, `after_*` | the element in the tree in force at the key press, and in the first tree at least 100 ms after it: `left`, `top`, `width`, `height` (CSS pixels of the document), `offscreen`, `clipped_by`, `clipped_shut`, and the page's `scroll_x`, `scroll_y`. Stops and the clicked field only |
 | `viewport_width`, `viewport_height`, `scroll_dx`, `scroll_dy` | the window at the press, and how far the page scrolled between the two trees |
 | `stays_off_screen`, `foresay_says_off_screen`, `fleet_says_off_screen` | what the runtime decided, and whether each side said `off screen` |
-| `scroll_behavior`, `scroll_behavior_html`, `scroll_behavior_body`, `reduced_motion_no_preference` | the computed `scroll-behavior` the viewport takes (the root element's, so it equals `html`'s), that of `body`, and the browser's motion preference |
+| `scroll_behavior`, `scroll_behavior_html`, `scroll_behavior_body`, `reduced_motion_no_preference` | the computed `scroll-behavior` of the document's scrolling element, of `html` (which the viewport takes, and `smooth-scroll` reads) and of `body`, and the browser's motion preference |
 | `page_viewport_width`, `page_viewport_height`, `consent_vendor` | the page's window, and the consent banner's vendor where one is known |
 | `banner_state` | what the measure said of the two sides' consent banners |
 | `frozen_url` | where `frozen_pages.sh serve-start` serves the frozen page. It holds that server's address |
