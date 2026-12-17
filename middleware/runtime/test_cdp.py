@@ -433,9 +433,12 @@ class Resolving(unittest.TestCase):
         c = reader(); c.on_tree = lambda snap: None; c.target_of = {'s': 't'}; c.url_of = {}; c.on_event = lambda e: None
         c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'payload': json.dumps({'e': 'focusin', 'seq': 5, 'tag': 'a'})}})
         self.assertNotIn('contextId', c.ws.sent[0]['params'])
-        for m in list(c.ws.sent): c._handle({'id': m['id'], 'result': {'result': {'objectId': 'o'}}})
-        c._handle({'id': c.ws.sent[1]['id'], 'result': {'node': {'backendNodeId': 4}}}); c._handle({'id': c.ws.sent[2]['id'], 'result': {'nodes': []}})
+        c._handle({'id': c.ws.sent[0]['id'], 'result': {'result': {'objectId': 'o'}}})      # the element; the menu root is asked for beside it (A11-663) and not answered here
+        c._handle({'id': first_sent(c, 'DOM.describeNode')['id'], 'result': {'node': {'backendNodeId': 4}}}); c._handle({'id': first_sent(c, 'Accessibility.getPartialAXTree')['id'], 'result': {'nodes': []}})
         self.assertTrue(any(m['method'] == 'Runtime.evaluate' and 'delete(5)' in m['params']['expression'] for m in c.ws.sent))
+
+
+def first_sent(c, method): return next(m for m in c.ws.sent if m['method'] == method)
 
 
 def asked_nothing_of(c):
@@ -597,8 +600,8 @@ class WhereTheFocusHasBeen(unittest.TestCase):
     def test_the_node_the_browser_names_for_a_focus_is_kept_for_the_reader(self):
         c = reader(); c.on_tree = lambda snap: None; c.url_of = {}; c.on_event = lambda e: None; c.target_of = {'s': 't'}
         c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'payload': json.dumps({'e': 'focusin', 'seq': 1, 'tag': 'a'})}})
-        for m in list(c.ws.sent): c._handle({'id': m['id'], 'result': {'result': {'objectId': 'o'}}})
-        c._handle({'id': c.ws.sent[1]['id'], 'result': {'node': {'backendNodeId': 42}}}); c._handle({'id': c.ws.sent[2]['id'], 'result': {'nodes': []}})
+        c._handle({'id': c.ws.sent[0]['id'], 'result': {'result': {'objectId': 'o'}}})      # the element; the menu root is asked for beside it (A11-663) and not answered here
+        c._handle({'id': first_sent(c, 'DOM.describeNode')['id'], 'result': {'node': {'backendNodeId': 42}}}); c._handle({'id': first_sent(c, 'Accessibility.getPartialAXTree')['id'], 'result': {'nodes': []}})
         self.assertEqual(c.visited, {'s': {42}})
 
     def test_a_focus_the_browser_could_not_name_is_not_kept(self):

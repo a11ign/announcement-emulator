@@ -22,7 +22,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 for sub in ('emu', 'q3'): sys.path.insert(0, os.path.join(ROOT, sub))      # the bundle keeps the repository's own layout
 os.environ.setdefault('EMU_NVDA_INI', os.path.join(ROOT, 'q3', 'nvda-fleet.ini'))      # the fleet's NVDA settings, as q3/emulate.py runs them
 os.environ.setdefault('EMU_FLEET_VOICES', '1')
-import flags
+import flags, focus_tree
 from sweeper import sweep_snapshot
 
 DRAWN_FROM = 0x2100      # the first code point an icon CSS draws is taken to have (cdp.py `LISTENER` takes the same): symbols, arrows and private-use glyphs lie above it, Latin letters and punctuation below
@@ -464,6 +464,15 @@ def held_before(page, event):
     return None, None
 
 
+def grafted_focus(page, event):
+    """(the tree in force at the move with the event's `focusTree` placed in it, the element's node there), or (None, None): where the event carries none, where no tree was in force (a tree read after the move never answers it: A11-597's Decisions), or where
+    no ancestor of the element is in that tree."""
+    before = trees_around(page.trees, event['t'])[0]
+    grafted = None if before is None else focus_tree.graft(before, event)
+    node = None if grafted is None else node_of_element(grafted, event)
+    return (grafted, node) if node is not None else (None, None)
+
+
 def focused_of(snap, fits):
     """Of several nodes that fit, the one the tree itself has focused, else the first in tree order."""
     return next((n for n in fits if n['ix'] == snap['focusIx']), fits[0])
@@ -769,6 +778,8 @@ class Predictor:
                 return True
         if node is None:
             last_try = final or e.get('tries', 0) >= 2
+            if last_try: snap, node = grafted_focus(page, e)      # no tree has had the element by the last try (a menu shown only while it has the focus is in none): the browser's part of its tree at the move
+        if node is None:
             snap, node = page.last, match_focus(page.last, e, last_resort=last_try)
             if node is None and not last_try: return False
         if node is None:
