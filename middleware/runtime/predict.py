@@ -436,7 +436,6 @@ def match_focus(snap, event, last_resort=True):
         named = [n for n in fits if normal(n.get('name')) == normal(event['axName']) and (not event.get('axRole') or n['role'] == event['axRole'])]
         if named: return focused_of(snap, named)
         if not last_resort: return None      # the browser has named it and this tree does not have it yet: the next tree may
-    elif backend is not None and not last_resort and any('backendId' in n for n in snap['nodes']): return None      # the browser has named its node and this tree does not have it yet
     names = {normal(n) for n in event.get('names', [])}
     if not names and event.get('pictured'):      # an element of pictures only (a logo link) is named by their `alt` words; where no node has them, it is guessed as one with no name
         drawn = [n for n in fits if squashed(n.get('name')) == squashed(event['pictured'])]
