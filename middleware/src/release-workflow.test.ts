@@ -63,7 +63,7 @@ test("the dry run is not part of the merge gate", () => {
 // ---- release.yml: the real path, behind `private` -----------------------------------------------------------------------------------------------------------------------------------
 
 const RELEASE = workflow("release.yml");
-const TOOLCHAIN_SHA = /^a11ign\/toolchain\/\.github\/workflows\/release-per-merge\.yml@[0-9a-f]{40}$/;
+const TOOLCHAIN_SHA = /^hey-proxie\/toolchain\/\.github\/workflows\/release-per-merge\.yml@[0-9a-f]{40}$/;
 
 test("release.yml runs on a push to main only: no dispatch, no pull request, no schedule, no merge queue", () => {
   assert.deepEqual(Object.keys(RELEASE.on ?? {}), ["push"]);
