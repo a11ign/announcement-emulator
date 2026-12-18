@@ -11,6 +11,7 @@ import atexit, json, os, queue, signal, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
+SWEEP_WAIT = 300      # seconds a sweep that was sent may take to answer before a drain stops waiting for it: its budget is 120 s, checked only between steps (`sweep_snapshot`), and the first sweep also waits for the sweeper's own NVDA to boot
 GONE = {'gone': True}      # the last result there is: the process has ended, or says what is no result
 
 
@@ -69,7 +70,7 @@ def go_where_the_read_through_ends(walker, sweep, deadline):
 class Sweeper:
     """The sweeper process, started at once, so that its NVDA boots beside the runtime's. A result is put in `results` and then given to `deliver`, from a thread that reads the process."""
     def __init__(self, deliver=lambda result: None, command=None):
-        self.deliver = deliver; self.results = queue.Queue()
+        self.deliver = deliver; self.results = queue.Queue(); self.sent = {}      # `sent`: when (`time.monotonic()`) each sweep that has no result yet was written to the process, by its number
         self.child = subprocess.Popen(command or [sys.executable, '-I', os.path.join(HERE, 'sweeper.py')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8')
         threading.Thread(target=self._read, daemon=True, name='sweeper').start()
 
@@ -79,19 +80,34 @@ class Sweeper:
         finally: self._give(GONE)      # also for a line that is no result: nothing that waits is left to wait for ever
 
     def _give(self, result):
-        self.results.put(result); self.deliver(result)
+        self.results.put(result)      # before `sent` is told of it: a wait that finds no sweep out then finds the result queued (`next_result`)
+        if result.get('gone'): self.sent.clear()
+        else: self.sent.pop(result.get('id'), None)
+        self.deliver(result)
 
     def send(self, ident, snap):
         """Asks for a sweep of a tree; False when the process takes no more."""
         tree = {k: v for k, v in snap.items() if not k.startswith('_')}      # `_pos` and the like are index_children's (predict.py), made from the nodes, and many times their size
-        try: self.child.stdin.write(json.dumps({'id': ident, 'snap': tree}, separators=(',', ':')) + '\n'); self.child.stdin.flush()
-        except OSError: return False
+        line = json.dumps({'id': ident, 'snap': tree}, separators=(',', ':')) + '\n'
+        self.sent[ident] = time.monotonic()
+        try: self.child.stdin.write(line); self.child.stdin.flush()
+        except OSError: self.sent.pop(ident, None); return False
+        except BaseException: self.sent.pop(ident, None); raise      # what was not written is not waited for
         return True
 
     def next_result(self, wait):
-        """The next result that has not been taken; None where there is none and it is not to be waited for."""
-        try: return self.results.get(block=wait)
+        """The next result that has not been taken; None where there is none and it is not to be waited for, or, with `wait`, where the oldest sweep sent has had SWEEP_WAIT seconds and gave none (`late`)."""
+        try: return self.results.get(timeout=self.wait_left()) if wait else self.results.get_nowait()
         except queue.Empty: return None
+
+    def wait_left(self):
+        """Seconds until the oldest sweep sent without a result is late; none is waited for where none is out."""
+        try: return max(0, min(tuple(self.sent.values())) + SWEEP_WAIT - time.monotonic())
+        except ValueError: return 0
+
+    def late(self):
+        """Whether a sweep was sent that has had no result in SWEEP_WAIT seconds."""
+        return bool(self.sent) and self.wait_left() == 0
 
     def close(self, timeout=QUIT_WAIT): end_children([self.child], timeout)
 

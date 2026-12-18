@@ -24,6 +24,7 @@ os.environ.setdefault('EMU_NVDA_INI', os.path.join(ROOT, 'q3', 'nvda-fleet.ini')
 os.environ.setdefault('EMU_FLEET_VOICES', '1')
 import flags, focus_tree
 from sweeper import sweep_snapshot
+import sweeper as sweeper_module
 
 DRAWN_FROM = 0x2100      # the first code point an icon CSS draws is taken to have (cdp.py `LISTENER` takes the same): symbols, arrows and private-use glyphs lie above it, Latin letters and punctuation below
 PAGE_SWEEP_LIMIT = 6      # the most sweeps of one page's later states (a route, a dialog): each costs seconds on a real page, and a page can change state without end. A `load` is always swept, and is not counted
@@ -946,7 +947,11 @@ class Predictor:
         self.sweep_count += 1
         if self.sweeper:
             self.sweeping[self.sweep_count] = walk
-            if not self.sweeper.send(self.sweep_count, snap): self.lose_sweeper()
+            try: sent = self.sweeper.send(self.sweep_count, snap)
+            except Exception as e:      # a walk that was never sent has no result to wait for: it is told, and the caller's guard tells the exception (A11-688)
+                del self.sweeping[self.sweep_count]; self.stats['failedSweeps'] += 1
+                self.fail_walk(walk, f'the tree could not be sent to the sweeper: {type(e).__name__}: {e}'); raise
+            if not sent: self.lose_sweeper()
             return True
         self.doc = None; self.doc_page = None      # the buffer in use is replaced; the next event builds its own
         self.record_walk(walk, sweep_snapshot(snap, self.nvda))
@@ -956,25 +961,39 @@ class Predictor:
         """Records what the sweeper has sent back; with `wait`, until no sweep is out."""
         while self.sweeping:
             result = self.sweeper.next_result(wait)
-            if result is None: return
+            if result is None:
+                if wait: self.sweeps_late()      # a wait that came back with nothing is one that ran out (`Sweeper.next_result`)
+                return
             self.on_swept(result)
+
+    def sweeps_late(self):
+        """The walks that are out gave no result in SWEEP_WAIT seconds (A11-688): they are told as not made, and `finish` goes on. A sweeper that was sent a sweep and has not answered is stuck in it, and is ended and lost, since
+        what is sent after it waits behind it. Walks the sweeper was never sent, which `run_sweep` no longer leaves out, are told alone and the sweeper goes on."""
+        if self.sweeper.sent:
+            message = f'no sweep result came within {sweeper_module.SWEEP_WAIT} s: the sweeper is ended, and the sweeps that waited for it are not made'
+            self.sweeper.close(timeout=0)
+            return self.lose_sweeper(f'the sweeper gave no result within {sweeper_module.SWEEP_WAIT} s', message)
+        lost = list(self.sweeping.values()); self.sweeping.clear(); self.stats['failedSweeps'] += len(lost)
+        self.sweeper_failed(f'{len(lost)} sweeps were out that the sweeper was never sent: they are not made')
+        for walk in lost: self.fail_walk(walk, 'the sweep was never sent to the sweeper')
 
     def on_swept(self, result):
         """One result of the sweeper's: what a walk found, or why it has none; or that the sweeper has gone."""
         if result.get('gone'): return self.lose_sweeper()
-        walk = self.sweeping.pop(result['id'])
+        walk = self.sweeping.pop(result['id'], None)
+        if walk is None: return      # the answer to a sweep that was given up on (`sweeps_late`)
         if 'found' in result: return self.record_walk(walk, result['found'])
         self.stats['failedSweeps'] += 1
         self.sweeper_failed(f'a sweep failed: {result["error"]}')
         self.fail_walk(walk, f'the sweep failed: {result["error"]}')
 
-    def lose_sweeper(self):
-        """The sweeper takes and gives nothing more: the sweeps that are with it, and those that wait, are not made. Said once."""
+    def lose_sweeper(self, reason='the sweeper process ended before this state was swept', said=None):
+        """The sweeper takes and gives nothing more: the sweeps that are with it, and those that wait, are not made. Said once, as `said` or as the sweeper's end."""
         lost = [*self.sweeping.values(), *self.pending_sweeps]
         self.stats['failedSweeps'] += len(lost); self.sweeping.clear(); self.pending_sweeps.clear()
-        if not self.sweeper_lost: self.sweeper_failed(f'the sweeper has ended: {len(lost)} sweeps that waited for it are not made, nor is any after them')
+        if not self.sweeper_lost: self.sweeper_failed(said or f'the sweeper has ended: {len(lost)} sweeps that waited for it are not made, nor is any after them')
         self.sweeper_lost = True
-        for walk in lost: self.fail_walk(walk, 'the sweeper process ended before this state was swept')
+        for walk in lost: self.fail_walk(walk, reason)
 
     def sweeper_failed(self, message):
         self.emit({'kind': 'error', 't': round(time.time() * 1000), 'where': 'sweeper', 'message': message})

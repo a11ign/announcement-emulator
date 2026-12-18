@@ -47,7 +47,9 @@ class RecordedSweeper(sweeper.Sweeper):
     def next_result(self, wait):
         if not wait and self.allowed <= 0: return None
         self.allowed -= 1
-        return self.results.get()      # the run had it by then: the process is waited for
+        result = super().next_result(True)      # the run had it by then: the process is waited for, as far as a run waits (`SWEEP_WAIT`)
+        if result is None and not wait: raise RuntimeError('the recording took a sweep result at this row that the sweeper did not give within SWEEP_WAIT')      # not a replay that goes on with its records in another order
+        return result
 
 
 def replay_recorded(meta, rows, sweeps=True, report_focus=False):
