@@ -599,4 +599,85 @@ class Whole(unittest.TestCase):
             self.assertIn('up', text)
 
 
+class LeftOutStops(unittest.TestCase):
+    """A11-681: the Tab stops `measure.py` keeps out of every figure under `second-lap` and `outside-page` (A11-610) are listed beside `page state`, are no miss, and a figure made without that rule is not moved against."""
+    LEFT_OUT = {'second-lap': {'units': 3, 'pages': 2}, 'outside-page': {'units': 1, 'pages': 1}}
+    NONE = {'second-lap': {'units': 0, 'pages': 0}, 'outside-page': {'units': 0, 'pages': 0}}
+    SHAPES = 'agreement by shape\n    1 / 5    20.0% |    5 / 5   100.0% |    5 / 5   100.0%  NAME + ROLE\n'
+    LINE = "  stops out of the figure on https://example.com/: 1 outside the page (the browser's own UI), 2 after the walk's first lap\n"
+
+    def rows(self):
+        kept = [row(GOV, 'stops', 0, 'a', 'a'), row(GOV, 'stops', 1, 'b', 'c', klass='unexplained'), row(GOV, 'stops', 0, 'a', 'a', 'fleet-vs-fleet'), row(GOV, 'stops', 1, 'b', 'b', 'fleet-vs-fleet')]
+        out = [row(GOV, 'stops', 5, 'x', None, 'second-lap'), row(GOV, 'stops', 6, 'y', None, 'second-lap'), row(TFL, 'stops', 7, 'z', None, 'second-lap'), row(TFL, 'stops', 8, 'w', None, 'outside-page')]
+        return kept + out
+
+    def build(self, root):
+        d = f'{root}/held-out/156.0.8078.4'
+        for name in ('ext-linux', 'devtools-linux'):
+            for directory in (name, name + '-second'): write(d, directory, self.rows(), pages=(GOV, TFL))
+            with open(f'{d}/{name}/blocked.json', 'w') as f: json.dump([], f)
+
+    def test_report_counts_them_by_kind_and_leaves_them_out_of_the_figure_and_every_miss_class(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work')
+            text, all_rates = rnd.report(root + '/work', root + '/out')
+            r = all_rates['held-out']['156.0.8078.4']['extension-linux']
+            self.assertEqual(r['leftOutStops'], self.LEFT_OUT)
+            self.assertEqual((r['headline'], r['causes']), ({'agreed': 1, 'units': 2}, {'emulator': 1}))
+            with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/rates.json') as f: self.assertEqual(json.load(f)['leftOutStops'], self.LEFT_OUT)
+            with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/misses.json') as f: self.assertEqual([m['expected'] for m in json.load(f)['misses']], ['b'])
+            self.assertIn("not in the figure: 3 stops of 2 pages after the walk's first lap, and 1 stops of 1 pages outside the page (the browser's own UI)", text)
+
+    def test_a_reading_made_before_the_rule_has_none_and_prints_nothing(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work')
+            for name in ('ext-linux', 'devtools-linux'):
+                for directory in (name, name + '-second'): write(f'{root}/work/held-out/156.0.8078.4', directory, self.rows()[:4], pages=(GOV, TFL))
+            text, all_rates = rnd.report(root + '/work', root + '/out')
+            self.assertEqual(all_rates['held-out']['156.0.8078.4']['extension-linux']['leftOutStops'], self.NONE)
+            self.assertNotIn('after the walk', text)
+
+    def test_a_rates_file_made_before_the_rule_is_still_rendered(self):
+        r = rnd.rates_of(reading(self.rows()[:4]), [], True)
+        old = {k: v for k, v in r.items() if k != 'leftOutStops'}
+        self.assertNotIn('after the walk', rnd.render_reading('x', old, None))
+
+    def test_the_previous_text_says_whether_it_was_made_with_the_rule(self):
+        self.assertTrue(rnd.has_left_out_stops('all channels: 1 of 2 units agreed\n' + self.LINE))
+        self.assertFalse(rnd.has_left_out_stops('all channels: 1 of 2 units agreed\n'))
+        self.assertFalse(rnd.has_left_out_stops(self.LINE.replace(': 1 outside', ': 0 outside').replace(', 2 after', ', 0 after')))      # a page with only stops the test did not reach
+
+    def figures(self, root, text):
+        os.makedirs(root + '/156/devtools-linux')
+        with open(root + '/156/devtools-linux/agreement.txt', 'w') as f: f.write(text)
+        return rnd.previous_of(root, '156', 'devtools-linux')
+
+    def test_a_figure_made_with_the_rule_is_not_moved_against_one_made_without_it(self):
+        with_rule = rnd.rates_of(reading(self.rows()[:4]), [], False, left_out=self.LEFT_OUT)    
+        with tempfile.TemporaryDirectory() as root:
+            without = self.figures(root, 'all channels: 63 of 100 units agreed = 63.0%\n' + self.SHAPES)
+        text = rnd.render_reading('x', with_rule, without)
+        self.assertIn("NOTE the previous figure lists no stops left out of it", text)
+        self.assertNotIn('points,', text)
+        self.assertNotIn('previous 20.0%', text)
+
+    def test_a_figure_made_without_the_rule_is_not_moved_against_one_made_with_it(self):
+        none = rnd.rates_of(reading(self.rows()[:4]), [], False)
+        with tempfile.TemporaryDirectory() as root:
+            made_with = self.figures(root, 'all channels: 1 of 2 units agreed = 50.0%\n' + self.LINE + self.SHAPES)
+        text = rnd.render_reading('x', none, made_with)
+        self.assertIn("NOTE the previous figure lists stops left out of it", text)
+        self.assertNotIn('points,', text)
+
+    def test_two_figures_made_the_same_way_are_still_compared(self):
+        with tempfile.TemporaryDirectory() as root:
+            with_rule = self.figures(root + '/a', 'all channels: 1 of 2 units agreed = 50.0%\n' + self.LINE + self.SHAPES)
+            without = self.figures(root + '/b', 'all channels: 1 of 2 units agreed = 50.0%\n' + self.SHAPES)
+        counted = rnd.rates_of(reading(self.rows()[:4]), [], False, left_out=self.LEFT_OUT)
+        none = rnd.rates_of(reading(self.rows()[:4]), [], False)
+        self.assertIn('against the previous figure (1 of 2 = 50.0%)', rnd.render_reading('x', counted, with_rule))
+        self.assertIn('against the previous figure (1 of 2 = 50.0%)', rnd.render_reading('x', none, without))
+        self.assertNotIn('NOTE the previous', rnd.render_reading('x', counted, with_rule) + rnd.render_reading('x', none, without))
+
+
 if __name__ == '__main__': unittest.main()

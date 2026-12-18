@@ -11,6 +11,9 @@ figures fill (middleware/results/agreement-round-1/rule.md).
 (A11-583, agreement/banner_state.py, measure.py's `banner`), or a fleet Tab walk that started with disclosures left open, which takes out only what the fleet read after its sweep pressed one and leaves that page's
 title, headings and landmarks in the figure (A11-595, A11-602, measure.py's `leftOpen`)). An `agreement.json` in which a compared page records no banner state is refused.
 A `page state` entry is not among the units a `misses.json` counts: the unit is out of the figure.
+A Tab stop `measure.py` kept under the kind `second-lap` (past the walk's first lap) or `outside-page` (on Edge's own toolbar) (A11-610, listed here by A11-681) is in no figure and is no miss: `rates.json` counts them as
+`leftOutStops` and the text lists them as it lists `page state`. `--previous` gives no movement against an `agreement.txt` made on the other side of that rule: the two figures differ by points the rule makes (1.4 to 2.0 on
+round two's records, `BAND` being 0.6), and the text says so.
 A unit `measure.py` kept under the kind `fleet-differs` (A11-621, round four on: the fleet's two captures disagree on it) is in no figure and in no miss class: `rates.json` counts it as `fleetDiffers` and says the
 figure with those units as `headlineWithFleetDiffers`, and the text prints both figures.
 `report` writes, under `--out`, `<set>/<build>/<source>-<os>/{agreement.txt,misses.json,rates.json}` for every reading, `round.txt` and `round.json`; with `--list` it also writes the held-out figures into the
@@ -110,6 +113,19 @@ def fleet_differs_of(set_dir, build, name):
     return {'units': len(units), 'agreed': sum(r['ok'] for r in units), 'pages': len({r['address'] for r in units})}
 
 
+LEFT_OUT_KINDS = ('second-lap', 'outside-page')      # the Tab stops measure.py keeps out of every figure and lists (A11-610): past the walk's first lap, and on Edge's own toolbar
+NO_LEFT_OUT = {kind: {'units': 0, 'pages': 0} for kind in LEFT_OUT_KINDS}
+
+
+def any_left_out(left_out): return any(left_out[kind]['units'] for kind in LEFT_OUT_KINDS)
+
+
+def left_out_stops_of(set_dir, build, name):
+    """{kind: {units, pages}} of the stops `measure.py` kept under `second-lap` and `outside-page`: they are in no figure and are no miss, as `page-state` units are not. A reading made before the rule (rounds one and two) has none."""
+    with open(os.path.join(set_dir, build, name, 'agreement.json')) as f: rows = json.load(f)['rows']
+    return {kind: {'units': len(found), 'pages': len({r['address'] for r in found})} for kind in LEFT_OUT_KINDS for found in [[r for r in rows if r['kind'] == kind]]}
+
+
 def pressed_open_of(set_dir, build, name):
     """{units, agreed, pages} of the units `measure.py` kept under the kind `page-state` only because the fleet's probe pressed a control open on a page that is otherwise compared (A11-620): they are in no figure, and
     `agreed` is how many of them the prediction matched all the same. The pages stay compared. A reading made before the rule has none."""
@@ -159,7 +175,7 @@ NO_FLEET_DIFFERS = {'units': 0, 'agreed': 0, 'pages': 0}
 NO_PRESSED_OPEN = dict(NO_FLEET_DIFFERS)
 
 
-def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_open=None):
+def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_open=None, left_out=None):
     """Everything a figure says by shape and by channel, the fleet against itself beside it: what is committed beside `agreement.txt` (`rates.json`) and what the list is filled from."""
     main, fleet = list(reading.main.values()), list(reading.fleet.values())
     agreed, units = cs.headline(reading)
@@ -179,6 +195,7 @@ def rates_of(reading, misses, held_out, aside=None, fleet_differs=None, pressed_
             'causes': dict(collections.Counter(m['cause'] for m in misses).most_common()), 'otherPageState': aside or {'units': 0, 'pages': 0},
             'secondRunUnread': {'pages': unread, 'headlineWithout': without_pages(reading, unread)},
             'fleetDiffers': differs, 'headlineWithFleetDiffers': {'agreed': agreed + differs['agreed'], 'units': units + differs['units']},
+            'leftOutStops': {kind: dict((left_out or NO_LEFT_OUT).get(kind) or NO_LEFT_OUT[kind]) for kind in LEFT_OUT_KINDS},
             'pressedOpen': pressed, 'headlineWithPressedOpen': {'agreed': agreed + pressed['agreed'], 'units': units + pressed['units']}}
 
 
@@ -283,6 +300,10 @@ def render_reading(name, rates, previous):
     if pressed and pressed['units']:      # of the units just named: the lists a press set aside on pages that stay compared (A11-620)
         out(f"      of them {pressed['units']} units of {pressed['pages']} pages are lists the fleet's probe pressed a control open before it read (the pages stay compared); "
             f"with them counted: {with_pressed['agreed']} of {with_pressed['units']} = {rate((with_pressed['agreed'], with_pressed['units']))}")
+    left_out = rates.get('leftOutStops') or NO_LEFT_OUT
+    if any_left_out(left_out):
+        out(f"    not in the figure: {left_out['second-lap']['units']} stops of {left_out['second-lap']['pages']} pages after the walk's first lap, and {left_out['outside-page']['units']} stops of {left_out['outside-page']['pages']} pages "
+            f"outside the page (the browser's own UI); they are no miss (`second-lap`, `outside-page`)")
     differs, with_them = rates.get('fleetDiffers'), rates.get('headlineWithFleetDiffers')
     if with_them:
         out(f"    not in the figure: {differs['units']} units of {differs['pages']} pages that the fleet's two captures disagree on (`fleet-differs`, the page's own state and no miss); "
@@ -291,14 +312,19 @@ def render_reading(name, rates, previous):
     if unread['pages']:
         w = unread['headlineWithout']
         out(f"    the second passive run recorded nothing for {len(unread['pages'])} compared pages; the figure leaves them in; with them left out: {w['agreed']} of {w['units']} = {rate((w['agreed'], w['units']))}")
-    if previous:
+    has_left_out = any_left_out(left_out)
+    like_for_like = not previous or previous.get('leftOut', has_left_out) == has_left_out      # a figure made with the rule against one made without it differs by points the rule makes
+    if previous and not like_for_like:
+        out(f"    NOTE the previous figure {'lists no' if has_left_out else 'lists'} stops left out of it past the walk's first lap or outside the page and this one {'does' if has_left_out else 'lists none'}: "
+            f"a figure made with A11-610's rule differs from one made without it by points the rule makes (1.4 to 2.0 on round two's records, the band is {BAND}), so no movement is given")
+    elif previous:
         before, now = previous['headline'], (every_unit['agreed'] + pressed_units['agreed'], every_unit['units'] + pressed_units['units'])      # like for like: the previous figure counts every unit, so this one does too
         out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}), counting the units the fleet disagrees on in both{' and the lists a press set aside' if pressed_units['units'] else ''}: {points(before, now):+.1f} points, {movement(before, now)}")
     out('    by channel (agreed / units, the fleet against itself beside it):')
     for ch, v in rates['byChannel'].items(): out(f"      {ch:<11} {v['agreed']:>4} / {v['units']:<4} {rate((v['agreed'], v['units'])):>6}   fleet {rate((v['ceiling']['agreed'], v['ceiling']['units'])):>6}")
     out('    by shape (the ten commonest; a flag is a low-confidence shape):')
     for s, v in list(rates['shapes'].items())[:cs.TOP]:
-        was = previous and not (differs and differs['units']) and not pressed_units['units'] and previous['shapes'].get(s)      # the shapes are counted without those units, so there is no like-for-like previous rate where there are some
+        was = previous and like_for_like and not (differs and differs['units']) and not pressed_units['units'] and previous['shapes'].get(s)      # the shapes are counted without those units, so there is no like-for-like previous rate where there are some
         move = f"   previous {rate(was)}: {movement(was, (v['agreed'], v['units']))}" if was else ''
         out(f"      {s[:52]:<52} {v['agreed']:>4} / {v['units']:<4} {rate((v['agreed'], v['units'])):>6}   fleet {rate((v['ceiling']['agreed'], v['ceiling']['units'])):>6}{move}{'   LOW CONFIDENCE' if v['lowConfidence'] else ''}")
     flagged = [s for s, v in rates['shapes'].items() if v['lowConfidence']]
@@ -320,14 +346,22 @@ def figure_with_fleet_differs(text):
     return (int(found[-1][0]), int(found[-1][1])) if found else None
 
 
+LEFT_OUT_LINE = re.compile(r"^  stops out of the figure on \S+: (\d+) outside the page .*?, (\d+) after the walk's first lap", re.M)
+
+
+def has_left_out_stops(text):
+    """Whether an agreement.txt was made under A11-610's rule, which prints a line for each page with stops past the first lap or outside the page; one made before it prints none."""
+    return any(int(outside) + int(lap) for outside, lap in LEFT_OUT_LINE.findall(text))
+
+
 def previous_of(root, build, key):
     """The previous round's figure for the reading, as `parse_figure` reads it, or None. Its headline is the figure with every unit counted, which is what a round made before the rule measured, so that the movement
-    against it is the prediction's and not the rule's."""
+    against it is the prediction's and not the rule's. `leftOut` says whether it lists stops left out past the first lap or outside the page (A11-610), which render_reading reads to refuse a movement across that rule; a figure made under the rule with no such stop reads as made without it, and the movement is withheld, which errs on the side of no claim."""
     path = os.path.join(root, build, key, 'agreement.txt') if root else None
     if not path or not os.path.exists(path): return None
     with open(path) as f: text = f.read()
     agreed, units, shapes = parse_figure(text)
-    return {'headline': figure_with_fleet_differs(text) or (agreed, units), 'shapes': shapes}
+    return {'headline': figure_with_fleet_differs(text) or (agreed, units), 'shapes': shapes, 'leftOut': has_left_out_stops(text)}
 
 
 def write_reading(out, set_name, build, name, reading, misses, rates):
@@ -353,7 +387,7 @@ def report_set(set_name, set_dir, out, notes, previous):
         rates_by_build[build] = {}
         texts.append(f'### Chromium {build}')
         for name in (n for n in cs.READINGS if n in builds[build]):
-            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name], fleet_differs_of(set_dir, build, name), pressed_open_of(set_dir, build, name))
+            rates = rates_of(builds[build][name], attributed[build][name], set_name == 'held-out', aside[build][name], fleet_differs_of(set_dir, build, name), pressed_open_of(set_dir, build, name), left_out_stops_of(set_dir, build, name))
             key, d = write_reading(out, set_name, build, name, builds[build][name], attributed[build][name], rates)
             for source, kept in ((os.path.join(set_dir, build, name, 'agreement.txt'), 'agreement.txt'), (os.path.join(set_dir, build, name + '-second', 'agreement.txt'), SECOND)):
                 if os.path.exists(source): shutil.copy(source, os.path.join(d, kept))
