@@ -162,7 +162,7 @@ the same as their form fields.
 - **walmart.com, links, graphics and form fields: the passive read's tree.** Round 3's runs swept trees of 124 to 497 nodes; a fresh read listed what the fleet's two captures agree on. The prediction's side (when the runtime takes the load sweep of a page that is still being
   drawn: `predict.py`, held by A11-619 and A11-622), and not reproduced here.
 - **`order`: the sweep lists a footer's links the other way round from the fleet's** (noaa.gov 24, epa.gov 5, and costco.com 5, nbcnews.com 4, homedepot.com 4 form-field or graphics units). Start: `q3/sweep.py` (`collect_by_type`: previous pass, then next) and where the sweeper's
-  caret starts (`sweeper.py`: `escape`, `control+end`). The fleet's own diagnostics say its previous pass found 63 of noaa.gov's 73 links.
+  caret starts (`sweeper.py`: `escape`, `control+end`). The fleet's own diagnostics say its previous pass found 63 of noaa.gov's 73 links. **Settled in `a11-689-footer-link-order.md` (A11-689): not NVDA's order, but the "Back to top" link that the page shows once scrolled; the runtime now puts it in the tree of a page read to its bottom.**
 - **target.com was not read fresh** (a bot wall), so its units are named from the record and round 3's misses and are covered by the press its combo box made. If that press did not put the carousels there (they are far down the page), the rule hides a scroll-grown page and not a press.
 - **Scrolled growth** (walmart.com's 23 link units) is A11-609's capture-side follow-up.
 
