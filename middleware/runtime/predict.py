@@ -29,6 +29,7 @@ DRAWN_FROM = 0x2100      # the first code point an icon CSS draws is taken to ha
 PAGE_SWEEP_LIMIT = 6      # the most sweeps of one page's later states (a route, a dialog): each costs seconds on a real page, and a page can change state without end. A `load` is always swept, and is not counted
 STATE_QUIET = 1.5      # seconds without a new tree after which the state of a page is taken as complete and swept
 LATE_SWEEPS = 1      # how many times a page whose `load` went quiet is swept again because it changed afterwards (A11-609): a page can change without end, and each sweep costs seconds on a real page
+NOTICE_BEFORE_THE_READ_MS = 10000      # a modal dialog that opens within this long of a state's start is what the fleet's NVDA reads, and replaces the page as the state's tree: its earliest structure sweep began 12.3 s after the page landed (100 records of rounds 2 and 4, results/round-2-causes/a11-686-notice-before-the-read.md; A11-686), and this keeps a margin under it
 SETTLE_MS = 400      # an event of the page that no later tree has come to answer, after this long, is answered with the tree there is
 AWAIT_TREE_MS = 6000      # how long after an event its page's first tree is still expected (what `Cdp.wait_for_first_reads` gives a read): a page closed before it was read gets none, and sweeps do not wait for it for ever
 LATE_FOCUS_MS = 1500      # how long after a focus move it may be told: cdp.py holds it that long at most for the browser's answer (`Resolution.WAIT`), and trees read meanwhile can come first
@@ -173,7 +174,7 @@ def root_children(snap):
 def behind_a_modal_dialog(snap):
     """Whether a tree is a dialog and nothing else. Chromium leaves every node outside an open modal dialog (`showModal()`) out of its accessibility tree (DevTools' `activeModalDialog`, a reason a node is ignored),
     so a page that opens one, a consent notice, is read as the dialog alone from then on. The fleet's NVDA reads the same: only the dialog, as the buffer of a web dialog that is rooted at it (`WebDialog`,
-    NVDA's `behaviors.py`; the records are in results/round-2-causes/a11-614-modal-at-load.md). A `load` is swept from the page's own tree, before the notice, where there is one (`keep_in_state`), and a tree that is the dialog alone is swept from the dialog (`rooted_at_the_dialog`)."""
+    NVDA's `behaviors.py`; the records are in results/round-2-causes/a11-614-modal-at-load.md). A `load` is swept from the page's own tree, before the notice, where the notice opened after the fleet's NVDA reads (`keep_in_state`, NOTICE_BEFORE_THE_READ_MS; A11-686), and a tree that is the dialog alone is swept from the dialog (`rooted_at_the_dialog`)."""
     nodes = swept_nodes(snap)
     children = root_children(snap if nodes is snap['nodes'] else {'nodes': nodes})
     return len(children) == 1 and children[0]['role'] in MODAL_ROLES
@@ -188,14 +189,27 @@ def rooted_at_the_dialog(nodes, address):
     return [dict(dialog, url=address, depth=depth), *below]
 
 
-def hides_the_page(snap, kept):
-    """Whether `snap`, a tree that is a dialog and nothing else, is a page that a modal dialog hides: the tree `kept` is a page it has fewer nodes than (else a page that is a dialog, after a tree with nothing drawn yet, is the dialog's)."""
+def opened_after_the_read(snap, began):
+    """Whether a tree is of a time past NOTICE_BEFORE_THE_READ_MS from `began`, the start of its state (both in milliseconds, the clock of a tree's `t`): later than the fleet's NVDA reads (A11-686)."""
+    return snap['t'] - began > NOTICE_BEFORE_THE_READ_MS
+
+
+def dialog_over_a_larger_page(snap, kept):
+    """Whether `snap` is a dialog and nothing else, and `kept` a page that has more nodes to sweep than it."""
     return behind_a_modal_dialog(snap) and not behind_a_modal_dialog(kept) and len(swept_nodes(kept)) > len(swept_nodes(snap))
+
+
+def hides_the_page(snap, kept, began):
+    """Whether `snap`, a tree that is a dialog and nothing else, is a page that a modal dialog hides, and not the page's reading: the tree `kept` is a page it has fewer nodes than (else a page that is a dialog, after
+    a tree with nothing drawn yet, is the dialog's), and it came more than NOTICE_BEFORE_THE_READ_MS after the state began `began`. A notice that opened sooner is open when the fleet's NVDA reads, and is the tree (A11-686);
+    one that opens later (amtrak's and nationwide's, at the end of the test) is not, and the page is (A11-606)."""
+    return dialog_over_a_larger_page(snap, kept) and opened_after_the_read(snap, began)
 
 
 def nearly_empty(found, about):
     """`{treeNodes}` for a sweep that found next to nothing on a page that had content, else None: the page is the fullest tree of its state or the one that was swept, whichever had more of it. A page that is only a
     modal dialog is not told: NVDA reads only the dialog, and the sweep lists it (A11-614), so what it lists is the reading and not a miss of one."""
+    if found['tree'].get('dialogOnly'): return None      # a notice that replaced the page in its state (A11-686) is what NVDA reads, whatever page the state had before it
     items = sum(len(kind) for kind in found['lists'].values())
     content = max(found['tree']['content'], about.get('fullest', {}).get('content', 0))
     if items > NEAR_EMPTY_ITEMS or content <= PAGE_CONTENT_NODES: return None
@@ -207,7 +221,14 @@ def about_state(state, swept, ended_by):
     about = {'fullest': describe_tree(state['fullest']), 'trees': state['trees'], 'endedBy': ended_by}
     if state['last'] is not swept: about['last'] = describe_tree(state['last'])
     if state.get('late'): about['late'] = state['late']
+    if state['trigger'] == 'load' and notice_opened_over_the_page(state, swept): about['noticeAfterMs'] = swept['t'] - state['t']
     return about
+
+
+def notice_opened_over_the_page(state, swept):
+    """Whether the tree swept is a dialog alone that came after a larger page tree: one of the state's own, or the one the `load` was swept from before the state was opened again (`late`) (A11-686)."""
+    if dialog_over_a_larger_page(swept, state['fullest']): return True
+    return behind_a_modal_dialog(swept) and state.get('late', {}).get('quietNodes', 0) > len(swept['nodes'])
 
 
 def without_fragment(url): return (url or '').split('#')[0]
@@ -847,12 +868,13 @@ class Predictor:
 
     def keep_in_state(self, page, snap):
         """A loaded tree of the page's state. The state is swept from the last of them, what a page has loaded by the time the test has moved on, unless that is a page behind a modal dialog and the one it would
-        replace is not: the page is then still the tree before (A11-606: a consent notice that opened after the page loaded left the sweep of every page that has one with the notice alone). The fullest tree is kept too,
-        for a sweep that finds next to nothing (`retried`)."""
+        replace is not and the notice opened more than NOTICE_BEFORE_THE_READ_MS after the state began: the page is then still the tree before (A11-606: a notice that opens at the end of the test, as amtrak's and
+        nationwide's do, is not what the fleet's NVDA reads). A notice that opens within that time is open when it reads, and replaces the page as any tree does (A11-686). The fullest tree is kept too, for a sweep that finds next to nothing (`retried`)."""
         state = page.state
         state['seen'] = time.time(); state['trees'] += 1; state['last'] = snap
         if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
-        if not hides_the_page(snap, state['snap']): state['snap'] = snap
+        began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
+        if not hides_the_page(snap, state['snap'], began): state['snap'] = snap
 
     def end_state(self, page, ended_by):
         """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`)."""
@@ -868,10 +890,10 @@ class Predictor:
     def late_tree(self, page, snap):
         """A tree of a page whose `load` went quiet and was swept: the page has changed since (A11-609). What the fleet's NVDA reads is the page some time after it loaded, and a widget that a page draws more than
         STATE_QUIET after its last change (a feedback form, a consent manager's panel, a late hydration) was in no sweep. A tree that lists something else than the swept one does, and is not a modal dialog that hides
-        the page, opens the state again, once (LATE_SWEEPS): when it goes quiet in its turn, or the page is left, it is swept as the page's `load` again and says it is `late`. The first record has been told by then, and stays."""
+        the page (one that opened more than NOTICE_BEFORE_THE_READ_MS after the `load`: within it the notice is the page the fleet reads, and opens the state again as any tree does, A11-686), opens the state again, once (LATE_SWEEPS): when it goes quiet in its turn, or the page is left, it is swept as the page's `load` again and says it is `late`. The first record has been told by then, and stays."""
         quiet = page.quiet
         if page.late_sweeps >= LATE_SWEEPS or listed_signature(snap) == quiet.listed: return
-        if behind_a_modal_dialog(snap) and not quiet.modal: return      # a notice that opened over the page: the tree has the notice and not the page (A11-606)
+        if behind_a_modal_dialog(snap) and not quiet.modal and opened_after_the_read(snap, quiet.t): return      # a notice that opened over the page after the fleet's NVDA reads: the tree has the notice and not the page (A11-606, A11-686)
         page.state = {'trigger': 'load', 'snap': snap, 't': quiet.t, 'seen': time.time(), 'trees': 1, 'fullest': snap, 'last': snap, 'late': {'quietNodes': quiet.nodes}}
 
     def settle_states(self, now):

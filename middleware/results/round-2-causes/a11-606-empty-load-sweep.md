@@ -72,6 +72,7 @@ The two constants are not tuned against any page's score: 1 is "empty" as `agree
 
 ### Known limits
 
+* **A11-686 replaced "a notice never replaces the page" with a window**: a notice that opens within 10 s of the state's start is the `load`, and one that opens later is not (amtrak's and nationwide's, at the end of the test). See [a11-686-notice-before-the-read.md](a11-686-notice-before-the-read.md).
 * **A modal that is open before the page's first tree is read** leaves no tree with the page in it: the sweep is of the notice (a local page that opens its modal at once: census 1 heading, 1 link, nothing listed, one tree
   of 17 nodes). Nothing in the tree says that the page is behind it but its shape, which `behind_a_modal_dialog` reads, and the sweep is now told `nearlyEmpty` with `dialogOnly`. The
   DevTools tree has no node of the page behind it: Chromium's `getFullAXTree` omits them (a page of 49 nodes answers with 12 after `showModal()`; they are absent, not returned as ignored). A fix is on the tree source's side (`cdp.py`, A11-613's files, and `axtree.py`): the page would have to be built by another read, and the follow-up must first establish what the fleet's NVDA reads of such a page, since NVDA also confines browse mode to an `aria-modal` dialog.

@@ -87,12 +87,12 @@ class StatesOfAPageThatHides(unittest.TestCase):
     def test_a_dialog_beside_a_page_that_is_hidden_hides_it_as_one_alone_does(self):
         loaded = page(1, nodes=[node(1, 'main', kids=[2, 3]), node(2, 'link', 'one'), node(3, 'link', 'two')])
         asked = dict(page(1, 4, nodes=[node(1, 'main', kids=[2, 3], ariaHidden=7), node(2, 'link', 'one'), node(3, 'link', 'two'), node(4, 'dialog', 'Cookies', kids=[5]), node(5, 'button', 'Accept')]), focusIx=5)
-        self.assertTrue(predict.hides_the_page(asked, loaded))
+        self.assertTrue(predict.hides_the_page(asked, loaded, asked['t'] - predict.NOTICE_BEFORE_THE_READ_MS - 1))      # past the fleet's read (A11-686)
 
     def test_the_fullest_tree_of_a_state_is_the_one_with_most_to_sweep(self):
         shown = page(1, 2, nodes=[node(1, 'link', 'one'), node(2, 'link', 'two')])
         padded = page(1, 2, nodes=[node(1, 'link', 'one'), node(2, 'genericContainer', kids=[3, 4], ariaHidden=7), node(3, 'link', 'two'), node(4, 'link', 'three')])
-        state = {'snap': shown, 'fullest': shown, 'last': shown, 'trees': 0, 'seen': 0}
+        state = {'snap': shown, 'fullest': shown, 'last': shown, 'trees': 0, 'seen': 0, 't': 0, 'trigger': 'load'}
         predict.Predictor.keep_in_state(None, types.SimpleNamespace(state=state), padded)
         self.assertIs(state['fullest'], shown)
 

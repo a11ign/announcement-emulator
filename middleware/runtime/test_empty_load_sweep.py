@@ -50,21 +50,21 @@ class TheRecordedSession(StandInNvda):
         records, self.stats = replay.replay(FIXTURE)
         self.sweeps = {r['trigger']: r for r in records if r['kind'] == 'sweep'}
 
-    def test_the_load_sweep_is_of_the_page_that_the_notice_opened_over(self):
-        load = self.sweeps['load']
-        self.assertEqual(load['lists']['headings'], ['Savings', 'Fixed rate', 'Easy access', 'Tax', 'About us'])
-        self.assertEqual(len(load['lists']['links']), 10)
-        self.assertIn('Accounts', load['lists']['links'])
+    def test_the_load_sweep_is_of_the_notice_that_opened_700_ms_after_the_page(self):
+        load = self.sweeps['load']      # inside the window the fleet's NVDA reads in (A11-686)
+        self.assertEqual((load['lists']['links'], load['lists']['headings']), (['More about cookies'], ['Cookies']))
 
-    def test_it_is_the_first_tree_that_was_swept_and_nothing_was_retried_or_flagged(self):
+    def test_it_is_the_notice_s_tree_that_was_swept_and_nothing_was_retried_or_flagged(self):
         load = self.sweeps['load']
-        self.assertEqual((load['tree']['nodes'], load['tree']['seq'], 'retried' in load, 'nearlyEmpty' in load), (80, 1, False, False))
+        self.assertEqual((load['tree']['nodes'], load['tree']['seq'], load['tree']['dialogOnly'], 'retried' in load, 'nearlyEmpty' in load), (17, 3, True, False, False))
 
-    def test_the_record_says_which_trees_the_state_had(self):
+    def test_the_record_says_which_trees_the_state_had_and_how_long_after_the_page_the_notice_opened(self):
         load = self.sweeps['load']
         self.assertEqual((load['trees'], load['endedBy']), (3, 'finish'))
         self.assertEqual((load['fullest']['nodes'], load['fullest']['seq']), (80, 1))
-        self.assertEqual((load['last']['nodes'], load['last']['seq'], load['last']['docLoaded']), (17, 3, True))
+        self.assertNotIn('last', load)      # the last tree is the one swept
+        self.assertEqual(load['noticeAfterMs'], load['tree']['t'] - load['fullest']['t'])
+        self.assertTrue(600 <= load['noticeAfterMs'] <= 800)
 
     def test_the_dialog_sweep_is_still_of_the_notice(self):
         dialog = self.sweeps['dialog']
@@ -91,10 +91,45 @@ class TheTreeOfAState(StandInNvda):
         self.see(*snapshots); self.predictor.finish()
         return self.sweeps()[0]
 
-    def test_a_modal_dialog_that_opens_after_the_page_does_not_replace_its_tree(self):
-        load = self.loaded(page(1), notice(2), notice(3))
+    def test_a_modal_dialog_that_opens_after_the_fleet_reads_does_not_replace_its_tree(self):
+        past = predict.NOTICE_BEFORE_THE_READ_MS + 1
+        load = self.loaded(page(1), notice(past + 1), notice(past + 2))
         self.assertEqual(len(load['lists']['links']), 60)
         self.assertEqual(load['tree']['seq'], 1)
+        self.assertNotIn('noticeAfterMs', load)
+
+    def test_a_modal_dialog_that_opens_within_the_fleet_s_read_is_the_load(self):
+        load = self.loaded(page(1), notice(2000))
+        self.assertEqual(load['lists']['links'], ['More about cookies'])
+        self.assertEqual((load['tree']['seq'], load['noticeAfterMs']), (2000, 1999))
+        self.assertEqual(load['fullest']['nodes'], 63)
+
+    def test_a_modal_dialog_exactly_at_the_window_is_the_load(self):
+        load = self.loaded(page(1), notice(1 + predict.NOTICE_BEFORE_THE_READ_MS))
+        self.assertEqual(load['lists']['links'], ['More about cookies'])
+        self.assertEqual(load['noticeAfterMs'], predict.NOTICE_BEFORE_THE_READ_MS)
+
+    def test_a_modal_dialog_one_ms_past_the_window_is_not(self):
+        load = self.loaded(page(1), notice(2 + predict.NOTICE_BEFORE_THE_READ_MS))
+        self.assertEqual(len(load['lists']['links']), 60)
+        self.assertNotIn('noticeAfterMs', load)
+
+    def test_a_notice_that_lists_one_item_is_not_retried_back_to_the_page(self):
+        thin = snapshot([root([1]), node(1, 'dialog', 'Notice', childrenIx=[2]), node(2, 'link', 'OK')], 2000)
+        load = self.loaded(page(1), thin)
+        self.assertEqual(load['lists']['links'], ['OK'])
+        self.assertEqual(load['noticeAfterMs'], 1999)
+        self.assertNotIn('retried', load); self.assertNotIn('nearlyEmpty', load)
+
+    def test_a_route_s_notice_within_the_window_is_held_as_it_was(self):
+        self.see(page(1)); self.see({**page(2, links=61), 'nodes': [root(list(range(1, 62)), 'http://x/b'), *page(2, links=61)['nodes'][1:]], 'url': 'http://x/b'})
+        self.see({**notice(3), 'nodes': [root([1], 'http://x/b'), *notice(3)['nodes'][1:]], 'url': 'http://x/b'}); self.predictor.finish()
+        route = self.sweeps('route')[0]
+        self.assertEqual(len(route['lists']['links']), 61)
+        self.assertNotIn('noticeAfterMs', route)
+
+    def test_a_page_that_is_a_dialog_from_its_first_tree_has_no_notice_after_it(self):
+        self.assertNotIn('noticeAfterMs', self.loaded(notice(1), notice(2)))
 
     def test_a_page_that_is_only_a_dialog_is_swept_from_it(self):
         load = self.loaded(notice(1), notice(2))
@@ -238,10 +273,12 @@ class TheNetWhenTheSecondSweepIsNotMade(WithASweeper):
 
 class TheRecordedSessionThroughNvda(unittest.TestCase):
     @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
-    def test_the_load_sweep_lists_the_page_and_not_only_the_notice(self):
+    def test_the_load_sweep_lists_the_notice_that_opened_700_ms_after_the_page(self):
         sweeps = {r['trigger']: r for r in replay_file(FIXTURE)['records'] if r['kind'] == 'sweep'}
-        self.assertEqual(sweeps['load']['census'], {'heading': 5, 'link': 10, 'graphic': 0, 'landmark': 3})
-        self.assertGreater(sum(sweeps['load']['counts'].values()), 20)
+        self.assertEqual(sweeps['load']['census'], {'heading': 1, 'link': 1, 'graphic': 0, 'landmark': 0})      # the fleet's NVDA reads the notice alone (A11-686)
+        self.assertEqual(sweeps['load']['lists']['headings'], ['Cookies, heading, level 2'])
+        self.assertEqual(sweeps['load']['lists']['formFields'], ['Accept all, button', 'Reject all, button'])
+        self.assertEqual(sweeps['load']['noticeAfterMs'], 703)
         self.assertEqual(sweeps['dialog']['lists']['headings'], ['Cookies, heading, level 2'])      # the notice alone: NVDA lists a dialog that is the whole page from the dialog (A11-614), as the census counts it
         self.assertEqual(sweeps['dialog']['lists']['links'], ['More about cookies, link'])
         self.assertEqual(sweeps['dialog']['lists']['formFields'], ['Accept all, button', 'Reject all, button'])

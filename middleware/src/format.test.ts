@@ -337,11 +337,18 @@ test("a sweep that found next to nothing on a page with content says so under it
 test("a load of a page that was only a modal dialog says so, neutrally, and is not told to be nearly empty (A11-614)", () => {
   const record = { ...swept(1100), tree: { ...tree(20, 1, 1050), dialogOnly: true } };
   const out = describe(w("t", 1000, 2000), [record], null);
-  assert.match(out.text, /^ {4}the page was behind a modal dialog from its first read: like NVDA, only the dialog is listed$/m);
+  assert.match(out.text, /^ {4}the page was behind a modal dialog when NVDA would read it: like NVDA, only the dialog is listed$/m);
   assert.doesNotMatch(out.text, /almost nothing found|not a prediction/);
   const row = (out.json.sweeps as Record<string, unknown>[])[0]!;
   assert.equal((row.tree as { dialogOnly?: boolean }).dialogOnly, true);
   assert.ok(!("nearlyEmpty" in row));
+});
+
+test("a load of a page whose notice opened after it says how long after, to a tenth of a second, and its row carries the time (A11-686)", () => {
+  const record = { ...swept(1100), tree: { ...tree(20, 1, 1050), dialogOnly: true }, noticeAfterMs: 2349 };
+  const out = describe(w("t", 1000, 2000), [record], null);
+  assert.match(out.text, /^ {4}the page was behind a modal dialog when NVDA would read it: like NVDA, only the dialog is listed \(it opened 2\.3 s after the page\)$/m);
+  assert.equal((out.json.sweeps as { noticeAfterMs?: number }[])[0]!.noticeAfterMs, 2349);
 });
 
 test("the note of a modal dialog is of a load only, and a tree that is not a dialog alone has none", () => {

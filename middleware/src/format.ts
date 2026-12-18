@@ -95,7 +95,7 @@ function cutShort(r: RuntimeRecord): CutShort[] {
 }
 
 /** Which trees a sweep was made from, and whether it was made again or found next to nothing (predict.py `describe_tree`, `about_state`, `retried`; A11-606). The sweep's row in the JSON report says all that its record does, a tree's time being the test's own. */
-const TREE_FIELDS = ["tree", "fullest", "last"] as const, SWEEP_NOTES = ["trees", "endedBy", "retried", "nearlyEmpty", "late"] as const;
+const TREE_FIELDS = ["tree", "fullest", "last"] as const, SWEEP_NOTES = ["trees", "endedBy", "retried", "nearlyEmpty", "late", "noticeAfterMs"] as const;
 
 function treeFields(r: RuntimeRecord, w: Window): Record<string, unknown> {
   const kept = Object.fromEntries(SWEEP_NOTES.filter((field) => r[field] !== undefined).map((field) => [field, r[field]]));
@@ -245,14 +245,19 @@ function notMadeLine(r: RuntimeRecord, w: Window): string {
   return `${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: not made: ${r.reason}`;
 }
 
-/** The page's tree was a modal dialog and nothing else, as the fleet's NVDA reads it: a sweep lists the dialog, and a reader would otherwise wonder why its lists are short (A11-614). */
-const DIALOG_ONLY_NOTE = "the page was behind a modal dialog from its first read: like NVDA, only the dialog is listed";
+/** The page's tree was a modal dialog and nothing else, as the fleet's NVDA reads it: a sweep lists the dialog, and a reader would otherwise wonder why its lists are short (A11-614). The dialog may have been there from the first read or have opened after the page, within the time the fleet's NVDA takes to read (`noticeAfterMs`, A11-686). */
+const DIALOG_ONLY_NOTE = "the page was behind a modal dialog when NVDA would read it: like NVDA, only the dialog is listed";
+
+function dialogOnlyNote(r: RuntimeRecord): string {
+  const after = r.noticeAfterMs as number | undefined;
+  return after === undefined ? DIALOG_ONLY_NOTE : `${DIALOG_ONLY_NOTE} (it opened ${(after / 1000).toFixed(1)} s after the page)`;
+}
 
 function sweepLines(r: RuntimeRecord, w: Window): string[] {
   const lists = r.lists as Record<string, string[]>;
   const out = [`${seconds(r.t, w)}  sweep (${r.trigger}) ${r.url}: ${Object.entries(r.counts as Record<string, number>).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing found"}`];
   if (r.nearlyEmpty) out.push(`    almost nothing found on a page whose tree had ${(r.nearlyEmpty as { treeNodes: number }).treeNodes} nodes: this page's lists are not a prediction of it`);
-  if (r.trigger === "load" && (r.tree as { dialogOnly?: boolean } | undefined)?.dialogOnly) out.push(`    ${DIALOG_ONLY_NOTE}`);
+  if (r.trigger === "load" && (r.tree as { dialogOnly?: boolean } | undefined)?.dialogOnly) out.push(`    ${dialogOnlyNote(r)}`);
   if (r.late) out.push(`    the page changed after its load went quiet (it had ${(r.late as { quietNodes: number }).quietNodes} nodes then): this is its load swept again, and the one before it is of the page as it was`);
   for (const [kind, items] of Object.entries(lists)) if (items.length) out.push(`    ${kind}: ${items.join(" | ")}`);
   for (const { reason, kinds } of cutShort(r)) out.push(`    cut short, so these may be incomplete: ${kinds.join(", ")} (${reason})`);
