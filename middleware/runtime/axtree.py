@@ -216,6 +216,14 @@ class Dom:
 
     def get(self, backend): return self.by_backend.get(backend) or {}
 
+    def by_id(self):
+        """The elements of the main document by their `id` (the first of each), made once."""
+        if getattr(self, '_by_id', None) is None:
+            self._by_id = {}
+            for element in self.by_backend.values():
+                if 'seq' in element and element['attrs'].get('id'): self._by_id.setdefault(element['attrs']['id'], element)
+        return self._by_id
+
     def is_shut(self, backend):
         """Whether an element's box has no width or no height: if it clips, it can show nothing of what it holds, however that is scrolled."""
         box = self.get(backend).get('bounds')
@@ -400,6 +408,7 @@ class Retained:
     def __init__(self, order, parent_of, roles, keys, ix_of, ix_of_backend, nodes, base, linked, viewport, focus, dom):
         self.order, self.parent_of, self.roles, self.keys, self.ix_of, self.ix_of_backend = order, parent_of, roles, keys, ix_of, ix_of_backend
         self.nodes, self.base, self.linked, self.viewport, self.focus, self.dom = nodes, base, set(linked), viewport, focus, dom
+        self.url = ''      # the page's address when it was made: a link to the top is one to the page's own
         self.top_links = []      # `Converter.top_links` of the page: the DOM does not change while a conversion is patched, and these hang on nodes that `patch` does not move
 
 
@@ -472,7 +481,7 @@ class Converter:
         focus = flagged[-1] if flagged else -1
         for i in flagged[:-1]: del nodes[i]['state']['focused']
         top = self.top_links(nodes, kids, parent_of, ix_of_backend, dom, page, viewport)
-        if retain: self.context = Retained(order, parent_of, roles, keys, ix_of, ix_of_backend, nodes, base, self.linked, viewport, focus, dom); self.context.top_links = top
+        if retain: self.context = Retained(order, parent_of, roles, keys, ix_of, ix_of_backend, nodes, base, self.linked, viewport, focus, dom); self.context.top_links = top; self.context.url = page['url']
         return with_top_links({'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'viewport': viewport, 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}, top)
 
     def top_links(self, nodes, kids, parent_of, ix_of_backend, dom, page, viewport):
@@ -483,36 +492,38 @@ class Converter:
         A link to the top is one whose address is the page's own and whose fragment is empty or `top` or names `html`, `body` or an element that comes before the page's first node. One whose container is not drawn is a hidden
         menu's, not this, and one with no graphic in it is left (what a screen reader says of such a link is not known to be this)."""
         first = dom.get(nodes[1].get('backendId')).get('seq', -1) if len(nodes) > 1 else -1      # the first node of the page under the document
-        by_id = {}
-        for backend, element in dom.by_backend.items():
-            if element.get('attrs', {}).get('id') and element['attrs']['id'] not in by_id: by_id[element['attrs']['id']] = element
         found = []
         for backend, element in dom.by_backend.items():
-            href = element.get('attrs', {}).get('href')
-            if element.get('tag') != 'a' or href is None or 'seq' not in element or backend in ix_of_backend: continue
-            address, _, fragment = urljoin(element.get('base') or page['url'], href).partition('#')
-            target = by_id.get(fragment)
-            if address != page['url'].partition('#')[0] or not (fragment.lower() in ('', 'top') or (target is not None and (target['tag'] in ('html', 'body') or target.get('seq', first + 1) <= first))): continue
-            holder = dom.get(element.get('up'))
-            if (holder.get('style') or {}).get('display') in (None, 'none'): continue      # the container is what the page does not draw
+            if element.get('tag') != 'a' or 'seq' not in element or backend in ix_of_backend or element['attrs'].get('href') is None: continue
+            if (dom.get(element.get('up')).get('style') or {}).get('display') in (None, 'none'): continue      # the container is what the page does not draw
+            if not self.goes_to_the_top(element, dom.by_id, first, page): continue
             graphic = next((k for k in element.get('children', []) if dom.get(k).get('tag') in ('svg', 'img') and not is_aria_hidden(dom.get(k))), None)
-            name = element.get('attrs', {}).get('aria-label') or (graphic is not None and element_name(dom, graphic)) or element.get('attrs', {}).get('title') or ''
+            name = element['attrs'].get('aria-label') or (graphic is not None and element_name(dom, graphic)) or element['attrs'].get('title') or ''
             above = element.get('up')
             while above is not None and above not in ix_of_backend: above = dom.get(above).get('up')
             if graphic is None or not name or above is None: continue
             parent = ix_of_backend[above]
             before = next((k for k in kids.get(parent, []) if dom.get(nodes[k].get('backendId')).get('seq', -1) > element['seq']), None)
-            found.append({'parentIx': parent, 'before': before, 'nodes': self.top_link_nodes(len(nodes) + 2 * len(found), nodes[parent]['depth'] + 1, backend, graphic, name, element, dom, page, viewport, parent_of, nodes)})
+            found.append({'parentIx': parent, 'before': before, 'nodes': self.top_link_nodes(len(nodes) + 2 * len(found), nodes[parent]['depth'] + 1, backend, graphic, name, element, dom, page, viewport)})
         return found
 
-    def top_link_nodes(self, ix, depth, backend, graphic, name, element, dom, page, viewport, parent_of, nodes):
+    @staticmethod
+    def goes_to_the_top(element, elements_by_id, first, page):
+        """Whether a link's address is the page's own, and its fragment is empty, `top`, or names `html`, `body` or an element that comes before the page's first node."""
+        try: address, _, fragment = urljoin(element.get('base') or page['url'], element['attrs']['href']).partition('#')
+        except ValueError: return False      # an address that is none (`http://[x`): the page's script gave it, and it goes nowhere
+        target = elements_by_id().get(fragment) if fragment.lower() not in ('', 'top') else None
+        names_the_top = target is not None and (target['tag'] in ('html', 'body') or target.get('seq', first + 1) <= first)
+        return address == page['url'].partition('#')[0] and (fragment.lower() in ('', 'top') or names_the_top)
+
+    def top_link_nodes(self, ix, depth, backend, graphic, name, element, dom, page, viewport):
         """The link and its graphic as `node` makes them from what the browser's tree would say of them. A node made here is not in the tree: `linked` does not take it."""
         linked = set(self.linked)
         link = {'nodeId': f'top-link:{backend}', 'role': {'value': 'link'}, 'name': {'value': name, 'sources': [{'type': 'contents', 'value': {'value': name}}]}, 'backendDOMNodeId': backend,
                 'description': {'value': element['attrs']['title']} if element['attrs'].get('title') else {},
                 'properties': [{'name': 'url', 'value': {'value': urljoin(element.get('base') or page['url'], element['attrs']['href'])}}, {'name': 'focusable', 'value': {'value': True}}]}
         image = {'nodeId': f'top-link:{graphic}', 'role': {'value': 'image'}, 'name': {'value': element_name(dom, graphic) or name, 'sources': [{'type': 'relatedElement', 'value': {'value': name}}]}, 'backendDOMNodeId': graphic}
-        parents = {**parent_of, ix: -1, ix + 1: ix}; roles = {ix: 'link', ix + 1: 'image'}
+        parents = {ix: -1, ix + 1: ix}; roles = {ix: 'link', ix + 1: 'image'}
         out = [self.node(ix, link, depth, -1, 'link', dom, page, viewport, ('backend', backend), parents, roles), self.node(ix + 1, image, depth + 1, ix, 'image', dom, page, viewport, ('backend', graphic), parents, roles, None, 'link')]
         self.linked = linked
         for node in out:
@@ -527,6 +538,7 @@ class Converter:
         nodes above it): `Unpatchable`, and the page is converted whole. The result is the list `convert` makes of the same page."""
         c = self.context
         if c is None or c.dom is not dom: raise Unpatchable('there is no conversion to bring up to date')
+        if page['url'].partition('#')[0] != c.url.partition('#')[0]: raise Unpatchable('the page is at another address: which links go to the top of it is not what was found')
         dirty = {0, *(c.ix_of[i] for i in ids if i in c.ix_of), *(c.ix_of_backend[b] for b in backends if b in c.ix_of_backend)}
         if c.focus >= 0: dirty.add(c.focus)
         self.linked = set(c.linked)

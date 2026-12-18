@@ -51,7 +51,7 @@ def with_top_links_shown(snap):
         kids.insert(place, link['ix'])
         nodes[found['parentIx']] = {k: v for k, v in nodes[found['parentIx']].items() if k != 'children'} | {'childrenIx': kids}
         for later in range(place + 1, len(kids)):
-            if kids[later] < len(snap['nodes']): nodes[kids[later]] = {**nodes[kids[later]], 'indexInParent': later}
+            if kids[later] < len(nodes): nodes[kids[later]] = {**nodes[kids[later]], 'indexInParent': later}
         assert link['ix'] == len(nodes), 'the nodes of a top link are numbered after the tree\'s own, in the order they were found'
         nodes.extend([{**link, 'indexInParent': place}, *found['nodes'][1:]])
     return {k: v for k, v in snap.items() if k != 'topLinks'} | {'nodes': nodes}

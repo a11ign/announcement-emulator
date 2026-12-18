@@ -67,6 +67,16 @@ class TheLinkTheBrowsersTreeLeavesOut(unittest.TestCase):
                     strings.append(href); attrs[2 * names.index('href') + 1] = len(strings) - 1
         return page
 
+    def test_an_address_that_is_none_does_not_lose_the_tree(self):
+        for href in ('http://[bad', '//[x', 'http://[::1/#top'):
+            self.assertNotIn('topLinks', axtree.Converter().convert(self.with_address(raw('tree.json.gz'), href)), href)
+
+    def test_a_tree_patched_at_another_address_is_not_patched(self):
+        page = raw('tree.json.gz')
+        converter = axtree.Converter(); converter.convert(page, retain=True)
+        with self.assertRaises(axtree.Unpatchable):
+            converter.patch({n['nodeId']: n for n in page['ax']}, set(), set(), converter.context.dom, dict(page['page'], url='http://elsewhere.test/'), page['viewport'])
+
     def test_a_tree_patched_from_a_few_nodes_has_them_as_a_tree_made_whole_has(self):
         page = raw('tree.json.gz')
         converter = axtree.Converter(); whole = converter.convert(page, retain=True)
@@ -86,6 +96,16 @@ class TheLinkShownInTheTree(unittest.TestCase):
         self.assertEqual(shown['nodes'][link['ix']]['indexInParent'], len(tree['nodes'][footer]['childrenIx']))
         self.assertEqual([n for n in shown['nodes'][:len(tree['nodes'])] if n['ix'] != footer], [n for n in tree['nodes'] if n['ix'] != footer])
         self.assertEqual([n['ix'] for n in shown['nodes']], list(range(len(shown['nodes']))))
+
+    def test_two_links_under_one_parent_each_know_their_place(self):
+        tree = converted('tree.json.gz'); found = tree['topLinks'][0]
+        second = copy.deepcopy(found); n = len(tree['nodes']) + 2
+        second['nodes'][0].update(ix=n, childrenIx=[n + 1]); second['nodes'][1]['ix'] = n + 1
+        second['before'] = found['nodes'][0]['ix']
+        tree['topLinks'] = [found, second]
+        shown = sweeper.with_top_links_shown(tree)
+        kids = shown['nodes'][found['parentIx']]['childrenIx']
+        self.assertEqual([shown['nodes'][k]['indexInParent'] for k in kids], list(range(len(kids))))
 
     def test_it_goes_before_the_sibling_that_is_after_it_in_the_page(self):
         tree = converted('tree.json.gz')

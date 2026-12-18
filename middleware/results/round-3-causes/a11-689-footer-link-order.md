@@ -69,3 +69,5 @@ every tree, and the sweep already ends on it (its 12 or 13 misses are another ca
 - The link is placed by where it is in the document. A page whose script moves the link when it shows it (a clone appended elsewhere) is not this.
 - justice.gov's 12 or 13 link misses and epa.gov's other link units (`press`, `named in a tree, not listed`: `a11-620-units.json`) are other causes.
 - A11-609 (scroll-grown content) is not touched: this is one element the page shows, not content the page grows.
+- A page with such a link and a reading that ended `repeatBottom` is read twice, so its sweep can take up to the reading's half of the budget twice (and the sweeps' whole budget after): 240 s at the default 120 s, against 180 s.
+- A `href="#"` link with a graphic that is not in the tree and sits in a drawn container (a carousel's arrow, say) is taken for a link to the top. The gate is narrow (a graphic, a name, a drawn container, a reading ended at the bottom), and no page of round 3 other than noaa.gov and epa.gov has one that is found.
