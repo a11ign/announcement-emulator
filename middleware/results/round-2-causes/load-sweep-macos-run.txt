@@ -1,4 +1,2 @@
-A11-614, diagnostic on a seen page (no figure): ryanair.com alone, whose consent notice is a modal dialog open before the first read. 5 runs on macos-latest and 1 on ubuntu-latest, Playwright 1.66.0, DevTools tree, two workers.
+A11-686, diagnostic on seen pages (no figure): ryanair.com, amtrak.com and nationwide.co.uk, whose consent notice opens within the window a `load` sweep is of the notice in (10 s) on ryanair and at the end of the test on the others. 5 runs on macos-latest and 1 on ubuntu-latest, Playwright 1.66.0, DevTools tree, two workers.
 Committing this file starts .github/workflows/load-sweep-macos.yml.
-pages: middleware/results/round-2-causes/a11-614-modal-at-load-pages.json
-Second run (A11-614): the first run (49546849682) had the notice open at the first read in 1 of 5 macOS runs; the plan runs the stamp once more.

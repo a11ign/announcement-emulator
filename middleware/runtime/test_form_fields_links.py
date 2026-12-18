@@ -110,9 +110,21 @@ class TheLateTree(StandInThatListsFormFields):
 
     def test_a_dialog_that_hides_the_page_is_not_a_change_of_it(self):
         """Chromium leaves everything outside a modal dialog out of its tree (A11-606): a consent notice that opens late is not the page."""
-        loads = self.run_through([page(1)], [notice(2)])
+        loads = self.run_through([page(1)], [notice(2 + predict.NOTICE_BEFORE_THE_READ_MS)])      # after the fleet's NVDA reads (A11-686)
         self.assertEqual(len(loads), 1)
         self.assertEqual(len(loads[0]['lists']['links']), 60)
+
+    def test_a_dialog_that_opens_within_the_fleet_s_read_after_the_load_went_quiet_is_the_load_again(self):
+        """The page went quiet at 1 ms and its notice opened 2 ms in, long before the fleet's NVDA reads (A11-686): the load, swept again, is the notice."""
+        loads = self.run_through([page(1)], [notice(2)])
+        self.assertEqual([r.get('late') is not None for r in loads], [False, True])
+        self.assertEqual(loads[1]['lists']['links'], ['More about cookies'])
+
+    def test_a_dialog_exactly_at_the_window_after_the_quiet_is_the_load_again(self):
+        self.assertEqual(len(self.run_through([page(1)], [notice(1 + predict.NOTICE_BEFORE_THE_READ_MS)])), 2)      # the state began at 1 ms
+
+    def test_a_dialog_one_ms_past_the_window_after_the_quiet_is_not(self):
+        self.assertEqual(len(self.run_through([page(1)], [notice(2 + predict.NOTICE_BEFORE_THE_READ_MS)])), 1)
 
     def test_a_late_tree_of_an_earlier_document_is_not_a_change_of_the_next_one(self):
         other = snapshot([node(0, 'rootWebArea', 'Other', childrenIx=[1], docLoaded=True, docUrl='http://x/b', uid=99), node(1, 'link', 'Next')], 3, 'http://x/b')
@@ -120,7 +132,7 @@ class TheLateTree(StandInThatListsFormFields):
         self.assertEqual([(r['url'], r.get('late')) for r in loads], [('http://x/', None), ('http://x/b', None)])
 
     def test_a_dialog_that_is_larger_than_a_thin_page_is_still_a_dialog_and_not_the_page(self):
-        loads = self.run_through([stub(1)], [notice(2)])
+        loads = self.run_through([stub(1)], [notice(2 + predict.NOTICE_BEFORE_THE_READ_MS)])
         self.assertEqual(len(loads), 1)
 
     def test_a_change_after_the_test_pressed_a_key_is_the_test_s_and_not_the_page_s(self):
