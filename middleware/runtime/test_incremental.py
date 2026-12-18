@@ -104,6 +104,9 @@ def converted(raw, uids):
     return twin.convert(copy_of(raw))
 
 
+def bare(tree): return {k: v for k, v in tree.items() if k != 'doc'}      # a read says which document it is of (A11-680); a converter's tree does not
+
+
 def tree_of(browser): return dict(browser.raw, ax=list(browser.ax.values()))
 
 
@@ -117,12 +120,12 @@ class Reading(unittest.TestCase):
         self.browser.calls.clear()
 
     def assertSameAsFromScratch(self, tree):
-        self.assertEqual(tree, converted(tree_of(self.browser), self.reader.converter.uids))
+        self.assertEqual(bare(tree), converted(tree_of(self.browser), self.reader.converter.uids))
 
     def test_the_first_read_is_a_full_read_and_is_the_tree_a_converter_makes(self):
         browser = Browser(load()); reader = incremental.Reader(); tree = reader.read(browser.call_many, browser.context_of)
         self.assertEqual((reader.cost['how'], reader.cost['reason']), ('full', 'first'))
-        self.assertEqual(tree, axtree.Converter().convert(copy_of(browser.raw)))
+        self.assertEqual(bare(tree), axtree.Converter().convert(copy_of(browser.raw)))
 
     def test_a_document_just_come_is_read_whole_again_and_trusted_when_two_reads_give_the_same_shape_of_tree(self):
         browser = Browser(load()); reader = incremental.Reader(); reader.read(browser.call_many, browser.context_of)
@@ -255,7 +258,7 @@ class Reading(unittest.TestCase):
         tree = reader.read(browser.call_many, browser.context_of)
         self.assertEqual(reader.cost['how'], 'incremental')
         self.assertEqual(next(n for n in tree['nodes'] if n.get('backendId') == suggestions['backendDOMNodeId'])['name'], 'Adam')
-        self.assertEqual(tree, converted(tree_of(browser), reader.converter.uids))
+        self.assertEqual(bare(tree), converted(tree_of(browser), reader.converter.uids))
 
     def test_a_page_read_whole_is_given_the_probe_it_had_and_not_a_second_walk_of_its_elements(self):
         self.browser.probe['muts'] += 1; self.browser.expressions.clear()
@@ -302,7 +305,7 @@ class Reading(unittest.TestCase):
         tree = reader.read(browser.call_many, browser.context_of)
         self.assertEqual(reader.cost['how'], 'incremental')
         self.assertEqual(next(n for n in tree['nodes'] if n.get('backendId') == button['backendDOMNodeId']).get('description'), 'Tooltip')
-        self.assertEqual(tree, converted(tree_of(browser), reader.converter.uids))
+        self.assertEqual(bare(tree), converted(tree_of(browser), reader.converter.uids))
 
     def test_a_frame_whose_script_context_went_while_the_read_was_made_is_a_full_read_and_not_a_lost_one(self):
         browser = Browser(load('frames', 'devtools')); reader = incremental.Reader(); read = lambda: reader.read(browser.call_many, browser.context_of)
@@ -434,7 +437,7 @@ class Frames(unittest.TestCase):
         tree = self.read()
         self.assertEqual((self.reader.cost['how'], self.reader.cost['patched']), ('incremental', True), self.reader.cost)
         self.assertFalse([m for m in self.browser.calls if m in FULL])
-        self.assertEqual(tree, converted(dict(self.browser.raw, ax=list(self.browser.ax.values())), self.reader.converter.uids))
+        self.assertEqual(bare(tree), converted(dict(self.browser.raw, ax=list(self.browser.ax.values())), self.reader.converter.uids))
         self.assertEqual([n['role'] for n in tree['nodes']], [n['role'] for n in self.first['nodes']])      # the frames' documents are in it
 
     def test_the_probe_of_each_frame_is_asked_in_the_context_of_that_frame(self):
@@ -581,7 +584,7 @@ class Recorded(unittest.TestCase):
             if row['told']['loaded']: reader.loaded()
             tree = reader.read(call_many, {frame: context for frame, context in row['contexts'].items()}.get)
             self.assertEqual(script, [], 'the reader asked for less than it did when the read was made')
-            self.assertEqual({key: value for key, value in json.loads(json.dumps(tree)).items() if key != 'viewport'}, row['tree'])      # recorded before a tree kept its viewport (A11-645)
+            self.assertEqual({key: value for key, value in json.loads(json.dumps(tree)).items() if key not in ('viewport', 'doc')}, row['tree'])      # recorded before a tree kept its viewport (A11-645)
             hows.append(reader.cost['how'])
         return hows
 

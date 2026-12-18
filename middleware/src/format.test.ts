@@ -220,6 +220,12 @@ test("a focus move that no tree held an element for is said to be that", () => {
   assert.match(text, /1 event of this test was not told \(1 focus move\): no accessibility tree of its page held the element that took the focus\./);
 });
 
+test("a focus move lost to a reload says the document was replaced, and is not among the one-move causes", () => {
+  const { text } = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "replaced" })], null);
+  assert.match(text, /1 event of this test was not told \(1 focus move\): its page's document was replaced \(a reload\) before the move could be told, and the new document is not where it happened\./);
+  assert.match(text, /The predicted speech above is missing what came after it\./);
+});
+
 test("lost focus moves add up how the browser answered and name at most five distinct elements", () => {
   const move = (t: number, resolution: string, id: string | null, name = "Go") => lost(t, { event: "focusin", cause: "no-node", resolution, element: { tag: "a", id, name } });
   const records = [move(1100, "timeout", "a"), move(1110, "timeout", "a"), move(1120, "node", null), ...["b", "c", "d", "e", "f"].map((id, i) => move(1130 + i, "no-element", id))];

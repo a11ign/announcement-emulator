@@ -61,7 +61,8 @@ LISTENER = r"""(() => {
     return out.map(words).filter(Boolean);
   };
   const where = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
-  const send = o => { try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...o})); } catch (x) {} };
+  const documentId = Math.random().toString(36).slice(2);      // one for each document: the guard above lets the script in once
+  const send = o => { try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...(window === window.top ? {doc: documentId} : {}), ...o})); } catch (x) {} };      // `doc`: which document of the page an event is of, as the tree's (a frame's own is not the page tree's)
   // A note that something changed, for the runtime to read the tree again after (the tree comes through this port: axtree.py). One note at a time, a moment after the change.
   let ticking = false, again = null;
   const tick = why => { if (ticking) { again = why; return; } ticking = true; send({e: 'tick', why}); setTimeout(() => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
@@ -176,7 +177,6 @@ LISTENER = r"""(() => {
   const counter = new MutationObserver(tally);
   const counted = root => counter.observe(root, {childList: true, subtree: true, attributes: true, characterData: true, attributeOldValue: false});
   counted(document);
-  const documentId = Math.random().toString(36).slice(2);
   const LOOK = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility'];      // the computed styles axtree.py STYLES reads that a focus rule changes; `boxesOf` covers the rest
   let committed = null, latest = null;
   const lookOf = (el, pseudo) => { const cs = getComputedStyle(el, pseudo); return LOOK.map(name => cs.getPropertyValue(name)); };
