@@ -16,14 +16,12 @@ GONE = {'gone': True}      # the last result there is: the process has ended, or
 
 def sweep_snapshot(snap, modules, budget=120):
     """What a sweep of one tree finds: the worker's structure sweep over a page whose browser takes no key. `modules` has NVDA's side (`predict.boot_nvda`).
-    Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md)."""
-    from predict import SweepSession      # predict.py imports this module
+    Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md).
+    A page that the read-through ended at its bottom (`repeatBottom`) and that has a link to its top that the page shows only once it is scrolled (`topLinks`, axtree.py) is read again with that link in the tree:
+    on the fleet NVDA's reading scrolled the page to its end, the page showed the link, and it is the last of what the sweeps began from (A11-689)."""
     started = time.perf_counter()
-    session = SweepSession(snap)
-    doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
-    walker = modules.sweep.Walker(doc, modules.driver)
-    read_by = time.time() + budget / 2      # the reading has a time of its own: the sweeps have their whole budget after it, however long it took
-    go_where_the_read_through_ends(walker, modules.sweep, read_by)
+    session, doc, walker, reason = read_through_of(snap, modules, budget / 2)
+    if reason == 'repeatBottom' and snap.get('topLinks'): session, doc, walker, reason = read_through_of(with_top_links_shown(snap), modules, budget / 2)      # the reading has its time again, and the sweeps their whole budget after it
     structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget)
     ms = (time.perf_counter() - started) * 1000
     counts = {k: len(v) for k, v in structure.items()}
@@ -32,12 +30,40 @@ def sweep_snapshot(snap, modules, budget=120):
             'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms)}
 
 
+def read_through_of(snap, modules, time_for_the_reading):
+    """A page read from the top to where the worker's reading ends: the session of the tree, its document, the walker with the caret where the reading ended, and why it ended. The reading has a time of its own: the sweeps
+    have their whole budget after it, however long it took."""
+    from predict import SweepSession      # predict.py imports this module
+    session = SweepSession(snap)
+    doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
+    walker = modules.sweep.Walker(doc, modules.driver)
+    return session, doc, walker, go_where_the_read_through_ends(walker, modules.sweep, time.time() + time_for_the_reading)
+
+
+def with_top_links_shown(snap):
+    """The tree with the links to the top of the page that the page shows once it is scrolled (`topLinks` of axtree.py `Converter.top_links`) in it, each under the node it was made for and before the sibling it goes before. The
+    nodes are numbered after the tree's own, so that no number of a node in it moves; the tree it is made from is not changed."""
+    nodes = list(snap['nodes'])
+    for found in snap['topLinks']:
+        link = found['nodes'][0]
+        kids = list(nodes[found['parentIx']].get('childrenIx', []))
+        place = kids.index(found['before']) if found['before'] in kids else len(kids)
+        kids.insert(place, link['ix'])
+        nodes[found['parentIx']] = {k: v for k, v in nodes[found['parentIx']].items() if k != 'children'} | {'childrenIx': kids}
+        for later in range(place + 1, len(kids)):
+            if kids[later] < len(nodes): nodes[kids[later]] = {**nodes[kids[later]], 'indexInParent': later}
+        assert link['ix'] == len(nodes), 'the nodes of a top link are numbered after the tree\'s own, in the order they were found'
+        nodes.extend([{**link, 'indexInParent': place}, *found['nodes'][1:]])
+    return {k: v for k, v in snap.items() if k != 'topLinks'} | {'nodes': nodes}
+
+
 def go_where_the_read_through_ends(walker, sweep, deadline):
     """The worker reads the page from the top, a line at a time, and its sweeps begin where that reading ended: a sweep goes back from there first and then on, so the order of its list follows from the
-    place. That is the bottom of most pages and not of one whose lines NVDA hears again, part of the way down (`wrap`). A reading not over by `deadline` is given up for the bottom."""
+    place. That is the bottom of most pages and not of one whose lines NVDA hears again, part of the way down (`wrap`). A reading not over by `deadline` is given up for the bottom. Why it ended is what it answers."""
     sweep.anchor_to_top(walker)
     _, reason = sweep.read_through(walker, deadline=deadline)
     if reason in ('deadline', 'stepError'): walker.perform('control+end')
+    return reason
 
 
 class Sweeper:
