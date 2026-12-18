@@ -133,7 +133,7 @@ def sweep_key(snap):
     return address_of(snap), tree_signature(snap)
 
 
-CAPTURE_FIELDS = ('t', 'seq', 'ms', 'why')      # of the capture of a tree, not of the tree: they differ between any two
+CAPTURE_FIELDS = ('t', 'seq', 'ms', 'why', 'doc')      # of the capture of a tree, not of the tree: they differ between any two (`doc`: which document it was read of, which a reload with the same content changes)
 DIAGNOSTIC_FIELDS = ('viewport',)      # of a tree, for the table of units (A11-645): no walk reads them, so that two trees that differ in them alone are one tree to sweep
 
 
@@ -454,6 +454,11 @@ def trees_since(trees, t):
     return trees[in_force:]
 
 
+def of_another_document(event, snap):
+    """Whether the page script says the event is of one document and the tree says it is of another: it takes both to say it, and where either is silent the event is taken to be of the tree's."""
+    return event.get('doc') is not None and snap.get('doc') is not None and event['doc'] != snap['doc']
+
+
 def held_before(page, event):
     """The newest earlier tree of the page's document that has the very DOM node of `event`'s element, and its node; (None, None) without one. By the DOM node only: an element of the same name under another
     node is another element (the Close of the dialog before). And no further back than the tree in force when the focus moved: one before that shows a page the move never happened in. Where no tree was in force
@@ -575,6 +580,7 @@ class Predictor:
         new_document = page.last is None or page.root_uid != root['uid']
         route_change = not new_document and address_of(snap) != page.url      # a new address in the same document, a fragment too: a single-page app's route
         if new_document:
+            if page.last is not None and page.spoke_load: self.answer_before_replacing(page, snap)
             self.end_state(page, 'document')
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
             page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.reports_focus = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0
@@ -727,6 +733,21 @@ class Predictor:
             else: waiting.append(e)
         self.events = waiting
 
+    def answer_before_replacing(self, page, snap):
+        """`snap` is a document that replaces the page's (a reload, at the same address). A focus move of the replaced document that still waits is told now against its trees, which the page still holds, when they hold its
+        element, as `answer_before_leaving` does; else it is lost as `replaced`, and never guessed at in the new document. A move that does not know its document, or a tree that does not, is left as it is."""
+        waiting = []
+        for e in self.events:
+            if e['e'] != 'focusin' or self.page_of(e) is not page or not of_another_document(e, snap): waiting.append(e); continue
+            if node_of_element(page.last, e) is not None or match_focus(page.last, e, last_resort=False) or held_before(page, e)[1] is not None: self.answer(page, e, final=False, may_wait=False)
+            else: self.lose_replaced(e)
+        self.events = waiting
+
+    def lose_replaced(self, e):
+        """A focus move of a document that a reload replaced, and that is not told on the new one."""
+        if 'tries' not in e and not e.get('counted'): self.stats['focusEvents'] += 1
+        self.record_lost(e, 'replaced')
+
     def left_behind(self, page, event, snap, same_document):
         """Whether `event` happened on `page` before it came to the address of `snap`. In one document, that is also what happened at an address no tree was read at (a search box that writes each key into it)."""
         if without_fragment(event.get('url')) == without_fragment(address_of(snap)): return False      # its own address: `pageUrl` may still name the one before
@@ -748,7 +769,7 @@ class Predictor:
             if tells_something(e): self.record_lost(e, cause)
 
     def record_lost(self, e, cause):
-        """One `lost` record for an event that was not told, and what took it: the causes are `no-tree`, `undelivered`, `no-node`, `ignored` (`report_lost`), and, for a focus move that was answered and then not told as a stop, `silent` and `same-node` (`answer_focus`)."""
+        """One `lost` record for an event that was not told, and what took it: the causes are `no-tree`, `undelivered`, `no-node`, `ignored` (`report_lost`), `replaced` (a reload took the move's document), and, for a focus move that was answered and then not told as a stop, `silent` and `same-node` (`answer_focus`)."""
         self.stats['lostEvents'] += 1
         self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause, **({'reasons': e['axIgnored']} if cause == 'ignored' else {}), **(focus_facts(e) if e['e'] == 'focusin' else {})})
 
@@ -769,6 +790,7 @@ class Predictor:
         is the newest tree asked by name (`match_focus`), so that a namesake is not taken for an element that has gone; at the last try by a guess.
         An earlier tree answers only where a tree was in force when the focus moved: else a tree read later would say what the focus moved on, and the move is given up (A11-597's Decisions)."""
         if 'tries' not in e and not e.get('counted'): self.stats['focusEvents'] += 1      # once for each move, however many trees it waits for
+        if of_another_document(e, page.last): self.record_lost(e, 'replaced'); return True      # held by cdp.py for the browser's answer while a reload replaced its document: no tree of the new one is where it happened
         if e.get('backendNodeId') is not None: page.reports_focus = True      # the browser has said an element took the focus: the tree's own focus, sampled, is not to speak for it while it waits for its node
         snap, node = page.last, node_of_element(page.last, e)
         if node is None:

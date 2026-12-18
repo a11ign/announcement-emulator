@@ -68,6 +68,7 @@ const LOSS_REASONS: Record<string, string> = {
   undelivered: "the browser's side had not delivered them when the run ended",
   "no-node": "no accessibility tree of its page held the element that took the focus",
   ignored: "the browser leaves the element that took the focus out of the accessibility tree",
+  replaced: "its page's document was replaced (a reload) before the move could be told, and the new document is not where it happened",
   silent: "NVDA said nothing when the focus moved to it",
   "same-node": "the element that took the focus was the one that already had it",
 };

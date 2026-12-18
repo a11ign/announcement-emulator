@@ -125,7 +125,7 @@ class Reader:
     def read(self, call_many, contexts=lambda frame: None):
         """The converted tree of the page now. `contexts(frame)` is the execution context a frame's script runs in, for the probe. `self.cost` says how it was made and what it cost; `self.mismatches` what `verify` found different
         in it from a read from scratch."""
-        began = time.perf_counter(); self.mismatches = []; self.ax_found = []; self.contexts = contexts
+        began = time.perf_counter(); self.mismatches = []; self.ax_found = []; self.contexts = contexts; probe = None
         if self.skip > 0 and self.page is not None:      # a page that changes all the time: read whole, as it was before the probe, and look again in a while
             self.skip -= 1
             converted = self.full(call_many, 'a page that keeps changing', None, None, asked=False)
@@ -142,6 +142,9 @@ class Reader:
                 self.back_off(reason)
                 converted = self.full(call_many, reason, probe, state)
         self.cost['totalMs'] = round((time.perf_counter() - began) * 1000, 1)
+        if converted is not None:
+            if probe is None: converted.pop('doc', None)
+            else: converted['doc'] = probe['doc']      # which document of its page the tree is of: the main frame's probe's `doc`, the page script's own (cdp.py `documentId`). A read made without the probe does not know it.
         return converted
 
     def after_load(self, call_many, probe, state, before):
