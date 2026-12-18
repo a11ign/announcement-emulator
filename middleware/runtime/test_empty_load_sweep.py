@@ -114,6 +114,20 @@ class TheTreeOfAState(StandInNvda):
         self.assertEqual(len(load['lists']['links']), 60)
         self.assertNotIn('noticeAfterMs', load)
 
+    def test_a_notice_that_lists_one_item_is_not_retried_back_to_the_page(self):
+        thin = snapshot([root([1]), node(1, 'dialog', 'Notice', childrenIx=[2]), node(2, 'link', 'OK')], 2000)
+        load = self.loaded(page(1), thin)
+        self.assertEqual(load['lists']['links'], ['OK'])
+        self.assertEqual(load['noticeAfterMs'], 1999)
+        self.assertNotIn('retried', load); self.assertNotIn('nearlyEmpty', load)
+
+    def test_a_route_s_notice_within_the_window_is_held_as_it_was(self):
+        self.see(page(1)); self.see({**page(2, links=61), 'nodes': [root(list(range(1, 62)), 'http://x/b'), *page(2, links=61)['nodes'][1:]], 'url': 'http://x/b'})
+        self.see({**notice(3), 'nodes': [root([1], 'http://x/b'), *notice(3)['nodes'][1:]], 'url': 'http://x/b'}); self.predictor.finish()
+        route = self.sweeps('route')[0]
+        self.assertEqual(len(route['lists']['links']), 61)
+        self.assertNotIn('noticeAfterMs', route)
+
     def test_a_page_that_is_a_dialog_from_its_first_tree_has_no_notice_after_it(self):
         self.assertNotIn('noticeAfterMs', self.loaded(notice(1), notice(2)))
 

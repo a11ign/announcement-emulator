@@ -29,3 +29,9 @@ Not yet read. The stamp in `load-sweep-macos-run.txt` starts `load-sweep-macos.y
 | run | page | first tree | `noticeAfterMs` | counts |
 |---|---|---|---|---|
 | pending | | | | |
+
+## Limits of the rule
+
+* A route's state (a single-page app's route change) keeps A11-606's rule: the fleet's clock is of a page's landing, and nothing measured here is of a route.
+* A notice that replaced the page is never told `nearlyEmpty` nor retried over the page's fullest tree, whatever it lists.
+* For a state opened again after it went quiet (`late`), `noticeAfterMs` is measured from the load's time, as for any `load`.

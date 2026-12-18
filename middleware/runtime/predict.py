@@ -194,16 +194,22 @@ def opened_after_the_read(snap, began):
     return snap['t'] - began > NOTICE_BEFORE_THE_READ_MS
 
 
+def dialog_over_a_larger_page(snap, kept):
+    """Whether `snap` is a dialog and nothing else, and `kept` a page that has more nodes to sweep than it."""
+    return behind_a_modal_dialog(snap) and not behind_a_modal_dialog(kept) and len(swept_nodes(kept)) > len(swept_nodes(snap))
+
+
 def hides_the_page(snap, kept, began):
     """Whether `snap`, a tree that is a dialog and nothing else, is a page that a modal dialog hides, and not the page's reading: the tree `kept` is a page it has fewer nodes than (else a page that is a dialog, after
     a tree with nothing drawn yet, is the dialog's), and it came more than NOTICE_BEFORE_THE_READ_MS after the state began `began`. A notice that opened sooner is open when the fleet's NVDA reads, and is the tree (A11-686);
     one that opens later (amtrak's and nationwide's, at the end of the test) is not, and the page is (A11-606)."""
-    return behind_a_modal_dialog(snap) and not behind_a_modal_dialog(kept) and len(swept_nodes(kept)) > len(swept_nodes(snap)) and opened_after_the_read(snap, began)
+    return dialog_over_a_larger_page(snap, kept) and opened_after_the_read(snap, began)
 
 
 def nearly_empty(found, about):
     """`{treeNodes}` for a sweep that found next to nothing on a page that had content, else None: the page is the fullest tree of its state or the one that was swept, whichever had more of it. A page that is only a
     modal dialog is not told: NVDA reads only the dialog, and the sweep lists it (A11-614), so what it lists is the reading and not a miss of one."""
+    if found['tree'].get('dialogOnly'): return None      # a notice that replaced the page in its state (A11-686) is what NVDA reads, whatever page the state had before it
     items = sum(len(kind) for kind in found['lists'].values())
     content = max(found['tree']['content'], about.get('fullest', {}).get('content', 0))
     if items > NEAR_EMPTY_ITEMS or content <= PAGE_CONTENT_NODES: return None
@@ -215,14 +221,14 @@ def about_state(state, swept, ended_by):
     about = {'fullest': describe_tree(state['fullest']), 'trees': state['trees'], 'endedBy': ended_by}
     if state['last'] is not swept: about['last'] = describe_tree(state['last'])
     if state.get('late'): about['late'] = state['late']
-    if state['trigger'] == 'load' and notice_replaced_the_page(state, swept): about['noticeAfterMs'] = swept['t'] - state['t']
+    if state['trigger'] == 'load' and notice_opened_over_the_page(state, swept): about['noticeAfterMs'] = swept['t'] - state['t']
     return about
 
 
-def notice_replaced_the_page(state, swept):
-    """Whether the tree a state's `load` was swept from is a dialog alone that came after a larger page tree of the state (A11-686): a notice that opened after the page and within NOTICE_BEFORE_THE_READ_MS of it."""
-    page = state['fullest']
-    return behind_a_modal_dialog(swept) and not behind_a_modal_dialog(page) and len(swept_nodes(page)) > len(swept_nodes(swept))
+def notice_opened_over_the_page(state, swept):
+    """Whether the tree swept is a dialog alone that came after a larger page tree: one of the state's own, or the one the `load` was swept from before the state was opened again (`late`) (A11-686)."""
+    if dialog_over_a_larger_page(swept, state['fullest']): return True
+    return behind_a_modal_dialog(swept) and state.get('late', {}).get('quietNodes', 0) > len(swept['nodes'])
 
 
 def without_fragment(url): return (url or '').split('#')[0]
@@ -867,7 +873,8 @@ class Predictor:
         state = page.state
         state['seen'] = time.time(); state['trees'] += 1; state['last'] = snap
         if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
-        if not hides_the_page(snap, state['snap'], state['t']): state['snap'] = snap
+        began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
+        if not hides_the_page(snap, state['snap'], began): state['snap'] = snap
 
     def end_state(self, page, ended_by):
         """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`)."""

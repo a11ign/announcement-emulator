@@ -119,6 +119,7 @@ class TheLateTree(StandInThatListsFormFields):
         loads = self.run_through([page(1)], [notice(2)])
         self.assertEqual([r.get('late') is not None for r in loads], [False, True])
         self.assertEqual(loads[1]['lists']['links'], ['More about cookies'])
+        self.assertEqual(loads[1]['noticeAfterMs'], 1)      # 2 ms tree, state of 1 ms
 
     def test_a_dialog_exactly_at_the_window_after_the_quiet_is_the_load_again(self):
         self.assertEqual(len(self.run_through([page(1)], [notice(1 + predict.NOTICE_BEFORE_THE_READ_MS)])), 2)      # the state began at 1 ms
