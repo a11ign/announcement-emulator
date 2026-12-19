@@ -12,7 +12,7 @@ import unexplained_split as split    # noqa: E402
 STYLE = """body{font:14px/1.45 system-ui,sans-serif;margin:1.5rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:.3rem .5rem;text-align:left;vertical-align:top}
 summary{font-weight:600;margin:.8rem 0 .3rem;cursor:pointer}.second,.note{color:#555}mark{background:#ffe27a}td:nth-child(2),td:nth-child(3){width:28%;overflow-wrap:anywhere}"""
 UNFINDABLE = ('landmarks', 'lists', 'frames', 'title', 'typed')
-SERVE = 'sh middleware/agreement/frozen_pages.sh serve-start <the address in $FROZEN_HOME/serve.json> <first port: 18100 development, 18300 exam>'
+SERVE = 'the development pages are served by announcement-emulator-frozen-pages.service on the agents host (frozen_pages.sh serving); an exam serves its own: FROZEN_HOME=<its home> sh middleware/agreement/frozen_pages.sh serve-start --own <the address in its serve.json> 18300'
 
 
 def marked(said, other):

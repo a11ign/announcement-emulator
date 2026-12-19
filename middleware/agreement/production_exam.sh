@@ -6,7 +6,7 @@
 #     middleware/agreement/production_exam.sh read  <frozen|live> <chromium build> [old-walk]      one reading (the snapshot server must run for `frozen`)
 #     middleware/agreement/production_exam.sh score <frozen-pages.json> <out dir> [old-walk]       the frozen Linux readings, and the live and macOS ones that are there
 #
-# Then `frozen_pages.sh serve-start <address> 18300`, and serve-stop when the last frozen reading ends. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/$EXAM): third parties' pages and
+# Then `frozen_pages.sh serve-start --own <address> 18300` (A11-722: --own, since the shared server runs as a service), and `serve-stop --own` when the last frozen reading ends. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/$EXAM): third parties' pages and
 # speech are never committed (ADR 0047). The reading takes the host-wide lock dev_loop.sh takes, and waits LOCK_WAIT_SECONDS (1200) for it.
 # A frozen reading reads each page at the viewport its own fleet records say (A11-665; A11-644's way in frozen_pages.sh), from FROZEN_RECORDS_DIR (default $FROZEN_HOME/records), and Foresay's default where there is none.
 # SHARDS (default 1) deals the pages into that many shards, each its own `playwright test` side by side under `agent-org budget run`, and puts them together as a CI reading's shards are (A11-665: 8 for a Linux reading).

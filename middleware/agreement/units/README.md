@@ -45,7 +45,7 @@ The table is `units`; `columns.json` has the types. A column the reading did not
 | `scroll_behavior`, `scroll_behavior_html`, `scroll_behavior_body`, `reduced_motion_no_preference` | the computed `scroll-behavior` of the document's scrolling element, of `html` (which the viewport takes, and `smooth-scroll` reads) and of `body`, and the browser's motion preference |
 | `page_viewport_width`, `page_viewport_height`, `consent_vendor` | the page's window, and the consent banner's vendor where one is known |
 | `banner_state` | what the measure said of the two sides' consent banners |
-| `frozen_url` | where `frozen_pages.sh serve-start` serves the frozen page. It holds that server's address |
+| `frozen_url` | where the frozen-pages server serves the frozen page. It holds that server's address |
 
 ## Whose a unit is
 
@@ -62,13 +62,13 @@ An agreed unit no rule names has none.
 ## The pages
 
 `view-<build>-<reading>.html` lists the misses by page, most first, the fleet's words and Foresay's side by side with the differing words marked. It also lists, uncounted, the units whose fleet captures differ and whose
-first capture Foresay did not say. The frozen copy's link opens at the stop's words while the server runs:
+first capture Foresay did not say. The frozen copy's link opens at the stop's words while the server runs. The development pages are served by the shared service `announcement-emulator-frozen-pages.service` on the agents host (`sh agreement/frozen_pages.sh serving` exits 0 when it is up); a run never starts or stops it (`middleware/results/frozen-pages/README.md`, "The shared server").
+
+An exam serves its own pages, from its own home and from port 18300:
 
 ```sh
-sh agreement/frozen_pages.sh serve-start "$(python3 -c 'import json,os; print(json.load(open(os.path.expanduser("~/.local/share/a11ign/frozen-pages/serve.json")))["bind"])')" 18100
+FROZEN_HOME=<the exam's home> sh agreement/frozen_pages.sh serve-start --own "$(python3 -c 'import json,os,sys; print(json.load(open(os.path.join(sys.argv[1], "serve.json")))["bind"])' "<the exam's home>")" 18300
 ```
-
-(For an exam, set `FROZEN_HOME` to its home and start at port 18300.)
 
 ## What the element columns do not say
 

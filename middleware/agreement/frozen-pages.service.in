@@ -1,0 +1,19 @@
+# A11-722: the shared frozen-pages server, a systemd user service. Rendered by `frozen_pages.sh service-install` (@CHECKOUT@ and @ENV_FILE@); the address is in the env file on the host, never here.
+[Unit]
+Description=Frozen-pages server for the fleet's checks and Foresay's measures (announcement-emulator)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=@ENV_FILE@
+Environment=HOME=%h
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=@CHECKOUT@/middleware/agreement
+ExecStart=/usr/bin/env python3 frozen_pages.py serve ${FROZEN_HOME}/snapshots --bind ${FROZEN_BIND} --base-port ${FROZEN_BASE_PORT} --out ${FROZEN_HOME}/serve.json
+# always, not on-failure: the server exits 0 on SIGTERM, so a stray kill would leave it down. `systemctl --user stop` still stops it.
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
