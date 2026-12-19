@@ -1,4 +1,4 @@
-"""The structure sweep of one tree (q3/sweep.py, unchanged), and the process of its own that the runtime runs it in (A11-598). A sweep holds Python's lock for seconds, and on a large page for minutes: in the
+"""The structure sweep of one tree (q3/sweep.py, the leaf sweeps walking as protocol 32's do), and the process of its own that the runtime runs it in (A11-598). A sweep holds Python's lock for seconds, and on a large page for minutes: in the
 runtime's own process that is time in which no tree is read, so a page that is closed meanwhile has no prediction.
 
     python -I sweeper.py
@@ -23,12 +23,17 @@ def sweep_snapshot(snap, modules, budget=120):
     started = time.perf_counter()
     session, doc, walker, reason = read_through_of(snap, modules, budget / 2)
     if reason == 'repeatBottom' and snap.get('topLinks'): session, doc, walker, reason = read_through_of(with_top_links_shown(snap), modules, budget / 2)      # the reading has its time again, and the sweeps their whole budget after it
-    structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget)
+    structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget, leaf_walks=True)
     ms = (time.perf_counter() - started) * 1000
     counts = {k: len(v) for k, v in structure.items()}
     census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
     return {'lists': structure, 'counts': counts, 'census': census, 'keys': walker.actions, 'errors': walker.errors,
-            'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms)}
+            'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'walks': {m['type']: walk_mark(m) for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms)}
+
+
+def walk_mark(mark):
+    """What the capture's own sweep mark says of a walk (`forward`, `anchored`, `prevStop`, `nextStop` and the phrases they ended on), so that a pass compares Foresay's walk with the fleet's page by page."""
+    return {k: mark.get(k) for k in ('forward', 'anchored', 'prevStop', 'nextStop', 'prevStopPhrase', 'nextStopPhrase', 'silentRecovery') if mark.get(k) is not None}
 
 
 def read_through_of(snap, modules, time_for_the_reading):

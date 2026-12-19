@@ -27,8 +27,8 @@ class StandInThatListsFormFields(StandInNvda):
         stand_in = sys.modules['sweep']
         sweep_of_links = stand_in.structure_sweep
 
-        def structure_sweep(walker, deadline):
-            found, marks = sweep_of_links(walker, deadline)
+        def structure_sweep(walker, deadline, leaf_walks=False):
+            found, marks = sweep_of_links(walker, deadline, leaf_walks)
             found['formFields'] = [n['name'] for n in walker.snap['nodes'] if n['role'] in FORM_FIELD_ROLES]
             return found, marks
         stand_in.structure_sweep = structure_sweep
@@ -162,6 +162,7 @@ class TheLateTree(StandInThatListsFormFields):
 
 SEARCH = ['banner landmark, Site search, search landmark, Search, button', 'Search forms, edit, Search forms', 'Search, button']      # what NVDA lists of the page before the form: the button is listed twice, once with its containers (the two directions of the sweep meet there, as they do on the fleet's canada.ca)
 FORM = ['main landmark, Was this page useful?, grouping, Yes, button', 'No, button']
+LAST = ['Yes, button']      # A11-738: a form field sweep goes back from the end of the page first (Control+End leaves the caret on the last button), and says the button before it without the group it has just left
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
@@ -174,12 +175,12 @@ class TheRecordedPageThroughNvda(unittest.TestCase):
         loads = loads_of(replay_file(FIXTURE, '--quiet')['records'])
         self.assertEqual(len(loads), 2)
         second = loads[1]
-        self.assertEqual(second['lists']['formFields'], SEARCH + FORM)
+        self.assertEqual(second['lists']['formFields'], LAST + SEARCH + FORM)
         self.assertEqual(second['late'], {'quietNodes': 29})
 
     def test_a_page_that_is_read_at_once_has_the_form_in_its_one_sweep(self):
         (load,) = loads_of(replay_file(FIXTURE)['records'])
-        self.assertEqual(load['lists']['formFields'], SEARCH + FORM)
+        self.assertEqual(load['lists']['formFields'], LAST + SEARCH + FORM)
 
 
 if __name__ == '__main__': unittest.main()

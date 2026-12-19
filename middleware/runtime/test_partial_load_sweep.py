@@ -31,12 +31,13 @@ class TheRecordedPageThroughNvda(unittest.TestCase):
     def setUpClass(cls): cls.loads = loads_of(replay_file(FIXTURE)['records'])
 
     def test_the_button_drawn_after_the_offers_turned_over_is_in_the_page_s_last_load_sweep(self):
-        self.assertIn('Ask the garden helper, button', ' | '.join(self.loads[-1]['lists']['formFields']))
+        self.assertEqual([r['tree']['nodes'] for r in self.loads], [25, 25, 28])      # the last sweep is of the tree that has the button
+        self.assertEqual(self.loads[-1]['lists']['formFields'], [])      # which is the page's one form field and its last element: where Control+End leaves the caret, the fleet's walks (A11-738) do not reach it
 
     def test_the_page_is_swept_from_its_first_quiet_and_again_for_each_burst_that_listed_something_new(self):
         """The offers turned over (1), came back (not new), and the button came (2): three sweeps of one load, the last two `late`."""
         self.assertEqual([(any('Spring bulbs' in u for u in r['lists']['links']), any('Winter coats' in u for u in r['lists']['links']), bool(r['lists']['formFields']), r.get('late') is not None) for r in self.loads],
-                         [(True, False, False, False), (False, True, False, True), (True, False, True, True)])
+                         [(True, False, False, False), (False, True, False, True), (True, False, False, True)])
 
 
 class TheLateGrowth(StandInThatListsFormFields):

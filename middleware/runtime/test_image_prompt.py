@@ -72,7 +72,7 @@ class TheFirstImageWithNoNameWithNvda(unittest.TestCase):
     def test_it_is_among_the_graphics_in_the_fleet_s_words(self):
         out = subprocess.run([str(PYTHON), '-I', '-c', SWEEP_OF_THE_IMAGES], cwd=HERE, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
-        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), ['focusable, graphic', 'A chart, graphic', 'A map, graphic', 'To get missing image descriptions, open the context menu., Unlabelled graphic, same page, link', 'A red kite, graphic'])
+        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), ['A red kite, graphic', 'To get missing image descriptions, open the context menu., Unlabelled graphic, same page, link', 'A map, graphic', 'A chart, graphic', 'focusable, graphic'])
 
 
 if __name__ == '__main__': unittest.main()

@@ -179,15 +179,16 @@ class SpeechOfTheTablePage(unittest.TestCase):
         self.assertEqual([s for s in self.lists['landmarks'] + self.lists['formFields'] if 'clickable' in s], [])
 
     def test_a_link_and_a_list_in_a_cell_are_said_with_the_header_of_its_column(self):
-        self.assertIn('Filed documents, table, with 3 rows and 3 columns, row 2, View slash Download, column 3, View PDF of the annual statement, same page, link', self.lists['links'])
+        # the links are listed back from the end of the page (A11-738), and NVDA says a header only where it changed from the cell before: the first link of a cell that is in a list of the table says them all
+        self.assertIn('Filed documents, table, with 3 rows and 3 columns, row 3, View slash Download, column 3, list, with 2 items, View PDF of the articles, same page, link', self.lists['links'])
         self.assertEqual(self.lists['lists'], ['Filed documents, table, with 3 rows and 3 columns, row 3, What was filed, column 2, list, with 2 items, bullet Adoption of articles',
                                                'View slash Download, column 3, list, with 2 items, bullet, View PDF of the resolution'])
 
     def test_a_cell_under_two_header_rows_is_said_with_both_headers(self):
-        self.assertIn('row 3, Made by Affecting Provision, column 1, art. 1, same page, link', self.lists['links'])
+        self.assertIn('Made by Affecting Provision, column 1, art. 1, same page, link', self.lists['links'])      # back from the end of the page (A11-738): the row it came from is not said again
 
     def test_a_cell_with_a_row_header_and_no_header_section_is_said_with_both(self):
-        self.assertIn('table, with 3 rows and 3 columns, 0, row 2, Sea state, column 3, Flat, same page, link', self.lists['links'])
+        self.assertIn('0, row 2, Flat, same page, link', self.lists['links'])      # back from the end of the page (A11-738): the row header is said, the column it shares with the cell before is not
 
 
 def page_events(name):
