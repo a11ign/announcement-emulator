@@ -46,6 +46,7 @@ def har():
         entry('https://api.example.test/search', method='POST', mime='application/json', body='[1]'),
         entry('https://cdn.example.test/gone', 302, redirect='https://cdn.example.test/never-recorded', mime='text/plain'),
         entry('https://cdn.example.test/failed', -1, mime='x-unknown'),
+        entry('https://consent.trustarc.com/recorded.js', mime='text/javascript', body='banner()'),
     ]}}
 
 
@@ -158,6 +159,22 @@ class Shim(unittest.TestCase):
         self.assertEqual(self.run_shim()['urls'], ['http://capture-host:18100/', 'http://capture-host:18100/__o/cdn.test/x', 'http://capture-host:18100/y', 'https://other.test/z', 'refused', True, 'function'])
 
 
+class ConsentScripts(unittest.TestCase):
+    def test_each_vendor_is_blocked_and_a_lookalike_is_not(self):
+        for url in ('https://cdn.cookielaw.org/scripttemplates/202605.1.0/otBannerSdk.js', 'https://geolocation.onetrust.com/cookieconsentpub/v1/geo/location',
+                    'https://atl-onetrust-wrapper.atlassian.com/x.js', 'https://consent.cookiebot.eu/uc.js', 'https://consent.trustarc.com/asset/notice.js/v/625134d',
+                    'https://sdk.privacy-center.org/loader.js', 'https://cmp.inmobi.com/tcfv2/cmp2.js', 'https://web.cmp.usercentrics.eu/ui/loader.js',
+                    'https://www.example.test/assets/otSDKStub.js', 'https://www.example.test/a/OPTANON.js?x=1'):
+            self.assertTrue(fp.is_consent_script(url), url)
+        for url in ('https://dfcdn.ucas.com/5.9.6/global/cookiebot.css', 'https://www.example.test/cookies-policy', 'https://notcookielaw.org/x.js',
+                    'https://www.atlassian.com/x.js', 'https://www.example.test/guide?lang=en'):
+            self.assertFalse(fp.is_consent_script(url), url)
+
+    def test_a_script_name_is_matched_in_the_path_never_the_host_or_query(self):
+        self.assertFalse(fp.is_consent_script('https://www.example.test/guide?optanon=1'))
+        self.assertFalse(fp.is_consent_script('https://optanon.example.test/x.js'))
+
+
 class Serve(Base):
     def start(self):
         self.built()
@@ -196,6 +213,17 @@ class Serve(Base):
         server.send_signal(signal.SIGTERM)
         self.assertEqual(server.wait(timeout=10), 0)
         with self.assertRaises(OSError): socket.create_connection(('127.0.0.1', page['port']), timeout=2).close()
+
+    def test_consent_scripts_answer_an_empty_204_even_when_recorded(self):
+        server, page = self.start()
+        for method, path, data in (('GET', '/__o/cdn.cookielaw.org/scripttemplates/otSDKStub.js', None), ('POST', '/__o/consent.trustarc.com/analytics', b'x'),
+                                   ('GET', '/assets/otBannerSdk.js', None), ('GET', '/__o/consent.trustarc.com/recorded.js', None)):
+            status, headers, body = self.get(page['port'], path, method, data)
+            self.assertEqual((status, body, headers['Content-Length'], headers['Content-Type']), (204, b'', None, None), path)
+            self.assertEqual((headers['Cache-Control'], headers['Content-Security-Policy']), ('no-store', fp.CONTENT_SECURITY_POLICY))
+        for method in ('DELETE', 'PATCH'): self.assertEqual(self.get(page['port'], '/__o/cdn.cookielaw.org/otSDKStub.js', method, b'x')[::2], (204, b''), method)
+        self.assertEqual(self.get(page['port'], page['path'])[0], 200)
+        self.assertEqual(self.get(page['port'], '/nothing')[0], 404)
 
     def test_every_interface_is_refused(self):
         self.built()
