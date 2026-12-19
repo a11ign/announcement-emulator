@@ -108,6 +108,13 @@ class Digest(unittest.TestCase):
         self.assertEqual((page['nodes'], page['window'], page['scrollExtent']), (2, [1920, 1009], 1000))
         self.assertNotIn('Secret', json.dumps(out)); self.assertEqual(len(page['hashes'][0]), mg.HASH_DIGITS)
 
+    def test_a_row_that_is_not_whole_is_skipped_and_the_rest_is_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'r.jsonl')
+            with open(path, 'w') as f: f.write(snapshot('https://a.example/', [('link', 'x', 0)]) + '{"k":"snap","body":{"kind":"snap","nodes":[{"role"' + '\n' + '{"k":"snap"}\n')
+            out = mg.digest([path])
+        self.assertEqual(out['https://a.example/']['nodes'], 1)
+
     def test_a_name_with_a_lone_surrogate_is_hashed_like_any_other(self):
         self.assertEqual(len(mg.node_hash('link', 'a \ud83c b')), mg.HASH_DIGITS)
         self.assertEqual(len(mg.name_hash('a \ud83c b')), mg.HASH_DIGITS)

@@ -174,11 +174,12 @@ jobs:
           node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "${{ matrix.build.build }}"
           cp test-results/report.json "$run/report.json"
           cp test-results/announcement-emulator/run.json "$run/run.json"
+          printf '{ "reading": "devtools-macos", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": 2 }\n' "${{ matrix.build.build }}" "$started" "$finished" > "$run/times.json"
           if [ "${RECORD}" = 1 ]; then
-            python3 "$GITHUB_WORKSPACE/middleware/agreement/macos_gap.py" digest "$RUNNER_TEMP"/rec/*.jsonl --out "$run/digest.json"
+            # after times.json, so that a digest that fails costs the digest and not the reading
+            python3 "$GITHUB_WORKSPACE/middleware/agreement/macos_gap.py" digest "$RUNNER_TEMP"/rec/*.jsonl --out "$run/digest.json" || echo "no digest was made of this shard" >&2
             rm -rf "${RUNNER_TEMP:?}/rec"      # the recordings hold whole pages' trees: only the digest leaves the runner
           fi
-          printf '{ "reading": "devtools-macos", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": 2 }\n' "${{ matrix.build.build }}" "$started" "$finished" > "$run/times.json"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

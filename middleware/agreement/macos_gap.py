@@ -146,13 +146,14 @@ def digest(recordings, named=None):
         with open(path, encoding='utf-8') as f:
             for line in f:
                 if '"k":"snap"' not in line[:20]: continue
-                body = json.loads(line)['body']
-                if body.get('kind') != 'snap' or not body.get('nodes'): continue
+                try: body = json.loads(line)['body']      # a worker killed part way leaves a last line that is not whole
+                except (ValueError, KeyError): continue
+                if body.get('kind') != 'snap' or not body.get('nodes') or 'url' not in body: continue
                 last[named.get(body['url'], body['url'])] = body
     pages = {}
     for url, body in sorted(last.items()):
         nodes, view = body['nodes'], body.get('viewport') or {}
-        extent = max((n.get('unclippedLocation', {}).get('top', 0) + n.get('unclippedLocation', {}).get('height', 0) for n in nodes), default=0)
+        extent = max(((n.get('unclippedLocation') or {}).get('top') or 0) + ((n.get('unclippedLocation') or {}).get('height') or 0) for n in nodes) if nodes else 0
         pages[url] = {'nodes': len(nodes), 'hashes': sorted(node_hash(n.get('role', ''), n.get('name', '')) for n in nodes),
                       'names': sorted({name_hash(n['name']) for n in nodes if n.get('name')}),
                       'window': [view.get('clientWidth'), view.get('clientHeight')], 'scrollExtent': round(extent)}

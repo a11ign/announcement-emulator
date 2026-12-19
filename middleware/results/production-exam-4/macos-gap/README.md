@@ -85,7 +85,7 @@ Platform units are 3.1% to 4.2% of macOS's units, over the 1% at which the plan 
 ## What this change adds
 
 * `middleware/agreement/macos_gap.py` and its test: `chain`, `repeat`, `spread`, `digest`, `tree-diff`.
-* `production-exam.yml`: a `record` input (or a `record: 1` line in the stamp). When set, each macOS shard keeps `AE_RECORD`, turns the recordings into a digest on the runner (node counts and 12-digit hashes of `role|name`, window and scroll extent), puts `digest.json` in its one-day artifact and deletes the recordings. **Not run**: it is started by a person (`gh workflow run production-exam.yml --ref <branch> -f exam=production-exam-4 -f foresay=4ce42a4d4afbcabc05b4b96cf5c106a5e6570139 -f record=1`; a pass is a run whose shards each upload a `digest.json`).
+* `production-exam.yml`: a `record` input (or a `record: 1` line in the stamp). When set, each macOS shard keeps `AE_RECORD`, turns the recordings into a digest on the runner (node counts and 12-digit hashes of `role|name`, window and scroll extent), puts `digest.json` in its one-day artifact and deletes the recordings. The digests are unsalted 12-digit hashes, so a very common name (`link|Home`) can be guessed from one, and a reading with `record` on takes the predictor's clock through the recording, so it is not strictly the same measurement as one without. **Not run**: it is started by a person (`gh workflow run production-exam.yml --ref <branch> -f exam=production-exam-4 -f foresay=4ce42a4d4afbcabc05b4b96cf5c106a5e6570139 -f record=1`; a pass is a run whose shards each upload a `digest.json`).
 * `unexplained-stops.md` now says how the 118 units split.
 
 ## Limits
