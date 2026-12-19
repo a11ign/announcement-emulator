@@ -83,3 +83,9 @@ To read again, from the repository's root, with the snapshots under `$FROZEN_HOM
 FROZEN_RECORDS_DIR=$FROZEN_HOME/records-1920x1080 middleware/agreement/frozen_pages.sh collect <fleet job ID>   # a job's records
 middleware/agreement/dev_loop.sh <out dir> --pass <name> --primary-only                                            # reads and scores this folder's records
 ```
+
+## A known departure from the live page: no consent banner (A11-727)
+
+The frozen-pages server answers a request for a known consent-management script with an empty `204`, whether or not the snapshot recorded it, so no pass shows a consent banner and the Tab walk covers the page itself. Whether a banner was up when a walk began was a race with its script, and a banner traps focus. The list is `CONSENT_MANAGEMENT` in `middleware/agreement/frozen_pages.py`: hosts of OneTrust, Cookiebot, TrustArc, Didomi, Quantcast Choice (InMobi Choice) and Usercentrics, and OneTrust's own script names for copies served from a page's own origin.
+
+The fleet and Foresay read the same server, so both see no banner. Records and figures made before this change was served include banners on these pages, so a figure from before and one from after are not comparable on them. A consent-management platform that is not in the list still shows its banner: extend the list, in that one place.

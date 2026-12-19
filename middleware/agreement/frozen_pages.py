@@ -32,6 +32,20 @@ WITHIN = 0.2                            # the fidelity gate: how far a heading o
 MAX_REDIRECTS = 10
 # Ours, and the only policy the served page has: nothing outside the snapshot's own origin is fetched, so neither side reads the live web where the page builds an address the rewriting did not see.
 CONTENT_SECURITY_POLICY = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:"
+# Consent-management platforms (A11-727): a banner is a race with its script, so the server answers these with an empty 204 and no pass shows one. Extend the list here, in this one place.
+CONSENT_MANAGEMENT = {
+    # a request whose recorded host is one of these, or a subdomain of one, is blocked whatever its path
+    'hosts': (
+        'cookielaw.org', 'onetrust.com', 'cookiepro.com', 'optanon.blob.core.windows.net', 'atl-onetrust-wrapper.atlassian.com',   # OneTrust
+        'cookiebot.com', 'cookiebot.eu',                                                                                          # Cookiebot
+        'trustarc.com', 'truste.com',                                                                                             # TrustArc
+        'privacy-center.org', 'didomi.io',                                                                                        # Didomi
+        'cmp.quantcast.com', 'quantcast.mgr.consensu.org', 'cmp.inmobi.com',                                                      # Quantcast Choice (InMobi Choice)
+        'usercentrics.eu', 'usercentrics.com',                                                                                    # Usercentrics
+    ),
+    # OneTrust served from the page's own origin: a path or query holding one of these is blocked on any host, case ignored
+    'script_names': ('otSDKStub', 'otBannerSdk', 'OtAutoBlock', 'optanon'),
+}
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
 REWRITTEN_TYPES = HTML_TYPES + ('text/css', 'text/javascript', 'application/javascript', 'application/x-javascript', 'application/json')
 EVERY_INTERFACE = ('', '0.0.0.0', '::', '*')
@@ -260,6 +274,15 @@ def recorded_urls(index, raw_path):
     return [f'{scheme}://{host}{rest}' for scheme in ('https', 'http')]
 
 
+def is_consent_script(url):
+    """Whether one recorded address is a consent-management script: its host is a listed one (or under it), or its path holds a listed script name."""
+    parts = urllib.parse.urlsplit(url)
+    host = (parts.hostname or '').lower()
+    if any(host == entry or host.endswith('.' + entry) for entry in CONSENT_MANAGEMENT['hosts']): return True
+    location = (parts.path + '?' + parts.query).lower()
+    return any(name.lower() in location for name in CONSENT_MANAGEMENT['script_names'])
+
+
 class SnapshotHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -271,7 +294,9 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         length = int(self.headers.get('Content-Length') or 0)
         if length: self.rfile.read(length)
         method = 'GET' if self.command == 'HEAD' else self.command
-        entry = next((e for e in (self.index['entries'].get(f'{method} {url}') for url in recorded_urls(self.index, self.path)) if e), None)
+        urls = recorded_urls(self.index, self.path)
+        if any(is_consent_script(url) for url in urls): return self.answer_empty()
+        entry = next((e for e in (self.index['entries'].get(f'{method} {url}') for url in urls) if e), None)
         body = b''
         if entry:
             with open(os.path.join(self.snapshot, entry['file']), 'rb') as f: body = f.read()
@@ -282,6 +307,13 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         self.send_header('Content-Security-Policy', CONTENT_SECURITY_POLICY)
         self.end_headers()
         if self.command != 'HEAD': self.wfile.write(body)
+
+    def answer_empty(self):
+        """A 204 ends at its headers: no Content-Type, no Content-Length (RFC 9110 section 8.6)."""
+        self.send_response(204)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Security-Policy', CONTENT_SECURITY_POLICY)
+        self.end_headers()
 
     do_GET = do_HEAD = do_POST = do_OPTIONS = do_PUT = answer
 
