@@ -43,14 +43,14 @@ This pass ran with 4 workers and took 24 min for both builds. `dev_loop.sh` take
 
 Foresay's `links` list (Chromium 160, the load sweep) against each of the fleet's two passes of the page, from `fleet-records.tar.gz`, row by row in order (counts and agreement only):
 
-| page | links, Foresay | links, fleet (pass 1, pass 2) | rows equal in order with each pass | fleet's `forward`, `prevStop`, `nextStop` |
-|---|---|---|---|---|
-| 18182 | 90 | 90, 90 | 90, 90 | `tail`, `exhausted`, `exhausted` (both passes) |
-| 18158 | 73 | 73, 73 | 73, 73 | the same |
-| 18142 | 75 | 75, 75 | 75, 75 | the same |
-| 18106 | 53 | 53, 53 | 51, 51 | the same |
-| 18145 | 84 | 84, 84 | 82, 84 | the same |
-| 18104 | 46 | 46, 46 | 45, 45 | the same |
+| page | links, Foresay | links, fleet (pass 1, pass 2) | rows equal in order with each pass | the fleet's `forward`, `prevStop`, `nextStop` (both passes) | Foresay's three marks, read by `sweep_marks.py` (builds 160 and 159) |
+|---|---|---|---|---|---|
+| 18182 | 90 | 90, 90 | 90, 90 | `tail`, `exhausted`, `exhausted` | equal on both passes, both builds |
+| 18158 | 73 | 73, 73 | 73, 73 | `tail`, `exhausted`, `exhausted` | equal on both passes, both builds |
+| 18142 | 75 | 75, 75 | 75, 75 | `tail`, `exhausted`, `exhausted` | equal on both passes, both builds |
+| 18106 | 53 | 53, 53 | 51, 51 | `tail`, `exhausted`, `exhausted` | equal on both passes, both builds |
+| 18145 | 84 | 84, 84 | 82, 84 | `tail`, `exhausted`, `exhausted` | equal on both passes, both builds |
+| 18104 | 46 | 46, 46 | 45, 45 | `tail`, `exhausted`, `exhausted` | equal on both passes, both builds |
 
 Foresay's own marks are in the report's records (`walks` of each `sweep` record; the reporter's table keeps the lists and the stops only). `middleware/agreement/sweep_marks.py` reads them and compares `forward`, `prevStop` and `nextStop` of each leaf sweep (heading, form field, graphic, link) of Foresay's load sweep with the fleet's mark of each of its two passes, printing no phrase. On pass a738-2's readings (the same package as pass 1), both builds, the six pages above: **all 12 page-passes equal on all four sweeps and all three fields, on 160 and on 159** (the exit code is 1 where one differs, or where a reading has no `walks`, as the base's has not). `forward` is `tail` for heading, graphic and link and `fromHere` for the form field on each page, as the fleet's. The rows that differ on 18106, 18145 and 18104 are 1 to 2 of each page's list.
 
