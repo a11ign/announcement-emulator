@@ -134,4 +134,18 @@ class Digest(unittest.TestCase):
         self.assertEqual(out, {'u': {'left': 3, 'right': 3, 'onlyLeft': 1, 'onlyRight': 1, 'same': 2, 'window': [[1, 1], [1, 1]], 'scrollExtent': [5, 9]}})
 
 
+class RecordedRun(unittest.TestCase):
+    """A macOS run with `record` on must fail when it makes no digest (the Owner's decision on #152)."""
+    def test_the_digest_command_fails_when_there_is_no_recording(self):
+        with tempfile.TemporaryDirectory() as d, self.assertRaises(FileNotFoundError):
+            mg.main(['digest', os.path.join(d, 'rec', '*.jsonl'), '--out', os.path.join(d, 'digest.json')])      # an unmatched glob reaches the command as it is written
+
+    def test_the_workflow_step_does_not_swallow_a_failed_digest_and_checks_the_file(self):
+        with open(os.path.join(HERE, '..', '..', '.github', 'workflows', 'production-exam.yml'), encoding='utf-8') as f: lines = f.read().splitlines()
+        digest = [i for i, line in enumerate(lines) if line.lstrip().startswith('python3 ') and 'macos_gap.py' in line and ' digest ' in line]
+        self.assertEqual(len(digest), 1)
+        self.assertNotIn('||', lines[digest[0]])
+        self.assertIn('test -s "$run/digest.json"', lines[digest[0] + 1])
+
+
 if __name__ == '__main__': unittest.main()
