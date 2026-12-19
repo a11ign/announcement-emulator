@@ -170,7 +170,8 @@ class ConsentScripts(unittest.TestCase):
                     'https://www.atlassian.com/x.js', 'https://www.example.test/guide?lang=en'):
             self.assertFalse(fp.is_consent_script(url), url)
 
-    def test_a_script_name_is_matched_in_the_path_never_the_host(self):
+    def test_a_script_name_is_matched_in_the_path_never_the_host_or_query(self):
+        self.assertFalse(fp.is_consent_script('https://www.example.test/guide?optanon=1'))
         self.assertFalse(fp.is_consent_script('https://optanon.example.test/x.js'))
 
 
@@ -220,6 +221,7 @@ class Serve(Base):
             status, headers, body = self.get(page['port'], path, method, data)
             self.assertEqual((status, body, headers['Content-Length'], headers['Content-Type']), (204, b'', None, None), path)
             self.assertEqual((headers['Cache-Control'], headers['Content-Security-Policy']), ('no-store', fp.CONTENT_SECURITY_POLICY))
+        for method in ('DELETE', 'PATCH'): self.assertEqual(self.get(page['port'], '/__o/cdn.cookielaw.org/otSDKStub.js', method, b'x')[::2], (204, b''), method)
         self.assertEqual(self.get(page['port'], page['path'])[0], 200)
         self.assertEqual(self.get(page['port'], '/nothing')[0], 404)
 

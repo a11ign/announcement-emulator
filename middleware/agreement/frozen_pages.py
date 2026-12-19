@@ -43,7 +43,7 @@ CONSENT_MANAGEMENT = {
         'cmp.quantcast.com', 'quantcast.mgr.consensu.org', 'cmp.inmobi.com',                                                      # Quantcast Choice (InMobi Choice)
         'usercentrics.eu', 'usercentrics.com',                                                                                    # Usercentrics
     ),
-    # OneTrust served from the page's own origin: a path or query holding one of these is blocked on any host, case ignored
+    # OneTrust served from the page's own origin: a path holding one of these is blocked on any host, case ignored
     'script_names': ('otSDKStub', 'otBannerSdk', 'OtAutoBlock', 'optanon'),
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
@@ -279,8 +279,8 @@ def is_consent_script(url):
     parts = urllib.parse.urlsplit(url)
     host = (parts.hostname or '').lower()
     if any(host == entry or host.endswith('.' + entry) for entry in CONSENT_MANAGEMENT['hosts']): return True
-    location = (parts.path + '?' + parts.query).lower()
-    return any(name.lower() in location for name in CONSENT_MANAGEMENT['script_names'])
+    path = parts.path.lower()
+    return any(name.lower() in path for name in CONSENT_MANAGEMENT['script_names'])
 
 
 class SnapshotHandler(http.server.BaseHTTPRequestHandler):
@@ -315,7 +315,7 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         self.send_header('Content-Security-Policy', CONTENT_SECURITY_POLICY)
         self.end_headers()
 
-    do_GET = do_HEAD = do_POST = do_OPTIONS = do_PUT = answer
+    do_GET = do_HEAD = do_POST = do_OPTIONS = do_PUT = do_DELETE = do_PATCH = answer
 
 
 class SnapshotServer(http.server.ThreadingHTTPServer):
