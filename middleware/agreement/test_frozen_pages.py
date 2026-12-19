@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 frozen_pages.py on a HAR, a fleet job and censuses made up for the purpose (no third party's content): a page served the same twice, and what the two sides are made from."""
-import contextlib, io, json, os, re, shutil, signal, socket, subprocess, sys, tarfile, tempfile, unittest, urllib.error, urllib.request
+import contextlib, glob, io, json, os, re, shutil, signal, socket, subprocess, sys, tarfile, tempfile, unittest, urllib.error, urllib.request
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -253,6 +253,23 @@ class Gate(unittest.TestCase):
         self.assertEqual(result['dropped'], [{'address': 'away', 'reason': 'the snapshot navigated off its server, to https://away.test/'}])
 
 
+class GateDialogs(unittest.TestCase):
+    """A11-739: a page that opens a JavaScript dialog on load, live or from its served copy, is no exam page."""
+    page = Gate.page
+
+    def test_a_dialog_on_either_load_drops_the_page_and_names_its_kinds_and_a_census_with_none_is_as_before(self):
+        live = {'pages': [self.page(a, dialogs=d) for a, d in (('live', ['confirm']), ('served', []), ('both', ['alert']), ('quiet', []))] + [self.page('before')]}
+        snapshot = {'pages': [self.page('live', dialogs=[]), self.page('served', dialogs=['confirm', 'prompt']), self.page('both', dialogs=['alert', 'confirm']), self.page('quiet', dialogs=[]), self.page('before')]}
+        result = fp.check(live, snapshot)
+        self.assertEqual(result['kept'], ['quiet', 'before'])
+        self.assertEqual({d['address']: d['reason'] for d in result['dropped']},
+                         {'live': 'opens a JavaScript dialog on load (confirm)', 'served': 'opens a JavaScript dialog on load (confirm, prompt)', 'both': 'opens a JavaScript dialog on load (alert, confirm)'})
+
+    def test_a_page_that_failed_to_load_says_so_before_any_dialog(self):
+        reason = fp.fidelity_problem({'address': 'a', 'error': 'the page answered 503', 'dialogs': ['alert']}, self.page('a'))
+        self.assertEqual(reason, 'the live load failed: the page answered 503')
+
+
 class Census(unittest.TestCase):
     def test_a_held_load_refuses_another_host_and_names_the_window_navigation_only(self):
         program = """const { readPage } = await import(process.argv[1]);
@@ -260,7 +277,7 @@ class Census(unittest.TestCase):
         const done = [];
         let handler;
         const frame = {};
-        const page = { mainFrame: () => frame, url: () => "http://box.test:18100/", waitForLoadState: async () => {}, waitForTimeout: async () => {}, evaluate: async () => false,
+        const page = { on: () => {}, mainFrame: () => frame, url: () => "http://box.test:18100/", waitForLoadState: async () => {}, waitForTimeout: async () => {}, evaluate: async () => false,
           goto: async () => { for (const [url, navigation] of asked) await handler({ request: () => ({ url: () => url, isNavigationRequest: () => navigation, frame: () => frame }), continue: async () => done.push("continue"), abort: async () => done.push("abort") }); return { status: () => 200 }; } };
         const browser = { newContext: async () => ({ newPage: async () => page, route: async (_, h) => { handler = h; }, close: async () => {} }) };
         const found = await readPage(browser, "http://box.test:18100/", { held: true });
@@ -268,6 +285,36 @@ class Census(unittest.TestCase):
         tool = 'file://' + os.path.join(HERE, 'frozen_record.mjs')
         found = json.loads(subprocess.run([NODE, '--input-type=module', '-e', program, tool], capture_output=True, text=True, check=True).stdout)
         self.assertEqual(found, {'done': ['continue', 'abort', 'abort'], 'left': ['https://away.test/']})
+
+
+def playwright_project():
+    """A directory with @playwright/test and its Chromium, which frozen_record.mjs loads from where it runs (a dev-loop or exam project of this host), or None."""
+    where = os.environ.get('FROZEN_PROJECT')
+    found = [where] if where else sorted(glob.glob(os.path.expanduser('~/.local/share/a11ign/*/projects/*')))
+    return next((d for d in found if d and os.path.isdir(os.path.join(d, 'node_modules', '@playwright', 'test')) and not d.endswith('-old-walk')), None)
+
+
+@unittest.skipUnless(NODE and playwright_project(), 'no project with @playwright/test on this machine (FROZEN_PROJECT names one)')
+class CensusDialogsInABrowser(Base):
+    """A real Chromium, a local page that opens `confirm()` as it loads and one that does not: the census says which."""
+    def test_a_page_that_confirms_on_load_lists_it_and_a_quiet_page_lists_none(self):
+        pages = {'confirms.html': '<!doctype html><title>C</title><h1>Hi</h1><a href="/x">x</a><script>if (confirm("Please disable your ad blocker")) document.title = "C yes"</script>',
+                 'quiet.html': '<!doctype html><title>Q</title><h1>Hi</h1><a href="/x">x</a>'}
+        for name, html in pages.items():
+            with open(self.path(name), 'w', encoding='utf-8') as f: f.write(html)
+        with socket.socket() as s: s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]
+        server = subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1', '--directory', self.path('.')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(server.wait); self.addCleanup(server.kill)      # cleanups run last in, first out
+        for _ in range(50):
+            with contextlib.suppress(OSError):
+                socket.create_connection(('127.0.0.1', port), timeout=0.2).close(); break
+        serve = self.write('serve.json', {'pages': [{'address': name, 'url': f'http://127.0.0.1:{port}/{name}'} for name in pages]})
+        done = subprocess.run([NODE, os.path.join(HERE, 'frozen_record.mjs'), 'census', serve, self.path('census.json'), '--concurrency', '2'], capture_output=True, text=True, cwd=playwright_project(), timeout=180)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        found = {p['address']: p for p in fp.load(self.path('census.json'))['pages']}
+        self.assertEqual(found['confirms.html']['dialogs'], ['confirm'])
+        self.assertEqual(found['quiet.html']['dialogs'], [])
+        self.assertEqual(found['confirms.html']['title'], 'C')      # the dialog was dismissed, not accepted
 
 
 DEV = {'sample': [{'url': PAGE, 'address': PAGE, 'round': 'agreement-round-2', 'title': 'A guide'}, {'url': 'https://b.test/', 'address': 'https://b.test/', 'round': 'agreement-round-3'}]}

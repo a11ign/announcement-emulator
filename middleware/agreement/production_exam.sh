@@ -31,6 +31,14 @@ MACOS=devtools-macos
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 die() { echo "production_exam.sh: $*" >&2; exit 1; }
 
+# the exams that read each frozen page at its own records' viewport and score macOS beside the frozen Linux reading (A11-665's, and every exam after it: exam 4's name is a number, so a later exam needs no edit here)
+from_exam_3() {
+  case "$EXAM" in
+    production-exam-[3-9]|production-exam-[1-9][0-9]*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 # what a walk's projects, readings and scores are named after: nothing for the tree's own walk
 walk_suffix() {
   case "$1" in
@@ -104,7 +112,7 @@ pages_of_side() {
     frozen)
       # each page at the viewport its fleet records say (A11-665, as frozen_pages.sh does since A11-644), where this capture's records are here; a page with none is read at Foresay's default
       # (the first two exams were read at Foresay's default and stay so: their records are here too)
-      if [ "$EXAM" = production-exam-3 ] && [ -d "$FROZEN_RECORDS_DIR" ]; then
+      if from_exam_3 && [ -d "$FROZEN_RECORDS_DIR" ]; then
         python3 "$HERE/capture_viewport.py" pages "$HOME_DIR/frozen-pages-real.json" "$FROZEN_RECORDS_DIR" "$HOME_DIR/frozen-pages-read.json" > /dev/null
         echo "$HOME_DIR/frozen-pages-read.json"
       else echo "$HOME_DIR/frozen-pages-real.json"; fi ;;
@@ -217,7 +225,7 @@ scored_sides() {
   for side in live macos; do
     [ -d "$readings/$side" ] || { echo "left out: $side (not read)" >&2; continue; }
     read_in_every_build "$readings/$side" || { echo "left out: $side (not read in every build)" >&2; continue; }
-    case "$side:$found" in macos:frozen) [ "${EXAM}" = production-exam-3 ] || { echo "left out: macos (no live reading to stand beside it)" >&2; continue; } ;; esac      # production-exam-3 reads no live Linux one: its frozen one stands beside the macOS reading
+    case "$side:$found" in macos:frozen) from_exam_3 || { echo "left out: macos (no live reading to stand beside it)" >&2; continue; } ;; esac      # exam 3 and later read no live Linux one: the frozen one stands beside the macOS reading
     found="$found $side"
   done
   echo "$found"
