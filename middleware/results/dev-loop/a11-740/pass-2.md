@@ -21,6 +21,10 @@ Counts, pages and kinds only (ADR 0047). A DEVELOPMENT figure on SEEN pages. Pag
 
 **Grouped summary (18122).** The menu's `<summary>` elements are in `<details name=...>`: the protocol names them `DisclosureTriangleGrouped` (chromeRole 210, probed on Chromium 160.0.8195.19, beyond `roles.json`), which read as `unknown` and said `pane`. It is added to `ADDED_ROLES` (taken only where the protocol's name is that), and the summaries of one name in a document are one group (`details_groups`: `1 of 4`, as the fleet says; the list that held them counted 10).
 
+## The 63 units of the plan
+
+The plan's 63 units (15 pages) are A11-738's pass 3, read before step 1's fix; step 1's deterministic reading (a740-2) has 54, the 9 fewer being the wobble step 1 removed. `tab_stop_causes.py` on both gives every unit a cause: on A11-738's pass 3 (`out/a740-score-a738-4`, 160) the same table as above, 126 `unexplained, stops` over both builds = 63 each, and the units only that reading has are named: 18111 stops 25, 75, 122-125 (the smooth scroll, 6), 18123 stop 67 (the page's timers), 18131 stops 26 and 27 (the page's drawing), 18176 stop 20 (a lost snapshot); 18117's stop 3 is only in the deterministic reading. Each is one row of `WHERE`/`OTHER` for the steady round.
+
 ## The readings (8 workers, both builds, 60 pages, 7671 units, no class over 1.5%)
 
 | reading | code | Chromium 160 | Chromium 159 | `unexplained, stops` (160) |
