@@ -64,3 +64,7 @@ Foresay's own marks are not in the Playwright report (the reporter keeps the lis
 | Chromium 159.0.8154.6 | 77.6% (1767 of 2277) | **95.2%** (2168 of 2277) |
 
 What is left on the exam is not the sweeps: `chromium build, stops` 144 units over both builds, 136 of them on 18317 (shopbop.com: the stop 'Pinko, link, focused, linked' against 'Pinko, link, focused, invisible, linked' and a stop with no speech), `unexplained, stops` 23, `unexplained, landmarks` 14, `history, links` 8. The exam's `no counterpart, links`, `graphics` and `headings` classes are no longer among its misses. The exam's `no counterpart, stops` class of the ticket (70 units, 3.1%) is not in the list of misses of this reading either (the exam page 18317's units are `chromium build, stops`, a difference of the page's two builds).
+
+## The same code read again with `SHARDS=8` (pass a738-2: no fix, a check of the shards)
+
+`SHARDS=8 dev_loop.sh <out> --pass a738-2 --primary-only --no-build --record`, both builds, 8 workers (one to a shard), **11 min 13 s** for both builds (24 min before), exit 0, no process killed. The package is the one of pass 1: Chromium 160 96.9% (7431 of 7671), Chromium 159 97.1% (7445 of 7671), against 97.2% and 97.5% read with 4 workers. The reading differs by 0.3 to 0.4 points between two readings of one package, which is the loop's own band (the keep rule's 0.3-point rule applies to a fix that lands near it). It is not a fix and no row of the table counts it as a pass.
