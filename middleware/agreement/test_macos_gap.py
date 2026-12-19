@@ -147,6 +147,13 @@ class RecordedRun(unittest.TestCase):
 
 
 class RecordDigestScript(unittest.TestCase):
+    def test_no_expansion_word_holds_an_apostrophe(self):
+        """macOS's sh (bash 3.2) starts a quote at an apostrophe inside `${1:?word}`: run 50547718500 died on `unexpected EOF` there, where dash did not."""
+        import re
+        with open(os.path.join(HERE, 'record_digest.sh'), encoding='utf-8') as f: text = f.read()
+        self.assertEqual(re.findall(r"\$\{[^}]*'[^}]*\}", text), [])
+
+
     """The runner-side end of `record`: record_digest.sh, run as the workflow runs it."""
     def run_script(self, files):
         d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d)
