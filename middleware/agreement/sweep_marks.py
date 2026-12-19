@@ -3,7 +3,7 @@
     python3 sweep_marks.py <readings folder of one build> <fleet-records.tar.gz> <port> [<port> ...]
 
 For each port (a page of the dev set) and each leaf sweep (heading, formField, graphic, link) it prints whether the `forward`, `prevStop` and `nextStop` of Foresay's load sweep (`walks` of the report's records) equal
-those of the fleet's capture, for each of the fleet's two passes. Only these three values are read and printed (and counts): no phrase, so nothing of a page's speech leaves the folders. Exit 1 when one differs.
+those of the fleet's capture, for each of the fleet's two passes. Only these three values are read and printed (and counts): no phrase, so nothing of a page's speech leaves the folders. Exit 1 when one differs, and when a page's fleet records lack a pass or a leaf mark (nothing to compare is no pass).
 """
 import glob, gzip, io, json, os, re, sys, tarfile
 
@@ -45,12 +45,25 @@ def fleet_captures(tarball, port):
     return found
 
 
+PASSES = ('f1', 'f2')
+
+
+def missing(captures):
+    """What the fleet's records of one page lack, as lines: a pass of the two, or a leaf sweep's mark in a pass. A page with none of them is all lines: a comparison that has nothing to compare is not a pass."""
+    lines = ['no fleet record of pass %s' % name for name in PASSES if name not in captures]
+    for name, capture in sorted(captures.items()):
+        lines += ['pass %s has no %s sweep mark' % (name, kind) for kind in LEAF if kind not in fleet_marks(capture)]
+    return lines
+
+
 def main(argv):
     reading, tarball, ports = argv[0], argv[1], argv[2:]
     bad = 0
     for port in ports:
         mine = foresay_marks(reading, port)
-        for name, capture in sorted(fleet_captures(tarball, port).items()):
+        captures = fleet_captures(tarball, port)
+        for line in missing(captures): print('%s: MISSING %s' % (port, line)); bad += 1
+        for name, capture in sorted(captures.items()):
             theirs = fleet_marks(capture)
             differ = marks_equal(mine or {}, theirs)
             bad += bool(differ) or mine is None

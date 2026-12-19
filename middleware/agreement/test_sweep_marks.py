@@ -21,4 +21,25 @@ class MarksEqual(unittest.TestCase):
         self.assertEqual(sm.fleet_marks(capture), {'link': {'forward': 'tail', 'prevStop': 'exhausted', 'nextStop': 'cap'}})
 
 
+class Missing(unittest.TestCase):
+    full = {'diagnostics': [{'event': 'sweep', 'type': k, 'forward': 'tail'} for k in sm.LEAF]}
+
+    def test_two_passes_with_all_four_marks_lack_nothing(self):
+        self.assertEqual(sm.missing({'f1': self.full, 'f2': self.full}), [])
+
+    def test_a_page_with_no_fleet_record_lacks_both_passes(self):
+        self.assertEqual(sm.missing({}), ['no fleet record of pass f1', 'no fleet record of pass f2'])
+
+    def test_a_pass_without_a_leaf_mark_names_it(self):
+        bare = {'diagnostics': [d for d in self.full['diagnostics'] if d['type'] != 'link']}
+        self.assertEqual(sm.missing({'f1': self.full, 'f2': bare}), ['pass f2 has no link sweep mark'])
+
+    def test_main_exits_1_on_a_port_the_fleet_has_no_record_of(self):
+        import io, contextlib, tempfile, tarfile, os
+        with tempfile.TemporaryDirectory() as d:
+            tar = os.path.join(d, 'r.tar.gz'); tarfile.open(tar, 'w:gz').close()
+            with contextlib.redirect_stdout(io.StringIO()) as out: code = sm.main([d, tar, '18999'])
+        self.assertEqual(code, 1); self.assertIn('MISSING', out.getvalue())
+
+
 if __name__ == '__main__': unittest.main()
