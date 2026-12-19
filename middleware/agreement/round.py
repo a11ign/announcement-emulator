@@ -115,6 +115,9 @@ def fleet_differs_of(set_dir, build, name):
     return {'units': len(units), 'agreed': sum(r['ok'] for r in units), 'pages': len({r['address'] for r in units})}
 
 
+UNFINISHED_NOTE = " and the lists the fleet's sweep did not finish"
+
+
 def unfinished_sweeps_of(set_dir, build, name):
     """{units, agreed, pages} of the units `measure.py` kept under the kind `unfinished-sweep` (A11-712): the fleet's sweep of their list gave up on a limit, so they are in no figure and are no miss. `agreed` is how many of
     them the prediction matched all the same. The pages stay compared. A reading made before the rule (rounds one to four) has none."""
@@ -336,7 +339,7 @@ def render_reading(name, rates, previous):
             f"a figure made with A11-610's rule differs from one made without it by points the rule makes (1.4 to 2.0 on round two's records, the band is {BAND}), so no movement is given")
     elif previous:
         before, now = previous['headline'], (every_unit['agreed'] + pressed_units['agreed'] + unfinished_units['agreed'], every_unit['units'] + pressed_units['units'] + unfinished_units['units'])      # like for like: the previous figure counts every unit, so this one does too
-        out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}), counting the units the fleet disagrees on in both{' and the lists a press set aside' if pressed_units['units'] else ''}{' and the lists the fleet\'s sweep did not finish' if unfinished_units['units'] else ''}: {points(before, now):+.1f} points, {movement(before, now)}")
+        out(f"    against the previous figure ({before[0]} of {before[1]} = {rate(before)}), counting the units the fleet disagrees on in both{' and the lists a press set aside' if pressed_units['units'] else ''}{UNFINISHED_NOTE if unfinished_units['units'] else ''}: {points(before, now):+.1f} points, {movement(before, now)}")
     out('    by channel (agreed / units, the fleet against itself beside it):')
     for ch, v in rates['byChannel'].items(): out(f"      {ch:<11} {v['agreed']:>4} / {v['units']:<4} {rate((v['agreed'], v['units'])):>6}   fleet {rate((v['ceiling']['agreed'], v['ceiling']['units'])):>6}")
     out('    by shape (the ten commonest; a flag is a low-confidence shape):')
