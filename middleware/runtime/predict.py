@@ -30,6 +30,7 @@ DRAWN_FROM = 0x2100      # the first code point an icon CSS draws is taken to ha
 PAGE_SWEEP_LIMIT = 6      # the most sweeps of one page's later states (a route, a dialog): each costs seconds on a real page, and a page can change state without end. A `load` is always swept, and is not counted
 STATE_QUIET = 1.5      # seconds without a new tree after which the state of a page is taken as complete and swept
 LATE_SWEEPS = 1      # how many times a page whose `load` went quiet is swept again because it changed afterwards (A11-609): a page can change without end, and each sweep costs seconds on a real page
+LATE_GROWTH_SWEEPS = 2      # how many more times, after those, it is swept again because it grew: a tree that lists something that no sweep of the load listed (A11-713). A page that is drawn in more than two bursts after its first quiet (walmart.com's assistant button, 4 s after its carousels) was left at the second; a page that only turns over what it shows (a carousel) lists nothing new and is not swept again
 NOTICE_BEFORE_THE_READ_MS = 10000      # a modal dialog that opens within this long of a state's start is what the fleet's NVDA reads, and replaces the page as the state's tree: its earliest structure sweep began 12.3 s after the page landed (100 records of rounds 2 and 4, results/round-2-causes/a11-686-notice-before-the-read.md; A11-686), and this keeps a margin under it
 SETTLE_MS = 400      # an event of the page that no later tree has come to answer, after this long, is answered with the tree there is
 AWAIT_TREE_MS = 6000      # how long after an event its page's first tree is still expected (what `Cdp.wait_for_first_reads` gives a read): a page closed before it was read gets none, and sweeps do not wait for it for ever
@@ -247,10 +248,12 @@ def address_of(snap):
     return root.get('docUrl') or root.get('url') or snap['url']
 
 
-Quiet = collections.namedtuple('Quiet', 'listed nodes modal t')      # the tree a `load` was swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, and the state's time
-def quiet_of(state):
-    snap = state['snap']
-    return Quiet(listed_signature(snap), len(snap['nodes']), behind_a_modal_dialog(snap), state['t'])
+Quiet = collections.namedtuple('Quiet', 'listed nodes modal t ever')      # the tree a `load` was last swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, the state's time, and everything that any sweep of the load listed (A11-713)
+def quiet_of(state, before=None):
+    """The `Quiet` of a state's swept tree. For a late sweep, `before` is the `Quiet` it follows: what the load was swept from stays whether it was a modal dialog alone, and everything listed so far is kept (A11-713)."""
+    snap = state['snap']; listed = listed_signature(snap)
+    if before is None: return Quiet(listed, len(snap['nodes']), behind_a_modal_dialog(snap), state['t'], listed)
+    return before._replace(listed=listed, nodes=len(snap['nodes']), ever=before.ever | listed)
 
 
 def is_time(t):
@@ -283,7 +286,7 @@ class Page:
         self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None
         self.later_sweeps = 0      # the walks scheduled for states other than a load, against PAGE_SWEEP_LIMIT
         self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
-        self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS
+        self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS
         self.trees = []      # the loaded trees of the current document that a focus move may still be answered from, in the order they were read
         self.first_read_end = None      # when the read of the current document's first tree ended: from then on a tree of it was in force, whether or not it is still kept
 
@@ -885,15 +888,17 @@ class Predictor:
         made_before = late and sweep_key(state['snap']) in page.swept      # a page that changed and changed back lists what it did, and is not swept again: it keeps its one late sweep
         self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
         if late and not made_before: page.late_sweeps += 1
-        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and not late:
-            page.quiet = quiet_of(state)
+        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and (page.quiet if late else True) and not (late and made_before):
+            page.quiet = quiet_of(state, page.quiet if late else None)      # a late sweep is the tree a later one is told apart from; a page the test has begun to act on (`page.quiet` cleared) is not swept again (A11-713)
 
     def late_tree(self, page, snap):
         """A tree of a page whose `load` went quiet and was swept: the page has changed since (A11-609). What the fleet's NVDA reads is the page some time after it loaded, and a widget that a page draws more than
         STATE_QUIET after its last change (a feedback form, a consent manager's panel, a late hydration) was in no sweep. A tree that lists something else than the swept one does, and is not a modal dialog that hides
-        the page (one that opened more than NOTICE_BEFORE_THE_READ_MS after the `load`: within it the notice is the page the fleet reads, and opens the state again as any tree does, A11-686), opens the state again, once (LATE_SWEEPS): when it goes quiet in its turn, or the page is left, it is swept as the page's `load` again and says it is `late`. The first record has been told by then, and stays."""
+        the page (one that opened more than NOTICE_BEFORE_THE_READ_MS after the `load`: within it the notice is the page the fleet reads, and opens the state again as any tree does, A11-686), opens the state again, once (LATE_SWEEPS), and then once more for each tree that lists something no sweep of the load listed, up to LATE_GROWTH_SWEEPS (A11-713): when it goes quiet in its turn, or the page is left, it is swept as the page's `load` again and says it is `late`. The first record has been told by then, and stays."""
         quiet = page.quiet
-        if page.late_sweeps >= LATE_SWEEPS or listed_signature(snap) == quiet.listed: return
+        listed = listed_signature(snap)
+        if page.late_sweeps >= LATE_SWEEPS + LATE_GROWTH_SWEEPS or listed == quiet.listed: return
+        if page.late_sweeps >= LATE_SWEEPS and listed <= quiet.ever: return      # after the first, only a page that has grown is swept again: one that lists what a sweep of its load has listed has turned over what it shows, or changed back (A11-713)
         if behind_a_modal_dialog(snap) and not quiet.modal and opened_after_the_read(snap, quiet.t): return      # a notice that opened over the page after the fleet's NVDA reads: the tree has the notice and not the page (A11-606, A11-686)
         page.state = {'trigger': 'load', 'snap': snap, 't': quiet.t, 'seen': time.time(), 'trees': 1, 'fullest': snap, 'last': snap, 'late': {'quietNodes': quiet.nodes}}
 

@@ -102,11 +102,11 @@ class TheLateTree(StandInThatListsFormFields):
         again = page(2); again['nodes'].append(node(len(again['nodes']), 'paragraph', 'Updated 10:31')); again['nodes'][0]['childrenIx'].append(len(again['nodes']) - 1)
         self.assertEqual(len(self.run_through([page(1)], [again])), 1)
 
-    def test_a_page_is_swept_again_once_however_often_it_changes(self):
+    def test_a_page_is_swept_again_a_bounded_number_of_times_however_often_it_changes(self):
         loads = self.run_through([page(1, links=60)], [page(2, links=61)])
-        self.quiet()
-        self.predictor.on_snapshot(page(3, links=62)); self.quiet(); self.predictor.on_snapshot(page(4, links=63)); self.predictor.finish()
-        self.assertEqual(len(loads_of(self.records)), 2)
+        for n in range(3, 8): self.quiet(); self.predictor.on_snapshot(page(n, links=58 + n))
+        self.predictor.finish()
+        self.assertEqual(len(loads_of(self.records)), 1 + predict.LATE_SWEEPS + predict.LATE_GROWTH_SWEEPS)      # A11-713: a page that grows is swept again, a bounded number of times
 
     def test_a_dialog_that_hides_the_page_is_not_a_change_of_it(self):
         """Chromium leaves everything outside a modal dialog out of its tree (A11-606): a consent notice that opens late is not the page."""

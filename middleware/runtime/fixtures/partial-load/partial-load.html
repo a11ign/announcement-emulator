@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Garden shop</title>
+</head>
+<body>
+<header>
+  <nav aria-label="Departments">
+    <a href="/tools">Tools</a>
+    <a href="/seeds">Seeds</a>
+    <a href="/pots">Pots</a>
+  </nav>
+</header>
+<main>
+  <h1>Garden shop</h1>
+  <section aria-label="Offers">
+    <a id="slide" href="/offer/spring">Spring bulbs</a>
+  </section>
+  <div id="helper"></div>
+</main>
+<script>
+  // A page that is drawn in bursts, each more than the runtime's STATE_QUIET (1.5 s) after the one before: its offer turns over at 2.5 s (a carousel: another slide), turns back at 5 s, and at 7.5 s it draws an assistant button.
+  const slide = document.getElementById('slide');
+  setTimeout(() => { slide.textContent = 'Winter coats'; slide.href = '/offer/winter'; }, 2500);
+  setTimeout(() => { slide.textContent = 'Spring bulbs'; slide.href = '/offer/spring'; }, 5000);
+  setTimeout(() => { document.getElementById('helper').innerHTML = '<button type="button">Ask the garden helper</button>'; }, 7500);
+</script>
+</body>
+</html>
