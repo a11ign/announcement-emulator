@@ -42,7 +42,7 @@ def read_units(path, named, side=None):
 
 def read_reading(spec, named):
     """A reading's units: `units.jsonl@round`, or several of them joined by `+` for one reading made twice, which counts a unit as agreed only where every one of them agrees (and leaves out a unit one of them left out)."""
-    parts = [read_units(*spec_part.split('@', 1)[:1], named, *spec_part.split('@', 1)[1:]) for spec_part in spec.split('+')]
+    parts = [read_units(path, named, side) for path, side in (part.partition('@')[::2] for part in spec.split('+'))]
     states, detail = {}, parts[0][1]
     for key in parts[0][0]:
         if all(key in part[0] for part in parts): states[key] = 'agree' if all(part[0][key] == 'agree' for part in parts) else 'miss'
@@ -91,7 +91,7 @@ def chain(pages, readings):
 def repeat(pages, first, second):
     """Two readings of the same side, made apart in time: how many units of the first's figure each says the same of, and the units that turn. `second_only` of a build is the drift of the live page between the two, and the noise of the method."""
     named = live_addresses(pages)
-    a, _ = read_units(first[0], named, first[1]); b, _ = read_units(second[0], named, second[1])
+    a, _ = read_units(*first[:1], named, *first[1:]); b, _ = read_units(*second[:1], named, *second[1:])
     out = {}
     for build in sorted({k[0] for k in a}):
         both = [k for k in a if k[0] == build and k in b]
