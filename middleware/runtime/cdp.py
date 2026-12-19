@@ -249,6 +249,7 @@ LISTENER = r"""(() => {
   // What `document.open` erases: Playwright's `setContent` writes its page that way, and the spec drops every listener of the document and of its window then. No new script context is made, so the guard at the top keeps
   // this script out, and the observers above survive it. Each handler is one function, so adding it again is no change.
   // The erasure is proved, not guessed: when the document's own children change, an event of a private type is sent to the window, and one that nothing hears says `document.open` erased its listeners. A page that only swaps its root keeps them.
+  // Known limit (A11-715, accepted): a `document.open` on a document with no children erases the listeners and fires no mutation, so they are not put back. No realistic `setContent` target is childless: about:blank and every loaded page have html, head and body.
   const ALIVE = '__ae-alive'; let alive = true; const onAlive = () => { alive = true; };
   const arm = () => {
     for (const [type, handler] of ticks) addEventListener(type, handler, true);
