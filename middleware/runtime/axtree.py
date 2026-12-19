@@ -37,9 +37,9 @@ REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `requi
 UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 'image')      # and the kinds of <input> it means nothing to
 
 
-def is_offscreen(bounds, viewport):
-    """Whether a box (DOMSnapshot's, in page coordinates) lies wholly outside the viewport the page is scrolled to, or is a point, a box of neither width nor height (a visually hidden button of 0x0 is off screen wherever it stands; the fleet does not say it of a box that has one side, A11-740)."""
-    return bool(bounds and viewport and (bounds[2] <= 0 and bounds[3] <= 0 or bounds[1] + bounds[3] < 0 or bounds[1] > viewport.get('pageY', 0) + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < 0 or bounds[0] > viewport.get('pageX', 0) + viewport.get('clientWidth', 1e9)))
+def is_offscreen(bounds, viewport, focusable=False):
+    """Whether a box (DOMSnapshot's, in page coordinates) lies wholly outside the viewport the page is scrolled to, or, for a node that can take the focus, is a point: a box of neither width nor height (a visually hidden button of 0x0 is off screen wherever it stands; the fleet does not say it of a box that has one side, and nothing is known of a node the focus cannot reach, A11-740)."""
+    return bool(bounds and viewport and (focusable and bounds[2] <= 0 and bounds[3] <= 0 or bounds[1] + bounds[3] < 0 or bounds[1] > viewport.get('pageY', 0) + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < 0 or bounds[0] > viewport.get('pageX', 0) + viewport.get('clientWidth', 1e9)))
 
 
 def passes_by(position, style):
@@ -579,7 +579,7 @@ class Converter:
         """The page was scrolled: which nodes are off the screen again. A node is when its own box is, and a node with no box of its own (a line of text, a pseudo-element) when its parent is."""
         for i, node in enumerate(nodes):
             backend = c.order[i][0].get('backendDOMNodeId')
-            off = is_offscreen(dom.get(backend).get('bounds'), viewport) if backend is not None else False
+            off = is_offscreen(dom.get(backend).get('bounds'), viewport, bool(node['state'].get('focusable'))) if backend is not None else False
             if 'location' not in node and c.parent_of[i] >= 0 and nodes[c.parent_of[i]]['state'].get('offscreen'): off = True
             if bool(node['state'].get('offscreen')) != off:
                 nodes[i] = node = dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'} | ({'offscreen': True} if off else {}))
@@ -653,7 +653,7 @@ class Converter:
         if role == 'menuListOption':
             out['display'] = 'block'
             if not out.get('selected'): state['invisible'] = True
-        if is_offscreen(b, viewport): state['offscreen'] = True
+        if is_offscreen(b, viewport, bool(state.get('focusable'))): state['offscreen'] = True
         clipper = dom.clipped_by(backend) if state.get('focusable') else None
         if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predict.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
@@ -848,7 +848,7 @@ class Converter:
         groups = {}
         for i, role in enumerate(roles):
             details = parent.get(i)
-            name = nodes[details]['_dom']['attrs'].get('name') if role == 'disclosureTriangleGrouped' and details is not None else None
+            name = nodes[details]['_dom']['attrs'].get('name') if role == 'disclosureTriangleGrouped' and details is not None and nodes[details]['_dom'].get('tag') == 'details' else None
             if name: groups.setdefault((document(i), name), []).append(i)
         for group in groups.values():
             for k, i in enumerate(group): nodes[i]['posInSet'] = k + 1; nodes[i]['setSize'] = len(group)

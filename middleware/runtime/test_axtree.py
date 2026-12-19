@@ -277,9 +277,10 @@ class Edges(unittest.TestCase):
 
     def test_a_box_that_is_a_point_is_off_screen_wherever_it_stands(self):
         view = {'pageX': 0, 'pageY': 0, 'clientWidth': 1904, 'clientHeight': 1041}
-        self.assertTrue(axtree.is_offscreen([440, 152, 0, 0], view))      # a visually hidden button of 0x0 inside the window
-        self.assertFalse(axtree.is_offscreen([868, 3500 - 3000, 20, 0], view))      # a box with one side is not: the fleet does not say it of such links and buttons
-        self.assertFalse(axtree.is_offscreen([440, 152, 0, 19], view))
+        self.assertTrue(axtree.is_offscreen([440, 152, 0, 0], view, focusable=True))      # a visually hidden button of 0x0 inside the window
+        self.assertFalse(axtree.is_offscreen([440, 152, 0, 0], view))      # a node the focus cannot reach is not told
+        self.assertFalse(axtree.is_offscreen([868, 3500 - 3000, 20, 0], view, focusable=True))      # a box with one side is not: the fleet does not say it of such links and buttons
+        self.assertFalse(axtree.is_offscreen([440, 152, 0, 19], view, focusable=True))
         self.assertFalse(axtree.is_offscreen([440, 152, 120, 20], view))
         self.assertTrue(axtree.is_offscreen([440, -42, 120, 27], view))      # above the window: as it was
         self.assertFalse(axtree.is_offscreen(None, view))      # no box at all says nothing
@@ -288,8 +289,10 @@ class Edges(unittest.TestCase):
         roles = ['rootWebArea', 'details', 'disclosureTriangleGrouped', 'details', 'disclosureTriangleGrouped', 'details', 'disclosureTriangleGrouped', 'rootWebArea', 'details', 'disclosureTriangleGrouped']
         names = ['', 'm', '', 'm', '', 'other', '', '', 'm', '']
         nodes = [{'_dom': {'tag': 'details', 'attrs': {'name': n} if n else {}}} for n in names]
-        axtree.Converter.details_groups(nodes, roles, {1: 0, 2: 1, 3: 0, 4: 3, 5: 0, 6: 5, 8: 7, 9: 8})
+        nodes.append({'_dom': {'tag': 'div', 'attrs': {'name': 'm'}}}); roles.append('disclosureTriangleGrouped')      # under a named div, which is no details
+        axtree.Converter.details_groups(nodes, roles, {1: 0, 2: 1, 3: 0, 4: 3, 5: 0, 6: 5, 8: 7, 9: 8, 10: 7})
         self.assertEqual([(nodes[i]['posInSet'], nodes[i]['setSize']) for i in (2, 4, 6, 9)], [(1, 2), (2, 2), (1, 1), (1, 1)])
+        self.assertNotIn('posInSet', nodes[10])
 
     def test_radio_buttons_of_one_name_in_two_documents_are_two_groups(self):
         roles = ['rootWebArea', 'radioButton', 'rootWebArea', 'radioButton']

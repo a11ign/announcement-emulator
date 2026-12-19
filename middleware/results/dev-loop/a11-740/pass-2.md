@@ -1,0 +1,43 @@
+# A11-740 step 2 of 3: `unexplained, stops`, diagnosed from the raw records
+
+Counts, pages and kinds only (ADR 0047). A DEVELOPMENT figure on SEEN pages. Pages 18143, 18321 and 18115 are not among the compared pages of any reading below (`reading_diff.py` says so for each).
+
+## The diagnosis
+
+`tab_stop_causes.py` now reads the frozen 1920x1080-steady round (`round_of`: the folder of a development pass's `scored/frozen-pages-1920x1080-steady`), with rows of its own (`Row.round == STEADY`). Pass a740-2 (step 1's final code), Chromium 160: **54 `unexplained, stops` units on 15 pages** (the same units on 159). Each has one cause of the closed list, from the trees, focus geometry and tree nodes the runtimes recorded:
+
+| cause | units | pages | whose |
+|---|---|---|---|
+| empty box off screen | 15 | 18167 | Foresay's: **fixed** |
+| grouped summary | 4 | 18122 | Foresay's: **fixed** |
+| results loaded later | 11 | 18135 | the page's: it loads more results as it is used (`1 of 10`, `8 of 20` in the prediction's trees, `1 of 30` from the first stop in the fleet's) |
+| name cut by the page | 5 | 18135 | the page's: it cuts a facet's name with `...` at another letter in each window |
+| page scroll | 6 | 18111 | the page's: it scrolls smoothly, so the trees around a move are of two moments of it (step 1's "tree in force") |
+| walk start | 5 | 18111, 18122, 18145 (2), 18144 | the fleet's walk starts on another stop than the prediction's; not established |
+| content differs | 2 | 18113, 18114 | a different link stands there (a rotating banner) |
+| other | 6 | 18122, 18120, 18124, 18117, 18134, 18150 | one unit each, what is seen of each is in the rows |
+
+**Empty box off screen (18167).** The 15 `Open <category> category` buttons are boxes of 0x0 inside the window. The fleet says `off screen`; Foresay did not, because `is_offscreen` read only a box wholly outside the window. A box of neither width nor height is off screen wherever it stands, and no scroll brings it on: `axtree.is_offscreen` says so, and `predict.stays_off_screen` keeps such a node off screen when the page scrolled between the two trees (`is_point`). A box with one side zero (18111's `More <x> pages` buttons: 0x19, 18106's social links: 20x0) is **not** said off screen by the fleet: a first version of the rule (either side zero) made 15 false `off screen` words on those two pages in pass a740-3 and was narrowed.
+
+**Grouped summary (18122).** The menu's `<summary>` elements are in `<details name=...>`: the protocol names them `DisclosureTriangleGrouped` (chromeRole 210, probed on Chromium 160.0.8195.19, beyond `roles.json`), which read as `unknown` and said `pane`. It is added to `ADDED_ROLES` (taken only where the protocol's name is that), and the summaries of one name in a document are one group (`details_groups`: `1 of 4`, as the fleet says; the list that held them counted 10).
+
+## The readings (8 workers, both builds, 60 pages, 7671 units, no class over 1.5%)
+
+| reading | code | Chromium 160 | Chromium 159 | `unexplained, stops` (160) |
+|---|---|---|---|---|
+| a740-2 | step 1's | 97.0% | 96.9% | 54 |
+| a740-3 | first version (either side zero) | 97.3% | 96.8% | 62 |
+| a740-4 | final | 96.5% | 97.3% | 38 |
+| a740-5 | final, again | 97.1% | 97.3% | 41 |
+
+**The figure on 159 rose 0.4 point in both readings of the final code; on 160 the two readings are 96.5% and 97.1%.** `reading_diff.py causes` between a740-4 and a740-5 (the same code): 101 units changed class on 22 pages, led by 18173 (26 units: graphics and lists, the load that grows after the first key, step 1's "what the fix cost"), 18182 (15), 18145 (9), 18103 (8), 18123 (7). 18111 holds 50 `chromium build, stops` units on 160 in both: a smooth scroll left one link `off screen` in the prediction at stop 75 (the geometry of three readings of that move is in the records: the page's scroll position at the second tree differs from run to run), and the scoring's alignment (`difflib`) then shifts the next 50 stops. That is the page's own scroll, named in step 1 and not fixed; it is why step 1's "under 0.1 point" holds where 18111 does not flip and not where it does. `unexplained, stops` fell 54 -> 38 and 41, 15 pages -> 15; 18167 15 -> 0, 18122's 4 -> 0.
+
+## What is left of `unexplained, stops` (Chromium 160, a740-5: 41 units)
+
+18135 (16, the page's), 18111 (6), 18120 and 18124 (a skip link at `left: -10000` said `off screen` by Foresay and not by the fleet: not established), and 12 pages with one or two.
+
+## Not done
+
+- 18135's role and set size: the fleet says `document`, `1 of 30`, an object character for the page's `<article>`; the prediction `article`, `1 of 10`. Whether the role is Foresay's is not established (the DOM is client-rendered).
+- The scoring's alignment amplifies one extra word into 50 units (`round.py`, held by A11-739): a follow-up.
+- Step 3: `chromium build, headings` on 18112 was this wobble (step 1); the largest class left is `chromium build, stops` (18111's scroll, 18182, 18145).

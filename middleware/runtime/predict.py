@@ -431,7 +431,7 @@ def stays_off_screen(trees, node, event):
     if was is None or now is None: return False
     if stays_clipped(was, now): return True
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
-    return is_point(now) or not view_moved(before, after)
+    return (is_point(was) and is_point(now)) or not view_moved(before, after)
 
 
 def is_point(node):
