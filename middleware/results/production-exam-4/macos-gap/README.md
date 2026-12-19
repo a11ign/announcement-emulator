@@ -95,3 +95,16 @@ Platform units are 3.1% to 4.2% of macOS's units, over the 1% at which the plan 
 * L-live compared 18 pages, M-live 20: units of the two pages L-live did not compare are counted as *not judged earlier*.
 * The 38 units that F-def's figure holds beyond F-rec's (2345 against 2307) were not run down.
 * Exams 1 to 3 are not measured; the same causes plausibly explain their 73–88% live, but this note says nothing of them.
+
+## How each file was made
+
+Under `~/.local/share/a11ign/production-exam-4/macos-gap/` on the agents host (never committed). F-def, L-live and L-live-2 are `production_exam.sh read` readings under their own `FROZEN_HOME`, so #151's readings and scores were not touched: F-def with `FROZEN_RECORDS_DIR=/nonexistent` and its own `frozen_pages.sh serve-start --own`, L-live and L-live-2 with `read live`, all with `SHARDS=2` and `AE_RECORD=<file>-%p.jsonl`; each was scored with `production_exam.sh score` and `units/build_units.py`. Then:
+
+```
+python3 agreement/macos_gap.py chain --pages results/production-exam-4/frozen-pages.json --reading F-rec=<units.jsonl>@frozen --reading F-def=<units.jsonl>@frozen --reading L-live=<units.jsonl>@live --reading M-live=<units.jsonl>@macos
+python3 agreement/macos_gap.py repeat --pages ... --first <L-live units.jsonl>@live --second <L-live-2 units.jsonl>@live
+python3 agreement/macos_gap.py spread --work <score/macos/work/held-out> --build 159.0.8154.6
+python3 agreement/macos_gap.py digest <recording>... --out <digest.json> --pages <frozen-pages-real.json>   # then tree-diff <F-def digest> <L-live digest>
+```
+
+`units.json` holds the three `chain` runs (the first live reading, the second, and both agreeing), the two-reading chain, `repeat` and the estimate (`estimate_frozen`, tested). `spread.json` is `spread` for both builds; `tree-diff.json` is `tree-diff` for both builds.
