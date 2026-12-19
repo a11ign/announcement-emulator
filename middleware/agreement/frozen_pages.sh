@@ -207,9 +207,8 @@ refuse_address() {
   python3 "$HERE/frozen_pages.py" refuse-address "$1" "$host"
 }
 
-service_install() {
-  bind="${1:?the address to bind}"; port="${2:-18100}"
-  template="$HERE/frozen-pages.service.in"; [ -f "$template" ] || die "no unit template at $template"
+# the service's clone: made once, then moved to $SERVICE_REF by this command alone (a run's own clone or worktree can be deleted under a service; this one is nobody's)
+update_service_checkout() {
   if [ ! -d "$SERVICE_CHECKOUT/.git" ]; then
     mkdir -p "$(dirname "$SERVICE_CHECKOUT")"; git clone --quiet "$SERVICE_SOURCE" "$SERVICE_CHECKOUT"
   else
@@ -217,19 +216,34 @@ service_install() {
     git -C "$SERVICE_CHECKOUT" fetch --quiet origin
   fi
   git -C "$SERVICE_CHECKOUT" checkout --quiet --detach "$SERVICE_REF"
+}
+
+write_service_files() {
+  template="$HERE/frozen-pages.service.in"; [ -f "$template" ] || die "no unit template at $template"
   mkdir -p "$(dirname "$SERVICE_ENV")" "$(dirname "$SERVICE_UNIT")"
-  printf 'FROZEN_HOME=%s\nFROZEN_BIND=%s\nFROZEN_BASE_PORT=%s\n' "$HOME_DIR" "$bind" "$port" > "$SERVICE_ENV"
+  printf 'FROZEN_HOME=%s\nFROZEN_BIND=%s\nFROZEN_BASE_PORT=%s\n' "$HOME_DIR" "$1" "$2" > "$SERVICE_ENV"
   sed -e "s|@CHECKOUT@|$SERVICE_CHECKOUT|g" -e "s|@ENV_FILE@|$SERVICE_ENV|g" "$template" > "$SERVICE_UNIT"
-  # the migration from a server a run started with serve-start: it holds the port, and the service takes over
-  stop_own_server > /dev/null
-  systemctl --user daemon-reload
-  systemctl --user enable --quiet "$SERVICE"; systemctl --user restart "$SERVICE"
+}
+
+wait_for_service() {
   for _ in $(seq 1 "$SERVE_WAIT_SECONDS"); do
-    if curl -s -o /dev/null --max-time 2 "http://$bind:$port/"; then systemctl --user --no-pager status "$SERVICE" | head -4 || true; echo "serving from $(git -C "$SERVICE_CHECKOUT" rev-parse --short HEAD)"; return 0; fi
+    if curl -s -o /dev/null --max-time 2 "http://$1:$2/"; then return 0; fi
     sleep 1
   done
   journalctl --user -u "$SERVICE" -n 20 --no-pager >&2 || true
-  die "$SERVICE did not answer on port $port within $SERVE_WAIT_SECONDS s"
+  die "$SERVICE did not answer on port $2 within $SERVE_WAIT_SECONDS s"
+}
+
+service_install() {
+  bind="${1:?the address to bind}"; port="${2:-18100}"
+  update_service_checkout
+  write_service_files "$bind" "$port"
+  stop_own_server > /dev/null      # the migration from a server a run started with serve-start: it holds the port, and the service takes over
+  systemctl --user daemon-reload
+  systemctl --user enable --quiet "$SERVICE"; systemctl --user restart "$SERVICE"
+  wait_for_service "$bind" "$port"
+  systemctl --user --no-pager status "$SERVICE" | head -4 || true
+  echo "serving from $(git -C "$SERVICE_CHECKOUT" rev-parse --short HEAD)"
 }
 
 service_uninstall() {
