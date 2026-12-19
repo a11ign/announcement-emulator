@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)"""
-import json, os, sys, tempfile, unittest
+import json, os, shutil, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -140,12 +140,35 @@ class RecordedRun(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, self.assertRaises(FileNotFoundError):
             mg.main(['digest', os.path.join(d, 'rec', '*.jsonl'), '--out', os.path.join(d, 'digest.json')])      # an unmatched glob reaches the command as it is written
 
-    def test_the_workflow_step_does_not_swallow_a_failed_digest_and_checks_the_file(self):
+    def test_the_workflow_step_runs_the_script_without_swallowing_its_failure(self):
         with open(os.path.join(HERE, '..', '..', '.github', 'workflows', 'production-exam.yml'), encoding='utf-8') as f: lines = f.read().splitlines()
-        digest = [i for i, line in enumerate(lines) if line.lstrip().startswith('python3 ') and 'macos_gap.py' in line and ' digest ' in line]
-        self.assertEqual(len(digest), 1)
-        self.assertNotIn('||', lines[digest[0]])
-        self.assertIn('test -s "$run/digest.json"', lines[digest[0] + 1])
+        calls = [line for line in lines if 'record_digest.sh' in line and line.lstrip().startswith('sh ')]
+        self.assertEqual(len(calls), 1); self.assertNotIn('||', calls[0])
+
+
+class RecordDigestScript(unittest.TestCase):
+    """The runner-side end of `record`: record_digest.sh, run as the workflow runs it."""
+    def run_script(self, files):
+        d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d)
+        rec, run = os.path.join(d, 'rec'), os.path.join(d, 'run'); os.makedirs(rec); os.makedirs(run)
+        for name, text in files.items():
+            with open(os.path.join(rec, name), 'w') as f: f.write(text)
+        done = subprocess.run(['sh', os.path.join(HERE, 'record_digest.sh'), rec, run], capture_output=True, text=True)
+        return done, rec, run
+
+    def test_a_recording_gives_a_digest_and_the_recording_is_deleted(self):
+        done, rec, run = self.run_script({'r.jsonl': snapshot('https://a.example/', [('link', 'Secret name', 0)])})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(list(json.load(open(os.path.join(run, 'digest.json')))), ['https://a.example/'])
+        self.assertFalse(os.path.exists(rec)); self.assertNotIn('Secret', open(os.path.join(run, 'digest.json')).read())
+
+    def test_no_recording_fails_and_leaves_no_digest(self):
+        done, rec, run = self.run_script({})
+        self.assertNotEqual(done.returncode, 0); self.assertFalse(os.path.exists(os.path.join(run, 'digest.json'))); self.assertFalse(os.path.exists(rec))
+
+    def test_a_recording_with_no_page_in_it_fails_and_leaves_no_digest(self):
+        done, rec, run = self.run_script({'r.jsonl': '{"k":"meta"}\n'})
+        self.assertNotEqual(done.returncode, 0); self.assertFalse(os.path.exists(os.path.join(run, 'digest.json'))); self.assertFalse(os.path.exists(rec))
 
 
 if __name__ == '__main__': unittest.main()

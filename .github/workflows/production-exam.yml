@@ -11,7 +11,7 @@
 # downloaded. Only counts, misses and records are committed.
 #
 # A11-741: with `record` set (the dispatch's input, or a line `record: 1` in the stamp) each shard also keeps the recording of what Foresay was told (AE_RECORD), reduces it on the runner to a digest
-# (agreement/macos_gap.py digest: counts and 12-digit hashes of each page's last tree, no page text), puts the digest in the shard's artifact as `digest.json`, and deletes the recordings on the runner.
+# (agreement/record_digest.sh, which runs macos_gap.py digest: counts and 12-digit hashes of each page's last tree, no page text), puts the digest in the shard's artifact as `digest.json`, and deletes the recordings on the runner.
 name: production-exam
 
 on:
@@ -176,10 +176,8 @@ jobs:
           cp test-results/announcement-emulator/run.json "$run/run.json"
           printf '{ "reading": "devtools-macos", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": 2 }\n' "${{ matrix.build.build }}" "$started" "$finished" > "$run/times.json"
           if [ "${RECORD}" = 1 ]; then
-            # after times.json, and with no `||`: a digest that fails fails the job, loudly, while the reading is kept (the upload below runs `always()`)
-            python3 "$GITHUB_WORKSPACE/middleware/agreement/macos_gap.py" digest "$RUNNER_TEMP"/rec/*.jsonl --out "$run/digest.json"
-            test -s "$run/digest.json"      # a recorded run that made no digest is not a recorded run
-            rm -rf "${RUNNER_TEMP:?}/rec"      # the recordings hold whole pages' trees: only the digest leaves the runner
+            # after times.json, and a failure fails the job while the reading is kept (the upload below runs `always()`): no digest, no recorded run
+            sh "$GITHUB_WORKSPACE/middleware/agreement/record_digest.sh" "$RUNNER_TEMP/rec" "$run"
           fi
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
