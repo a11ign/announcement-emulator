@@ -25,7 +25,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROLES = {int(k): v for k, v in json.load(open(os.path.join(HERE, 'roles.json'))).items()}      # Chromium's Role enum: number -> chrome.automation's name
 # Roles that Chromium 156 numbers beyond roles.json (made from 155's ax_enums.mojom), as the companion extension names them for the same elements in Playwright 1.64.1's Chromium (156.0.8078.4): a native <select> and a grid cell.
 # A number is taken for the role only where the protocol's own name for the node is the one it had there, so that a build that numbers something else 209 or 212 is not misread.
-ADDED_ROLES = {(209, 'combobox'): 'comboBoxSelect', (212, 'gridcell'): 'gridCell'}
+# 210: the <summary> of a <details name=...> (an exclusive accordion), which Chromium 159 and 160 number beyond roles.json too and which the protocol names `DisclosureTriangleGrouped` (A11-740).
+ADDED_ROLES = {(209, 'combobox'): 'comboBoxSelect', (210, 'DisclosureTriangleGrouped'): 'disclosureTriangleGrouped', (212, 'gridcell'): 'gridCell'}
 # What Chromium makes of the first <img> a page does not name, when a screen reader runs and it has not been told to describe images, in the words of the fleet's Edge (its British English). The DevTools tree
 # never has it: the browser adds it where it speaks to the screen reader. One image of a page gets it, so that the reader is told of the menu once.
 IMAGE_PROMPT, UNLABELLED_GRAPHIC = 'To get missing image descriptions, open the context menu.', 'Unlabelled graphic'
@@ -37,8 +38,8 @@ UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 
 
 
 def is_offscreen(bounds, viewport):
-    """Whether a box (DOMSnapshot's, in page coordinates) lies wholly outside the viewport the page is scrolled to."""
-    return bool(bounds and viewport and (bounds[1] + bounds[3] < 0 or bounds[1] > viewport.get('pageY', 0) + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < 0 or bounds[0] > viewport.get('pageX', 0) + viewport.get('clientWidth', 1e9)))
+    """Whether a box (DOMSnapshot's, in page coordinates) lies wholly outside the viewport the page is scrolled to, or is a point, a box of neither width nor height (a visually hidden button of 0x0 is off screen wherever it stands; the fleet does not say it of a box that has one side, A11-740)."""
+    return bool(bounds and viewport and (bounds[2] <= 0 and bounds[3] <= 0 or bounds[1] + bounds[3] < 0 or bounds[1] > viewport.get('pageY', 0) + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < 0 or bounds[0] > viewport.get('pageX', 0) + viewport.get('clientWidth', 1e9)))
 
 
 def passes_by(position, style):
@@ -836,6 +837,21 @@ class Converter:
                 size, positions = measure(s)
                 if i in positions: nd['posInSet'] = positions[i]; nd['setSize'] = size
         self.radio_groups(nodes, roles, parent)
+        self.details_groups(nodes, roles, parent)
+
+    @staticmethod
+    def details_groups(nodes, roles, parent):
+        """The summaries of the <details name=...> of one document that share a name are one exclusive group, and give their position in it and its size, whatever list holds them (the fleet says `1 of 4` for four such menu buttons in a list of six items, A11-740)."""
+        def document(i):
+            while i is not None and roles[i] != 'rootWebArea': i = parent.get(i)
+            return i
+        groups = {}
+        for i, role in enumerate(roles):
+            details = parent.get(i)
+            name = nodes[details]['_dom']['attrs'].get('name') if role == 'disclosureTriangleGrouped' and details is not None else None
+            if name: groups.setdefault((document(i), name), []).append(i)
+        for group in groups.values():
+            for k, i in enumerate(group): nodes[i]['posInSet'] = k + 1; nodes[i]['setSize'] = len(group)
 
     @staticmethod
     def radio_groups(nodes, roles, parent):

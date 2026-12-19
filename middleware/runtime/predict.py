@@ -431,7 +431,13 @@ def stays_off_screen(trees, node, event):
     if was is None or now is None: return False
     if stays_clipped(was, now): return True
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
-    return not view_moved(before, after)
+    return is_point(now) or not view_moved(before, after)
+
+
+def is_point(node):
+    """Whether the node's box has neither width nor height (a visually hidden button of 0x0): no scroll brings it onto the screen, and the browser says `off screen` of it still after one (A11-740)."""
+    box = node.get('location') or {}
+    return box.get('width') == 0 and box.get('height') == 0
 
 
 def focus_geometry(trees, node, event, stays):

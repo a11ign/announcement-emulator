@@ -270,6 +270,27 @@ class Edges(unittest.TestCase):
         self.assertEqual(axtree.role_of({'chromeRole': {'value': 212}, 'role': {'value': 'something else'}}), 'unknown')
         self.assertEqual(axtree.role_of({'chromeRole': {'value': 13}, 'role': {'value': 'cell'}}), 'cell')
 
+    def test_the_summary_of_a_named_details_is_a_grouped_disclosure_triangle(self):
+        self.assertEqual(axtree.role_of({'chromeRole': {'value': 210}, 'role': {'value': 'DisclosureTriangleGrouped'}}), 'disclosureTriangleGrouped')
+        self.assertEqual(axtree.role_of({'chromeRole': {'value': 210}, 'role': {'value': 'something else'}}), 'unknown')
+        self.assertEqual(axtree.role_of({'chromeRole': {'value': 37}, 'role': {'value': 'DisclosureTriangle'}}), 'disclosureTriangle')
+
+    def test_a_box_that_is_a_point_is_off_screen_wherever_it_stands(self):
+        view = {'pageX': 0, 'pageY': 0, 'clientWidth': 1904, 'clientHeight': 1041}
+        self.assertTrue(axtree.is_offscreen([440, 152, 0, 0], view))      # a visually hidden button of 0x0 inside the window
+        self.assertFalse(axtree.is_offscreen([868, 3500 - 3000, 20, 0], view))      # a box with one side is not: the fleet does not say it of such links and buttons
+        self.assertFalse(axtree.is_offscreen([440, 152, 0, 19], view))
+        self.assertFalse(axtree.is_offscreen([440, 152, 120, 20], view))
+        self.assertTrue(axtree.is_offscreen([440, -42, 120, 27], view))      # above the window: as it was
+        self.assertFalse(axtree.is_offscreen(None, view))      # no box at all says nothing
+
+    def test_summaries_of_details_of_one_name_are_one_group_in_their_document(self):
+        roles = ['rootWebArea', 'details', 'disclosureTriangleGrouped', 'details', 'disclosureTriangleGrouped', 'details', 'disclosureTriangleGrouped', 'rootWebArea', 'details', 'disclosureTriangleGrouped']
+        names = ['', 'm', '', 'm', '', 'other', '', '', 'm', '']
+        nodes = [{'_dom': {'tag': 'details', 'attrs': {'name': n} if n else {}}} for n in names]
+        axtree.Converter.details_groups(nodes, roles, {1: 0, 2: 1, 3: 0, 4: 3, 5: 0, 6: 5, 8: 7, 9: 8})
+        self.assertEqual([(nodes[i]['posInSet'], nodes[i]['setSize']) for i in (2, 4, 6, 9)], [(1, 2), (2, 2), (1, 1), (1, 1)])
+
     def test_radio_buttons_of_one_name_in_two_documents_are_two_groups(self):
         roles = ['rootWebArea', 'radioButton', 'rootWebArea', 'radioButton']
         nodes = [{'_dom': {'tag': 'input', 'form': None, 'attrs': {'name': 'q'}}} for _ in roles]

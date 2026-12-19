@@ -27,11 +27,14 @@ class Geometry(Predicting):
         self.told.append(further)
         return {'kind': 'speech', 'cause': cause, 't': t}
 
-    def see(self, t, top, scrolled, offscreen, **extra):
+    def see(self, t, top, scrolled, offscreen, other=None, **extra):
         snap = page_tree(t)
-        link = node(7, 'link', 'Fees', htmlTag='a', backendId=7, location={'left': 10, 'top': top, 'width': 80, 'height': 20}, **extra)
+        link = node(7, 'link', 'Fees', htmlTag='a', backendId=7, **{'location': {'left': 10, 'top': top, 'width': 80, 'height': 20}, **extra})
         link['state'] = {'offscreen': True} if offscreen else {}
         snap['nodes'].append(link); snap['nodes'][0]['childrenIx'].append(7)
+        if other is not None:      # a second node that comes into the window as the page scrolls
+            second = node(8, 'link', 'More', htmlTag='a', backendId=8); second['state'] = {'offscreen': True} if other else {}
+            snap['nodes'].append(second); snap['nodes'][0]['childrenIx'].append(8)
         self.predictor.on_snapshot(dict(snap, viewport=dict(VIEWPORT, pageY=scrolled)))
 
     def moved(self, **extra):
@@ -69,6 +72,15 @@ class AMoveOfOtherKinds(Geometry):
         geometry = self.told[0]['diagnostics']['focusGeometry']
         self.assertEqual([(side['clippedBy'], side['clippedShut']) for side in (geometry['before'], geometry['after'])], [(3, True), (3, True)])
         self.assertIs(geometry['staysOffScreen'], True)
+
+    def test_a_point_that_is_off_screen_in_both_trees_stays_so_whatever_the_page_scrolled(self):
+        for width, height, stays in ((0, 0, True), (0, 19, False), (20, 0, False)):
+            with self.subTest(width=width, height=height):
+                self.told.clear(); self.setUp()
+                self.see(1, top=300, scrolled=0, offscreen=True, other=True, location={'left': 10, 'top': 300, 'width': width, 'height': height})
+                self.moved()
+                self.see(200, top=300, scrolled=435, offscreen=True, other=False, location={'left': 10, 'top': 300, 'width': width, 'height': height})
+                self.assertIs(self.told[0]['diagnostics']['focusGeometry']['staysOffScreen'], stays)
 
     def test_an_element_on_the_screen_is_told_at_once_and_has_no_tree_after(self):
         self.see(1, top=300, scrolled=0, offscreen=False)

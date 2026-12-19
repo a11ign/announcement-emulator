@@ -13,10 +13,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import round2_records as records      # noqa: E402
 
+STEADY = 'steady'      # the frozen 1920x1080-steady round: its rows are read only from its own pages
 UNEXPLAINED, NO_COUNTERPART = 'unexplained, stops', 'no counterpart, stops'
 KINDS = {'a': 'another control', 'b': 'the same control, other words', 'c': 'no counterpart'}
-FIXED = ('same page', 'combo box position', 'placeholder repeated')
-CAUSES = FIXED + ('off screen on focus', 'name on focus', 'selected text', 'lost focus move', 'opened by the focus', 'visited', 'left open', 'walk start', 'consent dialog', 'content differs', 'widget state', 'other')
+FIXED = ('same page', 'combo box position', 'placeholder repeated', 'empty box off screen', 'grouped summary')
+CAUSES = FIXED + ('off screen on focus', 'name on focus', 'selected text', 'lost focus move', 'opened by the focus', 'visited', 'left open', 'walk start', 'consent dialog', 'content differs', 'widget state', 'name cut by the page', 'results loaded later', 'page scroll', 'other')
 
 STATE_WORDS = {'focused', 'off screen', 'same page', 'visited', 'linked', 'expanded', 'collapsed', 'current page'}
 POSITION = re.compile(r'\d+ of \d+$')
@@ -33,7 +34,7 @@ class Row(typing.NamedTuple):
     page: str
     stops: set
     why: str
-    round: int = 2
+    round: typing.Union[int, str] = 2
 
 
 # Read before the words, which would name these units wrongly or not at all: a page or a walk that was not the same for both, and moves the records show were matched to another element.
@@ -67,9 +68,28 @@ WHERE = (
     Row('content differs', 'nsw.gov.au', {57}, "the news list names other stories in the two readings (`Snowy Mountain's new Mountain Bike and Adventure Park` for the fleet)", 3),
     Row('content differs', 'walmart.com', {1, 7, *span(9, 20)},
         "the fleet's page has a row of category links (`Rollbacks and More`, `Pharmacy`, `Holiday Shop`) and delivery controls (`How do you want your items? Sacramento, 95829`) of which a read of the page on 2026-12-15 has no node named; the prediction's walk goes on to the hero carousel's controls (`Play carousel`, `Next carousel card`: the 159 readings) or to a dialog's `Close dialog` (160 Linux)", 3),
+    # The frozen 1920x1080-steady round (A11-740, read from a development pass's scored folder): what the raw records of pass a740-2 (Chromium 160 and 159, both builds alike) show of each unit.
+    Row('empty box off screen', 'capture-host:18167', set(range(12, 41, 2)), "each `Open <category> category` button is a box of 0x0 at (440,152) inside the window, in the trees before and after the move; the fleet says `off screen` and Chromium's IsOffScreen is an empty intersection with the viewport", STEADY),
+    Row('grouped summary', 'capture-host:18122', {1, 2, 3, 4}, "the menu's <summary> elements are in a <details name=...>: the protocol names them DisclosureTriangleGrouped (chromeRole 210, beyond roles.json), which was read as `unknown` and said `pane`; the fleet says `button, collapsed, n of 4`", STEADY),
+    Row('name cut by the page', 'capture-host:18135', {9, 17, 18, 42, 44}, "the page itself cuts a facet's name with `...` and cuts it at another letter in the prediction's window than in the fleet's (`Compute...` and `Comp...`): the same prefix of one name", STEADY),
+    Row('results loaded later', 'capture-host:18135', {58, 66, 74, 82, 90, 98, 107, 118, 126, 134, 145}, "the result list's items are `article` `1 of 10`, then `8 of 20` in the trees of the prediction's walk, and `1 of 30` from the first stop in the fleet's: the page loads results as it is used, and the fleet's page had more by then; the fleet also says `document` and an object character", STEADY),
+    Row('page scroll', 'capture-host:18111', {22, 23, 24, 72, 73, 74}, "the page scrolls smoothly toward the focused image link: the trees before and after the move are of two moments of that scroll (the element is off screen in the first and on in the second, or the reverse)", STEADY),
+    Row('walk start', 'capture-host:18111', {0}, "the fleet's walk starts on the `banner landmark` and not on the skip link the prediction starts with", STEADY),
+    Row('walk start', 'capture-host:18122', {0}, "the fleet's walk starts on `Netlify`; the prediction's first stop is the skip link before it", STEADY),
+    Row('walk start', 'capture-host:18145', {0, 1}, "the fleet's first stops are the skip links `Skip to main Navigation` and `Skip to Search`, said `off screen`; the prediction's are `Skip to main content` and `Skip to main Navigation`: one skip link is missing from the prediction's walk start", STEADY),
+    Row('walk start', 'capture-host:18144', {0}, "the first skip link of the fleet is `SKIP TO NEWS NAVIGATION, SETTINGS AND SEARCH` and the prediction's `SKIP TO MAIN CONTENT`", STEADY),
+    Row('content differs', 'capture-host:18113', {22}, "a different link stands at stop 22 (`More Announcements on the Adafruit Blog` for the fleet, a post's title for the prediction)", STEADY),
+    Row('content differs', 'capture-host:18114', {1}, "a different link stands at stop 1 (`Now Accepting HSA slash FSA` for the fleet, `Free shipping over $25` for the prediction): a banner that rotates", STEADY),
 )
 # Read after the words: units whose cause is not established, with what is seen of each.
 OTHER = (
+    # The frozen 1920x1080-steady round (A11-740)
+    Row('other', 'capture-host:18122', {20}, "the fleet's editor says `multi line, , blank` (an empty word between); the prediction `multi line, blank`: where the empty word comes from is not established", STEADY),
+    Row('other', 'capture-host:18120', {6}, "the skip link stands at left -10000 in both trees of the prediction's run and is said `off screen`; the fleet does not say it: what the page does on focus in the fleet's browser is not established", STEADY),
+    Row('other', 'capture-host:18124', {6}, "the skip link stands at left -10000 in both trees of the prediction's run and is said `off screen`; the fleet does not say it: what the page does on focus in the fleet's browser is not established", STEADY),
+    Row('other', 'capture-host:18117', {3}, "the link `SUBSCRIBE` is above the window (top -42) in both trees and the fleet says `off screen`; `stays_off_screen` did not take it: not established", STEADY),
+    Row('other', 'capture-host:18134', {43}, "the fleet's `Change cookie settings, button` is predicted as an unnamed `section`: not established", STEADY),
+    Row('other', 'capture-host:18150', {39}, "an advertisement's frame: the fleet says its address (`pagead 2 dot googlesyndication dot com, document`), the prediction a blank document", STEADY),
     Row('other', 'regex101.com', {77}, "the fleet's editor says `Insert your, menu button` where the prediction has the whole placeholder"),
     Row('other', 'canada.ca', {48, 49}, "the feedback buttons `Yes` and `No` are in the fleet's walk and not the prediction's"),
     Row('other', 'caniuse.com', {24}, "`Next, button` is predicted as an unnamed `section`, on the Linux readings only"),
@@ -149,10 +169,19 @@ def cause_of(unit, twin):
     return 'other', ''
 
 
+def round_of(round_dir):
+    """The round whose rows may name a folder's units: `n` of `agreement-round-<n>`, or `STEADY` for the frozen pages of the 1920x1080-steady capture (A11-669), scored by a pass of the development loop (A11-740)."""
+    path = os.path.abspath(round_dir)
+    found = re.search(r'round-(\d+)', path)
+    if found: return int(found.group(1))
+    if 'frozen-pages-1920x1080-steady' in path: return STEADY
+    raise SystemExit(f'tab_stop_causes.py: {round_dir} is not a round it has rows for (agreement-round-<n>, frozen-pages-1920x1080-steady)')
+
+
 def units_of(round_dir):
     """Every miss of the two groups in the listed readings, with what its run did on the page. The grouping is round2_records's own."""
     walks, found = records.fleet_walks(round_dir), list(records.listed_misses(round_dir))
-    number = int(re.search(r'round-(\d+)', os.path.abspath(round_dir)).group(1))      # the round whose rows may name these units
+    number = round_of(round_dir)      # the round whose rows may name these units
     missed = collections.defaultdict(set)
     for build, reading, miss, _, _ in found:
         if miss['channel'] == 'stops': missed[build, reading, miss['address']].add(miss['i'])
