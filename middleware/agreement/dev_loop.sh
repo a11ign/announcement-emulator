@@ -48,7 +48,7 @@ HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 LINUX=devtools-linux
 OUT="${1:?the output directory}"; shift
-PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""
+SHARDS="${SHARDS:-1}"; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --pass) PASS="${2:?a number}"; shift 2 ;;
@@ -128,11 +128,13 @@ build_and_install() {
   kill "$mirror" 2>/dev/null || true; trap - EXIT
 }
 
-# ---- how many workers: one to each 4 GB of what the run may hold, at least 2 and never more than 5; WORKERS=<n> takes fewer
+# ---- how many workers: one to each 4 GB of what the run may hold, at least 2 and never more than 8 (A11-738: the ticket asks for 8 shards whenever 8 are possible, and the scope's MemoryHigh slows the run before the host is
+# short), and no more than the jobs `atomaut budget run` gave the run ($ATOMAUT_BUDGET_JOBS, where it ran under it); WORKERS=<n> takes fewer
 pick_workers() {
   n=$(( $(cat "$CGROUP/memory.high") / (4 * GIB) ))
   [ "$n" -ge 2 ] || n=2
-  [ "$n" -le 5 ] || n=5
+  [ "$n" -le 8 ] || n=8
+  case "${ATOMAUT_BUDGET_JOBS:-}" in ''|*[!0-9]*|0) ;; *) [ "$ATOMAUT_BUDGET_JOBS" -ge "$n" ] || n="$ATOMAUT_BUDGET_JOBS" ;; esac
   [ -z "${WORKERS:-}" ] || [ "$WORKERS" -ge "$n" ] || n="$WORKERS"
   echo "$n"
 }
@@ -165,35 +167,65 @@ stop_frozen() {
   for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir, but for the table of units built at the end (units/), whose links are to the frozen pages here
 }
 
-# ---- one run of the corpus over the pages of the file `$1`, in the build's project
+# ---- one run of the corpus over the pages of the file `$1`, in the project `$2` (the build's, or a shard's copy of it), with `$3` workers
 run_corpus() {
   # no more workers than pages: the reporter starts a runtime for each worker it is told of, and one that gets no page starts no browser, by which the reading is taken for another build's
-  here=$(grep -o '"address"' "$1" | wc -l); n="$workers"; [ "$here" -ge "$n" ] || [ "$here" -eq 0 ] || n="$here"
-  (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$1" WORKERS="$n" npx playwright test --project=corpus)
+  have=$(grep -o '"address"' "$1" | wc -l); n="$3"; [ "$have" -ge "$n" ] || [ "$have" -eq 0 ] || n="$have"
+  (cd "$2" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$1" WORKERS="$n" npx playwright test --project=corpus)
+}
+
+# One batch: a run of the corpus over the pages of the file `$1` in the project `$2`, with `$3` workers, its output appended to the file `$4`, and what it left kept beside the file. A run writes test-results beside its config, so two runs at once (the
+# shards of SHARDS) are each in a copy of the project of their own.
+read_batch() {
+  pages="$1"; proj="$2"; each="$3"; log_to="$4"; here="${pages%.json}"
+  (cd "$proj" && rm -rf test-results playwright-report)
+  mkdir -p "$here"
+  if [ -n "$RECORD" ]; then      # each runtime writes its own recording, beside the batch's report, and says in it what it was made with
+    meta="$(python3 "$HERE/replay_pass.py" meta "$build")" || { echo "dev_loop.sh: the recordings' header could not be made" >&2; exit 1; }
+    export AE_RECORD="$here/recording-%p.jsonl" AE_RECORD_META="$meta"
+  fi
+  run_corpus "$pages" "$proj" "$each" >> "$log_to" 2>&1 || true      # a test that fails is a reading too
+  unset AE_RECORD AE_RECORD_META
+  for log in "$proj"/test-results/announcement-emulator/*.log; do [ ! -f "$log" ] || cp "$log" "$OUT/runtime-$build-$(basename "$here")-$(basename "$log")"; done      # the next batch removes test-results
+  cp "$proj/test-results/report.json" "$proj/test-results/announcement-emulator/run.json" "$here/" || { echo "dev_loop.sh: a batch of $build left no reading" >&2; return 1; }
+  if [ -n "$RECORD" ]; then      # the records the reporter was sent are what a replay's are compared with; the recordings are packed, as the others are
+    cp "$proj"/test-results/announcement-emulator/records-*.json "$here/" || { echo "dev_loop.sh: a batch of $build left no records" >&2; return 1; }
+    for recording in "$here"/recording-*.jsonl; do [ ! -f "$recording" ] || gzip -f "$recording"; done
+  fi
 }
 
 # A browser and the runtime that reads its tabs keep what they grew to for as long as the run lasts. So the pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with browsers and
-# runtimes of its own, and the runs are joined into the one report and run summary the rest of the loop reads.
+# runtimes of its own, and the runs are joined into the one report and run summary the rest of the loop reads. With SHARDS (A11-738) the pages are dealt into that many runs instead, read side by side,
+# one worker each, every one in a copy of the project of its own (a shard is a run: its browser and runtime are its own, and the scope's MemoryHigh slows them all before the host is short).
 read_corpus() {
   batches="$HOME_DIR/batches"; rm -rf "${batches:?}"; mkdir -p "$batches" || exit 1      # under the loop's home, as the reports are: the pages files hold the server's address
   : > "$OUT/read-$build.log"; kept=""
-  for pages in $(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "${DEV_LOOP_BATCH:-$((5 * workers))}" "$batches"); do
-    (cd "$project" && rm -rf test-results playwright-report)
-    mkdir -p "${pages%.json}"
-    if [ -n "$RECORD" ]; then      # each runtime writes its own recording, beside the batch's report, and says in it what it was made with
-      meta="$(python3 "$HERE/replay_pass.py" meta "$build")" || { echo "dev_loop.sh: the recordings' header could not be made" >&2; exit 1; }
-      export AE_RECORD="${pages%.json}/recording-%p.jsonl" AE_RECORD_META="$meta"
-    fi
-    run_corpus "$pages" >> "$OUT/read-$build.log" 2>&1 || true      # a test that fails is a reading too
-    unset AE_RECORD AE_RECORD_META
-    for log in "$project"/test-results/announcement-emulator/*.log; do [ ! -f "$log" ] || cp "$log" "$OUT/runtime-$build-$(basename "${pages%.json}")-$(basename "$log")"; done      # the next batch removes test-results
-    cp "$project/test-results/report.json" "$project/test-results/announcement-emulator/run.json" "${pages%.json}/" || { echo "dev_loop.sh: a batch of $build left no reading" >&2; return 1; }
-    if [ -n "$RECORD" ]; then      # the records the reporter was sent are what a replay's are compared with; the recordings are packed, as the others are
-      cp "$project"/test-results/announcement-emulator/records-*.json "${pages%.json}/" || { echo "dev_loop.sh: a batch of $build left no records" >&2; return 1; }
-      for recording in "${pages%.json}"/recording-*.jsonl; do [ ! -f "$recording" ] || gzip -f "$recording"; done
-    fi
-    kept="$kept ${pages%.json}"
-  done
+  size="${DEV_LOOP_BATCH:-$((5 * workers))}"
+  if [ "$SHARDS" -gt 1 ]; then
+    total=$(grep -o '"address"' "$SERVED_PAGES" | wc -l); [ "$total" -ge 1 ] || total=1; size=$(( (total + SHARDS - 1) / SHARDS ))
+  fi
+  files="$(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "$size" "$batches")" || return 1
+  if [ "$SHARDS" -gt 1 ]; then
+    pids=""; n=0
+    for pages in $files; do
+      n=$((n + 1)); copy="$batches/project-$n"; rm -rf "${copy:?}"; cp -R "$project" "$copy" || return 1
+      ( read_batch "$pages" "$copy" 1 "${pages%.json}.log" ) &
+      pids="$pids $!"
+    done
+    echo "$n" > "$OUT/workers.txt"      # one worker to a shard, and as many shards as there are files of pages
+    trap 'kill $pids 2>/dev/null || true; exit 130' INT TERM      # a signal ends the shards too: they are not children that a signal reaches
+    failed=0; for pid in $pids; do wait "$pid" || failed=$((failed + 1)); done
+    trap 'exit 130' INT TERM
+    rm -rf "${batches:?}"/project-*
+    for pages in $files; do cat "${pages%.json}.log" >> "$OUT/read-$build.log" 2>/dev/null || true; done
+    [ "$failed" -eq 0 ] || { echo "dev_loop.sh: $failed of $SHARDS shards of $build left no reading" >&2; return 1; }
+    kept="$(for pages in $files; do printf ' %s' "${pages%.json}"; done)"
+  else
+    for pages in $files; do
+      read_batch "$pages" "$project" "$workers" "$OUT/read-$build.log" || return 1
+      kept="$kept ${pages%.json}"
+    done
+  fi
   (cd "$project" && rm -rf test-results playwright-report)
   # shellcheck disable=SC2086
   python3 "$HERE/dev_loop.py" merge "$project/test-results" $kept || exit 1
@@ -201,7 +233,12 @@ read_corpus() {
 
 # ---- one reading of every page, in each build, in the order given
 read_pages() {
-  workers="$(pick_workers)"; echo "$workers" > "$OUT/workers.txt"
+  workers="$(pick_workers)"
+  if [ "$SHARDS" -gt 1 ]; then      # one worker to a shard: the shards are the workers (never 4 where 8 shards are possible), as many as the budget gave jobs
+    case "${ATOMAUT_BUDGET_JOBS:-}" in ''|*[!0-9]*|0) ;; *) [ "$ATOMAUT_BUDGET_JOBS" -ge "$SHARDS" ] || SHARDS="$ATOMAUT_BUDGET_JOBS" ;; esac
+    workers="$SHARDS"
+  fi
+  echo "$workers" > "$OUT/workers.txt"
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
   status=0
   serve_frozen

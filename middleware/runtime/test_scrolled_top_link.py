@@ -122,7 +122,7 @@ def stand_in(reasons, reads):
     """NVDA's side of a sweep, with a reading that ends as `reasons` say, one after the other, and a record in `reads` of the nodes each reading was of."""
     def read_through(walker, deadline): return [], reasons[min(len(reads), len(reasons)) - 1]
     def live_page(session): reads.append([n['ix'] for n in session.dump()[0]]); return types.SimpleNamespace(b=types.SimpleNamespace(), census=dict)
-    sweep = types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(perform=lambda key: None, actions=0, errors=[]), anchor_to_top=lambda walker: None, read_through=read_through, structure_sweep=lambda walker, deadline: ({}, []))
+    sweep = types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(perform=lambda key: None, actions=0, errors=[]), anchor_to_top=lambda walker: None, read_through=read_through, structure_sweep=lambda walker, deadline, leaf_walks=False: ({}, []))
     return types.SimpleNamespace(driver=None, livepage=types.SimpleNamespace(LivePage=live_page), sweep=sweep)
 
 
@@ -169,8 +169,8 @@ class WithNvda(unittest.TestCase):
         for name in ('tree.json.gz', 'tree-clear.json.gz'):
             found = self.sweeps(name)
             self.assertEqual(found['shown']['links'], ['Accessibility, link', 'Privacy, link', 'About the station, link', 'banner landmark, Main, navigation landmark, Charts, link', 'Storms, link', 'Tides, link', 'Back to top, graphic, same page, link'], name)
-            self.assertEqual(found['shown']['graphics'], ['Back to top, graphic, same page, link'], name)
-            self.assertEqual(found['main'], ['banner landmark, Main, navigation landmark, Charts, link', 'Storms, link', 'Tides, link', 'content info landmark, About the station, link', 'Privacy, link', 'Accessibility, link'], name)
+            self.assertEqual(found['shown']['graphics'], [], name)      # the one graphic is the last element, where Control+End leaves the caret, and the fleet's walks (A11-738) never reach an element that starts where it is: of the links it is the last of several, which the tail step reaches
+            self.assertEqual(found['main'], ['Privacy, link', 'About the station, link', 'banner landmark, Main, navigation landmark, Charts, link', 'Storms, link', 'Tides, link', 'Accessibility, link'], name)      # back from the end, the last link (under the caret) last, as the fleet's tail step has it (A11-738)
 
 
 if __name__ == '__main__': unittest.main()

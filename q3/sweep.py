@@ -108,14 +108,60 @@ def sweep_in_direction(w, key, out, seen_keys, on_item, deadline):
     return {"stop": "cap", "steps": MAX_SWEEP_STEPS}
 
 
-def collect_by_type(w, prev_key, next_key, label, deadline, on_item=None):
+def collect_by_type(w, prev_key, next_key, label, deadline, on_item=None, leaf_walk=False):
+    """One type's two walks. The old walk (`leaf_walk` off, which the q3 tools read captures of older protocols with): back from wherever the caret is, then forward over the whole page.
+    With `leaf_walk` the walk of protocol 30 and after (`walk_sweep`)."""
     out, seen_keys = [], set()
-    p = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline)
-    prev_count = len(out)
-    n = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline)
+    if leaf_walk: p, n, extra = walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline)
+    else:
+        p = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline); extra = {"prevCount": len(out)}
+        n = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline)
     return out, {"type": label, "found": len(out), "prevStop": p["stop"], "nextStop": n["stop"], "prevStopPhrase": p.get("stopPhrase"),
-                 "nextStopPhrase": n.get("stopPhrase"), "prevCount": prev_count, "prevSteps": p["steps"], "nextSteps": n["steps"],
+                 "nextStopPhrase": n.get("stopPhrase"), "prevSteps": p["steps"], "nextSteps": n["steps"], **extra,
                  **({"error": p.get("error") or n.get("error")} if p.get("error") or n.get("error") else {})}
+
+
+# ---- the leaf sweeps of the fleet's protocol 30 and after (screenreader-worker `src/sweep-walk-plan.ts`, `src/capture-probes.ts` `walkSweep`, `sweepExtraTypes`): a re-implementation, not an import (ADR 0045)
+LEAF_SWEEP_TYPES = ("heading", "formField", "graphic", "link")      # sweep-walk-plan.ts: elements that cannot contain one another of their own type
+
+
+def forward_walk_after(type, prev_stop, anchored_at_end):
+    """forwardWalkAfter: `tail` when the backward walk from the end reached the top (only the element under the caret is unread), `fromTop` when it hit its cap (the first elements are unread), else the walk from where the caret is."""
+    if not anchored_at_end or type not in LEAF_SWEEP_TYPES: return "fromHere"
+    if prev_stop == "exhausted": return "tail"
+    if prev_stop == "cap": return "fromTop"
+    return "fromHere"
+
+
+def should_recover_silence(prev_stop, prev_steps, found):
+    """shouldRecoverSilence: a sweep whose first step heard nothing, and found nothing, was probably never able to ask."""
+    return prev_stop == "silent" and (prev_steps or 0) == 0 and found == 0
+
+
+def press_quietly(w, key):
+    """`nvda.press` of the worker: a key that failed is not evidence of anything, and is not thrown."""
+    try: w.perform(key)
+    except ActionError: pass
+
+
+def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline):
+    """walkSweep. A leaf sweep presses Control+End, walks backwards once, and follows with the walk `forward_walk_after` chooses: `tail` (Control+End, one unrecorded step back, then forward: one to three steps), `fromTop`
+    (Escape, Control+Home, then forward) or `fromHere`. A backward walk whose first step is silent, with nothing found, is retried once after Escape and the end anchor. A sweep that activates what it reads (`on_item`) keeps the
+    forward walk from where the caret is, as rows can appear below it mid-walk. Returns (prev, next, extra): the two walks' ends, and the diagnostics the capture's sweep mark carries beside them."""
+    anchored = label in LEAF_SWEEP_TYPES
+    if anchored: press_quietly(w, "control+end")
+    prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline)
+    recovery = None
+    if anchored and should_recover_silence(prev["stop"], prev["steps"], len(out)):
+        press_quietly(w, "escape"); press_quietly(w, "control+end")
+        prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline)
+        recovery = {"tried": True, "recovered": prev["stop"] != "silent" or len(out) > 0}
+    forward = forward_walk_after(label, prev["stop"], anchored and not on_item)
+    prev_count = len(out)
+    if forward == "tail": press_quietly(w, "control+end"); press_quietly(w, prev_key)
+    elif forward == "fromTop": anchor_to_top(w)
+    nxt = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline)
+    return prev, nxt, {"forward": forward, "anchored": anchored, "prevCount": prev_count, **({"silentRecovery": recovery} if recovery else {})}
 
 
 def anchor_to_top(w):
@@ -183,8 +229,9 @@ def scroll_where_nvda_left_the_page(w):
     return w.d.deliver_pending_scroll()
 
 
-def structure_sweep(w, deadline):
-    """sweepEveryStructuralType + sweepExtraTypes (probeTables is off on real pages, so tableCells is not swept)."""
+def structure_sweep(w, deadline, leaf_walks=False):
+    """sweepEveryStructuralType + sweepExtraTypes (probeTables is off on real pages, so tableCells is not swept). `leaf_walks`: the heading, form field, graphic and link sweeps walk as the fleet's do from protocol 30 (`walk_sweep`);
+    off, every sweep goes back from where the caret is and then forward, which the q3 tools read the captures of older protocols with."""
     structure, marks = {}, []
     for ch, label, pk, nk, hook, anchor in (
         ("headings", "heading", "shift+h", "h", None, False),
@@ -195,7 +242,7 @@ def structure_sweep(w, deadline):
         ("lists", "list", "shift+l", "l", None, True),
         ("frames", "frame", "shift+m", "m", None, True)):
         if anchor: anchor_to_top(w)
-        structure[ch], mark = collect_by_type(w, pk, nk, label, deadline, hook)
+        structure[ch], mark = collect_by_type(w, pk, nk, label, deadline, hook, leaf_walk=leaf_walks)
         marks.append(mark)
     structure["tableCells"] = []
     return structure, marks

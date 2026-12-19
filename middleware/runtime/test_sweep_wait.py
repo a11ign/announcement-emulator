@@ -48,7 +48,7 @@ class ASweeperThatNeverAnswers(WithALimit):
 
     def test_a_late_answer_for_a_walk_given_up_on_is_ignored(self):
         self.predictor_with(stand_in(seconds=60)); self.two_states(); self.finish()
-        self.predictor.on_swept({'id': 1, 'found': {'lists': {}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'notDelivered': 0, 'ms': 9}})
+        self.predictor.on_swept({'id': 1, 'found': {'lists': {}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'walks': {}, 'notDelivered': 0, 'ms': 9}})
         self.assertEqual(self.of_kind('sweep'), [])
 
 

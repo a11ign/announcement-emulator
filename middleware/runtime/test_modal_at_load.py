@@ -31,7 +31,7 @@ def read_for_a_sweep(snap):
         def __init__(self, session): seen.append(session.dump()); self.b = types.SimpleNamespace()
         def census(self): return {}
     modules = types.SimpleNamespace(livepage=types.SimpleNamespace(LivePage=Doc), driver=None,
-                                    sweep=types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(perform=lambda key: None, actions=0, errors=[]), structure_sweep=lambda walker, deadline: ({}, []), anchor_to_top=lambda walker: None, read_through=lambda walker, deadline: ([], 'repeatBottom')))
+                                    sweep=types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(perform=lambda key: None, actions=0, errors=[]), structure_sweep=lambda walker, deadline, leaf_walks=False: ({}, []), anchor_to_top=lambda walker: None, read_through=lambda walker, deadline: ([], 'repeatBottom')))
     sweeper.sweep_snapshot(snap, modules)
     return seen[0][0]
 
@@ -107,7 +107,7 @@ class TheRecordedSessionThroughNvda(unittest.TestCase):
         self.assertEqual([self.load['counts'][k] for k in ('headings', 'links', 'formFields')], [1, 2, 3])
         self.assertEqual(self.load['lists']['headings'], ['Your privacy, heading, level 2'])
         self.assertEqual(sorted(self.load['lists']['links']), ['Privacy notice, link', 'file settings, link'])
-        self.assertEqual(self.load['lists']['formFields'], ['Yes, I agree, button', 'No thanks, button', 'Choose, button'])
+        self.assertEqual(self.load['lists']['formFields'], ['No thanks, button', 'Yes, I agree, button', 'Choose, button'])      # back from the end of the page, as the fleet's form field sweep walks (A11-738)
 
     def test_its_census_is_the_notice_s_too(self):
         self.assertEqual(self.load['census'], {'heading': 1, 'link': 2, 'graphic': 0, 'landmark': 0})

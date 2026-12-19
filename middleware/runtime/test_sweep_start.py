@@ -25,7 +25,7 @@ class TheStartOfASweep(unittest.TestCase):
     def test_the_reading_has_half_the_budget_and_the_sweeps_all_of_it_after(self):
         clock, until = [1000.0], {}
         def read_through(walker, deadline): until['reading'] = deadline; clock[0] += 25; return [], 'repeatBottom'
-        def structure_sweep(walker, deadline): until['sweeps'] = deadline; return {}, []
+        def structure_sweep(walker, deadline, leaf_walks=False): until['sweeps'] = deadline; return {}, []
         modules = types.SimpleNamespace(driver=None, livepage=types.SimpleNamespace(LivePage=lambda session: types.SimpleNamespace(b=types.SimpleNamespace(), census=dict)),
                                         sweep=types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(perform=lambda key: None, actions=0, errors=[]),
                                                                     anchor_to_top=lambda walker: None, read_through=read_through, structure_sweep=structure_sweep))
@@ -47,7 +47,7 @@ class WithNvda(unittest.TestCase):
         here = os.path.dirname(os.path.abspath(__file__))
         out = subprocess.run([str(PYTHON), '-I', '-c', SWEEP], cwd=here, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
-        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), ['Above the repeated lines, heading, level 2', 'Below the repeated lines, heading, level 2'])
+        self.assertEqual(json.loads(out.stdout.splitlines()[-1]), ['Below the repeated lines, heading, level 2', 'Above the repeated lines, heading, level 2'])      # A11-738: the walk goes back from the end of the page, whichever way the read-through ended
 
 
 if __name__ == '__main__': unittest.main()

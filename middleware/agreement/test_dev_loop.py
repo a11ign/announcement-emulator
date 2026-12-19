@@ -157,9 +157,9 @@ class OneReadingHeldBack(unittest.TestCase):
             subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=60, env={**kernel_says(d), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/a-bus'})
             with open(seen) as f: self.assertEqual(f.read(), 'disabled:')
 
-    def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0):
+    def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0, **asked):
         """A whole pass inside its scope, with stand-ins that read nothing and score nothing. `npx` is run for each batch; by default it leaves a report, a summary and a runtime's log."""
-        env = kernel_says(d, killed=killed)
+        env = {**kernel_says(d, killed=killed), **asked}
         write_fake(d, 'node', 'exit 0')
         write_fake(d, 'npx', npx or ('echo "$WORKERS" >> ' + d + '/workers; mkdir -p test-results/announcement-emulator; echo said > test-results/announcement-emulator/worker-0.log; '
                                      'echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json'))
@@ -189,6 +189,25 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertIn(f'runtime-{A}-pages-001-worker-0.log', logs)
             self.assertFalse(os.path.exists(os.path.join(d, 'home', 'batches')))
 
+    def test_shards_deal_the_pages_into_that_many_runs_of_one_worker_each_side_by_side_in_a_copy_of_the_project_each(self):
+        """A11-738: SHARDS=8 is how a pass is read in the 20 minutes the method asks for; a run writes test-results beside its config, so each shard has a copy of the project."""
+        with tempfile.TemporaryDirectory() as d:
+            npx = ('echo "$WORKERS $(pwd)" >> ' + d + '/ran; mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
+            done = self.whole_pass(d, npx=npx, SHARDS='2')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(os.path.join(d, 'ran')) as f: ran = [line.split() for line in f]
+            with open(os.path.join(d, 'out', 'workers.txt')) as f: self.assertEqual(f.read().strip(), '2')
+            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '1')      # one page, two shards: no shard of more than its share
+        self.assertEqual([w for w, _ in ran], ['1'] * 4)      # two shards in each of the two builds
+        self.assertEqual(len({where for _, where in ran}), 2, 'each shard in a project of its own, made again for the next build')
+        self.assertTrue(all('/project-' in where for _, where in ran))
+
+    def test_the_budget_gives_the_shards_no_more_jobs_than_it_has(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, SHARDS='8', ATOMAUT_BUDGET_JOBS='3')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn('with 3 workers', done.stdout)
+
     def test_a_batch_that_leaves_no_reading_leaves_its_build_with_none(self):
         """The batches before it, and whatever files the failed one did leave, are not the reading of the build."""
         with tempfile.TemporaryDirectory() as d:
@@ -207,12 +226,13 @@ class OneReadingHeldBack(unittest.TestCase):
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn('another reading is running', done.stderr)
 
-    def test_a_reading_has_one_worker_to_4_gb_of_its_share_at_least_2_at_most_5_and_fewer_when_asked(self):
+    def test_a_reading_has_one_worker_to_4_gb_of_its_share_at_least_2_at_most_8_and_fewer_when_asked_or_when_the_budget_gave_fewer_jobs(self):
         with open(SCRIPT) as f: script = f.read()
         picking = script[script.index('pick_workers() {'):script.index('\n}', script.index('pick_workers() {')) + 2]
         picked = lambda share, **asked: subprocess.run(['sh', '-c', f'GIB={GIB}; CGROUP=/nowhere; cat() {{ echo {share * GIB}; }}\n{picking}\npick_workers'], capture_output=True, text=True,
                                                        env={**{k: v for k, v in os.environ.items() if k != 'WORKERS'}, **asked}).stdout.strip()
-        self.assertEqual((picked(4), picked(14), picked(30), picked(14, WORKERS='1'), picked(14, WORKERS='16')), ('2', '3', '5', '1', '3'))
+        self.assertEqual((picked(4), picked(14), picked(30), picked(14, WORKERS='1'), picked(14, WORKERS='16')), ('2', '3', '7', '1', '3'))
+        self.assertEqual((picked(36), picked(60), picked(60, ATOMAUT_BUDGET_JOBS='6'), picked(14, ATOMAUT_BUDGET_JOBS='6'), picked(60, ATOMAUT_BUDGET_JOBS='12', WORKERS='5')), ('8', '8', '6', '3', '5'))
 
 class SpoiledReading(unittest.TestCase):
     """A11-627: a runtime killed at the memory cap left the rest of its worker's pages without predictions, and the pass was scored all the same, 5 to 7 points down."""

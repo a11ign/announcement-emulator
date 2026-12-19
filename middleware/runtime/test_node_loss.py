@@ -22,7 +22,7 @@ class StandInNvda(unittest.TestCase):
         self.walks = []
 
         def names(snap, role): return [n['name'] for n in snap['nodes'] if n['role'] == role]
-        def structure_sweep(walker, deadline):
+        def structure_sweep(walker, deadline, leaf_walks=False):
             self.walks.append(walker.snap)
             return {'headings': names(walker.snap, 'heading'), 'links': names(walker.snap, 'link')}, []
 

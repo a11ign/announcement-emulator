@@ -244,7 +244,7 @@ class TheNetThroughTheSweeper(WithASweeper):
     def links_only(self):
         child = self.child_source = (
             "import json, sys\nfor line in sys.stdin:\n    asked = json.loads(line)\n"
-            "    found = {'lists': {'links': [n['name'] for n in asked['snap']['nodes'] if n['role'] == 'link']}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'notDelivered': 0, 'ms': 7}\n"
+            "    found = {'lists': {'links': [n['name'] for n in asked['snap']['nodes'] if n['role'] == 'link']}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'walks': {}, 'notDelivered': 0, 'ms': 7}\n"
             "    print(json.dumps({'id': asked['id'], 'found': found}), flush=True)\n")
         return [sys.executable, '-c', child]
 
@@ -261,7 +261,7 @@ class TheNetWhenTheSecondSweepIsNotMade(WithASweeper):
     def test_what_the_first_sweep_found_is_told(self):
         child = ("import json, sys\nfor line in sys.stdin:\n    asked = json.loads(line)\n"
                  "    if asked['id'] > 1: print(json.dumps({'id': asked['id'], 'error': 'boom'}), flush=True); continue\n"
-                 "    found = {'lists': {'links': [n['name'] for n in asked['snap']['nodes'] if n['role'] == 'link']}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'notDelivered': 0, 'ms': 7}\n"
+                 "    found = {'lists': {'links': [n['name'] for n in asked['snap']['nodes'] if n['role'] == 'link']}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'walks': {}, 'notDelivered': 0, 'ms': 7}\n"
                  "    print(json.dumps({'id': asked['id'], 'found': found}), flush=True)\n")
         self.predictor_with([sys.executable, '-c', child])
         for snap in (page(1, links=200), stub(2)): self.see(snap)

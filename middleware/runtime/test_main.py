@@ -100,7 +100,7 @@ def devtools_recordings():
 
 
 SINCE_THE_GOLDEN = ('tree', 'fullest', 'last', 'trees', 'endedBy', 'retried', 'nearlyEmpty')      # what a sweep's record says of the trees it was made from (A11-606): the golden is of before, and what a sweep found in it is compared all the same
-NOT_FOUND_BY_THE_SWEEP = ('keys',)      # how many keys the sweeper pressed: since A11-627 it reads the page through before it sweeps, one key a line
+NOT_FOUND_BY_THE_SWEEP = ('keys', 'walks')      # how many keys the sweeper pressed, and (A11-738) how each leaf sweep walked, which the golden never held: since A11-627 it reads the page through before it sweeps, one key a line
 
 
 def as_before(sweep): return {k: v for k, v in sweep.items() if k not in SINCE_THE_GOLDEN + NOT_FOUND_BY_THE_SWEEP}
