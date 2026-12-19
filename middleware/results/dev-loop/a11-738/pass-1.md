@@ -52,7 +52,7 @@ Foresay's `links` list (Chromium 160, the load sweep) against each of the fleet'
 | 18145 | 84 | 84, 84 | 82, 84 | the same |
 | 18104 | 46 | 46, 46 | 45, 45 | the same |
 
-Foresay's own marks are not in the Playwright report (the reporter keeps the lists and the stops, not `walks`), so its `tail` is pinned by the tests (`test_sweep_from_the_end.py`) and not compared page by page here. The rows that differ on 18106, 18145 and 18104 are 1 to 2 of each page's list.
+Foresay's own marks are in the report's records (`walks` of each `sweep` record; the reporter's table keeps the lists and the stops only). `middleware/agreement/sweep_marks.py` reads them and compares `forward`, `prevStop` and `nextStop` of each leaf sweep (heading, form field, graphic, link) of Foresay's load sweep with the fleet's mark of each of its two passes, printing no phrase. On pass a738-2's readings (the same package as pass 1), both builds, the six pages above: **all 12 page-passes equal on all four sweeps and all three fields, on 160 and on 159** (the exit code is 1 where one differs, or where a reading has no `walks`, as the base's has not). `forward` is `tail` for heading, graphic and link and `fromHere` for the form field on each page, as the fleet's. The rows that differ on 18106, 18145 and 18104 are 1 to 2 of each page's list.
 
 ## The exam's pages, read once (8 shards)
 
