@@ -145,9 +145,15 @@ def geometry_of(records):
     return [(r.get('repeatFocus'), (r.get('focusGeometry') or {}).get('staysOffScreen')) for r in of_kind(records, 'speech') if r.get('cause') == 'focus']
 
 
-def lost_of(records, ignored=False):
-    """How many events of each kind were not told and why (`lost` records): those the browser's tree gave no node for (`no-tree`, `no-node`, `undelivered`, ...), or, with `ignored`, those it called ignored."""
+def lost_events(records, ignored):
+    """The `lost` records of a page (events that got no tell) with the browser's `ignored` cause, or all the others, each as (cause, event), sorted."""
     return sorted(str((r.get('cause'), r.get('event'))) for r in of_kind(records, 'lost') if (r.get('cause') == 'ignored') == ignored)
+
+
+def lost_for_want_of_a_node(records): return lost_events(records, ignored=False)      # `no-tree`, `no-node`, `undelivered`, ...
+
+
+def lost_as_ignored(records): return lost_events(records, ignored=True)      # the browser called the element ignored (not rendered at that moment)
 
 
 def skipped_reasons(records): return sorted(str(r.get('reason')) for r in of_kind(records, 'sweep-skipped'))
@@ -163,13 +169,18 @@ def cause_of(a, b):
     errors = ' '.join(str(r.get('message')) for r in of_kind(a, 'error') + of_kind(b, 'error'))
     if 'no sweep result came' in errors or 'no sweep result came' in ' '.join(skipped_reasons(a) + skipped_reasons(b)): return 'sweep wait'
     if 'drain' in errors: return 'drain limit'
-    if lost_of(a) != lost_of(b): return 'lost snapshot'
-    if lost_of(a, ignored=True) != lost_of(b, ignored=True): return 'page behaviour'      # the browser called the element ignored (not rendered at that moment) in one reading and not in the other
+    if lost_for_want_of_a_node(a) != lost_for_want_of_a_node(b): return 'lost snapshot'
+    if lost_as_ignored(a) != lost_as_ignored(b): return 'page behaviour'      # in one reading the browser called the element ignored and in the other it did not
     if words_of(a) != words_of(b):
         if nodes_of(a) != nodes_of(b): return 'page behaviour'      # the moves went to other elements: the page's own timers or ads moved the focus, and the test walked another page
         return 'event order' if sorted(map(str, words_of(a))) == sorted(map(str, words_of(b))) else 'settle / await / late focus'
     if geometry_of(a) != geometry_of(b): return 'tree in force'
-    return 'tree content' if of_kind(a, 'page-facts') != of_kind(b, 'page-facts') and [r.get('viewportWidth') for r in of_kind(a, 'page-facts')] != [r.get('viewportWidth') for r in of_kind(b, 'page-facts')] else 'other'
+    return 'tree content' if page_facts_differ(a, b) else 'other'
+
+
+def page_facts_differ(a, b):
+    """Whether the two readings' page-facts records differ, and in the width of the viewport: the page was read at another size."""
+    return of_kind(a, 'page-facts') != of_kind(b, 'page-facts') and [r.get('viewportWidth') for r in of_kind(a, 'page-facts')] != [r.get('viewportWidth') for r in of_kind(b, 'page-facts')]
 
 
 def causes_report(units_a, units_b, records_a, records_b):
