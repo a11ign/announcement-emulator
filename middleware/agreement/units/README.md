@@ -54,7 +54,8 @@ The first rule that holds:
 1. `page state`: the measure left the unit out as page state, or counted it as that cause, or `unexplained_split.py` shows the fleet had a control open or stood behind what it opened (the second needs `--proof`).
 2. `unknown`: the page was under a dialog the fleet never says.
 3. `walk start` (stops): Foresay's stop is past the number of Tabs the fleet pressed, or the miss is in the unbroken run at the start of the fleet's lap whose first stop Foresay meets later.
-4. `foresay`: any other miss, whatever its cause: one `round.py` puts down to the Chromium build is one too (`class` says which).
+4. `browser` (stops): a ring stop the fleet's browser takes and the test's Chromium never focuses. The same words come at least twice in the fleet's lap, and every time they are a miss with no stop of Foresay's standing against it, between two agreed stops that stand next to each other in Foresay's walk, at a control that is none of Foresay's stops. A one-off skipped stop is not one. The case that motivated it is trello.com's consent dialog, whose ring holds a skip link that Chromium's Tab never focuses (A11-627's worker logged every `focusin` of the frozen copy). Only this column says so: the measure and the figure are as they were.
+5. `foresay`: any other miss, whatever its cause: one `round.py` puts down to the Chromium build is one too (`class` says which).
 
 An agreed unit no rule names has none.
 

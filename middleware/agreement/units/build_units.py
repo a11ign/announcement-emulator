@@ -151,7 +151,7 @@ def control_of(phrase):
 
 class Page:
     """What the rules of `whose` read of one page: the fleet's first capture and the predicted Tab walk."""
-    def __init__(self, capture, said, rows, shown):
+    def __init__(self, capture, said, rows, shown, places):
         self.capture, self.said, self.shown = capture, said, shown
         self.tabs = len(split.interaction(capture).get('focusOrder') or [])
         self.dialog = split.under_a_dialog(said, capture)
@@ -159,12 +159,28 @@ class Page:
         run = next((n for n, row in enumerate(lap) if row['kind'] != 'fleet-vs-passive' or row['ok']), len(lap))
         began_elsewhere = bool(lap) and lap[0]['expected'] in said[1:]
         self.walk_start = {row['i'] for row in lap[:run]} if began_elsewhere else set()      # the unbroken misses at the start of the fleet's lap, whose first stop the prediction meets later
+        self.browser = self.ring_stops(lap, places)
+
+    def ring_stops(self, lap, places):
+        """The stops of the fleet's lap that its browser takes and the test's Chromium never focuses: a ring stop (the same words come at least twice in the lap) whose every occurrence the prediction did not say, between two agreed
+        stops that stand next to each other in its walk, at a control that is none of its stops."""
+        by_place = {row['i']: row for row in lap}
+        walked = set(map(control_of, self.said))
+        def agreed(i): return i in by_place and by_place[i]['kind'] == 'fleet-vs-passive' and by_place[i]['ok'] and places.get(('stops', i)) is not None
+        def skipped(row):
+            i = row['i']
+            return (row['kind'] == 'fleet-vs-passive' and not row['ok'] and places.get(('stops', i)) is None and agreed(i - 1) and agreed(i + 1)
+                    and places[('stops', i + 1)] == places[('stops', i - 1)] + 1 and control_of(row['expected']) not in walked)
+        ring = collections.defaultdict(list)
+        for row in lap: ring[row['expected']].append(row)
+        return {row['i'] for same in ring.values() if len(same) >= 2 and all(skipped(row) for row in same) for row in same}
 
     def whose(self, unit, miss):
         why = split.why(unit['fleet_text_1'], self.said, self.dialog, self.shown) if unit['verdict'] == 'miss' else None
         if unit['verdict'] == 'page-state' or (miss or {}).get('cause') == 'page state' or why in (split.HAD_OPEN, split.BEHIND): return 'page state'
         if why == split.UNKNOWN: return 'unknown'
         if unit['channel'] == 'stops' and ((unit['foresay_index'] is not None and unit['foresay_index'] >= self.tabs) or unit['i'] in self.walk_start): return 'walk start'
+        if unit['channel'] == 'stops' and unit['i'] in self.browser: return 'browser'
         return 'foresay' if unit['verdict'] == 'miss' else None
 
 
@@ -209,7 +225,7 @@ class Reading:
         lists, moves = predicted_lists(prediction)
         places = places_of(own, lists)
         port = split.port_of(address) if address.startswith(FROZEN_HOST) else None
-        page = Page(self.captures.get(address, {}), lists.get('stops', []), own, set(self.proof.get(port, [])))
+        page = Page(self.captures.get(address, {}), lists.get('stops', []), own, set(self.proof.get(port, [])), places)
         columns = page_columns(address, prediction, self.figure['status'].get(address, {}), self.bind)
         for row in own:
             unit = unit_row(row, second.get((row['channel'], row['i'])), places.get((row['channel'], row['i'])), moves)
