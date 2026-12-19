@@ -91,7 +91,8 @@ jobs:
           set -eu
           foresay="${ASKED}"
           if [ -z "${foresay}" ] && [ "${GITHUB_EVENT_NAME}" != workflow_dispatch ]; then
-            foresay=$(gh api "repos/${REPOSITORY}/contents/middleware/results/${EXAM}/macos-run.txt?ref=${SHA}" -H "Accept: application/vnd.github.raw" | sed -n 's/^foresay: *\([0-9a-f]\{40\}\) *$/\1/p' | head -n 1)
+            stamp=$(gh api "repos/${REPOSITORY}/contents/middleware/results/${EXAM}/macos-run.txt?ref=${SHA}" -H "Accept: application/vnd.github.raw")      # a failed read stops the job: it must not fall back to the branch's own tree
+            foresay=$(printf '%s\n' "${stamp}" | sed -n 's/^foresay: *\([0-9a-f]\{40\}\) *$/\1/p' | head -n 1)
           fi
           case "${foresay}" in
             "") tree=. ;;

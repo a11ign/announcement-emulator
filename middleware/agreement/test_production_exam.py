@@ -85,6 +85,14 @@ class TakeInTurn(unittest.TestCase):
         taken, selection = self.take({'gov': 3, 'education': 3, 'commerce': 1, 'news': 3, 'app-like': 2}, most=9, interleave=False)
         self.assertEqual([p['address'] for p in taken['sample']], [p['address'] for p in selection['sample'][:9]])
 
+    def test_the_rejected_are_listed_in_the_selections_order_whether_the_gate_or_the_cut_turned_them_away(self):
+        selection = self.selection({'gov': 3})
+        out = selection['sample'][2]['address']
+        gate = {'kept': [p['address'] for p in selection['sample'] if p['address'] != out], 'dropped': [{'address': out, 'reason': 'x'}]}
+        for interleave in (False, True):
+            taken = pe.take_first_passing(selection, gate, {}, most=1, interleave=interleave)
+            self.assertEqual([r['url'] for r in taken['rejected']], [selection['sample'][1]['url'], selection['sample'][2]['url']], interleave)
+
     def test_a_page_the_gate_drops_leaves_its_turn_to_the_next_of_its_category(self):
         selection = self.selection({'gov': 3, 'education': 2})
         out = selection['sample'][0]['address']

@@ -68,7 +68,8 @@ function recordDialogs(page) {
   const opened = [];
   page.on("dialog", (dialog) => {
     if (DIALOGS_COUNTED.includes(dialog.type())) opened.push(dialog.type());
-    dialog.dismiss().catch(() => {});      // the page may have gone by the time it is answered
+    const answered = dialog.type() === "beforeunload" ? dialog.accept() : dialog.dismiss();      // as Playwright answers them with no listener: a page may leave
+    answered.catch(() => {});      // the page may have gone by the time it is answered
   });
   return opened;
 }

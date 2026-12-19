@@ -270,6 +270,23 @@ class GateDialogs(unittest.TestCase):
         self.assertEqual(reason, 'the live load failed: the page answered 503')
 
 
+class CensusDialogHandling(unittest.TestCase):
+    def test_a_confirm_is_dismissed_and_listed_and_a_beforeunload_is_accepted_and_not_listed(self):
+        program = """const { readPage } = await import(process.argv[1]);
+        let handler;
+        const answers = [];
+        const dialog = (type) => ({ type: () => type, dismiss: async () => { answers.push(type + ":dismiss"); }, accept: async () => { answers.push(type + ":accept"); } });
+        const frame = {};
+        const page = { on: (_, h) => { handler = h; }, mainFrame: () => frame, url: () => "http://box.test:18100/", waitForLoadState: async () => {}, waitForTimeout: async () => {}, evaluate: async () => ({ title: "T" }),
+          goto: async () => { for (const t of ["confirm", "beforeunload", "alert", "prompt"]) await handler(dialog(t)); return { status: () => 200 }; } };
+        const browser = { newContext: async () => ({ newPage: async () => page, close: async () => {} }) };
+        const found = await readPage(browser, "http://box.test:18100/");
+        console.log(JSON.stringify({ answers, dialogs: found.dialogs }));"""
+        tool = 'file://' + os.path.join(HERE, 'frozen_record.mjs')
+        found = json.loads(subprocess.run([NODE, '--input-type=module', '-e', program, tool], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(found, {'answers': ['confirm:dismiss', 'beforeunload:accept', 'alert:dismiss', 'prompt:dismiss'], 'dialogs': ['confirm', 'alert', 'prompt']})
+
+
 class Census(unittest.TestCase):
     def test_a_held_load_refuses_another_host_and_names_the_window_navigation_only(self):
         program = """const { readPage } = await import(process.argv[1]);

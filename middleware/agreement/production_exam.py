@@ -25,7 +25,7 @@ import select_round_pages       # noqa: E402
 LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I)
 ROUND_NAME = os.environ.get('EXAM') or 'production-exam'
 # the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26
-MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22)}.get(ROUND_NAME, (30, 26))      # A11-739's 30 and 26 are the default: it takes 30 so that 20 or more survive what drops pages after the capture
+MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22)}.get(ROUND_NAME, (30, 26))      # the fourth exam (A11-739) takes the default 30 and freezes with 26, so that 20 or more survive what drops pages after the capture
 # the exams whose pages are taken one category after another in turn (A11-739: A11-665's category after category left out every app-like page); the earlier exams' selections stay as they were
 INTERLEAVED = ('production-exam-4',)
 # the window the login check looks at a page in: the window Foresay reads it in (the first two exams were read at 1008x729; A11-665's is the fleet's 1920x1009)
@@ -133,14 +133,12 @@ def take_first_passing(selection, gate, logins, most=MOST, interleave=ROUND_NAME
     """The selection with `sample` cut to the first `most` pages that pass the gate and the login check, in its order or (`interleave`) category by category in turn; every other one is added to `rejected` with why."""
     reasons = {d['address']: f"the frozen gate: {d['reason']}" for d in gate['dropped']}
     reasons.update({p['address']: 'the frozen gate did not read it' for p in selection['sample'] if p['address'] not in gate['kept'] and p['address'] not in reasons})
-    sample, rejected, passing = [], [], []
-    for page in selection['sample']:
-        why = refused_for(page, reasons, logins)
-        if why: rejected.append({'url': page['candidate'], 'category': page['category'], 'why': why})
-        else: passing.append(page)
-    for page in in_turn(passing) if interleave else passing:
-        if len(sample) >= most: rejected.append({'url': page['candidate'], 'category': page['category'], 'why': f'passed, after the first {most}'})
-        else: sample.append({**page, 'round': ROUND_NAME})
+    why_not = {page['address']: refused_for(page, reasons, logins) for page in selection['sample']}
+    passing = [page for page in selection['sample'] if not why_not[page['address']]]
+    sample = [{**page, 'round': ROUND_NAME} for page in (in_turn(passing) if interleave else passing)[:most]]
+    taken = {page['address'] for page in sample}
+    rejected = [{'url': page['candidate'], 'category': page['category'], 'why': why_not[page['address']] or f'passed, after the first {most}'}
+                for page in selection['sample'] if page['address'] not in taken]
     return {**selection, 'sample': sample, 'rejected': rejected + selection['rejected']}
 
 
