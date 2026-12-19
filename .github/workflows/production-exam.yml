@@ -100,7 +100,7 @@ jobs:
           esac
           echo "foresay=${foresay}" >> "$GITHUB_OUTPUT"
           echo "tree=${tree}" >> "$GITHUB_OUTPUT"
-          echo "reading Foresay from: ${foresay:-the branch's own tree}"
+          echo "reading Foresay from: ${foresay:-the own tree of the branch}"
   reading:
     needs: draft
     # a measurement is made on a branch, soon after the fleet captures: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it

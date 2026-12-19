@@ -1,3 +1,4 @@
 pages: middleware/results/production-exam-4/held-out-pages.json
 fleet job: fj-20261219T192326Z-1e08ae, finished 2026-12-19T20:00Z
 foresay: 4ce42a4d4afbcabc05b4b96cf5c106a5e6570139
+stamped again after the workflow's first run failed on a quoting error in its own echo (no reading was made)
