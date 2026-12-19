@@ -1,0 +1,132 @@
+{
+ "note": "Every reading is Foresay at 4ce42a4d4afbcabc05b4b96cf5c106a5e6570139, DevTools tree, scored with the exam's own scoring against the same fleet records (job fj-20261219T192326Z-1e08ae).",
+ "readings": [
+  {
+   "id": "F-rec",
+   "what": "Linux frozen, each page at the viewport its fleet records say (1920x1080)",
+   "source": "#151",
+   "read": {
+    "160.0.8195.19": [
+     "2026-12-19T20:06:30Z",
+     "2026-12-19T20:08:46Z"
+    ]
+   },
+   "figure": {
+    "160.0.8195.19": [
+     2140,
+     2307
+    ],
+    "159.0.8154.6": [
+     2141,
+     2307
+    ]
+   },
+   "pages": 22
+  },
+  {
+   "id": "F-def",
+   "what": "Linux frozen, Foresay's default viewport (the window is 1920x1009 on every page)",
+   "source": "this run",
+   "read": {
+    "160.0.8195.19": [
+     "2026-12-19T21:40:55Z",
+     "2026-12-19T21:43:41Z"
+    ],
+    "159.0.8154.6": [
+     "2026-12-19T21:43:43Z",
+     "2026-12-19T21:46:30Z"
+    ]
+   },
+   "figure": {
+    "160.0.8195.19": [
+     2151,
+     2345
+    ],
+    "159.0.8154.6": [
+     2190,
+     2345
+    ]
+   },
+   "pages": "the figure holds 2345 units, F-rec's 2307; the 38 more were not run down"
+  },
+  {
+   "id": "L-live",
+   "what": "Linux live, default viewport",
+   "source": "this run",
+   "read": {
+    "160.0.8195.19": [
+     "2026-12-19T21:18:37Z",
+     "2026-12-19T21:25:09Z"
+    ],
+    "159.0.8154.6": [
+     "2026-12-19T21:25:10Z",
+     "2026-12-19T21:28:45Z"
+    ]
+   },
+   "figure": {
+    "160.0.8195.19": [
+     1548,
+     1841
+    ],
+    "159.0.8154.6": [
+     1565,
+     1841
+    ]
+   },
+   "pages": 18
+  },
+  {
+   "id": "L-live-2",
+   "what": "Linux live again, default viewport, the second Linux live reading (the noise of live pages)",
+   "source": "this run",
+   "read": {
+    "160.0.8195.19": [
+     "2026-12-19T21:46:44Z",
+     "2026-12-19T21:50:19Z"
+    ],
+    "159.0.8154.6": [
+     "2026-12-19T21:50:20Z",
+     "2026-12-19T21:53:51Z"
+    ]
+   },
+   "figure": {
+    "160.0.8195.19": [
+     1531,
+     1841
+    ],
+    "159.0.8154.6": [
+     1540,
+     1841
+    ]
+   },
+   "pages": 18
+  },
+  {
+   "id": "M-live",
+   "what": "macOS live, default viewport (#151's reading; no tree digests: see the README)",
+   "source": "#151, run 50533800631",
+   "read": {
+    "160.0.8195.19": [
+     "2026-12-19T20:08:53Z",
+     "2026-12-19T20:11:25Z"
+    ],
+    "159.0.8154.6": [
+     "2026-12-19T20:08:51Z",
+     "2026-12-19T20:14:35Z"
+    ]
+   },
+   "figure": {
+    "160.0.8195.19": [
+     1648,
+     2066
+    ],
+    "159.0.8154.6": [
+     1707,
+     2066
+    ]
+   },
+   "pages": 20
+  }
+ ],
+ "gapBetweenMacosAndLinuxLive": "M-live was read 1 h 10 min before L-live and 1 h 38 min before L-live-2. A fresh macOS reading at the same moment as a Linux live one was not made: it needs the workflow dispatched, which only a person does."
+}

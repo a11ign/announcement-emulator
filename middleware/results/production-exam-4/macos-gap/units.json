@@ -1,0 +1,1151 @@
+{
+ "note": "Counts only. Units are the fleet's, so each reading names the same units. A miss takes the cause of the first link of the chain F-rec, F-def, L-live, M-live at which it turns from agreed to missed.",
+ "chain": {
+  "L-live (first live reading)": {
+   "159.0.8154.6": {
+    "units": 2066,
+    "agreed": 1707,
+    "misses": 359,
+    "byCause": {
+     "already missed on Linux frozen": 96,
+     "viewport (harness)": 17,
+     "page drift": 155,
+     "platform": 68,
+     "flip-flop": 7,
+     "not judged on an earlier reading": 16
+    },
+    "byPage": {
+     "https://languagetool.org/": {
+      "platform": 24,
+      "already missed on Linux frozen": 5
+     },
+     "https://mo.gov/": {
+      "already missed on Linux frozen": 7
+     },
+     "https://parachutehome.com/": {
+      "viewport (harness)": 17,
+      "not judged on an earlier reading": 8,
+      "already missed on Linux frozen": 1
+     },
+     "https://portlandmaine.gov/": {
+      "platform": 15,
+      "page drift": 1
+     },
+     "https://tacoma.gov/": {
+      "page drift": 2,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.allbirds.com/": {
+      "page drift": 92,
+      "flip-flop": 2
+     },
+     "https://www.coloradocollege.edu/": {
+      "already missed on Linux frozen": 9,
+      "flip-flop": 1
+     },
+     "https://www.dallasobserver.com/": {
+      "page drift": 25,
+      "platform": 19,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.everlane.com/": {
+      "not judged on an earlier reading": 7,
+      "already missed on Linux frozen": 1,
+      "flip-flop": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "already missed on Linux frozen": 1
+     },
+     "https://www.k-state.edu/": {
+      "already missed on Linux frozen": 51,
+      "page drift": 3,
+      "platform": 5
+     },
+     "https://www.ntnu.no/": {
+      "already missed on Linux frozen": 2
+     },
+     "https://www.pcloud.com/": {
+      "flip-flop": 3,
+      "page drift": 12,
+      "platform": 3
+     },
+     "https://www.tampa.gov/": {
+      "already missed on Linux frozen": 2,
+      "page drift": 3
+     },
+     "https://www.tommybahama.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.uc.edu/": {
+      "page drift": 5
+     },
+     "https://www.unt.edu/": {
+      "page drift": 12,
+      "already missed on Linux frozen": 15,
+      "platform": 2
+     }
+    },
+    "readings": {
+     "F-rec": {
+      "agreed": 2141,
+      "units": 2307
+     },
+     "F-def": {
+      "agreed": 2190,
+      "units": 2345
+     },
+     "L-live": {
+      "agreed": 1565,
+      "units": 1841
+     },
+     "M-live": {
+      "agreed": 1707,
+      "units": 2066
+     }
+    },
+    "alreadyMissedWhose": {
+     "https://languagetool.org/": {
+      "foresay": 5
+     },
+     "https://mo.gov/": {
+      "foresay": 6,
+      "walk start": 1
+     },
+     "https://parachutehome.com/": {
+      "foresay": 1
+     },
+     "https://tacoma.gov/": {
+      "foresay": 1
+     },
+     "https://www.coloradocollege.edu/": {
+      "foresay": 9
+     },
+     "https://www.dallasobserver.com/": {
+      "foresay": 1
+     },
+     "https://www.everlane.com/": {
+      "foresay": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "foresay": 1
+     },
+     "https://www.k-state.edu/": {
+      "foresay": 51
+     },
+     "https://www.ntnu.no/": {
+      "foresay": 2
+     },
+     "https://www.tampa.gov/": {
+      "foresay": 2
+     },
+     "https://www.unt.edu/": {
+      "foresay": 15
+     }
+    }
+   },
+   "160.0.8195.19": {
+    "units": 2066,
+    "agreed": 1648,
+    "misses": 418,
+    "byCause": {
+     "already missed on Linux frozen": 99,
+     "viewport (harness)": 19,
+     "page drift": 162,
+     "platform": 86,
+     "flip-flop": 42,
+     "not judged on an earlier reading": 10
+    },
+    "byPage": {
+     "https://languagetool.org/": {
+      "platform": 24,
+      "already missed on Linux frozen": 5
+     },
+     "https://mo.gov/": {
+      "already missed on Linux frozen": 7
+     },
+     "https://parachutehome.com/": {
+      "viewport (harness)": 19,
+      "not judged on an earlier reading": 6,
+      "already missed on Linux frozen": 1
+     },
+     "https://portlandmaine.gov/": {
+      "platform": 15,
+      "page drift": 1
+     },
+     "https://tacoma.gov/": {
+      "page drift": 2,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.allbirds.com/": {
+      "page drift": 108,
+      "already missed on Linux frozen": 5,
+      "flip-flop": 6,
+      "platform": 2
+     },
+     "https://www.coloradocollege.edu/": {
+      "already missed on Linux frozen": 10
+     },
+     "https://www.dallasobserver.com/": {
+      "page drift": 25,
+      "platform": 20,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.everlane.com/": {
+      "not judged on an earlier reading": 2,
+      "flip-flop": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.k-state.edu/": {
+      "already missed on Linux frozen": 51,
+      "page drift": 3,
+      "platform": 4
+     },
+     "https://www.ntnu.no/": {
+      "already missed on Linux frozen": 1
+     },
+     "https://www.orvis.com/": {
+      "platform": 18,
+      "flip-flop": 1
+     },
+     "https://www.pcloud.com/": {
+      "page drift": 2,
+      "platform": 3
+     },
+     "https://www.tampa.gov/": {
+      "already missed on Linux frozen": 2,
+      "page drift": 3
+     },
+     "https://www.tommybahama.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.uc.edu/": {
+      "page drift": 5
+     },
+     "https://www.unt.edu/": {
+      "page drift": 13,
+      "already missed on Linux frozen": 15,
+      "flip-flop": 34
+     }
+    },
+    "readings": {
+     "F-rec": {
+      "agreed": 2140,
+      "units": 2307
+     },
+     "F-def": {
+      "agreed": 2151,
+      "units": 2345
+     },
+     "L-live": {
+      "agreed": 1548,
+      "units": 1841
+     },
+     "M-live": {
+      "agreed": 1648,
+      "units": 2066
+     }
+    },
+    "alreadyMissedWhose": {
+     "https://languagetool.org/": {
+      "foresay": 5
+     },
+     "https://mo.gov/": {
+      "foresay": 6,
+      "walk start": 1
+     },
+     "https://parachutehome.com/": {
+      "foresay": 1
+     },
+     "https://tacoma.gov/": {
+      "foresay": 1
+     },
+     "https://www.allbirds.com/": {
+      "foresay": 5
+     },
+     "https://www.coloradocollege.edu/": {
+      "foresay": 5,
+      "walk start": 5
+     },
+     "https://www.dallasobserver.com/": {
+      "foresay": 1
+     },
+     "https://www.k-state.edu/": {
+      "foresay": 51
+     },
+     "https://www.ntnu.no/": {
+      "foresay": 1
+     },
+     "https://www.tampa.gov/": {
+      "foresay": 2
+     },
+     "https://www.unt.edu/": {
+      "foresay": 15
+     }
+    }
+   }
+  },
+  "L-live-2 (second live reading, 25 min later)": {
+   "159.0.8154.6": {
+    "units": 2066,
+    "agreed": 1707,
+    "misses": 359,
+    "byCause": {
+     "already missed on Linux frozen": 97,
+     "viewport (harness)": 17,
+     "page drift": 149,
+     "platform": 74,
+     "flip-flop": 6,
+     "not judged on an earlier reading": 16
+    },
+    "byPage": {
+     "https://languagetool.org/": {
+      "platform": 24,
+      "already missed on Linux frozen": 5
+     },
+     "https://mo.gov/": {
+      "already missed on Linux frozen": 7
+     },
+     "https://parachutehome.com/": {
+      "viewport (harness)": 17,
+      "not judged on an earlier reading": 8,
+      "already missed on Linux frozen": 1
+     },
+     "https://portlandmaine.gov/": {
+      "platform": 15,
+      "page drift": 1
+     },
+     "https://tacoma.gov/": {
+      "page drift": 2,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.allbirds.com/": {
+      "page drift": 92,
+      "flip-flop": 2
+     },
+     "https://www.coloradocollege.edu/": {
+      "already missed on Linux frozen": 10
+     },
+     "https://www.dallasobserver.com/": {
+      "page drift": 25,
+      "platform": 19,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.everlane.com/": {
+      "not judged on an earlier reading": 7,
+      "already missed on Linux frozen": 1,
+      "flip-flop": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "already missed on Linux frozen": 1
+     },
+     "https://www.k-state.edu/": {
+      "already missed on Linux frozen": 51,
+      "page drift": 7,
+      "platform": 1
+     },
+     "https://www.ntnu.no/": {
+      "already missed on Linux frozen": 2
+     },
+     "https://www.pcloud.com/": {
+      "flip-flop": 3,
+      "platform": 13,
+      "page drift": 2
+     },
+     "https://www.tampa.gov/": {
+      "already missed on Linux frozen": 2,
+      "page drift": 3
+     },
+     "https://www.tommybahama.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.uc.edu/": {
+      "page drift": 5
+     },
+     "https://www.unt.edu/": {
+      "page drift": 12,
+      "already missed on Linux frozen": 15,
+      "platform": 2
+     }
+    },
+    "readings": {
+     "F-rec": {
+      "agreed": 2141,
+      "units": 2307
+     },
+     "F-def": {
+      "agreed": 2190,
+      "units": 2345
+     },
+     "L-live": {
+      "agreed": 1540,
+      "units": 1841
+     },
+     "M-live": {
+      "agreed": 1707,
+      "units": 2066
+     }
+    },
+    "alreadyMissedWhose": {
+     "https://languagetool.org/": {
+      "foresay": 5
+     },
+     "https://mo.gov/": {
+      "foresay": 6,
+      "walk start": 1
+     },
+     "https://parachutehome.com/": {
+      "foresay": 1
+     },
+     "https://tacoma.gov/": {
+      "foresay": 1
+     },
+     "https://www.coloradocollege.edu/": {
+      "foresay": 10
+     },
+     "https://www.dallasobserver.com/": {
+      "foresay": 1
+     },
+     "https://www.everlane.com/": {
+      "foresay": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "foresay": 1
+     },
+     "https://www.k-state.edu/": {
+      "foresay": 51
+     },
+     "https://www.ntnu.no/": {
+      "foresay": 2
+     },
+     "https://www.tampa.gov/": {
+      "foresay": 2
+     },
+     "https://www.unt.edu/": {
+      "foresay": 15
+     }
+    }
+   },
+   "160.0.8195.19": {
+    "units": 2066,
+    "agreed": 1648,
+    "misses": 418,
+    "byCause": {
+     "already missed on Linux frozen": 99,
+     "viewport (harness)": 19,
+     "page drift": 167,
+     "platform": 81,
+     "flip-flop": 42,
+     "not judged on an earlier reading": 10
+    },
+    "byPage": {
+     "https://languagetool.org/": {
+      "platform": 24,
+      "already missed on Linux frozen": 5
+     },
+     "https://mo.gov/": {
+      "already missed on Linux frozen": 7
+     },
+     "https://parachutehome.com/": {
+      "viewport (harness)": 19,
+      "not judged on an earlier reading": 6,
+      "already missed on Linux frozen": 1
+     },
+     "https://portlandmaine.gov/": {
+      "platform": 15,
+      "page drift": 1
+     },
+     "https://tacoma.gov/": {
+      "page drift": 2,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.allbirds.com/": {
+      "page drift": 109,
+      "already missed on Linux frozen": 5,
+      "flip-flop": 6,
+      "platform": 1
+     },
+     "https://www.coloradocollege.edu/": {
+      "already missed on Linux frozen": 10
+     },
+     "https://www.dallasobserver.com/": {
+      "page drift": 25,
+      "platform": 20,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.everlane.com/": {
+      "not judged on an earlier reading": 2,
+      "flip-flop": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.k-state.edu/": {
+      "already missed on Linux frozen": 51,
+      "page drift": 7
+     },
+     "https://www.ntnu.no/": {
+      "already missed on Linux frozen": 1
+     },
+     "https://www.orvis.com/": {
+      "platform": 18,
+      "flip-flop": 1
+     },
+     "https://www.pcloud.com/": {
+      "page drift": 2,
+      "platform": 3
+     },
+     "https://www.tampa.gov/": {
+      "already missed on Linux frozen": 2,
+      "page drift": 3
+     },
+     "https://www.tommybahama.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.uc.edu/": {
+      "page drift": 5
+     },
+     "https://www.unt.edu/": {
+      "page drift": 13,
+      "already missed on Linux frozen": 15,
+      "flip-flop": 34
+     }
+    },
+    "readings": {
+     "F-rec": {
+      "agreed": 2140,
+      "units": 2307
+     },
+     "F-def": {
+      "agreed": 2151,
+      "units": 2345
+     },
+     "L-live": {
+      "agreed": 1531,
+      "units": 1841
+     },
+     "M-live": {
+      "agreed": 1648,
+      "units": 2066
+     }
+    },
+    "alreadyMissedWhose": {
+     "https://languagetool.org/": {
+      "foresay": 5
+     },
+     "https://mo.gov/": {
+      "foresay": 6,
+      "walk start": 1
+     },
+     "https://parachutehome.com/": {
+      "foresay": 1
+     },
+     "https://tacoma.gov/": {
+      "foresay": 1
+     },
+     "https://www.allbirds.com/": {
+      "foresay": 5
+     },
+     "https://www.coloradocollege.edu/": {
+      "foresay": 5,
+      "walk start": 5
+     },
+     "https://www.dallasobserver.com/": {
+      "foresay": 1
+     },
+     "https://www.k-state.edu/": {
+      "foresay": 51
+     },
+     "https://www.ntnu.no/": {
+      "foresay": 1
+     },
+     "https://www.tampa.gov/": {
+      "foresay": 2
+     },
+     "https://www.unt.edu/": {
+      "foresay": 15
+     }
+    }
+   }
+  },
+  "L-live and L-live-2 both agree": {
+   "159.0.8154.6": {
+    "units": 2066,
+    "agreed": 1707,
+    "misses": 359,
+    "byCause": {
+     "already missed on Linux frozen": 97,
+     "viewport (harness)": 17,
+     "page drift": 159,
+     "platform": 64,
+     "flip-flop": 6,
+     "not judged on an earlier reading": 16
+    },
+    "byPage": {
+     "https://languagetool.org/": {
+      "platform": 24,
+      "already missed on Linux frozen": 5
+     },
+     "https://mo.gov/": {
+      "already missed on Linux frozen": 7
+     },
+     "https://parachutehome.com/": {
+      "viewport (harness)": 17,
+      "not judged on an earlier reading": 8,
+      "already missed on Linux frozen": 1
+     },
+     "https://portlandmaine.gov/": {
+      "platform": 15,
+      "page drift": 1
+     },
+     "https://tacoma.gov/": {
+      "page drift": 2,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.allbirds.com/": {
+      "page drift": 92,
+      "flip-flop": 2
+     },
+     "https://www.coloradocollege.edu/": {
+      "already missed on Linux frozen": 10
+     },
+     "https://www.dallasobserver.com/": {
+      "page drift": 25,
+      "platform": 19,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.everlane.com/": {
+      "not judged on an earlier reading": 7,
+      "already missed on Linux frozen": 1,
+      "flip-flop": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "already missed on Linux frozen": 1
+     },
+     "https://www.k-state.edu/": {
+      "already missed on Linux frozen": 51,
+      "page drift": 7,
+      "platform": 1
+     },
+     "https://www.ntnu.no/": {
+      "already missed on Linux frozen": 2
+     },
+     "https://www.pcloud.com/": {
+      "flip-flop": 3,
+      "page drift": 12,
+      "platform": 3
+     },
+     "https://www.tampa.gov/": {
+      "already missed on Linux frozen": 2,
+      "page drift": 3
+     },
+     "https://www.tommybahama.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.uc.edu/": {
+      "page drift": 5
+     },
+     "https://www.unt.edu/": {
+      "page drift": 12,
+      "already missed on Linux frozen": 15,
+      "platform": 2
+     }
+    },
+    "readings": {
+     "F-rec": {
+      "agreed": 2141,
+      "units": 2307
+     },
+     "F-def": {
+      "agreed": 2190,
+      "units": 2345
+     },
+     "L-live": {
+      "agreed": 1525,
+      "units": 1841
+     },
+     "M-live": {
+      "agreed": 1707,
+      "units": 2066
+     }
+    },
+    "alreadyMissedWhose": {
+     "https://languagetool.org/": {
+      "foresay": 5
+     },
+     "https://mo.gov/": {
+      "foresay": 6,
+      "walk start": 1
+     },
+     "https://parachutehome.com/": {
+      "foresay": 1
+     },
+     "https://tacoma.gov/": {
+      "foresay": 1
+     },
+     "https://www.coloradocollege.edu/": {
+      "foresay": 10
+     },
+     "https://www.dallasobserver.com/": {
+      "foresay": 1
+     },
+     "https://www.everlane.com/": {
+      "foresay": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "foresay": 1
+     },
+     "https://www.k-state.edu/": {
+      "foresay": 51
+     },
+     "https://www.ntnu.no/": {
+      "foresay": 2
+     },
+     "https://www.tampa.gov/": {
+      "foresay": 2
+     },
+     "https://www.unt.edu/": {
+      "foresay": 15
+     }
+    }
+   },
+   "160.0.8195.19": {
+    "units": 2066,
+    "agreed": 1648,
+    "misses": 418,
+    "byCause": {
+     "already missed on Linux frozen": 99,
+     "viewport (harness)": 19,
+     "page drift": 167,
+     "platform": 81,
+     "flip-flop": 42,
+     "not judged on an earlier reading": 10
+    },
+    "byPage": {
+     "https://languagetool.org/": {
+      "platform": 24,
+      "already missed on Linux frozen": 5
+     },
+     "https://mo.gov/": {
+      "already missed on Linux frozen": 7
+     },
+     "https://parachutehome.com/": {
+      "viewport (harness)": 19,
+      "not judged on an earlier reading": 6,
+      "already missed on Linux frozen": 1
+     },
+     "https://portlandmaine.gov/": {
+      "platform": 15,
+      "page drift": 1
+     },
+     "https://tacoma.gov/": {
+      "page drift": 2,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.allbirds.com/": {
+      "page drift": 109,
+      "already missed on Linux frozen": 5,
+      "flip-flop": 6,
+      "platform": 1
+     },
+     "https://www.coloradocollege.edu/": {
+      "already missed on Linux frozen": 10
+     },
+     "https://www.dallasobserver.com/": {
+      "page drift": 25,
+      "platform": 20,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.everlane.com/": {
+      "not judged on an earlier reading": 2,
+      "flip-flop": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.k-state.edu/": {
+      "already missed on Linux frozen": 51,
+      "page drift": 7
+     },
+     "https://www.ntnu.no/": {
+      "already missed on Linux frozen": 1
+     },
+     "https://www.orvis.com/": {
+      "platform": 18,
+      "flip-flop": 1
+     },
+     "https://www.pcloud.com/": {
+      "page drift": 2,
+      "platform": 3
+     },
+     "https://www.tampa.gov/": {
+      "already missed on Linux frozen": 2,
+      "page drift": 3
+     },
+     "https://www.tommybahama.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.uc.edu/": {
+      "page drift": 5
+     },
+     "https://www.unt.edu/": {
+      "page drift": 13,
+      "already missed on Linux frozen": 15,
+      "flip-flop": 34
+     }
+    },
+    "readings": {
+     "F-rec": {
+      "agreed": 2140,
+      "units": 2307
+     },
+     "F-def": {
+      "agreed": 2151,
+      "units": 2345
+     },
+     "L-live": {
+      "agreed": 1531,
+      "units": 1841
+     },
+     "M-live": {
+      "agreed": 1648,
+      "units": 2066
+     }
+    },
+    "alreadyMissedWhose": {
+     "https://languagetool.org/": {
+      "foresay": 5
+     },
+     "https://mo.gov/": {
+      "foresay": 6,
+      "walk start": 1
+     },
+     "https://parachutehome.com/": {
+      "foresay": 1
+     },
+     "https://tacoma.gov/": {
+      "foresay": 1
+     },
+     "https://www.allbirds.com/": {
+      "foresay": 5
+     },
+     "https://www.coloradocollege.edu/": {
+      "foresay": 5,
+      "walk start": 5
+     },
+     "https://www.dallasobserver.com/": {
+      "foresay": 1
+     },
+     "https://www.k-state.edu/": {
+      "foresay": 51
+     },
+     "https://www.ntnu.no/": {
+      "foresay": 1
+     },
+     "https://www.tampa.gov/": {
+      "foresay": 2
+     },
+     "https://www.unt.edu/": {
+      "foresay": 15
+     }
+    }
+   }
+  }
+ },
+ "twoReadingsOnly (Linux frozen, macOS live)": {
+  "159.0.8154.6": {
+   "units": 2066,
+   "agreed": 1707,
+   "misses": 359,
+   "byCause": {
+    "already missed on Linux frozen": 103,
+    "page drift or platform (not separated)": 256
+   },
+   "byPage": {
+    "https://languagetool.org/": {
+     "page drift or platform (not separated)": 24,
+     "already missed on Linux frozen": 5
+    },
+    "https://mo.gov/": {
+     "already missed on Linux frozen": 7
+    },
+    "https://parachutehome.com/": {
+     "page drift or platform (not separated)": 25,
+     "already missed on Linux frozen": 1
+    },
+    "https://portlandmaine.gov/": {
+     "page drift or platform (not separated)": 16
+    },
+    "https://tacoma.gov/": {
+     "page drift or platform (not separated)": 2,
+     "already missed on Linux frozen": 1
+    },
+    "https://www.allbirds.com/": {
+     "page drift or platform (not separated)": 92,
+     "already missed on Linux frozen": 2
+    },
+    "https://www.coloradocollege.edu/": {
+     "already missed on Linux frozen": 10
+    },
+    "https://www.dallasobserver.com/": {
+     "page drift or platform (not separated)": 44,
+     "already missed on Linux frozen": 1
+    },
+    "https://www.everlane.com/": {
+     "page drift or platform (not separated)": 7,
+     "already missed on Linux frozen": 2
+    },
+    "https://www.hickoryfarms.com/": {
+     "already missed on Linux frozen": 1
+    },
+    "https://www.k-state.edu/": {
+     "already missed on Linux frozen": 51,
+     "page drift or platform (not separated)": 8
+    },
+    "https://www.ntnu.no/": {
+     "already missed on Linux frozen": 2
+    },
+    "https://www.pcloud.com/": {
+     "already missed on Linux frozen": 3,
+     "page drift or platform (not separated)": 15
+    },
+    "https://www.tampa.gov/": {
+     "already missed on Linux frozen": 2,
+     "page drift or platform (not separated)": 3
+    },
+    "https://www.tommybahama.com/": {
+     "page drift or platform (not separated)": 1
+    },
+    "https://www.uc.edu/": {
+     "page drift or platform (not separated)": 5
+    },
+    "https://www.unt.edu/": {
+     "page drift or platform (not separated)": 14,
+     "already missed on Linux frozen": 15
+    }
+   },
+   "readings": {
+    "F-rec": {
+     "agreed": 2141,
+     "units": 2307
+    },
+    "M-live": {
+     "agreed": 1707,
+     "units": 2066
+    }
+   },
+   "alreadyMissedWhose": {
+    "https://languagetool.org/": {
+     "foresay": 5
+    },
+    "https://mo.gov/": {
+     "foresay": 6,
+     "walk start": 1
+    },
+    "https://parachutehome.com/": {
+     "foresay": 1
+    },
+    "https://tacoma.gov/": {
+     "foresay": 1
+    },
+    "https://www.allbirds.com/": {
+     "foresay": 2
+    },
+    "https://www.coloradocollege.edu/": {
+     "foresay": 10
+    },
+    "https://www.dallasobserver.com/": {
+     "foresay": 1
+    },
+    "https://www.everlane.com/": {
+     "foresay": 2
+    },
+    "https://www.hickoryfarms.com/": {
+     "foresay": 1
+    },
+    "https://www.k-state.edu/": {
+     "foresay": 51
+    },
+    "https://www.ntnu.no/": {
+     "foresay": 2
+    },
+    "https://www.pcloud.com/": {
+     "foresay": 3
+    },
+    "https://www.tampa.gov/": {
+     "foresay": 2
+    },
+    "https://www.unt.edu/": {
+     "foresay": 15
+    }
+   }
+  },
+  "160.0.8195.19": {
+   "units": 2066,
+   "agreed": 1648,
+   "misses": 418,
+   "byCause": {
+    "already missed on Linux frozen": 107,
+    "page drift or platform (not separated)": 310,
+    "not judged on an earlier reading": 1
+   },
+   "byPage": {
+    "https://languagetool.org/": {
+     "page drift or platform (not separated)": 24,
+     "already missed on Linux frozen": 5
+    },
+    "https://mo.gov/": {
+     "already missed on Linux frozen": 7
+    },
+    "https://parachutehome.com/": {
+     "page drift or platform (not separated)": 25,
+     "already missed on Linux frozen": 1
+    },
+    "https://portlandmaine.gov/": {
+     "page drift or platform (not separated)": 16
+    },
+    "https://tacoma.gov/": {
+     "page drift or platform (not separated)": 2,
+     "already missed on Linux frozen": 1
+    },
+    "https://www.allbirds.com/": {
+     "page drift or platform (not separated)": 110,
+     "already missed on Linux frozen": 11
+    },
+    "https://www.coloradocollege.edu/": {
+     "already missed on Linux frozen": 10
+    },
+    "https://www.dallasobserver.com/": {
+     "page drift or platform (not separated)": 45,
+     "already missed on Linux frozen": 1
+    },
+    "https://www.everlane.com/": {
+     "page drift or platform (not separated)": 2,
+     "already missed on Linux frozen": 1
+    },
+    "https://www.hickoryfarms.com/": {
+     "not judged on an earlier reading": 1
+    },
+    "https://www.k-state.edu/": {
+     "already missed on Linux frozen": 51,
+     "page drift or platform (not separated)": 7
+    },
+    "https://www.ntnu.no/": {
+     "already missed on Linux frozen": 1
+    },
+    "https://www.orvis.com/": {
+     "page drift or platform (not separated)": 18,
+     "already missed on Linux frozen": 1
+    },
+    "https://www.pcloud.com/": {
+     "page drift or platform (not separated)": 5
+    },
+    "https://www.tampa.gov/": {
+     "already missed on Linux frozen": 2,
+     "page drift or platform (not separated)": 3
+    },
+    "https://www.tommybahama.com/": {
+     "page drift or platform (not separated)": 1
+    },
+    "https://www.uc.edu/": {
+     "page drift or platform (not separated)": 5
+    },
+    "https://www.unt.edu/": {
+     "page drift or platform (not separated)": 47,
+     "already missed on Linux frozen": 15
+    }
+   },
+   "readings": {
+    "F-rec": {
+     "agreed": 2140,
+     "units": 2307
+    },
+    "M-live": {
+     "agreed": 1648,
+     "units": 2066
+    }
+   },
+   "alreadyMissedWhose": {
+    "https://languagetool.org/": {
+     "foresay": 5
+    },
+    "https://mo.gov/": {
+     "foresay": 6,
+     "walk start": 1
+    },
+    "https://parachutehome.com/": {
+     "foresay": 1
+    },
+    "https://tacoma.gov/": {
+     "foresay": 1
+    },
+    "https://www.allbirds.com/": {
+     "foresay": 11
+    },
+    "https://www.coloradocollege.edu/": {
+     "foresay": 5,
+     "walk start": 5
+    },
+    "https://www.dallasobserver.com/": {
+     "foresay": 1
+    },
+    "https://www.everlane.com/": {
+     "foresay": 1
+    },
+    "https://www.k-state.edu/": {
+     "foresay": 51
+    },
+    "https://www.ntnu.no/": {
+     "foresay": 1
+    },
+    "https://www.orvis.com/": {
+     "foresay": 1
+    },
+    "https://www.tampa.gov/": {
+     "foresay": 2
+    },
+    "https://www.unt.edu/": {
+     "foresay": 15
+    }
+   }
+  }
+ },
+ "linuxLiveRepeat": {
+  "159.0.8154.6": {
+   "inBoth": 1841,
+   "agreeAgree": 1525,
+   "missMiss": 261,
+   "agreeThenMiss": 40,
+   "missThenAgree": 15,
+   "onlyInFirst": 0,
+   "onlyInSecond": 0
+  },
+  "160.0.8195.19": {
+   "inBoth": 1841,
+   "agreeAgree": 1531,
+   "missMiss": 293,
+   "agreeThenMiss": 17,
+   "missThenAgree": 0,
+   "onlyInFirst": 0,
+   "onlyInSecond": 0
+  }
+ },
+ "estimateMacosFrozen": {
+  "what": "ESTIMATE, derived and not read: the Linux frozen figure (F-rec) with the units classed platform taken off. A runner cannot reach the copies.",
+  "byBuild": {
+   "159.0.8154.6": {
+    "agreed": 2073,
+    "units": 2307,
+    "estimate": true,
+    "percent": 89.9
+   },
+   "160.0.8195.19": {
+    "agreed": 2054,
+    "units": 2307,
+    "estimate": true,
+    "percent": 89.0
+   }
+  }
+ }
+}

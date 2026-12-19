@@ -11,3 +11,7 @@ What the figures say, for the next reader:
 * Without allbirds.com, 27 of the 118 units remain.
 
 This is the open question the macOS verdict leaves: **macOS (live) not met**, with this class and the figure (79.8% / 82.6%) both short.
+
+## Update (A11-741): how the 118 units split
+
+[`macos-gap/`](macos-gap/README.md) followed each unit along a chain of Linux frozen, Linux frozen at the default viewport, Linux live and macOS live (Chromium 160; 159 in brackets). The 118 (116) units of `unexplained, stops` are: **page drift 83 (89)**, all but a few on allbirds.com, whose live page opens a signup dialog that traps the Tab walk; **platform or the 70 minutes between the readings 14 (12)** (languagetool.org 5, dallasobserver.com 7, allbirds.com 2 on 160); **already missed on the Linux frozen copy 16 (13)** (mo.gov 5, coloradocollege.edu 5, languagetool.org 4, allbirds.com 2); flip-flop 4 (1); not in the figure of an earlier reading 1 (1). So the class is mostly the page, as the frozen copy of allbirds.com suggested; the first paragraph above that says this exam could not tell is now answered. The units were still not judged one by one.
