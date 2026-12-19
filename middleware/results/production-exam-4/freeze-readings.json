@@ -1,0 +1,11 @@
+{
+ "foresayCommit": "4ce42a4d4afbcabc05b4b96cf5c106a5e6570139",
+ "pr148": {
+  "state": "MERGED",
+  "mergeCommit": "4ce42a4d4afbcabc05b4b96cf5c106a5e6570139",
+  "headAtLastRead": "44e468e93bd2f5c97fedeee47491cd72a5eb3c9e"
+ },
+ "readThrough": "a detached worktree at the merge commit, with this branch's middleware/agreement and middleware/results/production-exam-4 checked out over it; the later pull requests on main (#149, #150) are not read",
+ "namedAt": "2026-12-19T20:04:14Z",
+ "captureFinishedBefore": "2026-12-19T20:02Z (job fj-20261219T192326Z-1e08ae)"
+}

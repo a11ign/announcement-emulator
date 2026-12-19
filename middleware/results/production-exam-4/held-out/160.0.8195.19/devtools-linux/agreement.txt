@@ -1,0 +1,147 @@
+tree source: devtools
+pages 26: no fleet reading 4, comparable 22
+  no fleet reading: http://capture-host:18400/ 
+  unstable channels on http://capture-host:18415/: headings, landmarks, formFields, graphics, links, lists
+  stops out of the figure on http://capture-host:18415/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 9 not reached (the test ended before its walk did)
+  sweeps the fleet did not finish on http://capture-host:18422/: headings (deadline/deadline)
+  unstable channels on http://capture-host:18422/: headings, landmarks, formFields, graphics, links, lists, frames
+  unstable channels on http://capture-host:18435/: graphics, links
+  unstable channels on http://capture-host:18401/: headings, landmarks, formFields, links
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18416/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: banner landmark, clickable, button, collapsed, Main Menu: 13 units not compared
+  unstable channels on http://capture-host:18416/: headings, landmarks, formFields, links
+  no fleet reading: http://capture-host:18427/ 
+  sweeps the fleet did not finish on http://capture-host:18436/: formFields (deadline/deadline)
+  unstable channels on http://capture-host:18436/: formFields
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18402/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: banner landmark, navigation landmark, Main navigation, navigation landmark, list, with 5 items, I Want To, menu button, collapsed, sub Menu; Utility Nav, navigation landmark, list, with 7 items, Search Toggle, button, collapsed: 143 units not compared
+  no fleet reading: http://capture-host:18410/ 
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18418/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: banner landmark, Search, button, collapsed, opens dialog: 123 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18403/: the fleet's form-field sweep left 7 disclosure(s) not shown closed: banner landmark, Main, navigation landmark, list, with 7 items, GOVERNMENT, menu button, collapsed, sub Menu; VISITORS, menu button, collapsed, sub Menu; RESIDENTS, menu button, collapsed, sub Menu and 4 more: 194 units not compared
+  unstable channels on http://capture-host:18403/: landmarks, links
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18411/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: Playback Rate, menu button, collapsed, sub Menu, 1x; Utility Menu, navigation landmark, list, with 5 items, INFORMATION FOR, button, collapsed: 206 units not compared
+  sweeps the fleet did not finish on http://capture-host:18411/: landmarks (exhausted/deadline)
+  sweeps the fleet did not finish on http://capture-host:18419/: links (deadline/deadline), lists (exhausted/deadline)
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18404/: the fleet's form-field sweep left 6 disclosure(s) not shown closed: banner landmark, Main Navigation, navigation landmark, list, with 4 items, Search, Search, button, collapsed; list, with 7 items, Expand I Want To Links, button, collapsed; Expand Government Links, button, collapsed and 3 more: 202 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18412/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: Åpne chat, button, collapsed: 140 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18421/: the fleet's form-field sweep left 13 disclosure(s) not shown closed: navigation landmark, navigation landmark, menu, clickable, Sale, button, collapsed, menu item; Trips and Schools, button, collapsed, menu item; Packs and Bags, button, collapsed, menu item and 10 more: 62 units not compared
+  unstable channels on http://capture-host:18421/: stops
+  sweeps the fleet did not finish on http://capture-host:18413/: links (deadline/deadline)
+  unstable channels on http://capture-host:18413/: stops, headings, landmarks, graphics, links
+  no fleet reading: http://capture-host:18406/ 
+  sweeps the fleet did not finish on http://capture-host:18414/: formFields (exhausted/deadline)
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18440/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: ACCOUNTLOG IN, button, collapsed: 143 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18437/: the fleet's form-field sweep left 6 disclosure(s) not shown closed: banner landmark, main, navigation landmark, list, with 5 items, Expand Community Submenu, menu button, collapsed, sub Menu; Expand Business Submenu, menu button, collapsed, sub Menu; Expand Services Submenu, menu button, collapsed, sub Menu and 3 more: 159 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18438/: the fleet's form-field sweep left 5 disclosure(s) not shown closed: main landmark, section, clickable, LOCATION, menu button, collapsed, sub Menu; INTEREST, menu button, collapsed, sub Menu; PROGRAM AWARD, menu button, collapsed, sub Menu and 2 more: 146 units not compared
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     22 / 22    100.0% |    20 / 20    100.0% |    22 / 22    100.0%  title
+    816 / 839    97.3% |   742 / 742   100.0% |  1343 / 1343  100.0%  stops
+      7 / 8      87.5% |     7 / 7     100.0% |     8 / 8     100.0%  field
+     48 / 48    100.0% |    42 / 42    100.0% |    48 / 48    100.0%  typed
+    287 / 327    87.8% |   299 / 299   100.0% |   291 / 291   100.0%  headings
+     78 / 88     88.6% |    77 / 77    100.0% |    93 / 93    100.0%  landmarks
+     84 / 92     91.3% |    59 / 59    100.0% |    91 / 91    100.0%  formFields
+     68 / 89     76.4% |    77 / 77    100.0% |    71 / 71    100.0%  graphics
+    306 / 337    90.8% |   279 / 279   100.0% |   337 / 337   100.0%  links
+     62 / 68     91.2% |    60 / 60    100.0% |    68 / 68    100.0%  lists
+      1 / 2      50.0% |     2 / 2     100.0% |     1 / 1     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    515 / 529    97.4% |   464 / 464   100.0% |   846 / 846   100.0%  NAME + ROLE + STATE + STATE
+    296 / 317    93.4% |   270 / 270   100.0% |   304 / 304   100.0%  NAME + ROLE
+    157 / 158    99.4% |   141 / 141   100.0% |   159 / 159   100.0%  NAME + ROLE + LEVEL
+    106 / 106   100.0% |   106 / 106   100.0% |   113 / 113   100.0%  NAME + NAME + ROLE + STATE + STATE
+     72 / 74     97.3% |    64 / 64    100.0% |    73 / 73    100.0%  NAME
+     71 / 71    100.0% |    60 / 60    100.0% |   134 / 134   100.0%  NAME + ROLE + STATE + STATE + STATE
+     41 / 45     91.1% |    30 / 30    100.0% |    94 / 94    100.0%  NAME + ROLE + STATE
+     15 / 44     34.1% |    44 / 44    100.0% |    16 / 16    100.0%  NAME + ROLE + ROLE + LEVEL
+     42 / 43     97.7% |    32 / 32    100.0% |    43 / 43    100.0%  ROLE + COUNT + NAME + ROLE
+     27 / 32     84.4% |    30 / 30    100.0% |    27 / 27    100.0%  NAME + ROLE + LEVEL + ROLE
+
+all channels: 1779 of 1920 units agreed = 92.7%
+with the 0 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 1779 of 1920 units agreed = 92.7%
+figure with the 176 units of lists the fleet's sweep did not finish (unfinished-sweep, in no figure) counted too: 1866 of 2096 units agreed = 89.0%
+  unfinished sweep on http://capture-host:18411/: landmarks 16
+  unfinished sweep on http://capture-host:18419/: links 121, lists 25
+  unfinished sweep on http://capture-host:18414/: formFields 14
+the 10 commonest shapes: 1342 of 1419 = 94.6%
+
+misses by cause (all channels): unexplained 72, no counterpart 69
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 26: no fleet reading 4, comparable 22
+  no fleet reading: http://capture-host:18400/ 
+  unstable channels on http://capture-host:18415/: headings, landmarks, formFields, graphics, links, lists
+  stops out of the figure on http://capture-host:18415/: 0 outside the page (the browser's own UI), 0 after the walk's first lap, 9 not reached (the test ended before its walk did)
+  sweeps the fleet did not finish on http://capture-host:18422/: headings (deadline/deadline)
+  unstable channels on http://capture-host:18422/: headings, landmarks, formFields, graphics, links, lists, frames
+  unstable channels on http://capture-host:18435/: graphics, links
+  unstable channels on http://capture-host:18401/: headings, landmarks, formFields, links
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18416/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: banner landmark, clickable, button, collapsed, Main Menu: 107 units not compared
+  unstable channels on http://capture-host:18416/: headings, landmarks, formFields, links
+  no fleet reading: http://capture-host:18427/ 
+  sweeps the fleet did not finish on http://capture-host:18436/: formFields (deadline/deadline)
+  unstable channels on http://capture-host:18436/: formFields
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18402/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: banner landmark, navigation landmark, Main navigation, navigation landmark, list, with 5 items, I Want To, menu button, collapsed, sub Menu; Utility Nav, navigation landmark, list, with 7 items, Search Toggle, button, collapsed: 143 units not compared
+  no fleet reading: http://capture-host:18410/ 
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18418/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: banner landmark, Search, button, collapsed, opens dialog: 123 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18403/: the fleet's form-field sweep left 7 disclosure(s) not shown closed: banner landmark, Main, navigation landmark, list, with 7 items, GOVERNMENT, menu button, collapsed, sub Menu; VISITORS, menu button, collapsed, sub Menu; RESIDENTS, menu button, collapsed, sub Menu and 4 more: 306 units not compared
+  unstable channels on http://capture-host:18403/: landmarks, links
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18411/: the fleet's form-field sweep left 2 disclosure(s) not shown closed: Playback Rate, menu button, collapsed, sub Menu, 1x; Utility Menu, navigation landmark, list, with 5 items, INFORMATION FOR, button, collapsed: 206 units not compared
+  sweeps the fleet did not finish on http://capture-host:18411/: landmarks (exhausted/deadline)
+  sweeps the fleet did not finish on http://capture-host:18419/: links (deadline/deadline), lists (exhausted/deadline)
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18404/: the fleet's form-field sweep left 6 disclosure(s) not shown closed: banner landmark, Main Navigation, navigation landmark, list, with 4 items, Search, Search, button, collapsed; list, with 7 items, Expand I Want To Links, button, collapsed; Expand Government Links, button, collapsed and 3 more: 202 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18412/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: Åpne chat, button, collapsed: 140 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18421/: the fleet's form-field sweep left 13 disclosure(s) not shown closed: navigation landmark, navigation landmark, menu, clickable, Sale, button, collapsed, menu item; Trips and Schools, button, collapsed, menu item; Packs and Bags, button, collapsed, menu item and 10 more: 147 units not compared
+  unstable channels on http://capture-host:18421/: stops
+  sweeps the fleet did not finish on http://capture-host:18413/: links (deadline/deadline)
+  unstable channels on http://capture-host:18413/: stops, headings, landmarks, graphics, links
+  no fleet reading: http://capture-host:18406/ 
+  sweeps the fleet did not finish on http://capture-host:18414/: formFields (exhausted/deadline)
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18440/: the fleet's form-field sweep left 1 disclosure(s) not shown closed: ACCOUNTLOG IN, button, collapsed: 143 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18437/: the fleet's form-field sweep left 6 disclosure(s) not shown closed: banner landmark, main, navigation landmark, list, with 5 items, Expand Community Submenu, menu button, collapsed, sub Menu; Expand Business Submenu, menu button, collapsed, sub Menu; Expand Services Submenu, menu button, collapsed, sub Menu and 3 more: 159 units not compared
+  stops, field, typed, formFields, graphics, links, lists, frames set aside on http://capture-host:18438/: the fleet's form-field sweep left 5 disclosure(s) not shown closed: main landmark, section, clickable, LOCATION, menu button, collapsed, sub Menu; INTEREST, menu button, collapsed, sub Menu; PROGRAM AWARD, menu button, collapsed, sub Menu and 2 more: 146 units not compared
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     22 / 22    100.0% |    20 / 20    100.0% |    22 / 22    100.0%  title
+    935 / 974    96.0% |   877 / 892    98.3% |  1493 / 1493  100.0%  stops
+      7 / 8      87.5% |     7 / 7     100.0% |     8 / 8     100.0%  field
+     48 / 48    100.0% |    42 / 42    100.0% |    48 / 48    100.0%  typed
+    319 / 362    88.1% |   334 / 338    98.8% |   350 / 350   100.0%  headings
+     95 / 107    88.8% |    96 / 119    80.7% |   150 / 150   100.0%  landmarks
+     96 / 106    90.6% |    73 / 85     85.9% |   126 / 126   100.0%  formFields
+    145 / 168    86.3% |   156 / 161    96.9% |   172 / 172   100.0%  graphics
+    410 / 442    92.8% |   384 / 400    96.0% |   647 / 647   100.0%  links
+     62 / 68     91.2% |    60 / 66     90.9% |    82 / 82    100.0%  lists
+      1 / 2      50.0% |     2 / 3      66.7% |     1 / 1     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+    602 / 630    95.6% |   565 / 578    97.8% |   957 / 957   100.0%  NAME + ROLE + STATE + STATE
+    374 / 397    94.2% |   350 / 360    97.2% |   464 / 464   100.0%  NAME + ROLE
+    173 / 174    99.4% |   157 / 159    98.7% |   183 / 183   100.0%  NAME + ROLE + LEVEL
+    108 / 108   100.0% |   108 / 108   100.0% |   117 / 117   100.0%  NAME + NAME + ROLE + STATE + STATE
+     79 / 79    100.0% |    68 / 69     98.6% |   143 / 143   100.0%  NAME + ROLE + STATE + STATE + STATE
+     73 / 75     97.3% |    64 / 66     97.0% |    93 / 93    100.0%  NAME + ROLE + ROLE
+     72 / 74     97.3% |    64 / 65     98.5% |    73 / 73    100.0%  NAME
+     43 / 47     91.5% |    32 / 33     97.0% |   101 / 101   100.0%  NAME + ROLE + STATE
+     46 / 47     97.9% |    36 / 36    100.0% |    62 / 62    100.0%  ROLE + COUNT + NAME + ROLE
+     15 / 46     32.6% |    46 / 47     97.9% |    29 / 29    100.0%  NAME + ROLE + ROLE + LEVEL
+
+all channels: 2140 of 2307 units agreed = 92.8%
+with the 82 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 2181 of 2389 units agreed = 91.3%
+  fleet-differs on http://capture-host:18415/: formFields 2, links 1
+  fleet-differs on http://capture-host:18422/: landmarks 4, formFields 2, graphics 2, links 1, lists 6, frames 1
+  fleet-differs on http://capture-host:18435/: graphics 2, links 1
+  fleet-differs on http://capture-host:18401/: headings 1, landmarks 13, formFields 8, links 13
+  fleet-differs on http://capture-host:18416/: headings 1, landmarks 5
+  fleet-differs on http://capture-host:18403/: landmarks 1
+  fleet-differs on http://capture-host:18413/: stops 15, headings 2, graphics 1
+figure with the 356 units of lists the fleet's sweep did not finish (unfinished-sweep, in no figure) counted too: 2392 of 2663 units agreed = 89.8%
+  unfinished sweep on http://capture-host:18422/: headings 49
+  unfinished sweep on http://capture-host:18436/: formFields 8
+  unfinished sweep on http://capture-host:18411/: landmarks 16
+  unfinished sweep on http://capture-host:18419/: links 121, lists 25
+  unfinished sweep on http://capture-host:18413/: links 123
+  unfinished sweep on http://capture-host:18414/: formFields 14
+the 10 commonest shapes: 1585 of 1677 = 94.5%
+
+misses by cause (all channels): unexplained 84, no counterpart 83

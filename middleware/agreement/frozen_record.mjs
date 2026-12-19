@@ -18,6 +18,7 @@ const LOAD_TIMEOUT_MS = 60_000;
 const QUIET_TIMEOUT_MS = 30_000;
 const SETTLE_MS = 5_000;
 const SCROLL_STEPS = 60;                             // a page that grows as it is scrolled has no bottom
+const DIALOGS_COUNTED = ["alert", "confirm", "prompt"];      // a `beforeunload` is the browser's, not a page's JavaScript dialog on load
 
 export function poolSize(freeBytes = freemem()) { return freeBytes < 18 * 1024 ** 3 ? 4 : 8; }
 
@@ -62,7 +63,18 @@ async function holdToServer(context, page, url) {
   return left;
 }
 
-/** Load `url` in a context of its own and count it. With `har`, the context records it. With `held`, the load is kept to the url's own server and `left` says where it tried to go. An answer of 400 or more is no page: a bot wall or an error is not a copy of the page asked for. */
+/** Listen for the JavaScript dialogs `page` opens, from now on: each is dismissed (a page waits on it, and the load would stall) and its type kept in the list returned (A11-739: a page that opens one on load is no exam page; the frozen server blocking ad scripts made 18143 and 18321 open an anti-adblock `confirm()`). */
+function recordDialogs(page) {
+  const opened = [];
+  page.on("dialog", (dialog) => {
+    if (DIALOGS_COUNTED.includes(dialog.type())) opened.push(dialog.type());
+    const answered = dialog.type() === "beforeunload" ? dialog.accept() : dialog.dismiss();      // as Playwright answers them with no listener: a page may leave
+    answered.catch(() => {});      // the page may have gone by the time it is answered
+  });
+  return opened;
+}
+
+/** Load `url` in a context of its own and count it. With `har`, the context records it. With `held`, the load is kept to the url's own server and `left` says where it tried to go. An answer of 400 or more is no page: a bot wall or an error is not a copy of the page asked for. `dialogs` lists the types of the JavaScript dialogs opened from before the load until the page had settled. */
 export async function readPage(browser, url, { har, held = false } = {}) {
   const context = await browser.newContext({
     viewport: VIEWPORT, serviceWorkers: "block",      // a service worker would answer requests the HAR then lacks
@@ -71,11 +83,12 @@ export async function readPage(browser, url, { har, held = false } = {}) {
   let left = [];
   try {
     const page = await context.newPage();
+    const dialogs = recordDialogs(page);
     if (held) left = await holdToServer(context, page, url);
     const response = await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
     if (response && response.status() >= 400) return { error: `the page answered ${response.status()}` };
     await settle(page);
-    return { finalUrl: page.url(), ...await page.evaluate(census), ...(held ? { left } : {}) };
+    return { finalUrl: page.url(), ...await page.evaluate(census), dialogs, ...(held ? { left } : {}) };
   } catch (error) {
     return { error: String(error.message ?? error).split("\n")[0], ...(left.length ? { left } : {}) };
   } finally {

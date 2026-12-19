@@ -357,11 +357,18 @@ def serve(root, bind, base_port, out):
 def off_by_too_much(live, snapshot): return abs(snapshot - live) > WITHIN * live
 
 
+def opened_dialogs(*censuses):
+    """The types of the JavaScript dialogs (`alert`, `confirm`, `prompt`) any of the loads opened, each once, in the order met. A census from before A11-739 has none listed."""
+    return list(dict.fromkeys(kind for census in censuses for kind in census.get('dialogs', [])))
+
+
 def fidelity_problem(live, snapshot):
     """Why a snapshot is not a copy of the page as it was loaded live, or None."""
     if snapshot and snapshot.get('left'): return f'the snapshot navigated off its server, to {snapshot["left"][0]}'      # whatever else it holds: the live page matches itself
     for side, census in (('the live load', live), ('the snapshot load', snapshot)):
         if census is None or census.get('error'): return f'{side} failed: {(census or {}).get("error", "no reading")}'
+    dialogs = opened_dialogs(live, snapshot)
+    if dialogs: return f'opens a JavaScript dialog on load ({", ".join(dialogs)})'
     if live['title'].strip() != snapshot['title'].strip(): return f'the title is {snapshot["title"]!r}, live {live["title"]!r}'
     wrong = [f'{k} {snapshot[k]}, live {live[k]}' for k in ('headings', 'links') if off_by_too_much(live[k], snapshot[k])]
     return f'more than {WITHIN:.0%} from the live load: ' + '; '.join(wrong) if wrong else None

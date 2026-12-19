@@ -1,0 +1,296 @@
+{
+ "note": "Production exam 4 (A11-739): 27 pages frozen, 26 after the capture, 22 compared on Linux and 20 on macOS. Foresay at #148's merge commit 4ce42a4d4afbcabc05b4b96cf5c106a5e6570139. Linux frozen readings are judged; macOS (live) is reported beside them.",
+ "160.0.8195.19": {
+  "linuxFrozen": {
+   "pages": 22,
+   "agreed": 2140,
+   "units": 2307,
+   "rate": 92.8,
+   "fleetDiffersUnits": 82,
+   "fleetSelfRate": 89.8,
+   "rateWithFleetDiffers": 91.3,
+   "classesOver1Pct": [
+    {
+     "class": "page state, stops",
+     "units": 64,
+     "share": 2.8,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "page state, formFields",
+     "units": 43,
+     "share": 1.9,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "no counterpart, headings",
+     "units": 37,
+     "share": 1.6,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "unexplained, links",
+     "units": 27,
+     "share": 1.2,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "page state, links",
+     "units": 27,
+     "share": 1.2,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "unexplained, stops",
+     "units": 24,
+     "share": 1.0,
+     "judged": "Foresay's own, counted against the 2% bar"
+    }
+   ],
+   "classesOver2PctCounted": [],
+   "barsMet": {
+    "figure": true,
+    "pages": true,
+    "class": true,
+    "spread": true
+   }
+  },
+  "macosLive": {
+   "pages": 20,
+   "agreed": 1648,
+   "units": 2066,
+   "rate": 79.8,
+   "fleetDiffersUnits": 66,
+   "fleetSelfRate": 89.8,
+   "rateWithFleetDiffers": 79.1,
+   "classesOver1Pct": [
+    {
+     "class": "page state, stops",
+     "units": 224,
+     "share": 10.8,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "page state, links",
+     "units": 173,
+     "share": 8.4,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "unexplained, stops",
+     "units": 118,
+     "share": 5.7,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "page state, formFields",
+     "units": 71,
+     "share": 3.4,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "page state, graphics",
+     "units": 45,
+     "share": 2.2,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "no counterpart, stops",
+     "units": 40,
+     "share": 1.9,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "no counterpart, formFields",
+     "units": 38,
+     "share": 1.8,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "chromium build, stops",
+     "units": 37,
+     "share": 1.8,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "unexplained, links",
+     "units": 35,
+     "share": 1.7,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "page state, headings",
+     "units": 33,
+     "share": 1.6,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "unexplained, graphics",
+     "units": 22,
+     "share": 1.1,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "no counterpart, graphics",
+     "units": 21,
+     "share": 1.0,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "page state, lists",
+     "units": 21,
+     "share": 1.0,
+     "judged": "fleet page state, not counted against the bar"
+    }
+   ],
+   "classesOver2PctCounted": [
+    "unexplained, stops"
+   ],
+   "barsMet": {
+    "figure": false,
+    "pages": true,
+    "class": false,
+    "spread": true
+   }
+  }
+ },
+ "159.0.8154.6": {
+  "linuxFrozen": {
+   "pages": 22,
+   "agreed": 2141,
+   "units": 2307,
+   "rate": 92.8,
+   "fleetDiffersUnits": 82,
+   "fleetSelfRate": 89.8,
+   "rateWithFleetDiffers": 91.3,
+   "classesOver1Pct": [
+    {
+     "class": "page state, stops",
+     "units": 58,
+     "share": 2.5,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "page state, formFields",
+     "units": 43,
+     "share": 1.9,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "no counterpart, headings",
+     "units": 38,
+     "share": 1.6,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "unexplained, links",
+     "units": 27,
+     "share": 1.2,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "page state, links",
+     "units": 27,
+     "share": 1.2,
+     "judged": "fleet page state, not counted against the bar"
+    }
+   ],
+   "classesOver2PctCounted": [],
+   "barsMet": {
+    "figure": true,
+    "pages": true,
+    "class": true,
+    "spread": true
+   }
+  },
+  "macosLive": {
+   "pages": 20,
+   "agreed": 1707,
+   "units": 2066,
+   "rate": 82.6,
+   "fleetDiffersUnits": 66,
+   "fleetSelfRate": 89.8,
+   "rateWithFleetDiffers": 81.9,
+   "classesOver1Pct": [
+    {
+     "class": "page state, stops",
+     "units": 230,
+     "share": 11.1,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "page state, links",
+     "units": 191,
+     "share": 9.2,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "unexplained, stops",
+     "units": 116,
+     "share": 5.6,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "page state, formFields",
+     "units": 64,
+     "share": 3.1,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "page state, graphics",
+     "units": 48,
+     "share": 2.3,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "no counterpart, stops",
+     "units": 40,
+     "share": 1.9,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "unexplained, links",
+     "units": 35,
+     "share": 1.7,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "page state, headings",
+     "units": 33,
+     "share": 1.6,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "page state, lists",
+     "units": 26,
+     "share": 1.3,
+     "judged": "fleet page state, not counted against the bar"
+    },
+    {
+     "class": "unexplained, graphics",
+     "units": 22,
+     "share": 1.1,
+     "judged": "Foresay's own, counted against the 2% bar"
+    },
+    {
+     "class": "no counterpart, graphics",
+     "units": 21,
+     "share": 1.0,
+     "judged": "Foresay's own, counted against the 2% bar"
+    }
+   ],
+   "classesOver2PctCounted": [
+    "unexplained, stops"
+   ],
+   "barsMet": {
+    "figure": false,
+    "pages": true,
+    "class": false,
+    "spread": false
+   }
+  }
+ },
+ "foresayCommit": "4ce42a4d4afbcabc05b4b96cf5c106a5e6570139",
+ "pr148Merged": true,
+ "verdict": "PASS on Linux (frozen); macOS (live) not met"
+}

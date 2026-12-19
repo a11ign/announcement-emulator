@@ -1,0 +1,187 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+333 misses in the listed readings' figures (289 more are `page state` and outside them; 164 units are `fleet-differs`, no miss, and outside them)
+
+   75  22.5%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-linux 38, 160.0.8195.19 devtools-linux 37
+        pages: http://capture-host:18419/ (58), http://capture-host:18407/ (14), http://capture-host:18403/ (2), http://capture-host:18413/ (1)
+        headings: 'list, with 3 items, Olathe, heading, level 3, link' -> ''
+        headings: 'list, with 3 items, Olathe, heading, level 3, link' -> ''
+
+   54  16.2%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 27, 160.0.8195.19 devtools-linux 27
+        pages: http://capture-host:18407/ (36), http://capture-host:18409/ (14), http://capture-host:18436/ (2), http://capture-host:18439/ (2)
+        links: 'copyright 2026, link' -> 'Kansas Degree Statistics, graphic, link'
+        links: 'copyright 2026, link' -> 'Kansas Degree Statistics, graphic, link'
+
+   42  12.6%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 18, 160.0.8195.19 devtools-linux 24
+        pages: http://capture-host:18401/ (10), http://capture-host:18414/ (10), http://capture-host:18436/ (8), http://capture-host:18413/ (6), http://capture-host:18439/ (6), http://capture-host:18415/ (2)
+        stops: 'Previous Slide, button, focused' -> 'Privacy Policy, link, focused, linked'
+        stops: 'LEARN MORE, link, focused, linked' -> 'LEARN MORE, link, focused, linked, off screen'
+
+   36  10.8%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-linux 18, 160.0.8195.19 devtools-linux 18
+        pages: http://capture-host:18407/ (20), http://capture-host:18409/ (10), http://capture-host:18414/ (6)
+        graphics: 'Unit contact information, region, Instagram, link' -> ''
+        graphics: 'Unit contact information, region, Instagram, link' -> ''
+
+   30   9.0%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 15, 160.0.8195.19 devtools-linux 15
+        pages: http://capture-host:18413/ (26), http://capture-host:18422/ (2), http://capture-host:18419/ (2)
+        stops: 'Your Privacy Rights, link, focused, linked' -> ''
+        stops: 'Your Privacy Rights, link, focused, linked' -> ''
+
+   16   4.8%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 8, 160.0.8195.19 devtools-linux 8
+        pages: http://capture-host:18407/ (6), http://capture-host:18414/ (4), http://capture-host:18403/ (2), http://capture-host:18413/ (2), http://capture-host:18440/ (2)
+        landmarks: 'Additional contact information, complementary landmark, list, with 8 items, Safety slash reporting' -> 'Additional contact information, complementary landmark, list, with 8 items, Safety slash reporting, '
+        landmarks: 'Additional contact information, complementary landmark, list, with 8 items, Safety slash reporting' -> 'Additional contact information, complementary landmark, list, with 8 items, Safety slash reporting, '
+
+   12   3.6%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-linux 8, 160.0.8195.19 devtools-linux 4
+        pages: http://capture-host:18413/ (6), http://capture-host:18407/ (4), http://capture-host:18409/ (2)
+        graphics: 'Kansas Degree Statistics, link' -> 'Kansas Degree Statistics, graphic, link'
+        graphics: 'main landmark, graphic, link' -> 'main landmark, One student helping another with directions, graphic'
+
+   12   3.6%  unexplained, lists
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18407/ (12)
+        lists: 'primary navigation, navigation landmark, list, with 9 items, About' -> 'primary navigation, navigation landmark, list, with 9 items, About, link'
+        lists: 'primary navigation, navigation landmark, list, with 9 items, About' -> 'primary navigation, navigation landmark, list, with 9 items, About, link'
+
+   10   3.0%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18439/ (8), http://capture-host:18419/ (2)
+        formFields: 'Slide left, button' -> ''
+        formFields: 'Slide left, button' -> ''
+
+   10   3.0%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18409/ (4), http://capture-host:18407/ (2), http://capture-host:18422/ (2), http://capture-host:18439/ (2)
+        links: 'Kansas Degree Statistics, link' -> ''
+        links: 'Kansas Degree Statistics, link' -> ''
+
+   10   3.0%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18407/ (4), http://capture-host:18401/ (4), http://capture-host:18419/ (2)
+        formFields: 'main landmark, S, button' -> 'main landmark, section, Submit, button'
+        formFields: 'main landmark, S, button' -> 'main landmark, section, Submit, button'
+
+    9   2.7%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 3, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18413/ (3), http://capture-host:18407/ (2), http://capture-host:18419/ (2), http://capture-host:18412/ (2)
+        headings: '2026 Wrapped in purple, heading, level 2' -> '2026Wrapped in purple, heading, level 2'
+        headings: 'Lobo Football receives transformational $5M commitment, link, heading, level 3' -> '2026 Inspiring Graduate Bhumi Milan Thanki, link, heading, level 3'
+
+    4   1.2%  chromium build, landmarks
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18404/ (2), http://capture-host:18421/ (1), http://capture-host:18435/ (1)
+        landmarks: 'Downtown Tacoma in fall showing Union Station along Pacific Avenue, graphic' -> 'blank'
+        landmarks: 'section, Your email, edit' -> 'section, Your email, edit, invalid entry, 1'
+
+    4   1.2%  no counterpart, landmarks
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18412/ (2), http://capture-host:18440/ (2)
+        landmarks: 'Pushmelding, complementary landmark, Har du noen spørsmål? Spør meg gjerne om studier eller studiead' -> ''
+        landmarks: 'Pushmelding, complementary landmark, Har du noen spørsmål? Spør meg gjerne om studier eller studiead' -> ''
+
+    2   0.6%  chromium build, field
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18407/ (1), http://capture-host:18435/ (1)
+        field: 'Search for programs, edit, focused, Search for programs, blank' -> 'Search for programs, edit, focused, blank'
+        field: 'Your email, edit, focused, blank' -> 'Your email, edit, focused, invalid entry, 1'
+
+===== macos pages
+777 misses in the listed readings' figures (1187 more are `page state` and outside them; 132 units are `fleet-differs`, no miss, and outside them)
+
+  234  30.1%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-macos 116, 160.0.8195.19 devtools-macos 118
+        pages: https://www.allbirds.com/ (180), https://languagetool.org/ (18), https://www.dallasobserver.com/ (14), https://mo.gov/ (10), https://www.coloradocollege.edu/ (10), https://parachutehome.com/ (2)
+        stops: 'POLICE and LAW ENFORCEMENT Texas executed more people in 2026, including a man sentenced in Dallas C' -> 'Texas executed more people in 2026, including a man sentenced in Dallas County POLICE and LAW ENFORC'
+        stops: 'More Stories, link, focused, linked' -> 'More Stories, link, focused, linked, off screen'
+
+   80  10.3%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-macos 40, 160.0.8195.19 devtools-macos 40
+        pages: https://www.dallasobserver.com/ (62), https://parachutehome.com/ (10), https://languagetool.org/ (8)
+        stops: 'The good, the bad, the hideous: Dallas sports was a wild ride in 2026 SPORTS The good, the bad, the ' -> ''
+        stops: 'The good, the bad, the hideous: Dallas sports was a wild ride in 2026 SPORTS The good, the bad, the ' -> ''
+
+   70   9.0%  unexplained, links
+        by reading: 159.0.8154.6 devtools-macos 35, 160.0.8195.19 devtools-macos 35
+        pages: https://www.k-state.edu/ (36), https://www.unt.edu/ (16), https://languagetool.org/ (12), https://www.pcloud.com/ (4), https://www.allbirds.com/ (2)
+        links: 'copyright 2026, link' -> 'Kansas Degree Statistics, graphic, clickable, link'
+        links: 'copyright 2026, link' -> 'Kansas Degree Statistics, graphic, clickable, link'
+
+   57   7.3%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-macos 19, 160.0.8195.19 devtools-macos 38
+        pages: https://parachutehome.com/ (36), https://www.allbirds.com/ (19), https://www.pcloud.com/ (2)
+        formFields: 'Open p Cloud Assistant, button, collapsed, opens dialog' -> ''
+        formFields: 'SHOP WOMENS, button' -> ''
+
+   44   5.7%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-macos 22, 160.0.8195.19 devtools-macos 22
+        pages: https://www.unt.edu/ (22), https://www.k-state.edu/ (16), https://www.dallasobserver.com/ (6)
+        graphics: 'Kansas Degree Statistics, link' -> 'Kansas Degree Statistics, graphic, clickable, link'
+        graphics: 'Kansas Degree Statistics, link' -> 'Kansas Degree Statistics, graphic, clickable, link'
+
+   43   5.5%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-macos 6, 160.0.8195.19 devtools-macos 37
+        pages: https://www.unt.edu/ (36), https://languagetool.org/ (4), https://www.dallasobserver.com/ (1), https://www.k-state.edu/ (1), https://www.hickoryfarms.com/ (1)
+        stops: 'Promotions and Free Stuff, link, focused, linked' -> ''
+        stops: 'TEXAS VETERANS PORTAL, link, focused, linked' -> ''
+
+   42   5.4%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-macos 21, 160.0.8195.19 devtools-macos 21
+        pages: https://www.k-state.edu/ (20), https://www.dallasobserver.com/ (8), https://www.unt.edu/ (8), https://www.coloradocollege.edu/ (6)
+        graphics: 'two photos comparing fire damaged pasture and regrowth after a year, graphic' -> ''
+        graphics: 'two photos comparing fire damaged pasture and regrowth after a year, graphic' -> ''
+
+   40   5.1%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-macos 20, 160.0.8195.19 devtools-macos 20
+        pages: https://portlandmaine.gov/ (26), https://languagetool.org/ (4), https://www.k-state.edu/ (2), https://www.tommybahama.com/ (2), https://www.ntnu.no/ (2), https://www.allbirds.com/ (2)
+        headings: '2026 Wrapped in purple, heading, level 2' -> '2026Wrapped in purple, heading, level 2'
+        headings: '2026 Wrapped in purple, heading, level 2' -> '2026Wrapped in purple, heading, level 2'
+
+   30   3.9%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-macos 15, 160.0.8195.19 devtools-macos 15
+        pages: https://www.k-state.edu/ (6), https://portlandmaine.gov/ (6), https://www.unt.edu/ (4), https://www.tampa.gov/ (4), https://www.coloradocollege.edu/ (4), https://www.pcloud.com/ (2)
+        landmarks: 'Additional contact information, complementary landmark, list, with 8 items, Safety slash reporting' -> 'Additional contact information, complementary landmark, list, with 8 items, Safety slash reporting, '
+        landmarks: 'Additional contact information, complementary landmark, list, with 8 items, Safety slash reporting' -> 'Additional contact information, complementary landmark, list, with 8 items, Safety slash reporting, '
+
+   20   2.6%  chromium build, landmarks
+        by reading: 159.0.8154.6 devtools-macos 9, 160.0.8195.19 devtools-macos 11
+        pages: https://www.orvis.com/ (9), https://www.everlane.com/ (9), https://www.pcloud.com/ (1), https://www.ntnu.no/ (1)
+        landmarks: 'COMPANY, region, Terms Of Use, link, Privacy Policy, link, State Supplemental Privacy Notice, link, ' -> ''
+        landmarks: 'main landmark, ONE DAY ONLY, link' -> 'Skip Links, region, Skip to Content, same page, link'
+
+   20   2.6%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-macos 10, 160.0.8195.19 devtools-macos 10
+        pages: https://www.k-state.edu/ (14), https://tacoma.gov/ (4), https://www.tampa.gov/ (2)
+        headings: 'list, with 3 items, Olathe, heading, level 3, link' -> ''
+        headings: 'list, with 3 items, Olathe, heading, level 3, link' -> ''
+
+   20   2.6%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-macos 7, 160.0.8195.19 devtools-macos 13
+        pages: https://www.allbirds.com/ (8), https://www.k-state.edu/ (4), https://mo.gov/ (4), https://parachutehome.com/ (4)
+        formFields: 'main landmark, S, button' -> 'main landmark, section, Submit, button'
+        formFields: 'Next Product, button' -> 'content info landmark, section, SIGN UP, button'
+
+   20   2.6%  unexplained, lists
+        by reading: 159.0.8154.6 devtools-macos 10, 160.0.8195.19 devtools-macos 10
+        pages: https://www.k-state.edu/ (14), https://languagetool.org/ (6)
+        lists: 'primary navigation, navigation landmark, list, with 9 items, About' -> 'primary navigation, navigation landmark, list, with 9 items, About, link'
+        lists: 'primary navigation, navigation landmark, list, with 9 items, About' -> 'primary navigation, navigation landmark, list, with 9 items, About, link'
+
+   18   2.3%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-macos 9, 160.0.8195.19 devtools-macos 9
+        pages: https://languagetool.org/ (6), https://www.unt.edu/ (4), https://www.allbirds.com/ (4), https://www.k-state.edu/ (2), https://www.pcloud.com/ (2)
+        links: 'Kansas Degree Statistics, link' -> ''
+        links: 'Kansas Degree Statistics, link' -> ''
+
+   13   1.7%  chromium build, headings
+        by reading: 159.0.8154.6 devtools-macos 2, 160.0.8195.19 devtools-macos 11
+        pages: https://www.orvis.com/ (10), https://www.everlane.com/ (3)
+        headings: 'content info landmark, Snags? Tears? Character? We do our best to keep it out of the landfill., head' -> 'Want 15 percent Off?, heading, level 1'
+        headings: 'ENJOY 15 percent OFF YOUR ORDER TODAY star, heading, level 2' -> ''

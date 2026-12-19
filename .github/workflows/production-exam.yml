@@ -1,8 +1,11 @@
-# A production exam's macOS readings (A11-641, middleware/results/production-exam/rule.md; A11-642, middleware/results/production-exam-2/rule.md; A11-665, middleware/results/production-exam-3/rule.md): the sample suite's `corpus` project over the exam's LIVE pages, once in each of the two supported Playwright's
+# A production exam's macOS readings (A11-641, middleware/results/production-exam/rule.md; A11-642, middleware/results/production-exam-2/rule.md; A11-665, middleware/results/production-exam-3/rule.md; A11-739, middleware/results/production-exam-4/rule.md): the sample suite's `corpus` project over the exam's LIVE pages, once in each of the two supported Playwright's
 # Chromium, on `macos-latest` runners, with the DevTools tree. A runner cannot reach the agents host's snapshot server and the copies are never published (ADR 0047), so the frozen side is Linux's alone.
 # The pages are dealt into 4 shards (agreement/shard_pages.py) and at most 5 jobs run at once; agreement/merge_shards.py puts them together again.
 #
 # It is started by committing the exam's middleware/results/<exam>/macos-run.txt, once the fleet's captures are taken, or by hand with the exam's name. It never runs on the default branch.
+#
+# Foresay is read from the branch's own tree unless a commit is named (A11-739: the exam reads #148's commit, and #148 may not be merged yet): the dispatch's `foresay` input, or a line `foresay: <40-hex commit>` in
+# the stamp. That commit is checked out into `foresay/` and the bundle, the package and the sample suite are built from there; the shards' pages and agreement/'s scripts are the branch's. With none named the job is what it was.
 #
 # The reports hold the predicted speech of third-party pages and this repository is public: they go to an artifact kept one day, are downloaded with `gh run download`, and the artifact is deleted once
 # downloaded. Only counts, misses and records are committed.
@@ -14,12 +17,16 @@ on:
       - middleware/results/production-exam/macos-run.txt
       - middleware/results/production-exam-2/macos-run.txt
       - middleware/results/production-exam-3/macos-run.txt
+      - middleware/results/production-exam-4/macos-run.txt
   # By hand, from a branch.
   workflow_dispatch:
     inputs:
       exam:
         description: the exam's results folder under middleware/results/
         default: production-exam
+      foresay:
+        description: optional, the commit of Foresay to read (40 hex digits); empty reads the branch's own tree
+        default: ''
 
 permissions:
   contents: read
@@ -41,6 +48,8 @@ jobs:
     outputs:
       draft: ${{ steps.ask.outputs.draft }}
       exam: ${{ steps.exam.outputs.exam }}
+      foresay: ${{ steps.foresay.outputs.foresay }}
+      tree: ${{ steps.foresay.outputs.tree }}
     steps:
       - id: ask
         env:
@@ -68,8 +77,31 @@ jobs:
             case "${BEFORE}" in *[!0]*) changed="compare/${BEFORE}...${SHA}" ;; *) changed="commits/${SHA}" ;; esac
             exam=$(gh api "repos/${REPOSITORY}/${changed}" --jq '[.files[].filename | capture("^middleware/results/(?<exam>production-exam[^/]*)/macos-run[.]txt$").exam] | join(" ")')
           fi
-          case "${exam}" in production-exam|production-exam-2|production-exam-3) ;; *) echo "not one exam's name: '${exam}'" >&2; exit 1 ;; esac
+          case "${exam}" in production-exam|production-exam-2|production-exam-3|production-exam-4) ;; *) echo "not one exam's name: '${exam}'" >&2; exit 1 ;; esac
           echo "exam=${exam}" >> "$GITHUB_OUTPUT"
+      # The commit of Foresay to read, if one is named: the dispatch's input, or the stamp's `foresay:` line. Only a full commit hash is taken, and `tree` is where the build reads Foresay from.
+      - id: foresay
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ASKED: ${{ inputs.foresay }}
+          EXAM: ${{ steps.exam.outputs.exam }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          foresay="${ASKED}"
+          if [ -z "${foresay}" ] && [ "${GITHUB_EVENT_NAME}" != workflow_dispatch ]; then
+            stamp=$(gh api "repos/${REPOSITORY}/contents/middleware/results/${EXAM}/macos-run.txt?ref=${SHA}" -H "Accept: application/vnd.github.raw")      # a failed read stops the job: it must not fall back to the branch's own tree
+            foresay=$(printf '%s\n' "${stamp}" | sed -n 's/^foresay: *\([0-9a-f]\{40\}\) *$/\1/p' | head -n 1)
+          fi
+          case "${foresay}" in
+            "") tree=. ;;
+            *[!0-9a-f]*) echo "not a commit hash: '${foresay}'" >&2; exit 1 ;;
+            *) [ "${#foresay}" -eq 40 ] || { echo "not a full commit hash: '${foresay}'" >&2; exit 1; }; tree=foresay ;;
+          esac
+          echo "foresay=${foresay}" >> "$GITHUB_OUTPUT"
+          echo "tree=${tree}" >> "$GITHUB_OUTPUT"
+          echo "reading Foresay from: ${foresay:-the own tree of the branch}"
   reading:
     needs: draft
     # a measurement is made on a branch, soon after the fleet captures: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
@@ -86,24 +118,30 @@ jobs:
     timeout-minutes: 45
     env:
       EXAM: ${{ needs.draft.outputs.exam }}
+      TREE: ${{ needs.draft.outputs.tree }}      # `.`, or `foresay` when a commit of Foresay is named
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.draft.outputs.foresay != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.draft.outputs.foresay }}
+          path: foresay
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with: { package_json_file: middleware/package.json }
+        with: { package_json_file: "${{ needs.draft.outputs.tree }}/middleware/package.json" }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       # the runtime bundle holds no browser: the Chromium sources and NVDA's are read at their pins, and nothing is installed on the runner for it
-      - run: middleware/bundle/build.sh darwin-arm64 "$RUNNER_TEMP/bundle"
+      - run: ${{ needs.draft.outputs.tree }}/middleware/bundle/build.sh darwin-arm64 "$RUNNER_TEMP/bundle"
       # The package is built here and packed as `npm pack` packs it; the pin it carries is the sha256 of the bundle just built (tab-stops-macos.yml does the same).
       - run: |
           node bundle/write-pins.mjs "$(node -p "require('./package.json').version")" "$RUNNER_TEMP"/bundle/pin-*.json > pins.json
           pnpm install --frozen-lockfile && pnpm run build && npm pack --pack-destination "$RUNNER_TEMP"
-        working-directory: middleware
+        working-directory: ${{ needs.draft.outputs.tree }}/middleware
       - run: |
-          mkdir "$RUNNER_TEMP/mirror" && ln -s "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/mirror/v$(node -p "require('./middleware/package.json').version")"      # a mirror lays a Release out as <host>/v<version>/<file>
+          mkdir "$RUNNER_TEMP/mirror" && ln -s "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/mirror/v$(node -p "require('./${TREE}/middleware/package.json').version")"      # a mirror lays a Release out as <host>/v<version>/<file>
           (cd "$RUNNER_TEMP/mirror" && python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 &)
           sleep 2
-          cp -R middleware/sample-suite "$RUNNER_TEMP/project"
+          cp -R "${TREE}/middleware/sample-suite" "$RUNNER_TEMP/project"
           cd "$RUNNER_TEMP/project"
           npm i -D "$RUNNER_TEMP"/a11ign-foresay-*.tgz "@playwright/test@${{ matrix.build.version }}"
           npx playwright install chromium

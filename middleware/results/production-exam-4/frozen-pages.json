@@ -1,0 +1,470 @@
+{
+ "rule": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sample": [
+  {
+   "url": "http://capture-host:18400/",
+   "address": "http://capture-host:18400/",
+   "candidate": "https://providenceri.gov/",
+   "category": "gov",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 57,
+   "textFields": 2,
+   "title": "City of Providence Home - City of Providence",
+   "round": "production-exam-4",
+   "live": "https://www.providenceri.gov/"
+  },
+  {
+   "url": "http://capture-host:18407/",
+   "address": "http://capture-host:18407/",
+   "candidate": "https://k-state.edu/",
+   "category": "education",
+   "order": 2,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 63,
+   "textFields": 1,
+   "title": "K-State | Kansas State University",
+   "round": "production-exam-4",
+   "live": "https://www.k-state.edu/"
+  },
+  {
+   "url": "http://capture-host:18415/",
+   "address": "http://capture-host:18415/",
+   "candidate": "https://hickoryfarms.com/",
+   "category": "commerce",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 77,
+   "textFields": 1,
+   "title": "Hickory Farms: Gift Baskets & Specialty Gourmet Food Gifts",
+   "round": "production-exam-4",
+   "live": "https://www.hickoryfarms.com/"
+  },
+  {
+   "url": "http://capture-host:18422/",
+   "address": "http://capture-host:18422/",
+   "candidate": "https://dallasobserver.com/",
+   "category": "news",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": true,
+   "tabStops": 169,
+   "textFields": 2,
+   "title": "Dallas Observer | The Leading Independent Source for Dallas, TX News",
+   "round": "production-exam-4",
+   "live": "https://www.dallasobserver.com/"
+  },
+  {
+   "url": "http://capture-host:18435/",
+   "address": "http://capture-host:18435/",
+   "candidate": "https://pcloud.com/",
+   "category": "app-like",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 82,
+   "textFields": 1,
+   "title": "pCloud - Secure Cloud Storage for Files, Photos & Documents",
+   "round": "production-exam-4",
+   "live": "https://www.pcloud.com/"
+  },
+  {
+   "url": "http://capture-host:18401/",
+   "address": "http://capture-host:18401/",
+   "candidate": "https://mo.gov/",
+   "category": "gov",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "Home | MO.gov",
+   "round": "production-exam-4",
+   "live": "https://mo.gov/"
+  },
+  {
+   "url": "http://capture-host:18409/",
+   "address": "http://capture-host:18409/",
+   "candidate": "https://unt.edu/",
+   "category": "education",
+   "order": 5,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "Home | University of North Texas | University of North Texas",
+   "round": "production-exam-4",
+   "live": "https://www.unt.edu/"
+  },
+  {
+   "url": "http://capture-host:18416/",
+   "address": "http://capture-host:18416/",
+   "candidate": "https://tommybahama.com/",
+   "category": "commerce",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 121,
+   "textFields": 3,
+   "title": "Tommy Bahama: Men's & Women's Clothing, Beach & Home",
+   "round": "production-exam-4",
+   "live": "https://www.tommybahama.com/"
+  },
+  {
+   "url": "http://capture-host:18427/",
+   "address": "http://capture-host:18427/",
+   "candidate": "https://juneauempire.com/",
+   "category": "news",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 28,
+   "textFields": 1,
+   "title": "Subscriber Login | Juneau Empire",
+   "round": "production-exam-4",
+   "live": "https://www.juneauempire.com/"
+  },
+  {
+   "url": "http://capture-host:18436/",
+   "address": "http://capture-host:18436/",
+   "candidate": "https://languagetool.org/",
+   "category": "app-like",
+   "order": 33,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 127,
+   "textFields": 1,
+   "title": "Free AI Grammar Checker - LanguageTool",
+   "round": "production-exam-4",
+   "live": "https://languagetool.org/"
+  },
+  {
+   "url": "http://capture-host:18402/",
+   "address": "http://capture-host:18402/",
+   "candidate": "https://clevelandohio.gov/",
+   "category": "gov",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 61,
+   "textFields": 4,
+   "title": "Home | City of Cleveland Ohio",
+   "round": "production-exam-4",
+   "live": "https://www.clevelandohio.gov/"
+  },
+  {
+   "url": "http://capture-host:18410/",
+   "address": "http://capture-host:18410/",
+   "candidate": "https://memphis.edu/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 67,
+   "textFields": 2,
+   "title": "The University of Memphis",
+   "round": "production-exam-4",
+   "live": "https://www.memphis.edu/"
+  },
+  {
+   "url": "http://capture-host:18418/",
+   "address": "http://capture-host:18418/",
+   "candidate": "https://tuftandneedle.com/",
+   "category": "commerce",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 142,
+   "textFields": 1,
+   "title": "Tuft & Needle Mattress Company - Wake Up Awake",
+   "round": "production-exam-4",
+   "live": "https://www.tuftandneedle.com/"
+  },
+  {
+   "url": "http://capture-host:18403/",
+   "address": "http://capture-host:18403/",
+   "candidate": "https://tampa.gov/",
+   "category": "gov",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 109,
+   "textFields": 1,
+   "title": "City of Tampa",
+   "round": "production-exam-4",
+   "live": "https://www.tampa.gov/"
+  },
+  {
+   "url": "http://capture-host:18411/",
+   "address": "http://capture-host:18411/",
+   "candidate": "https://wesleyan.edu/",
+   "category": "education",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 132,
+   "textFields": 1,
+   "title": "Wesleyan University | Home",
+   "round": "production-exam-4",
+   "live": "https://www.wesleyan.edu/"
+  },
+  {
+   "url": "http://capture-host:18419/",
+   "address": "http://capture-host:18419/",
+   "candidate": "https://parachutehome.com/",
+   "category": "commerce",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 319,
+   "textFields": 1,
+   "title": "Parachute – Home happens here. Bedding, bath linens, decor and more. – Parachute Home",
+   "round": "production-exam-4",
+   "live": "https://parachutehome.com/"
+  },
+  {
+   "url": "http://capture-host:18404/",
+   "address": "http://capture-host:18404/",
+   "candidate": "https://tacoma.gov/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 96,
+   "textFields": 1,
+   "title": "City of Tacoma, Washington - Official Government Website",
+   "round": "production-exam-4",
+   "live": "https://tacoma.gov/"
+  },
+  {
+   "url": "http://capture-host:18412/",
+   "address": "http://capture-host:18412/",
+   "candidate": "https://ntnu.no/",
+   "category": "education",
+   "order": 14,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 61,
+   "textFields": 1,
+   "title": "NTNU: Norges teknisk-naturvitenskapelige universitet - NTNU",
+   "round": "production-exam-4",
+   "live": "https://www.ntnu.no/"
+  },
+  {
+   "url": "http://capture-host:18421/",
+   "address": "http://capture-host:18421/",
+   "candidate": "https://orvis.com/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 165,
+   "textFields": 2,
+   "title": "Orvis: Quality Clothing, Fly-Fishing Gear & More Since 1856 | Orvis",
+   "round": "production-exam-4",
+   "live": "https://www.orvis.com/"
+  },
+  {
+   "url": "http://capture-host:18405/",
+   "address": "http://capture-host:18405/",
+   "candidate": "https://hawaii.gov/",
+   "category": "gov",
+   "order": 7,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 87,
+   "textFields": 1,
+   "title": "The Official Website of the Aloha State | Hawaii.gov",
+   "round": "production-exam-4",
+   "live": "https://hawaii.gov/"
+  },
+  {
+   "url": "http://capture-host:18413/",
+   "address": "http://capture-host:18413/",
+   "candidate": "https://unm.edu/",
+   "category": "education",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 146,
+   "textFields": 1,
+   "title": "New Mexico's Flagship University | The University of New Mexico",
+   "round": "production-exam-4",
+   "live": "https://www.unm.edu/"
+  },
+  {
+   "url": "http://capture-host:18439/",
+   "address": "http://capture-host:18439/",
+   "candidate": "https://allbirds.com/",
+   "category": "commerce",
+   "order": 38,
+   "reason": "coverage: tables",
+   "features": [
+    "tables",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 94,
+   "textFields": 1,
+   "title": "Allbirds: Comfortable, Sustainable Shoes & Apparel",
+   "round": "production-exam-4",
+   "live": "https://www.allbirds.com/"
+  },
+  {
+   "url": "http://capture-host:18406/",
+   "address": "http://capture-host:18406/",
+   "candidate": "https://delaware.gov/",
+   "category": "gov",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 116,
+   "textFields": 3,
+   "title": "Delaware.gov - Official Website of the State of Delaware",
+   "round": "production-exam-4",
+   "live": "https://delaware.gov/"
+  },
+  {
+   "url": "http://capture-host:18414/",
+   "address": "http://capture-host:18414/",
+   "candidate": "https://coloradocollege.edu/",
+   "category": "education",
+   "order": 22,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "Home - Colorado College",
+   "round": "production-exam-4",
+   "live": "https://www.coloradocollege.edu/"
+  },
+  {
+   "url": "http://capture-host:18440/",
+   "address": "http://capture-host:18440/",
+   "candidate": "https://everlane.com/",
+   "category": "commerce",
+   "order": 16,
+   "reason": "coverage: long lists",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 113,
+   "textFields": 2,
+   "title": "Everlane",
+   "round": "production-exam-4",
+   "live": "https://www.everlane.com/"
+  },
+  {
+   "url": "http://capture-host:18437/",
+   "address": "http://capture-host:18437/",
+   "candidate": "https://portlandmaine.gov/",
+   "category": "gov",
+   "order": 23,
+   "reason": "coverage: tables",
+   "features": [
+    "tables",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 80,
+   "textFields": 1,
+   "title": "Portland, ME - Official Website | Official Website",
+   "round": "production-exam-4",
+   "live": "https://portlandmaine.gov/"
+  },
+  {
+   "url": "http://capture-host:18438/",
+   "address": "http://capture-host:18438/",
+   "candidate": "https://uc.edu/",
+   "category": "education",
+   "order": 41,
+   "reason": "coverage: long lists",
+   "features": [
+    "long lists"
+   ],
+   "consent": false,
+   "tabStops": 60,
+   "textFields": 1,
+   "title": "University of Cincinnati: Founder of Co-op, Leader in Co-op",
+   "round": "production-exam-4",
+   "live": "https://www.uc.edu/"
+  }
+ ]
+}

@@ -11,7 +11,7 @@ SCRIPT = os.path.join(HERE, 'production_exam.sh')
 GIB = 1024 ** 3
 
 
-def page(n): return {'url': f'https://p{n}.example/', 'address': f'https://p{n}.example/', 'candidate': f'https://p{n}.example/', 'category': 'news'}
+def page(n, category='news'): return {'url': f'https://p{n}.example/', 'address': f'https://p{n}.example/', 'candidate': f'https://p{n}.example/', 'category': category}
 
 
 def bar(build='160', reading='devtools-linux', figure=True, pages=21, over=()):
@@ -55,6 +55,61 @@ class TakeFirst(unittest.TestCase):
         self.assertEqual(why[sample[5]['url']], 'the frozen gate did not read it')
         self.assertEqual(why[sample[33]['url']], 'passed, after the first 30')
         self.assertEqual(len(why) + len(taken['sample']), 40)
+
+
+class TakeInTurn(unittest.TestCase):
+    """A11-739: exam 4 takes the categories one after the other in turn, each in its own order, and skips one that has run out."""
+    CATEGORIES = ('gov', 'education', 'commerce', 'news', 'app-like')
+
+    def selection(self, counts):
+        sample, n = [], 0
+        for category in self.CATEGORIES:      # the selection lists a category after a category, as select_round_pages.py does
+            for _ in range(counts.get(category, 0)): sample.append(page(n, category)); n += 1
+        return {'sample': sample, 'rejected': []}
+
+    def take(self, counts, most, **more):
+        selection = self.selection(counts)
+        gate = {'kept': [p['address'] for p in selection['sample']], 'dropped': []}
+        return pe.take_first_passing(selection, gate, {}, most=most, **more), selection
+
+    def test_one_of_each_category_in_turn_each_in_its_own_order_and_a_category_that_runs_out_is_skipped(self):
+        taken, selection = self.take({'gov': 3, 'education': 3, 'commerce': 1, 'news': 3, 'app-like': 2}, most=9, interleave=True)
+        order = [(p['category'], p['address']) for p in taken['sample']]
+        by = {c: [p['address'] for p in selection['sample'] if p['category'] == c] for c in self.CATEGORIES}
+        self.assertEqual([c for c, _ in order], ['gov', 'education', 'commerce', 'news', 'app-like', 'gov', 'education', 'news', 'app-like'])
+        for category in self.CATEGORIES: self.assertEqual([a for c, a in order if c == category], by[category][:len([1 for c, _ in order if c == category])])
+        self.assertEqual({r['why'] for r in taken['rejected']}, {'passed, after the first 9'})
+        self.assertEqual(sorted(r['url'] for r in taken['rejected']), sorted([by['gov'][2], by['education'][2], by['news'][2]]))
+
+    def test_without_it_the_selections_order_is_kept(self):
+        taken, selection = self.take({'gov': 3, 'education': 3, 'commerce': 1, 'news': 3, 'app-like': 2}, most=9, interleave=False)
+        self.assertEqual([p['address'] for p in taken['sample']], [p['address'] for p in selection['sample'][:9]])
+
+    def test_the_rejected_are_listed_in_the_selections_order_whether_the_gate_or_the_cut_turned_them_away(self):
+        selection = self.selection({'gov': 3})
+        out = selection['sample'][2]['address']
+        gate = {'kept': [p['address'] for p in selection['sample'] if p['address'] != out], 'dropped': [{'address': out, 'reason': 'x'}]}
+        for interleave in (False, True):
+            taken = pe.take_first_passing(selection, gate, {}, most=1, interleave=interleave)
+            self.assertEqual([r['url'] for r in taken['rejected']], [selection['sample'][1]['url'], selection['sample'][2]['url']], interleave)
+
+    def test_a_page_the_gate_drops_leaves_its_turn_to_the_next_of_its_category(self):
+        selection = self.selection({'gov': 3, 'education': 2})
+        out = selection['sample'][0]['address']
+        gate = {'kept': [p['address'] for p in selection['sample'] if p['address'] != out], 'dropped': [{'address': out, 'reason': 'opens a JavaScript dialog on load (confirm)'}]}
+        taken = pe.take_first_passing(selection, gate, {}, most=4, interleave=True)
+        self.assertEqual([(p['category'], p['address']) for p in taken['sample']], [('gov', selection['sample'][1]['address']), ('education', selection['sample'][3]['address']), ('gov', selection['sample'][2]['address']), ('education', selection['sample'][4]['address'])])
+        self.assertEqual([r['why'] for r in taken['rejected']], ['the frozen gate: opens a JavaScript dialog on load (confirm)'])
+
+    def run_exam(self, exam, code):
+        clean = {k: v for k, v in os.environ.items() if k != 'EXAM'}
+        done = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, cwd=HERE, env={**clean, 'EXAM': exam})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def test_only_the_fourth_exam_is_taken_in_turn(self):
+        for exam, expected in (('production-exam', 'False'), ('production-exam-2', 'False'), ('production-exam-3', 'False'), ('production-exam-4', 'True')):
+            self.assertEqual(self.run_exam(exam, "import production_exam as pe, inspect; print(inspect.signature(pe.take_first_passing).parameters['interleave'].default)"), expected, exam)
 
 
 class Sizing(unittest.TestCase):
@@ -135,9 +190,10 @@ class ExamName(unittest.TestCase):
         self.assertEqual(self.round_taken(), {'production-exam'})
         self.assertEqual(self.round_taken(EXAM='production-exam-2'), {'production-exam-2'})
         self.assertEqual(self.round_taken(EXAM='production-exam-3'), {'production-exam-3'})
+        self.assertEqual(self.round_taken(EXAM='production-exam-4'), {'production-exam-4'})
 
     def test_the_third_exam_takes_24_pages_and_freezes_with_22_and_the_first_two_30_and_26(self):
-        for exam, expected in (('production-exam', '30 26'), ('production-exam-2', '30 26'), ('production-exam-3', '24 22')):
+        for exam, expected in (('production-exam', '30 26'), ('production-exam-2', '30 26'), ('production-exam-3', '24 22'), ('production-exam-4', '30 26')):
             clean = {k: v for k, v in os.environ.items() if k != 'EXAM'}
             done = subprocess.run([sys.executable, '-c', 'import production_exam as pe; print(pe.MOST, pe.FEWEST_FROZEN)'], capture_output=True, text=True, cwd=HERE, env={**clean, 'EXAM': exam})
             self.assertEqual(done.stdout.strip(), expected, exam)
@@ -145,6 +201,10 @@ class ExamName(unittest.TestCase):
     def test_the_third_exam_is_a_round_between_the_second_and_a_fifth(self):
         self.assertEqual(round_mod.PRODUCTION_EXAM_ROUNDS['production-exam-3'], 4.7)
         self.assertEqual(round_mod.round_of({'figure': 'middleware/results/production-exam-3/held-out/160/devtools-linux/rates.json'}), 4.7)
+
+    def test_the_fourth_exam_is_round_4_8_after_the_third(self):
+        self.assertEqual(round_mod.PRODUCTION_EXAM_ROUNDS['production-exam-4'], 4.8)
+        self.assertEqual(round_mod.round_of({'figure': 'middleware/results/production-exam-4/held-out/160/devtools-linux/rates.json'}), 4.8)
 
 
 class LiveRecords(unittest.TestCase):
@@ -288,6 +348,10 @@ class ScoredSides(unittest.TestCase):
         done = self.sides(exam='production-exam-3', frozen=('160', '159'), macos=('160', '159'))
         self.assertEqual(done.stdout, 'frozen macos\n')
 
+    def test_the_fourth_exam_and_a_later_one_score_macos_beside_their_frozen_reading_and_the_steady_third_do_not(self):
+        for exam, expected in (('production-exam-4', 'frozen macos\n'), ('production-exam-5', 'frozen macos\n'), ('production-exam-3-steady', 'frozen\n'), ('production-exam-2', 'frozen\n')):
+            self.assertEqual(self.sides(exam=exam, frozen=('160', '159'), macos=('160', '159')).stdout, expected, exam)
+
     def test_without_the_frozen_reading_of_every_build_nothing_is_scored(self):
         done = self.sides(frozen=('160',), live=('160', '159'))
         self.assertNotEqual(done.returncode, 0)
@@ -347,6 +411,16 @@ class RecordedViewport(unittest.TestCase):
         self.assertEqual(sample[0]['viewport'], {'width': 1920, 'height': 1009})
         self.assertNotIn('viewport', sample[1])
 
+    def test_the_fourth_exam_and_a_later_one_read_each_page_at_its_records_viewport_too(self):
+        for name in ('production-exam-4', 'production-exam-5', 'production-exam-12'):
+            where, sample = self.pages_of_side(True, name)
+            self.assertEqual(where, '~/frozen-pages-read.json', name)
+            self.assertEqual(sample[0]['viewport'], {'width': 1920, 'height': 1009}, name)
+
+    def test_the_steady_third_exams_folder_is_no_exam_of_that_name_and_is_read_as_it_was(self):
+        where, _ = self.pages_of_side(True, 'production-exam-3-steady')
+        self.assertEqual(where, '~/frozen-pages-real.json')
+
     def test_the_first_two_exams_are_read_as_they_were_whatever_records_are_there(self):
         for name in ('production-exam', 'production-exam-2'):
             where, sample = self.pages_of_side(True, name)
@@ -359,7 +433,7 @@ class RecordedViewport(unittest.TestCase):
         self.assertTrue(all('viewport' not in p for p in sample))
 
     def test_the_login_check_looks_at_the_pages_at_the_window_foresay_reads_them_in(self):
-        for exam, window in (('production-exam', '(1008, 729)'), ('production-exam-2', '(1008, 729)'), ('production-exam-3', '(1920, 1009)')):
+        for exam, window in (('production-exam', '(1008, 729)'), ('production-exam-2', '(1008, 729)'), ('production-exam-3', '(1920, 1009)'), ('production-exam-4', '(1920, 1009)')):
             clean = {k: v for k, v in os.environ.items() if k != 'EXAM'}
             done = subprocess.run([sys.executable, '-c', 'import production_exam as pe; print(pe.WINDOW)'], capture_output=True, text=True, cwd=HERE, env={**clean, 'EXAM': exam})
             self.assertEqual(done.stdout.strip(), window, exam)
