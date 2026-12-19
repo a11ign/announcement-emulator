@@ -140,6 +140,11 @@ class Tables(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'would count its units as recovered'):
             cd.main(['--work', os.path.join(self.dir.name, 'work'), '--pages', self.write('pages.json', {'sample': self.pages}), '--out', os.path.join(self.dir.name, 'out')])
 
+    def test_a_page_whose_list_the_fleets_sweep_did_not_finish_is_refused_and_not_counted_as_recovered(self):
+        self.write('work/devtools-linux/agreement.json', {'status': {A: {'status': 'comparable', 'unfinishedSweeps': {'formFields': {'prev': 'cap', 'next': 'cap'}}}}, 'rows': []})
+        with self.assertRaisesRegex(SystemExit, f'{A}.*unfinishedSweeps.*would count its units as recovered'):
+            cd.main(['--work', os.path.join(self.dir.name, 'work'), '--pages', self.write('pages.json', {'sample': self.pages}), '--out', os.path.join(self.dir.name, 'out')])
+
     def test_a_page_whose_walk_was_set_aside_is_refused_and_not_counted_as_recovered(self):
         self.write('work/devtools-linux/agreement.json', {'status': {A: {'status': 'comparable', 'setAside': ['stops']}}, 'rows': []})
         with self.assertRaisesRegex(SystemExit, f'{A}.*would count its units as recovered'):

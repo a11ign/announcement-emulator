@@ -76,7 +76,8 @@ def dev_pass(root):
                    row(FROZEN, 'stops', 0, HOME, HOME, kind='fleet-vs-fleet'), row(FROZEN, 'stops', 1, FEES, FEES_OFF, kind='fleet-vs-fleet'), row(FROZEN, 'stops', 2, NEWS, NEWS, kind='fleet-vs-fleet'),
                    row(FROZEN, 'field', 0, 'Search, edit, blank', 'Search, edit, blank'), row(FROZEN, 'typed', 0, 'h', 'h'),
                    row(FROZEN, 'headings', 0, 'Courses, heading, level 1', 'Courses, heading, level 1'),
-                   row(FROZEN, 'links', 0, 'Home', None, kind='page-state'), row(FROZEN, 'links', 1, 'Login', None, kind='outside-page')]
+                   row(FROZEN, 'links', 0, 'Home', None, kind='page-state'), row(FROZEN, 'links', 1, 'Login', None, kind='outside-page'),
+                   row(FROZEN, 'formFields', 0, 'Search, edit, blank', None, kind='unfinished-sweep')]
     ordered_rows = [row(ORDERED, 'stops', 0, 'Skip, link, focused', None), row(ORDERED, 'stops', 1, 'Menu, button, focused', 'Menu, button, focused'), row(ORDERED, 'stops', 2, 'Buy, button, focused', 'Buy, button, focused')]
     dialogue_rows = [row(DIALOGUE, 'stops', 0, 'Play, button, focused', 'Cookies, dialog, focused')]
     make_round(os.path.join(out, 'scored', 'frozen-pages'), os.path.join(out, 'work', 'frozen-pages'),
@@ -138,7 +139,7 @@ class ADevPass(Base):
     def of(self, channel, i, *names, address=FROZEN): return [self.found[(address, channel, i)][name] for name in names]
 
     def test_every_unit_is_a_row_with_every_column_and_the_fleets_second_reading_is_no_unit(self):
-        self.assertEqual(len(self.found), 13)
+        self.assertEqual(len(self.found), 14)
         self.assertEqual({tuple(u) for u in self.found.values()}, {build_units.COLUMNS})
 
     def test_a_stop_holds_what_each_side_said_and_where_it_stands(self):
@@ -170,6 +171,7 @@ class ADevPass(Base):
     def test_whose_each_unit_is(self):
         self.assertEqual(self.of('links', 0, 'verdict', 'in_figure', 'whose'), ['page-state', False, 'page state'])
         self.assertEqual(self.of('links', 1, 'verdict', 'whose'), ['outside-page', None])
+        self.assertEqual(self.of('formFields', 0, 'verdict', 'in_figure'), ['unfinished-sweep', False])      # A11-712: the fleet's sweep of the list gave up; the unit is kept and is in no figure
         self.assertEqual(self.of('stops', 0, 'verdict', 'whose', address=DIALOGUE), ['miss', 'unknown'])
         self.assertEqual(self.of('stops', 2, 'verdict', 'foresay_index', 'whose'), ['agree', 3, 'walk start'])      # past the three Tabs the fleet pressed
         self.assertEqual(self.of('stops', 0, 'verdict', 'foresay_index', 'whose', address=ORDERED), ['miss', None, 'walk start'])      # the fleet's first stop, which Foresay meets later
