@@ -49,6 +49,13 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             units by page and channel: it is the matching the ceiling counts, so the figure without them and these units are exactly the figure with them, which is the figure as it was before the rule. A page with one fleet
             capture has nothing to disagree with, and its units are as they were. A stop that `outside`, `lap` or `not reached` already leaves out is not counted twice. The ceiling is over every unit, as before: it is what
             says how far the page moved. Rounds one to three keep the figures they were measured with.
+  unfinished sweep  from round five (A11-712), a list of the fleet's first capture whose sweep gave up on its own limit, `cap` or `deadline` in either direction (`observed.<list>.stop`, screenreader-worker's `sweepObservation`),
+            is the oracle's partial walk of the page and not the prediction's to get right: a sweep that gave up cannot support "the page has no more of these". Every unit of that list is kept under the kind
+            `unfinished-sweep`, with its `ok`, `predicted` and `class`, and is in no figure and in no miss class; the list adds no fleet-against-fleet or passive-against-passive rows. The page stays `comparable`, and its
+            status says `unfinishedSweeps: {list: {prev, next}}` (a list with no units included), which is not a `setAside`. `maxSteps` is the read-through's limit and no measured list is read from the read-through, so it
+            sets nothing aside; `silent`, `repeat`, `cycled`, `stalled`, `focusModeStuck`, `left-page`, `channelReset`, `error` and `unknown` are the sweep's observations of the page and set nothing aside. A record with no
+            `observed.<list>.stop` says nothing. Only the oracle capture decides. A page that is `other page state`, and a list already in `setAside`, keep their kind and are not counted twice. `agreement.txt` gives the
+            figure with these units counted too after the pressed-open lines. Rounds one to four keep the figures they were measured with.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
   exact     byte-equal strings. (`title` is compared after the normal form q3/measure.py uses: the fleet's title is what NVDA spoke, "GOV dot UK", and the page's is "GOV.UK".)
   agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality (difflib, autojunk off), as q3/measure.py counts: one missing or extra
@@ -69,6 +76,7 @@ from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source
 LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
 CHANNELS = ('title', 'stops', 'field', 'typed') + LISTS
 # read after the sweep first presses a disclosure, by the order screenreader-worker reads in: `sweepEveryStructuralType` presses them during formFields and reads the extra lists next, then `runFocus`
+SWEEP_LIMITS = ('cap', 'deadline')      # the sweep's own step cap and time limit: the stops that say it gave up (A11-712)
 READ_AFTER_A_PRESS = ('stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames')
 READ_WHILE_OPEN = ('formFields', 'graphics', 'links', 'lists', 'frames')      # of those, the lists of the structure sweep: what a capture of protocol 24, which says what was pressed and not what stayed open, can be said to have read after a press (A11-620)
 EXPANDED, COLLAPSED, FOCUSED = 'expanded', 'collapsed', 'focused'      # the state words of a phrase, and the word `reportCurrentFocus` adds for the control that has the focus
@@ -171,6 +179,18 @@ def pressed_open(record):
             heard = parts[:min(parts.index(word) for word in (FOCUSED, EXPANDED) if word in parts)]      # what is said before the focus and the state: the name and the role
             found[', '.join([*heard, EXPANDED])] = True
     return list(found)
+
+
+def unfinished_sweeps(record):
+    """{list: {prev, next}} of the fleet capture's lists whose sweep gave up on its own limit (A11-712): `prev` or `next` of `observed.<list>.stop` is `cap` or `deadline`. A record that says nothing of a list's stop
+    (an absent `observed` or `stop`, or a stop that is no pair) says nothing of it."""
+    observed = ((record or {}).get('capture') or {}).get('observed')
+    found = {}
+    for ch in LISTS:
+        entry = observed.get(ch) if isinstance(observed, dict) else None
+        stop = entry.get('stop') if isinstance(entry, dict) else None
+        if isinstance(stop, dict) and any(stop.get(way) in SWEEP_LIMITS for way in ('prev', 'next')): found[ch] = {'prev': stop.get('prev'), 'next': stop.get('next')}
+    return found
 
 
 def left_open_reason(phrases):
@@ -386,10 +406,11 @@ def out_of_figure(walk, unreached_units):
     return {**counts, 'not-reached': not_reached} if not_reached else counts
 
 
-def kind_of(page_state, fleet_differs):
-    """The kind of a unit of the fleet's first capture against the first passive run: `page-state` where the page was in another state on one side, `fleet-differs` where the fleet's second capture does not
-    agree on the unit (`aside` comes first, and has no fleet-against-fleet rows), else the figure's own."""
-    return 'page-state' if page_state else 'fleet-differs' if fleet_differs else 'fleet-vs-passive'
+def kind_of(page_state, fleet_differs, unfinished_sweep=False):
+    """The kind of a unit of the fleet's first capture against the first passive run: `page-state` where the page was in another state on one side, `unfinished-sweep` where the fleet's sweep of its list gave up on
+    a limit (A11-712; the whole list, so before a unit of it that `fleet-differs`), `fleet-differs` where the fleet's second capture does not agree on the unit (`aside` comes first, and has no fleet-against-fleet
+    rows), else the figure's own."""
+    return 'page-state' if page_state else 'unfinished-sweep' if unfinished_sweep else 'fleet-differs' if fleet_differs else 'fleet-vs-passive'
 
 
 def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False):
@@ -411,19 +432,22 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
         status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None])
+        other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
+        unfinished = {ch: stops for ch, stops in unfinished_sweeps(f1).items() if not (other or ch in status[address].get('setAside', ()))}      # a list set aside for another reason keeps that kind
+        if unfinished: status[address]['unfinishedSweeps'] = unfinished
         finished = preds[0].get('finished', True)      # the oracle side's run; an input that does not say finished one that did
         both_finished = finished and (len(preds) < 2 or (preds[1] or {}).get('finished', True))
         walk, walk2 = FleetWalk(c1['stops']), FleetWalk(c2['stops']) if c2 is not None else None
         if not finished: stop_where_the_test_did(walk, walk2, p1['stops'])
         c1 = {**c1, 'stops': walk.phrases()}
         if c2 is not None: c2 = {**c2, 'stops': walk2.phrases()}
-        other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
         unreached = [ch for ch in never_reached(c1, p1, finished) if not (other or ch in status[address].get('setAside', ()))]
         left_out = out_of_figure(walk, [c1[ch] for ch in unreached])
         if any(left_out.values()): status[address]['outOfFigure'] = left_out
         if not finished: status[address].update({'finished': False, 'notReachedFrom': walk.not_reached[0][0] if walk.not_reached else None})
         for ch in CHANNELS:
             aside = other or ch in status[address].get('setAside', ())
+            sweep_unfinished = ch in unfinished
             run1, run2 = as_far_as_both_went(ch, p1[ch], p2[ch], both_finished) if p2 is not None else (p1[ch], None)
             stable_fleet = c2 is None or c1[ch] == c2[ch]
             stable_passive = p2 is None or run1 == run2
@@ -433,10 +457,10 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             if not stable: status[address]['unstable'].append({'channel': ch, 'fleet': stable_fleet, 'passive': stable_passive})
             if ch in unreached: rows += rows_not_reached(address, ch, c1[ch], stable); continue
             if not stable and not include_unstable: continue
-            against_fleet = renumbered(compare(ch, c1[ch], c2[ch])) if c2 is not None and not aside else []
+            against_fleet = renumbered(compare(ch, c1[ch], c2[ch])) if c2 is not None and not aside and not sweep_unfinished else []
             differs = {r['i'] for r in against_fleet if not r['ok']}      # the units the fleet's two captures disagree on, by the same index as the unit's row against the passive run
-            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs), 'stable': stable, **r})
-            if aside: continue
+            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished), 'stable': stable, **r})
+            if aside or sweep_unfinished: continue
             for r in against_fleet: rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:
                 for r in compare(ch, run1, run2): rows.append({'address': address, 'kind': 'passive-vs-passive', 'stable': stable, **r})
@@ -485,6 +509,18 @@ def pressed_open_lines(rows, status, ok, n):
     return '\n'.join(lines)
 
 
+def unfinished_sweep_lines(rows, ok, n):
+    """The lines after the figure for the units of lists the fleet's sweep did not finish (A11-712): the figure with them counted too, and the units by page and channel with the stops. Nothing for a reading with none."""
+    aside = [r for r in rows if r['kind'] == 'unfinished-sweep']
+    if not aside: return ''
+    agreed = ok + sum(r['ok'] for r in aside)
+    pages = collections.OrderedDict()
+    for r in aside: pages.setdefault(r['address'], collections.Counter())[r['channel']] += 1
+    lines = [f"figure with the {len(aside)} units of lists the fleet's sweep did not finish (unfinished-sweep, in no figure) counted too: {agreed} of {n + len(aside)} units agreed = {rate(agreed, n + len(aside))}"]
+    lines += [f"  unfinished sweep on {a}: " + ', '.join(f'{ch} {counts[ch]}' for ch in LISTS if counts[ch]) for a, counts in pages.items()]
+    return '\n'.join(lines)
+
+
 def report(rows, status, top=10, stable_only=True):
     rows = [r for r in rows if r.get('stable', True) or not stable_only]
     lines = []
@@ -497,6 +533,7 @@ def report(rows, status, top=10, stable_only=True):
         elif s['status'] != 'comparable': out(f"  {s['status']}: {a} {s.get('problems', '')}")
         else:
             if s.get('setAside'): out(f"  {', '.join(s['setAside'])} set aside on {a}: {s['reason']}: {not_compared(a)}")
+            if s.get('unfinishedSweeps'): out(f"  sweeps the fleet did not finish on {a}: " + ', '.join(f"{ch} ({v['prev']}/{v['next']})" for ch, v in s['unfinishedSweeps'].items()))
             if s['unstable']: out(f"  unstable channels on {a}: {', '.join(u['channel'] for u in s['unstable'])}")
         if s.get('outOfFigure'):
             unreached = s['outOfFigure'].get('not-reached', 0)
@@ -518,6 +555,8 @@ def report(rows, status, top=10, stable_only=True):
     out(fleet_differs_lines(rows, ok, n))
     pressed_lines = pressed_open_lines(rows, status, ok, n)
     if pressed_lines: out(pressed_lines)
+    unfinished_lines = unfinished_sweep_lines(rows, ok, n)
+    if unfinished_lines: out(unfinished_lines)
     top_rows = [r for r in main if ' + '.join(r['shape']) in shapes]
     out(f'the {top} commonest shapes: {sum(r["ok"] for r in top_rows)} of {len(top_rows)} = {rate(sum(r["ok"] for r in top_rows), len(top_rows))}')
     out('\nmisses by cause (all channels): ' + ', '.join(f'{c} {v}' for c, v in collections.Counter(r['class'] for r in main if not r['ok']).most_common()))

@@ -681,3 +681,53 @@ class LeftOutStops(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+class UnfinishedSweeps(unittest.TestCase):
+    """A11-712: the units `measure.py` kept under `unfinished-sweep` are in no figure and no miss class, are counted in `rates.json`, and the text gives the figure with them beside the one without."""
+    PAGE = 'https://www.costco.com/'
+    UNFINISHED = {'units': 3, 'agreed': 2, 'pages': 1}
+    STATUS = {'status': 'comparable', 'unstable': [], 'bannerState': NO_BANNER, 'leftOpen': {'fleet': [None, None]}, 'unfinishedSweeps': {'formFields': {'prev': 'cap', 'next': 'cap'}, 'links': {'prev': 'deadline', 'next': 'deadline'}}}
+
+    def rows(self):
+        kept = [row(self.PAGE, 'stops', 0, 'a', 'a'), row(self.PAGE, 'stops', 1, 'b', 'c', klass='unexplained')]
+        aside = [row(self.PAGE, 'formFields', 0, 'x', 'x', 'unfinished-sweep'), row(self.PAGE, 'formFields', 1, 'y', None, 'unfinished-sweep', klass='no counterpart'), row(self.PAGE, 'graphics', 0, 'g', 'g', 'unfinished-sweep')]
+        return kept + aside
+
+    def build(self, root):
+        d = f'{root}/held-out/156.0.8078.4'
+        for name in ('ext-linux', 'devtools-linux'):
+            for directory in (name, name + '-second'): write(d, directory, self.rows(), pages=(self.PAGE,), statuses={self.PAGE: self.STATUS})
+            with open(f'{d}/{name}/blocked.json', 'w') as f: json.dump([], f)
+
+    def test_the_rates_count_the_units_and_say_the_figure_with_them(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.build(root + '/work')
+            _, all_rates = rnd.report(root + '/work', root + '/out')
+            r = all_rates['held-out']['156.0.8078.4']['extension-linux']
+            self.assertEqual(r['headline'], {'agreed': 1, 'units': 2})
+            self.assertEqual(r['unfinishedSweeps'], self.UNFINISHED)
+            self.assertEqual(r['headlineWithUnfinishedSweeps'], {'agreed': 3, 'units': 5})
+            self.assertEqual(r['pages'], 1)      # the page stays compared
+            self.assertEqual(sum(r['causes'].values()), 1)      # the one miss of the figure; the unit of formFields that no prediction matched is no miss
+
+    def test_the_text_gives_both_figures(self):
+        r = rnd.rates_of(reading(self.rows()[:2], pages=(self.PAGE,)), [], True, unfinished_sweeps=self.UNFINISHED)
+        text = rnd.render_reading('x', r, None)
+        self.assertIn("3 units of 1 pages are lists the fleet's sweep did not finish (`unfinished-sweep`, ended on `cap` or `deadline`; the pages stay compared and the units are no miss); with them counted: 3 of 5 = 60.0%", text)
+        self.assertIn('x: 1 of 2 units = 50.0%', text)
+
+    def test_a_reading_with_none_is_the_same_figure_twice_and_says_nothing(self):
+        r = rnd.rates_of(reading(self.rows()[:2], pages=(self.PAGE,)), [], True)
+        self.assertEqual((r['unfinishedSweeps'], r['headlineWithUnfinishedSweeps']), ({'units': 0, 'agreed': 0, 'pages': 0}, r['headline']))
+        self.assertNotIn('did not finish', rnd.render_reading('x', r, None))
+
+    def test_the_movement_against_the_previous_figure_counts_them_as_that_figure_did(self):
+        r = rnd.rates_of(reading(self.rows()[:2], pages=(self.PAGE,)), [], True, unfinished_sweeps=self.UNFINISHED)
+        text = rnd.render_reading('x', r, {'headline': (3, 5), 'shapes': {'NAME + ROLE': (1, 2)}})
+        self.assertIn("counting the units the fleet disagrees on in both and the lists the fleet's sweep did not finish: +0.0 points", text)
+        self.assertNotIn('   previous ', text)      # the shapes are counted without them, so there is no like-for-like previous rate where there are some
+
+    def test_the_previous_figure_is_read_from_the_line_without_them(self):
+        text = "all channels: 2202 of 3435 units agreed = 64.1%\nfigure with the 410 units of lists the fleet's sweep did not finish (unfinished-sweep, in no figure) counted too: 2210 of 3845 units agreed = 57.5%\n"
+        self.assertEqual(rnd.parse_figure(text)[:2], (2202, 3435))

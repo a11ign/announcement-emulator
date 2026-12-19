@@ -362,3 +362,28 @@ class Committed(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+class UnfinishedSweepsBars(Bars):
+    """A11-712: the figure with the units of the lists the fleet's sweep did not finish counted too is told beside the figure, and the bar is read without them."""
+
+    def with_sweeps(self, agreed, units, aside):
+        """`bars` for a reading whose rates carry the units of unfinished sweeps, as round.py's `rates_of` writes them."""
+        r2.pack(self.records, self.round)
+        self.figure('devtools-linux', agreed=agreed, units=units, second=(agreed, units))
+        path = os.path.join(self.round, 'held-out', self.CHROMIUM, 'devtools-linux', 'rates.json')
+        with open(path) as f: rates = json.load(f)
+        rates.update({'unfinishedSweeps': {'agreed': aside[0], 'units': aside[1], 'pages': 1}, 'headlineWithUnfinishedSweeps': {'agreed': agreed + aside[0], 'units': units + aside[1]}})
+        with open(path, 'w') as f: json.dump(rates, f)
+        return r2.bars(self.round)[0]
+
+    def test_the_figure_with_them_is_told_beside_the_figure_and_the_bar_is_read_without_them(self):
+        got = self.with_sweeps(900, 1000, (30, 100))
+        self.assertTrue(got['figureMet'])
+        self.assertEqual((got['withUnfinishedSweeps'], got['unfinishedSweeps']), ({'agreed': 930, 'units': 1100}, {'agreed': 30, 'units': 100, 'pages': 1}))
+        self.assertIn("  figure with the 100 units of sweeps the fleet did not finish counted too: 930 of 1100 = 84.5% (the figure above is without them; the bar is read on it)", r2.reading_lines(got))
+
+    def test_a_reading_with_none_or_made_before_the_rule_tells_no_such_figure(self):
+        self.assertNotIn('did not finish', r2.bars_text([self.with_sweeps(900, 1000, (0, 0))]))
+        got = self.bars(agreed=900, units=1000, second=(900, 1000))
+        self.assertIsNone(got['withUnfinishedSweeps']); self.assertNotIn('did not finish', r2.bars_text([got]))

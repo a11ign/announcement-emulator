@@ -889,3 +889,120 @@ class FleetDiffers(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+def swept(record, **stops):
+    """`record` with the stop each named list's sweep ended on, as screenreader-worker's `sweepObservation` writes it: `observed.<list>.stop = {prev, next}`."""
+    record['capture'].setdefault('observed', {}).update({ch: {'complete': False, 'stop': {'prev': prev, 'next': nxt}} for ch, (prev, nxt) in stops.items()})
+    return record
+
+
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
+class UnfinishedSweeps(unittest.TestCase):
+    """A11-712: a list whose fleet sweep gave up on `cap` or `deadline` is the oracle's partial walk: its units are kept under `unfinished-sweep`, in no figure and no miss, and the figure is given both ways."""
+
+    def measure_page(self, f1, f2=None, **flags):
+        run = {PAGE: prediction()}
+        rows, status = measure.measure([PAGE], {measure.slug(PAGE): [f1, f2 if f2 is not None else fleet_record()]}, [run, run], **flags)
+        return rows, status[PAGE]
+
+    def kinds(self, rows, channel): return {r['kind'] for r in rows if r['channel'] == channel}
+
+    def test_a_list_that_ended_on_cap_both_ways_is_kept_under_unfinished_sweep_and_the_page_stays_compared(self):
+        rows, status = self.measure_page(swept(fleet_record(), formFields=('cap', 'cap')))
+        self.assertEqual(self.kinds(rows, 'formFields'), {'unfinished-sweep'})
+        self.assertEqual(status['status'], 'comparable')
+        self.assertEqual(status['unfinishedSweeps'], {'formFields': {'prev': 'cap', 'next': 'cap'}})
+
+    def test_a_list_that_ended_on_a_deadline_one_way_and_exhausted_the_other_is_kept_too(self):
+        rows, status = self.measure_page(swept(fleet_record(), graphics=('exhausted', 'deadline')))
+        self.assertEqual(self.kinds(rows, 'graphics'), {'unfinished-sweep'})
+        self.assertEqual(status['unfinishedSweeps'], {'graphics': {'prev': 'exhausted', 'next': 'deadline'}})
+
+    def test_a_list_with_no_units_is_named_in_the_status_and_adds_no_rows(self):
+        rows, status = self.measure_page(swept(fleet_record(links=()), links=('deadline', 'deadline')))
+        self.assertEqual(status['unfinishedSweeps'], {'links': {'prev': 'deadline', 'next': 'deadline'}})
+        self.assertEqual([r for r in rows if r['channel'] == 'links' and r['kind'] == 'unfinished-sweep'], [])
+
+    def test_only_the_list_that_gave_up_is_set_aside_and_what_finished_is_compared_as_before(self):
+        base, _ = self.measure_page(fleet_record())
+        rows, status = self.measure_page(swept(fleet_record(), formFields=('cap', 'cap')))
+        for channel in (*measure.CHANNELS,):
+            if channel != 'formFields': self.assertEqual(self.kinds(rows, channel), self.kinds(base, channel), channel)
+        self.assertNotIn('setAside', status); self.assertNotIn('reason', status)
+
+    def test_a_row_keeps_what_the_prediction_did_with_it_and_is_no_figure_row(self):
+        run = {PAGE: prediction()}
+        record = swept(fleet_record(), formFields=('cap', 'cap')); record['capture']['structure']['formFields'] = ['Search, edit, blank', 'Extra, edit, blank']
+        rows, _ = measure.measure([PAGE], {measure.slug(PAGE): [record, fleet_record()]}, [run, run], include_unstable=True)      # the second capture does not have the extra unit: the list is unstable
+        aside = {r['expected']: r for r in rows if r['kind'] == 'unfinished-sweep'}
+        self.assertEqual((aside['Search, edit, blank']['ok'], aside['Search, edit, blank']['class']), (True, 'agree'))
+        self.assertEqual((aside['Extra, edit, blank']['ok'], aside['Extra, edit, blank']['predicted'], aside['Extra, edit, blank']['class']), (False, None, 'no counterpart'))
+        self.assertEqual([r for r in rows if r['kind'] == 'fleet-vs-passive' and r['channel'] == 'formFields'], [])
+
+    def test_the_stops_that_are_no_limit_change_nothing(self):
+        base, base_status = self.measure_page(fleet_record())
+        for stop in (('exhausted', 'exhausted'), ('silent', 'silent'), ('repeat', 'repeat'), ('cycled', 'stalled'), ('maxSteps', 'maxSteps'), ('left-page', 'unknown'), (None, None)):
+            rows, status = self.measure_page(swept(fleet_record(), formFields=stop, graphics=stop, links=stop))
+            self.assertEqual(rows, base, stop); self.assertNotIn('unfinishedSweeps', status, stop)
+
+    def test_a_record_with_no_observed_stop_says_nothing(self):
+        base, _ = self.measure_page(fleet_record())
+        for observed in ({'formFields': {'complete': False}, 'graphics': None, 'links': 'cap', 'lists': {'stop': 'cap'}, 'frames': {'stop': {}}}, {}, None):
+            record = fleet_record(); record['capture']['observed'] = observed
+            rows, status = self.measure_page(record)
+            self.assertEqual(rows, base, observed); self.assertNotIn('unfinishedSweeps', status)
+
+    def test_only_the_oracle_capture_decides_and_second_swaps_it(self):
+        gave_up = swept(fleet_record(), formFields=('cap', 'cap'))
+        rows, status = self.measure_page(fleet_record(), gave_up)
+        self.assertNotIn('unfinishedSweeps', status)
+        self.assertNotIn('unfinished-sweep', {r['kind'] for r in rows})
+        fleet, runs = measure.second_reading({measure.slug(PAGE): [fleet_record(), gave_up]}, [{PAGE: prediction()}, {PAGE: prediction()}])
+        rows, status = measure.measure([PAGE], fleet, runs)
+        self.assertEqual(self.kinds(rows, 'formFields'), {'unfinished-sweep'}); self.assertIn('unfinishedSweeps', status[PAGE])
+
+    def test_a_list_already_set_aside_keeps_its_kind_and_is_not_named_twice(self):
+        record = swept(left_open_record('Menu, button, expanded'), formFields=('cap', 'cap'), links=('cap', 'cap'))
+        rows, status = self.measure_page(record, left_open_record('Menu, button, expanded'))
+        self.assertEqual(self.kinds(rows, 'formFields'), {'page-state'})
+        self.assertNotIn('unfinishedSweeps', status)
+
+    def test_a_page_in_another_state_is_unchanged(self):
+        run = {PAGE: prediction(stops=('Accept cookies, button',))}
+        def read(record): return measure.measure([PAGE], {measure.slug(PAGE): [record, left_open_record(HIDE)]}, [run, run])
+        plain_rows, plain = read(left_open_record(HIDE))
+        rows, status = read(swept(left_open_record(HIDE), formFields=('cap', 'cap'), links=('deadline', 'deadline')))
+        self.assertEqual(plain[PAGE]['status'], 'other page state')
+        self.assertEqual((rows, status), (plain_rows, plain))
+        self.assertNotIn('unfinished-sweep', {r['kind'] for r in rows})
+
+    def test_a_unit_the_fleet_also_differs_on_is_unfinished_sweep_only(self):
+        first = swept(fleet_record(links=(*LINKS, 'Rotating, link')), links=('cap', 'cap'))
+        rows, _ = self.measure_page(first, fleet_record(links=LINKS), include_unstable=True)
+        self.assertEqual({r['kind'] for r in rows if r['channel'] == 'links'}, {'unfinished-sweep'})
+        self.assertEqual(len([r for r in rows if r['channel'] == 'links']), 3)
+
+    def test_a_channel_with_a_press_set_aside_keeps_page_state_over_a_fleet_differs_row(self):
+        self.assertEqual(measure.kind_of(True, True, True), 'page-state')
+        self.assertEqual(measure.kind_of(False, True, True), 'unfinished-sweep')
+        self.assertEqual(measure.kind_of(False, True), 'fleet-differs')
+        self.assertEqual(measure.kind_of(False, False), 'fleet-vs-passive')
+
+    def test_the_report_gives_the_figure_with_them_and_the_pages_and_stops(self):
+        rows, status = self.measure_page(swept(fleet_record(), formFields=('cap', 'cap'), graphics=('exhausted', 'deadline')))
+        rows, status = rows, {PAGE: status}
+        main, aside = [r for r in rows if r['kind'] == 'fleet-vs-passive'], [r for r in rows if r['kind'] == 'unfinished-sweep']
+        ok, n = sum(r['ok'] for r in main), len(main)
+        lines = measure.report(rows, status).split('\n')
+        at = lines.index(f'all channels: {ok} of {n} units agreed = {measure.rate(ok, n)}')
+        after = lines[at + 1:]
+        self.assertIn(f"figure with the 2 units of lists the fleet's sweep did not finish (unfinished-sweep, in no figure) counted too: {ok + 2} of {n + 2} units agreed = {measure.rate(ok + 2, n + 2)}", after)
+        self.assertIn(f'  unfinished sweep on {PAGE}: formFields 1, graphics 1', after)
+        self.assertIn(f'  sweeps the fleet did not finish on {PAGE}: formFields (cap/cap), graphics (exhausted/deadline)', lines)
+        self.assertEqual(len(aside), 2)
+
+    def test_the_report_of_a_reading_with_none_prints_nothing_of_them(self):
+        rows, status = self.measure_page(fleet_record())
+        text = measure.report(rows, {PAGE: status})
+        self.assertNotIn('unfinished', text); self.assertNotIn('did not finish', text)
