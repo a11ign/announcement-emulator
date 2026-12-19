@@ -48,6 +48,7 @@ class AMoveThatTheBrowserScrolledTo(Geometry):
         self.moved()
         self.see(60, top=900, scrolled=0, offscreen=True)
         self.see(200, top=900, scrolled=700, offscreen=False)
+        self.see(300, top=900, scrolled=700, offscreen=False)      # the page had come to rest at 200
         self.geometry = self.told[0]['diagnostics']['focusGeometry']
 
     def test_the_element_was_off_the_screen_at_the_press_and_on_it_after(self):
@@ -80,7 +81,28 @@ class AMoveOfOtherKinds(Geometry):
                 self.see(1, top=300, scrolled=0, offscreen=True, other=True, location={'left': 10, 'top': 300, 'width': width, 'height': height})
                 self.moved()
                 self.see(200, top=300, scrolled=435, offscreen=True, other=False, location={'left': 10, 'top': 300, 'width': width, 'height': height})
+                self.see(300, top=300, scrolled=435, offscreen=True, other=False, location={'left': 10, 'top': 300, 'width': width, 'height': height})
                 self.assertIs(self.told[0]['diagnostics']['focusGeometry']['staysOffScreen'], stays)
+
+    def test_a_page_still_scrolling_is_waited_for_and_what_it_comes_to_decides(self):
+        """18111 scrolls smoothly toward the element: a tree read half way shows it off the screen and one read at rest shows it on. Which of them the move was told from was the host's load (A11-740)."""
+        self.see(1, top=2155, scrolled=0, offscreen=True)
+        self.moved()
+        self.see(150, top=2155, scrolled=336, offscreen=True)      # half way
+        self.see(450, top=2155, scrolled=1600, offscreen=False)      # the scroll has come far enough, and the page is not known to be at rest
+        self.assertEqual(self.told, [], 'the move waits: the page is not at rest in any tree yet')
+        self.see(700, top=2155, scrolled=1600, offscreen=False)      # the same place as the tree before: at rest
+        self.assertEqual(self.told[0]['diagnostics']['focusGeometry']['after']['treeAt'], 450)
+        self.assertIs(self.told[0]['diagnostics']['focusGeometry']['staysOffScreen'], False)
+
+    def test_a_page_that_never_comes_to_rest_is_taken_from_its_last_tree_after_the_limit(self):
+        self.see(1, top=2155, scrolled=0, offscreen=True)
+        self.moved()
+        self.see(150, top=2155, scrolled=300, offscreen=True)
+        self.see(900, top=2155, scrolled=900, offscreen=True)
+        self.assertEqual(self.told, [])
+        self.see(1700, top=2155, scrolled=1500, offscreen=False)      # more than SCROLL_LIMIT_MS after the move
+        self.assertEqual(self.told[0]['diagnostics']['focusGeometry']['after']['treeAt'], 1700)
 
     def test_an_element_on_the_screen_is_told_at_once_and_has_no_tree_after(self):
         self.see(1, top=300, scrolled=0, offscreen=False)
@@ -103,6 +125,7 @@ class AUsersRun(Geometry):
         self.see(1, top=900, scrolled=0, offscreen=True)
         self.moved()
         self.see(200, top=900, scrolled=700, offscreen=False)
+        self.see(300, top=900, scrolled=700, offscreen=False)
         self.assertEqual(self.told, [{}])
 
 

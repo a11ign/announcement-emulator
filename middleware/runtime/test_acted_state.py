@@ -47,6 +47,18 @@ class TheFirstKey(StandInThatListsFormFields):
         loads = self.read(form(1, 3), form(2, 3), form(3, 3, ('keydown',)), form(4, 5, ('mutation',)))      # a widget that opens from the key: the test's, and neither the state's tree nor a late sweep
         self.assertEqual([r['lists']['formFields'] for r in loads], [['Field 0', 'Field 1', 'Field 2']])
 
+    def test_a_page_that_draws_late_is_swept_alike_whether_its_late_tree_came_before_the_first_key_or_with_it(self):
+        """18173 draws 20 more nodes 1.5 s after its load, and the test's first Tab comes about then: in one reading the late tree was read before the key (`observe`), in the other it was read for the key (`keydown`, `keyup`, no `focusin` yet). Both are the page as it loaded, and are swept alike (A11-740)."""
+        before = self.read(form(1, 3, ('loadComplete',)), form(2, 5, ('observe',)), form(3, 5, ('focusin', 'keydown', 'keyup')), form(4, 1, ('focusin', 'keydown', 'keyup')))
+        self.setUp()      # the second reading is of a runtime of its own
+        with_key = self.read(form(1, 3, ('loadComplete',)), form(2, 5, ('keydown', 'keyup', 'mutation')), form(3, 5, ('focusin', 'keydown', 'keyup')), form(4, 1, ('focusin', 'keydown', 'keyup')))
+        self.assertEqual([len(r['lists']['formFields']) for r in before], [5])
+        self.assertEqual([len(r['lists']['formFields']) for r in with_key], [5])
+
+    def test_a_key_tree_after_the_focus_moved_is_still_no_part_of_the_load(self):
+        (load,) = self.read(form(1, 3), form(2, 3, ('focusin', 'keydown')), form(3, 1, ('keyup',)))
+        self.assertEqual((len(load['lists']['formFields']), load['tree']['seq']), (3, 1))
+
     def test_a_page_with_no_key_is_swept_as_before_from_its_last_tree_when_the_run_ends(self):
         (load,) = self.read(form(1, 3), form(2, 4), form(3, 5))
         self.assertEqual((len(load['lists']['formFields']), load['tree']['seq'], load['trees'], load['endedBy']), (5, 3, 3, 'finish'))

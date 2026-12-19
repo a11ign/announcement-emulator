@@ -394,11 +394,27 @@ def stays_clipped(was, now):
 SCROLL_SETTLED_MS = 100      # a tree read within this time of a move shows the page before the browser has scrolled to the element: round 3's healthcare.gov trees began 11 to 17 ms after a focus and still had the node off the screen that the next, 76 ms after, has on it
 
 
+SCROLL_LIMIT_MS = 1500      # the longest a focus move waits for the page to stop scrolling toward the element, on the browser's clock (the time of the trees)
+
+
+def same_view(a, b):
+    """Whether two trees were read with the page scrolled to the same place (a tree recorded before A11-645 has no viewport, and says nothing of it)."""
+    va, vb = a.get('viewport') or {}, b.get('viewport') or {}
+    return all(va.get(key) == vb.get(key) for key in ('pageX', 'pageY'))
+
+
 def trees_around(trees, t, settle=0):
-    """(the tree in force at `t`, the first tree read `settle` ms or more after `t`): None for a side that no tree is on. A tree is in force once its read is over."""
+    """(the tree in force at `t`, the tree that shows the page after the move): None for a side that no tree is on. A tree is in force once its read is over. With `settle`, the page after the move is the first tree read `settle` ms or more after
+    `t` that the page was scrolled to the same place in as in the tree after it (or as in the tree before the move): the browser scrolls a focused element into view smoothly, and a tree read in the middle of that shows the element where the scroll had come to by the time the read
+    was made, which was the host's load and not the page's (18111, A11-740). A page that is still scrolling in the last tree read `SCROLL_LIMIT_MS` after the move has that tree taken, and until then none is, and the move waits."""
     kept = trees_since(trees, t)
     before = kept[0] if kept and kept[0]['t'] + kept[0].get('ms', 0) <= t else None
-    return before, next((snap for snap in kept if snap['t'] >= t + settle), None)
+    later = [snap for snap in kept if snap['t'] >= t + settle]
+    if not settle or before is None or not later: return before, (later[0] if later else None)
+    if same_view(before, later[0]): return before, later[0]      # the page was not scrolled
+    for snap, next_one in zip(later, later[1:]):
+        if same_view(snap, next_one): return before, snap      # it had come to rest by this tree
+    return before, (later[-1] if later[-1]['t'] >= t + SCROLL_LIMIT_MS else None)
 
 
 SCROLLING = 'scrolling'      # what `Predictor.answer` says of a focus move that waits for the browser to have scrolled
@@ -646,10 +662,14 @@ class Predictor:
         if loaded:
             page.trees.append(snap)
             if page.first_read_end is None: page.first_read_end = snap['t'] + snap.get('ms', 0)
-        if loaded and read_for_a_key(snap):      # the test pressed a key
+        keyed = loaded and read_for_a_key(snap)      # the test pressed a key
+        if keyed:
             page.quiet = None      # a page that went quiet is not opened again by what the test does to it
-            if page.state and page.state['trigger'] == 'load' and page.state['trees']: page.state['acted'] = True      # nor is the load's tree a page after the first key (the first tree of a state is its page, whatever made it; a route is the page's own, and what it draws after a key is it): the page it is of is what it had loaded before, whatever the load's timing
-        if page.state and loaded and not page.state.get('acted'): self.keep_in_state(page, snap)
+            moved = 'focusin' in (snap.get('why') or ())
+            if page.state and page.state['trigger'] == 'load' and page.state['trees'] and moved: page.state['acted'] = True      # nor is the load's tree a page after the first key's focus move (the first tree of a state is its page, whatever made it; a route is the page's own, and what it draws after a key is it): the page it is of is what it had loaded before, whatever the load's timing
+        if page.state and loaded and not page.state.get('acted'):
+            self.keep_in_state(page, snap)
+            if keyed and page.state['trigger'] == 'load': page.state['acted'] = True      # the first key's own read, before the focus moved, is the last tree of the load: a page that draws late (18173, 20 nodes 1.5 s after the load) is in it or not by the page's timing and not by the test's, whichever read the key's came with (A11-740)
         elif page.quiet and loaded: self.late_tree(page, snap)
         self.sweep_dialog(page)
         if loaded:
