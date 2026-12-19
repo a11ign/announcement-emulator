@@ -1791,5 +1791,359 @@
    ],
    "note": "F-rec agreed minus measured platform units: computed, not read; fills no evidence field (ADR 0047)"
   }
+ },
+ "same_moment": {
+  "what": "Foresay 4ce42a4d, DevTools tree. M-live-3 is the macOS live reading of run 50555065761 (record=1, dispatched by the Owner at 23:41Z on #154); L-live-4 is a Linux live reading made while it ran. Per build the two overlap in time (README).",
+  "chain (F-rec, F-def, L-live-4, M-live-3)": {
+   "159.0.8154.6": {
+    "units": 2104,
+    "agreed": 1727,
+    "misses": 377,
+    "byCause": {
+     "already missed on Linux frozen": 97,
+     "page drift": 154,
+     "platform": 59,
+     "flip-flop": 43,
+     "not judged on an earlier reading": 24
+    },
+    "byPage": {
+     "https://hawaii.gov/": {
+      "not judged on an earlier reading": 15
+     },
+     "https://languagetool.org/": {
+      "platform": 22,
+      "already missed on Linux frozen": 5
+     },
+     "https://mo.gov/": {
+      "already missed on Linux frozen": 7
+     },
+     "https://parachutehome.com/": {
+      "already missed on Linux frozen": 3,
+      "not judged on an earlier reading": 5,
+      "flip-flop": 30
+     },
+     "https://portlandmaine.gov/": {
+      "platform": 15,
+      "page drift": 1
+     },
+     "https://tacoma.gov/": {
+      "page drift": 2,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.allbirds.com/": {
+      "page drift": 95
+     },
+     "https://www.coloradocollege.edu/": {
+      "already missed on Linux frozen": 10,
+      "flip-flop": 9
+     },
+     "https://www.dallasobserver.com/": {
+      "page drift": 35,
+      "platform": 9,
+      "flip-flop": 1,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.everlane.com/": {
+      "not judged on an earlier reading": 2,
+      "flip-flop": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.k-state.edu/": {
+      "already missed on Linux frozen": 51,
+      "page drift": 1,
+      "platform": 2
+     },
+     "https://www.ntnu.no/": {
+      "already missed on Linux frozen": 2
+     },
+     "https://www.pcloud.com/": {
+      "platform": 9,
+      "flip-flop": 2,
+      "page drift": 2
+     },
+     "https://www.tampa.gov/": {
+      "already missed on Linux frozen": 2,
+      "page drift": 3
+     },
+     "https://www.tommybahama.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.uc.edu/": {
+      "page drift": 2
+     },
+     "https://www.unt.edu/": {
+      "platform": 2,
+      "page drift": 13,
+      "already missed on Linux frozen": 15
+     }
+    },
+    "readings": {
+     "F-rec": {
+      "agreed": 2141,
+      "units": 2307
+     },
+     "F-def": {
+      "agreed": 2190,
+      "units": 2345
+     },
+     "L-live": {
+      "agreed": 1564,
+      "units": 1841
+     },
+     "M-live": {
+      "agreed": 1727,
+      "units": 2104
+     }
+    },
+    "alreadyMissedWhose": {
+     "https://languagetool.org/": {
+      "foresay": 5
+     },
+     "https://mo.gov/": {
+      "foresay": 6,
+      "walk start": 1
+     },
+     "https://parachutehome.com/": {
+      "foresay": 3
+     },
+     "https://tacoma.gov/": {
+      "foresay": 1
+     },
+     "https://www.coloradocollege.edu/": {
+      "foresay": 10
+     },
+     "https://www.dallasobserver.com/": {
+      "foresay": 1
+     },
+     "https://www.k-state.edu/": {
+      "foresay": 51
+     },
+     "https://www.ntnu.no/": {
+      "foresay": 2
+     },
+     "https://www.tampa.gov/": {
+      "foresay": 2
+     },
+     "https://www.unt.edu/": {
+      "foresay": 15
+     }
+    }
+   },
+   "160.0.8195.19": {
+    "units": 2104,
+    "agreed": 1725,
+    "misses": 379,
+    "byCause": {
+     "already missed on Linux frozen": 95,
+     "viewport (harness)": 1,
+     "page drift": 160,
+     "platform": 77,
+     "flip-flop": 17,
+     "not judged on an earlier reading": 29
+    },
+    "byPage": {
+     "https://hawaii.gov/": {
+      "not judged on an earlier reading": 15
+     },
+     "https://languagetool.org/": {
+      "platform": 24,
+      "already missed on Linux frozen": 5
+     },
+     "https://mo.gov/": {
+      "already missed on Linux frozen": 7
+     },
+     "https://parachutehome.com/": {
+      "flip-flop": 2,
+      "not judged on an earlier reading": 5,
+      "already missed on Linux frozen": 1
+     },
+     "https://portlandmaine.gov/": {
+      "platform": 15,
+      "page drift": 1
+     },
+     "https://tacoma.gov/": {
+      "page drift": 2,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.allbirds.com/": {
+      "page drift": 99,
+      "already missed on Linux frozen": 5,
+      "flip-flop": 7,
+      "platform": 1
+     },
+     "https://www.coloradocollege.edu/": {
+      "already missed on Linux frozen": 5,
+      "flip-flop": 5
+     },
+     "https://www.dallasobserver.com/": {
+      "page drift": 36,
+      "platform": 1,
+      "already missed on Linux frozen": 1
+     },
+     "https://www.everlane.com/": {
+      "not judged on an earlier reading": 7,
+      "already missed on Linux frozen": 1,
+      "flip-flop": 1
+     },
+     "https://www.hickoryfarms.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.k-state.edu/": {
+      "already missed on Linux frozen": 51,
+      "page drift": 3,
+      "platform": 6
+     },
+     "https://www.ntnu.no/": {
+      "already missed on Linux frozen": 1
+     },
+     "https://www.orvis.com/": {
+      "platform": 18,
+      "flip-flop": 1
+     },
+     "https://www.pcloud.com/": {
+      "platform": 12,
+      "page drift": 2
+     },
+     "https://www.tampa.gov/": {
+      "already missed on Linux frozen": 2,
+      "page drift": 3
+     },
+     "https://www.tommybahama.com/": {
+      "not judged on an earlier reading": 1
+     },
+     "https://www.uc.edu/": {
+      "page drift": 2
+     },
+     "https://www.unt.edu/": {
+      "page drift": 12,
+      "already missed on Linux frozen": 15,
+      "flip-flop": 1,
+      "viewport (harness)": 1
+     }
+    },
+    "readings": {
+     "F-rec": {
+      "agreed": 2140,
+      "units": 2307
+     },
+     "F-def": {
+      "agreed": 2151,
+      "units": 2345
+     },
+     "L-live": {
+      "agreed": 1539,
+      "units": 1841
+     },
+     "M-live": {
+      "agreed": 1725,
+      "units": 2104
+     }
+    },
+    "alreadyMissedWhose": {
+     "https://languagetool.org/": {
+      "foresay": 5
+     },
+     "https://mo.gov/": {
+      "foresay": 6,
+      "walk start": 1
+     },
+     "https://parachutehome.com/": {
+      "foresay": 1
+     },
+     "https://tacoma.gov/": {
+      "foresay": 1
+     },
+     "https://www.allbirds.com/": {
+      "foresay": 5
+     },
+     "https://www.coloradocollege.edu/": {
+      "foresay": 5
+     },
+     "https://www.dallasobserver.com/": {
+      "foresay": 1
+     },
+     "https://www.everlane.com/": {
+      "foresay": 1
+     },
+     "https://www.k-state.edu/": {
+      "foresay": 51
+     },
+     "https://www.ntnu.no/": {
+      "foresay": 1
+     },
+     "https://www.tampa.gov/": {
+      "foresay": 2
+     },
+     "https://www.unt.edu/": {
+      "foresay": 15
+     }
+    }
+   }
+  },
+  "linuxLiveRepeat (L-live-3 against L-live-4, 20 min apart)": {
+   "159.0.8154.6": {
+    "inBoth": 1834,
+    "agreeAgree": 1527,
+    "missMiss": 273,
+    "agreeThenMiss": 4,
+    "missThenAgree": 30,
+    "onlyInFirst": 0,
+    "onlyInSecond": 7
+   },
+   "160.0.8195.19": {
+    "inBoth": 1841,
+    "agreeAgree": 1524,
+    "missMiss": 275,
+    "agreeThenMiss": 27,
+    "missThenAgree": 15,
+    "onlyInFirst": 0,
+    "onlyInSecond": 0
+   }
+  },
+  "macosRepeat (M-live-2 against M-live-3, 1 h apart)": {
+   "159.0.8154.6": {
+    "inBoth": 2104,
+    "agreeAgree": 1691,
+    "missMiss": 340,
+    "agreeThenMiss": 37,
+    "missThenAgree": 36,
+    "onlyInFirst": 0,
+    "onlyInSecond": 0
+   },
+   "160.0.8195.19": {
+    "inBoth": 2104,
+    "agreeAgree": 1683,
+    "missMiss": 328,
+    "agreeThenMiss": 51,
+    "missThenAgree": 42,
+    "onlyInFirst": 0,
+    "onlyInSecond": 0
+   }
+  },
+  "platformByTree": {
+   "160.0.8195.19": {
+    "platform": 77,
+    "sameTree": 1,
+    "differentTree": 76
+   },
+   "159.0.8154.6": {
+    "platform": 59,
+    "sameTree": 0,
+    "differentTree": 59
+   }
+  },
+  "estimateFromMeasuredCounts": {
+   "160.0.8195.19": [
+    2063,
+    2307
+   ],
+   "159.0.8154.6": [
+    2082,
+    2307
+   ],
+   "note": "F-rec agreed minus measured platform units: computed, not read; fills no evidence field (ADR 0047)"
+  }
  }
 }

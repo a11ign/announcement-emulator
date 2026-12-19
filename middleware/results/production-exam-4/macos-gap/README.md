@@ -1,4 +1,4 @@
-The macOS-live gap on exam 4 is mostly the live page, not the platform: of Foresay's 418 macOS-live misses on Chromium 160 (359 on 159) in #151's reading, 99 (96) are missed on the Linux frozen copy too, 162 (155) are page drift, 86 (68) are platform or the 70 minutes between the two readings, and 19 (17) are the viewport. Measured again 35 minutes from a Linux live reading (run 50549216925, A11-744), platform is 67 (160, changed: it was 86) and 70 (159, did not change: it was 68) units, 3.2% and 3.3%, nearly all on pages whose tree differs on macOS. allbirds.com is page drift: its live page opens a signup dialog that traps the Tab walk.
+The macOS-live gap on exam 4 is mostly the live page, not the platform: of Foresay's 418 macOS-live misses on Chromium 160 (359 on 159) in #151's reading, 99 (96) are missed on the Linux frozen copy too, 162 (155) are page drift, 86 (68) are platform or the 70 minutes between the two readings, and 19 (17) are the viewport. Measured at the same moment as a Linux live reading (run 50555065761, A11-744), platform is 77 (160) and 59 (159) units, 3.7% and 2.8%: it did not change (it was 86 and 68), and nearly all of it is on pages whose tree differs on macOS. allbirds.com is page drift: its live page opens a signup dialog that traps the Tab walk.
 
 # The macOS-live gap on exam 4, split into page drift, platform and the rest (A11-741)
 
@@ -64,45 +64,44 @@ It is **not** macOS and not the pages' own state: it is the set of pages. The fi
 
 Yes, in part, and the number is an upper bound. In #151's reading 86 / 68 units (4.2% / 3.3% of M-live's units, over the 1%) are read correctly by Linux live and wrongly by macOS live, (the unit agreed on the frozen copy and on the live page on Linux). They sit on few pages: languagetool.org 24, dallasobserver.com 20, orvis.com 18 (160 only), portlandmaine.gov 15, and a few others.
 
-The measured pair above (35 minutes apart) gives 67 / 70 and agrees. Two things make the earlier 86 / 68 an upper bound.
+The same-moment pair above gives 77 / 59 and the 35-minute pair 67 / 70; they agree with it. Two things make the earlier 86 / 68 an upper bound.
 
 * M-live was read 1 h 10 min before L-live, so some of it is the live page changing meanwhile. The second Linux live reading (L-live-2, 25 min after the first) shows how much a live page moves in that time on Linux alone: 17 units turn from agreed to missed on 160 and 40 on 159, with 0 and 15 turning back (of 1841). Counting a unit as agreed only where both Linux live readings agree, platform is 81 / 64 units (3.9% / 3.1%); page drift 167 / 159. Both ways it stays over 1%.
 * No macOS tree was kept, so the plan's check on the tree (a unit's node present on both sides with different speech, or missing on macOS) was **not made**. What the first pages show, read locally: languagetool.org's macOS reading names different content from both Linux live readings for some headings and links (the page serves content that depends on the visitor's system, which is platform in the sense of the ticket and cannot be fixed in Foresay), portlandmaine.gov's 15 platform units (13 of them headings) are on a page whose Linux frozen and live trees are identical (1226 nodes both, all equal), which points at the macOS reading itself, and orvis.com's 160 misses are `chromium build` class headings and landmarks. A recording of the macOS trees settles which; the workflow now can keep one (below).
 * The viewport is not the platform: F-rec to F-def moves 19 / 17 units (0.9% / 0.8%, under 1%), all on parachutehome.com, and the window is 1920x1009 in both F-def and L-live. The default viewport is not the cause of the gap, and reading macOS at the records' viewport would not remove it.
 
-## The macOS figures, measured 35 minutes from the Linux live reading (A11-744)
+## The macOS figures, measured at the same moment (A11-744)
 
-Run 50549216925 (`record=1`, dispatched by the Owner on #154, 22:41 to 22:49Z) succeeded. All 8 shards uploaded `digest.json`: 160.0.8195.19 shards 1 to 4 hold 8, 7, 7 and 6 pages, and so do 159.0.8154.6's (28 pages for each build). Its macOS live reading is **M-live-2**. It was paired with **L-live-3**, a Linux live reading made for it (23:20 to 23:27Z).
-
-**The pair is not same-moment.** M-live-2 ended 34 min (160) and 35 min (159) before L-live-3 began, against 70 min for #151's M-live. No Linux reading ran at 22:41 and one cannot be made afterwards, and the worker did not push a stamp to start a second macOS run (a run is the person's). The `record: 1` stamp on a side branch is the way to a pair with overlapping times: ask for it if 35 minutes is too far.
+The Owner dispatched `production-exam.yml` on #154 with `record=1` (run 50555065761, 23:41Z), and a Linux live reading was made while it ran. **They overlap in time**: on 160 the Linux reading ran 23:42:25 to 23:45:56Z and the macOS jobs 23:41:43 to 23:45:05Z; on 159 the Linux reading ran 23:45:56 to 23:49:27Z and the macOS jobs 23:41:43 to 23:48:47Z. All 8 shards of the run uploaded `digest.json` (8, 7, 7 and 6 pages for each build, 28 in all). The macOS reading is **M-live-3**, the Linux one **L-live-4**.
 
 | | Chromium 160 | Chromium 159 |
 |---|---|---|
-| M-live-2 (macOS live) agrees | 82.4% (1734 of 2104) | 82.1% (1728 of 2104) |
-| M-live of #151 (earlier reading) | 79.8% (1648 of 2066) | 82.6% (1707 of 2066) |
-| L-live-3 (Linux live) agrees | 84.2% (1551 of 1841) | 83.5% (1531 of 1834) |
-| **platform** (L-live-3 agrees, M-live-2 misses) | **67 (3.2%)** | **70 (3.3%)** |
-| of them: same tree on both sides | 4 | 0 |
-| of them: different tree | 63 | 70 |
-| page drift | 139 (6.6%) | 145 (6.9%) |
-| misses of M-live-2 | 370 | 376 |
+| M-live-3 (macOS live) agrees | 82.0% (1725 of 2104) | 82.1% (1727 of 2104) |
+| L-live-4 (Linux live) agrees | 83.6% (1539 of 1841) | 85.0% (1564 of 1841) |
+| **platform** (L-live-4 agrees, M-live-3 misses) | **77 (3.7%)** | **59 (2.8%)** |
+| of them: same tree on both sides | 1 | 0 |
+| of them: different tree | 76 | 59 |
+| page drift | 160 (7.6%) | 154 (7.3%) |
+| misses of M-live-3 | 379 | 377 |
 
-M-live-2 compares 2104 units against #151's 2066 (38 units on pages the first macOS reading did not compare), so the two macOS figures are not over the same units. The unit counts of the first macOS reading's 38 extra units are *not judged earlier* in the chain.
+**The platform share did not change.** On 160 it is 77 units against 86 in #151's reading (9 fewer, under the Linux live repeat noise of 17); on 159 it is 59 against 68 (9 fewer, under 40). Platform stays over 1% on both builds, and page drift (7.3% to 7.6%) is the bigger part of the gap. The measured values over the three pairs read so far are 67 to 86 on 160 and 59 to 70 on 159.
 
-**The platform share: did it change?** On 160 it **changed**, down from 86 to 67 units (19, over the Linux live repeat noise of 17). On 159 it **did not change**: 68 to 70 units (2, under the noise of 40). The earlier 86 included some of the 70 minutes between its two readings; the 67 is 35 minutes, and the Linux repeat of this reading (L-live-2 against L-live-3, 1 h 27 min apart) turns 20 units from agreed to missed on 160 and 31 on 159, so the same noise is still inside both counts. Platform stays over 1% on both builds.
+**Same tree or different tree.** Nearly every platform unit is on a page whose last tree differs between Linux live and macOS live (`tree-diff.json`): languagetool.org 22 to 24 units (48 nodes only on Linux, 39 only on macOS), portlandmaine.gov 15 (Linux 1226 nodes, macOS 1475), orvis.com 18 on 160 (the macOS tree holds 57 of 424 nodes: the page is cut short there), pcloud.com 9 to 12, dallasobserver.com 9 on 159. Only one unit on 160 (allbirds.com) has the same tree on both sides. So the platform units are content the site serves to a macOS visitor, or a tree macOS reads differently, not a walk that differs on one tree.
 
-**Same tree or different tree.** Nearly all platform units are on pages whose last tree differs between Linux live and macOS live (`tree-diff.json`): languagetool.org 22 (48 nodes only on Linux, 39 only on macOS), portlandmaine.gov 15 (Linux 1226 nodes, macOS 1475, 295 only on macOS: the first readings had called this page's trees equal, which was Linux frozen against Linux live), orvis.com 18 on 160 (the macOS tree holds 57 of the 424 nodes: the page is cut short on macOS, a walk or timing difference on that reading), dallasobserver.com 14 on 159, pcloud.com 3 to 8. Only allbirds.com's 4 units on 160 have the same tree on both sides. So the platform units are content the site serves to a macOS visitor, or a tree that macOS reads differently, and not a walk that differs on the same tree. Three pages (tuftandneedle.com on both builds, everlane.com on 160, hickoryfarms.com on 159) have a macOS digest with far fewer nodes than Linux: a macOS page that did not finish loading.
+**The macOS figure on frozen pages** (computed from measured counts, not read; it fills no evidence field, ADR 0047): F-rec (92.8%) minus the measured platform units: **89.4% on 160 (2063 of 2307) and 90.2% on 159 (2082 of 2307)**. The earlier estimate, from readings 70 minutes apart, was 89.0% and 89.9%.
 
-**The macOS figure on frozen pages (computed from measured counts, not read; it fills no evidence field, ADR 0047):** F-rec (92.8%) minus the measured platform units: **89.9% on 160 (2073 of 2307) and 89.8% on 159 (2071 of 2307)**. The earlier estimate, from readings 70 minutes apart, was 89.0% and 89.9% (2054 and 2073 of 2307, platform 86 and 68).
+**Repeats.** The macOS reading moves between two readings (M-live-2 against M-live-3, an hour apart, over 2104 units): on 160, 51 units turn from agreed to missed and 42 back; on 159, 37 and 36. The Linux live reading repeats (L-live-3 against L-live-4, 20 min apart): 27 and 15 on 160, 4 and 30 on 159.
 
-**Repeat of the macOS reading.** M-live (#151) against M-live-2 over the 2066 units both hold: on 160, 21 units turn from agreed to missed and 84 back; on 159, 69 and 67. The macOS figure moves by more than the platform share between two readings.
+### An earlier pair, 35 minutes apart
+
+Before run 50555065761, run 50549216925 (22:42 to 22:49Z, also `record=1`, 8 digests) was read against a Linux reading made after it (23:20 to 23:27Z, 34 and 35 min later): M-live-2 82.4% / 82.1%, platform 67 (3.2%) / 70 (3.3%), 63 / 70 of them on a different tree. It is kept under `measured_pair_35_min_apart` in `units.json` and `tree-diff.json`. M-live (#151, 70 min) gave 86 / 68 and the estimate 89.0% / 89.9% (2054 and 2073 of 2307).
 
 ## The fix for the loop (A11-740)
 
 Platform units are 3.1% to 4.2% of macOS's units, over the 1% at which the plan names a fix. The fix is not the viewport (under 1%). It is:
 
 1. **Do not read macOS live as a measure of Foresay.** Page drift (7.5% to 7.8%) and the platform column together are what a live reading cannot separate; the loop's development figure should stay on frozen copies (Linux), as it is.
-2. (The pair of A11-744 is 35 minutes apart; a run whose times overlap Linux's is still to make.) **Pair every macOS live reading with a Linux live reading made at the same moment, and keep the macOS tree digests** (`record=1`, below), so platform is `macOS minus Linux live` read together and not an hour apart, and each platform unit is told apart as a timing or walk difference or a different tree. This is the first follow-up, filed through `writer-request.json`.
+2. (Done in A11-744: run 50555065761.) **Pair every macOS live reading with a Linux live reading made at the same moment, and keep the macOS tree digests** (`record=1`, below), so platform is `macOS minus Linux live` read together and not an hour apart, and each platform unit is told apart as a timing or walk difference or a different tree. This is the first follow-up, filed through `writer-request.json`.
 3. Pages whose content depends on the visitor's system (languagetool.org here) belong in the macOS reading's "fleet page state", not in Foresay's figure. Four pages (languagetool.org, dallasobserver.com, orvis.com, portlandmaine.gov) hold 77 of the 86 platform units on 160; three of them hold 58 of the 68 on 159.
 
 ## What this change adds
@@ -114,7 +113,7 @@ Platform units are 3.1% to 4.2% of macOS's units, over the 1% at which the plan 
 ## Limits
 
 * One reading of each; the Linux live pair is the only estimate of noise, and it is 25 minutes apart.
-* M-live is #151's reading, 70 minutes before L-live. The pair of A11-744 is 35 minutes apart (M-live-2 ended before L-live-3 began), not simultaneous: a workflow run is the person's, and the worker started none.
+* M-live is #151's reading, 70 minutes before L-live; the same-moment pair of A11-744 (M-live-3 and L-live-4) overlaps in time on both builds.
 * L-live compared 18 pages, M-live 20: units of the two pages L-live did not compare are counted as *not judged earlier*.
 * The 38 units that F-def's figure holds beyond F-rec's (2345 against 2307) were not run down.
 * Exams 1 to 3 are not measured; the same causes plausibly explain their 73–88% live, but this note says nothing of them.
@@ -133,3 +132,5 @@ python3 agreement/macos_gap.py digest <recording>... --out <digest.json> --pages
 `units.json` holds the three `chain` runs (the first live reading, the second, and both agreeing), the two-reading chain, `repeat` and the estimate (`estimate_frozen`, tested). `spread.json` is `spread` for both builds; `tree-diff.json` is `tree-diff` for both builds.
 
 A11-744 (the pair of the section above): a Linux live reading, `EXAM=production-exam-4 FROZEN_HOME=<own home> SHARDS=2 AE_RECORD=<dir>/L-<build>-%p.jsonl production_exam.sh read live <build>`, for 160 (23:20:20 to 23:23:54Z) then 159 (23:23:55 to 23:27:20Z); run 50549216925's 4 shards of each build merged with `merge_shards.py`, then `production_exam.sh score` and `units/build_units.py`, `macos_gap.py chain` with F-rec, F-def, L-live-3 and M-live-2, `repeat`, `digest` of the Linux recordings and `tree-diff` of each page's Linux digest against its macOS digest. They are under the key `measured_pair_35_min_apart` of `units.json` and `tree-diff.json`, and in `readings.json`. The artifacts of run 50549216925 were saved to `~/.local/share/a11ign/production-exam-4/macos-gap/run-50549216925/` (never committed).
+
+The same-moment pair (A11-744, run 50555065761): the Linux live reading was `EXAM=production-exam-4 FROZEN_HOME=<own home> SHARDS=2 AE_RECORD=<dir>/L-<build>-%p.jsonl production_exam.sh read live <build>`, started at 23:42Z while the run was in progress; the run's 4 shards of each build were merged with `merge_shards.py`, then `production_exam.sh score`, `macos_gap.py chain` (F-rec, F-def, L-live-4, M-live-3), `repeat`, `digest` and `tree-diff`. The counts are under the key `same_moment`, and the run's artifacts are saved off-repo.

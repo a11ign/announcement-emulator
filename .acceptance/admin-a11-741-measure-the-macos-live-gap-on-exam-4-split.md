@@ -5,8 +5,8 @@ Adds `macos_gap.py` (chain, repeat, spread, digest, tree-diff) with its test, a 
 Acceptance:
 ```bash
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_macos_gap.py' -v
-grep -q 'The macOS figures, measured' middleware/results/production-exam-4/macos-gap/README.md
-grep -q 'measured_pair_35_min_apart' middleware/results/production-exam-4/macos-gap/units.json
+grep -q 'The macOS figures, measured at the same moment' middleware/results/production-exam-4/macos-gap/README.md
+grep -q 'same_moment' middleware/results/production-exam-4/macos-gap/units.json
 python3 - <<'PY'
 import json
 units = json.load(open('middleware/results/production-exam-4/macos-gap/units.json'))

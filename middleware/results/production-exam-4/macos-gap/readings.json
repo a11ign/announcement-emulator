@@ -178,7 +178,59 @@
     ]
    },
    "pages": "not counted"
+  },
+  {
+   "id": "L-live-4",
+   "what": "Linux live, default viewport, read while run 50555065761 ran (A11-744)",
+   "source": "A11-744",
+   "read": {
+    "160.0.8195.19": [
+     "2026-12-19T23:42:25Z",
+     "2026-12-19T23:45:56Z"
+    ],
+    "159.0.8154.6": [
+     "2026-12-19T23:45:56Z",
+     "2026-12-19T23:49:27Z"
+    ]
+   },
+   "figure": {
+    "160.0.8195.19": [
+     1539,
+     1841
+    ],
+    "159.0.8154.6": [
+     1564,
+     1841
+    ]
+   },
+   "pages": 18
+  },
+  {
+   "id": "M-live-3",
+   "what": "macOS live, default viewport, record=1 (run 50555065761); all 8 shards uploaded digest.json (8+7+7+6 pages for each build)",
+   "source": "run 50555065761",
+   "read": {
+    "160.0.8195.19": [
+     "2026-12-19T23:41:43Z",
+     "2026-12-19T23:45:05Z"
+    ],
+    "159.0.8154.6": [
+     "2026-12-19T23:41:43Z",
+     "2026-12-19T23:48:47Z"
+    ]
+   },
+   "figure": {
+    "160.0.8195.19": [
+     1725,
+     2104
+    ],
+    "159.0.8154.6": [
+     1727,
+     2104
+    ]
+   },
+   "pages": "not counted"
   }
  ],
- "gapBetweenMacosAndLinuxLive": "M-live was read 1 h 10 min before L-live and 1 h 38 min before L-live-2. A fresh macOS reading at the same moment as a Linux live one was not made: it needs the workflow dispatched, which only a person does. A11-744: M-live-2 ended 34 min (160) and 35 min (159) before L-live-3 began. The workflow was not started by the worker (a run is the person's), so this is the fallback pair, not a same-moment one."
+ "gapBetweenMacosAndLinuxLive": "M-live was read 1 h 10 min before L-live and 1 h 38 min before L-live-2. A fresh macOS reading at the same moment as a Linux live one was not made: it needs the workflow dispatched, which only a person does. A11-744: M-live-2 ended 34 min (160) and 35 min (159) before L-live-3 began. The workflow was not started by the worker (a run is the person's), so this is the fallback pair, not a same-moment one. A11-744 round 2: M-live-3 and L-live-4 overlap in time on both builds (the same-moment pair)."
 }
