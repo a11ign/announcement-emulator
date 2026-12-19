@@ -118,6 +118,15 @@ Fixed, with the pages in [`frozen-pages.json`](frozen-pages.json), before the fi
 - **The live side** is the same pages at their live addresses, read by the same package in the same session, against the records their rounds committed.
 - **The measure** is unchanged: `measure_round.sh`, `round.py report`, `round2_records.py bars` and `causes`.
 
+## The shared server
+
+The development pages are served by one **user service on the agents host**, `announcement-emulator-frozen-pages.service`, from port 18100. The fleet's quick checks and gates and Foresay's measure tickets read it, so no run owns its lifetime (A11-722). The block **18100-18299 is reserved to it**: it serves 84 pages today, to 18183.
+
+- **A run reads it and never starts or stops it.** `frozen_pages.sh serve-start`, `serve-stop` and `record` (which deletes the served snapshots) exit 3 with a message while the service runs. `dev_loop.sh` and `unexplained_split.sh` use it as it is.
+- **Is it up?** `sh middleware/agreement/frozen_pages.sh serving` exits 0 when it is, or `curl` a page's port (`<address>:18100`). If it is down, look: `systemctl --user status announcement-emulator-frozen-pages` and `journalctl --user -u announcement-emulator-frozen-pages`. It restarts itself within 5 s of a crash or a kill. **Never `serve-start` it.** To install it again: `sh middleware/agreement/frozen_pages.sh service-install <address> 18100`.
+- **A different page set** is served on the ticket's own `FROZEN_HOME` and ports, never 18100-18299: `FROZEN_HOME=<a home of the ticket's own>`, `record` there, then `serve-start --own <address> <port from 18300>`, and `serve-stop --own` when done. `--own` refuses the shared home and the reserved block, with or without the service running. Pick a block nobody else serves (the exam's is 18300 on).
+- **Updating it to a newer `main`:** run `service-install <address> 18100` again. The service runs from a fixed clone at `~/.local/share/a11ign/frozen-pages-service/announcement-emulator`, detached at `origin/main`, which only `service-install` moves. The address is in `~/.config/a11ign/announcement-emulator-frozen-pages.env` on the host, never in this repository. `service-uninstall` removes the service and keeps the clone and the home.
+
 ## The run
 
 - **Freeze:** commit `c7a2512` (the tool, `frozen-pages.json`, the Method above), 2026-12-15 22:18:18Z, before the first fleet capture of these pages. `frozen-pages.json` here is that commit's, unchanged.
@@ -125,14 +134,14 @@ Fixed, with the pages in [`frozen-pages.json`](frozen-pages.json), before the fi
 - **Foresay:** live pages 22:18Z to 22:39Z, frozen pages 23:55Z to 00:09Z (64 pages: `regex101.com`'s copy was not read, its page being in no figure).
 - **Committed here:** `frozen-pages.json` (the 65, with `capture-host` for the server's address), `fleet-job.json`, `fleet-records.tar.gz` and its `.sha256` (the two records of each of the 65 pages), `bars.txt`, `causes.txt`, `figures.json`. **Not committed:** the snapshots, HARs and Foresay reports (third parties' pages and speech; ADR 0047). They are under `~/.local/share/a11ign/frozen-pages` on the agents host.
 
-To run it again, from the repository's root (`<address>` is the agents host's LAN address):
+To run it again, from the repository's root (`<address>` is the agents host's LAN address; `FROZEN_HOME` is a home of your own, since the shared one is the service's):
 
 ```sh
-export FROZEN_HOME=~/.local/share/a11ign/frozen-pages
+export FROZEN_HOME=~/.local/share/a11ign/<your ticket>-frozen-pages
 DEV_LOOP_HOME=$FROZEN_HOME middleware/agreement/dev_loop.sh $FROZEN_HOME/live-pass      # one pass of A11-627's loop: it builds the package and makes a project for each Chromium build
 python3 middleware/agreement/frozen_pages.py dev $FROZEN_HOME/dev-pages.json middleware/results/agreement-round-4 middleware/results/agreement-round-2 middleware/results/agreement-round-3 --captured-only agreement-round-4
-middleware/agreement/frozen_pages.sh record $FROZEN_HOME/dev-pages.json
-middleware/agreement/frozen_pages.sh serve-start <address>
+middleware/agreement/frozen_pages.sh record $FROZEN_HOME/dev-pages.json      # a FROZEN_HOME of your own: it refuses the shared one (see "The shared server")
+middleware/agreement/frozen_pages.sh serve-start --own <address> <port from 18300>
 middleware/agreement/frozen_pages.sh gate $FROZEN_HOME/dev-pages.json middleware/results/frozen-pages/frozen-pages.json
 python3 -c 'import json, sys; print(json.dumps([p["url"] for p in json.load(open(sys.argv[1]))["sample"]]))' $FROZEN_HOME/frozen-pages-real.json > $FROZEN_HOME/fleet-urls.json
 fleet capture submit --pages $FROZEN_HOME/fleet-urls.json --boxes ready --passes 2 --steps 600 --probe typing,dialog --label A11-630      # then wait for the job it names
@@ -140,7 +149,7 @@ middleware/agreement/frozen_pages.sh collect <job ID>
 middleware/agreement/frozen_pages.sh read frozen
 middleware/agreement/frozen_pages.sh read live middleware/results/frozen-pages/frozen-pages.json
 middleware/agreement/frozen_pages.sh score middleware/results/frozen-pages/frozen-pages.json middleware/results/frozen-pages
-middleware/agreement/frozen_pages.sh serve-stop
+middleware/agreement/frozen_pages.sh serve-stop --own
 ```
 
-**To read the frozen pages again after a fix** (A11-627): build with `dev_loop.sh` as above, then `serve-start`, `read frozen` and `score`. No new fleet capture is needed while the snapshots, `records` and the live reading are on the host; a new `record` makes other bytes, which these records do not describe. `dev_loop.sh` does not read this set itself: that is not wired here.
+**To read the frozen pages again after a fix** (A11-627): build with `dev_loop.sh` as above, then `serve-start --own` (or use the shared server, for the development pages it serves), `read frozen` and `score`. No new fleet capture is needed while the snapshots, `records` and the live reading are on the host; a new `record` makes other bytes, which these records do not describe. `dev_loop.sh` does not read this set itself: that is not wired here.

@@ -17,8 +17,11 @@ python3 "$HERE/unexplained_split.py" job "$OUT/split-job.json" "$OUT/scored/froz
 FROZEN_BIND="${FROZEN_BIND:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$FROZEN_HOME/serve.json")}"
 export FROZEN_BIND
 PROJECT="$(ls -d "$HOME_DIR"/projects/*/package.json | tail -1)"
-sh "$HERE/frozen_pages.sh" serve-start "$FROZEN_BIND" 18100 > /dev/null 9>&- || { echo "unexplained_split.sh: the snapshot server did not start" >&2; exit 1; }
-trap 'sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true' EXIT
+# the shared server (A11-722) is a service no run owns: read as it is, never started or stopped here. Where none runs, this run serves its own and stops it.
+if ! sh "$HERE/frozen_pages.sh" serving; then
+  sh "$HERE/frozen_pages.sh" serve-start "$FROZEN_BIND" 18100 > /dev/null 9>&- || { echo "unexplained_split.sh: the snapshot server did not start" >&2; exit 1; }
+  trap 'sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true' EXIT
+fi
 trap 'exit 130' INT TERM
 timeout 600 node "$HERE/unexplained_split.mjs" "$PROJECT" "$FROZEN_HOME/serve.json" "$OUT/split-job.json" "$OUT/split-proof.json" 9>&-
 python3 "$HERE/unexplained_split.py" table "$OUT" "$READINGS" "$OUT/split-proof.json" > "$OUT/unexplained-split.txt"

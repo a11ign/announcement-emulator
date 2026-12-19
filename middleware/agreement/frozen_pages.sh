@@ -5,6 +5,10 @@
 #     middleware/agreement/frozen_pages.sh serve-start <bind address> [port]  serve them (in the background) on that one address, from port 18100
 #     middleware/agreement/frozen_pages.sh gate        <dev-pages.json> <out frozen-pages.json>   the fidelity gate; writes the frozen pages file
 #     middleware/agreement/frozen_pages.sh serve-stop
+#     middleware/agreement/frozen_pages.sh serving                            exit 0 when the shared server (a user service on the agents host, A11-722) serves this FROZEN_HOME, else 1
+#     middleware/agreement/frozen_pages.sh service-install <bind address> [port]   install and start that service from a fixed checkout of main (run again: it moves to the current main)
+#     middleware/agreement/frozen_pages.sh service-uninstall
+#     (serve-start, serve-stop and record exit 3 while the service runs: a run never starts, stops or rewrites the shared server. `serve-start --own <address> <port>` and `serve-stop --own` are for a server of a run's own, on its own FROZEN_HOME and a port from 18300)
 #     middleware/agreement/frozen_pages.sh collect     <fleet job ID>          fetch a finished capture job's records into $FROZEN_RECORDS_DIR (default $FROZEN_HOME/records; A11-644 collects into $FROZEN_HOME/records-1920x1080, so that A11-630's stay)
 #     middleware/agreement/frozen_pages.sh read frozen                         Foresay reads the served pages in each build
 #     middleware/agreement/frozen_pages.sh read live   <frozen-pages.json>     the same pages at their live addresses, with the same installed package
@@ -22,6 +26,22 @@ READING=devtools-linux
 SERVE_WAIT_SECONDS=60
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 die() { echo "frozen_pages.sh: $*" >&2; exit 1; }
+refuse() { echo "frozen_pages.sh: $*" >&2; exit 3; }      # 3: a refusal, not a fault (1)
+
+# ---- the shared server (A11-722): a user service that no run owns. The fleet's checks and Foresay's measures read it, so a run never starts, stops or rewrites it.
+SERVICE="${FROZEN_SERVICE:-announcement-emulator-frozen-pages.service}"
+SERVICE_ENV="${FROZEN_SERVICE_ENV:-$HOME/.config/a11ign/${SERVICE%.service}.env}"      # FROZEN_HOME, FROZEN_BIND and FROZEN_BASE_PORT: the address is a host file, never in this public repository
+SERVICE_UNIT="${FROZEN_SERVICE_UNIT:-$HOME/.config/systemd/user/$SERVICE}"
+SERVICE_CHECKOUT="${FROZEN_SERVICE_CHECKOUT:-$HOME/.local/share/a11ign/frozen-pages-service/announcement-emulator}"
+SERVICE_SOURCE="${FROZEN_SERVICE_SOURCE:-https://github.com/a11ign/announcement-emulator.git}"
+SERVICE_REF="${FROZEN_SERVICE_REF:-origin/main}"
+RESERVED_FIRST=18100; RESERVED_LAST=18299      # the shared server's block: it serves 84 pages from 18100 today, and the exam's own starts at 18300
+SERVICE_REFUSAL="the shared frozen-pages server runs as $SERVICE; runs never start or stop it (use it as it is, or serve your own pages with --own: see middleware/results/frozen-pages/README.md)"
+
+service_active() { systemctl --user is-active --quiet "$SERVICE" 2>/dev/null; }
+service_home() { [ -f "$SERVICE_ENV" ] && sed -n 's/^FROZEN_HOME=//p' "$SERVICE_ENV" | tail -1; }
+service_home_is_this() { [ "$(service_home)" = "$HOME_DIR" ]; }
+serving() { service_active && service_home_is_this; }
 
 first_project() { set -- $BUILDS; echo "$HOME_DIR/projects/${1%%=*}"; }
 
@@ -30,16 +50,29 @@ browse() { project="$(first_project)"; [ -d "$project/node_modules/@playwright" 
 
 record() {
   dev="$(realpath "${1:?the development pages file}")"; shift
+  ! serving || refuse "record would delete the pages the shared server serves from $HOME_DIR; record into a FROZEN_HOME of your own ($SERVICE_REFUSAL)"
   rm -rf "${HOME_DIR:?}/hars" "${HOME_DIR:?}/snapshots"
   stamp "recording"; browse record "$dev" "$HOME_DIR/hars" "$@"
   stamp "snapshots"; python3 "$HERE/frozen_pages.py" build-all "$HOME_DIR/hars" "$HOME_DIR/snapshots"
 }
 
-serve_running() { [ -f "$HOME_DIR/serve.pid" ] && kill -0 "$(cat "$HOME_DIR/serve.pid")" 2>/dev/null; }
+pid_running() { [ -f "$HOME_DIR/serve.pid" ] && kill -0 "$(cat "$HOME_DIR/serve.pid")" 2>/dev/null; }
+serve_running() { pid_running || serving; }
+
+# a server of a run's own: never on the shared server's home, and never on a port of its reserved block, even while the service is down
+check_own() {
+  ! service_home_is_this || refuse "--own needs a FROZEN_HOME of its own: $HOME_DIR is the shared server's"
+  [ "$#" -gt 0 ] || return 0
+  pages="$(find "$HOME_DIR/snapshots" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)"; [ "$pages" -ge 1 ] || pages=1
+  last=$(( $1 + pages - 1 ))
+  [ "$1" -gt "$RESERVED_LAST" ] || [ "$last" -lt "$RESERVED_FIRST" ] || refuse "--own cannot serve ports $1-$last: $RESERVED_FIRST-$RESERVED_LAST belong to the shared server; take a port from $((RESERVED_LAST + 1))"
+}
 
 serve_start() {
+  own=0; [ "${1:-}" != --own ] || { own=1; shift; }
   bind="${1:?the address to bind}"; port="${2:-18100}"
-  ! serve_running || die "a server is already running (PID $(cat "$HOME_DIR/serve.pid"))"
+  if [ "$own" = 1 ]; then check_own "$port"; else ! service_active || refuse "$SERVICE_REFUSAL"; fi
+  ! pid_running || die "a server is already running (PID $(cat "$HOME_DIR/serve.pid"))"
   nohup python3 "$HERE/frozen_pages.py" serve "$HOME_DIR/snapshots" --bind "$bind" --base-port "$port" --out "$HOME_DIR/serve.json" > "$HOME_DIR/serve.log" 2> "$HOME_DIR/serve.requests" < /dev/null &
   echo $! > "$HOME_DIR/serve.pid"
   for _ in $(seq 1 "$SERVE_WAIT_SECONDS"); do
@@ -47,14 +80,20 @@ serve_start() {
     serve_running || break
     sleep 1
   done
-  cat "$HOME_DIR/serve.requests" >&2; serve_stop; die "the server did not come up"
+  cat "$HOME_DIR/serve.requests" >&2; stop_own_server; die "the server did not come up"
 }
 
 serve_stop() {
-  if serve_running; then
+  own=0; [ "${1:-}" != --own ] || { own=1; shift; }
+  if [ "$own" = 1 ]; then check_own; else ! service_active || refuse "$SERVICE_REFUSAL"; fi
+  stop_own_server
+}
+
+stop_own_server() {
+  if pid_running; then
     kill "$(cat "$HOME_DIR/serve.pid")"
-    for _ in $(seq 1 "$SERVE_WAIT_SECONDS"); do serve_running || break; sleep 1; done
-    ! serve_running || die "the server (PID $(cat "$HOME_DIR/serve.pid")) did not stop"
+    for _ in $(seq 1 "$SERVE_WAIT_SECONDS"); do pid_running || break; sleep 1; done
+    ! pid_running || die "the server (PID $(cat "$HOME_DIR/serve.pid")) did not stop"
   fi
   rm -f "${HOME_DIR:?}/serve.pid"; echo "the server is stopped"
 }
@@ -168,12 +207,47 @@ refuse_address() {
   python3 "$HERE/frozen_pages.py" refuse-address "$1" "$host"
 }
 
-command="${1:?record, serve-start, gate, serve-stop, collect, read or score}"; shift
+service_install() {
+  bind="${1:?the address to bind}"; port="${2:-18100}"
+  template="$HERE/frozen-pages.service.in"; [ -f "$template" ] || die "no unit template at $template"
+  if [ ! -d "$SERVICE_CHECKOUT/.git" ]; then
+    mkdir -p "$(dirname "$SERVICE_CHECKOUT")"; git clone --quiet "$SERVICE_SOURCE" "$SERVICE_CHECKOUT"
+  else
+    [ -z "$(git -C "$SERVICE_CHECKOUT" status --porcelain)" ] || die "the service's checkout $SERVICE_CHECKOUT is not clean: nothing but service-install changes it"
+    git -C "$SERVICE_CHECKOUT" fetch --quiet origin
+  fi
+  git -C "$SERVICE_CHECKOUT" checkout --quiet --detach "$SERVICE_REF"
+  mkdir -p "$(dirname "$SERVICE_ENV")" "$(dirname "$SERVICE_UNIT")"
+  printf 'FROZEN_HOME=%s\nFROZEN_BIND=%s\nFROZEN_BASE_PORT=%s\n' "$HOME_DIR" "$bind" "$port" > "$SERVICE_ENV"
+  sed -e "s|@CHECKOUT@|$SERVICE_CHECKOUT|g" -e "s|@ENV_FILE@|$SERVICE_ENV|g" "$template" > "$SERVICE_UNIT"
+  # the migration from a server a run started with serve-start: it holds the port, and the service takes over
+  stop_own_server > /dev/null
+  systemctl --user daemon-reload
+  systemctl --user enable --quiet "$SERVICE"; systemctl --user restart "$SERVICE"
+  for _ in $(seq 1 "$SERVE_WAIT_SECONDS"); do
+    if curl -s -o /dev/null --max-time 2 "http://$bind:$port/"; then systemctl --user --no-pager status "$SERVICE" | head -4 || true; echo "serving from $(git -C "$SERVICE_CHECKOUT" rev-parse --short HEAD)"; return 0; fi
+    sleep 1
+  done
+  journalctl --user -u "$SERVICE" -n 20 --no-pager >&2 || true
+  die "$SERVICE did not answer on port $port within $SERVE_WAIT_SECONDS s"
+}
+
+service_uninstall() {
+  systemctl --user disable --now "$SERVICE" 2> /dev/null || true
+  rm -f "${SERVICE_UNIT:?}" "${SERVICE_ENV:?}"
+  systemctl --user daemon-reload
+  echo "$SERVICE is removed (its checkout and $HOME_DIR stay)"
+}
+
+command="${1:?record, serve-start, gate, serve-stop, collect, read, score, serving, service-install or service-uninstall}"; shift
 mkdir -p "$HOME_DIR"
 case "$command" in
   record) record "$@" ;;
   serve-start) serve_start "$@" ;;
-  serve-stop) serve_stop ;;
+  serve-stop) serve_stop "$@" ;;
+  serving) serving ;;
+  service-install) service_install "$@" ;;
+  service-uninstall) service_uninstall ;;
   gate) gate "$@" ;;
   collect) collect "$@" ;;
   read) read_side "$@" ;;

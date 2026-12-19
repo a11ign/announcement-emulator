@@ -149,13 +149,18 @@ serve_frozen() {
   [ -n "$BIND" ] || { echo "dev_loop.sh: no address to serve the saved pages on (FROZEN_BIND)" >&2; exit 1; }
   SERVED_PAGES="$(mktemp)" || exit 1
   sed "s/\/\/capture-host:/\/\/$BIND:/g" "$PAGES" > "$SERVED_PAGES" || exit 1
-  sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log" 9>&- || { rm -f "${SERVED_PAGES:?}"; echo "dev_loop.sh: the snapshot server did not start (is another running? frozen_pages.sh serve-stop)" >&2; exit 1; }
+  # the shared server (A11-722) is a service no run owns: it is read as it is, and never started or stopped here. Where none runs (CI, another host) this run serves its own, as before.
+  STARTED_SERVER=0
+  if ! sh "$HERE/frozen_pages.sh" serving; then
+    sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log" 9>&- || { rm -f "${SERVED_PAGES:?}"; echo "dev_loop.sh: the snapshot server did not start (is another running? see middleware/results/frozen-pages/README.md)" >&2; exit 1; }
+    STARTED_SERVER=1
+  fi
   trap stop_frozen EXIT
   trap 'exit 130' INT TERM
 }
 
 stop_frozen() {
-  sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true
+  [ "$STARTED_SERVER" != 1 ] || sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true
   rm -f "${SERVED_PAGES:?}"; rm -rf "${HOME_DIR:?}/batches"
   for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir, but for the table of units built at the end (units/), whose links are to the frozen pages here
 }
