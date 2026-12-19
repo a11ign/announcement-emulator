@@ -176,8 +176,9 @@ jobs:
           cp test-results/announcement-emulator/run.json "$run/run.json"
           printf '{ "reading": "devtools-macos", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": 2 }\n' "${{ matrix.build.build }}" "$started" "$finished" > "$run/times.json"
           if [ "${RECORD}" = 1 ]; then
-            # after times.json, so that a digest that fails costs the digest and not the reading
-            python3 "$GITHUB_WORKSPACE/middleware/agreement/macos_gap.py" digest "$RUNNER_TEMP"/rec/*.jsonl --out "$run/digest.json" || echo "no digest was made of this shard" >&2
+            # after times.json, and with no `||`: a digest that fails fails the job, loudly, while the reading is kept (the upload below runs `always()`)
+            python3 "$GITHUB_WORKSPACE/middleware/agreement/macos_gap.py" digest "$RUNNER_TEMP"/rec/*.jsonl --out "$run/digest.json"
+            test -s "$run/digest.json"      # a recorded run that made no digest is not a recorded run
             rm -rf "${RUNNER_TEMP:?}/rec"      # the recordings hold whole pages' trees: only the digest leaves the runner
           fi
       - if: always()
