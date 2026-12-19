@@ -12,7 +12,7 @@
 import argparse, collections, glob, json, os, re, sys
 
 CAUSES = ('sweep deadline', 'read-through deadline', 'state quiet', 'settle / await / late focus', 'drain limit', 'sweep wait', 'tree content', 'event order', 'lost snapshot', 'other')      # the plan's closed list (A11-740 step 1); a sweep's record does not say how its read-through ended, so 'read-through deadline' is never given until it does
-BROWSER_PAGE = ('tree content',)      # the causes that are the test browser's page and not Foresay's: the browser told another tree (a page's own timers, ads and smooth scrolls), and the focus went to other elements
+BROWSER_PAGE = ('tree content', 'page behaviour', 'tree in force', 'ignored element')      # the test browser's page and not Foresay's: the cause `tree content` (the browser told another tree), and the details beside an `other` (A11-740, the Owner's 22:30 decision: a cause outside the list is `other` and its detail goes beside it): the focus went to other elements, the trees around a move were read at other moments of a smooth scroll, the browser called an element ignored in one reading
 UNITS = os.path.join('units', 'units.jsonl')
 WORDS = ('foresay_text', 'fleet_text_1', 'fleet_text_2')      # of a unit: what each side says there
 NO_CLASS = 'not in the figure'
@@ -159,23 +159,29 @@ def lost_as_ignored(records): return lost_events(records, ignored=True)      # t
 def skipped_reasons(records): return sorted(str(r.get('reason')) for r in of_kind(records, 'sweep-skipped'))
 
 
-def cause_of(a, b):
-    """The one cause of the closed list (CAUSES) that two readings' records of a page give for its difference, the first that holds, in the order the run decides: what ended the sweeps (a deadline), when and from which
-    tree each state was swept, whether a sweep was waited for, and last the words and trees of the focus moves."""
+def diagnosis(a, b):
+    """(the one cause of the closed list (CAUSES) that two readings' records of a page give for its difference, its detail) : the first cause that holds, in the order the run decides: what ended the sweeps (a deadline), when and
+    from which tree each state was swept, whether a sweep was waited for, and last the words and trees of the focus moves. A difference the list has no name for is `other`, and the detail says which (one of BROWSER_PAGE); the detail is '' elsewhere."""
     deadline = deadline_of(of_kind(a, 'sweep') + of_kind(b, 'sweep'))
-    if deadline: return deadline
+    if deadline: return deadline, ''
     sweeps = sweeps_differ(a, b)
-    if sweeps: return sweeps
+    if sweeps: return sweeps, ''
     errors = ' '.join(str(r.get('message')) for r in of_kind(a, 'error') + of_kind(b, 'error'))
-    if 'no sweep result came' in errors or 'no sweep result came' in ' '.join(skipped_reasons(a) + skipped_reasons(b)): return 'sweep wait'
-    if 'drain' in errors: return 'drain limit'
-    if lost_for_want_of_a_node(a) != lost_for_want_of_a_node(b): return 'lost snapshot'
-    if lost_as_ignored(a) != lost_as_ignored(b): return 'tree content'      # in one reading the browser called the element ignored and in the other it did not
+    if 'no sweep result came' in errors or 'no sweep result came' in ' '.join(skipped_reasons(a) + skipped_reasons(b)): return 'sweep wait', ''
+    if 'drain' in errors: return 'drain limit', ''
+    if lost_for_want_of_a_node(a) != lost_for_want_of_a_node(b): return 'lost snapshot', ''
+    if lost_as_ignored(a) != lost_as_ignored(b): return 'other', 'ignored element'      # in one reading the browser called the element ignored and in the other it did not
     if words_of(a) != words_of(b):
-        if nodes_of(a) != nodes_of(b): return 'tree content'      # the moves went to other elements: the page's own timers or ads moved the focus, and the test walked another page
-        return 'event order' if sorted(map(str, words_of(a))) == sorted(map(str, words_of(b))) else 'settle / await / late focus'
-    if geometry_of(a) != geometry_of(b): return 'tree content'      # the trees around a move were read at other moments of the page's own scroll
-    return 'tree content' if page_facts_differ(a, b) else 'other'
+        if nodes_of(a) != nodes_of(b): return 'other', 'page behaviour'      # the moves went to other elements: the page's own timers or ads moved the focus, and the test walked another page
+        return ('event order' if sorted(map(str, words_of(a))) == sorted(map(str, words_of(b))) else 'settle / await / late focus'), ''
+    if geometry_of(a) != geometry_of(b): return 'other', 'tree in force'      # the trees around a move were read at other moments of the page's own scroll
+    return ('tree content', '') if page_facts_differ(a, b) else ('other', '')
+
+
+def cause_of(a, b): return diagnosis(a, b)[0]
+
+
+def detail_of(a, b): return diagnosis(a, b)[1]
 
 
 def page_facts_differ(a, b):
@@ -188,9 +194,10 @@ def causes_report(units_a, units_b, records_a, records_b):
     pages = compare_units(units_a, units_b)
     by_cause = collections.Counter(); lines = []
     for port, page in sorted(pages.items(), key=lambda item: (-moved_count(item[1]), item[0])):
-        cause = cause_of(records_a.get(port, []), records_b.get(port, []))
-        by_cause[cause] += moved_count(page)
-        lines.append(f'  page {port}: {moved_count(page):4d} units moved, cause: {cause}')
+        cause, detail = diagnosis(records_a.get(port, []), records_b.get(port, []))
+        named = f'{cause} ({detail})' if detail else cause
+        by_cause[named] += moved_count(page)
+        lines.append(f'  page {port}: {moved_count(page):4d} units moved, cause: {named}')
     lines.append('units moved by cause:')
     lines += [f'  {count:4d}  {cause}' for cause, count in by_cause.most_common()]
     return lines

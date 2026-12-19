@@ -87,6 +87,7 @@ class TheUnits(unittest.TestCase):
 
 class TheCause(unittest.TestCase):
     def cause(self, a, b): return rd.cause_of(a, b)
+    def detail(self, a, b): return rd.detail_of(a, b)
 
     def test_a_sweep_that_ended_at_a_deadline_in_either_reading_is_a_sweep_deadline(self):
         self.assertEqual(self.cause([sweep(URL)], [sweep(URL, marks=('exhausted', 'deadline'))]), 'sweep deadline')
@@ -113,8 +114,8 @@ class TheCause(unittest.TestCase):
     def test_focus_moves_to_other_elements_are_the_page_s_behaviour_and_not_foresay_s(self):
         a = [sweep(URL), focus(URL, 'One', 'One, link'), focus(URL, 'Two', 'Two, link')]
         b = [sweep(URL), focus(URL, 'One', 'One, link'), focus(URL, 'Three', 'Three, link')]
-        self.assertEqual(self.cause(a, b), 'tree content')
-        self.assertIn(self.cause(a, b), rd.BROWSER_PAGE)
+        self.assertEqual((self.cause(a, b), self.detail(a, b)), ('other', 'page behaviour'))
+        self.assertIn(self.detail(a, b), rd.BROWSER_PAGE)
 
     def test_the_same_elements_said_in_other_words_are_the_settling_of_a_focus_move(self):
         a = [sweep(URL), focus(URL, 'One', 'One, link')]
@@ -124,7 +125,7 @@ class TheCause(unittest.TestCase):
     def test_the_same_words_and_a_tree_that_said_the_element_stays_off_the_screen_are_the_tree_in_force(self):
         a = [sweep(URL), focus(URL, 'One', 'One, link', stays=False)]
         b = [sweep(URL), focus(URL, 'One', 'One, link', stays=True)]
-        self.assertEqual(self.cause(a, b), 'tree content')
+        self.assertEqual((self.cause(a, b), self.detail(a, b)), ('other', 'tree in force'))
 
     def test_an_event_that_got_no_node_in_one_reading_is_a_lost_snapshot(self):
         lost = {'kind': 'lost', 'cause': 'no-node', 'event': 'focusin', 'url': URL}
@@ -132,14 +133,14 @@ class TheCause(unittest.TestCase):
 
     def test_an_event_the_browser_called_ignored_in_one_reading_only_is_the_page_s_behaviour(self):
         ignored = {'kind': 'lost', 'cause': 'ignored', 'event': 'focusin', 'url': URL}
-        self.assertEqual(self.cause([sweep(URL), ignored], [sweep(URL)]), 'tree content')
+        self.assertEqual((self.cause([sweep(URL), ignored], [sweep(URL)]), self.detail([sweep(URL), ignored], [sweep(URL)])), ('other', 'ignored element'))
 
     def test_two_readings_that_say_the_same_have_no_cause_but_other(self):
         self.assertEqual(self.cause([sweep(URL), focus(URL, 'One', 'One, link')], [sweep(URL), focus(URL, 'One', 'One, link')]), 'other')
 
     def test_every_cause_it_names_is_of_the_plans_closed_list(self):
         self.assertEqual(rd.CAUSES, ('sweep deadline', 'read-through deadline', 'state quiet', 'settle / await / late focus', 'drain limit', 'sweep wait', 'tree content', 'event order', 'lost snapshot', 'other'))
-        self.assertTrue(set(rd.BROWSER_PAGE) <= set(rd.CAUSES))
+        self.assertEqual(set(rd.BROWSER_PAGE) - set(rd.CAUSES), {'page behaviour', 'tree in force', 'ignored element'})      # these are details beside an `other`, never causes
         scenarios = [([sweep(URL)], [sweep(URL, marks=('exhausted', 'deadline'))]), ([sweep(URL)], []),
                      ([sweep(URL), focus(URL, 'One', 'One, link')], [sweep(URL), focus(URL, 'Two', 'Two, link')]),
                      ([sweep(URL), focus(URL, 'One', 'One, link', stays=False)], [sweep(URL), focus(URL, 'One', 'One, link', stays=True)]),
