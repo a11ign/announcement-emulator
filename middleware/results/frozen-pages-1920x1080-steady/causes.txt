@@ -1,0 +1,91 @@
+2162 misses in the listed readings' figures (2444 more are `page state` and outside them; 58 units are `fleet-differs`, no miss, and outside them)
+
+ 1108  51.2%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 554, 160.0.8195.19 devtools-linux 554
+        pages: http://capture-host:18182/ (150), http://capture-host:18158/ (136), http://capture-host:18142/ (118), http://capture-host:18106/ (94), http://capture-host:18145/ (84), http://capture-host:18122/ (68)
+        links: 'Footer menu, navigation landmark, list, with 3 items, list, with 4 items, Health Care Advisory Commi' -> ''
+        links: 'Footer menu, navigation landmark, list, with 3 items, list, with 4 items, Health Care Advisory Commi' -> ''
+
+  222  10.3%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-linux 111, 160.0.8195.19 devtools-linux 111
+        pages: http://capture-host:18118/ (58), http://capture-host:18163/ (28), http://capture-host:18102/ (24), http://capture-host:18114/ (18), http://capture-host:18111/ (16), http://capture-host:18155/ (14)
+        graphics: 'Gov Delivery icon, graphic, link' -> ''
+        graphics: 'Gov Delivery icon, graphic, link' -> ''
+
+  222  10.3%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-linux 111, 160.0.8195.19 devtools-linux 111
+        pages: http://capture-host:18118/ (122), http://capture-host:18112/ (42), http://capture-host:18109/ (20), http://capture-host:18174/ (14), http://capture-host:18146/newshour/ (12), http://capture-host:18181/ (10)
+        headings: 'EXPLORE, heading, level 2' -> ''
+        headings: 'EXPLORE, heading, level 2' -> ''
+
+  214   9.9%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 109, 160.0.8195.19 devtools-linux 105
+        pages: http://capture-host:18123/ (78), http://capture-host:18181/ (56), http://capture-host:18137/ebooks/ (16), http://capture-host:18106/ (14), http://capture-host:18122/ (14), http://capture-host:18167/ (8)
+        formFields: 'content info landmark, section, Submit, button' -> ''
+        formFields: 'Accept all, button' -> ''
+
+  114   5.3%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 57, 160.0.8195.19 devtools-linux 57
+        pages: http://capture-host:18135/search/ (32), http://capture-host:18167/ (30), http://capture-host:18111/ (16), http://capture-host:18122/ (12), http://capture-host:18123/ (4), http://capture-host:18145/ (4)
+        stops: 'banner landmark, focused' -> 'Skip to main content, link, focused, linked, same page'
+        stops: 'banner landmark, focused' -> 'Skip to main content, link, focused, linked, same page'
+
+   38   1.8%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 19, 160.0.8195.19 devtools-linux 19
+        pages: http://capture-host:18180/ (8), http://capture-host:18181/ (8), http://capture-host:18109/ (4), http://capture-host:18118/ (4), http://capture-host:18104/ (2), http://capture-host:18108/ (2)
+        headings: 'Front page carousel, carousel, clickable, 1 of 2, slide, Strengthening Grid Reliability and Reducing' -> "Front page carousel, carousel, clickable, 2 of 2, slide, Delivering on President Trump's Genesis Mis"
+        headings: 'Front page carousel, carousel, clickable, 1 of 2, slide, Strengthening Grid Reliability and Reducing' -> "Front page carousel, carousel, clickable, 2 of 2, slide, Delivering on President Trump's Genesis Mis"
+
+   30   1.4%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-linux 15, 160.0.8195.19 devtools-linux 15
+        pages: http://capture-host:18118/ (4), http://capture-host:18145/ (4), http://capture-host:18148/worldclock/ (4), http://capture-host:18110/ (2), http://capture-host:18113/ (2), http://capture-host:18114/ (2)
+        graphics: 'main landmark, The state capitol building is lit up by dramatic, late-afternoon light. A faint rainb' -> 'The state capitol building is lit up by dramatic, late-afternoon light. A faint rainbow over Lake Mo'
+        graphics: 'main landmark, The state capitol building is lit up by dramatic, late-afternoon light. A faint rainb' -> 'The state capitol building is lit up by dramatic, late-afternoon light. A faint rainbow over Lake Mo'
+
+   28   1.3%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 14, 160.0.8195.19 devtools-linux 14
+        pages: http://capture-host:18123/ (4), http://capture-host:18181/ (4), http://capture-host:18114/ (2), http://capture-host:18117/ (2), http://capture-host:18135/search/ (2), http://capture-host:18142/ (2)
+        stops: 'Add to cart - California Gold Nutrition, Glucosamine, Chondroitin, MSM Plus Hyaluronic Acid, 120 Veg' -> ''
+        stops: 'Add to cart - California Gold Nutrition, Glucosamine, Chondroitin, MSM Plus Hyaluronic Acid, 120 Veg' -> ''
+
+   25   1.2%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 13, 160.0.8195.19 devtools-linux 12
+        pages: http://capture-host:18153/ (6), http://capture-host:18155/ (5), http://capture-host:18103/ (2), http://capture-host:18120/ (2), http://capture-host:18122/ (2), http://capture-host:18123/ (2)
+        formFields: 'About NIST, button, collapsed' -> 'Back to top, navigation landmark, Back to top, button'
+        formFields: 'About NIST, button, collapsed' -> 'Back to top, navigation landmark, Back to top, button'
+
+   24   1.1%  no counterpart, landmarks
+        by reading: 159.0.8154.6 devtools-linux 12, 160.0.8195.19 devtools-linux 12
+        pages: http://capture-host:18144/ (10), http://capture-host:18173/ (6), http://capture-host:18117/ (4), http://capture-host:18128/forms-instructions-and-publications (4)
+        landmarks: 'main landmark, Conceptual illustration of a smartphone with a cracked screen isolated on a simple ba' -> ''
+        landmarks: 'main landmark, Conceptual illustration of a smartphone with a cracked screen isolated on a simple ba' -> ''
+
+   24   1.1%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 12, 160.0.8195.19 devtools-linux 12
+        pages: http://capture-host:18174/ (6), http://capture-host:18104/ (2), http://capture-host:18105/ (2), http://capture-host:18112/ (2), http://capture-host:18113/ (2), http://capture-host:18128/forms-instructions-and-publications (2)
+        landmarks: 'The carousel with thumbnails. Selecting a thumbnail will change the carousel slides., carousel, Go t' -> 'The carousel with thumbnails. Selecting a thumbnail will change the carousel slides., carousel, Prev'
+        landmarks: 'The carousel with thumbnails. Selecting a thumbnail will change the carousel slides., carousel, Go t' -> 'The carousel with thumbnails. Selecting a thumbnail will change the carousel slides., carousel, Prev'
+
+   16   0.7%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 7, 160.0.8195.19 devtools-linux 9
+        pages: http://capture-host:18111/ (4), http://capture-host:18120/ (4), http://capture-host:18124/ (3), http://capture-host:18117/ (2), http://capture-host:18146/newshour/ (1), http://capture-host:18176/ (1)
+        stops: 'UT News; external link, link, focused, linked' -> 'UT News; external link, link, focused, linked, off screen'
+        stops: 'Terms of Service, link, focused, linked' -> ''
+
+   16   0.7%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 8, 160.0.8195.19 devtools-linux 8
+        pages: http://capture-host:18105/ (8), http://capture-host:18113/ (2), http://capture-host:18153/ (2), http://capture-host:18157/ (2), http://capture-host:18158/ (2)
+        links: 'content info landmark, Sitemap, link' -> 'Read More, link'
+        links: 'content info landmark, Sitemap, link' -> 'Read More, link'
+
+   14   0.6%  unexplained, lists
+        by reading: 159.0.8154.6 devtools-linux 7, 160.0.8195.19 devtools-linux 7
+        pages: http://capture-host:18174/ (8), http://capture-host:18102/ (2), http://capture-host:18122/ (2), http://capture-host:18153/ (2)
+        lists: 'clickable, list, clickable, with 3 items, 1, current, 2, 3' -> 'clickable, list, clickable, with 3 items, current, 1, 2, 3'
+        lists: 'clickable, list, clickable, with 3 items, 1, current, 2, 3' -> 'clickable, list, clickable, with 3 items, current, 1, 2, 3'
+
+   12   0.6%  no counterpart, typed
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18181/ (12)
+        typed: '1' -> ''
+        typed: '1' -> ''

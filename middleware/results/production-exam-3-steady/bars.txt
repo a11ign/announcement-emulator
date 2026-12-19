@@ -1,0 +1,26 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+160.0.8195.19 devtools-linux:
+  figure: 1764 of 2277 units = 77.5% against 90%: not met
+  figure with the 55 units the fleet's two captures disagree on counted too: 1787 of 2332 = 76.6% (the figure above is without them; the bar is read on it)
+  figure with the 276 units of sweeps the fleet did not finish counted too: 1981 of 2553 = 77.6% (the figure above is without them; the bar is read on it)
+  class: 3 classes above 2% of 2277 units; largest class `no counterpart, links`, 276 units = 12.1% of the units, on http://capture-host:18305/ (68), http://capture-host:18303/ (63), http://capture-host:18316/ (60), http://capture-host:18302/ (29), http://capture-host:18315/ (21), and 6 more; against 2%: not met
+    over 2%: `no counterpart, links` 276 units = 12.1%, on http://capture-host:18305/ (68), http://capture-host:18303/ (63), http://capture-host:18316/ (60), http://capture-host:18302/ (29), http://capture-host:18315/ (21), and 6 more
+    over 2%: `no counterpart, stops` 70 units = 3.1%, on http://capture-host:18317/ (68), http://capture-host:18318/ (1), http://capture-host:18323/ (1)
+    over 2%: `no counterpart, graphics` 61 units = 2.7%, on http://capture-host:18314/ (15), http://capture-host:18312/ (14), http://capture-host:18307/ (8), http://capture-host:18315/ (8), http://capture-host:18323/ (6), and 2 more
+  pages: 19 compared against 20: not met
+  spread: first run 77.5%, second run 78.2% (1064 of 1360): 0.8 points against 2: met
+159.0.8154.6 devtools-linux:
+  figure: 1767 of 2277 units = 77.6% against 90%: not met
+  figure with the 55 units the fleet's two captures disagree on counted too: 1789 of 2332 = 76.7% (the figure above is without them; the bar is read on it)
+  figure with the 276 units of sweeps the fleet did not finish counted too: 1983 of 2553 = 77.7% (the figure above is without them; the bar is read on it)
+  class: 4 classes above 2% of 2277 units; largest class `no counterpart, links`, 276 units = 12.1% of the units, on http://capture-host:18305/ (68), http://capture-host:18303/ (63), http://capture-host:18316/ (60), http://capture-host:18302/ (29), http://capture-host:18315/ (21), and 6 more; against 2%: not met
+    over 2%: `no counterpart, links` 276 units = 12.1%, on http://capture-host:18305/ (68), http://capture-host:18303/ (63), http://capture-host:18316/ (60), http://capture-host:18302/ (29), http://capture-host:18315/ (21), and 6 more
+    over 2%: `no counterpart, stops` 69 units = 3.0%, on http://capture-host:18317/ (68), http://capture-host:18323/ (1)
+    over 2%: `no counterpart, graphics` 61 units = 2.7%, on http://capture-host:18314/ (15), http://capture-host:18312/ (14), http://capture-host:18307/ (8), http://capture-host:18315/ (8), http://capture-host:18323/ (6), and 2 more
+    over 2%: `no counterpart, headings` 47 units = 2.1%, on http://capture-host:18313/ (18), http://capture-host:18309/ (16), http://capture-host:18323/ (13)
+  pages: 19 compared against 20: not met
+  spread: first run 77.6%, second run 78.7% (1070 of 1360): 1.1 points against 2: met
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: not met (met on 0 of 2); spread within 2 points: met (met on 2 of 2)

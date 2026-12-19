@@ -1,0 +1,94 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+1023 misses in the listed readings' figures (901 more are `page state` and outside them; 110 units are `fleet-differs`, no miss, and outside them)
+
+  552  54.0%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 276, 160.0.8195.19 devtools-linux 276
+        pages: http://capture-host:18305/ (136), http://capture-host:18303/ (126), http://capture-host:18316/ (120), http://capture-host:18302/ (58), http://capture-host:18315/ (42), http://capture-host:18307/ (30)
+        links: 'Visiting Utah, link, heading, level 2' -> ''
+        links: 'Visiting Utah, link, heading, level 2' -> ''
+
+  139  13.6%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 69, 160.0.8195.19 devtools-linux 70
+        pages: http://capture-host:18317/ (136), http://capture-host:18323/ (2), http://capture-host:18318/ (1)
+        stops: 'ACCESSIBILITY STATEMENT, link, focused, linked' -> ''
+        stops: 'Adobe, link, focused, linked' -> ''
+
+  122  11.9%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-linux 61, 160.0.8195.19 devtools-linux 61
+        pages: http://capture-host:18314/ (30), http://capture-host:18312/ (28), http://capture-host:18307/ (16), http://capture-host:18315/ (16), http://capture-host:18323/ (12), http://capture-host:18301/ (10)
+        graphics: 'Joe Kelly, graphic, link' -> ''
+        graphics: 'Joe Kelly, graphic, link' -> ''
+
+   88   8.6%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-linux 47, 160.0.8195.19 devtools-linux 41
+        pages: http://capture-host:18313/ (36), http://capture-host:18323/ (26), http://capture-host:18309/ (16), http://capture-host:18308/ (10)
+        headings: 'Footer Menu, navigation landmark, list, with 4 items, Contact Us, heading, level 3' -> ''
+        headings: 'Common Searches navigation, navigation landmark, Common Searches, heading, level 2' -> ''
+
+   24   2.3%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-linux 12, 160.0.8195.19 devtools-linux 12
+        pages: http://capture-host:18301/ (8), http://capture-host:18307/ (4), http://capture-host:18317/ (4), http://capture-host:18323/ (4), http://capture-host:18316/ (2), http://capture-host:18318/ (2)
+        graphics: 'Official Nebraska Government Website, graphic' -> 'list, with 3 items, A crafstman style home, graphic, link'
+        graphics: 'Official Nebraska Government Website, graphic' -> 'list, with 3 items, A crafstman style home, graphic, link'
+
+   20   2.0%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 10, 160.0.8195.19 devtools-linux 10
+        pages: http://capture-host:18313/ (16), http://capture-host:18314/ (2), http://capture-host:18318/ (2)
+        headings: 'STATE RESOURCES, heading, level 2' -> 'TEXAS A and M UNIVERSITY, heading, level 1, link'
+        headings: 'STATE RESOURCES, heading, level 2' -> 'TEXAS A and M UNIVERSITY, heading, level 1, link'
+
+   16   1.6%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 8, 160.0.8195.19 devtools-linux 8
+        pages: http://capture-host:18314/ (8), http://capture-host:18305/ (4), http://capture-host:18301/ (2), http://capture-host:18312/ (2)
+        stops: 'Skip to main content, link, focused, linked, off screen, same page' -> 'Skip to main content, link, focused, linked, same page'
+        stops: 'Skip to main content, link, focused, linked, off screen, same page' -> 'Skip to main content, link, focused, linked, same page'
+
+   14   1.4%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 9
+        pages: http://capture-host:18308/ (12), http://capture-host:18309/ (2)
+        landmarks: 'Regent University - Christian Leadership to Change the World, same page, link' -> 'blank'
+        landmarks: 'navigation landmark, copyright 2026' -> 'Mobile Footer Menu, navigation landmark'
+
+    8   0.8%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 7
+        pages: http://capture-host:18318/ (8)
+        stops: 'FEATURED DESIGNERS, link, focused, collapsed, linked, sub Menu, same page' -> 'FEATURED DESIGNERS, link, focused, collapsed, invisible, linked, sub Menu, same page'
+        stops: 'Castaner, link, focused, linked' -> 'Castaner, link, focused, invisible, linked'
+
+    8   0.8%  history, links
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 4
+        pages: http://capture-host:18317/ (8)
+        links: 'My Wish List, visited, same page, link' -> 'My Wish List, same page, link'
+        links: 'My Wish List, visited, same page, link' -> 'My Wish List, same page, link'
+
+    7   0.7%  unexplained, field
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 3
+        pages: http://capture-host:18305/ (2), http://capture-host:18307/ (2), http://capture-host:18312/ (2), http://capture-host:18323/ (1)
+        field: 'search, edit, focused, , blank' -> 'search, edit, focused, blank'
+        field: 'search, edit, focused, , blank' -> 'search, edit, focused, blank'
+
+    6   0.6%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 3, 160.0.8195.19 devtools-linux 3
+        pages: http://capture-host:18305/ (4), http://capture-host:18314/ (2)
+        links: 'content info landmark, Menu, navigation landmark, list, clickable, with 12 items, Townhall Idaho, li' -> 'Skip to main content, same page, link'
+        links: 'content info landmark, Menu, navigation landmark, list, clickable, with 12 items, Townhall Idaho, li' -> 'Skip to main content, same page, link'
+
+    4   0.4%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18305/ (2), http://capture-host:18318/ (2)
+        formFields: 'Ask Ida a question, button' -> ''
+        formFields: 'Ask Ida a question, button' -> ''
+
+    3   0.3%  no counterpart, landmarks
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18320/ (2), http://capture-host:18308/ (1)
+        landmarks: 'Games, region, GAMES, heading, level 2' -> ''
+        landmarks: 'Accolades, carousel, Slide 1 of 4, slide, Regent Graduates are in 74 percent of the Top Fortune 100 ' -> ''
+
+    2   0.2%  history, lists
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18317/ (2)
+        lists: 'list, with 5 items, My Account, visited, same page, link' -> 'list, with 5 items, My Account, same page, link'
+        lists: 'list, with 5 items, My Account, visited, same page, link' -> 'list, with 5 items, My Account, same page, link'
