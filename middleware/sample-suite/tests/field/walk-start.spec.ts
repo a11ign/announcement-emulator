@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
-import { test, expect } from "@playwright/test";
-import { startAtDocumentStart, tabThrough } from "../corpus/walk.ts";
+import { test, expect, type Page } from "@playwright/test";
+import { tabThrough } from "../corpus/walk.ts";
+import { startAtDocumentStart } from "../corpus/start.ts";
 
 // A11-718: where the walk's first Tab lands on a page whose editor takes the focus on load. npx playwright test --config playwright.plain.config.ts --project=field
 test.beforeEach(async ({ page }) => {
@@ -9,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator("#editor")).toBeFocused();
 });
 
-const blur = (page: import("@playwright/test").Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+const blur = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
 test("a blur alone leaves the walk inside the editor's ring (the cause)", async ({ page }) => {
   await blur(page);
@@ -33,4 +34,11 @@ test("startAtDocumentStart leaves the page's own DOM and the scroll as it was", 
 
   expect(await page.evaluate(() => ({ html: document.body.innerHTML, y: scrollY }))).toEqual(before);
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
+
+test("a document with no body is left alone, not thrown at", async ({ page }) => {
+  await page.goto("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>");
+  expect(await page.evaluate(() => document.body)).toBeNull();
+
+  await startAtDocumentStart(page);
 });

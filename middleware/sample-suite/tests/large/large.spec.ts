@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { startAtDocumentStart, tabThrough } from "../corpus/walk.ts";
+import { tabThrough } from "../corpus/walk.ts";
+import { startAtDocumentStart } from "../corpus/start.ts";
 import { reachField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
 

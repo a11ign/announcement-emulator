@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
-import { startAtDocumentStart, tabThrough } from "./walk.ts";
+import { tabThrough } from "./walk.ts";
+import { startAtDocumentStart } from "./start.ts";
 import { reachField } from "./field.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
