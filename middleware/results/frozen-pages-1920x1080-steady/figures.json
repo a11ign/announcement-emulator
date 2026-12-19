@@ -1,0 +1,90 @@
+{
+ "note": "DEVELOPMENT figure on SEEN pages, never the production figure. The dev set captured again on the pinned fleet (worker 0.22.13, protocol 32) at 1920x1080 (A11-669). 18143 (Euronews) is left out as capture-invalid: a JS dialog, not a real capture. The same Foresay reading is scored against A11-644s records (before) and the new records (after).",
+ "excluded": {
+  "http://capture-host:18143/": "capture-invalid (JS dialog): both passes are 300 steps of OK, button",
+  "http://capture-host:18115/": "no fleet reading: both passes hit the renderer 2 GB cap (deterministic, not retried)",
+  "http://capture-host:18149/": "no fleet reading for pass 1: URL mismatch (regex101.com), never retried"
+ },
+ "committedA11644": {
+  "159.0.8154.6": {
+   "pages": 61,
+   "agreed": 8839,
+   "units": 9246,
+   "rate": 95.6,
+   "fleetDiffersUnits": 238,
+   "fleetSelfRate": 97.5
+  },
+  "160.0.8195.19": {
+   "pages": 61,
+   "agreed": 8891,
+   "units": 9246,
+   "rate": 96.2,
+   "fleetDiffersUnits": 238,
+   "fleetSelfRate": 97.5
+  }
+ },
+ "before": {
+  "159.0.8154.6": {
+   "pages": 59,
+   "agreed": 7677,
+   "units": 7962,
+   "rate": 96.42,
+   "fleetDiffersUnits": 223,
+   "classes": []
+  },
+  "160.0.8195.19": {
+   "pages": 59,
+   "agreed": 7727,
+   "units": 7962,
+   "rate": 97.05,
+   "fleetDiffersUnits": 223,
+   "classes": []
+  }
+ },
+ "new": {
+  "159.0.8154.6": {
+   "pages": 60,
+   "agreed": 6587,
+   "units": 7671,
+   "rate": 85.87,
+   "fleetDiffersUnits": 29,
+   "classes": [
+    {
+     "group": "no counterpart, links",
+     "count": 554,
+     "pages": {
+      "http://capture-host:18182/": 75,
+      "http://capture-host:18158/": 68,
+      "http://capture-host:18142/": 59,
+      "http://capture-host:18106/": 47,
+      "http://capture-host:18145/": 42,
+      "http://capture-host:18122/": 34
+     }
+    }
+   ],
+   "fleetSelfRate": 99.8
+  },
+  "160.0.8195.19": {
+   "pages": 60,
+   "agreed": 6593,
+   "units": 7671,
+   "rate": 85.95,
+   "fleetDiffersUnits": 29,
+   "classes": [
+    {
+     "group": "no counterpart, links",
+     "count": 554,
+     "pages": {
+      "http://capture-host:18182/": 75,
+      "http://capture-host:18158/": 68,
+      "http://capture-host:18142/": 59,
+      "http://capture-host:18106/": 47,
+      "http://capture-host:18145/": 42,
+      "http://capture-host:18122/": 34
+     }
+    }
+   ],
+   "fleetSelfRate": 99.8
+  }
+ }
+}

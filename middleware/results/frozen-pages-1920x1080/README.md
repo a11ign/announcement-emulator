@@ -89,3 +89,6 @@ middleware/agreement/dev_loop.sh <out dir> --pass <name> --primary-only         
 The frozen-pages server answers a request for a known consent-management script with an empty `204`, whether or not the snapshot recorded it, so no pass shows a consent banner and the Tab walk covers the page itself. Whether a banner was up when a walk began was a race with its script, and a banner traps focus. The list is `CONSENT_MANAGEMENT` in `middleware/agreement/frozen_pages.py`: hosts of OneTrust, Cookiebot, TrustArc, Didomi, Quantcast Choice (InMobi Choice) and Usercentrics, and OneTrust's own script names for copies served from a page's own origin.
 
 The fleet and Foresay read the same server, so both see no banner. Records and figures made before this change was served include banners on these pages, so a figure from before and one from after are not comparable on them. A consent-management platform that is not in the list still shows its banner: extend the list, in that one place.
+
+
+A11-669 captured these pages again on the steadier fleet: [`../frozen-pages-1920x1080-steady`](../frozen-pages-1920x1080-steady/README.md) is the folder `dev-loop/rounds.txt` now reads. This folder stays as A11-644 left it.

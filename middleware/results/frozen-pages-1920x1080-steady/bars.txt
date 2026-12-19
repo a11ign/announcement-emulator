@@ -1,0 +1,18 @@
+160.0.8195.19 devtools-linux:
+  figure: 6593 of 7671 units = 85.9% against 90%: not met
+  figure with the 29 units the fleet's two captures disagree on counted too: 6610 of 7700 = 85.8% (the figure above is without them; the bar is read on it)
+  figure with the 1653 units of sweeps the fleet did not finish counted too: 7629 of 9324 = 81.8% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 7671 units; largest class `no counterpart, links`, 554 units = 7.2% of the units, on http://capture-host:18182/ (75), http://capture-host:18158/ (68), http://capture-host:18142/ (59), http://capture-host:18106/ (47), http://capture-host:18145/ (42), and 17 more; against 2%: not met
+    over 2%: `no counterpart, links` 554 units = 7.2%, on http://capture-host:18182/ (75), http://capture-host:18158/ (68), http://capture-host:18142/ (59), http://capture-host:18106/ (47), http://capture-host:18145/ (42), and 17 more
+  pages: 60 compared against 20: met
+  spread: first run 85.9%, second run 86.4% (6039 of 6991): 0.4 points against 2: met
+159.0.8154.6 devtools-linux:
+  figure: 6587 of 7671 units = 85.9% against 90%: not met
+  figure with the 29 units the fleet's two captures disagree on counted too: 6604 of 7700 = 85.8% (the figure above is without them; the bar is read on it)
+  figure with the 1653 units of sweeps the fleet did not finish counted too: 7623 of 9324 = 81.8% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 7671 units; largest class `no counterpart, links`, 554 units = 7.2% of the units, on http://capture-host:18182/ (75), http://capture-host:18158/ (68), http://capture-host:18142/ (59), http://capture-host:18106/ (47), http://capture-host:18145/ (42), and 17 more; against 2%: not met
+    over 2%: `no counterpart, links` 554 units = 7.2%, on http://capture-host:18182/ (75), http://capture-host:18158/ (68), http://capture-host:18142/ (59), http://capture-host:18106/ (47), http://capture-host:18145/ (42), and 17 more
+  pages: 60 compared against 20: met
+  spread: first run 85.9%, second run 86.3% (6030 of 6991): 0.4 points against 2: met
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)

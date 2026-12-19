@@ -1,0 +1,45 @@
+{
+ "note": "The exams pages captured again on the pinned fleet; the exams verdict stays A11-665s. 18321 (The Nation) is left out as capture-invalid (JS dialog). Linux frozen only: the macOS live side was not read (see README).",
+ "before": {
+  "160.0.8195.19": {
+   "pages": 21,
+   "agreed": 2784,
+   "units": 2975,
+   "rate": 93.6,
+   "fleetDiffersUnits": 33
+  },
+  "159.0.8154.6": {
+   "pages": 21,
+   "agreed": 2817,
+   "units": 2975,
+   "rate": 94.7,
+   "fleetDiffersUnits": 33
+  }
+ },
+ "new": {
+  "160.0.8195.19": {
+   "pages": 19,
+   "agreed": 1764,
+   "units": 2277,
+   "rate": 77.5,
+   "fleetDiffersUnits": 55,
+   "fleetSelfRate": 98.7
+  },
+  "159.0.8154.6": {
+   "pages": 19,
+   "agreed": 1767,
+   "units": 2277,
+   "rate": 77.6,
+   "fleetDiffersUnits": 55,
+   "fleetSelfRate": 98.7
+  }
+ },
+ "committedA11665": {
+  "160.0.8195.19": {
+   "rate": 94.3
+  },
+  "159.0.8154.6": {
+   "rate": 94.0
+  }
+ }
+}
