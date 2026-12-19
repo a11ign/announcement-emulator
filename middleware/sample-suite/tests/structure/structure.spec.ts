@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
+import { startAtDocumentStart } from "../corpus/start.ts";
 import { reachField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
 
@@ -14,7 +15,7 @@ for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page }) => {
     await page.goto(address, { waitUntil: "load" });
     await page.waitForTimeout(2500);
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await startAtDocumentStart(page);
 
     const { stops, ended } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.

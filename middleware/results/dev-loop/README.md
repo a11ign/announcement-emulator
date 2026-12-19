@@ -55,6 +55,7 @@ The macOS readings run through `.github/workflows/tab-stops-macos.yml` unchanged
 | 1920x1080 | frozen pages **at the fleet's new window**: a change of the set, as "before 5" was, and no fix. The 65 pages captured again at 1920x1080 ([`../frozen-pages-1920x1080`](../frozen-pages-1920x1080/README.md)), read by the same package at each page's recorded viewport, both builds. The loop's primary set is now this folder | this pull request | 93.4% -> 96.2% (the set changed, not Foresay's code) | 93.2% -> 95.6% | 160: 1 (0), 159: 1 (0) | 4, 25 min 41 s for both builds, no process killed |
 | 1920x1080, A11-664 | dictionary.com and thesaurus.com `unexplained, stops` (90 of 153 units): **no fix, and the cause is the fleet's page state.** The ticket's cause (a label said twice) is not on these pages; the 90 are Foresay's stops in the consent dialog, which the fleet's page had already closed. [`pass-a11-664.md`](pass-a11-664.md) | this pull request | 96.2% -> 96.2% (no code changed) | 95.6% -> 95.6% | 160: 1 (0), 159: 1 (0); 63 units (0.7%) left once the 90 are set aside | no reading: the unit evidence is in the committed scored pass |
 | 1920x1080, A11-671 | a focused element is not `invisible` (`PN.invisible()` in the stand-in). **Dropped** by the keep rule: replayed over one recording, 8518 of 8907 units with and without it (95.6%). A `KeyError` on the focus chain found on the way is fixed. And the empty edit's placeholder: a fleet job of 19 shapes falsified the plan's hypothesis; no rule, no code. [`pass-a11-671-invisible.md`](pass-a11-671-invisible.md), [`pass-a11-671-placeholder.md`](pass-a11-671-placeholder.md) | this pull request | 95.6% -> 95.6% (replay) | not read | 160: 1 (0) | 4, 15 min 33 s to record, replay 6 min |
+| A11-718 | the corpus walk starts at the document start, as the fleet's does (jsfiddle.net's editor took the focus on load and the walk began in it). **A deliberate change of the measure (Owner, 2026-12-19)**, kept by decision and not by the keep rule: the figure before is the old walk's, on the same runtime. [`pass-a11-718.md`](pass-a11-718.md) | this pull request | 95.8% (old walk) -> 96.5% | not read (160 decides) | 160: 1 (0) before and after | 4, 13 min each |
 
 ## Pass 0: what the baseline is made of
 
@@ -338,14 +339,14 @@ The Decision of 2026-12-16 ("Only measured passes count, and the loop does not s
 | `unexplained, stops`: the dictionary.com and thesaurus.com dialog | 85 | 0.9% | the fleet's captures hold no trace of a dialog the test's browser shows; dismissing it in the test would change what is measured | the owner: whether the test dismisses a consent dialog (a measure change) |
 | `off screen` only | 38 | 0.4% | the fleet itself does not repeat it on a smooth-scrolling page (#110, #111); the measure was kept | the fleet at 1920x1080 (A11-643, under way): recheck then |
 | `no counterpart, stops`: panels and menus the fleet's probes left open | 109 | 1.2% | the fleet's page state (classes.berkeley.edu 65, nps.gov 21, adafruit.com 14, epa.gov 9) | as ocw.mit.edu's |
-| `no counterpart, stops`: the walk starts elsewhere | 28 | 0.3% | jsfiddle.net's editor takes the focus on load and the fleet's walk begins at the top of the page: a question of the measure | the owner (found on the path, below) |
+| `no counterpart, stops`: the walk starts elsewhere | 28 | 0.3% | jsfiddle.net's editor takes the focus on load and the fleet's walk begins at the top of the page: a question of the measure. **Decided by the Owner on 2026-12-19 (A11-718): the walk starts at the document start** (section below) | done in A11-718 |
 | `no counterpart, stops`: a lap's alignment | 18 | 0.2% | gao.gov's carousel has three `READ MORE` stops in Foresay's Chromium and two in the fleet's Edge | not Foresay's: the browsers' |
 | `no counterpart, stops`: trello.com's skip link | 17 | 0.2% | Playwright's Chromium never gives a consent ring's skip link the focus: the browsers' | the owner: whether the measure names such a unit (found on the path, below) |
 | the tails (`no counterpart, links` 38, the formFields, headings and graphics classes under 0.2% each) | 159 | 1.7% | none of them is over 0.4%; each is a page or two | not a class of the bar |
 
 **The fresh capture the plan names.** `page moved` and `fleet-differs` are not among the classes over 1.5% (the frozen pages do not drift), so the plan's ask for a fresh capture of the development set is not made.
 
-**Questions about the measure** (none was changed by this loop): whether the corpus walk resets the focus to the document start as the fleet's does (jsfiddle.net, 25 units), and whether trello.com's ring may hold a link that Playwright's Chromium never reaches (17 units). They are in the pull request's `found-on-path.json` of pass 22 and are for the owner's Decision.
+**Questions about the measure** (none was changed by this loop): whether the corpus walk resets the focus to the document start as the fleet's does (jsfiddle.net, 25 units) was decided afterwards by the Owner, 2026-12-19, and changed in A11-718 (section at the end of this page); and whether trello.com's ring may hold a link that Playwright's Chromium never reaches (17 units). They are in the pull request's `found-on-path.json` of pass 22 and are for the owner's Decision.
 
 **The final exam** is the fresh held-out round of A11-642 and what follows it, and is not this ticket's. The figures on this page are development figures on seen pages.
 
@@ -375,3 +376,25 @@ The fleet reads pages in a maximised 1920x1080 window at 100% scaling (A11-643),
 Foresay is read at each page's recorded viewport (`agreement/capture_viewport.py`), and at its own default, 1920 x 1009, where a page has none. The reading is one pass of each build with no fix: **96.2% on Chromium 160 and 95.6% on 159, against 93.4% and 93.2% at the old window** (pass 23). The row above says that the set changed and not the code. What moved is in the new folder's README: the classes over 1.5% went from two to one, and `unexplained, stops` fell from 290 to 153 units and `no counterpart, stops` from 180 to 25, mostly pages whose open panels and skip links were counted as the fleet's page state at the old window (ocw.mit.edu, classes.berkeley.edu, trello.com). The dictionary.com and thesaurus.com dialog (90 units) is the largest part of what is left, and is not the window's.
 
 The old figures are not comparable beyond this: a different capture of the fleet (protocol 25, not 24), one more page compared (61, not 60), and no page was read at both windows by one capture. Passes that follow compare with this row.
+
+## A11-718: the walk starts at the document start
+
+**This is a deliberate change of the measure (Owner, 2026-12-19).** The 2026-12-16 Decision on #111 kept the measure as it was in pass 22; for this one point the Owner's Decision of 2026-12-19 (option B, "start the corpus walk from the document start") supersedes it. The measure compares Foresay's walk with the fleet's on the same page, and when they start in different places the units measure the harness, not Foresay.
+
+**The cause, proved on the frozen jsfiddle.net page** (Owner's condition 1; full proof in [`pass-a11-718.md`](pass-a11-718.md)). The test's `blur()` empties `document.activeElement` but Chromium keeps the sequential focus navigation starting point where the focus was (A11-638). On jsfiddle.net the editor takes the focus on load, so the old walk went round the editor: 28 of its first 30 stops are the editor's one kind of element. With the start moved to the start of the body (`startAtDocumentStart`, `sample-suite/tests/corpus/start.ts`) the first stop is the page's first tabbable control in document order, and its first five stops are of the same kinds as the fleet's.
+
+**The reading** (Linux 160.0.8195.19, frozen-pages-1920x1080, 4 workers, one reading each side, the same package; the before is **the old walk's figure**):
+
+| | old walk (before) | new walk (after) |
+|---|---|---|
+| figure | 95.8% (8854 of 9246) | 96.5% (8921 of 9246) |
+| `no counterpart, stops` | 76 units | 27 units |
+| `unexplained, stops` | 165 units (1.8%) | 169 units (1.8%) |
+| classes over 1.5% | 1 (`unexplained, stops`) | 1 (`unexplained, stops`) |
+| jsfiddle.net `no counterpart, stops` | 25 | 2 |
+| jsfiddle.net `unexplained, stops` / `history, stops` | 0 / 0 | 4 / 6 |
+| catalog.data.gov `no counterpart, stops` | 7 | 0 |
+
+The figure is not judged by the keep rule: the change is kept by the Owner's Decision, as pass 15 was. The rise of 4 units in `unexplained, stops` is on jsfiddle.net, where 25 stops that had no counterpart now have one and 10 of them are not told as the fleet's. The 1920x1080 row's 96.2% is an earlier reading of the same package and differs from this section's 95.8%; the before here is the one made beside the after, and the difference between readings of one package was not examined. Of the 49 units that `no counterpart, stops` lost, 23 are jsfiddle.net's and 7 catalog.data.gov's; the other 19 are on other pages and were not examined.
+
+The structure and large projects take the same start, because their bodies are held equal to the corpus one (`agreement/test_large_walk.py`, `test_structure_walk.py`). Their walks changed with it and are not read again here. `banner-held`, `paced` and `tab-walk` keep the blur: they are separate measurements and the Decision names the corpus walk. Figures are development figures on seen pages.

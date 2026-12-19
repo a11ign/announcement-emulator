@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>An editor that takes the focus on load</title>
+</head>
+<body>
+<!-- A11-718: what a page like jsfiddle.net does to the walk's start. Two links lead the page, then an editor takes the focus when it loads, inside a ring of controls. -->
+<header><a id="home" href="#home">Home</a> <a id="docs" href="#docs">Docs</a></header>
+<main>
+  <button id="run" type="button">Run</button>
+  <button id="save" type="button">Save</button>
+  <textarea id="editor" aria-label="Editor" autofocus></textarea>
+  <button id="settings" type="button">Settings</button>
+</main>
+</body>
+</html>

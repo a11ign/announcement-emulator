@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { tabThrough } from "./walk.ts";
+import { startAtDocumentStart } from "./start.ts";
 import { reachField } from "./field.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
@@ -25,7 +26,7 @@ for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page }) => {
     await page.goto(address, { waitUntil: "load" });
     await page.waitForTimeout(2500);
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await startAtDocumentStart(page);
 
     const { stops, ended } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
