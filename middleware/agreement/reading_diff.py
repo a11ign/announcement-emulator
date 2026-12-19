@@ -11,8 +11,8 @@
 """
 import argparse, collections, glob, json, os, re, sys
 
-CAUSES = ('sweep deadline', 'state quiet', 'tree content', 'tree in force', 'settle / await / late focus', 'drain limit', 'sweep wait', 'event order', 'lost snapshot', 'page behaviour', 'other')
-FOSTERED_BY_THE_PAGE = ('page behaviour',)      # the causes that are the test browser's page and not Foresay's: the page moved the focus to other elements in one reading than in the other
+CAUSES = ('sweep deadline', 'read-through deadline', 'state quiet', 'settle / await / late focus', 'drain limit', 'sweep wait', 'tree content', 'event order', 'lost snapshot', 'other')      # the plan's closed list (A11-740 step 1); a sweep's record does not say how its read-through ended, so 'read-through deadline' is never given until it does
+BROWSER_PAGE = ('tree content',)      # the causes that are the test browser's page and not Foresay's: the browser told another tree (a page's own timers, ads and smooth scrolls), and the focus went to other elements
 UNITS = os.path.join('units', 'units.jsonl')
 WORDS = ('foresay_text', 'fleet_text_1', 'fleet_text_2')      # of a unit: what each side says there
 NO_CLASS = 'not in the figure'
@@ -170,11 +170,11 @@ def cause_of(a, b):
     if 'no sweep result came' in errors or 'no sweep result came' in ' '.join(skipped_reasons(a) + skipped_reasons(b)): return 'sweep wait'
     if 'drain' in errors: return 'drain limit'
     if lost_for_want_of_a_node(a) != lost_for_want_of_a_node(b): return 'lost snapshot'
-    if lost_as_ignored(a) != lost_as_ignored(b): return 'page behaviour'      # in one reading the browser called the element ignored and in the other it did not
+    if lost_as_ignored(a) != lost_as_ignored(b): return 'tree content'      # in one reading the browser called the element ignored and in the other it did not
     if words_of(a) != words_of(b):
-        if nodes_of(a) != nodes_of(b): return 'page behaviour'      # the moves went to other elements: the page's own timers or ads moved the focus, and the test walked another page
+        if nodes_of(a) != nodes_of(b): return 'tree content'      # the moves went to other elements: the page's own timers or ads moved the focus, and the test walked another page
         return 'event order' if sorted(map(str, words_of(a))) == sorted(map(str, words_of(b))) else 'settle / await / late focus'
-    if geometry_of(a) != geometry_of(b): return 'tree in force'
+    if geometry_of(a) != geometry_of(b): return 'tree content'      # the trees around a move were read at other moments of the page's own scroll
     return 'tree content' if page_facts_differ(a, b) else 'other'
 
 
