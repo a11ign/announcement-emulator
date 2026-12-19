@@ -91,9 +91,6 @@ class TheCause(unittest.TestCase):
     def test_a_sweep_that_ended_at_a_deadline_in_either_reading_is_a_sweep_deadline(self):
         self.assertEqual(self.cause([sweep(URL)], [sweep(URL, marks=('exhausted', 'deadline'))]), 'sweep deadline')
 
-    def test_a_read_through_that_ended_at_its_deadline_is_a_read_through_deadline(self):
-        self.assertEqual(self.cause([sweep(URL, readThrough='deadline')], [sweep(URL)]), 'read-through deadline')
-
     def test_a_state_that_ended_by_the_quiet_in_one_reading_and_at_the_end_in_the_other_is_the_state_quiet(self):
         self.assertEqual(self.cause([sweep(URL, 'quiet')], [sweep(URL, 'finish')]), 'state quiet')
 

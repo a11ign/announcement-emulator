@@ -11,7 +11,7 @@
 """
 import argparse, collections, glob, json, os, re, sys
 
-CAUSES = ('sweep deadline', 'read-through deadline', 'state quiet', 'tree content', 'tree in force', 'settle / await / late focus', 'drain limit', 'sweep wait', 'event order', 'lost snapshot', 'page behaviour', 'other')
+CAUSES = ('sweep deadline', 'state quiet', 'tree content', 'tree in force', 'settle / await / late focus', 'drain limit', 'sweep wait', 'event order', 'lost snapshot', 'page behaviour', 'other')
 FOSTERED_BY_THE_PAGE = ('page behaviour',)      # the causes that are the test browser's page and not Foresay's: the page moved the focus to other elements in one reading than in the other
 UNITS = os.path.join('units', 'units.jsonl')
 WORDS = ('foresay_text', 'fleet_text_1', 'fleet_text_2')      # of a unit: what each side says there
@@ -108,11 +108,8 @@ def marks_of(sweep):
 
 
 def deadline_of(sweeps):
-    """The kind of deadline a sweep of the list ended at, or None: the structure sweep's (a walk's mark), or the read-through's."""
-    for sweep in sweeps:
-        if any(mark == 'deadline' for mark in marks_of(sweep)): return 'sweep deadline'
-        if sweep.get('readThrough') == 'deadline': return 'read-through deadline'
-    return None
+    """'sweep deadline' if a walk of a sweep of the list ended at its time guard, else None (a sweep does not say how its read-through ended, and none did in the readings of A11-738)."""
+    return 'sweep deadline' if any(mark == 'deadline' for sweep in sweeps for mark in marks_of(sweep)) else None
 
 
 def shape_of(sweep):
