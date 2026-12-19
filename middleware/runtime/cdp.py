@@ -61,14 +61,15 @@ LISTENER = r"""(() => {
     return out.map(words).filter(Boolean);
   };
   const where = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
-  const documentId = Math.random().toString(36).slice(2);      // one for each document: the guard above lets the script in once
+  const newId = () => Math.random().toString(36).slice(2);
+  let documentId = newId();      // one for each document: the guard above lets the script in once; a document opened anew (`document.open`, as `setContent` does) is another, and has its own (see `arm`)
   const send = o => { try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...(window === window.top ? {doc: documentId} : {}), ...o})); } catch (x) {} };      // `doc`: which document of the page an event is of, as the tree's (a frame's own is not the page tree's)
   // A note that something changed, for the runtime to read the tree again after (the tree comes through this port: axtree.py). One note at a time, a moment after the change.
   let ticking = false, again = null;
   const tick = why => { if (ticking) { again = why; return; } ticking = true; send({e: 'tick', why}); setTimeout(() => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
-  for (const type of ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll']) addEventListener(type, () => tick(type), true);
+  const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, () => tick(type)]);      // one handler each, made once: `arm` can add them again and none is doubled
   tick('installed');
-  addEventListener('keydown', e => { if (e.isTrusted) send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()}); }, true);
+  const onKeydown = e => { if (e.isTrusted) send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()}); };
   // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`, in its first 100 elements), from U+2100 up (predict.py
   // `DRAWN_FROM`), in the order the tree has them, such as the arrow of an icon font. A style of its own can change them (`:focus`), NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).
   const drawn = el => {
@@ -100,11 +101,10 @@ LISTENER = r"""(() => {
     focused.set(++focusSeq, el); if (focused.size > 64) focused.delete(focused.keys().next().value);
     send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), inDialog: inDialog(el)});
   };
-  addEventListener('focusin', onFocus, true);
   // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's
   // document. The frame's own window hears the focus: told as a move to its document when, a moment later, no element of the frame has it. A frame that holds a control hears the window first, with the body still the active
   // element (measured), and then the control's own `focusin`, which tells it.
-  if (window !== window.top) addEventListener('focus', e => {
+  const onFrameFocus = e => {
     if (!e.isTrusted || e.target !== window) return;
     setTimeout(() => {
       const at = document.activeElement;
@@ -112,7 +112,7 @@ LISTENER = r"""(() => {
       focused.set(++focusSeq, document); if (focused.size > 64) focused.delete(focused.keys().next().value);
       send({e: 'focusin', seq: focusSeq, tag: 'html', id: null, role: null, names: [words(document.title)].filter(Boolean), pictured: '', drawn: '', inDialog: false, frame: true});
     }, 0);
-  }, true);
+  };
 
   // Live regions. The tree is read some tens of milliseconds after the page changes, and a test that ends on the change closes the page first; the page's own change does not wait.
   // These are the rules of nvdaHelper/remote/ia2LiveRegions.cpp (NVDA 2026.1.1, winEventProcHook, :147-189 and :233-255) on the DOM that Chromium's events are made from.
@@ -158,7 +158,6 @@ LISTENER = r"""(() => {
   };
   let pending = false;
   new MutationObserver(() => { tick('mutation'); if (!pending) { pending = true; queueMicrotask(() => { pending = false; observe(); }); } }).observe(document, {childList: true, subtree: true, attributes: true, characterData: true});
-  addEventListener('load', observe);
 
   // What the runtime asks of the page before it reads the tree again (incremental.py): could anything but the focus and the value of a control have changed since the last read?
   //   muts      a count of the document's mutations: the elements, the text, and every attribute but the ones in SOFT
@@ -246,6 +245,26 @@ LISTENER = r"""(() => {
     return JSON.stringify({doc: documentId, muts: mutations, soft: softs, elements: els.length, layout, shadows, active, looks, forms: formsOf()});
   };
   window.__aeCommit = () => { if (latest) committed = latest; for (const [el, was] of reported) if (signature(el) === was) soft.delete(el); reported = new Map(); };      // an element that changed again since it was told of stays
+
+  // What `document.open` erases: Playwright's `setContent` writes its page that way, and the spec drops every listener of the document and of its window then. No new script context is made, so the guard at the top keeps
+  // this script out, and the observers above survive it. Each handler is one function, so adding it again is no change.
+  // The erasure is proved, not guessed: when the document's own children change, an event of a private type is sent to the window, and one that nothing hears says `document.open` erased its listeners. A page that only swaps its root keeps them.
+  // Known limit (A11-715, accepted): a `document.open` on a document with no children erases the listeners and fires no mutation, so they are not put back. No realistic `setContent` target is childless: about:blank and every loaded page have html, head and body.
+  const ALIVE = '__ae-alive'; let alive = true; const onAlive = () => { alive = true; };
+  const arm = () => {
+    for (const [type, handler] of ticks) addEventListener(type, handler, true);
+    addEventListener('keydown', onKeydown, true);
+    addEventListener('focusin', onFocus, true);
+    if (window !== window.top) addEventListener('focus', onFrameFocus, true);
+    addEventListener('load', observe);
+    addEventListener(ALIVE, onAlive);
+  };
+  arm();
+  new MutationObserver(() => {
+    alive = false; dispatchEvent(new Event(ALIVE));
+    if (alive) return;
+    documentId = newId(); arm(); tick('opened');      // a document rewritten is a new one, as after a reload (incremental.py reads `doc`)
+  }).observe(document, {childList: true});
 })()"""
 
 

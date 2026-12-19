@@ -176,7 +176,6 @@ Two attachments on each test (the text and the JSON above), and three kinds of f
 
 ## Known limits
 
-- **`page.setContent` loses what follows it.** Focus moves and typing after it are missing from the prediction, and the report does not count them as lost. Load the page with `page.goto` instead.
 - **Only Chromium.** Firefox and WebKit projects run as before, with no prediction.
 - **One browser for each worker.** A second browser launched while the first is running (`chromium.launch`, `launchPersistentContext`) is not observed. Neither is a browser you connect to remotely, or a test that replaces `launchOptions` with `test.use`.
 - **No Windows or Intel macOS.** There, a config wrapped in `withAnnouncements` stops with `no runtime bundle`. For a suite that also runs on such a machine, wrap only where there is a runtime: `process.platform === "linux" || (process.platform === "darwin" && process.arch === "arm64") ? withAnnouncements(config) : config`.
@@ -198,7 +197,7 @@ Two attachments on each test (the text and the JSON above), and three kinds of f
 | `chromium does not start` or `Executable doesn't exist` | Run `npx playwright install chromium` (on Linux with `--with-deps`). |
 | `agreement not measured for Chromium <build>` | There is no measured figure for this browser on this platform, and the speech is predicted all the same. If the line goes on to say `supported-versions.json` could not be read or is invalid, reinstall the package. |
 | Tests pass, but there is no `foresay:` line and no attachment | A `--reporter` flag on the command line replaces the reporters in your config, Foresay's too. Remove it and list reporters in the config. |
-| `(no speech was predicted while this test ran)` | Check the known limits above: `setContent`, a second browser, `test.use` with `launchOptions`, or a non-Chromium project. |
+| `(no speech was predicted while this test ran)` | Check the known limits above: a second browser, `test.use` with `launchOptions`, or a non-Chromium project. |
 | `foresay: runtime 0 did not run (...)` | Read the log the message names, and run `npx foresay doctor`. |
 
 ## Licence and credit
