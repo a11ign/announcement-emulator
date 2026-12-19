@@ -17,3 +17,24 @@ Foresay read each side once: a "second run" or "spread" below compares the secon
   spread: first run 92.8%, second run 92.5% (1975 of 2136): 0.3 points against 2: met
 
 90% figure bar: met (met on 2 of 2 readings); 2% class bar: met (met on 2 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)
+
+===== macos pages
+160.0.8195.19 devtools-macos:
+  figure: 1648 of 2066 units = 79.8% against 90%: not met
+  figure with the 66 units the fleet's two captures disagree on counted too: 1687 of 2132 = 79.1% (the figure above is without them; the bar is read on it)
+  figure with the 233 units of sweeps the fleet did not finish counted too: 1870 of 2299 = 81.3% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 2066 units; largest class `unexplained, stops`, 118 units = 5.7% of the units, on https://www.allbirds.com/ (91), https://languagetool.org/ (9), https://www.dallasobserver.com/ (7), https://mo.gov/ (5), https://www.coloradocollege.edu/ (5), and 1 more; against 2%: not met
+    over 2%: `unexplained, stops` 118 units = 5.7%, on https://www.allbirds.com/ (91), https://languagetool.org/ (9), https://www.dallasobserver.com/ (7), https://mo.gov/ (5), https://www.coloradocollege.edu/ (5), and 1 more
+  pages: 20 compared against 20: met
+  spread: first run 79.8%, second run 79.7% (1739 of 2182): 0.1 points against 2: met
+159.0.8154.6 devtools-macos:
+  figure: 1707 of 2066 units = 82.6% against 90%: not met
+  figure with the 66 units the fleet's two captures disagree on counted too: 1746 of 2132 = 81.9% (the figure above is without them; the bar is read on it)
+  figure with the 233 units of sweeps the fleet did not finish counted too: 1923 of 2299 = 83.6% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 2066 units; largest class `unexplained, stops`, 116 units = 5.6% of the units, on https://www.allbirds.com/ (89), https://languagetool.org/ (9), https://www.dallasobserver.com/ (7), https://mo.gov/ (5), https://www.coloradocollege.edu/ (5), and 1 more; against 2%: not met
+    over 2%: `unexplained, stops` 116 units = 5.6%, on https://www.allbirds.com/ (89), https://languagetool.org/ (9), https://www.dallasobserver.com/ (7), https://mo.gov/ (5), https://www.coloradocollege.edu/ (5), and 1 more
+  pages: 20 compared against 20: met
+  spread: first run 82.6%, second run 86.9% (1897 of 2182): 4.3 points against 2: not met
+  finding: the figure moved by 4.3 points between the two runs of the same build on the same pages, more than 2
+
+90% figure bar: not met (met on 0 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: not met (met on 1 of 2)
