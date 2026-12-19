@@ -126,7 +126,59 @@
     ]
    },
    "pages": 20
+  },
+  {
+   "id": "L-live-3",
+   "what": "Linux live, default viewport, made for the pair with M-live-2 (A11-744)",
+   "source": "A11-744",
+   "read": {
+    "160.0.8195.19": [
+     "2026-12-19T23:20:20Z",
+     "2026-12-19T23:23:54Z"
+    ],
+    "159.0.8154.6": [
+     "2026-12-19T23:23:55Z",
+     "2026-12-19T23:27:20Z"
+    ]
+   },
+   "figure": {
+    "160.0.8195.19": [
+     1551,
+     1841
+    ],
+    "159.0.8154.6": [
+     1531,
+     1834
+    ]
+   },
+   "pages": 18
+  },
+  {
+   "id": "M-live-2",
+   "what": "macOS live, default viewport, record=1 (run 50549216925, dispatched by the Owner on #154); all 8 shards uploaded digest.json (8+7+7+6 = 28 pages for each build)",
+   "source": "run 50549216925",
+   "read": {
+    "160.0.8195.19": [
+     "2026-12-19T22:42:41Z",
+     "2026-12-19T22:45:44Z"
+    ],
+    "159.0.8154.6": [
+     "2026-12-19T22:42:40Z",
+     "2026-12-19T22:48:55Z"
+    ]
+   },
+   "figure": {
+    "160.0.8195.19": [
+     1734,
+     2104
+    ],
+    "159.0.8154.6": [
+     1728,
+     2104
+    ]
+   },
+   "pages": "not counted"
   }
  ],
- "gapBetweenMacosAndLinuxLive": "M-live was read 1 h 10 min before L-live and 1 h 38 min before L-live-2. A fresh macOS reading at the same moment as a Linux live one was not made: it needs the workflow dispatched, which only a person does."
+ "gapBetweenMacosAndLinuxLive": "M-live was read 1 h 10 min before L-live and 1 h 38 min before L-live-2. A fresh macOS reading at the same moment as a Linux live one was not made: it needs the workflow dispatched, which only a person does. A11-744: M-live-2 ended 34 min (160) and 35 min (159) before L-live-3 began. The workflow was not started by the worker (a run is the person's), so this is the fallback pair, not a same-moment one."
 }

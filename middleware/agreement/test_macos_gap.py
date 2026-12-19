@@ -147,20 +147,13 @@ class RecordedRun(unittest.TestCase):
 
 
 class RecordDigestScript(unittest.TestCase):
-    def test_no_expansion_word_holds_an_apostrophe(self):
-        """macOS's sh (bash 3.2) starts a quote at an apostrophe inside `${1:?word}`: run 50547718500 died on `unexpected EOF` there, where dash did not."""
-        import re
-        with open(os.path.join(HERE, 'record_digest.sh'), encoding='utf-8') as f: text = f.read()
-        self.assertEqual(re.findall(r"\$\{[^}]*'[^}]*\}", text), [])
-
-
     """The runner-side end of `record`: record_digest.sh, run as the workflow runs it."""
-    def run_script(self, files):
+    def run_script(self, files, shell='sh', rec_name='rec', run_name='run'):
         d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d)
-        rec, run = os.path.join(d, 'rec'), os.path.join(d, 'run'); os.makedirs(rec); os.makedirs(run)
+        rec, run = os.path.join(d, rec_name), os.path.join(d, run_name); os.makedirs(rec); os.makedirs(run)
         for name, text in files.items():
             with open(os.path.join(rec, name), 'w') as f: f.write(text)
-        done = subprocess.run(['sh', os.path.join(HERE, 'record_digest.sh'), rec, run], capture_output=True, text=True)
+        done = subprocess.run([shell, os.path.join(HERE, 'record_digest.sh'), rec, run], capture_output=True, text=True)
         return done, rec, run
 
     def test_a_recording_gives_a_digest_and_the_recording_is_deleted(self):
@@ -176,6 +169,17 @@ class RecordDigestScript(unittest.TestCase):
     def test_a_recording_with_no_page_in_it_fails_and_leaves_no_digest(self):
         done, rec, run = self.run_script({'r.jsonl': '{"k":"meta"}\n'})
         self.assertNotEqual(done.returncode, 0); self.assertFalse(os.path.exists(os.path.join(run, 'digest.json'))); self.assertFalse(os.path.exists(rec))
+
+
+    def test_a_folder_and_a_recording_named_with_an_apostrophe_still_give_a_digest(self):
+        """The script runs under `/bin/sh` (what the workflow calls: dash on Linux) and under `bash` (the shell that reproduces macOS's bash 3.2 failure of run 50547718500, `unexpected EOF` at an apostrophe in `${2:?...}`, which dash accepts)."""
+        for shell in ('/bin/sh', 'bash'):
+            with self.subTest(shell=shell):
+                self.assertTrue(shutil.which(shell), shell + ' is missing: this test needs it and does not skip')
+                done, rec, run = self.run_script({"page's recording.jsonl": snapshot('https://a.example/', [('link', 'x', 0)])}, shell, "rec's", "run's")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(list(json.load(open(os.path.join(run, 'digest.json')))), ['https://a.example/'])
+                self.assertFalse(os.path.exists(rec))
 
 
 if __name__ == '__main__': unittest.main()

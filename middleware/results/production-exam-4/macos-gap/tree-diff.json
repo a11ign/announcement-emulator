@@ -1055,5 +1055,1148 @@
     ]
    }
   }
+ },
+ "measured_pair_35_min_apart": {
+  "what": "Per page and build: the last full tree of L-live-3 (Linux live, left) against that of M-live-2 (macOS live, right, run 50549216925), as multisets of role|name. Counts only.",
+  "byBuild": {
+   "159.0.8154.6": {
+    "https://delaware.gov/": {
+     "left": 1148,
+     "right": 1154,
+     "onlyLeft": 35,
+     "onlyRight": 41,
+     "same": 1113,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      9755,
+      9755
+     ]
+    },
+    "https://languagetool.org/": {
+     "left": 942,
+     "right": 933,
+     "onlyLeft": 48,
+     "onlyRight": 39,
+     "same": 894,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      11288,
+      11318
+     ]
+    },
+    "https://mo.gov/": {
+     "left": 526,
+     "right": 526,
+     "onlyLeft": 3,
+     "onlyRight": 3,
+     "same": 523,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      4154,
+      4154
+     ]
+    },
+    "https://parachutehome.com/": {
+     "left": 2140,
+     "right": 2136,
+     "onlyLeft": 15,
+     "onlyRight": 11,
+     "same": 2125,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      10675,
+      10671
+     ]
+    },
+    "https://portal.ehawaii.gov/": {
+     "left": 526,
+     "right": 526,
+     "onlyLeft": 0,
+     "onlyRight": 0,
+     "same": 526,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6020,
+      6020
+     ]
+    },
+    "https://portlandmaine.gov/": {
+     "left": 1226,
+     "right": 1475,
+     "onlyLeft": 46,
+     "onlyRight": 295,
+     "same": 1180,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      3369,
+      3772
+     ]
+    },
+    "https://tacoma.gov/": {
+     "left": 811,
+     "right": 811,
+     "onlyLeft": 8,
+     "onlyRight": 8,
+     "same": 803,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6236,
+      6236
+     ]
+    },
+    "https://www.allbirds.com/": {
+     "left": 684,
+     "right": 686,
+     "onlyLeft": 0,
+     "onlyRight": 2,
+     "same": 684,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      4348,
+      4348
+     ]
+    },
+    "https://www.clevelandohio.gov/": {
+     "left": 647,
+     "right": 647,
+     "onlyLeft": 9,
+     "onlyRight": 9,
+     "same": 638,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      5074,
+      5045
+     ]
+    },
+    "https://www.coloradocollege.edu/": {
+     "left": 568,
+     "right": 567,
+     "onlyLeft": 11,
+     "onlyRight": 10,
+     "same": 557,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      12174,
+      12174
+     ]
+    },
+    "https://www.dallasobserver.com/": {
+     "left": 2049,
+     "right": 2084,
+     "onlyLeft": 288,
+     "onlyRight": 323,
+     "same": 1761,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      11090,
+      11100
+     ]
+    },
+    "https://www.everlane.com/": {
+     "left": 768,
+     "right": 791,
+     "onlyLeft": 38,
+     "onlyRight": 61,
+     "same": 730,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      8346,
+      8346
+     ]
+    },
+    "https://www.hickoryfarms.com/": {
+     "left": 521,
+     "right": 40,
+     "onlyLeft": 481,
+     "onlyRight": 0,
+     "same": 40,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      3799,
+      3765
+     ]
+    },
+    "https://www.juneauempire.com/": {
+     "left": 1026,
+     "right": 1024,
+     "onlyLeft": 76,
+     "onlyRight": 74,
+     "same": 950,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      5292,
+      5946
+     ]
+    },
+    "https://www.k-state.edu/": {
+     "left": 592,
+     "right": 618,
+     "onlyLeft": 15,
+     "onlyRight": 41,
+     "same": 577,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6132,
+      6102
+     ]
+    },
+    "https://www.memphis.edu/": {
+     "left": 467,
+     "right": 396,
+     "onlyLeft": 79,
+     "onlyRight": 8,
+     "same": 388,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      4036,
+      3990
+     ]
+    },
+    "https://www.ntnu.no/": {
+     "left": 489,
+     "right": 489,
+     "onlyLeft": 1,
+     "onlyRight": 1,
+     "same": 488,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      2904,
+      2904
+     ]
+    },
+    "https://www.orvis.com/": {
+     "left": 424,
+     "right": 380,
+     "onlyLeft": 59,
+     "onlyRight": 15,
+     "same": 365,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      5454,
+      5454
+     ]
+    },
+    "https://www.pcloud.com/": {
+     "left": 758,
+     "right": 741,
+     "onlyLeft": 20,
+     "onlyRight": 3,
+     "same": 738,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      8510,
+      8374
+     ]
+    },
+    "https://www.providenceri.gov/": {
+     "left": 570,
+     "right": 566,
+     "onlyLeft": 46,
+     "onlyRight": 42,
+     "same": 524,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      3864,
+      3819
+     ]
+    },
+    "https://www.tampa.gov/": {
+     "left": 1716,
+     "right": 2290,
+     "onlyLeft": 32,
+     "onlyRight": 606,
+     "same": 1684,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      18340,
+      18340
+     ]
+    },
+    "https://www.tommybahama.com/": {
+     "left": 645,
+     "right": 634,
+     "onlyLeft": 23,
+     "onlyRight": 12,
+     "same": 622,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      11285,
+      11325
+     ]
+    },
+    "https://www.tuftandneedle.com/": {
+     "left": 803,
+     "right": 33,
+     "onlyLeft": 770,
+     "onlyRight": 0,
+     "same": 33,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6389,
+      1009
+     ]
+    },
+    "https://www.uc.edu/": {
+     "left": 536,
+     "right": 559,
+     "onlyLeft": 17,
+     "onlyRight": 40,
+     "same": 519,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      9450,
+      9450
+     ]
+    },
+    "https://www.unm.edu/": {
+     "left": 1167,
+     "right": 1166,
+     "onlyLeft": 58,
+     "onlyRight": 57,
+     "same": 1109,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6162,
+      6173
+     ]
+    },
+    "https://www.unt.edu/": {
+     "left": 621,
+     "right": 623,
+     "onlyLeft": 4,
+     "onlyRight": 6,
+     "same": 617,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      7532,
+      7532
+     ]
+    },
+    "https://www.wesleyan.edu/": {
+     "left": 1424,
+     "right": 1389,
+     "onlyLeft": 55,
+     "onlyRight": 20,
+     "same": 1369,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      8546,
+      8546
+     ]
+    }
+   },
+   "160.0.8195.19": {
+    "https://delaware.gov/": {
+     "left": 1148,
+     "right": 1154,
+     "onlyLeft": 35,
+     "onlyRight": 41,
+     "same": 1113,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      9755,
+      9755
+     ]
+    },
+    "https://languagetool.org/": {
+     "left": 942,
+     "right": 933,
+     "onlyLeft": 48,
+     "onlyRight": 39,
+     "same": 894,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      11288,
+      11318
+     ]
+    },
+    "https://mo.gov/": {
+     "left": 526,
+     "right": 526,
+     "onlyLeft": 3,
+     "onlyRight": 3,
+     "same": 523,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      4154,
+      4154
+     ]
+    },
+    "https://parachutehome.com/": {
+     "left": 2140,
+     "right": 2136,
+     "onlyLeft": 15,
+     "onlyRight": 11,
+     "same": 2125,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      10675,
+      10671
+     ]
+    },
+    "https://portal.ehawaii.gov/": {
+     "left": 526,
+     "right": 526,
+     "onlyLeft": 0,
+     "onlyRight": 0,
+     "same": 526,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6020,
+      6020
+     ]
+    },
+    "https://portlandmaine.gov/": {
+     "left": 1226,
+     "right": 1475,
+     "onlyLeft": 46,
+     "onlyRight": 295,
+     "same": 1180,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      3369,
+      3772
+     ]
+    },
+    "https://tacoma.gov/": {
+     "left": 811,
+     "right": 811,
+     "onlyLeft": 8,
+     "onlyRight": 8,
+     "same": 803,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6236,
+      6236
+     ]
+    },
+    "https://www.allbirds.com/": {
+     "left": 684,
+     "right": 684,
+     "onlyLeft": 0,
+     "onlyRight": 0,
+     "same": 684,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      4348,
+      4348
+     ]
+    },
+    "https://www.clevelandohio.gov/": {
+     "left": 647,
+     "right": 647,
+     "onlyLeft": 9,
+     "onlyRight": 9,
+     "same": 638,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      5074,
+      5045
+     ]
+    },
+    "https://www.coloradocollege.edu/": {
+     "left": 568,
+     "right": 580,
+     "onlyLeft": 11,
+     "onlyRight": 23,
+     "same": 557,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      12174,
+      12174
+     ]
+    },
+    "https://www.dallasobserver.com/": {
+     "left": 2101,
+     "right": 2050,
+     "onlyLeft": 310,
+     "onlyRight": 259,
+     "same": 1791,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      11090,
+      11070
+     ]
+    },
+    "https://www.everlane.com/": {
+     "left": 794,
+     "right": 97,
+     "onlyLeft": 773,
+     "onlyRight": 76,
+     "same": 21,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      8346,
+      1009
+     ]
+    },
+    "https://www.hickoryfarms.com/": {
+     "left": 490,
+     "right": 456,
+     "onlyLeft": 40,
+     "onlyRight": 6,
+     "same": 450,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      3799,
+      3799
+     ]
+    },
+    "https://www.juneauempire.com/": {
+     "left": 1026,
+     "right": 1017,
+     "onlyLeft": 76,
+     "onlyRight": 67,
+     "same": 950,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      5292,
+      5946
+     ]
+    },
+    "https://www.k-state.edu/": {
+     "left": 620,
+     "right": 590,
+     "onlyLeft": 43,
+     "onlyRight": 13,
+     "same": 577,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6132,
+      6102
+     ]
+    },
+    "https://www.memphis.edu/": {
+     "left": 467,
+     "right": 396,
+     "onlyLeft": 79,
+     "onlyRight": 8,
+     "same": 388,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      4036,
+      3990
+     ]
+    },
+    "https://www.ntnu.no/": {
+     "left": 489,
+     "right": 489,
+     "onlyLeft": 1,
+     "onlyRight": 1,
+     "same": 488,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      2904,
+      2904
+     ]
+    },
+    "https://www.orvis.com/": {
+     "left": 424,
+     "right": 57,
+     "onlyLeft": 367,
+     "onlyRight": 0,
+     "same": 57,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      5454,
+      1009
+     ]
+    },
+    "https://www.pcloud.com/": {
+     "left": 758,
+     "right": 741,
+     "onlyLeft": 20,
+     "onlyRight": 3,
+     "same": 738,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      8510,
+      8374
+     ]
+    },
+    "https://www.providenceri.gov/": {
+     "left": 568,
+     "right": 568,
+     "onlyLeft": 44,
+     "onlyRight": 44,
+     "same": 524,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      3864,
+      3819
+     ]
+    },
+    "https://www.tampa.gov/": {
+     "left": 1716,
+     "right": 1712,
+     "onlyLeft": 32,
+     "onlyRight": 28,
+     "same": 1684,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      18340,
+      18340
+     ]
+    },
+    "https://www.tommybahama.com/": {
+     "left": 647,
+     "right": 624,
+     "onlyLeft": 30,
+     "onlyRight": 7,
+     "same": 617,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      11285,
+      11285
+     ]
+    },
+    "https://www.tuftandneedle.com/": {
+     "left": 792,
+     "right": 33,
+     "onlyLeft": 759,
+     "onlyRight": 0,
+     "same": 33,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6389,
+      1009
+     ]
+    },
+    "https://www.uc.edu/": {
+     "left": 536,
+     "right": 561,
+     "onlyLeft": 17,
+     "onlyRight": 42,
+     "same": 519,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      9450,
+      9450
+     ]
+    },
+    "https://www.unm.edu/": {
+     "left": 1169,
+     "right": 1167,
+     "onlyLeft": 53,
+     "onlyRight": 51,
+     "same": 1116,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      6196,
+      6173
+     ]
+    },
+    "https://www.unt.edu/": {
+     "left": 621,
+     "right": 621,
+     "onlyLeft": 4,
+     "onlyRight": 4,
+     "same": 617,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      7532,
+      7532
+     ]
+    },
+    "https://www.wesleyan.edu/": {
+     "left": 1424,
+     "right": 1389,
+     "onlyLeft": 53,
+     "onlyRight": 18,
+     "same": 1371,
+     "window": [
+      [
+       1920,
+       1009
+      ],
+      [
+       1920,
+       1009
+      ]
+     ],
+     "scrollExtent": [
+      8546,
+      8546
+     ]
+    }
+   }
+  }
  }
 }
