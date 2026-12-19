@@ -9,6 +9,9 @@
 #
 # The reports hold the predicted speech of third-party pages and this repository is public: they go to an artifact kept one day, are downloaded with `gh run download`, and the artifact is deleted once
 # downloaded. Only counts, misses and records are committed.
+#
+# A11-741: with `record` set (the dispatch's input, or a line `record: 1` in the stamp) each shard also keeps the recording of what Foresay was told (AE_RECORD), reduces it on the runner to a digest
+# (agreement/record_digest.sh, which runs macos_gap.py digest: counts and 12-digit hashes of each page's last tree, no page text), puts the digest in the shard's artifact as `digest.json`, and deletes the recordings on the runner.
 name: production-exam
 
 on:
@@ -26,6 +29,9 @@ on:
         default: production-exam
       foresay:
         description: optional, the commit of Foresay to read (40 hex digits); empty reads the branch's own tree
+        default: ''
+      record:
+        description: optional, 1 keeps a digest of each page's accessibility tree beside the reading (A11-741); empty reads as before
         default: ''
 
 permissions:
@@ -50,6 +56,7 @@ jobs:
       exam: ${{ steps.exam.outputs.exam }}
       foresay: ${{ steps.foresay.outputs.foresay }}
       tree: ${{ steps.foresay.outputs.tree }}
+      record: ${{ steps.foresay.outputs.record }}
     steps:
       - id: ask
         env:
@@ -85,15 +92,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           ASKED: ${{ inputs.foresay }}
+          RECORD_ASKED: ${{ inputs.record }}
           EXAM: ${{ steps.exam.outputs.exam }}
           SHA: ${{ github.sha }}
         run: |
           set -eu
           foresay="${ASKED}"
+          record="${RECORD_ASKED}"
           if [ -z "${foresay}" ] && [ "${GITHUB_EVENT_NAME}" != workflow_dispatch ]; then
             stamp=$(gh api "repos/${REPOSITORY}/contents/middleware/results/${EXAM}/macos-run.txt?ref=${SHA}" -H "Accept: application/vnd.github.raw")      # a failed read stops the job: it must not fall back to the branch's own tree
             foresay=$(printf '%s\n' "${stamp}" | sed -n 's/^foresay: *\([0-9a-f]\{40\}\) *$/\1/p' | head -n 1)
+            record=$(printf '%s\n' "${stamp}" | sed -n 's/^record: *\(1\) *$/\1/p' | head -n 1)
           fi
+          case "${record}" in ""|1) ;; *) echo "record is 1 or empty, not '${record}'" >&2; exit 1 ;; esac
+          echo "record=${record}" >> "$GITHUB_OUTPUT"
           case "${foresay}" in
             "") tree=. ;;
             *[!0-9a-f]*) echo "not a commit hash: '${foresay}'" >&2; exit 1 ;;
@@ -119,6 +131,7 @@ jobs:
     env:
       EXAM: ${{ needs.draft.outputs.exam }}
       TREE: ${{ needs.draft.outputs.tree }}      # `.`, or `foresay` when a commit of Foresay is named
+      RECORD: ${{ needs.draft.outputs.record }}      # 1: keep a digest of each page's tree (A11-741)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - if: needs.draft.outputs.foresay != ''
@@ -154,12 +167,18 @@ jobs:
           mkdir -p "$run"
           cd "$RUNNER_TEMP/project"
           started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          if [ "${RECORD}" = 1 ]; then mkdir -p "$RUNNER_TEMP/rec"; export AE_RECORD="$RUNNER_TEMP/rec/recording-%p.jsonl"; fi
           CORPUS_PAGES="$RUNNER_TEMP/shards/shard-${{ matrix.shard }}.json" WORKERS=2 npx playwright test --project=corpus || true
+          unset AE_RECORD
           finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "${{ matrix.build.build }}"
           cp test-results/report.json "$run/report.json"
           cp test-results/announcement-emulator/run.json "$run/run.json"
           printf '{ "reading": "devtools-macos", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": 2 }\n' "${{ matrix.build.build }}" "$started" "$finished" > "$run/times.json"
+          if [ "${RECORD}" = 1 ]; then
+            # after times.json, and a failure fails the job while the reading is kept (the upload below runs `always()`): no digest, no recorded run
+            sh "$GITHUB_WORKSPACE/middleware/agreement/record_digest.sh" "$RUNNER_TEMP/rec" "$run"
+          fi
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

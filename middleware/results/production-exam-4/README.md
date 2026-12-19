@@ -100,4 +100,4 @@ Per-page figures are in [`pages.md`](pages.md). The frozen pages were never comm
 * 27 pages, not 30; the class mix is skewed to gov, education and commerce.
 * macOS (live) reads live pages, not the copies the fleet captured; `allbirds.com` alone makes most of its worst class.
 * The macOS `unexplained, stops` class over 2% was not judged unit by unit (budget).
-* The two fleet runs on 159 / macOS differ by 4.3 points, so that figure moves.
+* The two fleet runs on 159 / macOS differ by 4.3 points, so that figure moves. A11-741 shows that is the set of pages each fleet run compared, not the macOS reading: on the 18 pages both runs compared it is 85.4% against 85.3%. The macOS gap's split into page drift, platform and the rest is in [`macos-gap/`](macos-gap/README.md).

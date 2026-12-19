@@ -1,0 +1,572 @@
+{
+ "160.0.8195.19": {
+  "build": "160.0.8195.19",
+  "figure": {
+   "first": {
+    "agreed": 1648,
+    "units": 2066,
+    "percent": 79.8
+   },
+   "second": {
+    "agreed": 1739,
+    "units": 2182,
+    "percent": 79.7
+   }
+  },
+  "pagesCompared": {
+   "first": 20,
+   "second": 22
+  },
+  "pagesInBoth": {
+   "pages": 18,
+   "first": {
+    "agreed": 1513,
+    "units": 1810,
+    "percent": 83.6
+   },
+   "second": {
+    "agreed": 1502,
+    "units": 1798,
+    "percent": 83.5
+   }
+  },
+  "onlyFirst": {
+   "https://www.allbirds.com/": [
+    109,
+    230
+   ],
+   "https://www.clevelandohio.gov/": [
+    26,
+    26
+   ]
+  },
+  "onlySecond": {
+   "https://delaware.gov/": [
+    53,
+    53
+   ],
+   "https://www.juneauempire.com/": [
+    151,
+    294
+   ],
+   "https://www.memphis.edu/": [
+    12,
+    12
+   ],
+   "https://www.providenceri.gov/": [
+    21,
+    25
+   ]
+  },
+  "byPage": {
+   "https://delaware.gov/": {
+    "first": null,
+    "second": [
+     53,
+     53
+    ]
+   },
+   "https://languagetool.org/": {
+    "first": [
+     230,
+     259
+    ],
+    "second": [
+     230,
+     259
+    ]
+   },
+   "https://mo.gov/": {
+    "first": [
+     159,
+     166
+    ],
+    "second": [
+     158,
+     165
+    ]
+   },
+   "https://parachutehome.com/": {
+    "first": [
+     222,
+     248
+    ],
+    "second": [
+     222,
+     248
+    ]
+   },
+   "https://portlandmaine.gov/": {
+    "first": [
+     9,
+     25
+    ],
+    "second": [
+     9,
+     25
+    ]
+   },
+   "https://tacoma.gov/": {
+    "first": [
+     34,
+     37
+    ],
+    "second": [
+     34,
+     37
+    ]
+   },
+   "https://www.allbirds.com/": {
+    "first": [
+     109,
+     230
+    ],
+    "second": null
+   },
+   "https://www.clevelandohio.gov/": {
+    "first": [
+     26,
+     26
+    ],
+    "second": null
+   },
+   "https://www.coloradocollege.edu/": {
+    "first": [
+     124,
+     134
+    ],
+    "second": [
+     124,
+     134
+    ]
+   },
+   "https://www.dallasobserver.com/": {
+    "first": [
+     151,
+     197
+    ],
+    "second": [
+     150,
+     196
+    ]
+   },
+   "https://www.everlane.com/": {
+    "first": [
+     7,
+     10
+    ],
+    "second": [
+     7,
+     10
+    ]
+   },
+   "https://www.hickoryfarms.com/": {
+    "first": [
+     10,
+     11
+    ],
+    "second": [
+     1,
+     1
+    ]
+   },
+   "https://www.juneauempire.com/": {
+    "first": null,
+    "second": [
+     151,
+     294
+    ]
+   },
+   "https://www.k-state.edu/": {
+    "first": [
+     179,
+     237
+    ],
+    "second": [
+     179,
+     237
+    ]
+   },
+   "https://www.memphis.edu/": {
+    "first": null,
+    "second": [
+     12,
+     12
+    ]
+   },
+   "https://www.ntnu.no/": {
+    "first": [
+     29,
+     30
+    ],
+    "second": [
+     29,
+     30
+    ]
+   },
+   "https://www.orvis.com/": {
+    "first": [
+     1,
+     20
+    ],
+    "second": [
+     1,
+     20
+    ]
+   },
+   "https://www.pcloud.com/": {
+    "first": [
+     137,
+     142
+    ],
+    "second": [
+     137,
+     142
+    ]
+   },
+   "https://www.providenceri.gov/": {
+    "first": null,
+    "second": [
+     21,
+     25
+    ]
+   },
+   "https://www.tampa.gov/": {
+    "first": [
+     23,
+     28
+    ],
+    "second": [
+     23,
+     28
+    ]
+   },
+   "https://www.tommybahama.com/": {
+    "first": [
+     4,
+     5
+    ],
+    "second": [
+     4,
+     5
+    ]
+   },
+   "https://www.uc.edu/": {
+    "first": [
+     19,
+     24
+    ],
+    "second": [
+     19,
+     24
+    ]
+   },
+   "https://www.unt.edu/": {
+    "first": [
+     160,
+     222
+    ],
+    "second": [
+     160,
+     222
+    ]
+   },
+   "https://www.wesleyan.edu/": {
+    "first": [
+     15,
+     15
+    ],
+    "second": [
+     15,
+     15
+    ]
+   }
+  },
+  "movedPoints": -0.1
+ },
+ "159.0.8154.6": {
+  "build": "159.0.8154.6",
+  "figure": {
+   "first": {
+    "agreed": 1707,
+    "units": 2066,
+    "percent": 82.6
+   },
+   "second": {
+    "agreed": 1897,
+    "units": 2182,
+    "percent": 86.9
+   }
+  },
+  "pagesCompared": {
+   "first": 20,
+   "second": 22
+  },
+  "pagesInBoth": {
+   "pages": 18,
+   "first": {
+    "agreed": 1545,
+    "units": 1810,
+    "percent": 85.4
+   },
+   "second": {
+    "agreed": 1534,
+    "units": 1798,
+    "percent": 85.3
+   }
+  },
+  "onlyFirst": {
+   "https://www.allbirds.com/": [
+    136,
+    230
+   ],
+   "https://www.clevelandohio.gov/": [
+    26,
+    26
+   ]
+  },
+  "onlySecond": {
+   "https://delaware.gov/": [
+    53,
+    53
+   ],
+   "https://www.juneauempire.com/": [
+    277,
+    294
+   ],
+   "https://www.memphis.edu/": [
+    12,
+    12
+   ],
+   "https://www.providenceri.gov/": [
+    21,
+    25
+   ]
+  },
+  "byPage": {
+   "https://delaware.gov/": {
+    "first": null,
+    "second": [
+     53,
+     53
+    ]
+   },
+   "https://languagetool.org/": {
+    "first": [
+     230,
+     259
+    ],
+    "second": [
+     230,
+     259
+    ]
+   },
+   "https://mo.gov/": {
+    "first": [
+     159,
+     166
+    ],
+    "second": [
+     158,
+     165
+    ]
+   },
+   "https://parachutehome.com/": {
+    "first": [
+     222,
+     248
+    ],
+    "second": [
+     222,
+     248
+    ]
+   },
+   "https://portlandmaine.gov/": {
+    "first": [
+     9,
+     25
+    ],
+    "second": [
+     9,
+     25
+    ]
+   },
+   "https://tacoma.gov/": {
+    "first": [
+     34,
+     37
+    ],
+    "second": [
+     34,
+     37
+    ]
+   },
+   "https://www.allbirds.com/": {
+    "first": [
+     136,
+     230
+    ],
+    "second": null
+   },
+   "https://www.clevelandohio.gov/": {
+    "first": [
+     26,
+     26
+    ],
+    "second": null
+   },
+   "https://www.coloradocollege.edu/": {
+    "first": [
+     124,
+     134
+    ],
+    "second": [
+     124,
+     134
+    ]
+   },
+   "https://www.dallasobserver.com/": {
+    "first": [
+     152,
+     197
+    ],
+    "second": [
+     151,
+     196
+    ]
+   },
+   "https://www.everlane.com/": {
+    "first": [
+     1,
+     10
+    ],
+    "second": [
+     1,
+     10
+    ]
+   },
+   "https://www.hickoryfarms.com/": {
+    "first": [
+     10,
+     11
+    ],
+    "second": [
+     1,
+     1
+    ]
+   },
+   "https://www.juneauempire.com/": {
+    "first": null,
+    "second": [
+     277,
+     294
+    ]
+   },
+   "https://www.k-state.edu/": {
+    "first": [
+     178,
+     237
+    ],
+    "second": [
+     178,
+     237
+    ]
+   },
+   "https://www.memphis.edu/": {
+    "first": null,
+    "second": [
+     12,
+     12
+    ]
+   },
+   "https://www.ntnu.no/": {
+    "first": [
+     28,
+     30
+    ],
+    "second": [
+     28,
+     30
+    ]
+   },
+   "https://www.orvis.com/": {
+    "first": [
+     20,
+     20
+    ],
+    "second": [
+     20,
+     20
+    ]
+   },
+   "https://www.pcloud.com/": {
+    "first": [
+     124,
+     142
+    ],
+    "second": [
+     124,
+     142
+    ]
+   },
+   "https://www.providenceri.gov/": {
+    "first": null,
+    "second": [
+     21,
+     25
+    ]
+   },
+   "https://www.tampa.gov/": {
+    "first": [
+     23,
+     28
+    ],
+    "second": [
+     23,
+     28
+    ]
+   },
+   "https://www.tommybahama.com/": {
+    "first": [
+     4,
+     5
+    ],
+    "second": [
+     4,
+     5
+    ]
+   },
+   "https://www.uc.edu/": {
+    "first": [
+     19,
+     24
+    ],
+    "second": [
+     19,
+     24
+    ]
+   },
+   "https://www.unt.edu/": {
+    "first": [
+     193,
+     222
+    ],
+    "second": [
+     193,
+     222
+    ]
+   },
+   "https://www.wesleyan.edu/": {
+    "first": [
+     15,
+     15
+    ],
+    "second": [
+     15,
+     15
+    ]
+   }
+  },
+  "movedPoints": 4.3
+ }
+}
