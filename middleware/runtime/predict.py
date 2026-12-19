@@ -642,7 +642,7 @@ class Predictor:
             if page.first_read_end is None: page.first_read_end = snap['t'] + snap.get('ms', 0)
         if loaded and read_for_a_key(snap):      # the test pressed a key
             page.quiet = None      # a page that went quiet is not opened again by what the test does to it
-            if page.state and page.state['trees']: page.state['acted'] = True      # nor is a state's tree a page after the first key (the first tree of a state is its page, whatever made it): the page it is of is what it had loaded before, whatever the load's timing
+            if page.state and page.state['trigger'] == 'load' and page.state['trees']: page.state['acted'] = True      # nor is the load's tree a page after the first key (the first tree of a state is its page, whatever made it; a route is the page's own, and what it draws after a key is it): the page it is of is what it had loaded before, whatever the load's timing
         if page.state and loaded and not page.state.get('acted'): self.keep_in_state(page, snap)
         elif page.quiet and loaded: self.late_tree(page, snap)
         self.sweep_dialog(page)

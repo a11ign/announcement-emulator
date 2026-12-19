@@ -13,10 +13,10 @@ from test_form_fields_links import StandInThatListsFormFields, loads_of
 from test_node_loss import node
 
 
-def form(t, fields, why=('mutation',)):
+def form(t, fields, why=('mutation',), url='http://x/'):
     """A page that shows `fields` form fields (edit fields) and a link."""
     kinds = [('button', f'Field {n}') for n in range(fields)] + [('link', 'Home')]
-    return snapshot([root(list(range(1, len(kinds) + 1))), *[node(ix, role, name) for ix, (role, name) in enumerate(kinds, 1)]], t, why=list(why))
+    return snapshot([root(list(range(1, len(kinds) + 1)), url), *[node(ix, role, name) for ix, (role, name) in enumerate(kinds, 1)]], t, url=url, why=list(why))
 
 
 class TheFirstKey(StandInThatListsFormFields):
@@ -55,6 +55,16 @@ class TheFirstKey(StandInThatListsFormFields):
         """A route that a key (Enter on a link) made begins a state whose first tree has `keydown` in its reasons: that tree is the page the state is of."""
         (load,) = self.read(form(1, 2, ('keydown', 'mutation')), form(2, 2, ('keyup',)))
         self.assertEqual((load['tree']['seq'], load['endedBy']), (1, 'finish'))
+
+    def test_a_route_a_key_made_is_swept_from_what_it_drew_after_the_key(self):
+        """The first key is the test's, but a route is the page's: Enter on a link starts a state whose drawing comes after, and it is that the state is swept from (as before A11-740)."""
+        self.predictor.on_snapshot(form(1, 2, ('installed',)))
+        self.predictor.on_snapshot(form(2, 2, ('keydown',), 'http://x/law'))
+        self.predictor.on_snapshot(form(3, 2, ('keyup',), 'http://x/law'))
+        self.predictor.on_snapshot(form(4, 5, ('mutation',), 'http://x/law'))
+        self.predictor.finish()
+        route = [r for r in self.records if r['kind'] == 'sweep' and r['trigger'] == 'route']
+        self.assertEqual([len(r['lists']['formFields']) for r in route], [5])
 
     def test_a_tree_that_the_document_loading_made_is_the_page_even_when_the_test_pressed_its_first_key_in_the_same_read(self):
         """A quick test's Tab is merged with the load's own reasons in the one read (`loadComplete`, `keydown`): that tree is the page loaded, and the state is swept from it and not from the one before it."""
