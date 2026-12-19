@@ -12,6 +12,7 @@ import round2_records as r2     # noqa: E402
 import units_view               # noqa: E402
 
 FROZEN, ORDERED, DIALOGUE, LIVE = 'http://capture-host:18101/', 'https://ordered.example/', 'https://dialogue.example/', 'https://live.example/'
+RING, ONCE, WALKED = 'https://ring.example/', 'https://once.example/', 'https://walked.example/'
 BUILD, READING, BIND = '160.0.8195.19', 'devtools-linux', '192.0.2.9'
 HOME, FEES, FEES_OFF, NEWS, EXTRA = 'Home, link, focused', 'Fees, link, focused', 'Fees, link, focused, off screen', 'News, link, focused, off screen', 'Extra, link, focused'
 
@@ -86,6 +87,23 @@ def dev_pass(root):
                    ORDERED: prediction([focus('Menu, button, focused'), focus('Buy, button, focused'), focus('Skip, link, focused')]),
                    DIALOGUE: prediction([focus('Cookies, dialog, focused')])}
     write(os.path.join(readings, BUILD, 'report.json'), report(predictions))
+    write(os.path.join(readings, BUILD, 'times.json'), {'reading': READING})
+    return out, readings
+
+
+def ring_pass(root):
+    """(out, readings) of a pass of three made-up pages. RING's lap is A B C Skip A B C Skip A and Foresay's walk A B C A B C A. ONCE's lap is A B Skip C A and Foresay's A B C A: one skipped stop, not repeated. WALKED's lap is
+    A B C Skip A B Skip C A and Foresay's A B C A B Skip C A: the control of its first Skip is one Foresay does say."""
+    out, readings = os.path.join(root, 'out'), os.path.join(root, 'readings')
+    link = lambda name: f'{name}, link, focused'
+    def lap(address, names, kept):
+        """The fleet's stops: the ones whose place in `kept` is a number agree, the others have no counterpart."""
+        return [row(address, 'stops', i, link(name), None if i not in kept else link(name)) for i, name in enumerate(names)]
+    ring, once, walked = ['A', 'B', 'C', 'Skip', 'A', 'B', 'C', 'Skip', 'A'], ['A', 'B', 'Skip', 'C', 'A'], ['A', 'B', 'C', 'Skip', 'A', 'B', 'Skip', 'C', 'A']
+    rows = lap(RING, ring, {0, 1, 2, 4, 5, 6, 8}) + lap(ONCE, once, {0, 1, 3, 4}) + lap(WALKED, walked, {0, 1, 2, 4, 5, 6, 7, 8})
+    make_round(os.path.join(out, 'scored', 'rings'), os.path.join(out, 'work', 'rings'), {RING: [link(n) for n in ring], ONCE: [link(n) for n in once], WALKED: [link(n) for n in walked]}, rows)
+    heard = lambda names: prediction([focus(link(n)) for n in names])
+    write(os.path.join(readings, BUILD, 'report.json'), report({RING: heard('ABCABCA'), ONCE: heard('ABCA'), WALKED: heard(['A', 'B', 'C', 'A', 'B', 'Skip', 'C', 'A'])}))
     write(os.path.join(readings, BUILD, 'times.json'), {'reading': READING})
     return out, readings
 
@@ -167,6 +185,26 @@ class ADevPass(Base):
         os.remove(os.path.join(self.readings, BUILD, 'report.json'))
         with self.assertRaisesRegex(SystemExit, 'cannot read .*report.json'): self.units(self.out, self.readings)
         self.assertEqual(os.listdir(folder), [])
+
+
+class ARingTheTestsBrowserNeverFocuses(Base):
+    def setUp(self):
+        super().setUp()
+        self.found = self.units(*ring_pass(self.root))
+
+    def whose(self, address): return [self.found[(address, 'stops', i)]['whose'] for i in sorted(i for (a, c, i) in self.found if a == address and c == 'stops')]
+
+    def test_every_time_the_ring_stop_comes_it_is_the_browsers(self):
+        self.assertEqual(self.whose(RING), [None, None, None, 'browser', None, None, None, 'browser', None])
+
+    def test_a_skipped_stop_that_is_not_repeated_is_foresays(self):
+        self.assertEqual(self.whose(ONCE), [None, None, 'foresay', None, None])
+
+    def test_a_ring_stop_whose_control_foresay_says_elsewhere_is_foresays(self):
+        self.assertEqual(self.whose(WALKED), [None, None, None, 'foresay', None, None, None, None, None])
+
+    def test_the_measure_is_as_it_was(self):
+        self.assertEqual({(u['verdict'], u['in_figure'], u['class']) for (a, c, i), u in self.found.items() if a == RING and i == 3}, {('miss', True, 'unexplained, stops')})
 
 
 class WhichControl(unittest.TestCase):
