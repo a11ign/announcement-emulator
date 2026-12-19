@@ -99,7 +99,7 @@ def devtools_recordings():
     return sorted(os.path.relpath(p, FIXTURES)[:-len('.jsonl.gz')] for p in glob.glob(str(FIXTURES / '**' / 'devtools-*.jsonl.gz'), recursive=True))
 
 
-SINCE_THE_GOLDEN = ('tree', 'fullest', 'last', 'trees', 'endedBy', 'retried', 'nearlyEmpty')      # what a sweep's record says of the trees it was made from (A11-606): the golden is of before, and what a sweep found in it is compared all the same
+SINCE_THE_GOLDEN = ('tree', 'fullest', 'last', 'trees', 'endedBy', 'retried', 'nearlyEmpty', 'treeAt')      # what a sweep's record says of the trees it was made from (A11-606), and when the tree it was made from was read (`treeAt`: a state is swept from the last tree before the test's first key, A11-740): the golden is of before, and what a sweep found in it is compared all the same
 NOT_FOUND_BY_THE_SWEEP = ('keys', 'walks')      # how many keys the sweeper pressed, and (A11-738) how each leaf sweep walked, which the golden never held: since A11-627 it reads the page through before it sweeps, one key a line
 
 
@@ -107,6 +107,12 @@ def as_before(sweep): return {k: v for k, v in sweep.items() if k not in SINCE_T
 
 
 MADE_SINCE = {'misses/devtools-tab-stop-words', 'misses/devtools-round3-tab-stops'}      # recorded after the extension was removed (A11-607, A11-622): the golden holds what `main.py` wrote when each was added, without the extension's two fields. Since A11-627 the one heading of the second is told without `main landmark,`: the sweep begins inside it, where the read-through ended
+
+SWEPT_BEFORE_THE_KEY = {'misses/devtools-tab-stop-words'}      # A11-740: the last page of this recording is swept from the tree before the test's second key, where the golden's was swept from the tree after its last, with the focus in the page's last field: the caret begins at the top, and that field is told with its landmark (`main landmark, Show per page`), as the golden's other fields are
+
+
+def without_the_landmark(sweep): return {**sweep, 'notDelivered': None, 'lists': {k: [item.removeprefix('main landmark, ') for item in v] for k, v in sweep['lists'].items()}}
+
 
 SWEPT_SINCE = {'misses/devtools-same-page-route': ('route', 'http://127.0.0.1:4273/misses/same-page-route.html?step=2')}      # A11-640: this route's tree is the load's, and it was taken for swept
 
@@ -137,6 +143,7 @@ class RecordedDevtoolsSequences(unittest.TestCase):
             with self.subTest(name):
                 records, sweeps = sweeps_apart(run_through_the_runtime(name)); golden, golden_sweeps = sweeps_apart(self.golden[name])
                 if name in SWEPT_SINCE: sweeps = self.without_the_one_added(sweeps, *SWEPT_SINCE[name])
+                if name in SWEPT_BEFORE_THE_KEY: sweeps = [without_the_landmark(as_before(sweep)) for sweep in sweeps]; golden_sweeps = [without_the_landmark(as_before(sweep)) for sweep in golden_sweeps]
                 self.assertEqual(records, golden); self.assertEqual([as_before(sweep) for sweep in sweeps], [as_before(sweep) for sweep in golden_sweeps])
 
     def without_the_one_added(self, sweeps, trigger, url):
