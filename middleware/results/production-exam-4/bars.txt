@@ -1,0 +1,19 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+160.0.8195.19 devtools-linux:
+  figure: 2140 of 2307 units = 92.8% against 90%: met
+  figure with the 82 units the fleet's two captures disagree on counted too: 2181 of 2389 = 91.3% (the figure above is without them; the bar is read on it)
+  figure with the 356 units of sweeps the fleet did not finish counted too: 2392 of 2663 = 89.8% (the figure above is without them; the bar is read on it)
+  class: 0 classes above 2% of 2307 units; largest class `no counterpart, headings`, 37 units = 1.6% of the units, on http://capture-host:18419/ (29), http://capture-host:18407/ (7), http://capture-host:18403/ (1); against 2%: met
+  pages: 22 compared against 20: met
+  spread: first run 92.8%, second run 92.7% (1980 of 2136): 0.1 points against 2: met
+159.0.8154.6 devtools-linux:
+  figure: 2141 of 2307 units = 92.8% against 90%: met
+  figure with the 82 units the fleet's two captures disagree on counted too: 2182 of 2389 = 91.3% (the figure above is without them; the bar is read on it)
+  figure with the 356 units of sweeps the fleet did not finish counted too: 2392 of 2663 = 89.8% (the figure above is without them; the bar is read on it)
+  class: 0 classes above 2% of 2307 units; largest class `no counterpart, headings`, 38 units = 1.6% of the units, on http://capture-host:18419/ (29), http://capture-host:18407/ (7), http://capture-host:18403/ (1), http://capture-host:18413/ (1); against 2%: met
+  pages: 22 compared against 20: met
+  spread: first run 92.8%, second run 92.5% (1975 of 2136): 0.3 points against 2: met
+
+90% figure bar: met (met on 2 of 2 readings); 2% class bar: met (met on 2 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)
