@@ -1,0 +1,7 @@
+# partial-load (A11-713)
+
+`partial-load.html` is a made-up page (no third party's text): three department links, an offers section with one slide link, and a place for an assistant button. Its script turns the slide over at 2.5 s (`Winter coats`), turns it back at 5 s (`Spring bulbs`), and draws the button (`Ask the garden helper`) at 7.5 s: three bursts, each more than the runtime's `STATE_QUIET` (1.5 s) after the one before. It stands for walmart.com's home page, whose carousels turn over and whose assistant button (`Open sparky, your AI shopping assistant`) comes last, 8 s after the first tree (A11-713, `results/round-3-causes/a11-713-walmart-partial-trees.md`).
+
+`partial-load.jsonl.gz` is what the runtime was told while Chromium 160.0.8195.19 (Playwright 1.66.0's) read it through the DevTools port, as `AE_RECORD` writes it, with its ticks and clocks, so that `replay.py` takes the 2.5 s gaps as the runtime had them: three trees of 25 nodes within 40 ms, then trees of 25, 25 and 28 nodes at 2.5, 5.0 and 7.5 s. `test_partial_load_sweep.py` replays it through NVDA (skipped without it). The page's address is `http://example.test/garden`.
+
+To make it again: serve the page, start Chromium with `--remote-debugging-port=<p>`, run `AE_RECORD=<file> python -I middleware/runtime/main.py --port <q> --cdp <p>` with the emulator's Python, open the page, wait about twelve seconds, send `{"cmd":"drain"}` and `{"cmd":"quit"}` on its stdin, and replace the page's address with `http://example.test/garden`.
