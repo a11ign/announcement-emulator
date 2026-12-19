@@ -86,3 +86,11 @@ and at the walk, what the walk reads as `expanded`), and an untouched frozen cop
 * **Foresay's own:** neither shows a difference.
 
 Fleet page state is reported and is not a Foresay failure. A class the frozen side does not have, found only on a live side, is fleet page state.
+
+## Said at the freeze (before the capture)
+
+* **Selection was cut short and the gate gave 27 pages.** The 239 candidates both boxes resolved the same were opened by the selection (`--quota 8 --most 48`), which took 45 pages, 44 after one host was found on the shared
+  frozen-pages server's list. The gate passed 27 of 42 recorded copies (15 dropped: copy and live load differ by more than 20%, or a load timed out; none for a JavaScript dialog). The run was told to stop the checks at 36
+  passing pages and to freeze and capture at once, and not to wait for more: 36 were not reached, so **all 27 are frozen**, above the rule's 26. No candidate was added, which keeps the rule's 26 as the floor. The
+  categories in turn gave gov 8, education 8, commerce 7, news 2, app-like 2: news and app-like pages mostly fail the gate or the selection, and the exam reports that skew.
+* The capture is of the 27 pages, and the exam is **all 27 that survive the post-capture drops**; the verdict needs 20 or more compared.
