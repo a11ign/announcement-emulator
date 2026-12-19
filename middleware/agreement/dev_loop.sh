@@ -12,7 +12,7 @@
 # --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos). <out dir> is then that of
 # a Linux pass over the same rounds, whose measurement the figure's tables are read beside; DEV_LOOP_BUILDS limits it to the builds that were read elsewhere.
 #
-# A round of saved pages (a frozen-pages.json, A11-630) is read from frozen_pages.sh's snapshot server, which a pass starts and stops: the snapshots are under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages),
+# A round of saved pages (a frozen-pages.json, A11-630) is read from frozen_pages.sh's snapshot server (the shared service where one runs, A11-722; else one a pass starts and stops): the snapshots are under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages),
 # and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has.
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default

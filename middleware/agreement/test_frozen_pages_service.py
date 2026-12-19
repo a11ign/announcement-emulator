@@ -31,7 +31,7 @@ class Hosted(unittest.TestCase):
         self.stub_bin = os.path.join(self.root, 'bin'); os.makedirs(self.stub_bin)
         self.state = os.path.join(self.root, 'state'); self.log = os.path.join(self.root, 'systemctl.log')
         with open(os.path.join(self.stub_bin, 'systemctl'), 'w') as f:
-            f.write(f'#!/bin/sh\necho "$@" >> "{self.log}"\n[ "$2" = is-active ] || exit 0\n[ "$(cat "{self.state}")" = active ]\n')
+            f.write(f'#!/bin/sh\necho "$@" >> "{self.log}"\n[ "$2" = is-active ] || exit 0\ncat "{self.state}"\n[ "$(cat "{self.state}")" = active ]\n')
         os.chmod(os.path.join(self.stub_bin, 'systemctl'), 0o755)
         self.systemd(False)
 
@@ -69,6 +69,19 @@ class Refusals(Hosted):
             self.assertEqual((result.returncode, 'runs never start or stop it' in result.stderr), (REFUSED, True), home)
             result = self.run_script('serve-stop', home=home)
             self.assertEqual(result.returncode, REFUSED, home)
+
+    def test_a_service_that_is_restarting_still_refuses_a_run(self):
+        self.service_home()
+        with open(self.state, 'w') as f: f.write('activating')
+        self.assertEqual(self.run_script('serve-start', '127.0.0.1', OWN_PORT).returncode, REFUSED)
+        self.assertEqual(self.run_script('serve-stop').returncode, REFUSED)
+
+    def test_the_services_home_spelled_another_way_is_still_its_home(self):
+        self.service_home(); self.systemd(True); make_snapshots(self.home)
+        pages = os.path.join(self.home, 'dev.json'); open(pages, 'w').write('[]')
+        result = self.run_script('record', pages, home=self.home + '/../home/')
+        self.assertEqual(result.returncode, REFUSED)
+        self.assertTrue(os.path.isdir(os.path.join(self.home, 'snapshots', 'page-000')))
 
     def test_both_run_as_before_while_the_service_does_not(self):
         self.service_home(); self.systemd(False); make_snapshots(self.home)

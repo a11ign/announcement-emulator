@@ -38,9 +38,16 @@ SERVICE_REF="${FROZEN_SERVICE_REF:-origin/main}"
 RESERVED_FIRST=18100; RESERVED_LAST=18299      # the shared server's block: it serves 84 pages from 18100 today, and the exam's own starts at 18300
 SERVICE_REFUSAL="the shared frozen-pages server runs as $SERVICE; runs never start or stop it (use it as it is, or serve your own pages with --own: see middleware/results/frozen-pages/README.md)"
 
-service_active() { systemctl --user is-active --quiet "$SERVICE" 2>/dev/null; }
+# a service that is starting, restarting or reloading still owns its ports; and where the user manager cannot be asked (no login session) but the service's env file is here, a guard fails closed
+service_active() {
+  case "$(systemctl --user is-active "$SERVICE" 2>/dev/null || true)" in
+    active|activating|reloading) return 0 ;;
+    "") [ -f "$SERVICE_ENV" ] ;;
+    *) return 1 ;;
+  esac
+}
 service_home() { [ -f "$SERVICE_ENV" ] && sed -n 's/^FROZEN_HOME=//p' "$SERVICE_ENV" | tail -1; }
-service_home_is_this() { [ "$(service_home)" = "$HOME_DIR" ]; }
+service_home_is_this() { [ -n "$(service_home)" ] && [ "$(realpath -m "$(service_home)")" = "$(realpath -m "$HOME_DIR")" ]; }
 serving() { service_active && service_home_is_this; }
 
 first_project() { set -- $BUILDS; echo "$HOME_DIR/projects/${1%%=*}"; }
