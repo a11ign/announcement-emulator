@@ -31,4 +31,4 @@ The figures leave some things out, chiefly: the words on which two NVDA readings
 - Not every page is read in full, and very large pages can add minutes to a run.
 - Count on several extra GB of memory for a suite with many large pages.
 
-The [README's known limits](https://github.com/a11ign/announcement-emulator/blob/main/middleware/README.md#known-limits) say more. The other entries under 0.1.0 record what changed while this preview was built; an agreement figure quoted in one of them is superseded by the figures here and under Measured agreement.
+The [README's known limits](https://github.com/a11ign/announcement-emulator/blob/main/middleware/README.md#known-limits) say more. The other entries under 0.1.0 record what changed while this preview was built.
