@@ -157,6 +157,15 @@ class RunsReadTheService(unittest.TestCase):
                 + self.function('dev_loop.sh', '^serve_frozen()', '^}') + self.function('dev_loop.sh', '^stop_frozen()', '^}') + 'serve_frozen\n')
         return subprocess.run(['sh', '-c', code], env={**os.environ, 'ROOT': self.root, 'SERVING': '1' if serving else '0'}, capture_output=True, text=True, timeout=60)
 
+    def test_dev_loop_on_live_pages_serves_nothing_and_needs_no_serve_json_in_a_private_home(self):
+        """The README's `DEV_LOOP_HOME=$FROZEN_HOME dev_loop.sh` on a private home: no capture-host page, so no server is asked for or read."""
+        pages = os.path.join(self.root, 'pages.json'); open(pages, 'w').write('{"url": "https://www.example.test/"}')
+        os.makedirs(os.path.join(self.root, 'out'))
+        code = ('set -eu\nHERE="$ROOT"; PAGES="$ROOT/pages.json"; OUT="$ROOT/out"; FROZEN_HOME="$ROOT/private-home"\n'
+                + self.function('dev_loop.sh', '^serve_frozen()', '^}') + 'serve_frozen\n')
+        result = subprocess.run(['sh', '-c', code], env={**os.environ, 'ROOT': self.root, 'SERVING': '1'}, capture_output=True, text=True, timeout=60)
+        self.assertEqual((result.returncode, self.calls()), (0, []), result.stderr)
+
     def run_split(self, serving):
         code = ('set -eu\nHERE="$ROOT"; FROZEN_BIND=127.0.0.1\n' + self.function('unexplained_split.sh', '^if ! sh .*serving', '^fi$'))
         return subprocess.run(['sh', '-c', code], env={**os.environ, 'ROOT': self.root, 'SERVING': '1' if serving else '0'}, capture_output=True, text=True, timeout=60)
