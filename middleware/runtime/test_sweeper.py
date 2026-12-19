@@ -13,7 +13,7 @@ CHILD = r"""
 import json, sys, time
 for line in sys.stdin:
     asked = json.loads(line); time.sleep(float(sys.argv[1]))
-    found = {'lists': {'links': [n['name'] for n in asked['snap']['nodes'] if n['role'] == 'link'], 'sent': sorted(asked['snap'])}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'walks': {}, 'notDelivered': 0, 'ms': 7}
+    found = {'lists': {'links': [n['name'] for n in asked['snap']['nodes'] if n['role'] == 'link'], 'sent': sorted(asked['snap'])}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'readThrough': 'repeatBottom', 'stops': {}, 'walks': {}, 'notDelivered': 0, 'ms': 7}
     print(json.dumps({'id': asked['id'], 'found': found}), flush=True)
 """
 
@@ -97,7 +97,7 @@ class SweepingBesideTheRuntime(WithASweeper):
         self.predictor.run_sweep()      # the dialog's
         self.predictor.settle_states(time.time() + 10)      # the load's state is over while the walk is out: it takes it
         self.assertEqual(self.of_kind('sweep'), [])
-        self.predictor.on_swept({'id': 1, 'found': {'lists': {}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'walks': {}, 'notDelivered': 0, 'ms': 9}})
+        self.predictor.on_swept({'id': 1, 'found': {'lists': {}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'readThrough': 'repeatBottom', 'stops': {}, 'walks': {}, 'notDelivered': 0, 'ms': 9}})
         self.assertEqual([(r['trigger'], r['ms'], r['treeAt'], r['page'], r['url']) for r in self.of_kind('sweep')], [('dialog', 9, 1, 1, 'http://x/'), ('load', 0, 2, 1, 'http://x/')])
         self.assertEqual(self.predictor.stats['sweeps'], [9])
 

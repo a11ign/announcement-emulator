@@ -218,6 +218,18 @@ def nearly_empty(found, about):
     return {'treeNodes': content}
 
 
+KEY_READS = frozenset(('keydown', 'keyup'))      # why a tree was read (cdp.py `why`): the test pressed a key
+LOAD_READS = frozenset(('installed', 'loadComplete', 'pageshow', 'readystatechange'))      # why a tree was read: the document loaded, which a quick test's first key can be merged with in one read
+
+
+def read_for_a_key(snap):
+    """Whether a tree was read because the test pressed a key, and for no load of the document. What the page draws from there is of the test's own making and is not the page as it loaded (A11-609): no tree from the first
+    such one is part of a state, and the load of a page that never goes quiet before the first key (a carousel, a clock, a widget that keeps drawing) is swept from the last tree before it, and not, as it was, from the tree
+    after the test's last key, which the readings' timing decided (A11-740)."""
+    why = snap.get('why') or ()
+    return not KEY_READS.isdisjoint(why) and LOAD_READS.isdisjoint(why)
+
+
 def about_state(state, swept, ended_by):
     """What the record of a state's sweep says of the state (A11-606): the fullest of its trees, how many it had, what ended it, and its last tree where that is not the one swept."""
     about = {'fullest': describe_tree(state['fullest']), 'trees': state['trees'], 'endedBy': ended_by}
@@ -628,7 +640,10 @@ class Predictor:
         if loaded:
             page.trees.append(snap)
             if page.first_read_end is None: page.first_read_end = snap['t'] + snap.get('ms', 0)
-        if page.state and loaded: self.keep_in_state(page, snap)
+        if loaded and read_for_a_key(snap):      # the test pressed a key
+            page.quiet = None      # a page that went quiet is not opened again by what the test does to it
+            if page.state and page.state['trees']: page.state['acted'] = True      # nor is a state's tree a page after the first key (the first tree of a state is its page, whatever made it): the page it is of is what it had loaded before, whatever the load's timing
+        if page.state and loaded and not page.state.get('acted'): self.keep_in_state(page, snap)
         elif page.quiet and loaded: self.late_tree(page, snap)
         self.sweep_dialog(page)
         if loaded:

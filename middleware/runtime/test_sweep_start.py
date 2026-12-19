@@ -33,6 +33,30 @@ class TheStartOfASweep(unittest.TestCase):
         self.assertEqual(until, {'reading': 1060.0, 'sweeps': 1145.0})
 
 
+def sweep_with(reading_ended_by, stops=()):
+    """What `sweep_snapshot` records of a sweep whose read-through ended `reading_ended_by` and whose walks stopped as `stops` say, with NVDA's side stood in."""
+    marks = [{'type': kind, 'prevStop': prev, 'nextStop': nxt} for kind, prev, nxt in stops]
+    sweep = types.SimpleNamespace(anchor_to_top=lambda walker: None, read_through=lambda walker, deadline: ([], reading_ended_by), structure_sweep=lambda walker, deadline, leaf_walks=False: ({}, marks))
+    modules = types.SimpleNamespace(driver=None, livepage=types.SimpleNamespace(LivePage=lambda session: types.SimpleNamespace(b=types.SimpleNamespace(), census=dict)),
+                                    sweep=types.SimpleNamespace(Walker=lambda doc, driver: types.SimpleNamespace(perform=lambda key: None, actions=0, errors=[]), **vars(sweep)))
+    return sweeper.sweep_snapshot(tree(1, dialog=False), modules, budget=120)
+
+
+class WhenTheClockCutsASweepShort(unittest.TestCase):
+    """A11-740: a sweep is a walk over one fixed tree, and its time is a guard. A list the guard made shorter says so (`errors`), and the record says how the read-through ended (`readThrough`), so that two readings that differ by it show it."""
+    def test_a_read_through_that_ended_at_its_guard_is_an_error_of_the_sweep_and_is_named(self):
+        found = sweep_with('deadline')
+        self.assertEqual((found['readThrough'], found['errors']), ('deadline', ['the read-through stopped at its 60 s guard, and not at the end of the page']))
+
+    def test_a_walk_that_stopped_at_its_guard_is_an_error_of_the_sweep(self):
+        found = sweep_with('repeatBottom', [('link', 'exhausted', 'deadline'), ('heading', 'exhausted', 'exhausted')])
+        self.assertEqual(found['errors'], ['the sweep of link stopped at the 120 s guard, and not at the end of the page'])
+
+    def test_a_sweep_nothing_cut_short_has_no_error(self):
+        found = sweep_with('wrap', [('link', 'exhausted', 'cap'), ('heading', 'repeat', 'exhausted')])
+        self.assertEqual((found['readThrough'], found['errors']), ('wrap', []))
+
+
 # fixtures/sweeps-start-mid-page: a heading, four paragraphs, the same four again, which the read-through ends on as a page read round, and a second heading below them, with a line after it.
 SWEEP = """import gzip, json, sys
 sys.path.insert(0, '.')

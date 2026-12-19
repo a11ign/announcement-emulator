@@ -27,8 +27,15 @@ def sweep_snapshot(snap, modules, budget=120):
     ms = (time.perf_counter() - started) * 1000
     counts = {k: len(v) for k, v in structure.items()}
     census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
-    return {'lists': structure, 'counts': counts, 'census': census, 'keys': walker.actions, 'errors': walker.errors,
-            'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'walks': {m['type']: walk_mark(m) for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms)}
+    stops = {m['type']: [m['prevStop'], m['nextStop']] for m in marks}
+    return {'lists': structure, 'counts': counts, 'census': census, 'keys': walker.actions, 'errors': [*walker.errors, *guards_that_ended(reason, stops, budget)], 'readThrough': reason,
+            'stops': stops, 'walks': {m['type']: walk_mark(m) for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms)}
+
+
+def guards_that_ended(reason, stops, budget):
+    """What the clock cut short, said as errors of the sweep: the time is a guard against a runaway page (a sweep is a walk over one fixed tree), and a list that it made shorter is not told as if the page had that many (A11-740)."""
+    guards = [f'the read-through stopped at its {budget / 2:.0f} s guard, and not at the end of the page'] if reason == 'deadline' else []
+    return guards + [f'the sweep of {kind} stopped at the {budget} s guard, and not at the end of the page' for kind, ends in stops.items() if 'deadline' in ends]
 
 
 def walk_mark(mark):
