@@ -19,3 +19,7 @@ Counts and kinds only (ADR 0047). Code: `emu/standin.py` (`PN.is_pseudo_element_
 ## What was not done
 
 The ticket's step 4 also names "the 5 graphics and 2 links with no counterpart" of 18409: they are the same units (above), now agreeing. No other 18409 miss was left in the figure. Replay stands for the two live readings (the predictor side only; no browser side changed); no live reading of this code was taken.
+
+## Reviews
+
+The clean-code review and an independent read-only review of the diff were run before this was pushed. They found: the branch also caught an image that has a source (the comment said it did not): guarded (`attribute_src`); the comment now says it is not in `gecko_ia2.cpp`; the docstring no longer says "the whole content". A `::marker` box also matches the test of the tag; no `::marker` image is in the data and none is claimed. The third test (`APPLY NOW, link`) is a regression guard and passes on the base too. The guard only narrows the branch to images that have no source, which 18409's do; the replay's 15 units are those.

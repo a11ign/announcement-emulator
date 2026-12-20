@@ -82,7 +82,7 @@ class PN:
         return bool(self.state.get('richlyEditable') and self.state.get('editable') and not (self.parent and self.parent.state.get('editable')))
 
     def is_pseudo_element_image_in_link(self):
-        """An image that is the whole content of a `::before` or `::after` that sits in a link (A11-765): `a.button::after { content: url(...) }`."""
+        """An image in a `::before` or `::after` box that sits in a link (A11-765): `a.button::after { content: url(...) }`."""
         box = self.parent
         if box is None or not str(box.raw.get('htmlTag') or '').startswith('::'): return False
         while box is not None and box.role != 'link': box = box.parent
@@ -851,8 +851,8 @@ class Builder:
                             previous = sub
                             sub.attrs['ia2TextStartOffset'] = str(i); sub.attrs['ia2TextWindowHandle'] = str(self.doc_handle); sub.attrs['ia2TextUniqueID'] = str(ID)
                 i += 1
-        elif role == C['ROLE_SYSTEM_GRAPHIC'] and not name and pn.is_pseudo_element_image_in_link():
-            previous = self.add_text(node, previous, EMPTY_TEXT)      # A11-765: the image of `a:after { content: url() }` has no name and no source and the tree does not mark it linked; the fleet's NVDA keeps it, a graphic of no text, where the lines below would drop it
+        elif role == C['ROLE_SYSTEM_GRAPHIC'] and not name and 'IAccessible2::attribute_src' not in a and pn.is_pseudo_element_image_in_link():
+            previous = self.add_text(node, previous, EMPTY_TEXT)      # NOT in gecko_ia2.cpp (A11-765): the image of `a:after { content: url() }` has no name and no source and the tree does not mark it linked; the fleet's NVDA keeps it, a graphic of no text, where the lines below would drop it
         elif role == C['ROLE_SYSTEM_GRAPHIC']:      # gecko_ia2.cpp:1248
             if name:
                 previous = self.add_text(node, previous, name)
