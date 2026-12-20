@@ -46,3 +46,27 @@ The plan's 63 units (15 pages) are A11-738's pass 3, read before step 1's fix; s
 - 18135's role and set size: the fleet says `document`, `1 of 30`, an object character for the page's `<article>`; the prediction `article`, `1 of 10`. Whether the role is Foresay's is not established (the DOM is client-rendered).
 - The scoring's alignment amplifies one extra word into 50 units (`round.py`, held by A11-739): a follow-up.
 - Step 3: `chromium build, headings` on 18112 was this wobble (step 1); the largest class left is `chromium build, stops` (18111's scroll, 18182, 18145).
+
+## Per page: what the two fixes did, and what the wobble did (Decision "Owner, 23:45, on #155")
+
+| page | before (a740-2) | after: a740-4, -5, -6, -7, -8 (160 and 159 alike) | whose |
+|---|---|---|---|
+| 18167 `unexplained, stops` | 15 | 0 to 2 (160), 0 (159) | the fix: real on both builds |
+| 18122 `unexplained, stops` | 4 of its 6 (the grouped summaries) | 0 of those four; 2 left (walk start, an editor's empty word) | the fix: real on both builds |
+| 18111 | 0-1 units, then 48-50 `chromium build, stops` in some readings | see below | the page's smooth scroll (a one-word `off screen` shifts the scorer's alignment by 50 stops) |
+| 18173 | 26 units (graphics, lists) | see below | the page's late draw (20 nodes 1.5 s after its load) |
+
+The 159 total moved 96.9% (a740-2) to 96.6% (a740-6) and then to 97.2% and 96.2% (a740-7 and -8) on pages the two fixes do not touch: 18111, 18173, 18182, 18179, 18163, 18123, 18144 (`reading_diff.py causes`).
+
+## Stability of 18173 and 18111 (a740-7 at 8 workers, a740-8 at 5; the same code)
+
+Side by side, 18173's trees are the same in both readings: the load's 2053 nodes, then 2073 nodes about 1.5 s later. The test's first Tab comes about then. In one reading the 2073-node tree was read before the key (`observe`), in the other for it (`keydown`, `keyup`, and from the second also `focusin`), and the load was swept from the 2053 tree in the second and from the 2073 tree in the first: the page's timing against the test's, not Foresay's rule. **Fixed** (`predict.py`): the first key's own read is the last tree of the load whether or not the focus had moved in it, unless it took nodes away (the fields the test's own focus hides, step 1's case). 18111's cause is the same kind: the page scrolls smoothly toward the focused element, and the tree a focus move was told from was read half way. **Fixed** (`trees_around`): a focus move is told from the first tree the page was at rest in (the same scroll position as in the tree after it), waiting for it up to `SCROLL_LIMIT_MS` (1.5 s on the browser's clock).
+
+| reading | code | 160 | 159 |
+|---|---|---|---|
+| a740-7 (8 workers) | live | 97.4% | 97.2% |
+| a740-8 (5 workers) | live | 97.4% | 96.2% |
+| replay of a740-7's recordings | with the first-key rule | 97.8% | 97.2% |
+| replay of a740-8's recordings | with the first-key rule | 97.4% | 96.5% |
+
+**160: the two live readings differ by 0.05 point (target 0.1: met).** 18111 no longer moves between them on 160, and 18173 no longer moves between the replays on either build (before: 26 units). **159: not met**: 1.0 point live, 0.7 in replay. What still moves it, per page (`reading_diff.py causes`, a740-7 against a740-8): 18111 on 159 (50 units: two focus speeches came 8 stops late in one reading, the page's own focus order; the scorer's alignment makes it 50), 18179 and 18163 and 18123 (the page's behaviour: other elements took the focus), 18182 (the page's carousel), and `state quiet` on 18144 and 18145, which is Foresay's and not yet moved to the browser's clock. Not forced: a figure within 0.1 on 159 needs the pages' own behaviour not to differ between two readings, or the scorer's alignment (`round.py`, held by A11-739) not to multiply it by 50.
