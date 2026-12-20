@@ -58,14 +58,16 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             figure with these units counted too after the pressed-open lines. Rounds one to four keep the figures they were measured with.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
   exact     byte-equal strings. (`title` is compared after the normal form q3/measure.py uses: the fleet's title is what NVDA spoke, "GOV dot UK", and the page's is "GOV.UK".)
-  agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality (difflib, autojunk off), as q3/measure.py counts: one missing or extra
-            element costs one miss and not every one after it.
+  agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality: one missing or extra
+            element costs one miss and not every one after it. The matching is computed exactly (`alignment`: a dynamic-programming LCS with a fixed tie-break) from A11-745; before it, it was difflib's
+            block heuristic, which is not always the longest, and one changed element could unmatch a long run after it. Figures published before A11-745 (rounds one to five, production exams one to four,
+            A11-740's passes) keep the figures they were measured with.
   shape     q3/shapes.py's shape of the oracle's unit (ROLE, STATE, NAME, LEVEL, COUNT, POSITION); the shapes are ranked by the number of units over every channel.
   stable    both fleet captures of the page give the same list in the channel, and both passive runs do. A channel that is not stable on a page is counted and not compared.
   comparable the page's title and its heading and link counts are the same in the fleet's census and the tree. A page that is not is listed and not compared.
 Beside the figure: the two fleet captures against each other and the two passive runs against each other, by the same rules, so that how far the page itself moves between two readings is on the page.
 Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
-import argparse, base64, collections, difflib, hashlib, json, os, re, sys
+import argparse, base64, collections, hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -260,14 +262,57 @@ def passive_predictions(report):
 
 # ---- comparing two lists
 
+def alignment(oracle, predicted):
+    """(pairs, gaps): `pairs` are (i, j) with oracle[i] == predicted[j], in order, a longest order-preserving matching; `gaps` are the (i1, i2, j1, j2) stretches between consecutive pairs (and before the first, after the last)
+    where something is unmatched on either side. Exact, and a function of the two lists: a match is taken as early as a longest matching allows, else the oracle element is stepped past."""
+    n, m = len(oracle), len(predicted)
+    head = common_head(oracle, predicted)
+    tail = common_head(oracle[head:][::-1], predicted[head:][::-1])
+    middle = longest_pairs(oracle[head:n - tail], predicted[head:m - tail])
+    pairs = [(k, k) for k in range(head)] + [(head + i, head + j) for i, j in middle] + [(n - tail + k, m - tail + k) for k in range(tail)]
+    return pairs, gaps_between(pairs, n, m)
+
+
+def common_head(a, b):
+    """How many elements the two lists begin with in common."""
+    k = 0
+    while k < min(len(a), len(b)) and a[k] == b[k]: k += 1
+    return k
+
+
+def longest_pairs(a, b):
+    """A longest order-preserving matching of `a` and `b` by equality, as (i, j) pairs: a suffix table of lengths, then a forward walk with the fixed tie-break."""
+    rows, cols = len(a), len(b)
+    d = [[0] * (cols + 1) for _ in range(rows + 1)]
+    for i in range(rows - 1, -1, -1):
+        row, below = d[i], d[i + 1]
+        for j in range(cols - 1, -1, -1):
+            row[j] = below[j + 1] + 1 if a[i] == b[j] else max(below[j], row[j + 1])
+    pairs, i, j = [], 0, 0
+    while i < rows and j < cols:
+        if a[i] == b[j] and d[i][j] == d[i + 1][j + 1] + 1: pairs.append((i, j)); i += 1; j += 1
+        elif d[i + 1][j] >= d[i][j + 1]: i += 1
+        else: j += 1
+    return pairs
+
+
+def gaps_between(pairs, n, m):
+    """The (i1, i2, j1, j2) stretches of two lists of lengths n and m that no pair covers, where either side has something."""
+    gaps, i, j = [], 0, 0
+    for pi, pj in pairs + [(n, m)]:
+        if pi > i or pj > j: gaps.append((i, pi, j, pj))
+        i, j = pi + 1, pj + 1
+    return gaps
+
+
 def matching(oracle, predicted):
-    """(indexes of oracle units in the longest order-preserving matching, {index: the predicted unit that stands in its place})."""
-    matched, stands = set(), {}
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, oracle, predicted, autojunk=False).get_opcodes():
-        if tag == 'equal': matched.update(range(i1, i2))
-        elif tag == 'replace':
-            for n in range(i2 - i1): stands[i1 + n] = predicted[j1 + n] if j1 + n < j2 else None
-    return matched, stands
+    """(indexes of oracle units in the longest order-preserving matching, {index: the predicted unit that stands in its place}). Inside a gap the n-th unmatched oracle unit is paired with the n-th unmatched predicted one."""
+    pairs, gaps = alignment(oracle, predicted)
+    stands = {}
+    for i1, i2, j1, j2 in gaps:
+        if j1 == j2: continue       # nothing stands there: an unmatched unit with no predicted one beside it has no entry
+        for k in range(i2 - i1): stands[i1 + k] = predicted[j1 + k] if j1 + k < j2 else None
+    return {i for i, _ in pairs}, stands
 
 
 def compare(channel, oracle, predicted):

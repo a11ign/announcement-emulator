@@ -117,6 +117,14 @@ def exam_pass(root):
     return home, os.path.join(home, 'readings')
 
 
+class Standing(unittest.TestCase):
+    def test_a_unit_stands_where_the_scoring_aligned_it(self):
+        import measure
+        oracle, predicted = list('caca'), list('abbc')
+        self.assertEqual(build_units.standing(oracle, predicted), {1: 0, 2: 3})
+        self.assertEqual(measure.alignment(oracle, predicted)[0], [(1, 0), (2, 3)])
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)

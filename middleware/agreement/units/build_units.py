@@ -5,7 +5,7 @@ it, and nothing of the measure is decided again here.
 
 writes `<out>/units/units.jsonl`, which units.mjs turns into Parquet. The out folder is dev_loop.sh's (`scored/<round>`, `work/<round>`, readings under `<readings>/<build>`) or the production exam's home
 (`score/<side>/{round,work}`, readings under `<readings>/<side>/<build>`). The rows hold what was said of third parties' pages: they stay on this host (ADR 0047)."""
-import argparse, collections, difflib, glob, json, os, sys
+import argparse, collections, glob, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -66,10 +66,10 @@ def predicted_lists(prediction):
 
 
 def standing(oracle, predicted):
-    """{place in `oracle`: the place in `predicted` that stands against it}, by measure.matching's blocks."""
-    places = {}
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, oracle, predicted, autojunk=False).get_opcodes():
-        if tag in ('equal', 'replace'): places.update({i1 + n: j1 + n for n in range(min(i2 - i1, j2 - j1))})
+    """{place in `oracle`: the place in `predicted` that stands against it}, by measure.alignment: the equal pairs, and inside each gap the n-th unmatched place against the n-th."""
+    pairs, gaps = measure.alignment(oracle, predicted)
+    places = dict(pairs)
+    for i1, i2, j1, j2 in gaps: places.update({i1 + k: j1 + k for k in range(min(i2 - i1, j2 - j1))})
     return places
 
 
