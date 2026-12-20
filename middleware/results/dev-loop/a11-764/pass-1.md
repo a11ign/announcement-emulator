@@ -14,9 +14,15 @@ The `corpus` project's default viewport is 1904 x 1041 (every committed fleet re
 | development, 7,671 | 97.9% | 98.0% | 98.1% | 96.1% | 98.0% / 98.1% | 98.2% / 98.0% |
 | exam 4, 2,307 | 93.3% | 93.2% | 93.4% | 93.3% | 93.3% / 92.5% | 93.3% / 93.3% |
 
+## The 159 b fall, from the raw records (the Owner's decision on #173)
+
+159 b lost 156 units on one page, 18148 (149 `agree` -> `chromium build, stops`, 6 -> `typed`, 1 -> `field`); the other 50 units that moved between a and b on 159 are spread over 18 pages, 3 to 13 each, in both directions. On 18148 the corpus walk was the same in both readings (160 stops, ended at the cap; no failure, no timeout, both tests passed in 22 to 23 s). The window was the same too (`pageFacts`: viewport 1904 x 1041 in both). What differed is Foresay's predicted speech: reading a has 168 utterances, reading b has 2 (the load, and one focus at 5.1 s), with no `lostEvents`, no flags and no sweeps not made. So reading b's runtime stopped telling the page's Tabs after the first, silently. The cause is not the window change.
+
+Re-read of 159 once (`a764-1c`, same code): combined 97.1% (9687), development 98.2%, exam 4 93.4%, with 18148 back. The 159 pair is now 97.0% / 97.1% (b dropped as the one-off). What made the runtime stop telling focus events on that page in one reading is not named: nothing in the report says. It is a Foresay-side wobble to look for in a later pass (a silent loss of every focus event after the first on a page that has a world clock), and the unit labels it as `chromium build, stops`, which hides it.
+
 ## The keep rule
 
-The figure does not rise on either build, and 159 b falls. 159 b's fall is `chromium build, stops` 161 units, 149 of them on one page (18148, a world clock). That page is the rotating/late-content class of Step 2; it was not read raw this pass, so its cause is not named here. This change is kept as a correctness alignment, not as a figure gain: the pages scored carry their own recorded sizes, so no unit is expected to move from it. This departs from the keep rule and is listed in the PR body.
+The figure does not rise on either build; no build falls once 159 b is replaced by its re-read. This change is kept as a correctness alignment, not as a figure gain: the pages scored carry their own recorded sizes, so no unit is expected to move from it.
 
 ## What is left
 
