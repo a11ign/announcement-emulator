@@ -5,6 +5,7 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py build     <har> <snapshot dir> [--address <url>] [--clock <ISO>]   one HAR as a snapshot: the response bodies and index.json (METHOD URL -> status, content type, file), with the page's clock
     python3 frozen_pages.py build-all <har dir> <snapshots dir> [--clock <ISO>]     `build` for every page frozen_record.mjs recorded (<har dir>/census.json)
     python3 frozen_pages.py set-clock <snapshots dir> <ISO>                         the clock of every snapshot under the folder, bodies untouched (A11-754)
+    python3 frozen_pages.py set-timers <snapshots dir> frozen|live                  whether the pages' own timers of 1 s or more run, for every snapshot under the folder, bodies untouched (A11-764)
     python3 frozen_pages.py serve     <snapshots dir> --bind <address> --base-port <port> --out <serve.json>     one server for each page, page i on base port + i, until SIGINT or SIGTERM
     python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
     python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>] [--records <records dir>]     the frozen pages file, its host written as `capture-host`; with the records of a capture, each page's `viewport` (capture_viewport.py)
@@ -171,6 +172,22 @@ def clock_script(clock):
             'globalThis.Date=F})();</script>')
 
 
+TIMER_FREEZE_MS = 1000
+TIMER_MODES = ('frozen', 'live')
+LONGEST_TIMER_MS = 2 ** 31 - 1      # the longest delay a browser keeps: a stopped timer waits this long, doing nothing
+
+
+def timers_script():
+    """The script put after the clock (A11-764): a `setTimeout` or `setInterval` asked for with a delay of TIMER_FREEZE_MS or more is accepted and never runs, so a carousel never turns and content a page shows on a timer of a second or
+    more never shows, the same on every side that reads the page and whatever its speed. The id is a real timer's (a no-op at the longest delay), so `clearTimeout` and `clearInterval` still work. A shorter delay, and none, run as before:
+    focus handlers, debounces and `setTimeout(0)` keep working."""
+    return ('<script>(function(){"use strict";var T=window.setTimeout,I=window.setInterval,N=function(){};'
+            'function frozen(d){d=Number(d);return d>=' + str(TIMER_FREEZE_MS) + '&&d<=' + str(LONGEST_TIMER_MS) + '}'      # a longer delay wraps in a browser and fires at once: it is left alone
+            'window.setTimeout=function(f,d){return frozen(d)?T.call(this,N,' + str(LONGEST_TIMER_MS) + '):T.apply(this,arguments)};'
+            'window.setInterval=function(f,d){return frozen(d)?I.call(this,N,' + str(LONGEST_TIMER_MS) + '):I.apply(this,arguments)};'
+            '})();</script>')
+
+
 def clock_instant(text):
     """`text` (ISO 8601, `Z` accepted, no zone meaning UTC) as UTC with milliseconds and a `Z`, the one form the script and the index hold. Raises ValueError naming `text` where it is not an instant."""
     try:
@@ -298,6 +315,21 @@ def build_all(har_dir, out, clock=None):
     return failed
 
 
+def check_timers_mode(mode):
+    if mode not in TIMER_MODES: raise ValueError(f'timers are one of {" or ".join(TIMER_MODES)}, not {mode!r}')
+    return mode
+
+
+def set_timers(root, mode):
+    """Whether the pages' timers of a second or more run, for every snapshot under `root` (`frozen` or `live`), no body file touched. Returns how many were set."""
+    check_timers_mode(mode)
+    directories = snapshot_dirs(root)
+    for directory in directories:
+        path = os.path.join(directory, 'index.json')
+        write_json_atomically(path, {**load(path), 'timers': mode})
+    return len(directories)
+
+
 def write_json_atomically(path, value):
     """A server starting while this runs reads the old file or the new one, never half of one."""
     temporary = f'{path}.{os.getpid()}.tmp'
@@ -351,7 +383,7 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         body = b''
         if entry:
             with open(os.path.join(self.snapshot, entry['file']), 'rb') as f: body = f.read()
-            if self.index.get('clock') and mime_of(entry['contentType']) in HTML_TYPES: body = self.with_clock(body)
+            if mime_of(entry['contentType']) in HTML_TYPES: body = self.with_scripts(body)
         self.send_response(entry['status'] if entry else 404)
         if entry: self.send_header('Content-Type', entry['contentType'])
         self.send_header('Content-Length', str(len(body)))
@@ -360,9 +392,11 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         if self.command != 'HEAD': self.wfile.write(body)
 
-    def with_clock(self, body):
-        text = body.decode('utf-8', 'surrogateescape')
-        return insert_first_in_head(text, clock_script(self.index['clock'])).encode('utf-8', 'surrogateescape')
+    def with_scripts(self, body):
+        """The page's HTML with the clock script, then the timers script, first in its head: each only where the snapshot's index asks for it."""
+        scripts = (clock_script(self.index['clock']) if self.index.get('clock') else '') + (timers_script() if self.index.get('timers') == 'frozen' else '')
+        if not scripts: return body
+        return insert_first_in_head(body.decode('utf-8', 'surrogateescape'), scripts).encode('utf-8', 'surrogateescape')
 
     def answer_empty(self):
         """A 204 ends at its headers: no Content-Type, no Content-Length (RFC 9110 section 8.6)."""
@@ -403,8 +437,9 @@ def serve(root, bind, base_port, out):
     found = servers_for(root, bind, base_port)
     for server, _ in found: threading.Thread(target=server.serve_forever, daemon=True).start()
     write_json(out, {'bind': bind, 'pages': [page for _, page in found]})
-    with_a_clock = sum(1 for directory in snapshot_dirs(root) if load(os.path.join(directory, 'index.json')).get('clock'))
-    print(f'ready {len(found)} pages, {with_a_clock} with a clock', flush=True)
+    indexes = [load(os.path.join(directory, 'index.json')) for directory in snapshot_dirs(root)]
+    with_a_clock, with_frozen_timers = sum(1 for index in indexes if index.get('clock')), sum(1 for index in indexes if index.get('timers') == 'frozen')
+    print(f'ready {len(found)} pages, {with_a_clock} with a clock, {with_frozen_timers} with frozen timers', flush=True)
     stop.wait()
     for server, _ in found: server.shutdown(); server.server_close()
 
@@ -611,6 +646,7 @@ def parser():
     b = command('build', 'har', 'out'); b.add_argument('--address'); b.add_argument('--clock')
     command('build-all', 'hars', 'out').add_argument('--clock')
     command('set-clock', 'snapshots', 'instant')
+    command('set-timers', 'snapshots', 'mode')
     s = command('serve', 'snapshots'); s.add_argument('--bind', required=True); s.add_argument('--base-port', type=int, required=True); s.add_argument('--out', required=True)
     command('check', 'live', 'snapshot', 'out')
     p = command('pages', 'dev', 'served', 'out'); p.add_argument('--real'); p.add_argument('--check'); p.add_argument('--records')
@@ -640,6 +676,9 @@ def main(argv):
     elif a.command == 'build': print(f'{build(a.har, a.out, a.address, a.clock)} responses')
     elif a.command == 'set-clock':
         try: print(f'{set_clock(a.snapshots, a.instant)} snapshots set')
+        except ValueError as e: sys.exit(str(e))
+    elif a.command == 'set-timers':
+        try: print(f'{set_timers(a.snapshots, a.mode)} snapshots set')
         except ValueError as e: sys.exit(str(e))
     elif a.command == 'build-all':
         for address, why in build_all(a.hars, a.out, a.clock): print(f'no snapshot of {address}: {why}')
