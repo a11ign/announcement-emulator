@@ -6,14 +6,14 @@
 #     middleware/agreement/replay_pass.sh <out dir> [--recordings <pass dir>] [--pass <n>] [--primary-only]
 #
 # --recordings is the readings folder of the recorded pass (default: $DEV_LOOP_HOME/recordings/current, which dev_loop.sh --record points at the last one); --pass <n> names it by its number. A working tree whose
-# capture side is not the one the recordings were made with is refused, with the command that records again. Run under `atomaut budget run`, which gives the pool its size ($ATOMAUT_BUDGET_JOBS; the older $AGENT_ORG_BUDGET_JOBS is read too).
+# capture side is not the one the recordings were made with is refused, with the command that records again. Run under `agent-org budget run`, which gives the pool its size ($ATOMAUT_BUDGET_JOBS; the older $AGENT_ORG_BUDGET_JOBS is read too).
 # Results: <out dir>/{dev-figure.json,dev-figure.txt,pass.json,scored/}. How a pass is decided by it, and what it was proved against: middleware/results/dev-loop/replay.md.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # Under no budget yet, run once more under one: the re-exec is marked (REPLAY_PASS_BUDGETED), so that a budget tool that does not hand on the variable this script reads can never make it run itself again without end (A11-740: it did, 1,078 processes).
 JOBS="${ATOMAUT_BUDGET_JOBS:-${AGENT_ORG_BUDGET_JOBS:-}}"
 if [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
-  for tool in atomaut agent-org; do
+  for tool in agent-org atomaut; do
     if command -v "$tool" > /dev/null 2>&1; then REPLAY_PASS_BUDGETED=1; export REPLAY_PASS_BUDGETED; exec "$tool" budget run --name=replay-pass -- sh "$0" "$@"; fi
   done
 fi

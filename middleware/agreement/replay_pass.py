@@ -321,7 +321,7 @@ def main(argv):
     sub.add_parser('meta').add_argument('chromium')
     i = sub.add_parser('index'); i.add_argument('readings'); i.add_argument('bind'); i.add_argument('specs', nargs='+')
     c = sub.add_parser('check'); c.add_argument('readings'); c.add_argument('--out', default='<out>')
-    r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int, default=int(os.environ.get('AGENT_ORG_BUDGET_JOBS') or os.cpu_count() or 2))
+    r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int, default=int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2))
     n = sub.add_parser('finish'); n.add_argument('out'); n.add_argument('readings'); n.add_argument('seconds'); n.add_argument('replay_seconds')
     e = sub.add_parser('equal'); e.add_argument('live'); e.add_argument('replay')
     d = sub.add_parser('diff-records'); d.add_argument('live'); d.add_argument('replayed')

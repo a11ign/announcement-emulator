@@ -46,7 +46,7 @@ JS_SPACE = r'[\s\ufeff]'      # JavaScript's `\s`, which takes the zero-width ma
 
 
 def as_logged(text):
-    """A string of speech as the fleet's records have it: Guidepup, which logs NVDA there, trims it and makes one space of a run, by JavaScript's `\s` (q3/sweep.py `phrase_of`). A single mark inside a word stays."""
+    r"""A string of speech as the fleet's records have it: Guidepup, which logs NVDA there, trims it and makes one space of a run, by JavaScript's `\s` (q3/sweep.py `phrase_of`). A single mark inside a word stays."""
     text = re.sub(r'\s+', ' ', re.sub(JS_SPACE + '{2,}', ' ', text))
     return re.sub(f'^{JS_SPACE}+|{JS_SPACE}+$', '', text)
 

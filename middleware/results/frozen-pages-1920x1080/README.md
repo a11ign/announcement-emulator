@@ -92,3 +92,13 @@ The fleet and Foresay read the same server, so both see no banner. Records and f
 
 
 A11-669 captured these pages again on the steadier fleet: [`../frozen-pages-1920x1080-steady`](../frozen-pages-1920x1080-steady/README.md) is the folder `dev-loop/rounds.txt` now reads. This folder stays as A11-644 left it.
+
+## The clock (A11-754)
+
+Two of the saved pages (house.gov and census.gov) work out what they show from the browser's date, so a reading made on another day saw other items than the fleet's. Each snapshot now carries a `clock` in its `index.json`, and the server puts a script ahead of the shim that makes `Date` start at that instant and then run at real speed (a page that animates on `Date` keeps moving).
+
+The snapshots this set is read from have the clock **`2026-12-17T08:17:54.865Z`**: the first `capturedAt` among this folder's fleet records. Every record falls on 17 December in UTC, and in every time zone from UTC-8 to UTC+14 too, so Foresay sees the date the fleet saw, and the committed records stay valid. It was set with:
+
+    python3 middleware/agreement/frozen_pages.py set-clock ~/.local/share/a11ign/frozen-pages/snapshots 2026-12-17T08:17:54.865Z
+
+`set-clock` changes no body file. A new recording of the set (`frozen_pages.sh record`) takes each page's own recording time as its clock unless `build` or `build-all` is given `--clock <ISO>`. A snapshot with no `clock` is served as before.

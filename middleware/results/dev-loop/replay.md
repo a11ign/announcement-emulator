@@ -20,7 +20,7 @@ A recording used to hold what the browser's side told the runtime. That is not a
 
 1. refuses when the capture side is not the recordings';
 2. pairs each recording with the worker whose `records-<i>.json` has the `start` record of the tree source at the time the recording was first told the browser was reached (one to one, or it stops);
-3. replays each recording with the bundle's own Python and NVDA (`$DEV_LOOP_HOME/cache/<build>`) and this working tree's `runtime/replay.py`, in parallel, `$AGENT_ORG_BUDGET_JOBS` at a time (it runs under `agent-org budget run`);
+3. replays each recording with the bundle's own Python and NVDA (`$DEV_LOOP_HOME/cache/<build>`) and this working tree's `runtime/replay.py`, in parallel, `$ATOMAUT_BUDGET_JOBS` at a time (it runs under `agent-org budget run`);
 4. makes each batch's `report.json` and `run.json` again with `replay_report.mjs`, which takes the windows of the tests from the live batch report and the output of each test from the replayed records with the package's own `src/format.ts` (`assign`, `describe`, `attachments`), so the reading is written by the code a live reading is written by; joins the batches (`dev_loop.py merge`);
 5. scores that reading as any is scored, `dev_loop.sh <out> --score-only <readings> devtools-linux`, and marks `pass.json` as a replay (`"replay": true`, the recordings, the seconds of the replay and of the scoring).
 
