@@ -281,6 +281,11 @@ class StopOrder(unittest.TestCase):
         moved = list(walk); moved.insert(2, moved.pop(15))
         self.assertEqual(self.counts(walk, moved), {'order': 1})
 
+    def test_a_rotation_is_one_stop_moved_past_the_others_and_not_a_unit_for_each_that_shifted(self):
+        oracle = ['S0, link', 'S1, link', 'S2, link']
+        rows = measure.compare('stops', oracle, ['S1, link', 'S2, link', 'S0, link'])
+        self.assertEqual([r['i'] for r in rows if 'order' in r], [0])      # S0 moved to the end; S1 and S2 kept their order and only shifted by it (the plan: one stop moved anywhere is 1)
+
     def test_a_block_of_three_moved_past_more_stops_is_three_units(self):
         walk = self.walk()
         moved = walk[:2] + walk[5:12] + walk[2:5] + walk[12:]
