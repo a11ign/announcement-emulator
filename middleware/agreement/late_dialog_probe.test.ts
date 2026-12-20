@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error the probe is a plain module with no types
-import { scopeOf, siteOf, summarise, triggerOf } from "./late_dialog_probe.mjs";
+import { readFrame, scopeOf, siteOf, summarise, triggerOf } from "./late_dialog_probe.mjs";
 
 const dialog = (over = {}) => ({ role: "dialog", modal: true, ariaModal: "true", focusInside: true, focusables: 9, ...over });
 const sample = (at: { tMs: number; step: number; scope: string }, dialogs: object[] = [], over = {}) => ({ ...at, dialogs, focusInFrame: false, ...over });
@@ -42,4 +42,10 @@ test("a dialog seen with no key and no scroll is the time's, one only after a sc
   assert.equal(triggerOf({ idle: { first: {} }, scroll: seen(900) }).trigger, "scroll");
   assert.equal(triggerOf({ idle: { first: {} }, scroll: { first: {} }, walk: seen(4000) }).trigger, "walk");
   assert.equal(triggerOf({ idle: { first: {} } }).trigger, "none");
+});
+
+test("a frame that cannot be read is told as unread, and is not a sample with no dialog", async () => {
+  const at = { tMs: 5, step: 2, scope: "cross-site-frame", host: "creatives.attn.tv" };
+  assert.deepEqual(await readFrame({ evaluate: async () => { throw new Error("Frame was detached"); } }, at), { unread: "cross-site-frame" });
+  assert.deepEqual(await readFrame({ evaluate: async () => ({ dialogs: [], focusInFrame: false }) }, at), { sample: { ...at, dialogs: [], focusInFrame: false } });
 });

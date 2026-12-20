@@ -67,14 +67,20 @@ export function triggerOf(byMode) {
   return walk === undefined ? { trigger: "none", evidence: "no dialog in any mode" } : { trigger: "walk", evidence: `only while a key was pressed, at ${walk} ms` };
 }
 
+/** One frame's sample: `{ sample }`, or `{ unread: scope }` when the frame could not be read (it detached, or it would not answer): the answer says so, and no dialog is claimed absent for it. */
+export async function readFrame(frame, at) {
+  try { return { sample: { ...at, ...(await frame.evaluate(SAMPLE_EXPRESSION)) } }; } catch { return { unread: at.scope }; }
+}
+
 async function sampleAll(page, pageAddress, step, t0) {
-  const tMs = Date.now() - t0, out = [];
+  const tMs = Date.now() - t0, samples = [], unread = [];
   const read = async (frame, scope, host) => {
-    try { out.push({ tMs, step, scope, ...(host ? { host } : {}), ...(await frame.evaluate(SAMPLE_EXPRESSION)) }); } catch { /* a frame that is gone */ }
+    const got = await readFrame(frame, { tMs, step, scope, ...(host ? { host } : {}) });
+    if (got.sample) samples.push(got.sample); else unread.push(got.unread);
   };
   await read(page.mainFrame(), "top");
   for (const frame of page.frames()) if (frame !== page.mainFrame() && frame.url() && !frame.url().startsWith("about:")) await read(frame, scopeOf(frame.url(), pageAddress), hostOf(frame.url()));
-  return out;
+  return { samples, unread };
 }
 
 /** One step of a mode: a Tab and its pace, or a wait with a scroll before it. */
@@ -89,7 +95,7 @@ export async function probeOne(browser, address, mode, steps) {
   const context = await browser.newContext({ viewport: { width: 1920, height: 1009 } });
   const page = await context.newPage();
   page.on("dialog", (d) => { void d.dismiss().catch(() => {}); });
-  const samples = [];
+  const samples = [], unread = {};
   const t0 = Date.now();
   let error = null;
   try {
@@ -98,11 +104,13 @@ export async function probeOne(browser, address, mode, steps) {
     const m = MODES[mode];
     for (let i = 1; i <= steps; i++) {
       await takeStep(page, m);
-      samples.push(...await sampleAll(page, address, m.key ? i : 0, t0));
+      const got = await sampleAll(page, address, m.key ? i : 0, t0);
+      samples.push(...got.samples);
+      for (const scope of got.unread) unread[scope] = (unread[scope] ?? 0) + 1;
     }
   } catch (e) { error = String(e.message ?? e).split("\n")[0].slice(0, 120); }
   await context.close();
-  return { mode, ...summarise(samples), ...(error ? { error } : {}) };
+  return { mode, ...summarise(samples), ...(Object.keys(unread).length ? { framesUnread: unread } : {}), ...(error ? { error } : {}) };
 }
 
 const flag = (args, name) => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1]; };

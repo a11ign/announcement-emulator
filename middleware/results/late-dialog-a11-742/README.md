@@ -53,3 +53,7 @@ Run live with the bundle's runtime of this branch, three Tabs, then the dialog a
 | full-viewport frame from `localhost` over a `127.0.0.1` page | `dialog opened at step 3: ... (in a frame)`; no `DialogEvent` (the fleet's watch does not see into frames either). Foresay already predicted the stops inside this frame, so **this fixture's frame is not its own process in the headless shell**; step 3 must make a frame that is (a launch with `--site-per-process`) before it can show the gap that allbirds has. |
 
 Not measured in this step: Foresay's agreement before and after, on the dev set and on exam 4 (step 3 of the plan, which changes what Foresay reads and so what there is to compare).
+
+## A note on frames the probe could not read
+
+The probe first dropped a frame whose read failed (a detached frame) as if it held no dialog. It now counts them (`framesUnread`, by scope) and `readFrame` is tested. `probe.json` was made before the count existed, so for exam 4's 27 pages it cannot say whether a frame went unread: **unchecked**. A re-run of allbirds.com in `walk` and `idle` after the change reports no unread frame.
