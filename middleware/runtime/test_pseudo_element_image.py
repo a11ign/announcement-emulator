@@ -1,8 +1,8 @@
 """A11-765, 18409: the image of a link's `::after { content: url(...) }` is a graphic of no text in the fleet's NVDA.
 
 `a.btn:after { content: url("data:image/svg+xml...") }` puts an unnamed image, in a `::after` box, under the link. The tree does not mark it linked, so the stand-in took it for uninteresting and left out the box: the links said
-"REQUEST INFO, link" and the graphics list had no "graphic, link". The fleet says "REQUEST INFO, , link" (an empty piece) and "graphic, link, REQUEST INFO". `fixtures/pseudo-element-image/` (`page.html` is the page,
-`snapshot.json` its tree) goes through the real sweep, with NVDA's source where it is installed."""
+"REQUEST INFO, link" and the graphics list had no "graphic, link". The fleet says "REQUEST INFO, , link" (an empty piece) and "graphic, link, REQUEST INFO". `fixtures/pseudo-element-image/snapshot.json` is the tree of the page
+`sample-suite/pages/a11-765/pseudo-element-image.html` goes through the real sweep, with NVDA's source where it is installed."""
 import json, os, subprocess, unittest
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 

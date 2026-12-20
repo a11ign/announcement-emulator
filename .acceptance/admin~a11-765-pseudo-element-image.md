@@ -9,6 +9,7 @@ Acceptance:
 set -euo pipefail
 (cd middleware/runtime && python3 -m unittest test_pseudo_element_image)
 test -f middleware/runtime/fixtures/pseudo-element-image/snapshot.json
+test -f middleware/sample-suite/pages/a11-765/pseudo-element-image.html
 test -f middleware/results/dev-loop/a11-765/pass-4.md
 grep -q '| A11-765 4 |' middleware/results/dev-loop/README.md
 ```
