@@ -57,3 +57,38 @@ Not measured in this step: Foresay's agreement before and after, on the dev set 
 ## A note on frames the probe could not read
 
 The probe first dropped a frame whose read failed (a detached frame) as if it held no dialog. It now counts them (`framesUnread`, by scope) and `readFrame` is tested. `probe.json` was made before the count existed, so for exam 4's 27 pages it cannot say whether a frame went unread: **unchecked**. A re-run of allbirds.com in `walk` and `idle` after the change reports no unread frame.
+
+# A11-742, step 3: Foresay follows the focus into a frame of another site
+
+Counts only (ADR 0047). Read 2026-12-20 in Playwright 1.65.2's Chromium (headless shell, build 160.0.8195.19 for the dev set), before = the code of `main` after step 2, after = this branch.
+
+## What changed
+
+`cdp.py` asks each page's browser session for the frames of other sites (`Target.setAutoAttach` on the page), gives each frame's session the page's listener, and, while a frame holds the focus, reads that frame's tree and splices it under the page's `Iframe` node (`frame_tree.py`). Frames that do not hold the focus are not read.
+
+## The fixture (a frame that is a target of its own: `--site-per-process`, the `site-isolation` project)
+
+| | stops predicted inside the frame's dialog | the frame's dialog told on entry |
+|---|---|---|
+| before | 0 | no (only `<frame title>, frame`) |
+| after | 3 of 3 (Phone number, Join, No thanks, cycling) | yes (`frame, <dialog name>, dialog`) |
+
+## Dev set (primary, frozen pages, build 160.0.8195.19, `dev_loop.sh --primary-only`, 8 workers, one reading each)
+
+| | units agreeing | figure | `whose: foresay` units |
+|---|---|---|---|
+| before (`main`) | 7483 of 7671 | 97.5% | 185 |
+| after | 7505 of 7671 | 97.8% | 163 |
+
+No class is over 1.5% on either side. The difference is 0.3 points (22 units), above the 0.1 point at which the loop's keep rule asks for a second reading, so there is one reading a side. A frozen copy replays no third-party timer, so this is a regression guard, not the measure of the change; two same-code readings on this set differ by a few units on their own (A11-740's `pass-1.md`: 7442 and 7440), and this ticket does not claim the 22 as the change's effect.
+
+## Exam 4's live pages (report only, not tuned on)
+
+Step 1 found two exam 4 pages whose dialog opens during the walk: **allbirds.com** (in a frame of another site, step 4) and **orvis.com** (in the top document, step 24). Only allbirds is in a frame, so only allbirds can change. One live reading each side with the corpus project (its walk, the headless shell, no site isolation):
+
+| allbirds.com | utterances | focus utterances | dialog marks (scope, step) |
+|---|---|---|---|
+| before | 161 | 154 | frame 4, frame 6 |
+| after | 162 | 154 | frame 2, frame 4 |
+
+**This shows no effect, and does not show the change working on allbirds**: in the headless shell the corpus project uses, the frame was not read as a target of its own (the fixture shows the same until site isolation is asked for), so the stops inside the dialog did not change. The marks' steps differ between two readings because the dialog is on a timer. Exam 4's fleet captures are from before protocol 34 (no `dialogEvents`), so no `page drift: dialog` unit exists to compare. Run with `--site-per-process` the effect on allbirds is **unchecked live**.

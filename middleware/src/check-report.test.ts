@@ -186,3 +186,18 @@ test("an option that takes a build and is given none is refused, and does not tu
   const swallowed = check("--expect-unmeasured", "--expect-shape-rates", path, run);
   assert.equal(swallowed.status, 2); assert.match(swallowed.stderr, /--expect-unmeasured needs a value/);
 });
+
+test("a frame of another site is held to the stops inside it: the overlay's mark alone, with nothing said for its controls, fails (A11-742)", () => {
+  const title = "a full-viewport frame from another site takes the focus after the third Tab";
+  const dialogs = [{ scope: "frame", event: "opened", step: 3, modal: true, name: "Sign Up via Text for Offers", role: "dialog" }];
+  const inside = [{ cause: "focus", text: "Phone number, edit, blank" }, { cause: "focus", text: "Join, button" }];
+  const flagged = { title: "the cookie panel opens", data: { treeSource: "devtools", predictedSpeech: speech, sweeps: sweep, flags: [{ flag: "silent-dialog" }] } };      // the run holds one wanted flag, so that only the frame's test is in question
+  const base = { treeSource: "devtools", sweeps: sweep, dialogs };
+  const heard = report([flagged, { title, data: { ...base, predictedSpeech: [{ cause: "load", text: "A page, document" }, ...inside] } }], 5);
+  const ok = check(heard.report, heard.run);
+  assert.equal(ok.status, 0, ok.stderr);
+  const silent = report([flagged, { title, data: { ...base, predictedSpeech: [{ cause: "load", text: "A page, document" }, { cause: "focus", text: "Sign Up via Text for Offers, frame" }] } }], 5);
+  const result = check(silent.report, silent.run);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /no stop inside the frame was predicted \(nothing contains "Join, button"\)/);
+});

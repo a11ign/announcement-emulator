@@ -23,6 +23,8 @@ export const config: PlaywrightTestConfig = {
     { name: "contexts", testDir: "./tests/contexts" },
     // pages written for the faults the agreement measurement attributed to the middleware (A11-234): one test for each, recorded and replayed in middleware/runtime
     { name: "misses", testDir: "./tests/misses" },
+    // a frame of another site that is a process of its own (A11-742, step 3): the headless shell puts it in the page's process unless site isolation is asked for
+    { name: "site-isolation", testDir: "./tests/site-isolation", use: { launchOptions: { args: ["--site-per-process"] } } },
     // the window the fleet's Edge reports (innerWidth x innerHeight), so that what is on the screen when a stop is read is what was on its screen (A11-644): a page is set to the size its fleet records say (corpus.spec.ts),
     // and a page whose records say none is read at Foresay's default, which is the fleet's own, 1920 x 1009. No size is fixed here: it was 1008 x 729, which 22 of the first set's records were not.
     { name: "corpus", testDir: "./tests/corpus", timeout: 180_000 },
