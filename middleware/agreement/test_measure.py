@@ -316,6 +316,13 @@ class StopOrder(unittest.TestCase):
         self.assertEqual(moved, [0, 2, 3])
         self.assertEqual([r['i'] for r in measure.compare('stops', oracle, predicted) if not r['ok']], [0, 2, 3])
 
+    def test_a_stop_that_stands_where_it_stood_is_agreed_between_two_that_swapped_around_it(self):
+        oracle = [f'S{k}, link' for k in range(7)]
+        predicted = [oracle[k] for k in (0, 1, 2, 3, 6, 5, 4)]
+        rows = measure.compare('stops', oracle, predicted)
+        self.assertEqual([r['i'] for r in rows if 'order' in r], [4, 6])      # S5 is at index 5 on both sides
+        self.assertTrue(rows[5]['ok'] and rows[5]['predicted'] == oracle[5])
+
     def test_one_missing_stop_is_one_miss_and_no_order_unit(self):
         walk = self.walk()
         self.assertEqual(self.counts(walk, walk[:5] + walk[6:]), {'no counterpart': 1})

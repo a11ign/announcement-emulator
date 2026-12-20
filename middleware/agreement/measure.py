@@ -327,6 +327,7 @@ def stop_order(oracle, predicted):
     partner = dict(alignment(oracle, predicted)[0])
     moved = pair_by_phrase(oracle, predicted, partner)
     moved |= swapped_with(partner, moved)
+    moved = {i for i in moved if partner[i] != i}      # a stop that stands where it stood is never moved, whatever the matching left out around it
     return [(ORDER, partner[i]) if i in moved else (AGREED, None) if i in partner else (MISS, None) for i in range(len(oracle))]
 
 
@@ -367,6 +368,7 @@ def compare(channel, oracle, predicted):
     if channel == 'stops':
         for row, (state, j) in zip(rows, stop_order(oracle, predicted)):
             if state == ORDER: row.update(ok=False, predicted=predicted[j], order=j)
+            elif state == AGREED and not row['ok']: row.update(ok=True, predicted=row['expected'])      # in the same place on both sides, though the matching left it out
     return rows
 
 
