@@ -88,6 +88,14 @@ In order: a header (the test, the NVDA release, and how well this browser build 
 
 The header's agreement line ends by saying how often two NVDA readings of the same pages agreed with each other, counted over everything they read. The first figure in that line leaves out what those two readings disagreed on, which is why it can be the higher of the two.
 
+When a page opens a dialog of its own while the test is running (a signup offer on a timer, a consent notice that comes late), the speech has a line of its own at that moment, in the same time order:
+
+```
++1.71s  dialog opened at step 3: Join our list
+```
+
+`step` counts the Tab presses the page had heard when the dialog was seen (`step 3` is after the third Tab and before the fourth), and a dialog that was there before the first Tab says `before the first Tab`. Only a dialog that is marked as one (`role="dialog"` or `role="alertdialog"`) and as modal (`aria-modal="true"`) is told; one inside a frame says `(in a frame)`. The line is a fact about the page, as the fleet's captures record it, and not a prediction of speech. A native `alert`, `confirm` or `prompt` box is not part of the page, and has its own line (`native confirm box opened at step 3`). No speech is predicted for it.
+
 ### `predicted-nvda-speech.json`
 
 | field | |
@@ -98,6 +106,7 @@ The header's agreement line ends by saying how often two NVDA readings of the sa
 | `treeSource` | `devtools` |
 | `agreement` | `line` (the header's sentence), `measured`, `chromium`, `source`, and where measured `playwright`, `agreement`, `units`, `date`, `figure`, `population`, `ceiling`, `shapes` |
 | `predictedSpeech[]` | `atMs`, `cause`, `text`, `utterances`, `shape`, `shapeRate`, `lowConfidence`, `node` (role, name, whether it is in a dialog) and timing fields |
+| `dialogs[]` | a dialog that opened or closed while the test ran: `atMs`, `scope` (`page`, `frame` or `native`), `event` (`opened` or `closed`), `step`, `name`, `modal`, and for a page dialog `role`, `focusMovedIn` and `trigger` (the same fields the fleet's capture records) |
 | `sweeps[]` | `atMs`, `trigger`, `url`, `lists` (what each kind would read), `counts`, and `cutShort` where a list may be incomplete |
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
 | `flags[]` | `flag`, `atMs`, `detail`, `node` |

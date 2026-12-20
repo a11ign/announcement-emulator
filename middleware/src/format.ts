@@ -103,6 +103,30 @@ function treeFields(r: RuntimeRecord, w: Window): Record<string, unknown> {
   return { ...Object.fromEntries(trees), ...kept };
 }
 
+/** One dialog mark of a test: a page dialog that opened or closed (the `dialogs` record's events, in the fleet's shape), a dialog in a frame (which that shape leaves out), or a native alert, confirm or prompt box. `t` is the page's clock. */
+export interface DialogMark { t: number; scope: "page" | "frame" | "native"; event: "opened" | "closed"; step: number | null; name: string | null; modal: boolean | null; role?: string; type?: string; focusMovedIn?: boolean | null; trigger?: string }
+
+/** The dialog marks of one test (dialog_events.py): the shared-shape events of each `dialogs` record, at the page's origin plus the event's `atMs`, and the marks of a frame's dialog and a native box. */
+export function dialogMarksIn(records: RuntimeRecord[]): DialogMark[] {
+  const marks: DialogMark[] = [];
+  for (const r of records.filter((record) => record.kind === "dialogs")) {
+    const origin = typeof r.originT === "number" ? r.originT : r.t;
+    for (const e of r.events as { event: string; step: number | null; atMs: number; role: string; name: string | null; modal: boolean; focusMovedIn: boolean | null; trigger: string }[]) {
+      marks.push({ t: origin + e.atMs, scope: "page", event: e.event === "dialogOpened" ? "opened" : "closed", step: e.step, name: e.name, modal: e.modal, role: e.role, focusMovedIn: e.focusMovedIn, trigger: e.trigger });
+    }
+  }
+  for (const r of records.filter((record) => record.kind === "observe" && record.what === "frame-dialog")) marks.push({ t: r.t, scope: "frame", event: "opened", step: r.step as number | null, name: (r.name as string | null) ?? null, modal: r.modal as boolean, role: r.role as string });
+  for (const r of records.filter((record) => record.kind === "observe" && record.what === "native-dialog")) marks.push({ t: r.t, scope: "native", event: "opened", step: r.step as number | null, name: null, modal: null, type: r.type as string });
+  return marks.sort((a, b) => a.t - b.t);
+}
+
+/** `dialog opened at step 3: Join our list`, `dialog closed before the first Tab: Join`, `native confirm box opened at step 2`; `(in a frame)` for one inside a frame. */
+export function dialogLine(m: DialogMark): string {
+  const where = m.step === null ? "before the first Tab" : `at step ${m.step}`;
+  if (m.scope === "native") return `native ${m.type} box ${m.event} ${where}`;
+  return `dialog ${m.event} ${where}: ${m.name ?? "(unnamed)"}${m.scope === "frame" ? " (in a frame)" : ""}`;
+}
+
 /** The runtime's `lost` records of one test, one for each event (predict.py `report_lost`), added up by address and cause. */
 function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
   const losses = new Map<string, Loss>();
@@ -173,12 +197,14 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   const sweepsNotMade = mine.filter((r) => r.kind === "sweep-skipped").map((r) => ({ atMs: ms(r.t, w), trigger: r.trigger, url: r.url, reason: r.reason }));
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
   const lostEvents = lossesIn(w, mine);
+  const dialogs = dialogMarksIn(mine).map(({ t, ...rest }) => ({ atMs: ms(t, w), ...rest }));
   const pageFacts = pageFactsOf(w, mine);
   const runtimeErrors = errorsIn(w, mine);
   const json = {
     label: LABEL, test: w.title, emulator, treeSource: "devtools", ...(note.agreement ? { agreement: note.agreement } : {}),
     notes: [TREE_NOTE],
     predictedSpeech: predicted, sweeps: sweepRows, sweepsNotMade, flags: flagRows, lostEvents,
+    ...(dialogs.length ? { dialogs } : {}),
     ...(pageFacts.length ? { pageFacts } : {}),
     ...(runtimeErrors.length ? { runtimeErrors } : {}),
     ...(note.runtimeFailure ? { runtimeFailure: note.runtimeFailure } : {}),
@@ -195,10 +221,7 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
   const losses = lossesIn(w, mine);
   const errors = errorsIn(w, mine);
   if (!speech.length) lines.push(losses.length ? "(no speech was predicted for this test: its events were lost, see below)" : errors.length ? "(no speech was predicted for this test: the runtime failed while it ran, see below)" : "(no speech was predicted while this test ran)");
-  for (const r of speech) {
-    const rate = shapeRateFor(note.agreement, r.shape);
-    lines.push(`${seconds(r.t, w)}  ${String(r.cause).padEnd(6)}  ${r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`);
-  }
+  lines.push(...timelineLines(w, mine, note));
   lines.push(...lossLines(losses));
   if (errors.length) lines.push("", ...errors.map((e) => errorLine(e)));
   if (note.runtimeFailure) lines.push("", `The runtime did not reach the end of the run (${note.runtimeFailure}): events of this test may be missing from the predicted speech, and they were not counted. Sweeps of its pages may be missing too.`);
@@ -210,6 +233,16 @@ function textOf(w: Window, mine: RuntimeRecord[], emulator: BundleManifest | nul
   lines.push("", flags.length ? "Flags:" : "Flags: none");
   for (const f of flags) lines.push(`  ${seconds(f.t, w)}  ${f.flag}: ${f.detail}`);
   return `${lines.join("\n")}\n`;
+}
+
+/** The predicted speech and the dialog marks of a test, one line each, in the order they happened. */
+function timelineLines(w: Window, mine: RuntimeRecord[], note: RunNote): string[] {
+  const timeline = [...mine.filter((r) => r.kind === "speech").map((r) => ({ t: r.t, r })), ...dialogMarksIn(mine).map((m) => ({ t: m.t, m }))].sort((a, b) => a.t - b.t);
+  return timeline.map((item) => {
+    if ("m" in item) return `${seconds(item.t, w)}  ${dialogLine(item.m)}`;
+    const rate = shapeRateFor(note.agreement, item.r.shape);
+    return `${seconds(item.t, w)}  ${String(item.r.cause).padEnd(6)}  ${item.r.text}${rate ? `  [${shapeNote(rate)}]` : ""}`;
+  });
 }
 
 /** One line for each cause, over all the addresses it took events from. */

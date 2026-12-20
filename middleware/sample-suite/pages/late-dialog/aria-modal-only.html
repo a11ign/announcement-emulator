@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>An aria-modal element opens - Example shop</title></head>
+<body>
+<header><a href="/index.html">Example shop</a></header>
+<nav aria-label="Main"><ul><li><a href="#mugs">Mugs</a></li><li><a href="#plates">Plates</a></li><li><a href="#bowls">Bowls</a></li><li><a href="#jugs">Jugs</a></li></ul></nav>
+<main>
+<h1 id="mugs">Mugs</h1>
+<p><a href="#plates">Plates</a> <a href="#bowls">Bowls</a> <a href="#jugs">Jugs</a> <a href="#cups">Cups</a></p>
+</main>
+<script>
+// A11-742: an element that carries aria-modal="true" and no dialog role, 1.5 s after load (a drawer, a toast): it is no dialog, and Foresay tells of no dialog opening.
+setTimeout(() => {
+  const d = document.createElement('div');
+  d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Basket drawer');
+  d.innerHTML = '<p>Your basket is empty.</p>';
+  document.body.append(d);
+}, 1500);
+</script>
+</body></html>

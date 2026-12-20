@@ -38,6 +38,7 @@
     "@playwright/test": ">=1.40"
   },
   "devDependencies": {
+    "@a11ign/screenreader-worker": "0.23.0",
     "@a11ign/toolchain": "0.17.0",
     "@duckdb/node-api": "2.0.1-r.1",
     "@eslint/js": "^10.0.1",
