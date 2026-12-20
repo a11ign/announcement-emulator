@@ -318,3 +318,21 @@ class TheBudgetWrapperNestsOnce(unittest.TestCase):
             with open(log) as f: nests = len(f.read().splitlines())
         self.assertEqual(nests, 1, 'the budget wrapper must be entered once, then the script must run inside it')
         self.assertIn('no recordings at', done.stderr, 'inside the wrapper the script goes on to its own checks')
+
+
+class TheReplayPoolSizeComesFromTheBudget(unittest.TestCase):
+    """Without --jobs, `replay` sizes its pool from ATOMAUT_BUDGET_JOBS, the name atomaut budget run sets (v0.423 and later)."""
+
+    def jobs_with(self, env):
+        seen = {}
+        with mock.patch.dict(os.environ, env, clear=False), \
+             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs: seen.setdefault('jobs', jobs)):
+            for k in [k for k in os.environ if k.endswith('BUDGET_JOBS') and k not in env]: os.environ.pop(k)
+            rp.main(['replay', 'readings', 'out'])
+        return seen['jobs']
+
+    def test_the_budget_variable_sets_the_pool(self):
+        self.assertEqual(self.jobs_with({'ATOMAUT_BUDGET_JOBS': '3'}), 3)
+
+    def test_the_old_variable_name_is_not_read(self):
+        self.assertNotEqual(self.jobs_with({'AGENT_ORG_BUDGET_JOBS': '777'}), 777)
