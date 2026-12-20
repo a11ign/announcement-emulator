@@ -65,6 +65,11 @@ class ChromiumBuild(unittest.TestCase):
         attributed = cb.attribute_builds(builds, second)
         self.assertEqual(causes(attributed, OLD, 'ext-linux'), ['history'])
 
+    def test_a_moved_stop_stays_order_and_is_not_relabelled_as_the_build(self):
+        builds, second = pair([('stops', 0, 'a, link', 'a, link')], [('stops', 0, 'a, link', 'a, link')])      # the other build agrees
+        for name in builds[OLD]: builds[OLD][name].main[(A, 'stops', 0)].update(ok=False, **{'class': 'order'})
+        self.assertEqual(causes(cb.attribute_builds(builds, second), OLD, 'ext-linux'), ['order'])
+
     def test_every_miss_ends_with_one_cause_of_the_closed_list(self):
         builds, second = pair([('links', 0, 'a, link', 'b, link'), ('links', 1, 'c, link', 'c, link')], [('links', 0, 'a, link', 'z, link'), ('links', 1, 'c, link', None)])
         attributed = cb.attribute_builds(builds, second)

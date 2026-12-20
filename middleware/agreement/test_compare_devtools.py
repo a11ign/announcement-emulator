@@ -37,7 +37,7 @@ class Causes(unittest.TestCase):
 
     def test_the_closed_list_is_step_ones_without_the_extension_causes(self):
         # compare_devtools.py and compare_sources.py are frozen (freeze.json), so the list is kept in two places; this holds them together: the only cause that step 1 has and this does not is `tree`
-        self.assertEqual(cd.PLAIN_CAUSES, cs.PLAIN_CAUSES)
+        self.assertEqual(cd.PLAIN_CAUSES, tuple(c for c in cs.PLAIN_CAUSES if c != 'order'))      # `order` (A11-755) is step 1's only: this file is frozen and is not read by the figures, so it stays as it was
         self.assertEqual(cd.PREFIXED_CAUSES, tuple(c for c in cs.PREFIXED_CAUSES if c != 'tree'))
 
     def test_a_different_string_is_a_conversion_miss_named_by_its_field(self):
