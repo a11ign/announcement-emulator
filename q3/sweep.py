@@ -177,12 +177,25 @@ def disclosure_probe(w, phrase):
     `finally`). Each is an action with its own entry in the phrase log, and those entries sit AFTER the sweep's `seen`: the next step's
     `slice(seen)` starts with them, which is how the worker behaves and so how this does."""
     if EMBEDDED_CONTENT_ROLE.search(phrase) or not re.search(r"\bcollapsed\b", phrase, re.I): return None
-    place = caret_place(w)
+    place, announced = caret_place(w), speech_context(w)
     for key in ("enter", "nvda+tab", "escape"):
         try: w.perform(key)
         except ActionError: pass
     put_caret_back(w, place)
+    put_speech_context_back(w, announced)
     return True
+
+
+def speech_context(w):
+    """What NVDA has announced of the containers the caret is in (`speakTextInfoState`, which its document keeps): the next move is announced as a change from it (A11-770)."""
+    return getattr(w.d.b, "_speakTextInfoState", None)
+
+
+def put_speech_context_back(w, announced):
+    """The announced containers as they were before the probe. In the fleet's browser the probe focuses the control the caret is on and the next move goes on from it, so a sibling in the same landmark or list is spoken without
+    its containers again. Here the refused Enter makes NVDA speak the tree's own focus, a control in other containers, and the next move re-announced the landmark and the list of every control after a collapsed one (18103's
+    form fields: the first of a navigation's buttons with its landmark and list, then the others bare, in the fleet; each with them here)."""
+    if announced is not None: w.d.b._speakTextInfoState = announced
 
 
 def caret_place(w):

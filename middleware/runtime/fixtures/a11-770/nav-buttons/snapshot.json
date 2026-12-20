@@ -1,0 +1,1441 @@
+{
+"kind": "snap",
+"seq": 56,
+"t": 1797777645847,
+"page": 1,
+"why": [
+"focusin",
+"keydown",
+"keyup",
+"mutation"
+],
+"ms": 161.8,
+"focusIx": 4,
+"url": "http://fixture.invalid/",
+"title": "Site menu",
+"viewport": {
+"offsetX": 0,
+"offsetY": 0,
+"pageX": 0,
+"pageY": 0,
+"clientWidth": 1904,
+"clientHeight": 1041,
+"scale": 1,
+"zoom": 1
+},
+"sel": {
+"anchorIx": -1,
+"anchorOffset": 0,
+"focusIx": -1,
+"focusOffset": 0
+},
+"nodes": [
+{
+"depth": 0,
+"ix": 0,
+"uid": 0,
+"role": "rootWebArea",
+"nameFrom": "relatedElement",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "Site menu",
+"htmlTag": "#document",
+"language": "en-US",
+"url": "http://fixture.invalid/",
+"defaultActionVerb": "clickAncestor",
+"docTitle": "Site menu",
+"docUrl": "http://fixture.invalid/",
+"docLoaded": true,
+"docLoadingProgress": 1,
+"scrollable": false,
+"scrollX": 0,
+"scrollXMax": 0,
+"scrollXMin": 0,
+"scrollY": 0,
+"scrollYMax": 0,
+"scrollYMin": 0,
+"location": {
+"left": 0,
+"top": 0,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 0,
+"width": 300,
+"height": 20
+},
+"state": {
+"focusable": true
+},
+"childrenIx": [
+1,
+25
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 1,
+"ix": 1,
+"uid": 1,
+"role": "banner",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "header",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 20,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 20,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+2,
+7
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 2,
+"ix": 2,
+"uid": 2,
+"role": "list",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "ul",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 40,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 40,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+3
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 3,
+"ix": 3,
+"uid": 3,
+"role": "listItem",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "li",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 60,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 60,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+4
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 4,
+"ix": 4,
+"uid": 4,
+"role": "link",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "Careers",
+"htmlTag": "a",
+"display": "inline",
+"language": "en-US",
+"defaultActionVerb": "jump",
+"location": {
+"left": 0,
+"top": 80,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 80,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": true,
+"lineThrough": false,
+"state": {
+"focusable": true,
+"linked": true,
+"focused": true
+},
+"childrenIx": [
+5
+],
+"wordStarts": [
+0
+],
+"wordEnds": [
+7
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 5,
+"ix": 5,
+"uid": 5,
+"role": "staticText",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "Careers",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 100,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 100,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+6
+],
+"wordStarts": [
+0
+],
+"wordEnds": [
+7
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 6,
+"ix": 6,
+"uid": 6,
+"role": "inlineTextBox",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [],
+"hasPopup": "",
+"name": "Careers",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"state": {},
+"wordStarts": [
+0
+],
+"wordEnds": [
+7
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+],
+"childrenIx": [],
+"location": {
+"left": 0,
+"top": 120,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 120,
+"width": 300,
+"height": 20
+}
+},
+{
+"depth": 2,
+"ix": 7,
+"uid": 7,
+"role": "navigation",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 1,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "nav",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 140,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 140,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+8
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": [],
+"name": "Primary navigation"
+},
+{
+"depth": 3,
+"ix": 8,
+"uid": 8,
+"role": "list",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "ul",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 160,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 160,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+9,
+13,
+17,
+21
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 4,
+"ix": 9,
+"uid": 9,
+"role": "listItem",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "li",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 180,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 180,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+10
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 5,
+"ix": 10,
+"uid": 10,
+"role": "button",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "button",
+"display": "block",
+"language": "en-US",
+"invalidState": "false",
+"defaultActionVerb": "press",
+"location": {
+"left": 0,
+"top": 200,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 200,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {
+"focusable": true,
+"collapsed": true
+},
+"childrenIx": [
+11
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": [],
+"name": "Products"
+},
+{
+"depth": 6,
+"ix": 11,
+"uid": 11,
+"role": "staticText",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "Products",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 220,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 220,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+12
+],
+"wordStarts": [
+0
+],
+"wordEnds": [
+8
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 7,
+"ix": 12,
+"uid": 12,
+"role": "inlineTextBox",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [],
+"hasPopup": "",
+"name": "Products",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"state": {},
+"wordStarts": [
+0
+],
+"wordEnds": [
+8
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+],
+"childrenIx": [],
+"location": {
+"left": 0,
+"top": 240,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 240,
+"width": 300,
+"height": 20
+}
+},
+{
+"depth": 4,
+"ix": 13,
+"uid": 13,
+"role": "listItem",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 1,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "li",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 260,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 260,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+14
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 5,
+"ix": 14,
+"uid": 14,
+"role": "button",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "button",
+"display": "block",
+"language": "en-US",
+"invalidState": "false",
+"defaultActionVerb": "press",
+"location": {
+"left": 0,
+"top": 280,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 280,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {
+"focusable": true,
+"collapsed": true
+},
+"childrenIx": [
+15
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": [],
+"name": "Support"
+},
+{
+"depth": 6,
+"ix": 15,
+"uid": 15,
+"role": "staticText",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "Support",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 300,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 300,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+16
+],
+"wordStarts": [
+0
+],
+"wordEnds": [
+7
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 7,
+"ix": 16,
+"uid": 16,
+"role": "inlineTextBox",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [],
+"hasPopup": "",
+"name": "Support",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"state": {},
+"wordStarts": [
+0
+],
+"wordEnds": [
+7
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+],
+"childrenIx": [],
+"location": {
+"left": 0,
+"top": 320,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 320,
+"width": 300,
+"height": 20
+}
+},
+{
+"depth": 4,
+"ix": 17,
+"uid": 17,
+"role": "listItem",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 2,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "li",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 340,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 340,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+18
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 5,
+"ix": 18,
+"uid": 18,
+"role": "button",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "button",
+"display": "block",
+"language": "en-US",
+"invalidState": "false",
+"defaultActionVerb": "press",
+"location": {
+"left": 0,
+"top": 360,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 360,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {
+"focusable": true,
+"collapsed": true
+},
+"childrenIx": [
+19
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": [],
+"name": "Company"
+},
+{
+"depth": 6,
+"ix": 19,
+"uid": 19,
+"role": "staticText",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "Company",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 380,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 380,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+20
+],
+"wordStarts": [
+0
+],
+"wordEnds": [
+7
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 7,
+"ix": 20,
+"uid": 20,
+"role": "inlineTextBox",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [],
+"hasPopup": "",
+"name": "Company",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"state": {},
+"wordStarts": [
+0
+],
+"wordEnds": [
+7
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+],
+"childrenIx": [],
+"location": {
+"left": 0,
+"top": 400,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 400,
+"width": 300,
+"height": 20
+}
+},
+{
+"depth": 4,
+"ix": 21,
+"uid": 21,
+"role": "listItem",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 3,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "li",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 420,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 420,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+22
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 5,
+"ix": 22,
+"uid": 22,
+"role": "button",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "button",
+"display": "block",
+"language": "en-US",
+"invalidState": "false",
+"defaultActionVerb": "press",
+"location": {
+"left": 0,
+"top": 440,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 440,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {
+"focusable": true,
+"collapsed": true
+},
+"childrenIx": [
+23
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": [],
+"name": "Store"
+},
+{
+"depth": 6,
+"ix": 23,
+"uid": 23,
+"role": "staticText",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "Store",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 460,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 460,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+24
+],
+"wordStarts": [
+0
+],
+"wordEnds": [
+5
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 7,
+"ix": 24,
+"uid": 24,
+"role": "inlineTextBox",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [],
+"hasPopup": "",
+"name": "Store",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"state": {},
+"wordStarts": [
+0
+],
+"wordEnds": [
+5
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+],
+"childrenIx": [],
+"location": {
+"left": 0,
+"top": 480,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 480,
+"width": 300,
+"height": 20
+}
+},
+{
+"depth": 1,
+"ix": 25,
+"uid": 25,
+"role": "main",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 1,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "main",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 500,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 500,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+26
+],
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": []
+},
+{
+"depth": 2,
+"ix": 26,
+"uid": 26,
+"role": "link",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "Back to top",
+"htmlTag": "a",
+"display": "inline",
+"language": "en-US",
+"defaultActionVerb": "jump",
+"location": {
+"left": 0,
+"top": 520,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 520,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": true,
+"lineThrough": false,
+"state": {
+"focusable": true,
+"linked": true
+},
+"childrenIx": [
+27
+],
+"wordStarts": [
+0,
+5,
+8
+],
+"wordEnds": [
+4,
+7,
+11
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 3,
+"ix": 27,
+"uid": 27,
+"role": "staticText",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "Back to top",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 540,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 540,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+28
+],
+"wordStarts": [
+0
+],
+"wordEnds": [
+11
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 4,
+"ix": 28,
+"uid": 28,
+"role": "inlineTextBox",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [],
+"hasPopup": "",
+"name": "Back to top",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"state": {},
+"wordStarts": [
+0
+],
+"wordEnds": [
+11
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+],
+"childrenIx": [],
+"location": {
+"left": 0,
+"top": 560,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 560,
+"width": 300,
+"height": 20
+}
+}
+]
+}
