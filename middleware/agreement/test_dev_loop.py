@@ -107,6 +107,83 @@ class FrozenServer(unittest.TestCase):
         self.assertNotIn('reading in', done.stdout)
 
 
+class SnapshotHomes(unittest.TestCase):
+    """A11-761: a round of the retired exam 4 is served from a snapshot home of its own, named on its line of rounds.txt."""
+    def rounds(self, d, text):
+        path = os.path.join(d, 'rounds.txt')
+        with open(path, 'w') as f: f.write(text)
+        return path
+
+    def test_a_line_gives_the_folder_its_snapshots_token_names_and_a_line_without_one_gives_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.rounds(d, '# a comment\nresults/frozen-pages-1920x1080-steady\nresults/production-exam-4 snapshots=production-exam-4\nresults/agreement-round-4 secondary\n')
+            self.assertEqual([dl.snapshot_home(path, f'/repo/middleware/results/{r}') for r in ('frozen-pages-1920x1080-steady', 'production-exam-4', 'agreement-round-4')], [None, 'production-exam-4', None])
+
+    def test_the_token_may_follow_the_secondary_word(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(dl.snapshot_home(self.rounds(d, 'results/x secondary snapshots=home-x\n'), '/repo/middleware/results/x'), 'home-x')
+
+    def test_a_round_is_not_taken_for_one_whose_name_ends_the_same(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.rounds(d, 'results/exam snapshots=home\n')
+            self.assertEqual((dl.snapshot_home(path, '/repo/middleware/results/production-exam'), dl.snapshot_home(path, '/repo/middleware/results/exam')), (None, 'home'))
+
+    def test_a_folder_that_is_a_path_is_refused(self):
+        for token in ('snapshots=../x', 'snapshots=a/b', 'snapshots=', 'snapshots=..'):
+            with tempfile.TemporaryDirectory() as d, self.assertRaises(ValueError, msg=token): dl.snapshot_home(self.rounds(d, f'results/x {token}\n'), '/r/results/x')
+
+    def test_the_command_prints_the_folder_or_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.rounds(d, 'results/a snapshots=home-a\nresults/b\n')
+            out = [subprocess.run([sys.executable, os.path.join(os.path.dirname(SCRIPT), 'dev_loop.py'), 'snapshots', path, f'/r/results/{r}'], capture_output=True, text=True).stdout for r in 'ab']
+        self.assertEqual(out, ['home-a\n', '\n'])
+
+    def committed_line(self):
+        with open(os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'dev-loop', 'rounds.txt')) as f: return [l.split() for l in f if l.strip() and not l.startswith('#')]
+
+    def test_the_committed_rounds_read_exam_4_as_a_primary_round_from_its_own_home(self):
+        lines = {l[0]: l[1:] for l in self.committed_line()}
+        self.assertEqual(lines['results/production-exam-4'], ['snapshots=production-exam-4'])      # primary: no `secondary`
+        self.assertEqual(dl.snapshot_home(os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'dev-loop', 'rounds.txt'), os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'production-exam-4')), 'production-exam-4')
+
+
+class TwoSnapshotHomes(unittest.TestCase):
+    """dev_loop.sh serves the exam's home with a server of the run's own, on the ports its serve.json names, beside the shared server of the dev set, and stops it when the run ends."""
+    HOME = 'production-exam-4'
+
+    def run_pass(self, d, serve_json):
+        env = kernel_says(d)
+        write_fake(d, 'systemctl', 'echo active')      # the shared server runs, serving FROZEN_HOME: the run reads it as it is
+        os.makedirs(os.path.join(d, '.config', 'a11ign'))
+        with open(os.path.join(d, '.config', 'a11ign', 'announcement-emulator-frozen-pages.env'), 'w') as f: f.write(f"FROZEN_HOME={env['FROZEN_HOME']}\n")
+        home = os.path.join(d, '.local', 'share', 'a11ign', self.HOME); os.makedirs(os.path.join(home, 'snapshots', 'page-000'))
+        with open(os.path.join(home, 'snapshots', 'page-000', 'index.json'), 'w') as f: json.dump({'address': 'https://exam.test/', 'path': '/'}, f)
+        if serve_json is not None:
+            with open(os.path.join(home, 'serve.json'), 'w') as f: json.dump(serve_json, f)
+        done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=300, env={**env, 'WORKERS': '1', 'FROZEN_BIND': '127.0.0.1'})
+        return done, home
+
+    def free_port(self):
+        import socket
+        with socket.socket() as s: s.bind(('127.0.0.1', 0)); return s.getsockname()[1]
+
+    def test_a_home_with_no_serve_json_ends_the_pass_before_any_reading(self):
+        with tempfile.TemporaryDirectory() as d: done, _ = self.run_pass(d, None)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn(f'{self.HOME}/serve.json: the pages of {self.HOME} cannot be served', done.stderr)
+        self.assertNotIn('reading in', done.stdout)
+
+    def test_the_run_starts_a_server_on_the_first_port_of_the_homes_serve_json_and_stops_it_when_it_ends(self):
+        import urllib.request
+        port = self.free_port()
+        with tempfile.TemporaryDirectory() as d:
+            done, home = self.run_pass(d, {'bind': '127.0.0.1', 'pages': [{'address': 'https://exam.test/', 'port': port, 'path': '/', 'url': f'http://127.0.0.1:{port}/'}]})
+            with open(os.path.join(d, 'out', f'serve-{self.HOME}.log')) as f: started = f.read()
+        self.assertIn('ready 1 pages', started)
+        with self.assertRaises(OSError): urllib.request.urlopen(f'http://127.0.0.1:{port}/', timeout=3)      # the run's own server is gone with the run
+        self.assertFalse(os.path.exists(os.path.join(home, 'serve.pid')))
+
+
 class OneReadingHeldBack(unittest.TestCase):
     """The ticket's MEMORY LIMIT: readings run at once, and eight workers, filled the agents host's memory and swap until the kernel killed what every session ran in. A hard cap on the run's own scope then
     killed the readings themselves, so the run is slowed at a share of the free memory and never capped."""
@@ -422,6 +499,39 @@ class Figure(unittest.TestCase):
             saved = dl.load(os.path.join(d, 'dev-figure.json'))
             with open(os.path.join(d, 'dev-figure.txt')) as f: printed = f.read()
         self.assertEqual(printed.strip(), text); self.assertEqual(saved['readings'][0]['agreed'], 180); self.assertFalse(saved['met']); self.assertIn('SEEN', saved['note'])
+
+
+class SetsAndExcludedUnits(unittest.TestCase):
+    """A11-761: the figure of the development set and of the retired exam are told apart and combined, and the units outside the figure are counted beside each."""
+    ROUNDS = [('dev', [{**bar(A, 'devtools-linux', 90, 100, differs={'units': 3, 'agreed': 2, 'pages': 1}), 'unfinishedSweeps': {'units': 4, 'agreed': 1, 'pages': 1}}]),
+              ('exam', [{**bar(A, 'devtools-linux', 45, 50, pages=2, differs={'units': 5, 'agreed': 5, 'pages': 1}), 'unfinishedSweeps': {'units': 7, 'agreed': 0, 'pages': 2}}])]
+
+    def test_the_units_outside_the_figure_are_summed_over_the_rounds(self):
+        row = dl.dev_figure(self.ROUNDS)[0]
+        self.assertEqual((row['fleetDiffers'], row['unfinishedSweeps']), (8, 11))
+
+    def test_a_round_made_before_the_unfinished_rule_counts_none(self):
+        self.assertEqual(dl.dev_figure([('r', [bar(A, 'devtools-linux', 9, 10)])])[0]['unfinishedSweeps'], 0)
+
+    def test_each_set_has_its_own_figure_beside_the_combined_one(self):
+        row = dl.with_sets(dl.dev_figure(self.ROUNDS), {'exam': 'exam 4'})[0]
+        self.assertEqual(row['sets'], {'development': {'agreed': 90, 'units': 100, 'pages': 1}, 'exam 4': {'agreed': 45, 'units': 50, 'pages': 2}})
+        self.assertEqual((row['agreed'], row['units']), (135, 150))
+
+    def test_the_text_says_each_sets_figure_the_combined_one_and_the_counts_outside(self):
+        text = dl.figure_text(dl.with_sets(dl.dev_figure(self.ROUNDS), {'exam': 'exam 4'}))
+        self.assertIn('by set: development 90.0% (90/100, 1 pages), exam 4 90.0% (45/50, 2 pages), combined 90.0%', text)
+        self.assertIn('outside the figure, counted: 8 units `fleet-differs` (the fleet\'s two captures disagree), 11 units of sweeps the fleet did not finish (`unfinished-sweep`)', text)
+
+    def test_a_reading_of_one_set_says_nothing_apart(self):
+        self.assertNotIn('by set:', dl.figure_text(dl.with_sets(dl.dev_figure(self.ROUNDS[:1]), {})))
+
+    def test_the_figure_command_takes_the_sets_and_saves_them(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(dl.records, 'bars', side_effect=lambda path: dict(self.ROUNDS)[path]):
+                text = dl.figure_command(d, [('dev', 'dev'), ('exam', 'exam')], set_of={'exam': 'exam 4'})
+            saved = dl.load(os.path.join(d, 'dev-figure.json'))
+        self.assertIn('exam 4 90.0% (45/50, 2 pages)', text); self.assertEqual(sorted(saved['readings'][0]['sets']), ['development', 'exam 4'])
 
 
 class PrimaryAndSecondary(unittest.TestCase):

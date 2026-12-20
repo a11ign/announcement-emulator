@@ -4,7 +4,9 @@
     python3 dev_loop.py pages  <out.json> <round dir> ...        the union of the rounds' held-out-pages.json `sample`, each page tagged with its round and given the `viewport` its round's records recorded (A11-644)
     python3 dev_loop.py split  <report.json> <pages.json> <out.json>   the page entries of one combined report that are the pages file's
     python3 dev_loop.py pages-file <round dir>                   the round's pages file: frozen-pages.json where it has one, else held-out-pages.json
-    python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them
+    python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...] [--set <round>=<label> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them;
+                                                                    a round given a --set label (A11-761: a retired exam's) is also summed with the others of its label, so that the figure of each set is printed beside the combined one
+    python3 dev_loop.py snapshots <rounds.txt> <round dir>       the folder a round's saved pages are served from (its line's `snapshots=<folder>` under ~/.local/share/a11ign), or nothing where the line has none
     python3 dev_loop.py keep   <before dev-figure.json> <after dev-figure.json> [<second run's>]   the keep rule: exit 0 to keep a fix, 1 to drop it; with a second run, on the mean of the two
     python3 dev_loop.py row    <pass> <cause> <pr> <after dev-figure.json> [--before <dev-figure.json>] [--workers n] [--wall t]   one row of the running table
 
@@ -23,6 +25,7 @@ CLASS_BAR = 1.5        # percent of a reading's units: this ticket's, a margin o
 PRODUCTION_CLASS_BAR = 2
 BAND = scoring.BAND    # points: what the same pages moved with nothing changed but the run (round.py)
 TOP_CAUSES = 10
+DEVELOPMENT = 'development'      # the label of the rounds that no --set names (A11-761 puts a retired exam's rounds under a label of their own)
 LINUX = 'devtools-linux'
 NARROW = 0.3      # points: a pass decided by less is read twice (the ticket's Decisions)
 HEADLINE = 'Development figure on SEEN pages (rounds the fleet read before this loop began), never the production figure; the final exam is a fresh held-out round.'
@@ -65,6 +68,26 @@ def dev_pages(round_dirs):
 def pages_of_round(pages, name): return {'sample': [p for p in pages['sample'] if p['round'] == name]}
 
 
+# ---- where a round's saved pages are served from
+
+SNAPSHOT_TOKEN = 'snapshots='      # on a line of rounds.txt: `<round dir> [secondary] snapshots=<folder>`; the folder is one under ~/.local/share/a11ign
+
+
+def snapshot_home(rounds_file, round_dir):
+    """The folder name that the line of `rounds_file` for `round_dir` gives as `snapshots=<folder>`, or None where the line has none (the round is served from FROZEN_HOME). A folder name is one path segment: a path is refused."""
+    want = os.path.normpath(round_dir)
+    with open(rounds_file, encoding='utf-8') as f:
+        for line in f:
+            fields = line.split()
+            if not fields or fields[0].startswith('#') or not (want == os.path.normpath(fields[0]) or want.endswith(os.sep + os.path.normpath(fields[0]))): continue
+            for field in fields[1:]:
+                if not field.startswith(SNAPSHOT_TOKEN): continue
+                folder = field[len(SNAPSHOT_TOKEN):]
+                if not folder or folder in ('.', '..') or '/' in folder: raise ValueError(f'{field}: a snapshot folder is one name under ~/.local/share/a11ign')
+                return folder
+    return None
+
+
 # ---- a combined report, split by round
 
 def split_report(report, addresses):
@@ -87,9 +110,10 @@ def sum_readings(rounds):
     out = {}
     for name, found in rounds:
         for b in found:
-            row = out.setdefault((b['build'], b['reading']), {'build': b['build'], 'reading': b['reading'], 'agreed': 0, 'units': 0, 'pages': 0, 'rounds': {}, 'classes': {}, 'fleetDiffers': 0})
+            row = out.setdefault((b['build'], b['reading']), {'build': b['build'], 'reading': b['reading'], 'agreed': 0, 'units': 0, 'pages': 0, 'rounds': {}, 'classes': {}, 'fleetDiffers': 0, 'unfinishedSweeps': 0})
             row['agreed'] += b['agreed']; row['units'] += b['units']; row['pages'] += b['pages']
             row['fleetDiffers'] += (b['fleetDiffers'] or {}).get('units', 0)
+            row['unfinishedSweeps'] += (b.get('unfinishedSweeps') or {}).get('units', 0)      # a round made before A11-712's rule says none
             row['rounds'][name] = {'agreed': b['agreed'], 'units': b['units'], 'pages': b['pages']}
             for c in b['classes']:
                 k = row['classes'].setdefault(c['group'], {'count': 0, 'pages': {}})
@@ -157,7 +181,7 @@ def reading_summary(row):
     units = row['units']
     over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
     over_production = [c for c in classes if 100 * c['count'] > PRODUCTION_CLASS_BAR * units]
-    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers')}, 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
+    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers', 'unfinishedSweeps')}, 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
             'classes': classes, 'over': over, 'overProduction': over_production, 'classMet': not over, 'top': classes[:TOP_CAUSES]}
 
 
@@ -165,6 +189,19 @@ def dev_figure(rounds):
     """The development figure of every reading: [reading summaries], by reading and then build."""
     summed = sum_readings(rounds)
     return sorted((reading_summary(r) for r in summed.values()), key=lambda r: (r['reading'], r['build']))
+
+
+def with_sets(readings, set_of):
+    """The readings, each with `sets`: {label: {agreed, units, pages}} summed over the rounds that `set_of` ({round: label}) gives the label; a round it does not name is the `development` set. A reading whose rounds are all one set has
+    one entry, and the text says nothing apart then."""
+    out = []
+    for r in readings:
+        sets = {}
+        for name, v in r['rounds'].items():
+            one = sets.setdefault(set_of.get(name, DEVELOPMENT), {'agreed': 0, 'units': 0, 'pages': 0})
+            for k in one: one[k] += v[k]
+        out.append({**r, 'sets': sets})
+    return out
 
 
 def met(readings): return bool(readings) and all(r['figureMet'] and r['classMet'] for r in readings)
@@ -184,6 +221,8 @@ def figure_text(readings, label='', headline=True):
     for r in readings:
         lines.append(f"\n{r['build']} {r['reading']}: {r['agreed']} of {r['units']} units = {share(r['agreed'], r['units'])} against {FIGURE_BAR}%: {'met' if r['figureMet'] else 'not met'} ({r['pages']} pages compared)")
         lines.append('  by round: ' + ', '.join(f"{name} {share(v['agreed'], v['units'])} ({v['agreed']}/{v['units']})" for name, v in r['rounds'].items()))
+        if len(r.get('sets', {})) > 1: lines.append('  by set: ' + ', '.join(f"{kind} {share(v['agreed'], v['units'])} ({v['agreed']}/{v['units']}, {v['pages']} pages)" for kind, v in r['sets'].items()) + f", combined {share(r['agreed'], r['units'])}")
+        lines.append(f"  outside the figure, counted: {r['fleetDiffers']} units `fleet-differs` (the fleet's two captures disagree), {r['unfinishedSweeps']} units of sweeps the fleet did not finish (`unfinished-sweep`)")
         lines.append(f"  classes over {CLASS_BAR}%: {len(r['over'])}; over {PRODUCTION_CLASS_BAR}%: {len(r['overProduction'])}: {'met' if r['classMet'] else 'not met'}")
         lines.extend(f"    over {CLASS_BAR}%: `{c['group']}` {c['count']} units = {share(c['count'], r['units'])}, on {pages_text(c['pages'])}" for c in r['over'])
         lines.append(f'  top {TOP_CAUSES} miss causes:')
@@ -272,19 +311,19 @@ def table_row(number, cause, pr, before, after, workers, wall):
 
 # ---- the commands
 
-def figures_of(rounds, secondary=()):
+def figures_of(rounds, secondary=(), set_of=None):
     """(primary readings, secondary readings, text) of [(round name, bars)]: the rounds named in `secondary` are summed apart and reported after the others, which are the set a fix is judged on (the owner's decision of
     2026-12-15: the older rounds' captures are stale, so they are reported and never accept or reject a fix)."""
     judged = [r for r in rounds if r[0] not in secondary]; reported = [r for r in rounds if r[0] in secondary]
-    primary_readings, secondary_readings = dev_figure(judged), dev_figure(reported)
+    primary_readings, secondary_readings = with_sets(dev_figure(judged), set_of or {}), with_sets(dev_figure(reported), set_of or {})
     text = figure_text(primary_readings, f"PRIMARY set ({', '.join(name for name, _ in judged)}), the one a fix is judged on:" if reported else '')
     if reported: text += '\n\n' + figure_text(secondary_readings, f"SECONDARY set ({', '.join(name for name, _ in reported)}): reported, never used to accept or reject a fix:", headline=False)
     return primary_readings, secondary_readings, text
 
 
-def figure_command(out_dir, scored, secondary=()):
+def figure_command(out_dir, scored, secondary=(), set_of=None):
     """Sums the scored rounds, writes <out>/dev-figure.json (`readings` are the primary set's, `secondary` the others') and dev-figure.txt, and returns the text."""
-    readings, secondary_readings, text = figures_of([(name, records.bars(path)) for name, path in scored], secondary)
+    readings, secondary_readings, text = figures_of([(name, records.bars(path)) for name, path in scored], secondary, set_of)
     os.makedirs(out_dir, exist_ok=True)
     write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings)})
     with open(os.path.join(out_dir, 'dev-figure.txt'), 'w', encoding='utf-8') as f: f.write(text + '\n')
@@ -297,6 +336,8 @@ def main(argv):
     sub.add_parser('pages-file').add_argument('round')
     s = sub.add_parser('split'); s.add_argument('report'); s.add_argument('pages'); s.add_argument('out')
     f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR'); f.add_argument('--secondary', action='append', default=[], metavar='ROUND', help='a round that is reported apart and never judges a fix')
+    f.add_argument('--set', action='append', default=[], metavar='ROUND=LABEL', help="the set a round is summed in beside the combined figure (A11-761's retired exam)")
+    sn = sub.add_parser('snapshots', help="the folder a round's saved pages are served from"); sn.add_argument('rounds_file'); sn.add_argument('round')
     sub.add_parser('whole', help="refuse a reading in which a worker's runtime failed").add_argument('run')
     u = sub.add_parser('suite', help="put the tests of now in a project made earlier"); u.add_argument('suite'); u.add_argument('project')
     b = sub.add_parser('batches', help="the pages in files of a few each"); b.add_argument('pages'); b.add_argument('size', type=int); b.add_argument('folder')
@@ -311,7 +352,8 @@ def main(argv):
     elif a.command == 'split':
         write_json(a.out, split_report(load(a.report), [p['address'] for p in load(a.pages)['sample']]))
     elif a.command == 'figure':
-        print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored], a.secondary))
+        print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored], a.secondary, dict(spec.split('=', 1) for spec in a.set)))
+    elif a.command == 'snapshots': print(snapshot_home(a.rounds_file, a.round) or '')
     elif a.command == 'whole':
         broken = broken_runtimes(load(a.run))
         if broken: print(f"{len(broken)} of the reading's workers lost their runtime ({', '.join(sorted(set(broken)))})"); return 1

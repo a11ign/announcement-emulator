@@ -66,14 +66,22 @@ stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 # ---- the pages: the rounds listed in rounds.txt, as one file
 ROUND_DIRS=""
 SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
+SET_ARGS=""            # a round served from a home of its own (`snapshots=<folder>`, A11-761's retired exam) is also summed under that folder's name, beside the combined figure
+EXTRA_HOMES=""         # those homes, one folder under ~/.local/share/a11ign each: each has a server of its own, on the ports its serve.json names
 ELSEWHERE=""; if [ -n "$SCORE_ONLY" ] && [ "$READING" != "$LINUX" ]; then ELSEWHERE=1; fi
-while read -r dir role; do
+while read -r dir rest; do
   case "$dir" in ''|'#'*) continue ;; esac
   # a saved page is served on this host alone, so no other machine has read it: of its readings the live rounds are all there is, and they are summed as the figure
   if [ -n "$ELSEWHERE" ] && [ -f "$MW/$dir/frozen-pages.json" ]; then continue; fi
-  if [ "$role" = secondary ]; then
-    [ -z "$PRIMARY_ONLY" ] || continue
-    [ -n "$ELSEWHERE" ] || SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")"
+  case " $rest " in
+    *" secondary "*)
+      [ -z "$PRIMARY_ONLY" ] || continue
+      [ -n "$ELSEWHERE" ] || SECONDARY_ARGS="$SECONDARY_ARGS --secondary $(basename "$dir")" ;;
+  esac
+  snapshots="$(python3 "$HERE/dev_loop.py" snapshots "$MW/results/dev-loop/rounds.txt" "$MW/$dir")" || exit 2
+  if [ -n "$snapshots" ]; then
+    SET_ARGS="$SET_ARGS --set $(basename "$dir")=$snapshots"
+    case " $EXTRA_HOMES " in *" $snapshots "*) ;; *) EXTRA_HOMES="$EXTRA_HOMES $snapshots" ;; esac
   fi
   ROUND_DIRS="$ROUND_DIRS $MW/$dir"
 done < "$MW/results/dev-loop/rounds.txt"
@@ -159,9 +167,25 @@ serve_frozen() {
   fi
   trap stop_frozen EXIT
   trap 'exit 130' INT TERM
+  serve_extra_homes
+}
+
+# A round with `snapshots=<folder>` (A11-761: the retired exam 4) is served from ~/.local/share/a11ign/<folder>, by a server of this run's own (`serve-start --own`: never on the shared server's home or its ports), on the address of the
+# first home and the ports that home's serve.json names. A server that already answers on its first port is somebody's, and is read as it is, never stopped.
+OWN_HOMES=""
+serve_extra_homes() {
+  for folder in ${EXTRA_HOMES:-}; do
+    extra="$HOME/.local/share/a11ign/$folder"
+    [ -f "$extra/serve.json" ] || { echo "dev_loop.sh: no $extra/serve.json: the pages of $folder cannot be served" >&2; exit 1; }
+    port="$(python3 -c 'import json, sys; print(min(p["port"] for p in json.load(open(sys.argv[1]))["pages"]))' "$extra/serve.json")" || exit 1
+    if curl -s -o /dev/null --max-time 3 "http://$BIND:$port/"; then continue; fi
+    FROZEN_HOME="$extra" sh "$HERE/frozen_pages.sh" serve-start --own "$BIND" "$port" > "$OUT/serve-$folder.log" 9>&- || { echo "dev_loop.sh: the snapshot server of $folder did not start" >&2; exit 1; }
+    OWN_HOMES="$OWN_HOMES $folder"
+  done
 }
 
 stop_frozen() {
+  for folder in ${OWN_HOMES:-}; do FROZEN_HOME="$HOME/.local/share/a11ign/$folder" sh "$HERE/frozen_pages.sh" serve-stop --own > /dev/null || true; done
   [ "$STARTED_SERVER" != 1 ] || sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true
   rm -f "${SERVED_PAGES:?}"; rm -rf "${HOME_DIR:?}/batches"
   for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir, but for the table of units built at the end (units/), whose links are to the frozen pages here
@@ -310,7 +334,7 @@ score() {
     scored_args="$scored_args $round=$scored"
   done
   # shellcheck disable=SC2086
-  python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS
+  python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS $SET_ARGS
 }
 
 if [ -z "$SCORE_ONLY" ]; then
