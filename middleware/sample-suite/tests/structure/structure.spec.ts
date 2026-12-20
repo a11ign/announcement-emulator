@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
 import { scrollThrough } from "../corpus/settle.ts";
 import { startAtDocumentStart } from "../corpus/start.ts";
-import { reachField } from "../corpus/field.ts";
+import { reachField, expectTyped, TEXT_FIELD } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
 
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the table- and list-heavy pages of the structure measurement (A11-229, results/tree-source-structure/rule.md). A test holds the two bodies equal.
@@ -10,7 +10,6 @@ import pages from "./pages.json" with { type: "json" };
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
 // results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
 const TYPED = "123456";
-const TEXT_FIELD = 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], textarea';
 
 for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page }) => {
@@ -32,7 +31,7 @@ for (const { address } of pages) {
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") {
       await page.keyboard.type(TYPED);
-      await expect(field).toHaveValue(new RegExp(TYPED));
+      await expectTyped(field, TYPED);
     }
   });
 }
