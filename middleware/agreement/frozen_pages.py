@@ -2,8 +2,9 @@
 page's own randomness, which the fleet's self-agreement on the frozen page measures) and not the live page having changed between the two readings. Figures made on these pages are DEVELOPMENT figures on SEEN pages.
 
     python3 frozen_pages.py dev       <dev-pages.json> <round dir> ... [--captured-only <round name>]   the development pages: the committed rounds' pages, in the order the rounds are given
-    python3 frozen_pages.py build     <har> <snapshot dir> [--address <url>]        one HAR as a snapshot: the response bodies and index.json (METHOD URL -> status, content type, file)
-    python3 frozen_pages.py build-all <har dir> <snapshots dir>                     `build` for every page frozen_record.mjs recorded (<har dir>/census.json)
+    python3 frozen_pages.py build     <har> <snapshot dir> [--address <url>] [--clock <ISO>]   one HAR as a snapshot: the response bodies and index.json (METHOD URL -> status, content type, file), with the page's clock
+    python3 frozen_pages.py build-all <har dir> <snapshots dir> [--clock <ISO>]     `build` for every page frozen_record.mjs recorded (<har dir>/census.json)
+    python3 frozen_pages.py set-clock <snapshots dir> <ISO>                         the clock of every snapshot under the folder, bodies untouched (A11-754)
     python3 frozen_pages.py serve     <snapshots dir> --bind <address> --base-port <port> --out <serve.json>     one server for each page, page i on base port + i, until SIGINT or SIGTERM
     python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
     python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>] [--records <records dir>]     the frozen pages file, its host written as `capture-host`; with the records of a capture, each page's `viewport` (capture_viewport.py)
@@ -15,7 +16,7 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py refuse-address <results dir> <host>                     fails where a file of the results, or a record packed in one, holds the server's address
 
 The snapshot holds third parties' pages: it is never committed (the repository is public, ADR 0047), and the server's real address is not written into anything that is."""
-import argparse, base64, functools, hashlib, http.server, json, os, re, signal, sys, tarfile, threading, urllib.parse
+import argparse, base64, datetime, functools, hashlib, http.server, json, os, re, signal, sys, tarfile, threading, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
@@ -135,7 +136,7 @@ def rewrite_references(text, own_hosts, other_hosts):
 
 
 def shim(own_hosts, other_hosts):
-    """The script put first in <head>: the same rewriting for `fetch` and XMLHttpRequest at run time, and a fixed seed for Math.random (rotating content). Date is left alone: a page that animates on it would stall.
+    """The script put first in <head>: the same rewriting for `fetch` and XMLHttpRequest at run time, and a fixed seed for Math.random (rotating content). Date is set by clock_script, not here: a clock that stood still would stall a page that animates on it, so it starts at the snapshot's instant and ticks.
     An address the rewriting made root-relative or empty is one `new URL` refuses without a base, so the page's origin is its base."""
     hosts = json.dumps({'own': sorted(own_hosts), 'other': sorted(other_hosts)})
     return ('<script>(function(){var H=' + hosts + ';'
@@ -154,6 +155,26 @@ def shim(own_hosts, other_hosts):
             'var x=window.XMLHttpRequest&&XMLHttpRequest.prototype.open;if(x)XMLHttpRequest.prototype.open=function(){'
             'var a=Array.prototype.slice.call(arguments);a[1]=fix(String(a[1]));return x.apply(this,a)};'
             '})();</script>')
+
+
+def clock_script(clock):
+    """The script put ahead of the shim (A11-754): `Date` starts at `clock` when the page loads and then runs at real speed, so a page that works out what it shows from today's date shows the same on any day it is
+    read, and one that animates on `Date` still moves. Only the present is moved: `new Date(x)`, Date.UTC and Date.parse are the browser's own, and so are performance.now and requestAnimationFrame."""
+    return ('<script>(function(){var D=Date,O=D.parse(' + json.dumps(clock) + ')-D.now();'
+            'function now(){return D.now()+O}'
+            'function F(){if(!new.target)return new D(now()).toString();'
+            'return Reflect.construct(D,arguments.length?arguments:[now()],new.target)}'
+            'Object.defineProperties(F,{length:{value:7},name:{value:"Date"}});F.prototype=D.prototype;Object.setPrototypeOf(F,D);F.now=now;'
+            'globalThis.Date=F})();</script>')
+
+
+def clock_instant(text):
+    """`text` (ISO 8601, `Z` accepted, no zone meaning UTC) as UTC with milliseconds and a `Z`, the one form the script and the index hold. Raises ValueError naming `text` where it is not an instant."""
+    try:
+        moment = datetime.datetime.fromisoformat(text.strip().replace('Z', '+00:00').replace('z', '+00:00'))
+    except (ValueError, AttributeError): raise ValueError(f'not an ISO 8601 instant: {text!r}') from None
+    if moment.tzinfo is None: moment = moment.replace(tzinfo=datetime.timezone.utc)
+    return moment.astimezone(datetime.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
 
 
 def insert_first_in_head(html, script):
@@ -233,9 +254,18 @@ def served_as(response, own_hosts, other_hosts):
     return f'{mime}; charset=utf-8', text.encode('utf-8', 'surrogateescape')      # the recording holds text as UTF-8, whatever the page declared
 
 
-def build(har_path, out, address=None):
-    """One HAR as a snapshot directory: each response body under its hash, and index.json."""
-    entries = load(har_path)['log']['entries']
+def recorded_at(log):
+    """When the HAR was recorded: the first page's `startedDateTime`, else the first request's, else None."""
+    started = [*(p.get('startedDateTime') for p in log.get('pages') or []), *(e.get('startedDateTime') for e in log['entries'])]
+    return next((s for s in started if s), None)
+
+
+def build(har_path, out, address=None, clock=None):
+    """One HAR as a snapshot directory: each response body under its hash, and index.json. Its `clock` is `clock`, else the time the HAR was recorded (none where it holds no time)."""
+    log = load(har_path)['log']
+    entries = log['entries']
+    clock = clock or recorded_at(log)
+    if clock: clock = clock_instant(clock)
     found = first_responses(entries)
     requested, final = page_of(har_path, entries, found)
     own = list(dict.fromkeys([origin_of(final), origin_of(requested)]))
@@ -250,18 +280,36 @@ def build(har_path, out, address=None):
         name = hashlib.sha256(body).hexdigest()
         with open(os.path.join(out, name), 'wb') as f: f.write(body)
         index[f'{method} {url}'] = {'status': entry['response']['status'], 'contentType': content_type, 'file': name}
-    write_json(os.path.join(out, 'index.json'), {'address': address or requested, 'path': path_of(final), 'origins': own, 'entries': index})
+    write_json(os.path.join(out, 'index.json'), {'address': address or requested, 'path': path_of(final), 'origins': own, **({'clock': clock} if clock else {}), 'entries': index})
     return len(index)
 
 
-def build_all(har_dir, out):
+def build_all(har_dir, out, clock=None):
     """A snapshot for each page frozen_record.mjs recorded, named as its HAR is. Returns [(address, why not)] of the pages that have none."""
+    if clock: clock_instant(clock)      # refused before any page is built
     failed = []
     for page in load(os.path.join(har_dir, 'census.json'))['pages']:
         if page.get('error'): failed.append((page['address'], page['error'])); continue
-        try: build(os.path.join(har_dir, page['har']), os.path.join(out, os.path.splitext(page['har'])[0]), page['address'])
+        try: build(os.path.join(har_dir, page['har']), os.path.join(out, os.path.splitext(page['har'])[0]), page['address'], clock)
         except (ValueError, OSError) as e: failed.append((page['address'], str(e)))
     return failed
+
+
+def write_json_atomically(path, value):
+    """A server starting while this runs reads the old file or the new one, never half of one."""
+    temporary = f'{path}.{os.getpid()}.tmp'
+    write_json(temporary, value)
+    os.replace(temporary, path)
+
+
+def set_clock(root, instant):
+    """The clock of every snapshot under `root`, no body file touched. Returns how many were set."""
+    clock = clock_instant(instant)
+    directories = snapshot_dirs(root)
+    for directory in directories:
+        path = os.path.join(directory, 'index.json')
+        write_json_atomically(path, {**load(path), 'clock': clock})
+    return len(directories)
 
 
 # ---- serving
@@ -300,6 +348,7 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         body = b''
         if entry:
             with open(os.path.join(self.snapshot, entry['file']), 'rb') as f: body = f.read()
+            if self.index.get('clock') and mime_of(entry['contentType']) in HTML_TYPES: body = self.with_clock(body)
         self.send_response(entry['status'] if entry else 404)
         if entry: self.send_header('Content-Type', entry['contentType'])
         self.send_header('Content-Length', str(len(body)))
@@ -307,6 +356,10 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         self.send_header('Content-Security-Policy', CONTENT_SECURITY_POLICY)
         self.end_headers()
         if self.command != 'HEAD': self.wfile.write(body)
+
+    def with_clock(self, body):
+        text = body.decode('utf-8', 'surrogateescape')
+        return insert_first_in_head(text, clock_script(self.index['clock'])).encode('utf-8', 'surrogateescape')
 
     def answer_empty(self):
         """A 204 ends at its headers: no Content-Type, no Content-Length (RFC 9110 section 8.6)."""
@@ -347,7 +400,8 @@ def serve(root, bind, base_port, out):
     found = servers_for(root, bind, base_port)
     for server, _ in found: threading.Thread(target=server.serve_forever, daemon=True).start()
     write_json(out, {'bind': bind, 'pages': [page for _, page in found]})
-    print(f'ready {len(found)} pages', flush=True)
+    with_a_clock = sum(1 for directory in snapshot_dirs(root) if load(os.path.join(directory, 'index.json')).get('clock'))
+    print(f'ready {len(found)} pages, {with_a_clock} with a clock', flush=True)
     stop.wait()
     for server, _ in found: server.shutdown(); server.server_close()
 
@@ -551,8 +605,9 @@ def parser():
         for positional in positionals: p.add_argument(positional)
         return p
     d = command('dev', 'out'); d.add_argument('rounds', nargs='+'); d.add_argument('--captured-only', action='append', default=[])
-    command('build', 'har', 'out').add_argument('--address')
-    command('build-all', 'hars', 'out')
+    b = command('build', 'har', 'out'); b.add_argument('--address'); b.add_argument('--clock')
+    command('build-all', 'hars', 'out').add_argument('--clock')
+    command('set-clock', 'snapshots', 'instant')
     s = command('serve', 'snapshots'); s.add_argument('--bind', required=True); s.add_argument('--base-port', type=int, required=True); s.add_argument('--out', required=True)
     command('check', 'live', 'snapshot', 'out')
     p = command('pages', 'dev', 'served', 'out'); p.add_argument('--real'); p.add_argument('--check'); p.add_argument('--records')
@@ -579,9 +634,12 @@ def main(argv):
     if a.command == 'dev':
         dev = dev_pages(a.rounds, a.captured_only); write_json(a.out, dev)
         print(f'{len(dev["sample"])} development pages')
-    elif a.command == 'build': print(f'{build(a.har, a.out, a.address)} responses')
+    elif a.command == 'build': print(f'{build(a.har, a.out, a.address, a.clock)} responses')
+    elif a.command == 'set-clock':
+        try: print(f'{set_clock(a.snapshots, a.instant)} snapshots set')
+        except ValueError as e: sys.exit(str(e))
     elif a.command == 'build-all':
-        for address, why in build_all(a.hars, a.out): print(f'no snapshot of {address}: {why}')
+        for address, why in build_all(a.hars, a.out, a.clock): print(f'no snapshot of {address}: {why}')
         print(f'{len(snapshot_dirs(a.out))} snapshots')
     elif a.command == 'serve': serve(a.snapshots, a.bind, a.base_port, a.out)
     elif a.command == 'check':

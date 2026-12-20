@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 frozen_pages.py on a HAR, a fleet job and censuses made up for the purpose (no third party's content): a page served the same twice, and what the two sides are made from."""
-import contextlib, glob, io, json, os, re, shutil, signal, socket, subprocess, sys, tarfile, tempfile, unittest, urllib.error, urllib.request
+import contextlib, glob, hashlib, io, json, os, re, shutil, signal, socket, subprocess, sys, tarfile, tempfile, unittest, urllib.error, urllib.request
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,9 +34,12 @@ def entry(url, status=200, mime='text/html', body='', method='GET', headers=(), 
                                                                      'headers': [{'name': 'Content-Type', 'value': mime}, *({'name': k, 'value': v} for k, v in headers)]}}
 
 
-def har():
+RECORDED = '2026-12-15T22:02:29.774Z'
+
+
+def har(started=RECORDED):
     import base64 as b64
-    return {'log': {'entries': [
+    return {'log': {**({'pages': [{'startedDateTime': started}]} if started else {}), 'entries': [
         entry(PAGE, 301, redirect='https://www.example.test/guide/?lang=en'),
         entry('https://www.example.test/guide/?lang=en', body=HTML, headers=[('Set-Cookie', 'id=1'), ('Cache-Control', 'max-age=3600'), ('Content-Security-Policy', "default-src 'none'")]),
         entry('https://cdn.example.test/site.css', mime='text/css', body='body { background: url(https://cdn.example.test/bg.png) }'),
@@ -100,6 +103,28 @@ class Build(Base):
         self.assertNotIn('GET https://cdn.example.test/gone', entries)
         self.assertNotIn('GET https://cdn.example.test/failed', entries)
 
+    def test_the_clock_is_the_time_the_har_was_recorded_and_clock_overrides_it(self):
+        _, index = self.built()
+        self.assertEqual(index['clock'], RECORDED)
+        out = self.path('overridden')
+        fp.build(self.path('page-000.har'), out, PAGE, '2026-12-17T10:00:00+02:00')
+        self.assertEqual(fp.load(os.path.join(out, 'index.json'))['clock'], '2026-12-17T08:00:00.000Z')
+
+    def test_a_har_with_no_time_has_no_clock_unless_one_is_given(self):
+        har_path = self.write('untimed.har', har(started=None))
+        fp.build(har_path, self.path('plain'), PAGE)
+        self.assertNotIn('clock', fp.load(self.path('plain', 'index.json')))
+        fp.build(har_path, self.path('given'), PAGE, '2026-12-17T08:17:54.865Z')
+        self.assertEqual(fp.load(self.path('given', 'index.json'))['clock'], '2026-12-17T08:17:54.865Z')
+
+    def test_build_all_passes_the_clock_on_and_refuses_one_it_cannot_read_before_building(self):
+        self.write('hars/page-000.har', har())
+        self.write('hars/census.json', {'pages': [{'address': PAGE, 'har': 'page-000.har'}]})
+        fp.build_all(self.path('hars'), self.path('snapshots'), '2026-12-17T08:17:54.865Z')
+        self.assertEqual(fp.load(self.path('snapshots', 'page-000', 'index.json'))['clock'], '2026-12-17T08:17:54.865Z')
+        with self.assertRaisesRegex(ValueError, 'last tuesday'): fp.build_all(self.path('hars'), self.path('refused'), 'last tuesday')
+        self.assertFalse(os.path.exists(self.path('refused')))
+
     def test_a_page_with_no_html_answer_has_no_snapshot(self):
         with self.assertRaisesRegex(ValueError, 'no HTML answer'):
             fp.build(self.write('broken.har', {'log': {'entries': [entry(PAGE, -1)]}}), self.path('nothing'))
@@ -109,6 +134,38 @@ class Build(Base):
         self.write('hars/census.json', {'pages': [{'address': PAGE, 'har': 'page-000.har'}, {'address': 'https://down.test/', 'har': 'page-001.har', 'error': 'the page answered 403'}]})
         self.assertEqual(fp.build_all(self.path('hars'), self.path('snapshots')), [('https://down.test/', 'the page answered 403')])
         self.assertEqual(fp.snapshot_dirs(self.path('snapshots')), [self.path('snapshots', 'page-000')])
+
+
+class SetClock(Base):
+    def snapshots(self):
+        self.built()
+        fp.build(self.path('page-000.har'), self.path('snapshots', 'page-001'), PAGE, '2026-12-01T00:00:00Z')
+        return self.path('snapshots')
+
+    def hashes(self):
+        found = {}
+        for f in sorted(glob.glob(self.path('snapshots', '*', '*'))):
+            if f.endswith('index.json'): continue
+            with open(f, 'rb') as body: found[f] = hashlib.sha256(body.read()).hexdigest()
+        return found
+
+    def test_every_snapshot_gets_the_instant_and_no_body_file_changes(self):
+        root, before = self.snapshots(), self.hashes()
+        self.assertTrue(before)
+        self.assertEqual(fp.set_clock(root, '2026-12-17T08:17:54.865Z'), 2)
+        for name in ('page-000', 'page-001'): self.assertEqual(fp.load(self.path('snapshots', name, 'index.json'))['clock'], '2026-12-17T08:17:54.865Z')
+        self.assertEqual(self.hashes(), before)
+        self.assertEqual(glob.glob(self.path('snapshots', '*', '*.tmp')), [])      # each index was written aside and moved into place
+
+    def test_the_command_prints_how_many_it_set_and_an_unreadable_instant_fails_naming_it_and_changes_nothing(self):
+        root = self.snapshots()
+        done = subprocess.run([sys.executable, TOOL, 'set-clock', root, '2026-12-17T08:17:54Z'], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, '2 snapshots set'))
+        index = fp.load(self.path('snapshots', 'page-000', 'index.json'))
+        refused = subprocess.run([sys.executable, TOOL, 'set-clock', root, 'the 17th'], capture_output=True, text=True)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("'the 17th'", refused.stderr)
+        self.assertEqual(fp.load(self.path('snapshots', 'page-000', 'index.json')), index)
 
 
 class Rewriting(unittest.TestCase):
@@ -159,6 +216,50 @@ class Shim(unittest.TestCase):
         self.assertEqual(self.run_shim()['urls'], ['http://capture-host:18100/', 'http://capture-host:18100/__o/cdn.test/x', 'http://capture-host:18100/y', 'https://other.test/z', 'refused', True, 'function'])
 
 
+CLOCK = '2026-12-17T08:17:54.865Z'
+DAY_BEFORE, LATER = '2026-12-16T12:00:00Z', '2026-12-20T12:00:00Z'
+
+
+@unittest.skipUnless(NODE, 'node is not on this host')
+class ClockScript(unittest.TestCase):
+    def run_clock(self, real_now):
+        """What a page sees where the browser's own clock reads `real_now`, at load and 1500 ms on."""
+        script = fp.clock_script(CLOCK).removeprefix('<script>').removesuffix('</script>')
+        program = '''const vm = require("vm"); const context = { JSON }; context.globalThis = context; vm.createContext(context);
+        vm.runInContext(`var real = Date.parse(${JSON.stringify(process.argv[2])}); var NativeDate = Date; Date.now = () => real;`, context);
+        vm.runInContext(process.argv[1], context);
+        const read = (code) => vm.runInContext(code, context);
+        const sample = () => read(`[new Date().toISOString(), Date.now()]`);
+        const first = sample(); read("real += 1500"); const later = sample();
+        console.log(JSON.stringify({ first, later, epoch: read("new Date(0).getTime()"), utc: read("Date.UTC(2020,0,1)"), parsed: read("Date.parse('2020-01-01T00:00:00Z')"),
+          given: read("new Date(2020, 5, 17).getFullYear()"), instance: read("new Date() instanceof Date"), nativeInstance: read("new NativeDate() instanceof Date"),
+          called: read("typeof Date()"), calledAt: read("Date().slice(0, 15)"), parts: read("new Date(2020, 0).getMonth()"), length: read("Date.length"), name: read("Date.name"), proto: read("Date.prototype === NativeDate.prototype") }));'''
+        return json.loads(subprocess.run([NODE, '-e', program, script, real_now], capture_output=True, text=True, check=True).stdout)
+
+    def test_the_clock_starts_at_its_instant_whatever_day_the_page_is_read_and_keeps_running(self):
+        for day in (DAY_BEFORE, LATER):
+            found = self.run_clock(day)
+            self.assertEqual(found['first'][0], CLOCK, day)
+            self.assertEqual(found['first'][1], 1797495474865, day)
+            self.assertEqual(found['later'][1] - found['first'][1], 1500, day)
+            self.assertEqual(found['later'][0], '2026-12-17T08:17:56.365Z', day)
+        self.assertEqual(self.run_clock(DAY_BEFORE)['first'], self.run_clock(LATER)['first'])
+
+    def test_a_date_given_arguments_and_the_statics_are_the_browsers_own_and_the_type_is_kept(self):
+        found = self.run_clock(LATER)
+        self.assertEqual((found['epoch'], found['utc'], found['parsed']), (0, 1577836800000, 1577836800000))
+        self.assertEqual((found['given'], found['parts']), (2020, 0))
+        self.assertTrue(found['instance'])
+        self.assertTrue(found['nativeInstance'])
+        self.assertTrue(found['proto'])
+        self.assertEqual((found['length'], found['name']), (7, 'Date'))
+
+    def test_date_called_without_new_is_the_clocks_string(self):
+        found = self.run_clock(LATER)
+        self.assertEqual(found['called'], 'string')
+        self.assertEqual(found['calledAt'], 'Thu Dec 17 2026')      # the host's zone is UTC; 17 December holds from UTC-8 to UTC+14
+
+
 class ConsentScripts(unittest.TestCase):
     def test_each_vendor_is_blocked_and_a_lookalike_is_not(self):
         for url in ('https://cdn.cookielaw.org/scripttemplates/202605.1.0/otBannerSdk.js', 'https://geolocation.onetrust.com/cookieconsentpub/v1/geo/location',
@@ -176,15 +277,16 @@ class ConsentScripts(unittest.TestCase):
 
 
 class Serve(Base):
-    def start(self):
-        self.built()
+    def start(self, clock=True):
+        out, index = self.built()
+        if not clock: self.write('snapshots/page-000/index.json', {k: v for k, v in index.items() if k != 'clock'})
         served = self.path('serve.json')
         server = subprocess.Popen([sys.executable, TOOL, 'serve', self.path('snapshots'), '--bind', '127.0.0.1', '--base-port', '0', '--out', served], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         def stop():
             if server.poll() is None: server.kill(); server.wait()
             server.stdout.close()
         self.addCleanup(stop)
-        self.assertEqual(server.stdout.readline().strip(), 'ready 1 pages')
+        self.assertEqual(server.stdout.readline().strip(), f'ready 1 pages, {1 if clock else 0} with a clock')
         return server, fp.load(served)['pages'][0]
 
     def get(self, port, path, method='GET', data=None):
@@ -213,6 +315,28 @@ class Serve(Base):
         server.send_signal(signal.SIGTERM)
         self.assertEqual(server.wait(timeout=10), 0)
         with self.assertRaises(OSError): socket.create_connection(('127.0.0.1', page['port']), timeout=2).close()
+
+    def test_a_snapshot_with_a_clock_sends_its_html_with_the_clock_script_first_in_the_head_and_everything_else_as_it_is(self):
+        server, page = self.start()
+        out, index = self.path('snapshots', 'page-000'), fp.load(self.path('snapshots', 'page-000', 'index.json'))
+        status, headers, html = self.get(page['port'], page['path'])
+        saved = self.body(out, index, 'GET https://www.example.test/guide/?lang=en').encode()
+        self.assertEqual(status, 200)
+        self.assertIn(b'<head>' + fp.clock_script(RECORDED).encode() + b'<script>(function(){var H=', html)
+        self.assertEqual(html, fp.insert_first_in_head(saved.decode(), fp.clock_script(RECORDED)).encode())
+        self.assertEqual(int(headers['Content-Length']), len(html))
+        self.assertGreater(len(html), len(saved))
+        self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/site.css')[2], self.body(out, index, 'GET https://cdn.example.test/site.css').encode())
+        self.assertEqual(self.get(page['port'], '/__o/api.example.test/v2')[2], self.body(out, index, 'GET https://api.example.test/v2').encode())
+        self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/logo.png')[2], PNG)
+
+    def test_a_snapshot_with_no_clock_sends_its_html_exactly_as_saved(self):
+        server, page = self.start(clock=False)
+        out, index = self.path('snapshots', 'page-000'), fp.load(self.path('snapshots', 'page-000', 'index.json'))
+        status, headers, html = self.get(page['port'], page['path'])
+        self.assertEqual(html, self.body(out, index, 'GET https://www.example.test/guide/?lang=en').encode())
+        self.assertEqual(int(headers['Content-Length']), len(html))
+        self.assertNotIn(b'Date.parse', html)
 
     def test_consent_scripts_answer_an_empty_204_even_when_recorded(self):
         server, page = self.start()
