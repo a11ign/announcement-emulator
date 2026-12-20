@@ -79,7 +79,7 @@ print(json.dumps({'formFields': found['lists']['formFields'], 'walk': found['wal
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class WithNvda(unittest.TestCase):
-    """`fixtures/collapsed-form-fields/` (`page.html` is the page the tree is of): a button the tree has the focus on, three text fields, a collapsed select, and three more text fields. It goes through the real sweep and the real
+    """`fixtures/collapsed-form-fields/snapshot.json` is the tree of the page `sample-suite/pages/a11-765/collapsed-form-fields.html`: a button the tree has the focus on, three text fields, a collapsed select, and three more text fields. It goes through the real sweep and the real
     driver (`line_at` included), the stand-in's tree with no browser to take the probe's Enter."""
     @classmethod
     def setUpClass(cls):

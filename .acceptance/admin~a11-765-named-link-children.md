@@ -11,6 +11,7 @@ test -f middleware/results/dev-loop/a11-765/pass-2.md
 test -f middleware/results/dev-loop/a11-765/step-3-form-fields.md
 (cd middleware/runtime && python3 -m unittest test_probe_caret)
 test -f middleware/runtime/fixtures/collapsed-form-fields/snapshot.json
+test -f middleware/sample-suite/pages/a11-765/collapsed-form-fields.html
 grep -q '| A11-765 3 |' middleware/results/dev-loop/README.md
 grep -q '| A11-765 2 |' middleware/results/dev-loop/README.md
 ```
