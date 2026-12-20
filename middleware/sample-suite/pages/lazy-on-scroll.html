@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lazy on scroll</title>
+<style>section{height:900px}</style></head>
+<body>
+<main>
+<section id="first"><h1>First</h1><a href="#a">First link</a></section>
+<section id="second"><h2>Second</h2></section>
+</main>
+<script>
+// The lower part is drawn only once the page has been scrolled past 300px, as a page that renders on scroll does; it grows the page, so a pass has to look at its height again.
+let drawn = false;
+addEventListener("scroll", () => {
+  if (drawn || scrollY < 300) return;
+  drawn = true;
+  document.querySelector("main").insertAdjacentHTML("beforeend", '<section id="third"><h2>Third</h2><a href="#b">Third link</a></section>');
+});
+</script>
+</body></html>
