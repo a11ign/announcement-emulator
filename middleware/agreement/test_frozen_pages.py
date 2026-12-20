@@ -189,6 +189,52 @@ class SetClock(Base):
         self.assertEqual(fp.load(self.path('snapshots', 'page-000', 'index.json')), index)
 
 
+class SetClockFromRecords(Base):
+    OTHER = 'https://www.example.test/other'
+
+    def home(self, records):
+        """Two snapshots (PAGE on port 18400, OTHER on 18401), a serve.json, and a records folder of {name: capturedAt}."""
+        fp.build(self.write('page-000.har', har()), self.path('snapshots', 'page-000'), PAGE)
+        fp.build(self.path('page-000.har'), self.path('snapshots', 'page-001'), self.OTHER)
+        serve = self.write('serve.json', {'pages': [{'address': PAGE, 'port': 18400}, {'address': self.OTHER, 'port': 18401}]})
+        for name, captured_at in records.items(): self.write(f'records/{name}', {'capturedAt': captured_at, 'status': 'ok'})
+        return self.path('snapshots'), serve, self.path('records')
+
+    def clock(self, name): return fp.load(self.path('snapshots', name, 'index.json')).get('clock')
+
+    def test_each_snapshot_gets_the_earliest_capturedAt_of_its_own_pages_records(self):
+        root, serve, records = self.home({
+            'capture-host-18400-aaaa.f1.json': '2026-12-19T19:30:10.500Z', 'capture-host-18400-aaaa.f2.json': '2026-12-19T19:28:20.737Z',
+            'capture-host-18401-bbbb.f1.json': '2026-12-19T19:40:00Z', 'capture-host-18401-bbbb.f2.json': '2026-12-19T19:45:00Z',
+            'capture-host-184010-cccc.f1.json': '2026-12-19T10:00:00Z'})       # another port that starts the same: not page 18401's
+        self.assertEqual(fp.set_clock_from_records(root, serve, records), (2, []))
+        self.assertEqual((self.clock('page-000'), self.clock('page-001')), ('2026-12-19T19:28:20.737Z', '2026-12-19T19:40:00.000Z'))
+
+    def test_a_page_with_no_record_is_named_and_left_alone_and_no_body_file_or_other_key_changes(self):
+        root, serve, records = self.home({'capture-host-18400-aaaa.f1.json': '2026-12-19T19:28:20.737Z'})
+        before, first = (fp.load(self.path('snapshots', n, 'index.json')) for n in ('page-001', 'page-000'))
+        bodies = sorted(f for f in glob.glob(self.path('snapshots', 'page-000', '*')) if not f.endswith('index.json'))
+        sizes = [os.path.getsize(f) for f in bodies]
+        self.assertEqual(fp.set_clock_from_records(root, serve, records), (1, [self.OTHER]))
+        self.assertEqual(fp.load(self.path('snapshots', 'page-001', 'index.json')), before)
+        self.assertEqual({k: v for k, v in fp.load(self.path('snapshots', 'page-000', 'index.json')).items() if k != 'clock'}, {k: v for k, v in first.items() if k != 'clock'})
+        self.assertEqual([os.path.getsize(f) for f in bodies], sizes)
+        self.assertEqual(glob.glob(self.path('snapshots', '*', '*.tmp')), [])
+
+    def test_a_bad_capturedAt_fails_naming_the_file_and_changes_nothing(self):
+        root, serve, records = self.home({'capture-host-18400-aaaa.f1.json': '2026-12-19T19:28:20.737Z', 'capture-host-18401-bbbb.f1.json': 'yesterday'})
+        before = [fp.load(self.path('snapshots', n, 'index.json')) for n in ('page-000', 'page-001')]
+        refused = subprocess.run([sys.executable, TOOL, 'set-clock-from-records', root, serve, records], capture_output=True, text=True)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn('capture-host-18401-bbbb.f1.json', refused.stderr)
+        self.assertEqual([fp.load(self.path('snapshots', n, 'index.json')) for n in ('page-000', 'page-001')], before)
+
+    def test_the_command_prints_the_unrecorded_pages_then_how_many_it_set(self):
+        root, serve, records = self.home({'capture-host-18400-aaaa.f1.json': '2026-12-19T19:28:20.737Z'})
+        done = subprocess.run([sys.executable, TOOL, 'set-clock-from-records', root, serve, records], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout.splitlines()), (0, [f'no record of {self.OTHER}: its clock is left as it was', '1 snapshots set']))
+
+
 class Rewriting(unittest.TestCase):
     def rewrite(self, text): return fp.rewrite_references(text, {'own.test'}, {'cdn.test'})
 

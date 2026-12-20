@@ -101,3 +101,13 @@ Per-page figures are in [`pages.md`](pages.md). The frozen pages were never comm
 * macOS (live) reads live pages, not the copies the fleet captured; `allbirds.com` alone makes most of its worst class.
 * The macOS `unexplained, stops` class over 2% was not judged unit by unit (budget).
 * The two fleet runs on 159 / macOS differ by 4.3 points, so that figure moves. A11-741 shows that is the set of pages each fleet run compared, not the macOS reading: on the 18 pages both runs compared it is 85.4% against 85.3%. The macOS gap's split into page drift, platform and the rest is in [`macos-gap/`](macos-gap/README.md).
+
+## The page clock (A11-765)
+
+The exam-4 home's snapshots had no `clock`, so Foresay read each page on the real clock of the reading's day, while the fleet read the same bytes on 2026-12-19: a page that shows a date relative to today ("7d") was a day or more apart. On 2026-12-20 the home was set in place, after every `index.json` was copied to `~/.local/share/a11ign/production-exam-4/index-before-a11-765/<page>/index.json`:
+
+```sh
+python3 middleware/agreement/frozen_pages.py set-clock-from-records ~/.local/share/a11ign/production-exam-4/snapshots ~/.local/share/a11ign/production-exam-4/serve.json ~/.local/share/a11ign/production-exam-4/records
+```
+
+27 snapshots got the earliest `capturedAt` of their page's records (2026-12-19T19:26:53.772Z to 2026-12-19T19:55:48.081Z); 15 of the 42 snapshots have no record and have no clock, as before. `frozen_pages.py serve` on the home prints `ready 42 pages, 27 with a clock, 0 with frozen timers`. The fleet's records and the pages' bytes are unchanged; only Foresay's reading moves. Timers are not frozen here: the records were captured with live timers.
