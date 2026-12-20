@@ -4,4 +4,5 @@ results/frozen-pages-1920x1080-steady
 results/agreement-round-4 secondary
 results/agreement-round-2 secondary
 results/agreement-round-3 secondary
-results/production-exam-4 snapshots=production-exam-4
+# A11-765 (2026-12-20): the exam-4 pages are READ from `production-exam-4-a11-765`, a home of their own whose snapshots have the clock of the fleet's first capture and frozen timers (a carousel turned under the fleet's walk, A11-764), and SCORED against the records of a recapture of those pages from it (fj-20261220T171106Z-1fb46e): 52 records of 27 pages, on ports 18500-18526 (the first exam's were 18400-18426). The first exam's records stay in results/production-exam-4.
+results/production-exam-4-a11-765 snapshots=production-exam-4-a11-765
