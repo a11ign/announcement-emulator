@@ -8,6 +8,8 @@ set -euo pipefail
 DOC=middleware/docs/release-candidate-0.1.0.md
 SHA=$(sed -n 's/.*commit\/\([0-9a-f]\{40\}\).*/\1/p' "$DOC" | head -1); test -n "$SHA"
 RUN=$(sed -n 's/.*actions\/runs\/\([0-9]*\)).*of `release-dry-run.yml` (a manual dispatch.*/\1/p' "$DOC" | head -1); test -n "$RUN"
+# the candidate bullet and the dry-run section cite the same run
+test "$(grep -o "actions/runs/$RUN)" "$DOC" | wc -l)" -ge 2
 # the run the doc cites is of that commit, and ended as the doc says (success, no failed job reported)
 got=$(gh run view "$RUN" -R a11ign/announcement-emulator --json headSha,conclusion,workflowName --jq '"\(.headSha) \(.conclusion) \(.workflowName)"')
 test "$got" = "$SHA success release-dry-run"
@@ -19,6 +21,7 @@ tmp=$(mktemp -d); git archive "$SHA" | tar -x -C "$tmp"
   && npm pack --dry-run --json --ignore-scripts > "$tmp/pack.json" )
 # the doc's npm-pack-dry-run block is that listing, line for line, and its size and entry count are the doc's
 node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1]))[0];for(const f of p.files)console.log(f.size+" "+f.path);console.error(p.size+" "+p.entryCount)' "$tmp/pack.json" > "$tmp/want.txt" 2> "$tmp/sizes.txt"
+# the lines of the fenced block that follows the marker
 awk '/<!-- npm-pack-dry-run -->/{g=1;next} g&&/^```$/{c++; if(c==2)exit; next} g&&c==1{print}' "$DOC" > "$tmp/doc.txt"
 diff "$tmp/want.txt" "$tmp/doc.txt"
 read -r size entries < "$tmp/sizes.txt"
