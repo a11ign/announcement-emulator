@@ -5,6 +5,7 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py build     <har> <snapshot dir> [--address <url>] [--clock <ISO>]   one HAR as a snapshot: the response bodies and index.json (METHOD URL -> status, content type, file), with the page's clock
     python3 frozen_pages.py build-all <har dir> <snapshots dir> [--clock <ISO>]     `build` for every page frozen_record.mjs recorded (<har dir>/census.json)
     python3 frozen_pages.py set-clock <snapshots dir> <ISO>                         the clock of every snapshot under the folder, bodies untouched (A11-754)
+    python3 frozen_pages.py set-clock-from-records <snapshots dir> <serve.json> <records dir>  each snapshot's clock: the earliest capturedAt of the fleet's records of its page (A11-765)
     python3 frozen_pages.py set-timers <snapshots dir> frozen|live                  whether the pages' own timers of 1 s or more run, for every snapshot under the folder, bodies untouched (A11-764)
     python3 frozen_pages.py serve     <snapshots dir> --bind <address> --base-port <port> --out <serve.json>     one server for each page, page i on base port + i, until SIGINT or SIGTERM
     python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
@@ -347,6 +348,30 @@ def set_clock(root, instant):
     return len(directories)
 
 
+def earliest_captured_at(records_dir, port):
+    """The earliest `capturedAt` (as clock_instant gives it) among `capture-host-<port>-*.json` in `records_dir`, or None where there is no such record. A record whose `capturedAt` is not an instant raises ValueError naming its file."""
+    found = []
+    for name in sorted(os.listdir(records_dir)):
+        if not re.fullmatch(rf'capture-host-{port}-.+\.json', name): continue
+        try: found.append(clock_instant(load(os.path.join(records_dir, name))['capturedAt']))
+        except (ValueError, KeyError, TypeError): raise ValueError(f'{name}: no capturedAt that is an ISO 8601 instant') from None
+    return min(found, default=None)
+
+
+def set_clock_from_records(root, serve_json, records_dir):
+    """Each snapshot under `root` gets as its clock the earliest `capturedAt` of the records of its page (the page's port in `serve_json`), no body file and no other key touched. Nothing is written if any record is unreadable.
+    Returns (how many were set, the addresses of the snapshots with no record, left as they were)."""
+    ports = {page['address']: page['port'] for page in load(serve_json)['pages']}
+    planned, unrecorded = [], []
+    for directory in snapshot_dirs(root):
+        path = os.path.join(directory, 'index.json'); index = load(path)
+        clock = earliest_captured_at(records_dir, ports[index['address']]) if index['address'] in ports else None
+        if clock: planned.append((path, index, clock))
+        else: unrecorded.append(index['address'])
+    for path, index, clock in planned: write_json_atomically(path, {**index, 'clock': clock})
+    return len(planned), unrecorded
+
+
 # ---- serving
 
 def recorded_urls(index, raw_path):
@@ -646,6 +671,7 @@ def parser():
     b = command('build', 'har', 'out'); b.add_argument('--address'); b.add_argument('--clock')
     command('build-all', 'hars', 'out').add_argument('--clock')
     command('set-clock', 'snapshots', 'instant')
+    command('set-clock-from-records', 'snapshots', 'serve', 'records')
     command('set-timers', 'snapshots', 'mode')
     s = command('serve', 'snapshots'); s.add_argument('--bind', required=True); s.add_argument('--base-port', type=int, required=True); s.add_argument('--out', required=True)
     command('check', 'live', 'snapshot', 'out')
@@ -677,6 +703,11 @@ def main(argv):
     elif a.command == 'set-clock':
         try: print(f'{set_clock(a.snapshots, a.instant)} snapshots set')
         except ValueError as e: sys.exit(str(e))
+    elif a.command == 'set-clock-from-records':
+        try: set_count, unrecorded = set_clock_from_records(a.snapshots, a.serve, a.records)
+        except ValueError as e: sys.exit(str(e))
+        for address in unrecorded: print(f'no record of {address}: its clock is left as it was')
+        print(f'{set_count} snapshots set')
     elif a.command == 'set-timers':
         try: print(f'{set_timers(a.snapshots, a.mode)} snapshots set')
         except ValueError as e: sys.exit(str(e))
