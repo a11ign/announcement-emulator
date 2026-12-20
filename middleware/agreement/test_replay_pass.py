@@ -290,6 +290,36 @@ class IndexOfARecordedPass(unittest.TestCase):
         self.assertEqual(index['builds'][BUILD], {'playwright': '1.66.0', 'batches': ['pages-000', 'pages-001']})
 
 
+class TheScriptUnderABudget(unittest.TestCase):
+    """A11-740: replay_pass.sh ran itself again without end under `atomaut budget run` (it looked for the variable of the older tool): 1,078 processes. It re-executes under a budget once, whatever the tool hands on. The stand-in tool here only logs and runs the command, as the real one does."""
+    SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'replay_pass.sh')
+
+    def run_under(self, tool_name, hands_on):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_dir, log = os.path.join(tmp, 'bin'), os.path.join(tmp, 'calls.log')
+            write(os.path.join(bin_dir, tool_name), f'#!/bin/sh\necho "$@" >> {log}\nshift 4\n{hands_on}exec "$@"\n')
+            os.chmod(os.path.join(bin_dir, tool_name), 0o755)
+            env = {'PATH': f'{bin_dir}:/usr/bin:/bin', 'HOME': tmp, 'DEV_LOOP_HOME': tmp}
+            done = subprocess.run(['sh', self.SCRIPT, os.path.join(tmp, 'out'), '--recordings', os.path.join(tmp, 'none')], env=env, capture_output=True, text=True, timeout=30)
+            calls = []
+            if os.path.exists(log):
+                with open(log) as f: calls = f.read().splitlines()
+            return done.returncode, calls, done.stderr
+
+    def test_a_tool_that_hands_on_no_variable_runs_the_script_under_it_once(self):
+        code, calls, err = self.run_under('atomaut', '')
+        self.assertEqual((code, len(calls)), (2, 1), err)      # refused for its recordings, after exactly one level
+
+    def test_a_tool_that_hands_on_the_jobs_variable_runs_it_once(self):
+        code, calls, err = self.run_under('atomaut', 'ATOMAUT_BUDGET_JOBS=3; export ATOMAUT_BUDGET_JOBS\n')
+        self.assertEqual((code, len(calls)), (2, 1), err)
+
+    def test_the_older_tool_is_used_where_there_is_no_atomaut_and_runs_it_once(self):
+        code, calls, err = self.run_under('agent-org', '')
+        self.assertEqual((code, len(calls)), (2, 1), err)
+
+
 if __name__ == '__main__': unittest.main()
 
 

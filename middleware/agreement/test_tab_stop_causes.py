@@ -114,6 +114,19 @@ class Records(unittest.TestCase):
         found, = t.attribute([{**unit('Featured, list item, focused', 'list item, focused', **ucas), 'round': 3}])
         self.assertEqual(found['cause'], 'name on focus')
 
+    def test_the_steady_rounds_rows_name_its_pages_only_and_are_the_causes_a11_740_found(self):
+        steady = rows_of_round(t.STEADY)
+        self.assertTrue(steady and all(row.page.startswith('capture-host:') for row in steady))
+        box = dict(address='http://capture-host:18167/', i=12, round=t.STEADY)
+        found, = t.attribute([{**unit('Open Christmas category, button, focused, off screen', 'Open Christmas category, button, focused', **{k: v for k, v in box.items() if k != 'round'}), 'round': t.STEADY}])
+        self.assertEqual((found['cause'], found['cause'] in t.FIXED), ('empty box off screen', True))
+        self.assertEqual(one('Open Christmas category, button, focused, off screen', 'Open Christmas category, button, focused', address='http://capture-host:18167/', i=12)[1], 'off screen on focus')
+
+    def test_a_folder_names_its_round(self):
+        self.assertEqual(t.round_of('/x/results/agreement-round-3'), 3)
+        self.assertEqual(t.round_of('/x/scored/frozen-pages-1920x1080-steady'), t.STEADY)
+        with self.assertRaises(SystemExit): t.round_of('/x/somewhere-else')
+
     def test_every_row_names_a_cause_of_the_closed_list(self):
         self.assertLessEqual({row.cause for row in (*t.WHERE, *t.OTHER)}, set(t.CAUSES))
 
