@@ -1,4 +1,19 @@
-import { errors, type Locator } from "@playwright/test";
+import { errors, expect, type Locator } from "@playwright/test";
+
+// The fields the walk's test types into, in document order: the ones NVDA's next-edit-field command lands on and its typing probe is made in (screenreader-worker `probeTypedFeedback`). An input of a text kind or a textarea,
+// and an editor an author made of another element: `contenteditable`, or a `textbox` or `searchbox` role (a multi-line cell editor, a rich-text box). A selector of the first kind alone left the second unreached, so the
+// fleet's record held a click and six typed keys where the test's report held none (A11-770, 18181).
+export const TEXT_FIELD = [
+  'input:not([type])', 'input[type="text"]', 'input[type="search"]', 'input[type="email"]', 'input[type="url"]', 'input[type="tel"]', 'input[type="number"]', "textarea",
+  '[contenteditable]:not([contenteditable="false"])', '[role="textbox"]:not([aria-readonly="true"]):not([aria-disabled="true"])', '[role="searchbox"]:not([aria-readonly="true"]):not([aria-disabled="true"])',
+].join(", ");
+
+/** Waits until what was typed is in `field`: its value where it has one, else its text (an editor made of another element has no value). */
+export async function expectTyped(field: Locator, typed: string): Promise<void> {
+  const holdsValue = await field.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement, undefined, { timeout: FIELD_CLICK_MS });
+  if (holdsValue) await expect(field).toHaveValue(new RegExp(typed));
+  else await expect(field).toContainText(typed);
+}
 
 // The first text field of a page, reached as a keyboard walk's test types into it: clicked, else focused. A `click` has no time limit of its own (`actionTimeout` is 0), and on a real page a field may never pass
 // Playwright's checks: something lies over it, it stands past the window, or it never holds still. Playwright then retries until the test's own limit ends the test, which took 11 of the 65 saved pages 180 s each

@@ -37,7 +37,7 @@ class LiveDoc:
     def refresh(self):
         nodes, focus_ix = self.s.dump()
         root = standin.build_platform_tree(nodes)
-        self.world = objlayer.World(root); self.world.focus_cb = self._focus_cb; self.world.action_cb = self._action_cb; self.world.scroll_cb = self._scroll_cb; self.world.sel = self.s.sel; self.focus_ix = focus_ix; L.world = self.world
+        self.world = objlayer.World(root); self.world.focus_cb = self._focus_cb; self.world.action_cb = self._action_cb; self.world.scroll_cb = self._scroll_cb; self.world.sel = self.s.sel; self.focus_ix = focus_ix; L.world = self.world; self._uids = None      # `_uids`: the nodes of this read by their id, made when `_same_node` first asks
         def _fcd(binding, hwnd, uid, what, idRef, offRef, _w=self.world):
             r = objlayer.find_content_descendant(_w, _w.facade(_w.by_ix[uid]), what)
             if r is None: return 0
@@ -137,10 +137,18 @@ class LiveDoc:
                 try: ix = o.IAccessibleObject.pn.ix
                 except AttributeError: continue
                 if not moved:
-                    node = self.world.by_ix.get(ix)
+                    node = self._same_node(o.IAccessibleObject.pn)
                     if node is None: continue      # a node of the focus chain that the new read no longer holds (a closed menu's link): there is no state of it to say
                     o.IAccessibleObject = self.world.facade(node); o._treeInterceptor = weakref.ref(self.b) if o is old else getattr(o, '_treeInterceptor', None)
                 o.invalidateCache(); o.event_stateChange()
+
+    def _same_node(self, pn):
+        """The node of the tree just read that is `pn`, a node of the one before: by the id the page's node has (`uid`), since indexes are renumbered at every read (a node added before it moves it: a typed key's read had the focused editor at
+        another index, and its old one held a table row, which NVDA's focus object then was). A tree whose nodes carry no id is matched by index, as it always was."""
+        uid = pn.raw.get('uid')
+        if uid is None: return self.world.by_ix.get(pn.ix)
+        if self._uids is None: self._uids = {n.raw['uid']: n for n in self.world.by_ix.values() if n.raw.get('uid') is not None}
+        return self._uids.get(uid)
 
     def refresh_in_place(self):
         """Re-read the tree when nothing but the page's scroll position moved: the focus chain keeps its nodes (same indexes), pointed at the new tree."""
@@ -148,7 +156,8 @@ class LiveDoc:
         for o in [globalVars.focusObject] + list(globalVars.focusAncestors):
             try: ix = o.IAccessibleObject.pn.ix
             except AttributeError: continue
-            if ix in self.world.by_ix: o.IAccessibleObject = self.world.facade(self.world.by_ix[ix]); o.invalidateCache()
+            node = self._same_node(o.IAccessibleObject.pn)
+            if node is not None: o.IAccessibleObject = self.world.facade(node); o.invalidateCache()
 
     def _click_cb(self, x, y):
         # node locations are screen coordinates; the browser takes viewport coordinates: subtract the top web area's origin (measured: 10, 153 in this window)
@@ -210,7 +219,8 @@ class LiveDoc:
 
     def repoint(self, obj):
         """The focused NVDAObject keeps its identity across a refresh; its IAccessible is the new tree's facade for the same node."""
-        ix = obj.event_childID; obj.IAccessibleObject = self.world.facade(self.world.by_ix[ix])
+        node = self._same_node(obj.IAccessibleObject.pn) or self.world.by_ix[obj.event_childID]
+        obj.IAccessibleObject = self.world.facade(node)
         obj._treeInterceptor = weakref.ref(self.b)
 
     def close(self): self.s.close()
