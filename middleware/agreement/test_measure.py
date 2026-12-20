@@ -286,6 +286,12 @@ class StopOrder(unittest.TestCase):
         rows = measure.compare('stops', oracle, ['S1, link', 'S2, link', 'S0, link'])
         self.assertEqual([r['i'] for r in rows if 'order' in r], [0])      # S0 moved to the end; S1 and S2 kept their order and only shifted by it (the plan: one stop moved anywhere is 1)
 
+    def test_a_rotation_by_one_of_six_stops_is_one_unit_and_the_stop_outside_the_matching(self):
+        oracle = [f'S{k}, link' for k in range(6)]
+        rows = measure.compare('stops', oracle, oracle[1:] + oracle[:1])
+        self.assertEqual([r['i'] for r in rows if 'order' in r], [0])      # S0: the one stop outside the longest matching S1..S5, not 6 units
+        self.assertEqual([r['i'] for r in rows if not r['ok']], [0])
+
     def test_a_block_of_three_moved_past_more_stops_is_three_units(self):
         walk = self.walk()
         moved = walk[:2] + walk[5:12] + walk[2:5] + walk[12:]
