@@ -33,7 +33,7 @@ class TheFirstKey(StandInThatListsFormFields):
     def test_a_page_that_never_went_quiet_is_swept_from_the_tree_before_the_first_key(self):
         """Trees 100 ms apart from the load to the end of the test: no gap of STATE_QUIET, as under a load that keeps the page's own timers close. The fields the test's focus hides are not in the sweep."""
         (load,) = self.read(form(1, 3), form(2, 3), form(3, 3, ('keydown', 'focusin')), form(4, 1, ('focusin', 'keydown', 'keyup')), form(5, 1, ('keyup',)))
-        self.assertEqual((load['lists']['formFields'], load['tree']['seq'], load['trees'], load['endedBy']), (['Field 0', 'Field 1', 'Field 2'], 2, 2, 'finish'))
+        self.assertEqual((load['lists']['formFields'], load['tree']['seq'], load['trees'], load['endedBy']), (['Field 0', 'Field 1', 'Field 2'], 3, 3, 'finish'))      # the key's own read took nothing away: it is the last tree of the load
 
     def test_a_page_that_went_quiet_before_the_first_key_is_swept_from_the_same_tree(self):
         """The other reading of the same page: the same trees, with the gap before the key. The two sweeps list the same fields, as the ticket asks of two readings."""
@@ -57,6 +57,11 @@ class TheFirstKey(StandInThatListsFormFields):
 
     def test_a_key_tree_after_the_focus_moved_is_still_no_part_of_the_load(self):
         (load,) = self.read(form(1, 3), form(2, 3, ('focusin', 'keydown')), form(3, 1, ('keyup',)))
+        self.assertEqual((len(load['lists']['formFields']), load['tree']['seq']), (3, 2))
+
+    def test_a_first_key_read_that_took_fields_away_is_no_part_of_the_load(self):
+        """The fields the test's own focus hides (18182's form): the read that came with the first key has fewer, and the load is swept from the tree before it."""
+        (load,) = self.read(form(1, 3), form(2, 1, ('keydown', 'focusin')))
         self.assertEqual((len(load['lists']['formFields']), load['tree']['seq']), (3, 1))
 
     def test_a_page_with_no_key_is_swept_as_before_from_its_last_tree_when_the_run_ends(self):

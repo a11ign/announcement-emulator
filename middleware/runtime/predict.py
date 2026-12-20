@@ -663,13 +663,12 @@ class Predictor:
             page.trees.append(snap)
             if page.first_read_end is None: page.first_read_end = snap['t'] + snap.get('ms', 0)
         keyed = loaded and read_for_a_key(snap)      # the test pressed a key
-        if keyed:
-            page.quiet = None      # a page that went quiet is not opened again by what the test does to it
-            moved = 'focusin' in (snap.get('why') or ())
-            if page.state and page.state['trigger'] == 'load' and page.state['trees'] and moved: page.state['acted'] = True      # nor is the load's tree a page after the first key's focus move (the first tree of a state is its page, whatever made it; a route is the page's own, and what it draws after a key is it): the page it is of is what it had loaded before, whatever the load's timing
+        if keyed: page.quiet = None      # a page that went quiet is not opened again by what the test does to it
         if page.state and loaded and not page.state.get('acted'):
-            self.keep_in_state(page, snap)
-            if keyed and page.state['trigger'] == 'load': page.state['acted'] = True      # the first key's own read, before the focus moved, is the last tree of the load: a page that draws late (18173, 20 nodes 1.5 s after the load) is in it or not by the page's timing and not by the test's, whichever read the key's came with (A11-740)
+            if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before
+            else:
+                self.keep_in_state(page, snap)
+                if keyed and page.state['trigger'] == 'load': page.state['acted'] = True      # the first key's own read, where it took nothing away, is the last tree of the load, whether or not the focus had moved in it: a page that draws late (18173: 20 nodes 1.5 s after the load) is in it or not by the page's timing, and a read that came with the key and one that came before it are alike (A11-740)
         elif page.quiet and loaded: self.late_tree(page, snap)
         self.sweep_dialog(page)
         if loaded:
