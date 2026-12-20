@@ -23,6 +23,13 @@ def small(names, owner_at=None, focus=-1):
     return {'nodes': nodes, 'focusIx': focus}
 
 
+class TheNamespace(unittest.TestCase):
+    def test_a_frames_numbers_are_the_frames_number_times_two_to_the_fortieth_above_its_own(self):
+        self.assertEqual(frame_tree.FRAME_BASE, 2 ** 40)
+        self.assertEqual([frame_tree.namespaced(7, n) for n in (1, 2, 3)], [1099511627783, 2199023255559, 3298534883335])
+        self.assertEqual(len({frame_tree.namespaced(b, n) for b in range(1, 50) for n in (1, 2, 3)}), 147)      # no two frames' elements, and no frame's and the page's, are one number
+
+
 class TheSplice(unittest.TestCase):
     def test_the_frames_document_is_the_child_of_the_iframe_node_and_its_dialog_is_below_it(self):
         tree = spliced(); nodes = tree['nodes']
@@ -36,7 +43,9 @@ class TheSplice(unittest.TestCase):
     def test_the_focus_is_the_frames_join_button_and_its_dom_node_is_the_frames_own_number_of_it(self):
         tree = spliced(); focus = tree['nodes'][tree['focusIx']]
         self.assertEqual((focus['role'], focus['name']), ('button', 'Join'))      # the recording was read as the frame's third stop was made
-        self.assertEqual(focus['backendId'], frame_tree.namespaced(4, PAIR['number']))      # the frame's element 4: the page's own element 4 is its document
+        self.assertEqual(PAIR['number'], 1)
+        self.assertEqual(focus['backendId'], 1099511627780)      # 4 + 1 * 2**40, written out: not computed by the code under test      # the frame's element 4: the page's own element 4 is its document
+        self.assertEqual(tree['nodes'][tree['focusIx']]['uid'], PAIR['frame']['nodes'][PAIR['frame']['focusIx']]['uid'] + 1099511627776)
         self.assertEqual(len({n['uid'] for n in tree['nodes']}), len(tree['nodes']))      # no two nodes of the tree are the same node
 
     def test_the_page_before_the_frame_is_what_it_was_and_the_children_of_each_node_are_nodes_that_name_it_as_their_depth_says(self):
@@ -78,7 +87,7 @@ class TheSplice(unittest.TestCase):
 class TheFirstStopInsideTheDialog(unittest.TestCase):
     def test_a_focus_move_in_the_frame_is_matched_to_the_node_by_the_frames_number_of_the_element(self):
         tree = spliced()
-        event = {'e': 'focusin', 'tag': 'input', 'backendNodeId': frame_tree.namespaced(1, PAIR['number']), 'axName': 'Phone number', 'axRole': 'textField'}
+        event = {'e': 'focusin', 'tag': 'input', 'backendNodeId': 1099511627777, 'axName': 'Phone number', 'axRole': 'textField'}
         node = predict.match_focus(tree, event)
         self.assertEqual((node['role'], node['name']), ('textField', 'Phone number'))
 
@@ -154,7 +163,7 @@ class TheResolutionOfAFramesElement(unittest.TestCase):
         c = reader(); c.frames = {'frame-session': {'page': 'page-session', 'id': 'f', 'number': 3}}
         r = cdp.Resolution(c, 'frame-session', {'e': 'focusin', 'seq': 1}, {'ready': False, 'event': {}})
         said = r.of_frame({'backendNodeId': 7, 'axName': 'Phone number'})
-        self.assertEqual(said, {'backendNodeId': frame_tree.namespaced(7, 3), 'axName': 'Phone number'})
+        self.assertEqual(said, {'backendNodeId': 3298534883335, 'axName': 'Phone number'})      # 7 + 3 * 2**40
         page = cdp.Resolution(c, 'page-session', {'e': 'focusin', 'seq': 1}, {'ready': False, 'event': {}})
         self.assertEqual(page.of_frame({'backendNodeId': 7}), {'backendNodeId': 7})
 
