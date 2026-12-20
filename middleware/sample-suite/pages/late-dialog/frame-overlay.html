@@ -12,7 +12,7 @@
 setTimeout(() => {
   const f = document.createElement('iframe');
   f.id = 'overlay'; f.title = 'Sign Up via Text for Offers';
-  f.src = 'http://localhost:' + location.port + '/late-dialog/frame-dialog.html';
+  f.src = location.protocol + '//localhost:' + location.port + '/late-dialog/frame-dialog.html';
   f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#fff';
   document.body.append(f); f.focus();
 }, 1500);
