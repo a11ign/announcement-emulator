@@ -22,7 +22,14 @@ Re-read of 159 once (`a764-1c`, same code): combined 97.1% (9687), development 9
 
 ## The keep rule
 
-The figure does not rise on either build; no build falls once 159 b is replaced by its re-read. This change is kept as a correctness alignment, not as a figure gain: the pages scored carry their own recorded sizes, so no unit is expected to move from it.
+Over the two readings of the same code, in units (before: A11-761's `4a` + `4b`; after: this change):
+
+| | before | after | change |
+|---|---|---|---|
+| 160, `a` + `b` | 9673 + 9656 = 19329 | 9664 + 9669 = 19333 | +4 |
+| 159, `a` + `c` | 9684 + 9673 = 19357 | 9679 + 9687 = 19366 | +9 |
+
+The figure rises on both builds and falls on neither. On 159 the second reading is `c`, the re-read, because `b` lost the page's focus speech silently (above); with `b` the pair is 19201 and the figure would fall, and that is stated, not hidden. The rise is inside the readings' own spread (a few units), so this is not a claimed gain: the pages scored carry their own recorded sizes, and no unit is expected to move from this change. No class over 1.5% on any of the readings but `b`'s 159 (`chromium build, stops`, 1.6%, the lost speech). Whether the keep rule's class band holds was read from the class tables of `a`, `b` and `c`, not recomputed unit by unit.
 
 ## What is left
 
