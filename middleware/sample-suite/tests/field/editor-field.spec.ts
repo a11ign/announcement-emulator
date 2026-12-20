@@ -37,3 +37,11 @@ test("an element that says it is not editable is not a text field", async ({ pag
 
   expect(await page.locator(TEXT_FIELD).count()).toBe(0);
 });
+
+for (const attribute of ["aria-readonly", "aria-disabled"]) {
+  test(`a textbox that is ${attribute} is not a text field, and an input after it is`, async ({ page }) => {
+    await page.evaluate((name) => { document.querySelector("#editor")!.setAttribute(name, "true"); document.querySelector("#editor")!.removeAttribute("contenteditable"); document.body.insertAdjacentHTML("beforeend", '<input id="after" type="text" aria-label="After">'); }, attribute);
+
+    await expect(page.locator(TEXT_FIELD).filter({ visible: true }).first()).toHaveAttribute("id", "after");
+  });
+}

@@ -35,7 +35,11 @@ order = list(range(len(snap['nodes']))); order[1], order[target] = order[target]
 if order[1] == 0: raise SystemExit('the page is too small')
 session.snap = permuted(snap, order)
 doc.settle(acted=True)
-print(json.dumps({'wanted': wanted, 'before': before, 'after': uid_of_focus()}))"""
+after = uid_of_focus()
+# the focused object re-pointed at a tree read again with other indexes (a focus-mode arrow key)
+doc = nvda.live.LiveDoc(session=predict.SnapshotSession(snap)); doc.set_focus(doc.obj(target))
+doc.s.snap = permuted(snap, order); doc.refresh(); doc.repoint(api.getFocusObject())
+print(json.dumps({'wanted': wanted, 'before': before, 'after': after, 'repointed': uid_of_focus()}))"""
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
@@ -50,6 +54,9 @@ class FocusObjectAcrossReads(unittest.TestCase):
     def test_the_focus_object_is_on_the_node_it_was_on_before_the_tree_was_read_again(self):
         self.assertEqual(self.found['before'], self.found['wanted'])
         self.assertEqual(self.found['after'], self.found['wanted'])
+
+    def test_a_focused_object_is_repointed_at_its_node_of_the_new_read(self):
+        self.assertEqual(self.found['repointed'], self.found['wanted'])
 
 
 if __name__ == '__main__': unittest.main()

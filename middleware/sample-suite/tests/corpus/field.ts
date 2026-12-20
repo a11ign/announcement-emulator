@@ -5,12 +5,12 @@ import { errors, expect, type Locator } from "@playwright/test";
 // fleet's record held a click and six typed keys where the test's report held none (A11-770, 18181).
 export const TEXT_FIELD = [
   'input:not([type])', 'input[type="text"]', 'input[type="search"]', 'input[type="email"]', 'input[type="url"]', 'input[type="tel"]', 'input[type="number"]', "textarea",
-  '[contenteditable]:not([contenteditable="false"])', '[role="textbox"]', '[role="searchbox"]',
+  '[contenteditable]:not([contenteditable="false"])', '[role="textbox"]:not([aria-readonly="true"]):not([aria-disabled="true"])', '[role="searchbox"]:not([aria-readonly="true"]):not([aria-disabled="true"])',
 ].join(", ");
 
 /** Waits until what was typed is in `field`: its value where it has one, else its text (an editor made of another element has no value). */
 export async function expectTyped(field: Locator, typed: string): Promise<void> {
-  const holdsValue = await field.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement);
+  const holdsValue = await field.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement, undefined, { timeout: FIELD_CLICK_MS });
   if (holdsValue) await expect(field).toHaveValue(new RegExp(typed));
   else await expect(field).toContainText(typed);
 }
