@@ -35,6 +35,11 @@ WITHIN = 0.2                            # the fidelity gate: how far a heading o
 MAX_REDIRECTS = 10
 # Ours, and the only policy the served page has: nothing outside the snapshot's own origin is fetched, so neither side reads the live web where the page builds an address the rewriting did not see.
 CONTENT_SECURITY_POLICY = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:"
+# Video players whose media the snapshot never holds (A11-769): the player opens an error modal on a race with its own ad waterfall, and the modal can trap a Tab walk. The server answers these with an empty 204, so no pass has the player. Extend the list here.
+VIDEO_PLAYERS = {
+    # a request whose recorded host is one of these, or a subdomain of one, is blocked whatever its path
+    'hosts': ('anyclip.com',),
+}
 # Consent-management platforms (A11-727): a banner is a race with its script, so the server answers these with an empty 204 and no pass shows one. Extend the list here, in this one place.
 CONSENT_MANAGEMENT = {
     # a request whose recorded host is one of these, or a subdomain of one, is blocked whatever its path
@@ -382,6 +387,12 @@ def recorded_urls(index, raw_path):
     return [f'{scheme}://{host}{rest}' for scheme in ('https', 'http')]
 
 
+def is_blocked_player(url):
+    """Whether one recorded address belongs to a listed video player: its host is a listed one, or under it."""
+    host = (urllib.parse.urlsplit(url).hostname or '').lower()
+    return any(host == entry or host.endswith('.' + entry) for entry in VIDEO_PLAYERS['hosts'])
+
+
 def is_consent_script(url):
     """Whether one recorded address is a consent-management script: its host is a listed one (or under it), or its path holds a listed script name."""
     parts = urllib.parse.urlsplit(url)
@@ -403,7 +414,7 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         if length: self.rfile.read(length)
         method = 'GET' if self.command == 'HEAD' else self.command
         urls = recorded_urls(self.index, self.path)
-        if any(is_consent_script(url) for url in urls): return self.answer_empty()
+        if any(is_consent_script(url) or is_blocked_player(url) for url in urls): return self.answer_empty()
         entry = next((e for e in (self.index['entries'].get(f'{method} {url}') for url in urls) if e), None)
         body = b''
         if entry:
