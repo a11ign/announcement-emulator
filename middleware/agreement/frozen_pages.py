@@ -387,17 +387,21 @@ def recorded_urls(index, raw_path):
     return [f'{scheme}://{host}{rest}' for scheme in ('https', 'http')]
 
 
+def host_is_under(host, listed):
+    """Whether a host is one of the listed ones or a subdomain of one, case ignored."""
+    host = (host or '').lower()
+    return any(host == entry or host.endswith('.' + entry) for entry in listed)
+
+
 def is_blocked_player(url):
     """Whether one recorded address belongs to a listed video player: its host is a listed one, or under it."""
-    host = (urllib.parse.urlsplit(url).hostname or '').lower()
-    return any(host == entry or host.endswith('.' + entry) for entry in VIDEO_PLAYERS['hosts'])
+    return host_is_under(urllib.parse.urlsplit(url).hostname, VIDEO_PLAYERS['hosts'])
 
 
 def is_consent_script(url):
     """Whether one recorded address is a consent-management script: its host is a listed one (or under it), or its path holds a listed script name."""
     parts = urllib.parse.urlsplit(url)
-    host = (parts.hostname or '').lower()
-    if any(host == entry or host.endswith('.' + entry) for entry in CONSENT_MANAGEMENT['hosts']): return True
+    if host_is_under(parts.hostname, CONSENT_MANAGEMENT['hosts']): return True
     path = parts.path.lower()
     return any(name.lower() in path for name in CONSENT_MANAGEMENT['script_names'])
 
