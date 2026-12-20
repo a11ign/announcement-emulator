@@ -172,11 +172,19 @@ def banner(round_dir):
 
 # ---- the passive runs
 
+def is_start_span(loss):
+    """The one focus move that the corpus walk makes itself: `startAtDocumentStart` (sample-suite/tests/corpus/start.ts, A11-718) focuses a `span` of its own to put the first Tab at the document start. The browser leaves it out of its tree (`notRendered`), so the runtime
+    records it as an ignored move of a bare `span`, once on every page. It is no move of the page's, and no stop of the walk."""
+    return loss['cause'] == 'ignored' and loss.get('reasons') == ['notRendered'] and loss.get('elements') == ['`span`'] and loss['count'] == 1
+
+
 def lost_by_page(report):
-    """({address: events not told}, {cause: events}) from the corpus tests' `predicted-nvda-speech.json` of a Playwright JSON report."""
+    """({address: events not told}, {cause: events}) from the corpus tests' `predicted-nvda-speech.json` of a Playwright JSON report, less the walk's own start span (`is_start_span`), where it is the page's first record by time (A11-761). A run's `total` (run.json) still counts it."""
     pages, causes = collections.Counter(), collections.Counter()
     for address, prediction in measure.passive_predictions(report).items():
-        for loss in prediction.get('lostEvents') or []:
+        losses = sorted(prediction.get('lostEvents') or [], key=lambda loss: loss.get('atMs', 0))
+        for i, loss in enumerate(losses):
+            if i == 0 and is_start_span(loss): continue      # the walk makes it before anything else; a page it was not made on (a test that does not call startAtDocumentStart) keeps its records
             pages[address] += loss['count']; causes[loss['cause']] += loss['count']
     return dict(pages), dict(causes)
 

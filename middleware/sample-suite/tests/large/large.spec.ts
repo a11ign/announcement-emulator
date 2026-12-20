@@ -5,7 +5,7 @@ import { reachField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
 
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the five pages that the structure measurement left out for their size (A11-229, results/tree-source-structure/rule.md, "The first freeze"): 705 to 1,770 tab stops,
-// for which the middleware predicted nothing. The walk stops at MAX_STOPS, so that a page of 1,770 tab stops is walked as far as one of 150 is. A test holds the body equal to the corpus test's.
+// for which the middleware predicted nothing. The walk stops at MAX_STOPS, so that a page of 1,770 tab stops is walked as far as one of 160 is. A test holds the body equal to the corpus test's.
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may, press Escape, and type into the first text field.
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
 // results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.

@@ -1,14 +1,12 @@
-# A11-761 step 1: exam 4 in the dev loop, and the baseline of the combined set
+# A11-761 step 2: the lost focus moves read raw, and the walk's end
 
-`dev_loop.sh` serves a round from its own snapshot home (`snapshots=<folder>` on its line of `rounds.txt`), `rounds.txt` reads exam 4 as a primary round, and `dev_loop.py figure` prints the development set, exam 4 and the two
-together, with the `fleet-differs` and unfinished-sweep units counted beside each figure. `middleware/README.md` calls 92.8% the last held-out reading. `a11-761/pass-1.md` holds the baseline, read twice.
+The corpus walk goes 10 Tabs past the fleet's 150 (`walk.ts` `START_MARGIN`), and `round2_records.lost_by_page` leaves out the walk's own start span. `a11-761/pass-2.md` holds the two readings.
 
 Acceptance:
 ```bash
 set -euo pipefail
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'
-grep -q '^results/production-exam-4 snapshots=production-exam-4$' middleware/results/dev-loop/rounds.txt
-grep -q 'last held-out reading' middleware/README.md
-grep -q '| A11-761 1 |' middleware/results/dev-loop/README.md
-grep -q 'by set: development' middleware/results/dev-loop/a11-761/pass-1.md || grep -q '## The figure' middleware/results/dev-loop/a11-761/pass-1.md
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_round2_records.py'
+grep -q 'export const MAX_STOPS = FLEET_CAP + START_MARGIN' middleware/sample-suite/tests/corpus/walk.ts
+grep -q '| A11-761 2 |' middleware/results/dev-loop/README.md
+test -f middleware/results/dev-loop/a11-761/pass-2.md
 ```
