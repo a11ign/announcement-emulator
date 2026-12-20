@@ -7,7 +7,21 @@
 - Commit [`6b8273c`](https://github.com/a11ign/announcement-emulator/commit/6b8273cdb584b3db2f52d67ad034162d4d951b85), the head of [#92](https://github.com/a11ign/announcement-emulator/pull/92), which `main` holds as merge `b26565f` with the same files. The notes and the install check came in with [#91](https://github.com/a11ign/announcement-emulator/pull/91).
 - This file was added after the dry run. It is not in the package's `files`, so it changes nothing that would be packed.
 
-## Dry run
+## The figures, and where each was measured
+
+| reading | Foresay's code | pages | where and how | date | published |
+|---|---|---|---|---|---|
+| exam 3 | the code of that day | 22 of 22 | Linux on saved copies, macOS on the live pages: Linux 94.3% / 94.0%, macOS 88.2% / 87.4% | 2026-12-17 | yes: the README's table and `supported-versions.json`, which each report prints |
+| exam 4 | `4ce42a4` (#148's merge) | 22 fresh pages on Linux, 20 on macOS | Linux on saved (frozen) copies: 92.8% / 92.8% (Chromium 160 / 159), met; macOS on the live pages: 79.8% / 82.6%, not met. See `middleware/results/production-exam-4/README.md` | 2026-12-19 | stated beside the table in the README and the lead changeset; not in the version list yet |
+| dev closing reading | `72080c1` (`main`, before #160's scorer change) | 60 compared of 64 seen pages (7671 units) | saved copies, on the agents host: 97.5% / 97.7% (Chromium 160 / 159). See `middleware/results/dev-loop/a11-740/pass-3.md` | 2026-12-20 | **never**: a development figure on pages already seen |
+
+None of these was measured on the candidate commit itself. Promoting exam 4 into the version list is separate work.
+
+## Earlier candidate
+
+The first candidate was `6b8273c` (dry run [49672103948](https://github.com/a11ign/announcement-emulator/actions/runs/49672103948), 2026-12-15). The sections below ("The candidate", "Dry run", "The files", "The packed package", "The notes") are still that run's: they are **pending a new dry run** on a `main` that holds #147 to #161, whose result replaces them.
+
+## Dry run (of `6b8273c`, pending a new run)
 
 [Run 49672103948](https://github.com/a11ign/announcement-emulator/actions/runs/49672103948) of `release-dry-run.yml`, on 2026-12-15.
 
