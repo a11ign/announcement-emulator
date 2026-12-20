@@ -6,11 +6,17 @@
 #     middleware/agreement/replay_pass.sh <out dir> [--recordings <pass dir>] [--pass <n>] [--primary-only]
 #
 # --recordings is the readings folder of the recorded pass (default: $DEV_LOOP_HOME/recordings/current, which dev_loop.sh --record points at the last one); --pass <n> names it by its number. A working tree whose
-# capture side is not the one the recordings were made with is refused, with the command that records again. Run under `agent-org budget run`, which gives the pool its size ($AGENT_ORG_BUDGET_JOBS).
+# capture side is not the one the recordings were made with is refused, with the command that records again. Run under `atomaut budget run`, which gives the pool its size ($ATOMAUT_BUDGET_JOBS; the older $AGENT_ORG_BUDGET_JOBS is read too).
 # Results: <out dir>/{dev-figure.json,dev-figure.txt,pass.json,scored/}. How a pass is decided by it, and what it was proved against: middleware/results/dev-loop/replay.md.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
-if [ -z "${AGENT_ORG_BUDGET_JOBS:-}" ] && command -v agent-org > /dev/null 2>&1; then exec agent-org budget run --name=replay-pass -- sh "$0" "$@"; fi
+# Under no budget yet, run once more under one: the re-exec is marked (REPLAY_PASS_BUDGETED), so that a budget tool that does not hand on the variable this script reads can never make it run itself again without end (A11-740: it did, 1,078 processes).
+JOBS="${ATOMAUT_BUDGET_JOBS:-${AGENT_ORG_BUDGET_JOBS:-}}"
+if [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
+  for tool in atomaut agent-org; do
+    if command -v "$tool" > /dev/null 2>&1; then REPLAY_PASS_BUDGETED=1; export REPLAY_PASS_BUDGETED; exec "$tool" budget run --name=replay-pass -- sh "$0" "$@"; fi
+  done
+fi
 HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 OUT="${1:?the output directory}"; shift
 RECORDINGS="$HOME_DIR/recordings/current"; PRIMARY_ONLY=""
@@ -29,8 +35,8 @@ START=$(date +%s)
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 
 python3 "$HERE/replay_pass.py" check "$RECORDINGS" --out "$OUT" || exit 1
-stamp "replaying $RECORDINGS with ${AGENT_ORG_BUDGET_JOBS:-all the} cores"
-python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$OUT" ${AGENT_ORG_BUDGET_JOBS:+--jobs "$AGENT_ORG_BUDGET_JOBS"}
+stamp "replaying $RECORDINGS with ${JOBS:-all the} cores"
+python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$OUT" ${JOBS:+--jobs "$JOBS"}
 REPLAYED=$(date +%s)
 # the builds the pass was recorded in, as dev_loop.sh names them (<chromium build>=<@playwright/test version>)
 BUILDS="$(python3 -c 'import json, sys; print(" ".join(b + "=" + v["playwright"] for b, v in json.load(open(sys.argv[1]))["builds"].items()))' "$RECORDINGS/recordings.json")"
