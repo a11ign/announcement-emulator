@@ -102,7 +102,8 @@ The gate is left as it was frozen for this measurement. `frozen_pages.sh gate` n
 
 - **Only what was recorded.** A request the page makes later, or with another address, is a 404: advertising, analytics, live data. The gate checks the title and the heading and link counts, not the rest.
 - **No video.** A browser fetches video in parts, and parts are not served. 10 of the 65 pages had such requests; at most 11 of 9462 units are misses that name the player's error.
-- **The clock still runs.** `Math.random` is seeded; the date is not.
+- **The clock still runs.** `Math.random` is seeded; the date is not (`set-clock` starts it at the snapshot's instant, A11-754).
+- **Timers of a second or more can be stopped** (A11-764). `frozen_pages.py set-timers <snapshots dir> frozen` writes `timers` into each snapshot's `index.json`, as `set-clock` writes `clock`, and the server then puts a script first in each HTML page's head: a `setTimeout` or `setInterval` with a delay of 1,000 ms or more is accepted and never runs, so a carousel never turns and a late reveal never shows, the same for the fleet's Edge and for Foresay's Chromium. Shorter timers run. `live` turns it off. A running server reads the setting when it starts, and a rebuilt snapshot (`build`) has none until `set-timers` is run again. A page that clears an anti-flicker style or a splash on a timer of a second or more stays hidden: the fidelity gate counts titles, headings and links, so read the pages raw. The records already committed were captured without it, so they are scored only against pages served without it.
 - **The host name is an IP address**, which a script can see (regex101 does).
 - **One Foresay reading per side and build**, on Linux only. A "spread" in `bars.txt` compares the two fleet captures.
 

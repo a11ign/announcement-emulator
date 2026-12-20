@@ -157,6 +157,27 @@ class SetClock(Base):
         self.assertEqual(self.hashes(), before)
         self.assertEqual(glob.glob(self.path('snapshots', '*', '*.tmp')), [])      # each index was written aside and moved into place
 
+    def test_every_snapshot_gets_the_timers_mode_and_no_body_file_changes_and_the_clock_stays(self):
+        root, before = self.snapshots(), self.hashes()
+        clock = fp.load(self.path('snapshots', 'page-000', 'index.json'))['clock']
+        self.assertEqual(fp.set_timers(root, 'frozen'), 2)
+        for name in ('page-000', 'page-001'): self.assertEqual(fp.load(self.path('snapshots', name, 'index.json'))['timers'], 'frozen')
+        self.assertEqual(fp.load(self.path('snapshots', 'page-000', 'index.json'))['clock'], clock)
+        self.assertEqual(self.hashes(), before)
+        self.assertEqual(fp.set_timers(root, 'live'), 2)
+        self.assertEqual(fp.load(self.path('snapshots', 'page-001', 'index.json'))['timers'], 'live')
+        self.assertEqual(glob.glob(self.path('snapshots', '*', '*.tmp')), [])
+
+    def test_the_timers_command_prints_how_many_it_set_and_a_mode_it_does_not_know_fails_naming_it_and_changes_nothing(self):
+        root = self.snapshots()
+        done = subprocess.run([sys.executable, TOOL, 'set-timers', root, 'frozen'], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, '2 snapshots set'))
+        index = fp.load(self.path('snapshots', 'page-000', 'index.json'))
+        refused = subprocess.run([sys.executable, TOOL, 'set-timers', root, 'slow'], capture_output=True, text=True)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("'slow'", refused.stderr)
+        self.assertEqual(fp.load(self.path('snapshots', 'page-000', 'index.json')), index)
+
     def test_the_command_prints_how_many_it_set_and_an_unreadable_instant_fails_naming_it_and_changes_nothing(self):
         root = self.snapshots()
         done = subprocess.run([sys.executable, TOOL, 'set-clock', root, '2026-12-17T08:17:54Z'], capture_output=True, text=True)
@@ -263,6 +284,42 @@ class ClockScript(unittest.TestCase):
         self.assertEqual(found['calledAt'], 'Thu Dec 17 2026')      # the host's zone is UTC; 17 December holds from UTC-8 to UTC+14
 
 
+@unittest.skipUnless(NODE, 'node is not on this host')
+class TimersScript(unittest.TestCase):
+    def run_timers(self):
+        """The script run beside a fake event loop: which callbacks run by 5 s of fake time, and whether a cleared long timer's id clears."""
+        script = fp.timers_script().removeprefix('<script>').removesuffix('</script>')
+        program = '''const vm = require("vm"); const context = { JSON, Number }; context.window = context; vm.createContext(context);
+        vm.runInContext(`var now = 0, queue = [], next = 1, ran = [];
+          function delay(d) { d = +d || 0; d = isFinite(d) ? d | 0 : 0; return d < 0 ? 0 : d }      // a browser's: 32 bits, so a longer one wraps
+          function add(f, d, every, rest) { var id = next++; d = delay(d); queue.push({ id, f, rest, at: now + d, every: every ? d : 0 }); return id }
+          window.setTimeout = function (f, d) { return add(f, d, false, [].slice.call(arguments, 2)) }; window.setInterval = function (f, d) { return add(f, d, true, [].slice.call(arguments, 2)) };
+          window.clearTimeout = window.clearInterval = function (id) { queue = queue.filter(function (t) { return t.id !== id }) };
+          function advance(ms) { var end = now + ms; for (;;) { queue.sort(function (a, b) { return a.at - b.at }); var t = queue[0]; if (!t || t.at > end) break;
+            queue.shift(); now = t.at; t.f.apply(null, t.rest); if (t.every) { t.at += t.every; queue.push(t) } } now = end }`, context);
+        vm.runInContext(process.argv[1], context);
+        vm.runInContext(`setTimeout(function () { ran.push("t0") }, 0); setTimeout(function () { ran.push("t500") }, 500); setTimeout(function () { ran.push("t999") }, 999.9);
+          setTimeout(function () { ran.push("t1000") }, 1000); setTimeout(function () { ran.push("t2000") }, 2000); setTimeout(function () { ran.push("tstr") }, "3000"); setTimeout(function () { ran.push("twrap") }, 4294967296); setTimeout(function () { ran.push("tinf") }, Infinity);
+          setInterval(function () { ran.push("i2000") }, 2000); setInterval(function () { ran.push("i400") }, 400); setTimeout(function () { ran.push("tnone") });
+          var id = setTimeout(function () { ran.push("cleared") }, 4000); var again = setTimeout(function () { ran.push("cleared too") }, 100); clearTimeout(id); clearTimeout(again);
+          var args = []; setTimeout(function (a, b) { args.push(a, b) }, 10, 1, 2); advance(5000)`, context);
+        console.log(JSON.stringify({ ran: vm.runInContext("ran", context), args: vm.runInContext("args", context), id: vm.runInContext("typeof id", context) }));'''
+        return json.loads(subprocess.run([NODE, '-e', program, script], capture_output=True, text=True, check=True).stdout)
+
+    def test_a_timer_of_a_second_or_more_never_runs_and_a_shorter_one_runs_as_before(self):
+        found = self.run_timers()
+        self.assertEqual(found['ran'].count('i400'), 12)      # every 400 ms for 5 s
+        for name in ('t0', 't500', 't999', 'tnone'): self.assertIn(name, found['ran'])
+        for name in ('t1000', 't2000', 'tstr', 'i2000'): self.assertNotIn(name, found['ran'])
+        for name in ('twrap', 'tinf'): self.assertIn(name, found['ran'])      # past the longest delay a browser fires at once, as before
+        self.assertEqual(found['args'], [1, 2])      # the arguments after the delay still reach a short timer
+
+    def test_a_long_timer_has_an_id_and_clearing_it_or_a_short_one_works(self):
+        found = self.run_timers()
+        self.assertEqual(found['id'], 'number')
+        for name in ('cleared', 'cleared too'): self.assertNotIn(name, found['ran'])
+
+
 class ConsentScripts(unittest.TestCase):
     def test_each_vendor_is_blocked_and_a_lookalike_is_not(self):
         for url in ('https://cdn.cookielaw.org/scripttemplates/202605.1.0/otBannerSdk.js', 'https://geolocation.onetrust.com/cookieconsentpub/v1/geo/location',
@@ -280,16 +337,18 @@ class ConsentScripts(unittest.TestCase):
 
 
 class Serve(Base):
-    def start(self, clock=True):
+    def start(self, clock=True, timers=None):
         out, index = self.built()
-        if not clock: self.write('snapshots/page-000/index.json', {k: v for k, v in index.items() if k != 'clock'})
+        if not clock: index = {k: v for k, v in index.items() if k != 'clock'}
+        if timers: index = {**index, 'timers': timers}
+        if not clock or timers: self.write('snapshots/page-000/index.json', index)
         served = self.path('serve.json')
         server = subprocess.Popen([sys.executable, TOOL, 'serve', self.path('snapshots'), '--bind', '127.0.0.1', '--base-port', '0', '--out', served], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         def stop():
             if server.poll() is None: server.kill(); server.wait()
             server.stdout.close()
         self.addCleanup(stop)
-        self.assertEqual(server.stdout.readline().strip(), f'ready 1 pages, {1 if clock else 0} with a clock')
+        self.assertEqual(server.stdout.readline().strip(), f'ready 1 pages, {1 if clock else 0} with a clock, {1 if timers == "frozen" else 0} with frozen timers')
         return server, fp.load(served)['pages'][0]
 
     def get(self, port, path, method='GET', data=None):
@@ -332,6 +391,22 @@ class Serve(Base):
         self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/site.css')[2], self.body(out, index, 'GET https://cdn.example.test/site.css').encode())
         self.assertEqual(self.get(page['port'], '/__o/api.example.test/v2')[2], self.body(out, index, 'GET https://api.example.test/v2').encode())
         self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/logo.png')[2], PNG)
+
+    def test_a_frozen_snapshot_sends_the_timers_script_after_the_clock_and_before_the_shim_once(self):
+        server, page = self.start(timers='frozen')
+        saved = self.body(self.path('snapshots', 'page-000'), fp.load(self.path('snapshots', 'page-000', 'index.json')), 'GET https://www.example.test/guide/?lang=en')
+        html = self.get(page['port'], page['path'])[2]
+        self.assertEqual(html, fp.insert_first_in_head(saved, fp.clock_script(RECORDED) + fp.timers_script()).encode())
+        self.assertIn(b'<head>' + fp.clock_script(RECORDED).encode() + fp.timers_script().encode() + b'<script>(function(){var H=', html)
+        self.assertEqual(html.count(fp.timers_script().encode()), 1)
+        self.assertNotIn(fp.timers_script().encode(), self.get(page['port'], '/__o/cdn.example.test/site.css')[2])      # not a style sheet
+        self.assertNotIn(fp.timers_script().encode(), self.get(page['port'], '/__o/api.example.test/v2')[2])      # not JSON
+
+    def test_a_frozen_snapshot_with_no_clock_sends_only_the_timers_script_and_a_live_one_sends_none(self):
+        server, page = self.start(clock=False, timers='frozen')
+        self.assertIn(b'<head>' + fp.timers_script().encode() + b'<script>(function(){var H=', self.get(page['port'], page['path'])[2])
+        server, page = self.start(timers='live')
+        self.assertNotIn(b'setInterval', self.get(page['port'], page['path'])[2])
 
     def test_a_snapshot_with_no_clock_sends_its_html_exactly_as_saved(self):
         server, page = self.start(clock=False)
