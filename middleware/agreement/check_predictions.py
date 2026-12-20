@@ -7,7 +7,7 @@ The reporter attaches `predicted-nvda-speech.json` to each test; its `predictedS
 import base64, collections, json, sys
 
 ATTACHMENT = 'predicted-nvda-speech.json'
-MIN_FOCUS = 100         # tests/large walks at most MAX_STOPS = 150 tab stops of a page; a page that was predicted has most of them
+MIN_FOCUS = 100         # tests/large walks at most MAX_STOPS = 160 tab stops (the fleet's cap of 150 and a margin, A11-761) of a page; a page that was predicted has most of them
 
 
 def tests(suite):

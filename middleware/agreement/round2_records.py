@@ -179,13 +179,12 @@ def is_start_span(loss):
 
 
 def lost_by_page(report):
-    """({address: events not told}, {cause: events}) from the corpus tests' `predicted-nvda-speech.json` of a Playwright JSON report, less the walk's own start span (`is_start_span`): the first such record of a page, by time (A11-761)."""
+    """({address: events not told}, {cause: events}) from the corpus tests' `predicted-nvda-speech.json` of a Playwright JSON report, less the walk's own start span (`is_start_span`), where it is the page's first record by time (A11-761). A run's `total` (run.json) still counts it."""
     pages, causes = collections.Counter(), collections.Counter()
     for address, prediction in measure.passive_predictions(report).items():
         losses = sorted(prediction.get('lostEvents') or [], key=lambda loss: loss.get('atMs', 0))
-        start = next((i for i, loss in enumerate(losses) if is_start_span(loss)), None)
         for i, loss in enumerate(losses):
-            if i == start: continue
+            if i == 0 and is_start_span(loss): continue      # the walk makes it before anything else; a page it was not made on (a test that does not call startAtDocumentStart) keeps its records
             pages[address] += loss['count']; causes[loss['cause']] += loss['count']
     return dict(pages), dict(causes)
 

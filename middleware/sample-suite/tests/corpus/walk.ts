@@ -5,8 +5,8 @@ import type { Page } from "@playwright/test";
 // differently the second time (marksandspencer.com), or a dialog's ring begins one stop late (trello.com). So the walk goes on to the cap, and says whether the focus came round on the way (A11-627). measure.py cuts the
 // fleet's walk to its first lap and reads this one whole: stops past what the fleet walked are not counted against the figure, but the figure's stops can be matched by them (results/dev-loop/README.md, pass 15).
 const FLEET_CAP = 150;
-// The fleet's 150 stops begin where its walk begins, and on 11 of the development set's 60 pages that is one stop after this walk's first (the first link, 18148's `timeanddate dot com`, is not the fleet's first stop): the fleet's last stop is then this walk's 151st, and this one,
-// that ended at 150, had nothing to match it with (A11-761: `no counterpart, stops` at stop 149 on 11 pages, in both builds). Stops past what the fleet walked are in no figure (measure.py), so the margin costs nothing where the starts agree.
+// The fleet's 150 stops begin where its walk begins, which on some pages is one stop after this walk's first (A11-761: 18148, 18173). Its last stop is then this walk's 151st, which a walk of 150 never made, so that stop had no counterpart
+// (stop 149, on 11 development pages in both builds). Stops past what the fleet walked are in no figure (measure.py), so the margin costs nothing where the starts agree.
 export const START_MARGIN = 10;
 export const MAX_STOPS = FLEET_CAP + START_MARGIN;
 const CYCLE = 3;

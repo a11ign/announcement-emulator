@@ -130,9 +130,10 @@ class Runs(Base):
     def test_the_walks_own_start_span_is_no_lost_move_of_the_page(self):
         span = {'cause': 'ignored', 'count': 1, 'atMs': 3000, 'reasons': ['notRendered'], 'elements': ['`span`']}
         later = {**span, 'atMs': 9000}      # a second bare span the page itself had focused: the walk made one, and one only
-        got = self.entry(spec(A, predicted(lost=[span])), spec(B, predicted(lost=[later, span, {'cause': 'no-node', 'count': 1, 'atMs': 5000}])), lostEvents=4)
-        self.assertEqual(got['lostEvents']['pages'], {B: 2})
-        self.assertEqual(got['lostEvents']['byCause'], {'ignored': 1, 'no-node': 1})
+        c = 'https://c.example/'
+        got = self.entry(spec(A, predicted(lost=[span])), spec(B, predicted(lost=[later, span, {'cause': 'no-node', 'count': 1, 'atMs': 5000}])), spec(c, predicted(lost=[{'cause': 'no-node', 'count': 1, 'atMs': 1000}, span])), lostEvents=6)
+        self.assertEqual(got['lostEvents']['pages'], {B: 2, c: 2})      # C's span is not its first record: the walk made none there, and it is the page's
+        self.assertEqual(got['lostEvents']['byCause'], {'ignored': 2, 'no-node': 2})
 
     def test_a_run_says_which_pages_have_no_load_sweep_or_an_empty_one(self):
         c, d = 'https://c.example/', 'https://d.example/'
