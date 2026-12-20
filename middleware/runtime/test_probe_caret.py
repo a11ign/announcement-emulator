@@ -2,10 +2,11 @@
 
 18439's backward walk stopped after 6 of its 33 form fields: the probe's Enter was refused (a sweep is made from a tree, with no browser), NVDA's fall-through took the caret to the tree's own focus, a button near the top of the
 page, and the next `shift+f` said "no previous form field". The fleet's browser focuses the control and leaves the caret on it, so its walk went on backwards. Stand-ins for the buffer: nothing of NVDA runs."""
-import os, pathlib, sys, unittest
+import json, os, pathlib, subprocess, sys, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent.parent / 'q3'))
 import sweep
+from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 
 LINES = [(0, 10, 'Skip, button\n'), (10, 40, 'Select country, combo box, collapsed\n'), (40, 60, 'Refund policy, button\n')]
 
@@ -62,6 +63,43 @@ class Probe(unittest.TestCase):
         w = Walker(caret=10, moved_by=())
         sweep.put_caret_back(w, (10, 'Refund policy, button\n'))
         self.assertEqual(w.d.caret(), (40, 40))
+
+
+SWEEP = """import json, sys
+sys.path.insert(0, '.')
+import predict, sweeper
+snap = json.load(open(sys.argv[1]))
+found = sweeper.sweep_snapshot(dict(snap, sel=None, t=0), predict.boot_nvda())
+modules = predict.boot_nvda()
+walker = sweeper.read_through_of(dict(snap, sel=None, t=0), modules, 30)[2]
+driver, b = walker.driver, walker.d.b
+lines = list(driver.lines(b))
+print(json.dumps({'formFields': found['lists']['formFields'], 'walk': found['walks']['formField'], 'lines': lines, 'line_at': [driver.line_at(b, start) for start, end, text in lines] + [driver.line_at(b, end - 1) for start, end, text in lines]}))"""
+
+
+@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
+class WithNvda(unittest.TestCase):
+    """`fixtures/collapsed-form-fields/` (`page.html` is the page the tree is of): a button the tree has the focus on, three text fields, a collapsed select, and three more text fields. It goes through the real sweep and the real
+    driver (`line_at` included), the stand-in's tree with no browser to take the probe's Enter."""
+    @classmethod
+    def setUpClass(cls):
+        here = os.path.dirname(os.path.abspath(__file__))
+        out = subprocess.run([str(PYTHON), '-I', '-c', SWEEP, os.path.join(here, 'fixtures', 'collapsed-form-fields', 'snapshot.json')], cwd=here, capture_output=True, text=True, timeout=300,
+                             env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
+        assert out.returncode == 0, out.stderr[-2000:]
+        cls.found = json.loads(out.stdout.splitlines()[-1])
+
+    def test_the_backward_walk_goes_on_past_the_collapsed_select_to_the_top_of_the_page(self):
+        names = [phrase.split(',')[0] for phrase in self.found['formFields']]
+        self.assertEqual(names[:7], ['City', 'Street', 'Select country', 'Email address', 'Last name', 'First name', 'Menu'])
+
+    def test_the_walk_ends_at_the_top_and_not_at_the_select(self):
+        self.assertEqual((self.found['walk']['prevStop'], self.found['walk']['prevStopPhrase']), ('exhausted', 'Menu, button'))
+
+    def test_line_at_is_the_line_that_lines_has_at_each_offset(self):
+        lines = [tuple(line) for line in self.found['lines']]
+        self.assertGreater(len(lines), 5)
+        self.assertEqual([tuple(line) for line in self.found['line_at']], lines + lines)
 
 
 if __name__ == '__main__': unittest.main()
