@@ -120,11 +120,11 @@ export function dialogMarksIn(records: RuntimeRecord[]): DialogMark[] {
   return marks.sort((a, b) => a.t - b.t);
 }
 
-/** `dialog opened at step 3: Join our list`, `dialog closed before the first Tab: Join`, `native confirm box opened at step 2`; `(not modal)` for a dialog that does not hold Tab, `(in a frame)` for one inside a frame. */
+/** `dialog opened at step 3: Join our list`, `dialog closed before the first Tab: Join`, `native confirm box opened at step 2`; `(in a frame)` for one inside a frame. */
 export function dialogLine(m: DialogMark): string {
   const where = m.step === null ? "before the first Tab" : `at step ${m.step}`;
   if (m.scope === "native") return `native ${m.type} box ${m.event} ${where}`;
-  return `dialog ${m.event} ${where}: ${m.name ?? "(unnamed)"}${m.modal === false ? " (not modal)" : ""}${m.scope === "frame" ? " (in a frame)" : ""}`;
+  return `dialog ${m.event} ${where}: ${m.name ?? "(unnamed)"}${m.scope === "frame" ? " (in a frame)" : ""}`;
 }
 
 /** The runtime's `lost` records of one test, one for each event (predict.py `report_lost`), added up by address and cause. */

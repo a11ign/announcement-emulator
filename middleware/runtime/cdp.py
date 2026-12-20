@@ -159,8 +159,8 @@ LISTENER = r"""(() => {
     if (!name) name = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map(ref => { const t = document.getElementById(ref); return t ? (t.textContent || '').trim() : ''; }).filter(Boolean).join(' ');
     return (name || (el.getAttribute('id') || '').trim() || el.tagName.toLowerCase()).slice(0, 80);
   };
-  const sharedModal = el => { if (el.getAttribute('aria-modal') === 'true') return true; try { return el.matches(':modal'); } catch (x) { return false; } };
-  const sharedFound = () => [...document.querySelectorAll("[role='dialog'], [role='alertdialog'], [aria-modal='true'], dialog[open]")].filter(el => el.isConnected && !el.closest("[aria-hidden='true']") && (typeof el.checkVisibility !== 'function' || el.checkVisibility()));
+  // Only an element that says it is a dialog and that it is modal: `aria-modal` on any other element is no dialog, and a dialog that is not modal is no event (the ticket's decision of 2026-12-20).
+  const sharedFound = () => [...document.querySelectorAll("[role='dialog'][aria-modal='true'], [role='alertdialog'][aria-modal='true']")].filter(el => el.isConnected && !el.closest("[aria-hidden='true']") && (typeof el.checkVisibility !== 'function' || el.checkVisibility()));
   const triggerAt = now => now - last.focusin <= TRIGGER_WINDOW && now - last.tab <= TRIGGER_WINDOW ? 'focus' : now - last.key <= TRIGGER_WINDOW ? 'key' : now - last.scroll <= TRIGGER_WINDOW ? 'scroll' : 'timer';
   const sharedRole = el => el.getAttribute('role') === 'alertdialog' ? 'alertdialog' : 'dialog';
   const sharedSync = () => {
@@ -168,7 +168,7 @@ LISTENER = r"""(() => {
     for (const el of current) {
       if (sharedPresent.has(el)) continue;
       if (!dialogIds.has(el)) dialogIds.set(el, dialogSeq++);
-      sharedPresent.set(el, {id: dialogIds.get(el), role: sharedRole(el), name: sharedName(el), modal: sharedModal(el), focusInside: !!document.activeElement && el.contains(document.activeElement), trigger: document.readyState !== 'complete' ? 'load' : triggerAt(now)});
+      sharedPresent.set(el, {id: dialogIds.get(el), role: sharedRole(el), name: sharedName(el), modal: true, focusInside: !!document.activeElement && el.contains(document.activeElement), trigger: document.readyState !== 'complete' ? 'load' : triggerAt(now)});
     }
     for (const [el, info] of [...sharedPresent]) if (!current.has(el)) { sharedPresent.delete(el); closedSince.push({id: info.id, trigger: triggerAt(now)}); }
     return [...sharedPresent.values()].map(info => ({...info}));

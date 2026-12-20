@@ -11,7 +11,7 @@
 // A11-742: a <dialog> that opens by itself 1.5 s after the page loaded, as a signup offer does. showModal() moves the focus into it (autofocus).
 setTimeout(() => {
   const d = document.createElement('dialog');
-  d.setAttribute('aria-label', 'Join our list');
+  d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Join our list');
   d.innerHTML = '<p>Get 10% off your first order.</p><input type="email" aria-label="Email address"><button type="button" autofocus>Sign me up</button><button type="button" id="close">No thanks</button>';
   d.querySelector('#close').addEventListener('click', () => d.remove());
   document.body.append(d); d.showModal();

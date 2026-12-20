@@ -94,7 +94,7 @@ When a page opens a dialog of its own while the test is running (a signup offer 
 +1.71s  dialog opened at step 3: Join our list
 ```
 
-`step` counts the Tab presses the page had heard when the dialog was seen (`step 3` is after the third Tab and before the fourth), and a dialog that was there before the first Tab says `before the first Tab`. A dialog that does not hold the focus says `(not modal)`, and one inside a frame says `(in a frame)`. The line is a fact about the page, as the fleet's captures record it, and not a prediction of speech. A native `alert`, `confirm` or `prompt` box is not part of the page, and has its own line (`native confirm box opened at step 3`). No speech is predicted for it.
+`step` counts the Tab presses the page had heard when the dialog was seen (`step 3` is after the third Tab and before the fourth), and a dialog that was there before the first Tab says `before the first Tab`. Only a dialog that is marked as one (`role="dialog"` or `role="alertdialog"`) and as modal (`aria-modal="true"`) is told; one inside a frame says `(in a frame)`. The line is a fact about the page, as the fleet's captures record it, and not a prediction of speech. A native `alert`, `confirm` or `prompt` box is not part of the page, and has its own line (`native confirm box opened at step 3`). No speech is predicted for it.
 
 ### `predicted-nvda-speech.json`
 

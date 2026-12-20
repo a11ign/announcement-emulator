@@ -44,9 +44,8 @@ class TheLateDialog(StandInNvda):
         (record,) = self.run_events(tab(t + 10), observe(t + 20, [shown()]), tab(t + 30), observe(t + 40, [], [{'id': 0, 'trigger': 'key'}]))
         self.assertEqual([(e['event'], e['step']) for e in record['events']], [('dialogOpened', 1), ('dialogClosed', 2)])
 
-    def test_a_non_modal_dialog_is_told_as_not_modal(self):
-        (record,) = self.run_events(observe(self.t0 + 5, [shown(modal=False)]))
-        self.assertIs(record['events'][0]['modal'], False)
+    def test_a_dialog_that_is_not_modal_is_told_by_no_record(self):
+        self.assertEqual(self.run_events(observe(self.t0 + 5, [shown(modal=False)])), [])
 
     def test_a_page_without_a_dialog_has_no_dialogs_record(self):
         self.assertEqual(self.run_events(observe(self.t0 + 1), tab(self.t0 + 5)), [])

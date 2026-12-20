@@ -36,7 +36,7 @@ How to read it:
 * **Step 1 means the dialog was already open when the walk's first Tab was pressed** (the load plus the walk's 2.5 s wait took longer than the dialog's own delay): a consent or signup dialog that comes with the load. The fleet's walk, which also starts after the page has settled, finds those open at its start too. Only two pages opened one **during** the walk: **allbirds.com (step 4, in a frame, a timer)** and **orvis.com (step 24, in the top document)**. Whether the other seven opened at a moment the two sides agree on is a matter for the fleet's own `dialogEvents` (A11-743), which none of exam 4's captures has: they were made before that protocol.
 * In `idle` every one of the nine shows its dialog with no key and no scroll, so each is opened by **time** (or by the load), and none by a scroll or a Tab.
 * One page (unm.edu) showed its dialog 25 s into the idle run and 8.4 s into the walk: when it opens varies from one run to the next, as a timer that waits for the page's own scripts does.
-* The two **not modal** dialogs hold the focus in the sense that it is inside them, but do not trap Tab. They are `dialogOpened` events with `modal: false`, and the scorer's rule (step 2 of the plan) leaves them out.
+* The two **not modal** dialogs (tommybahama.com, hickoryfarms.com) are what the probe finds by the fleet's own rule, which includes dialogs that are not modal. **Foresay tells of none of them**: by the ticket's decision of 2026-12-20 it selects only `[role=dialog]` or `[role=alertdialog]` with `aria-modal="true"`, so a dialog that is not modal, an `aria-modal` element with no dialog role, and a bare `<dialog open>` are no `DialogEvent`.
 * This is a probe of the live web on one day, in the headless shell. A page's consent logic may show a different dialog to another country, another browser or a returning visitor.
 
 ## What Foresay reported on the dev-set fixtures (`sample-suite/pages/late-dialog/`, `tests/misses/late-dialog.spec.ts`)
@@ -45,9 +45,10 @@ Run live with the bundle's runtime of this branch, three Tabs, then the dialog a
 
 | fixture | what the report says |
 |---|---|
-| `<dialog>` opened with `showModal()` | `dialog opened at step 3`, event: `modal: true`, `focusMovedIn: true`, `trigger: timer` |
+| `<dialog role=dialog aria-modal=true>` opened with `showModal()` | `dialog opened at step 3`, event: `modal: true`, `focusMovedIn: true`, `trigger: timer` |
 | `div[role=dialog][aria-modal]` with a Tab trap and a Close button | `dialog opened at step 3`, then, after the Close click, `dialog closed at step 7`; the stops after step 3 cycle between the Email field and Close |
-| `div[role=dialog]`, not modal | `dialog opened at step 3: ... (not modal)`, `modal: false`, `focusMovedIn: false` |
+| `div[role=dialog]`, not modal | nothing: no `DialogEvent` and no line (decision of 2026-12-20) |
+| `div[aria-modal=true]` with no dialog role | nothing: not a dialog (the negative fixture `aria-modal-only.html`) |
 | native `confirm()` | `native confirm box opened at step 3`; no `DialogEvent` |
 | full-viewport frame from `localhost` over a `127.0.0.1` page | `dialog opened at step 3: ... (in a frame)`; no `DialogEvent` (the fleet's watch does not see into frames either). Foresay already predicted the stops inside this frame, so **this fixture's frame is not its own process in the headless shell**; step 3 must make a frame that is (a launch with `--site-per-process`) before it can show the gap that allbirds has. |
 

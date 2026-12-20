@@ -189,6 +189,37 @@ class AFrameOverlayFromAnotherSite(unittest.TestCase):
         self.assertEqual([r for r in self.told('frame') if r], [])
 
 
+# The dialogs the page tells of by the fleet's rule, with a stand-in `querySelectorAll` that matches `tag[attribute='value']` selectors: the elements of the page are `[role, aria-modal]` and the answer is what `shared.open` says.
+THE_DIALOGS = "globalThis.top = globalThis;\n" + A_PAGE + r"""
+const page = JSON.parse(process.argv[2]).map(([role, modal]) => {
+  const attributes = {...(role ? {role} : {}), ...(modal ? {'aria-modal': modal} : {}), 'aria-label': 'x'};
+  return {...element('div', attributes), isConnected: true, contains: () => false};
+});
+const matches = (el, part) => { const m = /^([a-z]*)((?:\[[a-z-]+='[^']*'\])*)$/.exec(part); if (!m) return false; return !m[1] && [...m[2].matchAll(/\[([a-z-]+)='([^']*)'\]/g)].every(([, name, value]) => el.getAttribute(name) === value) && !!m[2]; };
+document.querySelectorAll = selector => page.filter(el => selector.split(',').some(part => matches(el, part.trim())));
+document.readyState = 'complete';
+for (const handler of handlers.load || []) handler({});
+console.log(JSON.stringify(told.filter(note => note.e === 'observe').map(note => note.shared.open.map(d => [d.role, d.modal]))));
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class TheDialogsOfThePage(unittest.TestCase):
+    def told(self, *elements):
+        out = subprocess.run(['node', '-e', THE_DIALOGS, cdp.LISTENER, json.dumps(elements)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        return json.loads(out.stdout)[-1]
+
+    def test_a_dialog_that_is_modal_is_told_and_an_alert_dialog_by_its_role(self):
+        self.assertEqual(self.told(['dialog', 'true'], ['alertdialog', 'true']), [['dialog', True], ['alertdialog', True]])
+
+    def test_an_element_that_is_modal_and_no_dialog_is_not_a_dialog(self):
+        self.assertEqual(self.told([None, 'true'], ['region', 'true']), [])
+
+    def test_a_dialog_that_is_not_marked_modal_is_not_told(self):
+        self.assertEqual(self.told(['dialog', None], ['dialog', 'false']), [])
+
+
 def reports_of_a_link(children, document='html'):
     """What the page script tells of a link with these children, as the focus and as a dialog: a text is a string, an element is [tag, attributes, children]."""
     out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children), document], capture_output=True, text=True, timeout=60)

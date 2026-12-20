@@ -38,11 +38,12 @@ const EXPECTED = {
 const HEARD = { "a context the suite opens itself is announced like the page the fixture gives it": ["Full name", "Add a mug"] };
 // Tests that raise no flag and are not held to the flags: the contexts project's. Any other test is, so renaming one cannot silently stop the flag check.
 const FLAGLESS = new Set([...Object.keys(HEARD), "a page open while the browser comes up"]);
-// A11-742: the dialogs the late-dialog tests open at step 3 (the walk presses three Tabs, then waits for the dialog), as `[scope, event, step, modal]`, and that a test with no such dialog reports none.
+// A11-742: the dialogs the late-dialog tests open at step 3 (the walk presses three Tabs, then waits for the dialog), as `[scope, event, step, modal]`; `[]` is a test that must report none.
 const DIALOGS = {
   "a modal dialog that opens by itself after the third Tab holds the focus": [["page", "opened", 3, true]],
   "a trapped aria-modal dialog that opens after the third Tab cycles Tab inside it": [["page", "opened", 3, true], ["page", "closed", null, true]],
-  "a dialog that is not modal opens after the third Tab and takes no focus": [["page", "opened", 3, false]],
+  "a dialog that is not modal opens after the third Tab and takes no focus": [],      // not modal: no event (the ticket's decision of 2026-12-20)
+  "an aria-modal element that is no dialog opens after the third Tab": [],      // aria-modal on an element with no dialog role is no dialog (the same decision)
   "a confirm box that opens after the third Tab is dismissed": [["native", "opened", 3, null]],
   "a full-viewport frame from another site takes the focus after the third Tab": [["frame", "opened", 3, true]],      // the overlay, told by the page above it from the frame it cannot read; a frame that can be read may add its own dialog
 };

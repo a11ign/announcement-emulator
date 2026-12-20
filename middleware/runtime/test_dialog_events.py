@@ -71,16 +71,21 @@ class TheLog(unittest.TestCase):
         for t in (0, 5, 9): self.log.report(t, {'open': [shown()], 'closed': []})
         self.assertEqual(len(self.log.events()[0]), 1)
 
-    def test_a_non_modal_dialog_is_recorded_with_modal_false(self):
-        self.log.report(0, {'open': [shown(modal=False)], 'closed': []})
-        self.assertIs(self.log.events()[0][0]['modal'], False)
+    def test_a_dialog_that_is_not_modal_is_no_event(self):
+        self.log.report(0, {'open': [shown(modal=False)], 'closed': []}); self.log.report(5, {'open': [], 'closed': []})
+        self.assertEqual(self.log.events(), ([], 0))
+        self.assertEqual(self.log.flush(1, 'http://x/'), [])
+
+    def test_a_frames_dialog_that_is_not_modal_is_no_mark(self):
+        self.log.frame(5, [{'role': 'dialog', 'name': 'News', 'modal': False}])
+        self.assertEqual(self.log.flush(1, 'http://x/'), [])
 
     def test_an_unknown_trigger_becomes_unknown(self):
         self.log.report(0, {'open': [shown(trigger='hover')], 'closed': []})
         self.assertEqual(self.log.events()[0][0]['trigger'], 'unknown')
 
     def test_every_event_is_a_dialog_event(self):
-        self.log.report(0, {'open': [shown(0), shown(1, 'alertdialog', None, False)], 'closed': []}); self.tabs(3)
+        self.log.report(0, {'open': [shown(0), shown(1, 'alertdialog', None, True)], 'closed': []}); self.tabs(3)
         self.log.report(9, {'open': [], 'closed': [{'id': 0, 'trigger': 'scroll'}]})
         events = self.log.events()[0]
         self.assertEqual(len(events), 4)

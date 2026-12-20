@@ -19,10 +19,6 @@ test("a dialog before the first Tab says so, and a closed one is the counterpart
   assert.deepEqual(marks.map(dialogLine), ["dialog opened before the first Tab: Join our list", "dialog closed at step 5: Join our list"]);
 });
 
-test("a dialog that does not hold Tab says so", () => {
-  assert.equal(dialogLine(dialogMarksIn([dialogs([event({ modal: false })])])[0]), "dialog opened at step 3: Join our list (not modal)");
-});
-
 test("a dialog in a frame says so, and a native box is its own mark with its step", () => {
   const records: RuntimeRecord[] = [
     { kind: "observe", what: "frame-dialog", t: 11_000, page: 1, step: 2, role: "dialog", name: "Sign Up", modal: true },

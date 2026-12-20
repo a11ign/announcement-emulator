@@ -75,8 +75,9 @@ class DialogLog:
         self.touch(t)
         if not shared: return
         closed = {c['id']: c.get('trigger', 'unknown') for c in shared.get('closed') or []}
-        now = {d['id'] for d in shared.get('open') or []}
-        for d in shared.get('open') or []:
+        opens = [d for d in shared.get('open') or [] if d.get('modal')]      # a dialog that is not modal does not hold Tab, and is no event (the ticket's decision of 2026-12-20)
+        now = {d['id'] for d in opens}
+        for d in opens:
             self.entered[d['id']] = self.entered.get(d['id'], False) or bool(d.get('focusInside'))
             if d['id'] in self.present: continue
             entry = {'kind': 'opened', 't': t, 'id': d['id'], 'role': d['role'], 'name': d.get('name'), 'modal': bool(d['modal']), 'trigger': d['trigger'] if d.get('trigger') in DIALOG_TRIGGERS else 'unknown'}
@@ -89,7 +90,7 @@ class DialogLog:
     def frame(self, t, dialogs):
         """Dialogs a frame of the page holds, once each."""
         self.touch(t)
-        for d in dialogs or []:
+        for d in [d for d in dialogs or [] if d.get('modal')]:
             key = (d.get('role'), d.get('name'), bool(d.get('modal')))
             if key in self.framed: continue
             self.framed.add(key); self.frames.append({'t': t, 'role': d.get('role') if d.get('role') in DIALOG_ROLES else 'dialog', 'name': d.get('name'), 'modal': bool(d.get('modal'))})

@@ -23,6 +23,10 @@ test("a trapped aria-modal dialog that opens after the third Tab cycles Tab insi
   await expect(page.locator("[role=dialog]")).toHaveCount(0);
 });
 
+test("an aria-modal element that is no dialog opens after the third Tab", async ({ page }) => {
+  await walkPast(page, "/late-dialog/aria-modal-only.html", () => page.locator("[aria-modal=true]").waitFor({ timeout: 5000 }));
+});
+
 test("a dialog that is not modal opens after the third Tab and takes no focus", async ({ page }) => {
   await walkPast(page, "/late-dialog/non-modal-dialog.html", () => page.locator("[role=dialog]").waitFor({ timeout: 5000 }));
   expect(await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))).toBe(false);
