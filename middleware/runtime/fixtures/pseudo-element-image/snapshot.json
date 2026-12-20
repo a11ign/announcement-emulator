@@ -875,7 +875,8 @@
 "state": {},
 "childrenIx": [
 2,
-7
+7,
+10
 ],
 "wordStarts": [
 0,
@@ -1633,6 +1634,300 @@
 "width": 300,
 "height": 20
 }
+},
+{
+"depth": 2,
+"ix": 10,
+"uid": 10,
+"role": "link",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 2,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "MARKER LINK",
+"htmlTag": "a",
+"display": "inline",
+"language": "en-US",
+"defaultActionVerb": "jump",
+"location": {
+"left": 0,
+"top": 200,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 200,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": true,
+"lineThrough": false,
+"state": {
+"focusable": true,
+"linked": true
+},
+"childrenIx": [
+11,
+13
+],
+"wordStarts": [
+0,
+5
+],
+"wordEnds": [
+4,
+8
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+],
+"url": "http://fixture.invalid/marker"
+},
+{
+"depth": 3,
+"ix": 11,
+"uid": 11,
+"role": "staticText",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"name": "MARKER LINK",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 220,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 220,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 12.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+12
+],
+"wordStarts": [
+0
+],
+"wordEnds": [
+11
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 4,
+"ix": 12,
+"uid": 12,
+"role": "inlineTextBox",
+"nameFrom": "contents",
+"value": "",
+"indexInParent": 0,
+"standardActions": [],
+"hasPopup": "",
+"name": "MARKER LINK",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"state": {},
+"wordStarts": [
+0
+],
+"wordEnds": [
+11
+],
+"sentenceStarts": [
+0
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+],
+"childrenIx": [],
+"location": {
+"left": 0,
+"top": 240,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 240,
+"width": 300,
+"height": 20
+}
+},
+{
+"depth": 3,
+"ix": 13,
+"uid": 13,
+"role": "genericContainer",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 1,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"htmlTag": "::marker",
+"display": "inline-block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 260,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 260,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4278190080,
+"backgroundColor": 4280361249,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"childrenIx": [
+14
+],
+"wordStarts": [
+0,
+8,
+13,
+16,
+19,
+21,
+23,
+27,
+34,
+40,
+42,
+47,
+51,
+56,
+66,
+73,
+82,
+85,
+92,
+97,
+98
+],
+"wordEnds": [
+7,
+12,
+15,
+18,
+21,
+22,
+26,
+33,
+40,
+41,
+46,
+50,
+55,
+65,
+72,
+81,
+84,
+91,
+96,
+98,
+101
+],
+"sentenceStarts": [
+0,
+42
+],
+"sentenceEnds": [],
+"lineStartOffsets": [
+0
+]
+},
+{
+"depth": 4,
+"ix": 14,
+"uid": 14,
+"role": "image",
+"nameFrom": "none",
+"value": "",
+"indexInParent": 0,
+"standardActions": [
+"doDefault"
+],
+"hasPopup": "",
+"display": "block",
+"language": "en-US",
+"defaultActionVerb": "clickAncestor",
+"location": {
+"left": 0,
+"top": 280,
+"width": 300,
+"height": 20
+},
+"unclippedLocation": {
+"left": 0,
+"top": 280,
+"width": 300,
+"height": 20
+},
+"fontFamily": "Geograph, system-ui, sans-serif",
+"fontSize": 16.0,
+"color": 4294967295,
+"backgroundColor": 0,
+"bold": false,
+"italic": false,
+"underline": false,
+"lineThrough": false,
+"state": {},
+"wordStarts": [],
+"wordEnds": [],
+"sentenceStarts": [],
+"sentenceEnds": [],
+"lineStartOffsets": [],
+"childrenIx": []
 }
 ]
 }

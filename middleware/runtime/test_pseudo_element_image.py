@@ -30,6 +30,10 @@ class PseudoElementImage(unittest.TestCase):
     def test_the_image_is_a_graphic_of_the_link(self):
         self.assertEqual(self.found['graphics'], ['graphic, link'])
 
+    def test_an_image_in_another_pseudo_element_of_a_link_is_not_one(self):
+        self.assertIn('MARKER LINK, link', self.found['links'])
+        self.assertNotIn('MARKER LINK, , link', ' | '.join(self.found['links']))
+
     def test_a_link_without_one_is_as_it_was(self):
         self.assertIn('APPLY NOW, link', self.found['links'])
         self.assertNotIn('APPLY NOW, , link', ' | '.join(self.found['links']))

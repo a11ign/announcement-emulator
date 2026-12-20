@@ -84,7 +84,7 @@ class PN:
     def is_pseudo_element_image_in_link(self):
         """An image in a `::before` or `::after` box that sits in a link (A11-765): `a.button::after { content: url(...) }`."""
         box = self.parent
-        if box is None or not str(box.raw.get('htmlTag') or '').startswith('::'): return False
+        if box is None or box.raw.get('htmlTag') not in ('::before', '::after'): return False
         while box is not None and box.role != 'link': box = box.parent
         return box is not None
 
