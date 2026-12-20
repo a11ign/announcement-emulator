@@ -21,6 +21,7 @@
   "cause": "VARCHAR",
   "class": "VARCHAR",
   "whose": "VARCHAR",
+  "dialog": "VARCHAR",
   "before_left": "INTEGER",
   "before_top": "INTEGER",
   "before_width": "INTEGER",

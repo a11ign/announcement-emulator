@@ -20,6 +20,7 @@ said of third parties' pages: **they stay on this host, and are never committed 
 | `two-by-two` | how many units hold each pair of values of any two columns: `--a verdict --b fleet_agrees` |
 | `fleet-disagrees` | units whose two fleet captures were not told the same |
 | `smooth-scroll` | stops off the screen at the key press that the scroll brought into the window, by `scroll-behavior` and by whether the fleet said `off screen` (A11-627); the first stop of each move of the window |
+| `dialog-drift` | the stops inside a modal dialog that one side or both recorded (A11-742), by which side saw it (`dialog`), the verdict and whose a miss is |
 
 `two-by-two` counts every build and reading of the table: name one of them as `--a`, or write SQL with a `WHERE`, to keep them apart.
 
@@ -39,6 +40,7 @@ The table is `units`; `columns.json` has the types. A column the reading did not
 | `verdict`, `in_figure`, `stable` | `agree` or `miss` for a unit of the figure; else why it is in none (`page-state`, `fleet-differs`, `unfinished-sweep`, `second-lap`, `outside-page`, `not-reached`) |
 | `cause`, `class` | the measure's class of the unit, and, for a miss, the group `round2_records.py` counts it in: `round.py`'s cause and the channel |
 | `whose` | see below |
+| `dialog` | for a Tab stop of the fleet's lap that stands inside a modal dialog: `both` where the fleet's capture and Foresay's reading each recorded it, `fleet only` or `foresay only` where one did (see below). Empty otherwise, and for every unit of a capture that has no `dialogEvents` list |
 | `before_*`, `after_*` | the element in the tree in force at the key press, and in the first tree at least 100 ms after it: `left`, `top`, `width`, `height` (CSS pixels of the document), `offscreen`, `clipped_by`, `clipped_shut`, and the page's `scroll_x`, `scroll_y`. Stops and the clicked field only |
 | `viewport_width`, `viewport_height`, `scroll_dx`, `scroll_dy` | the window at the press, and how far the page scrolled between the two trees |
 | `stays_off_screen`, `foresay_says_off_screen`, `fleet_says_off_screen` | what the runtime decided, and whether each side said `off screen` |
@@ -52,12 +54,24 @@ The table is `units`; `columns.json` has the types. A column the reading did not
 The first rule that holds:
 
 1. `page state`: the measure left the unit out as page state, or counted it as that cause, or `unexplained_split.py` shows the fleet had a control open or stood behind what it opened (the second needs `--proof`).
-2. `unknown`: the page was under a dialog the fleet never says.
-3. `walk start` (stops): Foresay's stop is past the number of Tabs the fleet pressed, or the miss is in the unbroken run at the start of the fleet's lap whose first stop Foresay meets later.
-4. `browser` (stops): a ring stop the fleet's browser takes and the test's Chromium never focuses. The same words come at least twice in the fleet's lap, and every time they are a miss with no stop of Foresay's standing against it, between two agreed stops that stand next to each other in Foresay's walk, at a control that is none of Foresay's stops. A one-off skipped stop is not one. The case that motivated it is trello.com's consent dialog, whose ring holds a skip link that Chromium's Tab never focuses (A11-627's worker logged every `focusin` of the frozen copy). Only this column says so: the measure and the figure are as they were.
-5. `foresay`: any other miss, whatever its cause: one `round.py` puts down to the Chromium build is one too (`class` says which).
+2. `page drift: dialog` (stops): the unit is a miss, and its `dialog` is `fleet only` or `foresay only`: a modal dialog that one side recorded and the other did not stands over it (see below). It is the page's, not a miss of Foresay's.
+3. `unknown`: the page was under a dialog the fleet never says.
+4. `walk start` (stops): Foresay's stop is past the number of Tabs the fleet pressed, or the miss is in the unbroken run at the start of the fleet's lap whose first stop Foresay meets later.
+5. `browser` (stops): a ring stop the fleet's browser takes and the test's Chromium never focuses. The same words come at least twice in the fleet's lap, and every time they are a miss with no stop of Foresay's standing against it, between two agreed stops that stand next to each other in Foresay's walk, at a control that is none of Foresay's stops. A one-off skipped stop is not one. The case that motivated it is trello.com's consent dialog, whose ring holds a skip link that Chromium's Tab never focuses (A11-627's worker logged every `focusin` of the frozen copy). Only this column says so: the measure and the figure are as they were.
+6. `foresay`: any other miss, whatever its cause: one `round.py` puts down to the Chromium build is one too (`class` says which).
 
 An agreed unit no rule names has none.
+
+### The dialog column (A11-742)
+
+The fleet's capture records each page dialog that opens or closes during its walk as `dialogEvents` (`@a11ign/screenreader-worker/capture-events`, A11-743), and Foresay's report records the same shape in its `dialogs` (A11-742). The two are lined up here, and only for a capture whose `dialogEvents` is a list: a capture made before protocol 34 has no such key, and `null` is a watch that could not be read, so a capture of either kind has an empty `dialog` and the rule above does not apply to it.
+
+- Only modal events take part. A dialog that is not modal does not hold Tab.
+- A fleet dialog and a Foresay dialog are the same when their `role` and `name` are equal (`null` with `null`), the n-th of one side with the n-th of the other by the step it opened at. The steps need not be equal: a timer meets the two walks at a different press.
+- A dialog runs from the step it opened at to the step it closed at, or to the end of the walk. The fleet's stop `i` (the stop of Tab press `i + 1`) is inside it when `start <= i < end`: a dialog seen at step 3 is after the third Tab, so it holds the fourth press's stop, which is place 3. A dialog opened outside the walk (step `null`) holds no stop, unless it was there at the start (trigger `load`).
+- `both` stops keep their verdict and `whose`: what is read inside the dialog is compared as usual. A stop inside a dialog that one side only recorded has `fleet only` or `foresay only`, and where it is a miss, `whose` is `page drift: dialog`. Where a dialog of the page is both's and another is one side's, the one side's decides.
+- Foresay's events come from the top document only, as the worker's watch does: a dialog inside a frame (allbirds.com's, which is in a cross-site frame) is on neither side's record, and so is in no span here.
+- The measure's figure and `in_figure` are as they were: this says whose a miss is, and changes what no figure counts. A reading made before Foresay recorded `dialogs` reads as one that had none, so a fleet dialog in a capture of protocol 34 or later shows as `fleet only` against it.
 
 ## The pages
 

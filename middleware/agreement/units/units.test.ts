@@ -30,10 +30,10 @@ const rows = [
 
 const units = (...args: string[]) => spawnSync(process.execPath, [join(here, "units.mjs"), ...args], { encoding: "utf8" });
 
-const table = () => {
+const table = (made: Record<string, unknown>[] = rows) => {
   const out = mkdtempSync(join(tmpdir(), "ae-units-"));
   mkdirSync(join(out, "units"));
-  writeFileSync(join(out, "units", "units.jsonl"), rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
+  writeFileSync(join(out, "units", "units.jsonl"), made.map((row) => `${JSON.stringify(row)}\n`).join(""));
   const built = units("build", out);
   assert.equal(built.status, 0, built.stderr);
   return out;
@@ -67,6 +67,23 @@ test("the saved queries answer from the rows", () => {
     assert.deepEqual(asked(out, "two-by-two", "--a", "verdict", "--b", "fleet_agrees"), [["agree", "0", "1", "0"], ["miss", "1", "0", "7"]]);
     assert.deepEqual(asked(out, "fleet-disagrees").map((row) => row.slice(3)), [["5", "Fees, link, off screen", "Fees, link"]]);
     assert.deepEqual(asked(out, "smooth-scroll"), [["r", "b", "devtools-linux", "true", "1", "0"], ["r", "b", "devtools-linux", "false", "2", "1"]]);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test("dialog-drift counts the stops inside a modal dialog by the side that saw it", () => {
+  const drift = "page drift: dialog";
+  const out = table([
+    { ...stop, i: 0, dialog: "both" }, { ...stop, i: 1, dialog: "both", verdict: "agree", class: "agree", whose: null },
+    { ...stop, i: 2, dialog: "fleet only", whose: drift }, { ...stop, i: 3, dialog: "fleet only", whose: drift }, { ...stop, i: 4, dialog: "foresay only", whose: drift },
+    { ...stop, i: 5, dialog: null }, { ...stop, i: 6, channel: "links", dialog: "both" },
+  ]);
+  try {
+    assert.deepEqual(asked(out, "dialog-drift"), [
+      ["r", "b", "devtools-linux", "both", "agree", "null", "1"], ["r", "b", "devtools-linux", "both", "miss", "foresay", "1"],
+      ["r", "b", "devtools-linux", "fleet only", "miss", drift, "2"], ["r", "b", "devtools-linux", "foresay only", "miss", drift, "1"],
+    ]);
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

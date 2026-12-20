@@ -8,3 +8,14 @@ cd middleware/runtime && python3 -m unittest test_dialog_events test_late_dialog
 cd .. && pnpm exec rstest run src/late-dialog.test.ts src/dialog-event-shape.test.ts src/format.test.ts agreement/late_dialog_probe.test.ts src/user-docs.test.ts
 pnpm run typecheck && pnpm run lint
 ```
+
+# A11-742, step 2 of 3: the scorer lines the two sides' dialogs up
+
+`agreement/units/build_units.py` pairs the modal dialogs of a capture's `dialogEvents` with those of Foresay's report `dialogs` (by role and name), gives each fleet Tab stop a `dialog` column (`both`, `fleet only`, `foresay only`), and classes a miss inside a one-sided dialog `page drift: dialog` in `whose`. A capture with no `dialogEvents` list is scored as before. Saved query `dialog-drift`.
+
+Acceptance:
+```bash
+cd middleware && python3 -m unittest agreement.units.test_build_units
+pnpm exec rstest run agreement/units
+pnpm run typecheck && pnpm run lint
+```
