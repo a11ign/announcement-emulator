@@ -127,6 +127,13 @@ class Runs(Base):
         self.assertEqual(got['lostEvents'], {'total': 4, 'byCause': {'no-tree': 2, 'no-node': 1}, 'pages': {A: 3}})
         self.assertEqual((got['playwright'], got['where'], got['workers'][0]['chromium']), ('1.66.0', 'linux', '160.0.0.0'))
 
+    def test_the_walks_own_start_span_is_no_lost_move_of_the_page(self):
+        span = {'cause': 'ignored', 'count': 1, 'atMs': 3000, 'reasons': ['notRendered'], 'elements': ['`span`']}
+        later = {**span, 'atMs': 9000}      # a second bare span the page itself had focused: the walk made one, and one only
+        got = self.entry(spec(A, predicted(lost=[span])), spec(B, predicted(lost=[later, span, {'cause': 'no-node', 'count': 1, 'atMs': 5000}])), lostEvents=4)
+        self.assertEqual(got['lostEvents']['pages'], {B: 2})
+        self.assertEqual(got['lostEvents']['byCause'], {'ignored': 1, 'no-node': 1})
+
     def test_a_run_says_which_pages_have_no_load_sweep_or_an_empty_one(self):
         c, d = 'https://c.example/', 'https://d.example/'
         got = self.entry(spec(A, predicted(sweep=None)), spec(B, predicted(lists={'links': []})), spec(c, predicted(lists={'links': ['Home, link']})), spec(d, predicted(sweep='dialog', lists={'links': ['Close, link']})),
