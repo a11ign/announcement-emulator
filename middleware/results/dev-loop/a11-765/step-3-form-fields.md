@@ -17,3 +17,11 @@ The sweep's disclosure probe (Enter on a control announced `collapsed`, NVDA+Tab
 ## What it moved (replay of the `a765-1b` recordings, both builds; the figures of the readings are in `pass-3.md`)
 
 18439 `formFields`: +23 units. Elsewhere: 18103, 18111 and 18122 form fields move both ways by 1-3 units each (the walk's order changes where a page has a collapsed control: the probes there now continue as the fleet's does).
+
+## Independent review of the fix (read-only subagent) and what came of it
+
+- Same offset, different line after a buffer rebuild: the restore returned early on the offset alone. Fixed: it compares the line too (test added).
+- A stored empty line text would have sent `place_caret('')` to the first line. Fixed: an empty text is left alone (test added).
+- Repeated line text (many identical "Select, combo box, collapsed" lines): the fallback `place_caret(text)` takes the first match. Not fixed: it is reached only when the offset's line changed, which the replays and readings never showed; a limit, named here.
+
+These two guards change only edge cases the readings never reached, so the readings above stand; they were not re-taken.

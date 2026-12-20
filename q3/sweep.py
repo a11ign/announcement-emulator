@@ -196,8 +196,10 @@ def put_caret_back(w, place):
     is made from a tree alone: the key is refused), and NVDA's fall-through for the refused Enter takes the caret to the tree's own focus, a control far from the one probed, which ended 18439's backward walk after six of
     its 33 fields. The offset is kept where the line there is the same; where the buffer was rebuilt, the line is looked for."""
     offset, text = place
-    if w.d.caret()[0] == offset: return
-    if w.driver.line_at(w.d.b, offset)[2] == text: w.driver.set_caret(w.d.b, offset)
+    if not text: return      # a caret past the text, or on an empty line, has no line to look for: `place_caret('')` would take the first line
+    same_line = w.driver.line_at(w.d.b, offset)[2] == text
+    if w.d.caret()[0] == offset and same_line: return
+    if same_line: w.driver.set_caret(w.d.b, offset)
     else:
         try: w.d.place_caret(text)
         except RuntimeError: pass

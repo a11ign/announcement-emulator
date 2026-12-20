@@ -53,5 +53,15 @@ class Probe(unittest.TestCase):
         self.assertIsNone(sweep.disclosure_probe(w, 'Refund policy, button'))
         self.assertEqual((w.keys, w.d.caret()), ([], (40, 40)))
 
+    def test_a_caret_with_no_line_text_is_left_alone(self):
+        w = Walker(caret=10); w.d.sel = [10, 10]
+        sweep.put_caret_back(w, (10, ''))
+        self.assertEqual((w.d.caret(), w.driver.set_to), ((10, 10), []))
+
+    def test_the_same_offset_on_another_line_is_looked_for_by_its_text(self):
+        w = Walker(caret=10, moved_by=())
+        sweep.put_caret_back(w, (10, 'Refund policy, button\n'))
+        self.assertEqual(w.d.caret(), (40, 40))
+
 
 if __name__ == '__main__': unittest.main()
