@@ -291,3 +291,30 @@ class IndexOfARecordedPass(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+class TheBudgetWrapperNestsOnce(unittest.TestCase):
+    """replay_pass.sh re-launches itself under `agent-org budget run` only while ATOMAUT_BUDGET_JOBS is unset. atomaut v0.423 sets that
+    name; a script that tested the old name (AGENT_ORG_BUDGET_JOBS) re-launched itself without end and fork-bombed the host (2026-12-20)."""
+
+    STAND_IN = ('#!/bin/sh\n'
+                '[ "$1" = budget ] || exit 9\n'
+                'while [ "$1" != "--" ]; do shift; done; shift\n'
+                'echo nest >> "$NEST_LOG"\n'
+                '[ "$(wc -l < "$NEST_LOG")" -gt 3 ] && exit 7\n'
+                'ATOMAUT_BUDGET_JOBS=2 exec "$@"\n')
+
+    def test_a_run_outside_the_budget_is_wrapped_exactly_once(self):
+        import subprocess
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'replay_pass.sh')
+        with tempfile.TemporaryDirectory() as tmp:
+            tool = write(os.path.join(tmp, 'bin', 'agent-org'), self.STAND_IN)
+            os.chmod(tool, 0o755)
+            log = os.path.join(tmp, 'nest.log')
+            env = {k: v for k, v in os.environ.items() if not k.endswith('BUDGET_JOBS')}
+            env.update(PATH=os.path.join(tmp, 'bin') + os.pathsep + env.get('PATH', ''), NEST_LOG=log)
+            done = subprocess.run(['/bin/sh', script, os.path.join(tmp, 'out'), '--recordings', os.path.join(tmp, 'none')],
+                                  env=env, capture_output=True, text=True, timeout=30)
+            with open(log) as f: nests = len(f.read().splitlines())
+        self.assertEqual(nests, 1, 'the budget wrapper must be entered once, then the script must run inside it')
+        self.assertIn('no recordings at', done.stderr, 'inside the wrapper the script goes on to its own checks')
