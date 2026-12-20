@@ -8,12 +8,14 @@ It attaches to the Playwright tests you already have. Wrap your config once in `
 
 **Install.** `npm i -D @a11ign/foresay@preview`, then `npx foresay install`, which downloads a pinned, checksummed runtime (a download of about 8 to 10 MB, about 27 to 41 MB unpacked). No Docker, and no browser is bundled. The [README](https://github.com/a11ign/announcement-emulator/blob/main/middleware/README.md) has the whole quick start.
 
-**Placeholder until the final exam round reports:** these are the figures of the latest held-out round (round four, measured 2026-12-15), and they are advisory, never evidence. Each is the share of real NVDA announcements that the prediction matched word for word, on pages Foresay had not been tuned on.
+**Placeholder until the final exam round reports:** these are the figures of the production exam of 2026-12-17, the ones in the version list, and they are advisory, never evidence. Each is the share of real NVDA announcements that the prediction matched word for word, on pages Foresay had not been tuned on.
 
 | Playwright | Chromium | Linux (x64) | macOS |
 |---|---|---|---|
-| 1.66.0 | 160.0.8195.19 | 89.8% of 3468 units on 21 pages | 86.6% of 3415 units on 20 pages |
-| 1.65.1, 1.65.2 | 159.0.8154.6 | 89.9% of 3468 units on 21 pages | 88.2% of 3535 units on 21 pages |
+| 1.66.0 | 160.0.8195.19 | 94.3% on 22 pages | 88.2% on 22 pages |
+| 1.65.1, 1.65.2 | 159.0.8154.6 | 94.0% on 22 pages | 87.4% on 22 pages |
+
+A later exam, on 2026-12-19 with an earlier build of Foresay than this one, measured less: on Linux 92.8% on 22 fresh pages (Chromium 160 and 159, saved copies of the pages), on macOS 79.8% and 82.6% on 20 pages (the live pages). It is not in the version list yet.
 
 The figures leave some things out, chiefly: the words on which two NVDA readings of the same page disagreed with each other (with those counted, they are 82% to 87%); the lists of a page that NVDA was read with while a control was pressed open (with those counted, 84% to 88%); pages, and parts of a page, that the two sides saw in a different state, such as a consent banner open on one side only; and, where a long page ran out of time, everything after the point reached.
 
