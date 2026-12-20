@@ -77,6 +77,27 @@ def standing(oracle, predicted):
     return places
 
 
+def stop_places(oracle, predicted):
+    """{place in `oracle`: the place in `predicted`} for the stops measure.compare scores apart from `standing` (A11-755): a moved stop (an `order` unit) stands against the predicted stop it moved to, and a stop that
+    stands where it stood stands there, though the matching left it out."""
+    in_matching = {i for i, _ in measure.alignment(oracle, predicted)[0]}
+    places = {}
+    for i, (state, j) in enumerate(measure.stop_order(oracle, predicted)):
+        if state == measure.ORDER: places[i] = j
+        elif state == measure.AGREED and i not in in_matching: places[i] = i
+    return places
+
+
+def scored_places(channel, compared, predicted):
+    """{position in `compared`: place in `predicted`}: `standing`, with a stop's own place where the unit was scored against it (`stop_places`)."""
+    oracle = [row['expected'] for row in compared]
+    placed = standing(oracle, predicted)
+    if channel == 'stops':
+        for position, place in stop_places(oracle, predicted).items():
+            if compared[position]['predicted'] == predicted[place]: placed[position] = place
+    return placed
+
+
 def places_of(rows, lists):
     """{(channel, i): place in the predicted list} for the compared units of one page. A report whose words at that place are not the ones the unit was scored with is not the report that was scored."""
     by_channel = collections.defaultdict(list)
@@ -86,7 +107,7 @@ def places_of(rows, lists):
     for channel, compared in by_channel.items():
         compared.sort(key=lambda row: row['i'])
         predicted = lists.get(channel, [])
-        for position, place in standing([row['expected'] for row in compared], predicted).items():
+        for position, place in scored_places(channel, compared, predicted).items():
             row = compared[position]
             if row['predicted'] != predicted[place]: sys.exit(f"build_units.py: the report is not the one that was scored: {row['address']} {channel} {row['i']} was scored with other words")
             found[(channel, row['i'])] = place

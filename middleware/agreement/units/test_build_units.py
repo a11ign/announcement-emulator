@@ -156,6 +156,14 @@ class Standing(unittest.TestCase):
         self.assertEqual(build_units.standing(oracle, predicted), {1: 0, 2: 3})
         self.assertEqual(measure.alignment(oracle, predicted)[0], [(1, 0), (2, 3)])
 
+    def test_a_moved_stop_stands_against_the_stop_it_moved_to(self):
+        import measure
+        oracle, predicted = list('abcd'), list('acbd')
+        rows = measure.compare('stops', oracle, predicted)
+        self.assertEqual([i for i, row in enumerate(rows) if 'order' in row], [1, 2])
+        places = {**build_units.standing(oracle, predicted), **build_units.stop_places(oracle, predicted)}
+        self.assertEqual([predicted[places[i]] for i in range(4)], [row['predicted'] for row in rows])
+
 
 class Base(unittest.TestCase):
     def setUp(self):
