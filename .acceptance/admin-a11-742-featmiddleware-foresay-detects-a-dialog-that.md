@@ -19,3 +19,14 @@ cd middleware && python3 -m unittest agreement.units.test_build_units
 pnpm exec rstest run agreement/units
 pnpm run typecheck && pnpm run lint
 ```
+
+# A11-742, step 3 of 3: Foresay follows the focus into a frame of another site
+
+`runtime/cdp.py` attaches to a frame of another site (a target of its own) through its page, gives it the page's listener, and reads the tree of the frame that holds the focus; `runtime/frame_tree.py` splices that tree under the page's `Iframe` node. Each Tab stop inside allbirds-style signup frames is then predicted. The sample suite's new `site-isolation` project runs the cross-site overlay with `--site-per-process`, and `check-report.mjs` holds its report to a prediction for each control of the frame's dialog.
+
+Acceptance:
+```bash
+cd middleware/runtime && python3 -m unittest test_frame_tree test_cdp test_late_dialog test_resolution_wait test_page_reader
+cd .. && pnpm exec rstest run src/check-report.test.ts
+pnpm run typecheck && pnpm run lint
+```

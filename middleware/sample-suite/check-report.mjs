@@ -49,6 +49,8 @@ const DIALOGS = {
 };
 // The frame the page above cannot read, named by its title: its overlay is a dialog in a frame at step 3 (the frame's own dialog, where the frame can be read, is a second mark).
 const OVERLAYS = { "a full-viewport frame from another site takes the focus after the third Tab": "Sign Up via Text for Offers" };
+// A11-742 step 3: what a frame of another site (a target of its own) must have said for the stops inside it, one wording of each of the dialog's two controls
+const INSIDE_FRAMES = { "a full-viewport frame from another site takes the focus after the third Tab": ["Join, button", "Phone number, edit"] };
 const tests = [];
 (function walk(suite) { for (const s of suite.suites ?? []) walk(s); for (const spec of suite.specs ?? []) for (const t of spec.tests) tests.push({ title: spec.title, results: t.results }); })({ suites: report.suites });
 
@@ -100,6 +102,7 @@ for (const { title, results } of tests) {
   if (OVERLAYS[title] && !(data.dialogs ?? []).some((d) => d.scope === "frame" && d.step === 3 && d.name === OVERLAYS[title])) problems.push(`${title}: no mark at step 3 for the frame overlay "${OVERLAYS[title]}"`);
   const said = data.predictedSpeech.map((s) => s.text).join(" | ").toLowerCase();
   for (const part of HEARD[title] ?? []) if (!said.includes(part.toLowerCase())) problems.push(`${title}: nothing predicted contains "${part}"`);
+  for (const part of INSIDE_FRAMES[title] ?? []) if (!said.includes(part.toLowerCase())) problems.push(`${title}: no stop inside the frame was predicted (nothing contains "${part}")`);
   speech += data.predictedSpeech.length; sweeps += data.sweeps.length; flags += data.flags.length;
   if (data.treeSource !== "devtools") problems.push(`${title}: the output does not say its tree came through the DevTools port (${data.treeSource})`);
   const want = EXPECTED[title] ?? [], got = data.flags.map((f) => f.flag);

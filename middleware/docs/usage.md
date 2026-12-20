@@ -96,6 +96,8 @@ When a page opens a dialog of its own while the test is running (a signup offer 
 
 `step` counts the Tab presses the page had heard when the dialog was seen (`step 3` is after the third Tab and before the fourth), and a dialog that was there before the first Tab says `before the first Tab`. Only a dialog that is marked as one (`role="dialog"` or `role="alertdialog"`) and as modal (`aria-modal="true"`) is told; one inside a frame says `(in a frame)`. The line is a fact about the page, as the fleet's captures record it, and not a prediction of speech. A native `alert`, `confirm` or `prompt` box is not part of the page, and has its own line (`native confirm box opened at step 3`). No speech is predicted for it.
 
+A frame of another site that takes the focus, as a signup offer that covers the page does, is read too: while the focus is in it, each Tab stop inside the frame is predicted as it is in the page, and the first one says the frame's dialog by its role and name (`Sign Up via Text for Offers, frame, Sign up for texts, dialog`). Only the frame that holds the focus is read. This matters where the browser runs the frame in a process of its own (site isolation): a frame in the page's own process was always part of the page's tree.
+
 ### `predicted-nvda-speech.json`
 
 | field | |

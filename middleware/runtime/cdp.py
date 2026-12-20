@@ -9,7 +9,7 @@ Each page's tree is read and converted in a process of its own (page_reader.py, 
 """
 import datetime, json, math, os, re, sys, threading, time
 
-import focus_tree, page_reader
+import focus_tree, frame_tree, page_reader
 from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools, connect
 from predict import is_time      # what the predictor orders events by
 
@@ -371,6 +371,7 @@ class Cdp(Devtools):
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
         self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
+        self.frames = {}; self.frame_count = {}; self.focus_frame = {}      # frames: a frame's session -> {'page': the page's session, 'id': the frame's id, 'number': its number in the page}; frame_count: a page's session -> how many frames it has had; focus_frame: a page's session -> the session of the frame that has the focus
         self.page_readers = None if RAW_LOG or CONVERSATION_LOG else page_reader.PageReaders(page_reader.command(port, verify))
         self.thread = threading.Thread(target=self._run, daemon=True, name='cdp'); self.thread.start()
         self.trees = threading.Thread(target=self._trees, daemon=True, name='trees'); self.trees.start()
@@ -384,7 +385,7 @@ class Cdp(Devtools):
         while not self.stopped:
             self.ws = self._connect()
             if self.ws is None: return
-            self.installed.clear(); self.target_of.clear(); self.url_of.clear(); self.generation += 1
+            self.installed.clear(); self.target_of.clear(); self.url_of.clear(); self.frames.clear(); self.frame_count.clear(); self.focus_frame.clear(); self.generation += 1
             if self.page_readers and self.generation > 1: self.page_readers.restart()      # the first browser is the one the spare is connecting to
             with self.wake: self.wanted.clear()      # the tree reader takes from it under this lock
             try:
@@ -400,8 +401,9 @@ class Cdp(Devtools):
         if 'id' in m: return self._answered(m)
         method = m.get('method')
         if method == 'Target.targetInfoChanged' and m['params']['targetInfo']['type'] == 'page': self.url_of[m['params']['targetInfo']['targetId']] = m['params']['targetInfo']['url']
-        if method == 'Target.attachedToTarget' and m['params']['targetInfo']['type'] != 'page' and m['params'].get('waitingForDebugger'):
-            self._send('Runtime.runIfWaitingForDebugger', {}, m['params']['sessionId'])      # a frame of another site, a worker: not read here, and not to be kept waiting
+        if method == 'Target.attachedToTarget' and m['params']['targetInfo']['type'] == 'iframe' and m.get('sessionId') in self.target_of: self._install_frame(m['params']['sessionId'], m['sessionId'], m['params']['targetInfo']['targetId'])      # a frame of another site, in a page that is read (the page's own session says so)
+        elif method == 'Target.attachedToTarget' and m['params']['targetInfo']['type'] != 'page' and m['params'].get('waitingForDebugger'):
+            self._send('Runtime.runIfWaitingForDebugger', {}, m['params']['sessionId'])      # a worker, a frame of no page that is read: not read here, and not to be kept waiting
         if method == 'Target.attachedToTarget' and m['params']['targetInfo']['type'] == 'page':
             self.target_of[m['params']['sessionId']] = m['params']['targetInfo']['targetId']; self.url_of[m['params']['targetInfo']['targetId']] = m['params']['targetInfo']['url']
             self._install(m['params']['sessionId'], m['params']['targetInfo']['targetId'])
@@ -409,6 +411,8 @@ class Cdp(Devtools):
             self._send('Target.attachToTarget', {'targetId': m['params']['targetInfo']['targetId'], 'flatten': True})
         elif method == 'Target.detachedFromTarget':      # a page that is closed answers nothing more: what is waiting for it is told so
             gone = m['params'].get('sessionId')
+            frame = self.frames.pop(gone, None)
+            if frame and self.focus_frame.get(frame['page']) == gone: self.focus_frame.pop(frame['page'], None)      # a frame that is gone holds the focus no more
             page = (self.generation, self.target_of.pop(gone, None))
             self.readers.pop(page, None)      # its uids are of no use to a page that is gone
             if self.page_readers: self.page_readers.drop(page)
@@ -432,7 +436,10 @@ class Cdp(Devtools):
             session = m.get('sessionId')
             if event.get('e') == 'tick': self._want(session, event.get('why', 'tick')); return      # a note for the tree reader, not an event for the predictor
             event = stamp_time(event, round(time.time() * 1000))      # before anything else is done with it: the page chose what `t` is
-            target = self.target_of.get(session)
+            frame = self.frames.get(session)      # told by the listener of a frame of another site: it is the page's event, from a frame
+            target = self.target_of.get(frame['page'] if frame else session)
+            if frame: event['inFrame'] = True
+            self._note_focus(frame['page'] if frame else session, session if frame else None, event)
             event['pageUrl'] = self.url_of.get(target)      # the address of the page the frame is in: a frame's own address is not the page's
             if target is not None: event['page'] = self._page_number(self.generation, target)
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
@@ -470,6 +477,7 @@ class Cdp(Devtools):
 
     def _want(self, session, why):
         if not session: return
+        if session in self.frames: session = self.frames[session]['page']      # what a frame says is for the tree of the page that holds it
         with self.wake: self.wanted.setdefault(session, set()).add(why); self.wake.notify()
 
     def _read(self, session, target, generation, cost=None):
@@ -599,7 +607,7 @@ class Cdp(Devtools):
         target = self.target_of.get(session)
         if target is None: return 0
         started = time.time(); generation = self.generation; cost = {}
-        try: converted = self._read(session, target, generation, cost)
+        try: converted = self._read_frame(session, self._read(session, target, generation, cost), cost)
         except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError) as e: return self._read_failed(generation, target, e)      # the page is gone, or navigating: the next note reads it again
         except Exception as e:      # a tree this cannot convert is one tree lost, and not the end of the trees
             import traceback; traceback.print_exc(); return self._read_failed(generation, target, e)
@@ -641,7 +649,44 @@ class Cdp(Devtools):
         self._send('Page.enable', {}, session)      # the script below is run on each new document only while the Page domain is enabled
         self._send('Page.addScriptToEvaluateOnNewDocument', {'source': LISTENER}, session)
         self._send('Runtime.evaluate', {'expression': LISTENER}, session)      # the document already there
+        self._send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True}, session)      # a frame of another site is a target, and the browser says so to the page that holds it
         self._send('Runtime.runIfWaitingForDebugger', {}, session)
+
+    def _install_frame(self, session, page_session, frame_id):
+        """A frame of another site is a target of its own, and its listener is the page's (LISTENER): the keys and focus moves in it are told as the page's own, with `inFrame`, and its tree is read where it holds the focus (`_read_frame`). The frame is
+        held until its listener is in, as a page is (`Runtime.runIfWaitingForDebugger`)."""
+        number = self.frame_count[page_session] = self.frame_count.get(page_session, 0) + 1
+        self.frames[session] = {'page': page_session, 'id': frame_id, 'number': number}
+        self._send('Runtime.enable', {}, session)
+        self._send('Runtime.addBinding', {'name': '__ae'}, session)
+        self._send('Accessibility.enable', {}, session)
+        self._send('Page.enable', {}, session)
+        self._send('Page.addScriptToEvaluateOnNewDocument', {'source': LISTENER}, session)
+        self._send('Runtime.evaluate', {'expression': LISTENER}, session)
+        self._send('Runtime.runIfWaitingForDebugger', {}, session)
+
+    def _note_focus(self, page_session, frame_session, event):
+        """Which frame has the focus, for the page's next tree: the one a `focusin` was told from, until the page tells one of its own elements (the `iframe` element that holds a frame is the frame's, not the page's)."""
+        if event.get('e') != 'focusin' or event.get('tag') == 'iframe': return
+        if frame_session: self.focus_frame[page_session] = frame_session
+        else: self.focus_frame.pop(page_session, None)
+
+    def _read_frame(self, page_session, page_tree, cost):
+        """`page_tree`, with the tree of the frame that holds the focus under the frame's element; `page_tree` as it was where no frame has the focus, the frame cannot be read, or the page has no element for it (a frame that
+        is not read does not stop the page's tree)."""
+        import axtree
+        holder = self.focus_frame.get(page_session)
+        info = self.frames.get(holder)
+        if not info: return page_tree
+        try:
+            raw = axtree.fetch(lambda commands: self.call_many(commands, holder))
+            tree = axtree.Converter().convert(raw)
+            owner = self.call_many([('DOM.getFrameOwner', {'frameId': info['id']})], page_session)[0]['backendNodeId']
+        except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError, KeyError, IndexError, TypeError): return page_tree
+        spliced = frame_tree.splice(page_tree, tree, owner, info['number'])
+        if spliced is None: return page_tree
+        cost['frameNodes'] = len(tree['nodes'])
+        return spliced
 
     def stop(self):
         self.stopped = True
@@ -663,7 +708,7 @@ class Resolution:
 
     def __init__(self, cdp, session, event, entry):
         self.cdp, self.session, self.event, self.entry = cdp, session, event, entry
-        self.context = None; self.held = None; self.root = None; self.identified = False; self.expected = {'node', 'ax'}; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock(); self.began = time.monotonic(); self.answered_at = {}
+        self.frame = cdp.frames.get(session); self.context = None; self.held = None; self.root = None; self.identified = False; self.expected = {'node', 'ax'}; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock(); self.began = time.monotonic(); self.answered_at = {}
         self.timer = threading.Timer(self.WAIT, self.tell, ('timeout',)); self.timer.daemon = True
 
     def start(self, context):
@@ -672,7 +717,7 @@ class Resolution:
         expression = f'window.__aeFocused && window.__aeFocused.get({self.event["seq"]})'      # the element the listener kept (LISTENER)
         where = {'contextId': context} if context is not None else {}
         self.ask('Runtime.evaluate', {'expression': expression, **where}, self.on_element)
-        self.ask('Runtime.evaluate', {'expression': focus_tree.menu_root_expression(self.event['seq']), **where}, self.on_root)      # answered after the element's, in the order sent
+        if not self.frame: self.ask('Runtime.evaluate', {'expression': focus_tree.menu_root_expression(self.event['seq']), **where}, self.on_root)      # answered after the element's, in the order sent. A frame's elements are of another process, and its list or menu is not in the page's focus tree
 
     def ask(self, method, params, then, optional=False):
         try: self.cdp._post(method, params, self.session, then)
@@ -735,8 +780,13 @@ class Resolution:
 
     def said_by_browser(self):
         """What the answers so far say of the element (`what_is`); an answer of a shape it does not read says nothing, and the event is told as it was."""
-        try: return self.what_is(self.answers.get('node'), self.answers.get('ax'))
+        try: return self.of_frame(self.what_is(self.answers.get('node'), self.answers.get('ax')))
         except (KeyError, IndexError, TypeError, AttributeError, ValueError): return {}
+
+    def of_frame(self, said):
+        """What was said of an element of a frame, with its DOM node as the page's spliced tree holds it (frame_tree.py `namespaced`)."""
+        if self.frame and said.get('backendNodeId') is not None: return {**said, 'backendNodeId': frame_tree.namespaced(said['backendNodeId'], self.frame['number'])}
+        return said
 
     def let_go_of_element(self):
         """The browser's object for the element is released, and the page is not kept holding it."""
@@ -765,7 +815,7 @@ class Resolution:
             self.event['resolution'] = self.how_it_ended() if self.event.get('backendNodeId') is not None else how      # a node the browser named is a `node`, whatever else failed
             self.event['resolveMs'] = dict(self.answered_at)
         self.timer.cancel(); self.cdp._release(self.entry)
-        if self.event.get('backendNodeId') is not None:      # the reader reads the nodes the focus has been on again
+        if self.event.get('backendNodeId') is not None and not self.frame:      # the reader reads the nodes the focus has been on again (the page's reader: not those of a frame)
             with self.cdp.wake: self.cdp.visited.setdefault(self.session, set()).add(self.event['backendNodeId'])
         self.cdp._want(self.session, 'focusin')      # and now the tree is read
 
