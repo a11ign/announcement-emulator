@@ -16,4 +16,5 @@ test "$(ls "$D" | grep -c "\.f[12]\.json$")" -eq 52
 grep -q '^results/production-exam-4-a11-765 snapshots=production-exam-4-a11-765$' middleware/results/dev-loop/rounds.txt
 grep -q '| A11-765 5 |' middleware/results/dev-loop/README.md
 test -f middleware/results/dev-loop/a11-765/pass-5.md
+test -f middleware/results/dev-loop/a11-765/step-1-raw-18413-18419.md
 ```

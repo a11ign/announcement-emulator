@@ -20,3 +20,4 @@ Exam 4 was 93.8% (160) and 93.8% (159) against the first capture (`a765-1b`) and
 * About 3.7 of the 4.7 points are the recapture and its fleet: the fleet now agrees with itself on 99.3% where it agreed on 89.8%, so far fewer units are the fleet's own page state (a moving carousel, a different banner at each pass).
 * It does not say how much of the rise is Foresay's: Foresay read the same pages in both; no reading of the code before #176's fix was taken against the recapture (a reading is 35 minutes).
 * What is left of exam 4 is 1.4-1.5 points of 2,400 units, and the ticket's stop rule asks which of it is the fleet's page state. That list is in the closing note (step 5).
+* The raw reading of 18413's double visits and of 18419 in the new records is in [`step-1-raw-18413-18419.md`](step-1-raw-18413-18419.md): the passes agree at 150 of 150 focus-order stops (29 of 150 before); the double visits that moved are gone.
