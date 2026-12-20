@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { tabThrough } from "./walk.ts";
+import { scrollThrough } from "./settle.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { reachField } from "./field.ts";
 
@@ -25,6 +26,7 @@ const TEXT_FIELD = 'input:not([type]), input[type="text"], input[type="search"],
 for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page }) => {
     await page.goto(address, { waitUntil: "load" });
+    await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
     await page.waitForTimeout(2500);
     await startAtDocumentStart(page);
 
