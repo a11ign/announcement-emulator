@@ -44,7 +44,10 @@ const DIALOGS = {
   "a trapped aria-modal dialog that opens after the third Tab cycles Tab inside it": [["page", "opened", 3, true], ["page", "closed", null, true]],
   "a dialog that is not modal opens after the third Tab and takes no focus": [["page", "opened", 3, false]],
   "a confirm box that opens after the third Tab is dismissed": [["native", "opened", 3, null]],
+  "a full-viewport frame from another site takes the focus after the third Tab": [["frame", "opened", 3, true]],      // the overlay, told by the page above it from the frame it cannot read; a frame that can be read may add its own dialog
 };
+// The frame the page above cannot read, named by its title: its overlay is a dialog in a frame at step 3 (the frame's own dialog, where the frame can be read, is a second mark).
+const OVERLAYS = { "a full-viewport frame from another site takes the focus after the third Tab": "Sign Up via Text for Offers" };
 const tests = [];
 (function walk(suite) { for (const s of suite.suites ?? []) walk(s); for (const spec of suite.specs ?? []) for (const t of spec.tests) tests.push({ title: spec.title, results: t.results }); })({ suites: report.suites });
 
@@ -88,10 +91,12 @@ for (const { title, results } of tests) {
     const closed = marks.filter((m) => m[1] === "closed").length;      // a close's step is that of the Tab it came after: the test closes it by a click, so only that it closed is held
     const opens = marks.filter((m) => m[1] === "opened");
     const wanted = DIALOGS[title].filter((m) => m[1] === "opened");
-    if (JSON.stringify(opens) !== JSON.stringify(wanted)) problems.push(`${title}: the dialogs opened are ${JSON.stringify(opens)}, wanted ${JSON.stringify(wanted)}`);
+    const sameMarks = (got, want) => want.every((w) => got.some((g) => JSON.stringify(g) === JSON.stringify(w))) && (got.length === want.length || got.every((g) => g[0] === "frame"));      // more frame marks are allowed: a frame of the page's own site tells of its own dialog too
+    if (!sameMarks(opens, wanted)) problems.push(`${title}: the dialogs opened are ${JSON.stringify(opens)}, wanted ${JSON.stringify(wanted)}`);
     if (closed !== DIALOGS[title].filter((m) => m[1] === "closed").length) problems.push(`${title}: ${closed} dialog(s) closed, wanted ${DIALOGS[title].filter((m) => m[1] === "closed").length}`);
     for (const d of data.dialogs ?? []) if (d.scope === "page" && !body.includes(`dialog ${d.event} `)) problems.push(`${title}: the text has no line for a dialog that ${d.event}`);
   }
+  if (OVERLAYS[title] && !(data.dialogs ?? []).some((d) => d.scope === "frame" && d.step === 3 && d.name === OVERLAYS[title])) problems.push(`${title}: no mark at step 3 for the frame overlay "${OVERLAYS[title]}"`);
   const said = data.predictedSpeech.map((s) => s.text).join(" | ").toLowerCase();
   for (const part of HEARD[title] ?? []) if (!said.includes(part.toLowerCase())) problems.push(`${title}: nothing predicted contains "${part}"`);
   speech += data.predictedSpeech.length; sweeps += data.sweeps.length; flags += data.flags.length;

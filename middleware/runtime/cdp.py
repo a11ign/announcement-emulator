@@ -176,12 +176,31 @@ LISTENER = r"""(() => {
   // The focus went into a dialog that is open: told when it changes the report (`focusInside` stays once it is true, as the worker's `focusMovedIn` does)
   const markEntered = el => { let changed = false; for (const [dialog, info] of sharedPresent) if (!info.focusInside && dialog.contains(el)) { info.focusInside = true; changed = true; } return changed; };
 
+  // A frame from another site that has taken the focus and covers the viewport (a signup offer's overlay, allbirds' case): its document cannot be read from here (`contentDocument` is null), so the page tells of it as a dialog in a frame,
+  // named by the frame's title. It is taken to be modal: it covers the page and holds the focus. A frame of the page's own site tells of its dialogs itself.
+  const frameOverlay = () => {
+    const f = document.activeElement;
+    if (!f || f.tagName !== 'IFRAME' || f.contentDocument || !visible(f)) return null;
+    const r = f.getBoundingClientRect();
+    if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.9) return null;
+    return {role: 'dialog', name: (f.getAttribute('title') || '').trim().slice(0, 80) || sharedName(f), modal: true};
+  };
+  // A frame takes the focus with no `focusin` in this document: the window hears a blur. A frame that takes it as it is made has the document it begins with (about:blank, which this page can read) and is another one once it has
+  // loaded: the frame's own `load` is heard too (a `load` of an element is not seen from the window, measured).
+  const watchedFrames = new WeakSet();
+  const onBlur = () => setTimeout(() => {
+    const f = document.activeElement;
+    if (f && f.tagName === 'IFRAME' && !watchedFrames.has(f)) { watchedFrames.add(f); f.addEventListener('load', () => setTimeout(() => observe(), 0)); }
+    observe();
+  }, 0);
+
   // Dialogs that are open, and fields with an error message. The flags are made from what appeared; they are reported when the set changes.
   let digest = '';
   const observe = () => {
     const top = window === window.top, found = sharedSync();
     const shared = top ? {open: found, closed: closedSince} : null;
-    const frameDialogs = top ? [] : found.map(({role, name, modal}) => ({role, name, modal}));
+    const overlay = top ? frameOverlay() : null;
+    const frameDialogs = top ? (overlay ? [overlay] : []) : found.map(({role, name, modal}) => ({role, name, modal}));
     const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]')].filter(visible).map(el => ({tag: el.tagName.toLowerCase(), id: el.id || null, names: names(el).slice(0, 3)}));
     const errors = [...document.querySelectorAll('[aria-invalid]:not([aria-invalid="false"])')].map(el => {
       const ids = words(el.getAttribute('aria-errormessage')) || words(el.getAttribute('aria-describedby'));
@@ -289,6 +308,7 @@ LISTENER = r"""(() => {
   const arm = () => {
     for (const [type, handler] of ticks) addEventListener(type, handler, true);
     addEventListener('keydown', onKeydown, true);
+    if (window === window.top) addEventListener('blur', onBlur, true);
     addEventListener('scroll', onScroll, {capture: true, passive: true});
     addEventListener('focusin', onFocus, true);
     if (window !== window.top) addEventListener('focus', onFrameFocus, true);

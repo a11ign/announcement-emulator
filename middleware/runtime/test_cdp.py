@@ -149,6 +149,46 @@ class AFrameThatTakesTheFocus(unittest.TestCase):
         self.assertEqual(self.told('top'), [])
 
 
+# A frame from another site that takes the focus and covers the page (A11-742): the page above hears a blur, and the frame is the active element with no document to read (`contentDocument` is null).
+AN_OVERLAY_FRAME = "globalThis.top = process.argv[2] === 'top' ? globalThis : {};\n" + A_PAGE + r"""
+globalThis.innerWidth = 1920; globalThis.innerHeight = 1000;
+const frame = (width, height, attributes = {title: 'Sign Up via Text for Offers'}, doc = null) => ({...element('iframe', attributes), contentDocument: doc, addEventListener() {}, getBoundingClientRect: () => ({width, height})});
+const blur = async at => { document.activeElement = at; for (const handler of handlers.blur || []) handler({}); await new Promise(done => setTimeout(done, 5)); };
+(async () => {
+  for (const handler of handlers.load || []) handler({});
+  await blur(frame(1920, 1000));                         // told
+  await blur(frame(1920, 1000, {title: 'Other'}, {}));   // a document of the page's own site: it tells of its dialogs itself
+  const late = frame(1920, 1000, {title: 'Late'}, {}); let loaded = () => {}; late.addEventListener = (type, handler) => { if (type === 'load') loaded = handler; };
+  await blur(late);                                      // the document it begins with, before its page has loaded: nothing told yet
+  late.contentDocument = null; loaded();                 // and once it has
+  await new Promise(done => setTimeout(done, 5));
+  await blur(frame(300, 250));                           // an advertisement, not an overlay
+  await blur(element('button', {}));
+  console.log(JSON.stringify(told.filter(note => note.e === 'observe').map(note => note.frameDialogs)));
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class AFrameOverlayFromAnotherSite(unittest.TestCase):
+    def told(self, window='top'):
+        out = subprocess.run(['node', '-e', AN_OVERLAY_FRAME, cdp.LISTENER, window], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        return json.loads(out.stdout)
+
+    def test_a_frame_with_no_document_to_read_that_covers_the_page_and_has_the_focus_is_a_dialog_in_a_frame(self):
+        self.assertIn([{'role': 'dialog', 'name': 'Sign Up via Text for Offers', 'modal': True}], self.told())
+
+    def test_a_frame_that_took_the_focus_as_it_was_made_is_told_once_it_has_loaded(self):
+        self.assertIn([{'role': 'dialog', 'name': 'Late', 'modal': True}], self.told())
+
+    def test_a_frame_of_the_pages_own_site_a_small_frame_and_a_page_with_no_frame_are_not(self):
+        self.assertEqual([r[0]['name'] for r in self.told() if r], ['Sign Up via Text for Offers', 'Late'])
+
+    def test_a_frame_does_not_tell_of_the_frame_in_it(self):
+        self.assertEqual([r for r in self.told('frame') if r], [])
+
+
 def reports_of_a_link(children, document='html'):
     """What the page script tells of a link with these children, as the focus and as a dialog: a text is a string, an element is [tag, attributes, children]."""
     out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children), document], capture_output=True, text=True, timeout=60)

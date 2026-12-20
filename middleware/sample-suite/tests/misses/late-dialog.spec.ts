@@ -38,4 +38,5 @@ test("a full-viewport frame from another site takes the focus after the third Ta
   await walkPast(page, "/late-dialog/frame-overlay.html", () => page.locator("iframe#overlay").waitFor({ timeout: 5000 }), 4);
   expect(await page.evaluate(() => document.activeElement?.id)).toBe("overlay");
   expect(page.frames().length).toBe(2);
+  expect(await page.evaluate(() => document.querySelector<HTMLIFrameElement>("iframe#overlay")!.contentDocument)).toBeNull();      // another site's document: the page cannot read it, so what the middleware says of it is the frame's
 });
