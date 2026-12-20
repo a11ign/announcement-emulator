@@ -23,10 +23,10 @@ class SameWalk(unittest.TestCase):
         for address in walked: self.assertGreaterEqual(rejected[address], 700, address)      # from 705 tab stops (the Equality Act 2010's contents) to 1,770
 
     def test_the_large_project_keeps_the_old_window_and_the_corpus_project_has_none_of_its_own(self):
-        """The corpus project reads each page at the viewport its fleet records say, else Foresay's default, the fleet's (A11-644); the five large pages are still read at the 1008 x 729 of the measurement they belong to."""
+        """The corpus project reads each page at the viewport its fleet records say, else the fleet's innerWidth 1904 x innerHeight 1041 (A11-644, A11-764); the five large pages are still read at the 1008 x 729 of the measurement they belong to."""
         with open(os.path.join(SUITE, 'base.config.ts')) as f: lines = {n: l.split('{ name:')[1].split(', testDir')[1] for l in f for n in ('corpus', 'large') if f'{{ name: "{n}"' in l}
         self.assertIn('use: { viewport: { width: 1008, height: 729 } }', lines['large'])
-        self.assertNotIn('viewport', lines['corpus'])
+        self.assertIn('use: { viewport: { width: 1904, height: 1041 } }', lines['corpus'])      # the fleet's innerWidth x innerHeight (A11-764)
 
 
 if __name__ == '__main__': unittest.main()
