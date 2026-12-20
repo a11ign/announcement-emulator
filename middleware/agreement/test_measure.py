@@ -297,6 +297,14 @@ class StopOrder(unittest.TestCase):
             self.assertEqual(set(counts) - {'order'}, set(), (seed, counts))
             self.assertLessEqual(counts.get('order', 0), 12, seed)
 
+    def test_a_stop_that_did_not_move_is_never_an_order_unit(self):
+        # A11-755's decision: units only for the stops that moved (S0 and the S2/S3 swap), though S1 and S4 have lost their neighbours
+        oracle = [f'S{k}, link' for k in range(6)]
+        predicted = ['X1, link', 'S1, link', 'S3, link', 'S2, link', 'S4, link', 'S0, link', 'S5, link']
+        moved = sorted(r['i'] for r in measure.compare('stops', oracle, predicted) if 'order' in r)
+        self.assertEqual(moved, [0, 2, 3])
+        self.assertEqual([r['i'] for r in measure.compare('stops', oracle, predicted) if not r['ok']], [0, 2, 3])
+
     def test_one_missing_stop_is_one_miss_and_no_order_unit(self):
         walk = self.walk()
         self.assertEqual(self.counts(walk, walk[:5] + walk[6:]), {'no counterpart': 1})

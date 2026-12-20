@@ -70,7 +70,7 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
   comparable the page's title and its heading and link counts are the same in the fleet's census and the tree. A page that is not is listed and not compared.
 Beside the figure: the two fleet captures against each other and the two passive runs against each other, by the same rules, so that how far the page itself moves between two readings is on the page.
 Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
-import argparse, base64, collections, hashlib, json, os, re, sys
+import argparse, base64, bisect, collections, hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -323,10 +323,10 @@ AGREED, ORDER, MISS = 'agreed', 'order', 'miss'
 
 def stop_order(oracle, predicted):
     """For each oracle index of a Tab walk, (AGREED, None), (ORDER, the predicted index it is paired with) or (MISS, None): a stop that is on both sides but out of place is an `order` unit, one per moved stop (A11-755).
-    The pairs of the longest matching are in place; an oracle stop it leaves out is paired with the nearest free predicted stop of the same phrase; a paired stop that has lost both its neighbours is out of place as well."""
+    The pairs of the longest matching are in place; an oracle stop it leaves out is paired with the nearest free predicted stop of the same phrase; the stop it was exchanged with, which the matching kept, is out of place as well."""
     partner = dict(alignment(oracle, predicted)[0])
     moved = pair_by_phrase(oracle, predicted, partner)
-    moved |= lost_both_neighbours(partner)
+    moved |= swapped_with(partner, moved)
     return [(ORDER, partner[i]) if i in moved else (AGREED, None) if i in partner else (MISS, None) for i in range(len(oracle))]
 
 
@@ -344,14 +344,20 @@ def pair_by_phrase(oracle, predicted, partner):
     return paired
 
 
-def lost_both_neighbours(partner):
-    """The paired oracle indexes whose predecessor and successor, among the paired stops of each side, are both other than the oracle's. The ends of a list are neighbours that are equal on both sides."""
-    ranked = sorted(partner)      # the rank of an oracle index is its place among the paired stops
-    rank = {i: r for r, i in enumerate(ranked)}
-    reduced = [rank[i] for i in sorted(partner, key=partner.get)]      # the paired stops in the predicted order, as oracle ranks
-    ends = (-1, len(reduced))
-    around = {r: ((reduced[s - 1] if s else ends[0]), (reduced[s + 1] if s + 1 < len(reduced) else ends[1])) for s, r in enumerate(reduced)}
-    return {i for i in ranked if around[rank[i]][0] != rank[i] - 1 and around[rank[i]][1] != rank[i] + 1}
+def swapped_with(partner, moved):
+    """The in-place paired oracle indexes that a moved stop was exchanged with, which the longest matching keeps and so hides: the stop that stood just after the moved one among the in-place stops of the oracle and stands just before it
+    among those of the predicted list, or the other way round. A stop that only has moved stops around it is not one."""
+    in_place = sorted((i, j) for i, j in partner.items() if i not in moved)      # in order on both sides
+    by_oracle, by_predicted = [i for i, _ in in_place], sorted(j for _, j in in_place)
+    oracle_of = {j: i for i, j in in_place}
+    swapped = set()
+    for i in moved:
+        o, p = bisect.bisect_left(by_oracle, i), bisect.bisect_left(by_predicted, partner[i])
+        next_in_oracle, previous_in_oracle = (by_oracle[o] if o < len(by_oracle) else None), (by_oracle[o - 1] if o else None)
+        previous_in_predicted, next_in_predicted = (oracle_of[by_predicted[p - 1]] if p else None), (oracle_of[by_predicted[p]] if p < len(by_predicted) else None)
+        if next_in_oracle is not None and next_in_oracle == previous_in_predicted: swapped.add(next_in_oracle)
+        if previous_in_oracle is not None and previous_in_oracle == next_in_predicted: swapped.add(previous_in_oracle)
+    return swapped
 
 
 def compare(channel, oracle, predicted):
