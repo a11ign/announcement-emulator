@@ -1,12 +1,20 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 The measure of question 5, on records made up for the purpose. Needs NVDA's source (shapes.py reads its vocabularies from it); skipped without it."""
-import base64, json, os, sys, tempfile, unittest
+import base64, json, os, random, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'emu'))
 from paths import DOWNLOADS
 HAVE = (DOWNLOADS / 'nvda-src' / 'source').is_dir()
+def lcs_length(a, b):
+    row = [0] * (len(b) + 1)
+    for x in a:
+        prev, row = row, [0]
+        for j, y in enumerate(b): row.append(prev[j] + 1 if x == y else max(prev[j + 1], row[j]))
+    return row[-1]
+
+
 import measure      # reads NVDA's source only when it names a shape
 if HAVE:
     import round as rnd
@@ -79,6 +87,46 @@ class Measure(unittest.TestCase):
         rows = measure.compare('links', ['a, link', 'b, visited, link'], ['a, link', 'b, link'])
         self.assertEqual((rows[1]['ok'], rows[1]['predicted']), (False, 'b, link'))
         self.assertEqual(measure.classify(rows[1]), 'history')
+
+    def test_the_matching_is_the_longest_where_difflibs_blocks_are_not(self):
+        self.assertEqual(len(measure.matching(list('caca'), list('abbc'))[0]), 2)
+
+    def test_the_matching_is_a_longest_order_preserving_one_and_the_same_each_time(self):
+        rnd = random.Random(745)
+        for _ in range(300):
+            oracle = [rnd.choice('abcd') for _ in range(rnd.randint(0, 60))]
+            predicted = [rnd.choice('abcd') for _ in range(rnd.randint(0, 60))]
+            pairs, _ = measure.alignment(oracle, predicted)
+            self.assertEqual(len(pairs), lcs_length(oracle, predicted))
+            self.assertTrue(all(oracle[i] == predicted[j] for i, j in pairs))
+            self.assertTrue(all(a[0] < b[0] and a[1] < b[1] for a, b in zip(pairs, pairs[1:])))
+            self.assertEqual(measure.alignment(oracle, predicted), (pairs, measure.alignment(oracle, predicted)[1]))
+
+    def test_one_changed_stop_costs_one_unit_in_the_count_and_a_few_in_the_places(self):
+        rnd, widest = random.Random(745), 0
+        for _ in range(1500):
+            oracle = [rnd.choice('abcde') for _ in range(rnd.randint(20, 60))]
+            predicted = [x if rnd.random() > .1 else rnd.choice('abcde') for x in oracle]
+            changed = list(predicted); changed[rnd.randrange(len(changed))] = rnd.choice('abcdef')
+            before, after = measure.matching(oracle, predicted)[0], measure.matching(oracle, changed)[0]
+            self.assertLessEqual(abs(len(before) - len(after)), 1)
+            widest = max(widest, len(before ^ after))
+        self.assertLessEqual(widest, 5)     # what this seed finds for the fixed tie-break (difflib's blocks reach 16)
+
+    def test_the_gaps_pair_the_unmatched_units_in_order(self):
+        _, stands = measure.matching(['a', 'x', 'y', 'b'], ['a', 'p', 'b'])
+        self.assertEqual(stands, {1: 'p', 2: None})
+
+    def test_a_unit_with_nothing_beside_it_has_no_stand_in_entry(self):
+        self.assertEqual(measure.matching(list('abxc'), list('abc')), ({0, 1, 3}, {}))
+
+    def test_two_long_lists_that_differ_in_a_tenth_of_their_places_align_quickly(self):
+        rnd = random.Random(7)
+        oracle = [str(rnd.randrange(400)) for _ in range(3000)]
+        predicted = [x if rnd.random() > .1 else str(rnd.randrange(400)) for x in oracle]
+        started = time.monotonic()
+        measure.matching(oracle, predicted)
+        self.assertLess(time.monotonic() - started, 5)
 
     def test_the_shape_is_the_fleets_shape_of_the_oracles_unit(self):
         self.assertEqual(measure.compare('stops', ['Save, button'], ['Save, button'])[0]['shape'], ['NAME', 'ROLE'])
