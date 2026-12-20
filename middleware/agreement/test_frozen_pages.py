@@ -50,6 +50,7 @@ def har(started=RECORDED):
         entry('https://cdn.example.test/gone', 302, redirect='https://cdn.example.test/never-recorded', mime='text/plain'),
         entry('https://cdn.example.test/failed', -1, mime='x-unknown'),
         entry('https://consent.trustarc.com/recorded.js', mime='text/javascript', body='banner()'),
+        entry('https://player.anyclip.com/recorded.js', mime='text/javascript', body='player()'),
     ]}}
 
 
@@ -382,6 +383,14 @@ class ConsentScripts(unittest.TestCase):
         self.assertFalse(fp.is_consent_script('https://optanon.example.test/x.js'))
 
 
+class VideoPlayers(unittest.TestCase):
+    def test_the_anyclip_player_is_blocked_on_every_host_and_a_lookalike_is_not(self):
+        for url in ('https://player.anyclip.com/anyclip-widget/lre-widget/prod/v1/src/lre.js', 'https://marketplace.anyclip.com/v1/ads', 'https://anyclip.com/x', 'https://user-sync-api.anyclip.com/sync'):
+            self.assertTrue(fp.is_blocked_player(url), url)
+        for url in ('https://anyclip.com.example.org/', 'https://notanyclip.com/', 'https://www.example.test/anyclip.com/lre.js', 'https://www.example.test/guide'):
+            self.assertFalse(fp.is_blocked_player(url), url)
+
+
 class Serve(Base):
     def start(self, clock=True, timers=None):
         out, index = self.built()
@@ -472,6 +481,14 @@ class Serve(Base):
         for method in ('DELETE', 'PATCH'): self.assertEqual(self.get(page['port'], '/__o/cdn.cookielaw.org/otSDKStub.js', method, b'x')[::2], (204, b''), method)
         self.assertEqual(self.get(page['port'], page['path'])[0], 200)
         self.assertEqual(self.get(page['port'], '/nothing')[0], 404)
+
+    def test_the_anyclip_player_answers_an_empty_204_even_when_recorded_and_other_entries_keep_their_bytes(self):
+        server, page = self.start()
+        for method, path, data in (('GET', '/__o/player.anyclip.com/lre.js', None), ('POST', '/__o/marketplace.anyclip.com/v1/ads', b'x'), ('GET', '/__o/player.anyclip.com/recorded.js', None)):
+            status, headers, body = self.get(page['port'], path, method, data)
+            self.assertEqual((status, body, headers['Content-Length'], headers['Content-Type']), (204, b'', None, None), path)
+        out, index = self.path('snapshots', 'page-000'), fp.load(self.path('snapshots', 'page-000', 'index.json'))
+        self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/site.css')[::2], (200, self.body(out, index, 'GET https://cdn.example.test/site.css').encode()))
 
     def test_every_interface_is_refused(self):
         self.built()
