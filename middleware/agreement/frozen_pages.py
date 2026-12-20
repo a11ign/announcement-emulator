@@ -160,11 +160,14 @@ def shim(own_hosts, other_hosts):
 def clock_script(clock):
     """The script put ahead of the shim (A11-754): `Date` starts at `clock` when the page loads and then runs at real speed, so a page that works out what it shows from today's date shows the same on any day it is
     read, and one that animates on `Date` still moves. Only the present is moved: `new Date(x)`, Date.UTC and Date.parse are the browser's own, and so are performance.now and requestAnimationFrame."""
-    return ('<script>(function(){var D=Date,O=D.parse(' + json.dumps(clock) + ')-D.now();'
+    return ('<script>(function(){"use strict";var D=Date,O=D.parse(' + json.dumps(clock) + ')-D.now();'
             'function now(){return D.now()+O}'
             'function F(){if(!new.target)return new D(now()).toString();'
             'return Reflect.construct(D,arguments.length?arguments:[now()],new.target)}'
-            'Object.defineProperties(F,{length:{value:7},name:{value:"Date"}});F.prototype=D.prototype;Object.setPrototypeOf(F,D);F.now=now;'
+            'Object.setPrototypeOf(F,D);F.prototype=D.prototype;'
+            'Object.defineProperty(D.prototype,"constructor",{value:F,writable:true,configurable:true});'
+            'var own={length:7,name:"Date",now:now,UTC:D.UTC,parse:D.parse};'
+            'Object.keys(own).forEach(function(k){Object.defineProperty(F,k,{value:own[k],writable:k!=="length"&&k!=="name",configurable:true})});'
             'globalThis.Date=F})();</script>')
 
 

@@ -233,7 +233,7 @@ class ClockScript(unittest.TestCase):
         const first = sample(); read("real += 1500"); const later = sample();
         console.log(JSON.stringify({ first, later, epoch: read("new Date(0).getTime()"), utc: read("Date.UTC(2020,0,1)"), parsed: read("Date.parse('2020-01-01T00:00:00Z')"),
           given: read("new Date(2020, 5, 17).getFullYear()"), instance: read("new Date() instanceof Date"), nativeInstance: read("new NativeDate() instanceof Date"),
-          called: read("typeof Date()"), calledAt: read("Date().slice(0, 15)"), parts: read("new Date(2020, 0).getMonth()"), length: read("Date.length"), name: read("Date.name"), proto: read("Date.prototype === NativeDate.prototype") }));'''
+          called: read("typeof Date()"), calledAt: read("Date().slice(0, 15)"), parts: read("new Date(2020, 0).getMonth()"), length: read("Date.length"), name: read("Date.name"), proto: read("Date.prototype === NativeDate.prototype"), ctor: read("new Date().constructor === Date && Date.prototype.constructor === Date"), keys: read("Object.keys(Date)"), own: read("['UTC','parse','now'].every(k => Date.hasOwnProperty(k)) && !Date.hasOwnProperty('caller')") }));'''
         return json.loads(subprocess.run([NODE, '-e', program, script, real_now], capture_output=True, text=True, check=True).stdout)
 
     def test_the_clock_starts_at_its_instant_whatever_day_the_page_is_read_and_keeps_running(self):
@@ -253,6 +253,9 @@ class ClockScript(unittest.TestCase):
         self.assertTrue(found['nativeInstance'])
         self.assertTrue(found['proto'])
         self.assertEqual((found['length'], found['name']), (7, 'Date'))
+        self.assertTrue(found['ctor'])      # d.constructor is the page's Date
+        self.assertEqual(found['keys'], [])      # as natively: no enumerable property
+        self.assertTrue(found['own'])
 
     def test_date_called_without_new_is_the_clocks_string(self):
         found = self.run_clock(LATER)
