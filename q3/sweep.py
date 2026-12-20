@@ -177,10 +177,32 @@ def disclosure_probe(w, phrase):
     `finally`). Each is an action with its own entry in the phrase log, and those entries sit AFTER the sweep's `seen`: the next step's
     `slice(seen)` starts with them, which is how the worker behaves and so how this does."""
     if EMBEDDED_CONTENT_ROLE.search(phrase) or not re.search(r"\bcollapsed\b", phrase, re.I): return None
+    place = caret_place(w)
     for key in ("enter", "nvda+tab", "escape"):
         try: w.perform(key)
         except ActionError: pass
+    put_caret_back(w, place)
     return True
+
+
+def caret_place(w):
+    """Where the caret is: its offset and the text of its line (A11-765). One line is read: a page of thousands of lines has this asked at each of its collapsed controls."""
+    offset = w.d.caret()[0]
+    return offset, w.driver.line_at(w.d.b, offset)[2]
+
+
+def put_caret_back(w, place):
+    """The caret where it was before the probe. In the fleet's browser the probe focuses the control the caret is on and Escape leaves it there, so the backward walk goes on from it. Here nothing reaches a browser (a sweep
+    is made from a tree alone: the key is refused), and NVDA's fall-through for the refused Enter takes the caret to the tree's own focus, a control far from the one probed, which ended 18439's backward walk after six of
+    its 33 fields. The offset is kept where the line there is the same; where the buffer was rebuilt, the line is looked for."""
+    offset, text = place
+    if not text: return      # a caret past the text, or on an empty line, has no line to look for: `place_caret('')` would take the first line
+    same_line = w.driver.line_at(w.d.b, offset)[2] == text
+    if w.d.caret()[0] == offset and same_line: return
+    if same_line: w.driver.set_caret(w.d.b, offset)
+    else:
+        try: w.d.place_caret(text)
+        except RuntimeError: pass
 
 
 MAX_SILENT_STEPS, MAX_REPEATED_PHRASES, MAX_WRAP_REPEATS, SUBSTANTIAL_PHRASE_LEN = 8, 3, 4, 20      # capture-pure.mjs
