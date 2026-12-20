@@ -1356,7 +1356,6 @@
 "display": "block",
 "language": "en-US",
 "invalidState": "false",
-"placeholder": "Email Address",
 "defaultActionVerb": "activate",
 "location": {
 "left": 0,
@@ -1411,7 +1410,6 @@
 "display": "block",
 "language": "en-US",
 "invalidState": "false",
-"placeholder": "Email Address",
 "defaultActionVerb": "activate",
 "location": {
 "left": 0,
@@ -1466,7 +1464,6 @@
 "display": "block",
 "language": "en-US",
 "invalidState": "false",
-"placeholder": "Email Address",
 "defaultActionVerb": "activate",
 "location": {
 "left": 0,
@@ -1661,7 +1658,6 @@
 "display": "block",
 "language": "en-US",
 "invalidState": "false",
-"placeholder": "Email Address",
 "defaultActionVerb": "activate",
 "location": {
 "left": 0,
@@ -1716,7 +1712,6 @@
 "display": "block",
 "language": "en-US",
 "invalidState": "false",
-"placeholder": "Email Address",
 "defaultActionVerb": "activate",
 "location": {
 "left": 0,
@@ -1771,7 +1766,6 @@
 "display": "block",
 "language": "en-US",
 "invalidState": "false",
-"placeholder": "Email Address",
 "defaultActionVerb": "activate",
 "location": {
 "left": 0,
