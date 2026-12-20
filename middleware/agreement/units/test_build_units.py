@@ -117,6 +117,38 @@ def exam_pass(root):
     return home, os.path.join(home, 'readings')
 
 
+DRIFT = 'https://drift.example/'
+ABSENT = object()      # a capture with no `dialogEvents` key, as one made before protocol 34
+
+
+def opened(step, name='Join', trigger='timer', modal=True, role='dialog'): return {'event': 'dialogOpened', 'step': step, 'atMs': 1000, 'role': role, 'name': name, 'modal': modal, 'focusMovedIn': True, 'trigger': trigger}
+def closed(step, name='Join', modal=True, role='dialog'): return {**opened(step, name, modal=modal, role=role), 'event': 'dialogClosed'}
+def mark(event): return {'atMs': 1000, 'scope': 'page', 'event': 'opened' if event['event'] == 'dialogOpened' else 'closed', 'step': event['step'], 'name': event['name'], 'modal': event['modal'], 'role': event['role'], 'trigger': event['trigger']}
+
+
+def dialog_pass(root, fleet, foresay, kinds=None):
+    """(out, readings) of one page whose fleet lap is six stops, S0 to S5, of which S3 to S5 are misses (Foresay said other words there). `fleet` is the capture's `dialogEvents` (`ABSENT` for a capture without the key, `None` for a watch that could not be read), `foresay`
+    the `DialogEvent`s of the reading's report."""
+    out, readings = os.path.join(root, 'out'), os.path.join(root, 'readings')
+    stop = lambda n: f'S{n}, button, focused'
+    rows = [row(DRIFT, 'stops', n, stop(n), stop(n) if n < 3 else f'Z{n}, button, focused') for n in range(6)] + [row(DRIFT, 'headings', 0, 'H, heading, level 1', 'H, heading, level 1')]
+    for n, kind in (kinds or {}).items(): rows[n] = {**rows[n], 'kind': kind}
+    make_round(os.path.join(out, 'scored', 'dialogs'), os.path.join(out, 'work', 'dialogs'), {DRIFT: [stop(n) for n in range(6)]}, rows)
+    scored = os.path.join(out, 'scored', 'dialogs')
+    records = r2.records_in(scored); name = r2.names_of(DRIFT)[0]
+    capture = json.loads(records[name])
+    if fleet is not ABSENT: capture['capture']['dialogEvents'] = fleet
+    records[name] = json.dumps(capture).encode()
+    archive = r2.archive_of(records)
+    with open(os.path.join(scored, r2.ARCHIVE), 'wb') as f: f.write(archive)
+    with open(os.path.join(scored, r2.MANIFEST), 'w') as f: f.writelines([*(f'{r2.sha256(data)}  {n}\n' for n, data in records.items()), f'{r2.sha256(archive)}  {r2.ARCHIVE}\n'])
+    made = prediction([focus(stop(n) if n < 3 else f'Z{n}, button, focused') for n in range(6)], headings=['H, heading, level 1'])
+    if foresay: made['dialogs'] = [mark(e) for e in foresay]
+    write(os.path.join(readings, BUILD, 'report.json'), report({DRIFT: made}))
+    write(os.path.join(readings, BUILD, 'times.json'), {'reading': READING})
+    return out, readings
+
+
 class Standing(unittest.TestCase):
     def test_a_unit_stands_where_the_scoring_aligned_it(self):
         import measure
@@ -195,6 +227,71 @@ class ADevPass(Base):
         os.remove(os.path.join(self.readings, BUILD, 'report.json'))
         with self.assertRaisesRegex(SystemExit, 'cannot read .*report.json'): self.units(self.out, self.readings)
         self.assertEqual(os.listdir(folder), [])
+
+
+class TheModalDialogsOfTheTwoSides(Base):
+    def made(self, fleet, foresay):
+        out, readings = dialog_pass(self.root, fleet, foresay)
+        found = self.units(out, readings)
+        return [(found[(DRIFT, 'stops', n)]['dialog'], found[(DRIFT, 'stops', n)]['whose']) for n in range(6)]
+
+    def test_a_dialog_both_sides_opened_at_different_steps_is_compared_as_usual(self):
+        found = self.made([opened(2), closed(5)], [opened(3), closed(5)])
+        self.assertEqual(found, [(None, None), (None, None), ('both', None), ('both', 'foresay'), ('both', 'foresay'), (None, 'foresay')])
+
+    def test_the_fleets_stop_is_inside_a_dialog_opened_after_the_press_before_it(self):
+        """A dialog seen at step 3 (after the third Tab) stands over the fleet's stops from place 3 (the fourth press), and one closed at step 5 is gone before place 5."""
+        self.assertEqual([d for d, _ in self.made([opened(3), closed(5)], [opened(3), closed(5)])], [None, None, None, 'both', 'both', None])
+
+    def test_a_dialog_the_fleet_alone_recorded_makes_the_misses_after_it_page_drift(self):
+        found = self.made([opened(3), closed(5)], [])
+        self.assertEqual(found, [(None, None), (None, None), (None, None), ('fleet only', 'page drift: dialog'), ('fleet only', 'page drift: dialog'), (None, 'foresay')])
+
+    def test_a_dialog_foresay_alone_recorded_is_page_drift_too_and_an_agreed_unit_is_still_none(self):
+        found = self.made([], [opened(1)])
+        self.assertEqual(found, [(None, None), ('foresay only', None), ('foresay only', None), ('foresay only', 'page drift: dialog'), ('foresay only', 'page drift: dialog'), ('foresay only', 'page drift: dialog')])
+
+    def test_a_dialog_with_another_name_is_not_the_same_dialog(self):
+        self.assertEqual([d for d, _ in self.made([opened(3, 'Join')], [opened(3, 'Cookies')])], [None, None, None, 'fleet only', 'fleet only', 'fleet only'])
+        self.assertEqual([d for d, _ in self.made([opened(3, None)], [opened(3, None)])], [None, None, None, 'both', 'both', 'both'])
+
+    def test_the_second_dialog_of_a_name_pairs_with_the_second(self):
+        found = [d for d, _ in self.made([opened(1), closed(2), opened(4)], [opened(1), closed(2)])]
+        self.assertEqual(found, [None, 'both', None, None, 'fleet only', 'fleet only'])
+
+    def test_a_dialog_that_is_not_modal_is_ignored(self):
+        self.assertEqual(self.made([opened(3, modal=False)], []), [(None, None), (None, None), (None, None), (None, 'foresay'), (None, 'foresay'), (None, 'foresay')])
+
+    def test_a_dialog_opened_outside_the_walk_covers_no_stop_unless_it_was_there_at_the_start(self):
+        self.assertEqual([d for d, _ in self.made([opened(None)], [])], [None] * 6)
+        self.assertEqual([d for d, _ in self.made([opened(None, trigger='load')], [])], ['fleet only'] * 6)
+
+    def test_a_capture_without_dialog_events_says_nothing_of_a_dialog_foresay_recorded(self):
+        self.assertEqual(self.made(ABSENT, [opened(1)]), [(None, None)] * 3 + [(None, 'foresay')] * 3)
+
+    def test_a_capture_whose_watch_could_not_be_read_says_nothing_either(self):
+        self.assertEqual(self.made(None, [opened(1)]), [(None, None)] * 3 + [(None, 'foresay')] * 3)
+
+    def test_a_close_is_matched_by_its_name_whatever_its_own_modal_says(self):
+        self.assertEqual([d for d, _ in self.made([opened(2), closed(4, modal=False)], [])], [None, None, 'fleet only', 'fleet only', None, None])
+
+    def test_a_page_foresay_made_no_reading_of_is_no_page_where_it_saw_no_dialog(self):
+        capture = {'dialogEvents': [opened(1)]}
+        self.assertIsNone(build_units.dialog_spans(capture, None))
+        self.assertEqual(build_units.dialog_spans(capture, {}).fleet_only[0]['start'], 1)
+
+    def test_a_mark_without_a_role_is_skipped(self):
+        self.assertEqual(build_units.spans_of([{'event': 'dialogOpened', 'step': 1, 'modal': True, 'name': 'x'}]), [])
+
+    def test_a_stop_the_figure_leaves_out_has_no_dialog(self):
+        found = self.units(*dialog_pass(self.root, [opened(0)], [], kinds={0: 'second-lap'}))
+        self.assertEqual([found[(DRIFT, 'stops', n)]['dialog'] for n in range(3)], [None, 'fleet only', 'fleet only'])
+
+    def test_the_dialog_is_empty_on_a_unit_that_is_not_a_stop(self):
+        out, readings = dialog_pass(self.root, [opened(0)], [])
+        found = self.units(out, readings)
+        self.assertEqual([k[1] for k in found if k[1] != 'stops'], ['headings'])
+        self.assertEqual({u['dialog'] for k, u in found.items() if k[1] != 'stops'}, {None})
 
 
 class ARingTheTestsBrowserNeverFocuses(Base):

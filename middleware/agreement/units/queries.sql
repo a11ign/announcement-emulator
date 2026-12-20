@@ -52,3 +52,11 @@ WHERE (of_this_move = 1 OR NOT window_moved) AND same_control
   AND (fleet_text_2 IS NULL OR contains(fleet_text_2, ', off screen') = fleet_says_off_screen)
 GROUP BY ALL
 ORDER BY round, build, reading, smooth_scroll DESC
+
+-- name: dialog-drift
+-- The fleet's stops inside a modal dialog that one side or both recorded (A11-742), by which side saw it, the verdict and whose a miss is: `both` is compared as usual, `fleet only` and `foresay only` are `page drift: dialog`.
+SELECT round, build, reading, dialog, verdict, whose, count(*) AS units
+FROM units
+WHERE channel = 'stops' AND dialog IS NOT NULL
+GROUP BY ALL
+ORDER BY round, build, reading, dialog, verdict, whose

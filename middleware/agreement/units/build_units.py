@@ -16,12 +16,16 @@ import unexplained_split as split    # noqa: E402
 COMPARED = ('fleet-vs-passive', 'page-state', 'fleet-differs', 'unfinished-sweep')      # the kinds of a unit that was set beside a prediction
 LEFT_OUT = ('second-lap', 'outside-page', 'not-reached')
 FROZEN_HOST = 'http://capture-host:'
+PAGE_DRIFT_DIALOG = 'page drift: dialog'
+ONE_SIDED = ('fleet only', 'foresay only')
+NEVER = float('inf')
 KEYS = {'title': 'load', 'stops': 'Tab', 'field': 'click', 'headings': 'h', 'landmarks': 'd', 'formFields': 'f', 'graphics': 'g', 'links': 'k', 'lists': 'l', 'frames': 'm'}      # `typed`: the digit itself
 OFF_SCREEN = ', off screen'
 SAID_BESIDE = ('visited', 'clickable', 'off screen', 'focused', 'selected', 'expanded', 'collapsed', 'checked', 'not checked', 'pressed', 'not pressed')      # of a control, and no part of which one it is
 
 with open(os.path.join(HERE, 'columns.json'), encoding='utf-8') as _columns: COLUMNS = tuple(json.load(_columns))
 
+DialogSpans = collections.namedtuple('DialogSpans', 'paired fleet_only foresay_only')      # the fleet's spans over its stops (A11-742): the dialogs both sides recorded, and those of one side alone
 Scored = collections.namedtuple('Scored', 'round scored work readings')      # one round's folders: what was scored, what was measured, and where its readings may be
 
 
@@ -147,12 +151,65 @@ def control_of(phrase):
     return name if name and name not in SAID_BESIDE else ', '.join(part for part in phrase.split(', ') if part not in SAID_BESIDE)
 
 
+# ---- the modal dialogs of the two sides (A11-742)
+
+def spans_of(events):
+    """The modal dialogs of one side's `DialogEvent`s, as `{key: (role, name), start, end}` in the order they opened. A span runs over the Tab presses from `start` (the step it opened at: stops from that place on are inside it)
+    to `end` (the step it closed at: the stops from there on are not). A dialog never closed runs to the end of the walk. A step of `null` is outside the walk: an open with one covers no stop, unless the dialog was there at the
+    start (`load`), and a close with one is after the walk. A dialog that is not modal does not hold Tab and is no span."""
+    spans = []
+    for e in events:
+        if not isinstance(e, dict) or e.get('role') is None or e.get('event') not in ('dialogOpened', 'dialogClosed'): continue
+        key = (e['role'], e.get('name'))
+        if e['event'] == 'dialogClosed':      # a close is matched by what it names, whatever its own `modal` says
+            for span in spans:
+                if span['key'] == key and not span['closed']:
+                    span['end'] = e.get('step') if e.get('step') is not None else NEVER; span['closed'] = True
+                    break
+        elif e.get('modal'):
+            start = e.get('step') if e.get('step') is not None else (0 if e.get('trigger') == 'load' else NEVER)
+            spans.append({'key': key, 'start': start, 'end': NEVER, 'closed': False})
+    return sorted(spans, key=lambda span: span['start'])      # the n-th by the step it opened at
+
+
+def foresay_events(prediction):
+    """The page's `DialogEvent`s as the reading's report says them (`dialogs` of the report: `opened` or `closed`, and `scope` `page` for the shared shape; src/format.ts `dialogMarksIn`)."""
+    marks = [m for m in (prediction or {}).get('dialogs') or [] if m.get('scope') == 'page']
+    return [{**m, 'event': 'dialogOpened' if m['event'] == 'opened' else 'dialogClosed'} for m in marks]
+
+
+def dialog_spans(capture, prediction):
+    """`(paired, fleet_only, foresay_only)`, each a list of the fleet's spans over its stops, or None where the capture says nothing of dialogs, or Foresay made no reading of the page (a capture before protocol 34 has no `dialogEvents`, and `null` is a watch that could
+    not be read: neither shows that the fleet had none). Two modal dialogs pair when their role and name are equal (`None` with `None`), the n-th of one side with the n-th of the other by the step they opened at: a timer meets
+    the two walks at a different press, so the steps are not asked to be equal. A paired dialog is the fleet's span. One that is on one side only is that side's, and a Foresay-only one stands over the fleet's stops by its own steps."""
+    events = (capture or {}).get('dialogEvents')
+    if not isinstance(events, list) or prediction is None: return None      # no reading of the page is no reading that saw no dialog
+    fleet, foresay = spans_of(events), spans_of(foresay_events(prediction))
+    paired, fleet_only, foresay_only = [], [], []
+    for key in dict.fromkeys(span['key'] for span in fleet + foresay):
+        ours, theirs = [s for s in fleet if s['key'] == key], [s for s in foresay if s['key'] == key]
+        paired += ours[:len(theirs)]
+        fleet_only += ours[len(theirs):]; foresay_only += theirs[len(ours):]
+    return DialogSpans(paired, fleet_only, foresay_only)
+
+
+def dialog_of(spans, i):
+    """`both`, `fleet only`, `foresay only` or None for the fleet's stop `i`: the stop of press `i + 1` is inside a span that opened at step `start` (after press `start`) and closed at step `end` when `start <= i < end`.
+    A dialog on one side only decides it over one that both had."""
+    if spans is None: return None
+    def inside(found): return any(s['start'] <= i < s['end'] for s in found)
+    if inside(spans.fleet_only): return 'fleet only'
+    if inside(spans.foresay_only): return 'foresay only'
+    return 'both' if inside(spans.paired) else None
+
+
 # ---- whose a unit is (README.md): each rule in order, the first that holds
 
 class Page:
     """What the rules of `whose` read of one page: the fleet's first capture and the predicted Tab walk."""
-    def __init__(self, capture, said, rows, shown, places):
+    def __init__(self, capture, said, rows, shown, places, prediction=None):
         self.capture, self.said, self.shown = capture, said, shown
+        self.dialogs = dialog_spans(capture, prediction)
         self.tabs = len(split.interaction(capture).get('focusOrder') or [])
         self.dialog = split.under_a_dialog(said, capture)
         lap = sorted((row for row in rows if row['channel'] == 'stops' and row['kind'] in COMPARED), key=lambda row: row['i'])
@@ -178,10 +235,15 @@ class Page:
     def whose(self, unit, miss):
         why = split.why(unit['fleet_text_1'], self.said, self.dialog, self.shown) if unit['verdict'] == 'miss' else None
         if unit['verdict'] == 'page-state' or (miss or {}).get('cause') == 'page state' or why in (split.HAD_OPEN, split.BEHIND): return 'page state'
+        if unit['dialog'] in ONE_SIDED and unit['verdict'] == 'miss': return PAGE_DRIFT_DIALOG
         if why == split.UNKNOWN: return 'unknown'
         if unit['channel'] == 'stops' and ((unit['foresay_index'] is not None and unit['foresay_index'] >= self.tabs) or unit['i'] in self.walk_start): return 'walk start'
         if unit['channel'] == 'stops' and unit['i'] in self.browser: return 'browser'
         return 'foresay' if unit['verdict'] == 'miss' else None
+
+    def dialog_side(self, unit):
+        """Which side saw the modal dialog the fleet's stop stands in (`dialog_of`); only a stop of the fleet's lap that was compared with a prediction."""
+        return dialog_of(self.dialogs, unit['stop_index']) if unit['channel'] == 'stops' and unit['verdict'] in ('agree', 'miss') else None
 
 
 # ---- the rows
@@ -225,12 +287,13 @@ class Reading:
         lists, moves = predicted_lists(prediction)
         places = places_of(own, lists)
         port = split.port_of(address) if address.startswith(FROZEN_HOST) else None
-        page = Page(self.captures.get(address, {}), lists.get('stops', []), own, set(self.proof.get(port, [])), places)
+        page = Page(self.captures.get(address, {}), lists.get('stops', []), own, set(self.proof.get(port, [])), places, prediction)
         columns = page_columns(address, prediction, self.figure['status'].get(address, {}), self.bind)
         for row in own:
             unit = unit_row(row, second.get((row['channel'], row['i'])), places.get((row['channel'], row['i'])), moves)
             miss = self.misses.get((address, row['channel'], row['i']))
             if miss: unit['class'] = self.class_of(miss)
+            unit['dialog'] = page.dialog_side(unit)
             unit['whose'] = page.whose(unit, miss)
             yield {**columns, **unit}
 
