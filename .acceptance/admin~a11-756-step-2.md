@@ -7,7 +7,10 @@ Acceptance:
 set -euo pipefail
 f=middleware/docs/release-candidate-0.1.0.md
 grep -qF '## The figures, and where each was measured' $f
-grep -qF '4ce42a4' $f && grep -qF '72080c1' $f && grep -qF '92.8%' $f && grep -qF '97.5%' $f
-grep -c '^- \[ \] \*\*Chairman' $f | grep -qx 6
+grep -qF '4ce42a4' $f
+grep -qF '72080c1' $f
+grep -qF '92.8%' $f
+grep -qF '97.5%' $f
+test "$(grep -c '^- \[ \] \*\*Chairman' $f)" = 6
 grep -q '"private": true' middleware/package.json
 ```
