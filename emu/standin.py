@@ -291,6 +291,7 @@ class PN:
         # (measured, Q1), so it is RECONSTRUCTED from the automation role for the roles NVDA reads it for (gecko_ia2.py:180-200, 474-535).
         # This over-reports where an element has the role natively and Chromium sets no kRole, and cannot see a role that differs.
         xr = XML_ROLES.get(self.role)
+        if xr and raw.get('authorRole'): xr = raw['authorRole']      # the role attribute as the page wrote it (a tree read with the DOM has it): `role="secondary-navigation"` is a landmark of no kind to NVDA, which reads the words of this string (gecko_ia2.py:180-186), and `role="social navigation"` is a navigation
         if xr: a['xml-roles'] = xr
         if self.role == 'layoutTable': a['layout-guess'] = 'true'      # ax_platform_node_base.cc:1342
         if raw.get('display'): a['display'] = raw['display']

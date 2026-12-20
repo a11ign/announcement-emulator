@@ -317,6 +317,8 @@ CHECKABLE = {'checkBox', 'menuItemCheckBox', 'menuItemRadio', 'radioButton', 'sw
 CLICK_INPUTS = {'color', 'date', 'datetime-local', 'month', 'week', 'time'}      # <input> types that Chromium gives a verb of their own kind: the default, `click`
 # Which roles are ordered sets and which are their items, and which a set looks through to find them (ui/accessibility/ax_role_properties.cc IsSetLike, IsItemLike; AXNode::IsIgnoredContainerForOrderedSet, SetRoleMatchesItemRole in ax_node.cc).
 SET_LIKE = {'comboBoxSelect', 'descriptionList', 'docBibliography', 'feed', 'group', 'list', 'listBox', 'listGrid', 'menu', 'menuBar', 'menuListPopup', 'popUpButton', 'radioGroup', 'tabList', 'tree', 'treeGrid'}
+# the roles whose `xml-roles` the stand-in makes (emu/standin.py `XML_ROLES`); only these nodes carry the attribute's words
+XML_ROLE_NODES = {'article', 'figure', 'region', 'switch', 'main', 'navigation', 'header', 'footer', 'banner', 'treeGrid', 'gridCell', 'complementary', 'contentInfo', 'form', 'search'}
 ITEM_LIKE = {'article', 'comment', 'disclosureTriangle', 'disclosureTriangleGrouped', 'listItem', 'menuItem', 'menuItemRadio', 'tab', 'menuItemCheckBox', 'treeItem', 'listBoxOption', 'menuListOption', 'radioButton', 'term'}
 SET_TRANSPARENT = {'cell', 'details', 'labelText', 'layoutTableCell', 'layoutTableRow', 'listItem', 'genericContainer', 'gridCell', 'row', 'scrollView', 'unknown'}
 ITEMS_OF = {'feed': {'article'}, 'list': {'listItem'}, 'group': {'comment', 'listItem', 'menuItem', 'menuItemRadio', 'menuItemCheckBox', 'listBoxOption', 'treeItem'}, 'menu': {'menuItem', 'menuItemRadio', 'menuItemCheckBox'},
@@ -598,6 +600,7 @@ class Converter:
         if n.get('description', {}).get('value'): out['description'] = n['description']['value']; out['descriptionFrom'] = description_from(attrs)
         if d.get('tag') and d['tag'] != '#text': out['htmlTag'] = '#document' if d['tag'] == '#document' else d['tag']
         if attrs.get('id'): out['htmlId'] = attrs['id']
+        if attrs.get('role') and role in XML_ROLE_NODES: out['authorRole'] = attrs['role']      # the role attribute as written: Chromium's `xml-roles` is that string, whether or not NVDA knows a word of it (emu/standin.py `ia2_attrs`)
         if backend is not None: out['backendId'] = backend      # the DOM node the browser holds for this one: what the page's focus is matched to (predict.py `match_focus`)
         if d.get('tag') == 'input': out['inputType'] = (attrs.get('type') or 'text').lower()
         if style.get('display') and d.get('type') == 1: out['display'] = style['display']
