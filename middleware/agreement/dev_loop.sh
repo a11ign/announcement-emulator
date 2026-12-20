@@ -174,7 +174,7 @@ serve_frozen() {
 # first home and the ports that home's serve.json names. A server that already answers on its first port is somebody's, and is read as it is, never stopped.
 OWN_HOMES=""
 serve_extra_homes() {
-  for folder in $EXTRA_HOMES; do
+  for folder in ${EXTRA_HOMES:-}; do
     extra="$HOME/.local/share/a11ign/$folder"
     [ -f "$extra/serve.json" ] || { echo "dev_loop.sh: no $extra/serve.json: the pages of $folder cannot be served" >&2; exit 1; }
     port="$(python3 -c 'import json, sys; print(min(p["port"] for p in json.load(open(sys.argv[1]))["pages"]))' "$extra/serve.json")" || exit 1
@@ -185,7 +185,7 @@ serve_extra_homes() {
 }
 
 stop_frozen() {
-  for folder in $OWN_HOMES; do FROZEN_HOME="$HOME/.local/share/a11ign/$folder" sh "$HERE/frozen_pages.sh" serve-stop --own > /dev/null || true; done
+  for folder in ${OWN_HOMES:-}; do FROZEN_HOME="$HOME/.local/share/a11ign/$folder" sh "$HERE/frozen_pages.sh" serve-stop --own > /dev/null || true; done
   [ "$STARTED_SERVER" != 1 ] || sh "$HERE/frozen_pages.sh" serve-stop > /dev/null || true
   rm -f "${SERVED_PAGES:?}"; rm -rf "${HOME_DIR:?}/batches"
   for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir, but for the table of units built at the end (units/), whose links are to the frozen pages here
