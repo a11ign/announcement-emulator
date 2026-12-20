@@ -62,6 +62,9 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             element costs one miss and not every one after it. The matching is computed exactly (`alignment`: a dynamic-programming LCS with a fixed tie-break) from A11-745; before it, it was difflib's
             block heuristic, which is not always the longest, and one changed element could unmatch a long run after it. Figures published before A11-745 (rounds one to five, production exams one to four,
             A11-740's passes) keep the figures they were measured with.
+  order     from A11-755, in the `stops` channel only, a Tab stop that is on both sides but out of place is not a miss: it is one unit of the class `order` for each stop that moved (a swap of two stops is two, one stop moved
+            anywhere is one, a block of k moved together is k, a permutation inside n places is at most n). It is paired by its exact phrase with the nearest free stop of the other side, and is not agreed: it stays in the
+            figure as a difference, in its own class. A stop whose phrase changed is a content difference and stays a miss. Figures published before A11-755 keep the figures they were measured with.
   shape     q3/shapes.py's shape of the oracle's unit (ROLE, STATE, NAME, LEVEL, COUNT, POSITION); the shapes are ranked by the number of units over every channel.
   stable    both fleet captures of the page give the same list in the channel, and both passive runs do. A channel that is not stable on a page is counted and not compared.
   comparable the page's title and its heading and link counts are the same in the fleet's census and the tree. A page that is not is listed and not compared.
@@ -315,15 +318,56 @@ def matching(oracle, predicted):
     return {i for i, _ in pairs}, stands
 
 
+AGREED, ORDER, MISS = 'agreed', 'order', 'miss'
+
+
+def stop_order(oracle, predicted):
+    """For each oracle index of a Tab walk, (AGREED, None), (ORDER, the predicted index it is paired with) or (MISS, None): a stop that is on both sides but out of place is an `order` unit, one per moved stop (A11-755).
+    The pairs of the longest matching are in place; an oracle stop it leaves out is paired with the nearest free predicted stop of the same phrase; a paired stop that has lost both its neighbours is out of place as well."""
+    partner = dict(alignment(oracle, predicted)[0])
+    moved = pair_by_phrase(oracle, predicted, partner)
+    moved |= lost_both_neighbours(partner)
+    return [(ORDER, partner[i]) if i in moved else (AGREED, None) if i in partner else (MISS, None) for i in range(len(oracle))]
+
+
+def pair_by_phrase(oracle, predicted, partner):
+    """Pairs, into `partner`, each oracle stop the matching left out with the nearest free predicted stop of the same phrase (the earlier on a tie); the oracle indexes it paired."""
+    free = collections.defaultdict(list)
+    taken = set(partner.values())
+    for j, text in enumerate(predicted):
+        if j not in taken: free[text].append(j)
+    paired = set()
+    for i, text in enumerate(oracle):
+        if i in partner or not free[text]: continue
+        j = min(free[text], key=lambda c: (abs(c - i), c))
+        free[text].remove(j); partner[i] = j; paired.add(i)
+    return paired
+
+
+def lost_both_neighbours(partner):
+    """The paired oracle indexes whose predecessor and successor, among the paired stops of each side, are both other than the oracle's. The ends of a list are neighbours that are equal on both sides."""
+    ranked = sorted(partner)      # the rank of an oracle index is its place among the paired stops
+    rank = {i: r for r, i in enumerate(ranked)}
+    reduced = [rank[i] for i in sorted(partner, key=partner.get)]      # the paired stops in the predicted order, as oracle ranks
+    ends = (-1, len(reduced))
+    around = {r: ((reduced[s - 1] if s else ends[0]), (reduced[s + 1] if s + 1 < len(reduced) else ends[1])) for s, r in enumerate(reduced)}
+    return {i for i in ranked if around[rank[i]][0] != rank[i] - 1 and around[rank[i]][1] != rank[i] + 1}
+
+
 def compare(channel, oracle, predicted):
     if channel == 'title': oracle, predicted = [norm(x) for x in oracle], [norm(x) for x in predicted]
     matched, stands = matching(oracle, predicted)
-    return [{'channel': channel, 'i': i, 'expected': text, 'predicted': text if i in matched else stands.get(i), 'ok': i in matched, 'shape': list(shape_of(text))} for i, text in enumerate(oracle)]
+    rows = [{'channel': channel, 'i': i, 'expected': text, 'predicted': text if i in matched else stands.get(i), 'ok': i in matched, 'shape': list(shape_of(text))} for i, text in enumerate(oracle)]
+    if channel == 'stops':
+        for row, (state, j) in zip(rows, stop_order(oracle, predicted)):
+            if state == ORDER: row.update(ok=False, predicted=predicted[j], order=j)
+    return rows
 
 
 def classify(row):
     """The cause of a miss where a rule with evidence names one (q3/measure.py's `classify`, which is this ticket's too); anything else is `unexplained`."""
     e, q = row['expected'], row['predicted']
+    if 'order' in row: return 'order'
     if 'Unlabelled graphic' in e or 'To get missing image descriptions' in e: return 'prompt'
     if q is None: return 'no counterpart'
     te, tq = [t.strip() for t in e.split(',')], [t.strip() for t in q.split(',')]

@@ -75,6 +75,13 @@ class Causes(unittest.TestCase):
         r = self.rs([('links', 0, 'x, visited, link', 'x, link')], [('links', 0, 'x, visited, link', 'x, link')])
         self.assertEqual(cause(r, 'ext-linux', (A, 'links', 0)), 'history')
 
+    def test_a_stop_that_is_out_of_place_is_an_order_difference_before_anything_else(self):
+        self.assertTrue(cs.is_cause('order'))
+        unit = ('stops', 0, 'a, link', 'a, link')
+        r = self.rs([unit], [unit], ext={'fleet': [('stops', 0, 'a, link', 'b, link')]})
+        for name in r: r[name].main[(A, 'stops', 0)].update(ok=False, **{'class': 'order'})
+        self.assertEqual(cause(r, 'ext-linux', (A, 'stops', 0)), 'order')      # not `page moved`, though the second fleet capture does not have it either
+
     def test_a_unit_the_second_capture_does_not_have_is_the_page_moving_and_comes_before_the_tree(self):
         r = self.rs([('links', 0, 'a', 'b')], [('links', 0, 'a', 'a')], ext={'fleet': [('links', 0, 'a', 'z')]})
         self.assertEqual(cause(r, 'ext-linux', (A, 'links', 0)), 'page moved')

@@ -244,6 +244,116 @@ AS_LOADED = ('title', 'headings', 'landmarks')      # read before it
 
 
 @unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
+class StopOrder(unittest.TestCase):
+    """A11-755: a Tab stop that is on both sides but out of place is one `order` unit for each stop that moved, and not a run of misses."""
+
+    def walk(self, n=20): return [f'Stop {k}, link' for k in range(n)]
+
+    def classes(self, oracle, predicted):
+        return [('agree' if r['ok'] else measure.classify(r)) for r in measure.compare('stops', oracle, predicted)]
+
+    def counts(self, oracle, predicted):
+        c = {}
+        for k in self.classes(oracle, predicted): c[k] = c.get(k, 0) + 1
+        c.pop('agree', None)
+        return c
+
+    def swapped(self, walk, a, b):
+        out = list(walk); out[a], out[b] = out[b], out[a]
+        return out
+
+    def test_a_swap_of_two_adjacent_stops_is_two_order_units_and_no_misses(self):
+        walk = self.walk()
+        rows = measure.compare('stops', walk, self.swapped(walk, 7, 8))
+        self.assertEqual([(r['i'], r['order']) for r in rows if 'order' in r], [(7, 8), (8, 7)])
+        self.assertEqual(sorted(r['i'] for r in rows if not r['ok']), [7, 8])
+        self.assertEqual(self.counts(walk, self.swapped(walk, 7, 8)), {'order': 2})
+        self.assertTrue(all((r['predicted'], r['ok']) == (r['expected'], False) for r in rows if 'order' in r))
+
+    def test_a_swap_of_two_stops_far_apart_is_two_units(self):
+        walk = self.walk()
+        self.assertEqual(self.counts(walk, self.swapped(walk, 3, 15)), {'order': 2})
+
+    def test_one_stop_moved_far_is_one_unit(self):
+        walk = self.walk()
+        moved = list(walk); moved.insert(15, moved.pop(2))
+        self.assertEqual(self.counts(walk, moved), {'order': 1})
+        moved = list(walk); moved.insert(2, moved.pop(15))
+        self.assertEqual(self.counts(walk, moved), {'order': 1})
+
+    def test_a_block_of_three_moved_past_more_stops_is_three_units(self):
+        walk = self.walk()
+        moved = walk[:2] + walk[5:12] + walk[2:5] + walk[12:]
+        self.assertEqual(self.counts(walk, moved), {'order': 3})
+
+    def test_twelve_places_permuted_in_a_156_stop_walk_are_at_most_twelve_order_units(self):
+        walk = self.walk(156)
+        for seed in range(200):
+            rnd, window = random.Random(seed), list(range(58, 70))
+            shuffled = list(window); rnd.shuffle(shuffled)
+            predicted = list(walk)
+            for place, source in zip(window, shuffled): predicted[place] = walk[source]
+            counts = self.counts(walk, predicted)
+            self.assertEqual(set(counts) - {'order'}, set(), (seed, counts))
+            self.assertLessEqual(counts.get('order', 0), 12, seed)
+
+    def test_one_missing_stop_is_one_miss_and_no_order_unit(self):
+        walk = self.walk()
+        self.assertEqual(self.counts(walk, walk[:5] + walk[6:]), {'no counterpart': 1})
+
+    def test_one_extra_stop_costs_nothing_in_order(self):
+        walk = self.walk()
+        self.assertEqual(self.counts(walk, walk[:5] + ['Extra, link'] + walk[5:]), {})
+
+    def test_a_changed_phrase_is_a_miss_with_its_cause_and_not_order(self):
+        walk = self.walk()
+        rows = measure.compare('stops', walk, walk[:4] + ['Stop 4, visited, link'] + walk[5:])
+        self.assertEqual([(r['i'], measure.classify(r)) for r in rows if not r['ok']], [(4, 'history')])
+        self.assertFalse(any('order' in r for r in rows))
+
+    def test_a_swap_next_to_a_missing_stop_is_still_two_order_units_and_one_miss(self):
+        walk = self.walk()
+        predicted = self.swapped(walk, 7, 8); del predicted[15]
+        self.assertEqual(self.counts(walk, predicted), {'order': 2, 'no counterpart': 1})
+
+    def test_repeated_phrases_pair_with_the_nearest_free_stop(self):
+        oracle = ['Menu, link', 'a, link', 'b, link', 'Menu, link', 'c, link']
+        predicted = ['Menu, link', 'b, link', 'a, link', 'Menu, link', 'c, link']
+        rows = measure.compare('stops', oracle, predicted)
+        self.assertEqual({r['i']: r['order'] for r in rows if 'order' in r}, {1: 2, 2: 1})
+
+    def test_a_swap_in_links_is_scored_as_before(self):
+        rows = measure.compare('links', ['a, link', 'b, link', 'c, link'], ['a, link', 'c, link', 'b, link'])
+        self.assertEqual([r['ok'] for r in rows], [True, False, True])      # one of the swapped pair is a plain miss, as on main
+        self.assertFalse(any('order' in r for r in rows))
+
+    def test_the_same_lists_give_the_same_rows_each_time(self):
+        walk = self.walk(); predicted = self.swapped(walk, 7, 8)
+        self.assertEqual(measure.compare('stops', walk, predicted), measure.compare('stops', walk, predicted))
+
+    def test_a_walk_in_the_same_order_has_no_order_unit(self):
+        walk = self.walk()
+        self.assertFalse(any('order' in r or not r['ok'] for r in measure.compare('stops', walk, walk)))
+
+    def test_a_fleet_whose_two_captures_swap_two_stops_keeps_both_under_fleet_differs(self):
+        a = 'https://x.test/p'
+        stops = ('Home, link', 'About, link', 'Search, edit, blank')
+        swapped = ('Home, link', 'Search, edit, blank', 'About, link')
+        rows, _ = measure.measure([a], {measure.slug(a): [fleet_record(stops=stops), fleet_record(stops=swapped)]}, [{a: prediction(stops=stops)}, {a: prediction(stops=stops)}], include_unstable=True)
+        differs = sorted(r['expected'] for r in rows if r['kind'] == 'fleet-differs' and r['channel'] == 'stops')
+        self.assertEqual(differs, ['About, link', 'Search, edit, blank'])
+        self.assertEqual([r['class'] for r in rows if r['kind'] == 'fleet-vs-fleet' and r['channel'] == 'stops' and not r['ok']], ['order', 'order'])
+
+    def test_the_passive_runs_swapping_two_stops_give_two_order_rows(self):
+        a = 'https://x.test/p'
+        stops = ('Home, link', 'About, link', 'Search, edit, blank')
+        swapped = ('Home, link', 'Search, edit, blank', 'About, link')
+        rows, _ = measure.measure([a], {measure.slug(a): [fleet_record(stops=stops), fleet_record(stops=stops)]}, [{a: prediction(stops=stops)}, {a: prediction(stops=swapped)}], include_unstable=True)
+        passive = [r for r in rows if r['kind'] == 'passive-vs-passive' and r['channel'] == 'stops' and not r['ok']]
+        self.assertEqual([r['class'] for r in passive], ['order', 'order'])
+
+
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
 class LeftOpen(unittest.TestCase):
     """A11-595, A11-602: what the fleet read after its sweep left a disclosure not shown closed was not read of the page as loaded."""
 

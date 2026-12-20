@@ -18,7 +18,7 @@ FIGURE_KEY = {'ext-linux': 'extension-linux', 'devtools-linux': 'devtools-linux'
 LISTED = ('extension-linux', 'devtools-linux', 'devtools-macos')      # the control is reported and never listed
 CHANNELS = ('title', 'stops', 'field', 'typed', *cs.LISTS)
 # the causes compare_sources.attribute() names before this one in the order of rule.md: a unit that has one of them is not a difference between the builds
-BEFORE = ('prompt', 'language', 'history', 'page moved', 'quick test')
+BEFORE = ('prompt', 'language', 'history', 'order', 'page moved', 'quick test')
 
 
 def steady(name, k, readings, second):

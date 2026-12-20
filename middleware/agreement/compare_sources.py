@@ -16,7 +16,7 @@ LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'f
 EVENT_CHANNELS = {'stops': 'focus', 'field': 'focus', 'typed': 'typed'}
 
 # the closed list of causes: the plain ones, and the prefixes of those that carry a field or a kind
-PLAIN_CAUSES = ('prompt', 'language', 'history', 'page moved', 'quick test', 'network/runner', 'emulator', 'oracle milestone', 'focus match', 'no counterpart', 'unexplained')
+PLAIN_CAUSES = ('prompt', 'language', 'history', 'order', 'page moved', 'quick test', 'network/runner', 'emulator', 'oracle milestone', 'focus match', 'no counterpart', 'unexplained')
 PREFIXED_CAUSES = ('conversion', 'events', 'tree', 'macos')
 
 STATES = {'selected', 'not selected', 'checked', 'not checked', 'half checked', 'expanded', 'collapsed', 'required', 'invalid entry', 'read only', 'unavailable', 'pressed', 'not pressed',
@@ -81,7 +81,7 @@ def attribute(readings, name, k):
     """(cause, reason) of the miss at `k` in the reading `name`, by the rule's order (rule.md, 'Attribution'). `readings` is {name: Reading}."""
     me, row = readings[name], readings[name].main[k]
     measure_class = row['class']
-    if measure_class in ('prompt', 'language', 'history'): return measure_class, ''
+    if measure_class in ('prompt', 'language', 'history', 'order'): return measure_class, ''
     if k in me.fleet and not me.fleet[k]['ok']: return 'page moved', 'the second fleet capture does not have this unit'
     address, channel, i = k
     if channel in ('stops', 'typed') and row['predicted'] is None and i == me.last[(address, channel)] and (address, channel) in me.runs_differ:
