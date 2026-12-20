@@ -143,13 +143,14 @@ class SnapshotHomes(unittest.TestCase):
 
     def test_the_committed_rounds_read_exam_4_as_a_primary_round_from_its_own_home(self):
         lines = {l[0]: l[1:] for l in self.committed_line()}
-        self.assertEqual(lines['results/production-exam-4'], ['snapshots=production-exam-4'])      # primary: no `secondary`
-        self.assertEqual(dl.snapshot_home(os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'dev-loop', 'rounds.txt'), os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'production-exam-4')), 'production-exam-4')
+        self.assertEqual(lines['results/production-exam-4-a11-765'], ['snapshots=production-exam-4-a11-765'])      # primary: no `secondary`; A11-765: the recapture of the exam's pages, read from the home with frozen timers
+        self.assertNotIn('results/production-exam-4', lines)      # the first capture's folder stays committed, and is no longer read
+        self.assertEqual(dl.snapshot_home(os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'dev-loop', 'rounds.txt'), os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'production-exam-4-a11-765')), 'production-exam-4-a11-765')
 
 
 class TwoSnapshotHomes(unittest.TestCase):
     """dev_loop.sh serves the exam's home with a server of the run's own, on the ports its serve.json names, beside the shared server of the dev set, and stops it when the run ends."""
-    HOME = 'production-exam-4'
+    HOME = 'production-exam-4-a11-765'      # the home the committed rounds.txt names (A11-765)
 
     def run_pass(self, d, serve_json):
         env = kernel_says(d)
