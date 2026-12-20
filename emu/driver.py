@@ -49,6 +49,12 @@ def flat_speech(seq):
     return out
 
 
+def line_at(b, offset):
+    """(start, end, text) of the line the offset is on, by NVDA's own UNIT_LINE expansion: one line, where `lines` makes every line of the page."""
+    ti = b.makeTextInfo(textInfos.offsets.Offsets(offset, offset)); ti.expand(textInfos.UNIT_LINE)
+    return ti._startOffset, ti._endOffset, ti.text
+
+
 def lines(b):
     """(start, end, text) of every line, by NVDA's own UNIT_LINE expansion over the stand-in's line offsets."""
     n = L.VBuf_getTextLength(b._h); off = 0; out = []
