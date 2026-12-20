@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { tabThrough } from "./walk.ts";
 import { scrollThrough } from "./settle.ts";
 import { startAtDocumentStart } from "./start.ts";
-import { reachField } from "./field.ts";
+import { reachField, expectTyped, TEXT_FIELD } from "./field.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
 // A page may carry the `viewport` its fleet records say it was captured in (agreement/capture_viewport.py, A11-644): it is read at that size. One that carries none is read at the project's, which is Foresay's own default, the fleet's.
@@ -21,7 +21,6 @@ test.beforeEach(async ({ page }, info) => {
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
 // results/agreement/rule.md), written as plain Playwright. Nothing here knows about a screen reader.
 const TYPED = "123456";
-const TEXT_FIELD = 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], textarea';
 
 for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page }) => {
@@ -43,7 +42,7 @@ for (const { address } of pages) {
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") {
       await page.keyboard.type(TYPED);
-      await expect(field).toHaveValue(new RegExp(TYPED));
+      await expectTyped(field, TYPED);
     }
   });
 }
