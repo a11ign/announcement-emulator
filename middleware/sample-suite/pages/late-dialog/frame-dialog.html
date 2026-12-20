@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sign up</title></head>
+<body>
+<div role="dialog" aria-modal="true" aria-label="Sign up for texts" id="dlg">
+<p>Get offers by text.</p>
+<input type="tel" aria-label="Phone number"><button type="button" id="join">Join</button><button type="button" id="close">No thanks</button>
+</div>
+<script>
+// The frame's own dialog traps Tab across its controls, as allbirds' does across 9.
+const d = document.getElementById('dlg'), focusables = [...d.querySelectorAll('input, button')];
+d.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const i = focusables.indexOf(document.activeElement), next = focusables[(i + (e.shiftKey ? -1 : 1) + focusables.length) % focusables.length];
+  e.preventDefault(); next.focus();
+});
+focusables[0].focus();
+</script>
+</body></html>

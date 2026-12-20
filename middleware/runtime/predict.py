@@ -13,7 +13,7 @@ change instead (cdp.py reads it through the browser's DevTools port, axtree.py c
 What the test's keys do is not modelled: they reach Chrome over the DevTools protocol and not through NVDA, so this is NVDA's answer to the browser's events, and not NVDA's answer
 to the key. What that leaves out is listed in docs/playwright-middleware-spike.md.
 
-Every record it emits is a prediction (ADR 0047): `kind` is `speech`, `observe`, `sweep`, `sweep-skipped` or `flag`, and none of them is named for an a11ign evidence field.
+Every record it emits is a prediction (ADR 0047): `kind` is `speech`, `observe`, `dialogs`, `sweep`, `sweep-skipped` or `flag`, and none of them is named for an a11ign evidence field.
 """
 import collections, hashlib, json, math, os, re, sys, time, types
 
@@ -23,6 +23,7 @@ for sub in ('emu', 'q3'): sys.path.insert(0, os.path.join(ROOT, sub))      # the
 os.environ.setdefault('EMU_NVDA_INI', os.path.join(ROOT, 'q3', 'nvda-fleet.ini'))      # the fleet's NVDA settings, as q3/emulate.py runs them
 os.environ.setdefault('EMU_FLEET_VOICES', '1')
 import flags, focus_tree
+from dialog_events import DialogLog
 from sweeper import sweep_snapshot
 import sweeper as sweeper_module
 
@@ -251,7 +252,7 @@ def moved_to(event, address): return dict(event, url=address, pageUrl=address)
 
 def tells_something(event):
     """Whether there is anything to say of an event. A page reports its dialogs and error messages when it loads even where it has none, and that report is not one a test can lose."""
-    return event['e'] != 'observe' or bool(event['dialogs'] or event['errors'])
+    return event['e'] != 'observe' or bool(event['dialogs'] or event['errors'])      # what the dialog log (dialog_events.py) is told is not counted: an observe with only that is not an event a test can lose
 
 
 def address_of(snap):
@@ -296,6 +297,7 @@ class Page:
     def __init__(self, uid):
         self.uid = uid; self.last = None; self.root_uid = None; self.url = None; self.spoke_load = False; self.focus_uid = None; self.focus_name = None; self.focus_sampled = None      # `focus_name`: what the browser named the focused node once it had the focus, where the tree read it with none (`named_on_focus`); `focus_sampled`: the focus last moved by the tree's own focus (`sampled_focus`), `'told'` or `'silent'`, and the page's `focusin` for that element is still to come
         self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None
+        self.dialogs = DialogLog()      # the dialogs the page opened and closed while it was walked, as the fleet's capture records them (dialog_events.py); told when the document or the run ends
         self.later_sweeps = 0      # the walks scheduled for states other than a load, against PAGE_SWEEP_LIMIT
         self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
         self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS
@@ -619,6 +621,7 @@ class Predictor:
         if new_document:
             if page.last is not None and page.spoke_load: self.answer_before_replacing(page, snap)
             self.end_state(page, 'document')
+            self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
             page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.reports_focus = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
@@ -818,6 +821,7 @@ class Predictor:
         if e['e'] == 'focusin': return self.answer_focus(page, e, final, may_wait)
         if e['e'] == 'live': self.speak('live', e['t'], page, None, lambda: self.speak_live(e['text'], e['politeness']))
         elif e['e'] == 'observe': self.observed(page, e)
+        elif e['e'] == 'native-dialog': page.dialogs.native(e['t'], e.get('type'))
         else: self.on_key(page, e)
         return True
 
@@ -859,8 +863,13 @@ class Predictor:
             if self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog')), event=e) is None: self.record_lost(e, 'silent')
         return True
 
+    def tell_dialogs(self, page):
+        """The dialogs the page opened and closed since its document began, as the `dialogs` record and the marks of what the fleet's watch cannot see (dialog_events.py). Once for each document, as the last `focusMovedIn` is only known then."""
+        for record in page.dialogs.flush(page.uid, page.url): self.emit(record)
+
     def observed(self, page, e):
         """Dialogs that are open and error messages that are showing, as the page reports them when they change: the ones not reported before are new."""
+        page.dialogs.report(e['t'], e.get('shared')); page.dialogs.frame(e['t'], e.get('frameDialogs'))
         for kind, items in (('dialog', e['dialogs']), ('error', e['errors'])):
             for item in items:
                 key = (kind, item['tag'], item['id'], tuple(item['names']), item.get('text'))
@@ -872,6 +881,7 @@ class Predictor:
     def on_key(self, page, event):
         """A trusted keydown. In focus mode on an editable field NVDA echoes a printable key; elsewhere the key is a command, and not modelled."""
         self.stats['keys'] += 1
+        if event.get('key') == 'Tab': page.dialogs.tab(event['t'])      # the walk's step: the worker counts the Tab presses it sent
         if event.get('ctrl') or event.get('alt') or event.get('meta') or len(event.get('key') or '') != 1: return
         self.document_for(page, page.last)      # a sweep may have used the buffer since the last event
         if not (event.get('at') or {}).get('editable') or not self.doc.b.passThrough: return
@@ -1068,7 +1078,7 @@ class Predictor:
     def finish(self):
         self.events_until(float('inf'), final=True)
         self.report_lost()
-        for page in self.pages.values(): self.end_state(page, 'finish')
+        for page in self.pages.values(): self.end_state(page, 'finish'); self.tell_dialogs(page)
         while self.run_sweep() or self.sweeping: self.collect_sweeps(wait=True)      # the flags are derived from a run's records, every sweep's among them
         for f in flags.derive_flags(self.records): self.emit(f)
         return self.totals()

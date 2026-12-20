@@ -38,6 +38,13 @@ const EXPECTED = {
 const HEARD = { "a context the suite opens itself is announced like the page the fixture gives it": ["Full name", "Add a mug"] };
 // Tests that raise no flag and are not held to the flags: the contexts project's. Any other test is, so renaming one cannot silently stop the flag check.
 const FLAGLESS = new Set([...Object.keys(HEARD), "a page open while the browser comes up"]);
+// A11-742: the dialogs the late-dialog tests open at step 3 (the walk presses three Tabs, then waits for the dialog), as `[scope, event, step, modal]`, and that a test with no such dialog reports none.
+const DIALOGS = {
+  "a modal dialog that opens by itself after the third Tab holds the focus": [["page", "opened", 3, true]],
+  "a trapped aria-modal dialog that opens after the third Tab cycles Tab inside it": [["page", "opened", 3, true], ["page", "closed", null, true]],
+  "a dialog that is not modal opens after the third Tab and takes no focus": [["page", "opened", 3, false]],
+  "a confirm box that opens after the third Tab is dismissed": [["native", "opened", 3, null]],
+};
 const tests = [];
 (function walk(suite) { for (const s of suite.suites ?? []) walk(s); for (const spec of suite.specs ?? []) for (const t of spec.tests) tests.push({ title: spec.title, results: t.results }); })({ suites: report.suites });
 
@@ -75,6 +82,15 @@ for (const { title, results } of tests) {
       if (Boolean(u.lowConfidence) !== Boolean(r.lowConfidence)) problems.push(`${title}: "${u.text}" is ${r.lowConfidence ? "" : "not "}low confidence in its rate, and ${u.lowConfidence ? "" : "not "}flagged`);
       rated += 1; if (r.lowConfidence) weak += 1;
     }
+  }
+  if (DIALOGS[title]) {
+    const marks = (data.dialogs ?? []).map((d) => [d.scope, d.event, d.step, d.modal]);
+    const closed = marks.filter((m) => m[1] === "closed").length;      // a close's step is that of the Tab it came after: the test closes it by a click, so only that it closed is held
+    const opens = marks.filter((m) => m[1] === "opened");
+    const wanted = DIALOGS[title].filter((m) => m[1] === "opened");
+    if (JSON.stringify(opens) !== JSON.stringify(wanted)) problems.push(`${title}: the dialogs opened are ${JSON.stringify(opens)}, wanted ${JSON.stringify(wanted)}`);
+    if (closed !== DIALOGS[title].filter((m) => m[1] === "closed").length) problems.push(`${title}: ${closed} dialog(s) closed, wanted ${DIALOGS[title].filter((m) => m[1] === "closed").length}`);
+    for (const d of data.dialogs ?? []) if (d.scope === "page" && !body.includes(`dialog ${d.event} `)) problems.push(`${title}: the text has no line for a dialog that ${d.event}`);
   }
   const said = data.predictedSpeech.map((s) => s.text).join(" | ").toLowerCase();
   for (const part of HEARD[title] ?? []) if (!said.includes(part.toLowerCase())) problems.push(`${title}: nothing predicted contains "${part}"`);

@@ -10,6 +10,9 @@ importers:
 
   .:
     devDependencies:
+      '@a11ign/screenreader-worker':
+        specifier: 0.23.0
+        version: 0.23.0
       '@a11ign/toolchain':
         specifier: 0.17.0
         version: 0.17.0(@rslib/core@1.1.1(typescript@7.0.2))(@rstest/core@0.12.6)(typescript@7.0.2)
@@ -48,6 +51,11 @@ importers:
         version: 2.9.1
 
 packages:
+
+  '@a11ign/screenreader-worker@0.23.0':
+    resolution: {integrity: sha512-IoZslAgb3jO4OsE5Pt85ymXI3qfuBYkLMLRUS0HFvDTdpYt0bbzGTnUeLNhOyTXEzvpKZ7AmchiDS2n/jwoCEA==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   '@a11ign/toolchain@0.17.0':
     resolution: {integrity: sha512-PtjaWqN/1RJ920KiKgVIiEacZIY/0RLVh1daBUiN+G6r56jB7+t5yFNeQ4QFui+LfieztvkM/CC09DY6UH7ozA==}
@@ -178,6 +186,9 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@guidepup/guidepup@0.31.0':
+    resolution: {integrity: sha512-r3eKTep4fdSajiSGEJI0KHHjKvJ6e4wyMhHIGbr+ztW04CcE91CRMRbTaM5JQwZKvRiOfj3kFVKaYIx+CFJWMw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -752,6 +763,10 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@xmldom/xmldom@0.9.12':
+    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
+    engines: {node: '>=14.6'}
+
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
     peerDependencies:
@@ -982,6 +997,10 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
+  plist@4.0.0:
+    resolution: {integrity: sha512-4dOqNo0Y2NpfSf9q4+zr4bh7pzNWeckIam34Z0KYJhg8qtNNfh59VbD+Yna5SjwcxawVvLKx5w5FtuCijpEF4Q==}
+    engines: {node: '>=18'}
+
   prelude-ls@1.2.1:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
     engines: {node: '>= 0.8.0'}
@@ -1068,6 +1087,10 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
+  xmlbuilder@15.1.1:
+    resolution: {integrity: sha512-yMqGBqtXyeN1e3TGYvgNgDVZ3j84W4cwkOXQswghol6APgZWaff9lnbvN7MHYJOiXsvGPXtjTYJEiC9J2wv9Eg==}
+    engines: {node: '>=8.0'}
+
   yaml@2.9.1:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
     engines: {node: '>= 14.6'}
@@ -1078,6 +1101,10 @@ packages:
     engines: {node: '>=10'}
 
 snapshots:
+
+  '@a11ign/screenreader-worker@0.23.0':
+    dependencies:
+      '@guidepup/guidepup': 0.31.0
 
   '@a11ign/toolchain@0.17.0(@rslib/core@1.1.1(typescript@7.0.2))(@rstest/core@0.12.6)(typescript@7.0.2)':
     dependencies:
@@ -1204,6 +1231,10 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@guidepup/guidepup@0.31.0':
+    dependencies:
+      plist: 4.0.0
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -1670,6 +1701,8 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
+  '@xmldom/xmldom@0.9.12': {}
+
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
       acorn: 8.19.0
@@ -1891,6 +1924,11 @@ snapshots:
     dependencies:
       playwright-core: 1.65.2
 
+  plist@4.0.0:
+    dependencies:
+      '@xmldom/xmldom': 0.9.12
+      xmlbuilder: 15.1.1
+
   prelude-ls@1.2.1: {}
 
   punycode@2.3.1: {}
@@ -1981,6 +2019,8 @@ snapshots:
       isexe: 2.0.0
 
   word-wrap@1.2.5: {}
+
+  xmlbuilder@15.1.1: {}
 
   yaml@2.9.1: {}
 

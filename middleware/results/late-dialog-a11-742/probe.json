@@ -1,0 +1,882 @@
+{
+ "browser": "159.0.8154.6",
+ "allbirds": {
+  "address": "https://www.allbirds.com/",
+  "byMode": {
+   "walk": {
+    "mode": "walk",
+    "first": {
+     "cross-site-frame": {
+      "tMs": 5991,
+      "step": 3,
+      "role": "dialog",
+      "modal": true,
+      "ariaModal": "true",
+      "focusInside": false,
+      "focusables": 8,
+      "host": "creatives.attn.tv",
+      "dialogs": 1
+     }
+    },
+    "focusMoved": {
+     "tMs": 6136,
+     "step": 4
+    },
+    "samplesWithFocusInsideAModal": 56,
+    "samples": 60
+   },
+   "pace": {
+    "mode": "pace",
+    "first": {
+     "cross-site-frame": {
+      "tMs": 6768,
+      "step": 1,
+      "role": "dialog",
+      "modal": true,
+      "ariaModal": "true",
+      "focusInside": false,
+      "focusables": 8,
+      "host": "creatives.attn.tv",
+      "dialogs": 1
+     }
+    },
+    "focusMoved": {
+     "tMs": 6768,
+     "step": 1
+    },
+    "samplesWithFocusInsideAModal": 59,
+    "samples": 60
+   },
+   "idle": {
+    "mode": "idle",
+    "first": {
+     "cross-site-frame": {
+      "tMs": 6182,
+      "step": 0,
+      "role": "dialog",
+      "modal": true,
+      "ariaModal": "true",
+      "focusInside": false,
+      "focusables": 8,
+      "host": "creatives.attn.tv",
+      "dialogs": 1
+     }
+    },
+    "focusMoved": {
+     "tMs": 6526,
+     "step": 0
+    },
+    "samplesWithFocusInsideAModal": 98,
+    "samples": 102
+   },
+   "scroll": {
+    "mode": "scroll",
+    "first": {
+     "cross-site-frame": {
+      "tMs": 6346,
+      "step": 0,
+      "role": "dialog",
+      "modal": true,
+      "ariaModal": "true",
+      "focusInside": false,
+      "focusables": 8,
+      "host": "creatives.attn.tv",
+      "dialogs": 1
+     }
+    },
+    "focusMoved": {
+     "tMs": 6880,
+     "step": 0
+    },
+    "samplesWithFocusInsideAModal": 98,
+    "samples": 102
+   }
+  },
+  "trigger": "time",
+  "evidence": "with no key and no scroll, a dialog was in a sample at 6182 ms"
+ },
+ "exam4": [
+  {
+   "address": "https://www.providenceri.gov/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.dallasobserver.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": {
+      "tMs": 5273,
+      "step": 2
+     },
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.unt.edu/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": {
+      "tMs": 11908,
+      "step": 25
+     },
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://languagetool.org/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.tuftandneedle.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {
+      "top": {
+       "tMs": 7450,
+       "step": 1,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 4,
+       "dialogs": 2
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 59,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {
+      "top": {
+       "tMs": 7570,
+       "step": 0,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 4,
+       "dialogs": 2
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "time",
+   "evidence": "with no key and no scroll, a dialog was in a sample at 7570 ms"
+  },
+  {
+   "address": "https://parachutehome.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {
+      "top": {
+       "tMs": 9922,
+       "step": 1,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 6,
+       "dialogs": 2
+      }
+     },
+     "focusMoved": {
+      "tMs": 10910,
+      "step": 6
+     },
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {
+      "top": {
+       "tMs": 7987,
+       "step": 0,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 6,
+       "dialogs": 2
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "time",
+   "evidence": "with no key and no scroll, a dialog was in a sample at 7987 ms"
+  },
+  {
+   "address": "https://www.orvis.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {
+      "top": {
+       "tMs": 5898,
+       "step": 24,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 6,
+       "dialogs": 1
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 36,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {
+      "top": {
+       "tMs": 5932,
+       "step": 0,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 6,
+       "dialogs": 1
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 92,
+     "samples": 102
+    }
+   },
+   "trigger": "time",
+   "evidence": "with no key and no scroll, a dialog was in a sample at 5932 ms"
+  },
+  {
+   "address": "https://www.allbirds.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {
+      "cross-site-frame": {
+       "tMs": 5111,
+       "step": 4,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 8,
+       "host": "creatives.attn.tv",
+       "dialogs": 1
+      }
+     },
+     "focusMoved": {
+      "tMs": 5336,
+      "step": 6
+     },
+     "samplesWithFocusInsideAModal": 54,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {
+      "cross-site-frame": {
+       "tMs": 5087,
+       "step": 0,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 8,
+       "host": "creatives.attn.tv",
+       "dialogs": 1
+      }
+     },
+     "focusMoved": {
+      "tMs": 5348,
+      "step": 0
+     },
+     "samplesWithFocusInsideAModal": 98,
+     "samples": 102
+    }
+   },
+   "trigger": "time",
+   "evidence": "with no key and no scroll, a dialog was in a sample at 5087 ms"
+  },
+  {
+   "address": "https://www.everlane.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {
+      "top": {
+       "tMs": 7128,
+       "step": 1,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 8,
+       "dialogs": 3
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 60,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {
+      "top": {
+       "tMs": 6871,
+       "step": 0,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 8,
+       "dialogs": 3
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "time",
+   "evidence": "with no key and no scroll, a dialog was in a sample at 6871 ms"
+  },
+  {
+   "address": "https://www.k-state.edu/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.pcloud.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.tommybahama.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {
+      "top": {
+       "tMs": 6331,
+       "step": 1,
+       "role": "dialog",
+       "modal": false,
+       "ariaModal": null,
+       "focusInside": true,
+       "focusables": 5,
+       "dialogs": 1
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {
+      "top": {
+       "tMs": 7296,
+       "step": 0,
+       "role": "dialog",
+       "modal": false,
+       "ariaModal": null,
+       "focusInside": true,
+       "focusables": 5,
+       "dialogs": 1
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "time",
+   "evidence": "with no key and no scroll, a dialog was in a sample at 7296 ms"
+  },
+  {
+   "address": "https://www.clevelandohio.gov/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.tampa.gov/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://tacoma.gov/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://hawaii.gov/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://delaware.gov/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://portlandmaine.gov/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.hickoryfarms.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {
+      "top": {
+       "tMs": 4694,
+       "step": 1,
+       "role": "dialog",
+       "modal": false,
+       "ariaModal": null,
+       "focusInside": true,
+       "focusables": 6,
+       "dialogs": 1
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 47,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {
+      "top": {
+       "tMs": 4803,
+       "step": 0,
+       "role": "dialog",
+       "modal": false,
+       "ariaModal": null,
+       "focusInside": true,
+       "focusables": 6,
+       "dialogs": 1
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 95,
+     "samples": 102
+    }
+   },
+   "trigger": "time",
+   "evidence": "with no key and no scroll, a dialog was in a sample at 4803 ms"
+  },
+  {
+   "address": "https://mo.gov/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.juneauempire.com/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {
+      "top": {
+       "tMs": 5152,
+       "step": 1,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 3,
+       "dialogs": 2
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 59
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {
+      "top": {
+       "tMs": 3676,
+       "step": 0,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 3,
+       "dialogs": 2
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 100
+    }
+   },
+   "trigger": "time",
+   "evidence": "with no key and no scroll, a dialog was in a sample at 3676 ms"
+  },
+  {
+   "address": "https://www.memphis.edu/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.wesleyan.edu/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.ntnu.no/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.unm.edu/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {
+      "top": {
+       "tMs": 8391,
+       "step": 1,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 18,
+       "dialogs": 1
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {
+      "top": {
+       "tMs": 25018,
+       "step": 0,
+       "role": "dialog",
+       "modal": true,
+       "ariaModal": "true",
+       "focusInside": false,
+       "focusables": 18,
+       "dialogs": 1
+      }
+     },
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "time",
+   "evidence": "with no key and no scroll, a dialog was in a sample at 25018 ms"
+  },
+  {
+   "address": "https://www.coloradocollege.edu/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  },
+  {
+   "address": "https://www.uc.edu/",
+   "byMode": {
+    "walk": {
+     "mode": "walk",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 60
+    },
+    "idle": {
+     "mode": "idle",
+     "first": {},
+     "focusMoved": null,
+     "samplesWithFocusInsideAModal": 0,
+     "samples": 102
+    }
+   },
+   "trigger": "none",
+   "evidence": "no dialog in any mode"
+  }
+ ]
+}

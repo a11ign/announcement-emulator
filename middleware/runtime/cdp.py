@@ -69,7 +69,12 @@ LISTENER = r"""(() => {
   const tick = why => { if (ticking) { again = why; return; } ticking = true; send({e: 'tick', why}); setTimeout(() => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
   const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, () => tick(type)]);      // one handler each, made once: `arm` can add them again and none is doubled
   tick('installed');
-  const onKeydown = e => { if (e.isTrusted) send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()}); };
+  const onScroll = () => { last.scroll = Date.now(); };
+  const onKeydown = e => {
+    if (!e.isTrusted) return;
+    last.key = Date.now(); if (e.key === 'Tab') last.tab = last.key;      // the trigger's guess for a dialog (`triggerAt`)
+    send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()});
+  };
   // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`, in its first 100 elements), from U+2100 up (predict.py
   // `DRAWN_FROM`), in the order the tree has them, such as the arrow of an icon font. A style of its own can change them (`:focus`), NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).
   const drawn = el => {
@@ -96,6 +101,7 @@ LISTENER = r"""(() => {
     if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
     if (!e.isTrusted || !el || el.nodeType !== 1) return;
+    last.focusin = Date.now(); if (markEntered(el)) queueMicrotask(observe);      // a dialog the focus went into says so (`focusMovedIn`)
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
     for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
     focused.set(++focusSeq, el); if (focused.size > 64) focused.delete(focused.keys().next().value);
@@ -144,17 +150,46 @@ LISTENER = r"""(() => {
     for (const entry of said.values()) send({e: 'live', politeness: entry.politeness, text: entry.atomic ? words(entry.atomic.textContent) : entry.parts.join(' ')});
   }).observe(document, {childList: true, subtree: true, characterData: true});
 
+  // The page's dialogs by the fleet's own rule (screenreader-worker dialog-watch.ts), for the `DialogEvent`s of dialog_events.py: the same elements, the same name, role and modal flag, and the same 250 ms guess at the trigger. The top
+  // document's are told as `shared`; those of a frame are told as `frameDialogs`, for the worker's watch does not see into a frame, and an event from a scope it cannot see would be called page drift.
+  const TRIGGER_WINDOW = 250, NEVER = -1e9, last = {focusin: NEVER, tab: NEVER, key: NEVER, scroll: NEVER};
+  const sharedPresent = new Map(), dialogIds = new WeakMap(); let dialogSeq = 0, closedSince = [];
+  const sharedName = el => {
+    let name = (el.getAttribute('aria-label') || '').trim();
+    if (!name) name = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map(ref => { const t = document.getElementById(ref); return t ? (t.textContent || '').trim() : ''; }).filter(Boolean).join(' ');
+    return (name || (el.getAttribute('id') || '').trim() || el.tagName.toLowerCase()).slice(0, 80);
+  };
+  const sharedModal = el => { if (el.getAttribute('aria-modal') === 'true') return true; try { return el.matches(':modal'); } catch (x) { return false; } };
+  const sharedFound = () => [...document.querySelectorAll("[role='dialog'], [role='alertdialog'], [aria-modal='true'], dialog[open]")].filter(el => el.isConnected && !el.closest("[aria-hidden='true']") && (typeof el.checkVisibility !== 'function' || el.checkVisibility()));
+  const triggerAt = now => now - last.focusin <= TRIGGER_WINDOW && now - last.tab <= TRIGGER_WINDOW ? 'focus' : now - last.key <= TRIGGER_WINDOW ? 'key' : now - last.scroll <= TRIGGER_WINDOW ? 'scroll' : 'timer';
+  const sharedRole = el => el.getAttribute('role') === 'alertdialog' ? 'alertdialog' : 'dialog';
+  const sharedSync = () => {
+    const now = Date.now(), current = new Set(sharedFound());
+    for (const el of current) {
+      if (sharedPresent.has(el)) continue;
+      if (!dialogIds.has(el)) dialogIds.set(el, dialogSeq++);
+      sharedPresent.set(el, {id: dialogIds.get(el), role: sharedRole(el), name: sharedName(el), modal: sharedModal(el), focusInside: !!document.activeElement && el.contains(document.activeElement), trigger: document.readyState !== 'complete' ? 'load' : triggerAt(now)});
+    }
+    for (const [el, info] of [...sharedPresent]) if (!current.has(el)) { sharedPresent.delete(el); closedSince.push({id: info.id, trigger: triggerAt(now)}); }
+    return [...sharedPresent.values()].map(info => ({...info}));
+  };
+  // The focus went into a dialog that is open: told when it changes the report (`focusInside` stays once it is true, as the worker's `focusMovedIn` does)
+  const markEntered = el => { let changed = false; for (const [dialog, info] of sharedPresent) if (!info.focusInside && dialog.contains(el)) { info.focusInside = true; changed = true; } return changed; };
+
   // Dialogs that are open, and fields with an error message. The flags are made from what appeared; they are reported when the set changes.
   let digest = '';
   const observe = () => {
+    const top = window === window.top, found = sharedSync();
+    const shared = top ? {open: found, closed: closedSince} : null;
+    const frameDialogs = top ? [] : found.map(({role, name, modal}) => ({role, name, modal}));
     const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]')].filter(visible).map(el => ({tag: el.tagName.toLowerCase(), id: el.id || null, names: names(el).slice(0, 3)}));
     const errors = [...document.querySelectorAll('[aria-invalid]:not([aria-invalid="false"])')].map(el => {
       const ids = words(el.getAttribute('aria-errormessage')) || words(el.getAttribute('aria-describedby'));
       const text = words(ids.split(' ').map(id => { const r = document.getElementById(id); return r && visible(r) ? r.textContent : ''; }).join(' '));
       return {tag: el.tagName.toLowerCase(), id: el.id || null, names: names(el).slice(0, 3), text};
     }).filter(x => x.text);
-    const now = JSON.stringify([dialogs, errors]);
-    if (now !== digest) { digest = now; send({e: 'observe', dialogs, errors}); }
+    const now = JSON.stringify([dialogs, errors, found, frameDialogs]);
+    if (now !== digest) { digest = now; send({e: 'observe', dialogs, errors, shared, frameDialogs}); closedSince = []; }
   };
   let pending = false;
   new MutationObserver(() => { tick('mutation'); if (!pending) { pending = true; queueMicrotask(() => { pending = false; observe(); }); } }).observe(document, {childList: true, subtree: true, attributes: true, characterData: true});
@@ -254,6 +289,7 @@ LISTENER = r"""(() => {
   const arm = () => {
     for (const [type, handler] of ticks) addEventListener(type, handler, true);
     addEventListener('keydown', onKeydown, true);
+    addEventListener('scroll', onScroll, {capture: true, passive: true});
     addEventListener('focusin', onFocus, true);
     if (window !== window.top) addEventListener('focus', onFrameFocus, true);
     addEventListener('load', observe);
@@ -359,6 +395,9 @@ class Cdp(Devtools):
             with self.wake: self.wanted.pop(gone, None)
             self._fail_session(gone)
         elif method in ('Runtime.executionContextCreated', 'Runtime.executionContextDestroyed', 'Runtime.executionContextsCleared'): self._track_context(m)
+        elif method == 'Page.javascriptDialogOpening' and m['params'].get('type') != 'beforeunload':      # a native alert, confirm or prompt: not in the DOM, so the page cannot tell of it. Not a `DialogEvent` (its role is a DOM one); a mark of its own (dialog_events.py)
+            target = self.target_of.get(m.get('sessionId'))
+            if target is not None: self._deliver({'e': 'native-dialog', 'type': m['params'].get('type'), 't': round(time.time() * 1000), 'pageUrl': self.url_of.get(target), 'url': self.url_of.get(target), 'page': self._page_number(self.generation, target)})
         elif method == 'Accessibility.nodesUpdated':      # a node the reader asked after has changed, whatever raised no event of the page's (a CSS rule, the browser's own state): read again, with what the browser says
             session = m.get('sessionId')
             with self.wake: self.hints.setdefault(session, []).append(m['params'].get('nodes') or [])
