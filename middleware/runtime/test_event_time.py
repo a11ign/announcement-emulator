@@ -58,6 +58,13 @@ class TheTimeOfAnEventAtTheBoundary(unittest.TestCase):
         for t in (now + tolerance, now - tolerance): self.assertEqual((self.event(t, now)['t'], 'clock' in self.event(t, now)), (t, False))
         for t in (now + tolerance + 1, now - tolerance - 1): self.assertEqual((self.event(t, now)['t'], self.event(t, now)['clock']), (now, 'runtime'))
 
+    def test_an_event_that_a_busy_runtime_received_seconds_late_keeps_the_time_the_page_gave_it(self):
+        """A11-761: the Tabs of a burst that reached the runtime 1.2 s and 0.4 s late were dated, the first by the receipt and the second by the page, and the predictor sorted the second ahead of the first."""
+        now = 1797346217867
+        for lag in (1200, 400, 5000):
+            event = self.event(now - lag, now)
+            self.assertEqual((event['t'], 'clock' in event), (now - lag, False), lag)
+
     def test_what_cannot_be_read_is_dated_by_the_runtime_and_says_so(self):
         for t in ({}, [], None, True, 'now', '', 'NaN', 'Infinity', 'inf', '1e999', {'toString': 'x'}, '2026-12-15T14:50:17.867', '2026-12-15', 'Tue Dec 15 2026 14:50:51 GMT+0000'):
             event = self.event(t)

@@ -13,8 +13,10 @@ import focus_tree, frame_tree, page_reader
 from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools, connect
 from predict import is_time      # what the predictor orders events by
 
-# How far a page's `Date.now()` may be from the runtime's receipt of its event and still be the real clock: the delivery of the binding call takes tens of milliseconds. The same bound as `LAG_MS` in format.ts.
-PAGE_CLOCK_TOLERANCE_MS = 1000
+# How far a page's `Date.now()` may be from the runtime's receipt of its event and still be the real clock. The delivery of the binding call takes tens of milliseconds, and a page that is busy, or a runtime that is reading a
+# tree or sweeping, takes seconds over a burst of them: at 1000 the first Tabs of a walk of 18176 were dated by their receipt, later than the page's own time that the Tabs after them kept, and the predictor told them in the
+# wrong order (A11-761, `order, stops`: 13 and 9 units that were a miss in one of two readings of one code). A clock that a test has moved (`page.clock`) is hours or years from the real one, never seconds.
+PAGE_CLOCK_TOLERANCE_MS = 10_000
 
 
 def stamp_time(event, received_ms):
