@@ -3,25 +3,34 @@
 **Scope of this version: the two Linux frozen readings** (builds 160.0.8195.19 and 159.0.8154.6, scorer `1690c52`, Foresay `30bff11`): 631 and 524 misses, 1155 rows, every row of both `misses.json` with the `page state` rows, each in
 exactly one of 14 patterns (`patterns.json`, checked by `agreement/check_patterns.py`: `python3 middleware/agreement/check_patterns.py middleware/results/production-exam-5` says `1155 misses in 14 patterns, each in one`).
 The macOS readings' misses are added to the same file when that reading is scored (see the README). Counts are `build 160 / build 159`; pages are the exam's page ports (`capture-host:<port>`), and "units" are the miss rows. A miss in both
-builds is one pattern and counted in each. **Nothing here is fixed or requested by this exam:** the Owner has filed the worker and measure tickets for P01, and tickets for the others are requested through `writer-request.json`.
+builds is one pattern and counted in each. **Nothing here is fixed by this exam:** each pattern's ticket is in the table and under "Tickets" below.
 The page text of third parties stays on this host (ADR 0047): the examples are the fleet's words beside Foresay's, cut short.
 
-| id | pattern | 160 / 159 | pages | cause is in |
-|---|---|---|---|---|
-| P01 | a leaf list the fleet's sweep stopped on `budget` is compared with Foresay's whole list | 336 / 328 | 32 | the worker and the measure |
-| P02 | links: the head of the list differs | 10 / 10 | 5 | open |
-| P03 | Foresay's walk of one page went silent after its first focus (build 160 only) | 77 / 0 | 1 | open (Foresay or Chromium 160) |
-| P04 | the fleet says `visited`, Foresay does not | 31 / 31 | 5 | Foresay (no visited state) and the fleet's history |
-| P05 | Foresay says `clickable`, the fleet does not | 26 / 27 | 8 | Foresay |
-| P06 | `off screen` said by one side only | 37 / 33 | 10 | Foresay's guess of the viewport, and scroll timing |
-| P07 | a state word differs | 13 / 15 | 6 | page state and Foresay |
-| P08 | the same words at another index | 8 / 7 | 6 | the walk's order, open |
-| P09 | the name or description inside a stop differs | 22 / 20 | 12 | open |
-| P10 | the page's language: `Punkt` against `dot` | 5 / 5 | 1 | Foresay (English only) |
-| P11 | a form field the fleet lists and Foresay's list lacks | 20 / 20 | 7 | open |
-| P12 | a typed unit with no Foresay counterpart | 17 / 5 | 3 | open |
-| P13 | a form-field phrase differs | 11 / 11 | 7 | open |
-| P14 | a frame, graphic, heading, landmark, list, stop or field the fleet has and Foresay lacks | 18 / 12 | 11 | open |
+| id | pattern | 160 / 159 | pages | cause is in | ticket |
+|---|---|---|---|---|---|
+| P01 | a leaf list the fleet's sweep stopped on `budget` is compared with Foresay's whole list | 336 / 328 | 32 | the worker and the measure | A11-804, A11-805 |
+| P02 | links: the head of the list differs | 10 / 10 | 5 | open | A11-809 |
+| P03 | Foresay's walk of one page went silent after its first focus (build 160 only) | 77 / 0 | 1 | open (Foresay or Chromium 160) | A11-807 |
+| P04 | the fleet says `visited`, Foresay does not | 31 / 31 | 5 | Foresay (no visited state) | A11-809 |
+| P05 | Foresay says `clickable`, the fleet does not | 26 / 27 | 8 | Foresay | A11-809 |
+| P06 | `off screen` said by one side only | 37 / 33 | 10 | Foresay's guess of the viewport, and scroll timing | A11-809 |
+| P07 | a state word differs | 13 / 15 | 6 | page state and Foresay | A11-809 |
+| P08 | the same words at another index | 8 / 7 | 6 | the walk's order, open | A11-809 |
+| P09 | the name or description inside a stop differs | 22 / 20 | 12 | open | A11-809 |
+| P10 | the page's language: `Punkt` against `dot` | 5 / 5 | 1 | Foresay (English only) | A11-809 |
+| P11 | a form field the fleet lists and Foresay's list lacks | 20 / 20 | 7 | open | A11-809 |
+| P12 | a typed unit with no Foresay counterpart | 17 / 5 | 3 | open | A11-809 |
+| P13 | a form-field phrase differs | 11 / 11 | 7 | open | A11-809 |
+| P14 | a frame, graphic, list, stop or field the fleet has and Foresay lacks | 18 / 12 | 11 | open | A11-809 |
+
+## Tickets
+
+Each pattern in `patterns.json` names its `tickets`, and `check_patterns.py` fails a pattern that names none.
+
+* **P01:** A11-804 (the worker's walk) and A11-805 (the measure).
+* **P03:** A11-807 (the silent walk).
+* **P02 and P04 to P14:** A11-809, one fix-and-measure loop over all of them, not a ticket each.
+* **Not a pattern:** the pages set aside because the worker had pressed their menus are A11-808.
 
 ## P01. A leaf list the fleet's sweep stopped on `budget` is compared with Foresay's whole list: 336 / 328 units, 32 pages
 
@@ -47,14 +56,14 @@ The page text of third parties stays on this host (ADR 0047): the examples are t
 ## P04. The fleet says `visited`, Foresay does not: 31 / 31 units, 5 pages (18633: 18, 18653: 5, 18608: 3, 18606: 3, 18710: 2)
 
 * **Example:** the fleet `TAKE THE SURVEY, link, focused, visited, linked, same page`; Foresay the same without `visited`.
-* **Why 1:** 23 of 31 units have `visited` in the fleet's first capture and not in its second (the measure's `history` class, set aside as `page state`); 8 have it in both captures.
+* **Why 1:** the fleet's NVDA says `visited` on these links and Foresay does not; the word is the whole difference in 30 of the 31 (the measure's `history` class).
 * **Why 2:** Foresay's tree is the DevTools one, which has no browser history: `runtime/axtree.py:12` lists `visited` among the things "not known". The fleet's NVDA says it from the browser's history on the box.
-* **Why 3:** for the 8 where both fleet captures agree, the cause is Foresay (no visited state); for the 23 where the captures differ, the box's browser history (the capture, the worker). Not checked: which earlier capture visited the link.
+* **Why 3:** Foresay (no visited state). 23 of the 31 units are set aside as `page state`, because the fleet's form-field sweep left disclosures not shown closed on their pages (18633, 18653), not because the two fleet captures differ. Not checked: which earlier visit put each link in the box's history.
 
 ## P05. Foresay says `clickable`, the fleet does not: 26 / 27 units, 8 pages (18653: 12, 18710: 3, 18678: 3, 18712, 18632, 18663: 2 each, 18660 and others)
 
 * **Example:** a heading `Duffels, link, heading, level 2`: Foresay `clickable, Duffels, link, heading, level 2`. By channel: headings 9, graphics 9, formFields 4, landmarks 2, links 2.
-* **Why 1:** Foresay puts `clickable` on an element whose phrase the fleet's has none on; 13 of the 26 units have the two fleet captures agreeing (Foresay's own), 13 differ between captures (page state).
+* **Why 1:** Foresay puts `clickable` on an element whose phrase the fleet's has none on; 13 of the 26 units are `unexplained` (Foresay's own by the table) and 13 are set aside as `page state` (the fleet's sweep left disclosures not shown closed, or the banner was open for Foresay only).
 * **Why 2:** Foresay takes `clickable` from the page's DOMSnapshot (`isClickable`, a click listener) and from a native action (`runtime/axtree.py:118`, `:158-168`, `:712`).
 * **Why 3:** Foresay's rule is wider than what Edge's accessibility tree offers NVDA on these elements. Not checked: which listener or tag gives each one `clickable`.
 
@@ -81,7 +90,7 @@ The page text of third parties stays on this host (ADR 0047): the examples are t
 
 ## P09. The name or description inside a stop differs: 22 / 20 units, 12 pages
 
-* **Example:** `Translate, link, focused, linked` against `Google Translate Translate, link, ...` (8 units); `Language Translate Widget, combo box, Select Language, focused, collapsed` against the phrase without `Select Language` (6); `Avengers: Doomsday' and Harry Potter', section, focused` against `section, focused`.
+* **Example:** `Translate, link, focused, linked` against `Google Translate Translate, link, ...`; `Language Translate Widget, combo box, Select Language, focused, collapsed` against the phrase without `Select Language`; `Avengers: Doomsday' and Harry Potter', section, focused` against `section, focused`.
 * **Why 1:** the accessible name or description in the phrase is longer or shorter on one side.
 * **Why 2:** where the fleet's NVDA reads a name from content or from a description, Foresay's tree gives another one.
 * **Why 3:** open. Missing: each element's accessible name source (`nameFrom`, which `axtree.py:12` says is known only to its first source).
@@ -105,7 +114,7 @@ The page text of third parties stays on this host (ADR 0047): the examples are t
 * **Example:** `Plus Icon Click to expand the Mega Menu MENU, button` against `... Mega Menu, button`; `banner landmark, Aktuelle Sprache:Deutsch, button, collapsed` against the same with `Sprache, property page` added (18600); `Email, edit, required` against `Email, edit, required, Email`.
 * **Why 1:** the list context or the name is written another way. **Why 2:** Foresay adds a group's name (`property page`) or a duplicated label; the fleet adds `content info landmark` or the control's text. **Why 3:** open; the same cause as P09 for the names, and the formFields list's own context words are not traced.
 
-## P14. A frame, graphic, heading, landmark, list, stop or field the fleet has and Foresay lacks: 18 / 12 units, 11 pages
+## P14. A frame, graphic, list, stop or field the fleet has and Foresay lacks: 18 / 12 units, 11 pages
 
-* **Example:** `Vidyard media player, region, Vidyard video player, frame, Microsoft Edge` (frames: 6, pages 18712, 18659, 18660); `Driving business growth, heading, level 2` (headings, 3); fields and stops of the same kind.
-* **Why 1:** the fleet's list has an item at an index Foresay's list has not. **Why 2:** frames and embedded players are most of them; the others are single items. **Why 3:** open. Checked: the units' texts. Missing: whether Foresay's tree reaches the frame's document.
+* **Example:** `Vidyard media player, region, Vidyard video player, frame, Microsoft Edge` (frames: 6 units in each build, pages 18712, 18659, 18660); the others are graphics (4 in each build), fields, stops and one list.
+* **Why 1:** the fleet's list has an item at an index Foresay's list has not. **Why 2:** frames are 6 of 18 units in build 160 and 6 of 12 in build 159. **Why 3:** open. Checked: the units' texts. Missing: whether Foresay's tree reaches the frame's document.

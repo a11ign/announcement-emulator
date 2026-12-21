@@ -38,4 +38,4 @@
 
 ## The misses
 
-Every raw miss of the Linux readings (there are no macOS ones) is in one of 14 patterns, each with its count, pages, an example and three whys (`patterns.md`, `patterns.json`, `agreement/check_patterns.py`). The largest, P01, is the `budget`-cut lists (336 / 328 units). One ticket per pattern is requested through `writer-request.json`, except where an open ticket covers it (P01).
+Every raw miss of the Linux readings (there are no macOS ones) is in one of 14 patterns, each with its count, pages, an example and three whys (`patterns.md`, `patterns.json`, `agreement/check_patterns.py`). The largest, P01, is the `budget`-cut lists (336 / 328 units). Each pattern has a ticket: A11-804 and A11-805 (P01), A11-807 (P03), and the one loop A11-809 for the other twelve; the pages set aside are A11-808 (`patterns.md`, "Tickets").
