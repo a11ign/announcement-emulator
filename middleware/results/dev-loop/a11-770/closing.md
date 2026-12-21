@@ -15,7 +15,7 @@ Net: no measurable rise of the combined figure over A11-765's last (98.0-98.2%);
 
 ## What was done
 
-- #180 the page-by-page table; #181 18135's feed items read raw; #182 the form-field probe leaves what NVDA announced (18103); #183 the walk types into an editor made of another element and NVDA's focus object follows its node by id (18181); #184 18135's three parts read raw; #185 a landmark's `xml-roles` are the words the page wrote (18174).
+- #180 the page-by-page table; #181 18135's feed items read raw; #182 the form-field probe leaves what NVDA announced (18103); #183 the walk types into an editor made of another element and NVDA's focus object follows its node by id (18181); #184 18135's three parts read raw; #185 a landmark's `xml-roles` are the words the page wrote (18174); #186 the suite's browser prefers reduced motion, as the fleet's does (18501).
 
 ## What is left, by side (the Owner's 21:55 Decision's order)
 
@@ -25,12 +25,12 @@ Net: no measurable rise of the combined figure over A11-765's last (98.0-98.2%);
 | 18174, 5 a build | page state and one open | 2 `history` (visited links), 3 of a `Global Navigation` landmark the fleet's list leaves out: not read raw |
 | 18103 | done | its form-field misses are 0 since #182; 18103's 3 left (a `Back to top` landmark with its button, a frame's trailing words) are not one rule |
 | 18182 and 18153 form fields | page state | a calendar's `current` day (Foresay says 17 December, the fleet 22 December on the same page: the page's date is not the records'; the dev home's snapshot clock is set by `frozen_pages.py`, which A11-769 holds, so it is not touched) and a carousel's `(Current Slide)` |
-| 18501, 6 a build | open, Foresay's side by the Owner's reading | the carousel (a Splide: `pauseOnFocus`, `pauseOnHover`, `reducedMotion`) says `Start autoplay` and `Go to last slide` for the fleet and `Pause autoplay` and `Previous slide` for Foresay. In Foresay's recording the label stays `Pause autoplay` in every tree while focus moves through the carousel, so the page is not paused by the walk's focus; the fleet's pointer or its pause on focus is what the fleet had. Not fixed: which of the two the fleet's page had is not in its record |
+| 18501 | done (#186) | the fleet's Edge is launched with `--force-prefers-reduced-motion`, so Splide starts paused; the suite's browser now prefers reduced motion. 6 -> 1-2 misses a build; 18113 3 -> 0-1. Not focus or the pointer: neither pauses the page in the same browser |
 | 18117, 8-10 a build | open, not read | `off screen` on SUBSCRIBE/Home and a label order; not read raw in this run |
 | 18146 `off screen` stops | run swing | 1-20 units a build between readings by page geometry |
 
-The Owner's items 4 and 5 (18501, 18117) and the dev home's page clock (18182) are left to a later run.
+The Owner's item 5 (18117: `off screen` on SUBSCRIBE/Home and the label order of a search field) and the dev home's page clock (18182) are left to a later run; 18117's units are listed by kind in `pass-7.md`'s neighbours, none read raw here.
 
 ## Why this closes nothing
 
-The ticket's stop rule is met (three measured PRs in a row each under 0.5 point) and what is left is fleet page state or open reads; the Decision's last two items were not done, so the ticket stays open.
+The ticket's stop rule is met (three measured PRs in a row each under 0.5 point) and what is left is fleet page state or open reads; the Decision's last item (18117) was not done, so the ticket stays open.
