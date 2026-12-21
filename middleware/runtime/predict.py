@@ -24,6 +24,7 @@ os.environ.setdefault('EMU_NVDA_INI', os.path.join(ROOT, 'q3', 'nvda-fleet.ini')
 os.environ.setdefault('EMU_FLEET_VOICES', '1')
 import flags, focus_tree
 from dialog_events import DialogLog
+from placeholder_settle import waits_for_placeholder, placeholder_on_focus
 from sweeper import sweep_snapshot
 import sweeper as sweeper_module
 
@@ -420,6 +421,7 @@ def trees_around(trees, t, settle=0):
 
 
 SCROLLING = 'scrolling'      # what `Predictor.answer` says of a focus move that waits for the browser to have scrolled
+SETTLING = 'settling'      # and of one that waits for the page's timers to have changed the node's placeholder (placeholder_settle.py): held as `SCROLLING` is
 
 
 def waits_for_scroll(trees, node, event):
@@ -709,7 +711,7 @@ class Predictor:
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
         offscreen = event is not None and stays_off_screen(page.trees, node, event)
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
-        focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event))
+        focused = focused_on(snap, node, name=name, offscreen=offscreen, described={**described_on_focus(node, event), **placeholder_on_focus(page.trees, node, event)})
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         frame_document = event is not None and bool(event.get('frame'))
@@ -774,7 +776,7 @@ class Predictor:
             if page is None or (needs_tree and not final and (e['t'] > t or e['t'] > page.last['t'])) or page.uid in scrolling:
                 waiting.append(e); continue      # what happens after a focus move that waits for the browser's scroll waits too: NVDA is told a page's events in the order they happened (a key typed after the Tab is typed into the field the Tab came to)
             told = self.answer(page, e, final)
-            if told is SCROLLING: waiting.append(dict(e, counted=True)); scrolling.add(page.uid)
+            if told in (SCROLLING, SETTLING): waiting.append(dict(e, counted=True)); scrolling.add(page.uid)
             elif not told: waiting.append(dict(e, tries=e.get('tries', 0) + 1))
         self.events = waiting
 
@@ -842,7 +844,7 @@ class Predictor:
         self.emit({'kind': 'lost', 't': e['t'], 'url': e.get('pageUrl') or e.get('url'), 'event': e['e'], 'cause': cause, **({'reasons': e['axIgnored']} if cause == 'ignored' else {}), **(focus_facts(e) if e['e'] == 'focusin' else {})})
 
     def answer(self, page, e, final, may_wait=True):
-        """Tell an event of a page. False for a focus move that a later tree may yet have the element of, `SCROLLING` for one that waits for the browser's scroll (unless `may_wait` is off: the page is leaving the address, and no later tree is of it)."""
+        """Tell an event of a page. False for a focus move that a later tree may yet have the element of, `SCROLLING` for one that waits for the browser's scroll, `SETTLING` for one that waits for a placeholder to settle (unless `may_wait` is off: the page is leaving the address, and no later tree is of it)."""
         if e['e'] == 'focusin': return self.answer_focus(page, e, final, may_wait)
         if e['e'] == 'live': self.speak('live', e['t'], page, None, lambda: self.speak_live(e['text'], e['politeness']))
         elif e['e'] == 'observe': self.observed(page, e)
@@ -878,6 +880,7 @@ class Predictor:
             return True
         page.reports_focus = True
         if may_wait and not final and waits_for_scroll(page.trees, node, e): return SCROLLING
+        if may_wait and not final and waits_for_placeholder(page.trees, node, e): return SETTLING
         if snap is not page.last: self.stats['earlierTreeFocus'] += 1
         if node['uid'] == page.focus_uid:
             sampled, page.focus_sampled = page.focus_sampled, None
