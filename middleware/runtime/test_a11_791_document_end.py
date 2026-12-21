@@ -5,32 +5,28 @@ fleet's buffer ends in lines outside the footer (`clickable`, `blank`), so the f
 those pages has no node after the footer, the caret stands inside it, and the first item is said bare. The sweep is NVDA's own code and is right in both cases: this pins what it does with a page of our own, so that a fix
 on the tree side (a node after the footer) is known to turn the first item into the fleet's, and a change to the sweep does not turn it the other way.
 
-`fixtures/scrolled-top-link/tree.json.gz` is a made-up page: a banner with a navigation list of three links, a main, and a footer (content info) of three links, the last thing on it. The second page is the same with one empty
-block, which the page's script listens for a click on, after the footer."""
+`fixtures/a11-791/footer-last.html` is a made-up page: a banner with a navigation list of three links, a main, and a footer (content info) of three links, the last thing on it. `block-after-footer.html` is the same with one
+empty block, which the page's script listens for a click on, after the footer. Each `.snap.json.gz` is the tree of its page as the middleware keeps it (`axtree.Converter` over the DevTools tree; the block's node is added by hand,
+as the page has no browser here to make it).
+"""
 import json, os, subprocess, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 
-TREE = os.path.join(HERE, 'fixtures', 'scrolled-top-link', 'tree.json.gz')
+FIXTURES = os.path.join(HERE, 'fixtures', 'a11-791')
 
 SWEEP = """import gzip, json, sys
 sys.path.insert(0, '.')
-import axtree, predict, sweeper
-tree = axtree.Converter().convert(json.load(gzip.open(sys.argv[1], 'rt')))
-snap = dict({k: v for k, v in tree.items() if k != 'topLinks'}, sel=None, t=0)
-assert sys.argv[2] in ('footer-last', 'after-the-footer'), sys.argv[2]
-if sys.argv[2] == 'after-the-footer':
-    nodes = snap['nodes']; body = next(n for n in nodes if n.get('htmlTag') == 'body')
-    block = dict(next(n for n in nodes if n['role'] == 'genericContainer'), ix=len(nodes), uid='after-the-footer', childrenIx=[], name='', defaultActionVerb='click', indexInParent=len(body['childrenIx']), depth=body['depth'] + 1)
-    nodes.append(block); body['childrenIx'] = [*body['childrenIx'], block['ix']]
+import predict, sweeper
+snap = json.load(gzip.open(sys.argv[1], 'rt'))
 found = sweeper.sweep_snapshot(snap, predict.boot_nvda())
 print(json.dumps({'links': found['lists']['links'], 'walks': found['walks']}))"""
 
 
 def sweep_of(page):
-    out = subprocess.run([str(PYTHON), '-I', '-c', SWEEP, TREE, page], cwd=HERE, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
+    out = subprocess.run([str(PYTHON), '-I', '-c', SWEEP, os.path.join(FIXTURES, page + '.snap.json.gz')], cwd=HERE, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
     assert out.returncode == 0, out.stderr[-2000:]
     return json.loads(out.stdout.splitlines()[-1])
 
@@ -39,7 +35,7 @@ def sweep_of(page):
 class TheFirstItemBackFromTheEnd(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.footer_last, cls.block_after = sweep_of('footer-last'), sweep_of('after-the-footer')
+        cls.footer_last, cls.block_after = sweep_of('footer-last'), sweep_of('block-after-footer')
 
     def test_a_footer_that_is_the_last_thing_on_the_page_says_its_last_link_without_the_footer(self):
         self.assertEqual(self.footer_last['links'][0], 'Privacy, link')
