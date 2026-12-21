@@ -477,7 +477,7 @@ SUITE_CONFIG = 'const port = process.env.SAMPLE_SUITE_PORT ?? await freePort(); 
 
 
 class ShardedReading(unittest.TestCase):
-    """The sharded path of `in-scope`, run for real with a stub `agent-org` that only records what it was asked to run: each shard gets a budget run of its own name and its own copy of the project with its own port (A11-665)."""
+    """The sharded path of `in-scope`, run for real with a stub `agent-org` that only records what it was asked to run: each shard gets a budget run of its own name and its own copy of the project, run with a pinned SAMPLE_SUITE_PORT cleared (A11-665, A11-654)."""
     def run_sharded(self, shards):
         with tempfile.TemporaryDirectory() as home:
             exam, bin_dir = os.path.join(home, 'exam'), os.path.join(home, 'bin')
