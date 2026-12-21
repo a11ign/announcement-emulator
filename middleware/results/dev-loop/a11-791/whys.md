@@ -48,6 +48,61 @@ A11-781's closing note called the remaining misses "single units, none is a rule
 
 **Whose cause.** Foresay's: it speaks the stop the browser made and has no model of `_tabOverride`. The fix is its own pull request (step 2b), not in this one. Two things it must get right, found here: the node NVDA counts as focusable includes a `tabindex="-1"` one (18111's banner), which the browser's Tab skips; and after the first Tab NVDA's focus is on its own target, so the next Tab goes from there and not from the browser's second stop.
 
+## P3: landmark entry (24 rows and most of the unmatched landmark rows; four causes, not one)
+
+The pattern is four causes that look alike in the rows: a first item that lacks the landmark NVDA entered (`content info landmark, ...`), a landmark list in another order, and landmarks with no counterpart. NVDA's own speech is not the cause: the A11-790 check (the Owner's decision of 09:30) found the fleet's record is NVDA's words, and what the record keeps here is the first `speak` message of each key (`q3/sweep.py` `phrase_of`, the same on both sides), so a landmark announcement that carries its first content (`Back to top, navigation landmark, Back to top, button`) is one message and is kept whole. Rule (a) (Tab speaks landmark context first) is a Tab rule and does not reach a quick-nav sweep; rule (b) (`phraseAction` skips a phrase equal to the previous one) does not drop an item from a sweep's list, whose own dedupe is `dedupe_key`.
+
+### P3a: the fleet's heading sweep ran out of time, and the landmark sweep starts where it stopped (worker's side)
+
+**(1) What differs.** The order, and the container prefixes, of the landmark list on 18117, 18144, 18173 and 18522 (18 missed landmark units on 18117, 18144 and 18173 over both builds).
+
+```
+159.0.8154.6 :18117 landmark 0   fleet:    banner landmark, navigation landmark, list, with 12 items, search landmark, clickable, ...
+                                 Foresay:  main landmark, section, Email
+159.0.8154.6 :18144 landmark 0   fleet:    Topic Collection, region, Today's Topics, heading, level 2
+                                 Foresay:  Contact us and more, region, list, with 10 items, Editorial Policies, link
+```
+
+The plan's lead that "named sections have no counterpart in Foresay" is **refuted**: Foresay's 18117 list has `main landmark, section, Email` and its 18144 list has the footer's regions, at other places in the list. A row with no counterpart is the same landmark at another index.
+
+**(2) Why Foresay says it.** A landmark sweep is not anchored (`walk_sweep`: `anchored = label in LEAF_SWEEP_TYPES`). It starts from where the caret is, and the caret is where the sweep before it left it. Foresay's heading sweep reaches the top (`prevStop exhausted`, `forward tail`, 76 headings on 18117, 120 on 18144), ends at the page's last heading, and the landmark sweep goes on from there.
+
+**(3) Why that differs from NVDA.** The fleet's heading sweep did not finish: on 18117, 18144, 18173, 18522 and 18114 its `heading` mark has `prevStop: deadline`, `forward: fromHere`, `cutByShare: true` (the capture's own diagnostics), and it listed 55 headings on 18117 and 39 on 18144 where Foresay's lists 76 and 120. The worker gives each type a share of the time, cuts the sweep at it, and leaves the caret wherever the cut came. The landmark sweep then starts from a place no one chose, and its list comes in another order with other container prefixes. **The cause is on the worker's side** (the capture's time budget decides where its next sweep begins), and the plan's decision stands: it gets a follow-up ticket on `screenreader-worker`, and no Foresay workaround. Foresay cannot copy a cut that depends on the fleet's clock.
+
+### P3b: the fleet's buffer ends in lines the tree has no node for, so the first item back from the end is announced with its landmark (tree side; a confirmed cause, not a sweep rule)
+
+**(1) What differs.** The first item of a backward sweep lacks the landmark it is in: 18513 headings, 18140 headings, 18124 form fields and links (8 units over both builds).
+
+```
+159.0.8154.6 :18513 heading 0    fleet:    content info landmark, Information for..., heading, level 2
+                                 Foresay:  Information for..., heading, level 2
+159.0.8154.6 :18124 link 0       fleet:    content info landmark, www dot multiplication dot com, link
+                                 Foresay:  www dot multiplication dot com, link
+```
+
+**(2) Why Foresay says it.** Every leaf sweep presses `Control+End`, then goes back (`walk_sweep`). NVDA announces the containers a move enters, and what it counts as already entered is where the caret stood. On 18513 Foresay's read-through ends (`repeatBottom`) on the footer's last line, `DashboardCARES Act`, inside `content info`: the caret is in the footer, so the first heading back is said bare. Foresay's sweep is NVDA's own code and does that right: a page of our own that ends in its footer says its last link without the footer (`test_a11_791_document_end.py`, `footer_last`).
+
+**(3) Why that differs from NVDA.** The fleet's read-through ends outside the footer. Its transcript's last lines are `out of list, clickable`, `blank` on 18513, `clickable`, `blank` on 18140 and 18105, and `frame`, `out of frame, ...`, `blank`, `blank` on 18124. The recorded tree has no node after the footer on 18513 (the last node, 1142, is the text of the last footer link). It is not on every page: 9 of the 87 fleet transcripts of `a781s3` end in `clickable`, `blank`, and on 18124 the last line of Foresay's buffer is the copyright line. **Shown by the cause itself:** the same 18513 tree with one empty, clickable block added after the footer makes Foresay's first heading `content info landmark, Information for..., heading, level 2`, the fleet's words exactly; and the made-up page of the test, with the same block after its footer, gives `content info landmark, Accessibility, link` as its first link, and moves that link from the end of the list (where the tail step finds it) to its start, as the fleet's lists have it. What the block is on the real page is not known: the frozen copy of 18105 ends `</footer></div>` and scripts, so the node is made by a script or is not an element of the page. So the cause is in the **tree** (what `axtree.py`'s `Converter` is given by the DevTools tree, capture side), not in `emu/standin.py` (which makes a line of every node it is given) or `q3/sweep.py` (whose caret and announced context are right for the buffer it has). It is not fixed here: a change to the tree needs new recordings, and what is added to it has to be known first. It is a follow-up (see below). The tests pin both ends so that the tree-side fix is known to turn these units, and a change to the sweep does not.
+
+### P3c: an image with an image map is not a graphic (Foresay's tree-to-buffer rule, lead with the code to read)
+
+**(1) What differs.** 18105's first graphic, and so the first content of its footer landmark.
+
+```
+160.0.8195.19 :18105 graphic 0   fleet:    content info landmark, Agency icons, graphic
+                                 Foresay:  (no counterpart; its list starts at `Opportunity Zones, graphic`)
+159.0.8154.6  :18105 landmark 1  fleet:    content info landmark, Agency icons, graphic
+                                 Foresay:  content info landmark, U dot S. Department of Housing and Urban Development, same page, link
+```
+
+**(2) Why Foresay says it.** The page's footer has `<img alt="Agency icons" usemap=...>`, and the recorded tree has it as node 193, role `image`, with the map's areas (five links) as its children. `emu/standin.py` line 213 gives an image that has children the role `IA2_ROLE_IMAGE_MAP` (`ax_platform_node_win.cc:7389`, `IsImageWithMap()`), which NVDA does not take for a graphic, so `g` skips it and the landmark's first content is the first area.
+
+**(3) Why that differs from NVDA.** The fleet's NVDA says `graphic` for the same image. Whether Chromium's Windows tree gave the image those children, or `IsImageWithMap()` is not true for it, is **not settled here**: it needs the fleet's tree for the page, which the capture does not keep. 18105 is the one page; a follow-up asks for it. The 18540 landmark (`Main menu`) and the other single-page rows (P3d: 18103's trailing `button`, where Foresay says `Back to top, navigation landmark` and the fleet adds `Back to top, button`; 18128's menu name and order) are **not traced to a cause in this step**: each is one page, and each is a lead only.
+
+### What step 2 changes
+
+Nothing in Foresay's predictor, so nothing is measured. P3's causes are the worker's heading-sweep cut (P3a), a tree with no node after the footer (P3b), and an image map (P3c, to settle). `test_a11_791_document_end.py` pins the P3b behaviour on a page of our own. Three follow-ups are requested (`writer-request.json`).
+
 ## Measured: step 1 (P1's fix), `a781s3` recordings
 
 | | before (`main`, replayed) | after (replayed) |
