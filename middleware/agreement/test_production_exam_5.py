@@ -1,6 +1,8 @@
 """A11-798: the fifth production exam. python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam_5.py'   (from the repository root)"""
 import json, os, subprocess, sys, tempfile, unittest
 
+import yaml
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import production_exam as pe
 import exam_interval as interval
@@ -29,10 +31,32 @@ class Registered(unittest.TestCase):
             got = in_exam(exam, "import production_exam as pe, inspect; print(pe.MOST, pe.FEWEST_FROZEN, '|', inspect.signature(pe.take_first_passing).parameters['interleave'].default, '|', pe.WINDOW)")
             self.assertEqual(got, f'{sizes} | {turn} | {window}', exam)
 
-    def test_the_workflow_names_exam_5_in_its_push_paths_and_its_name_check(self):
-        with open(os.path.join(HERE, '..', '..', '.github', 'workflows', 'production-exam.yml'), encoding='utf-8') as f: text = f.read()
-        self.assertIn('middleware/results/production-exam-5/macos-run.txt', text)
-        self.assertIn('production-exam|production-exam-2|production-exam-3|production-exam-4|production-exam-5)', text)
+    WORKFLOW = os.path.join(HERE, '..', '..', '.github', 'workflows', 'production-exam.yml')
+
+    def workflow(self):
+        with open(self.WORKFLOW, encoding='utf-8') as f: return yaml.safe_load(f)
+
+    def name_check_script(self):
+        steps = [s for job in self.workflow()['jobs'].values() for s in job.get('steps', [])]
+        found = [s['run'] for s in steps if 'not one exam' in s.get('run', '')]
+        self.assertEqual(len(found), 1)
+        return found[0]
+
+    def run_name_check(self, exam):
+        with tempfile.TemporaryDirectory(prefix='ae-wf-') as d:
+            out = os.path.join(d, 'output')
+            done = subprocess.run(['sh', '-c', self.name_check_script()], capture_output=True, text=True, env={'PATH': os.environ['PATH'], 'ASKED': exam, 'BEFORE': '', 'SHA': 'x', 'REPOSITORY': 'x/y', 'GITHUB_OUTPUT': out})
+            return done.returncode, (open(out, encoding='utf-8').read() if os.path.exists(out) else '')
+
+    def test_the_workflow_is_a_workflow_that_starts_on_each_exams_stamp_including_exam_5(self):
+        triggers = self.workflow()[True]      # YAML reads the key `on` as true
+        self.assertEqual([p for p in triggers['push']['paths'] if p.endswith('macos-run.txt')], [f'middleware/results/{e}/macos-run.txt' for e in ('production-exam', 'production-exam-2', 'production-exam-3', 'production-exam-4', 'production-exam-5')])
+        self.assertIn('workflow_dispatch', triggers)
+
+    def test_the_name_check_lets_exam_5_through_and_refuses_another_name(self):
+        self.assertEqual(self.run_name_check('production-exam-5'), (0, 'exam=production-exam-5\n'))
+        for exam in ('production-exam', 'production-exam-4'): self.assertEqual(self.run_name_check(exam)[0], 0, exam)
+        for exam in ('production-exam-6', 'production-exam-55', 'production-exam-5 production-exam-4'): self.assertEqual(self.run_name_check(exam)[0], 1, exam)
 
 
 def listed(n, role):
