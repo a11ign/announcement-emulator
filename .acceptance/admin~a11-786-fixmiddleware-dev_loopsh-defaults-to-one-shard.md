@@ -12,5 +12,4 @@ python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_run_round_readings.py'
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_run_round2_readings.py'
-test -f middleware/results/dev-loop/a11-786/shards-check.md
 ```

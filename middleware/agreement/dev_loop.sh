@@ -153,13 +153,14 @@ pick_workers() {
 # SHARDS=<n> is the override (lowered to the jobs the board gives, as ever). Unset, under `atomaut budget run`: min(8, the jobs the board gives), lowered to WORKERS where the caller set it, never under 1.
 # Unset with no budget: 1, the batch path. It sets SHARDS and SHARDS_FROM (what the opening line says).
 choose_shards() {
+  SHORT_LEASE=""      # set where the default is under 8 because the lease is: the opening line then says how to ask for a full one
   if [ "$SHARDS_ASKED" = 1 ]; then SHARDS=1; SHARDS_FROM="SHARDS=1"; return 0; fi      # the batch path asks the board itself, before each batch
   jobs="$(budget_jobs)"
   if [ -n "$SHARDS_ASKED" ]; then
     SHARDS="$SHARDS_ASKED"; SHARDS_FROM="SHARDS=$SHARDS_ASKED"
     if [ -n "$jobs" ] && [ "$jobs" -lt "$SHARDS" ]; then SHARDS="$jobs"; SHARDS_FROM="SHARDS=$SHARDS_ASKED, lowered to the $jobs jobs the board gives"; fi
   elif [ -n "$jobs" ]; then
-    SHARDS=8; [ "$jobs" -ge 8 ] || SHARDS="$jobs"; SHARDS_FROM="default: min of 8 and $jobs jobs"
+    SHARDS=8; [ "$jobs" -ge 8 ] || { SHARDS="$jobs"; SHORT_LEASE=1; }; SHARDS_FROM="default: min of 8 and $jobs jobs"
     if [ -n "${WORKERS:-}" ] && [ "$WORKERS" -lt "$SHARDS" ]; then SHARDS="$WORKERS"; SHARDS_FROM="default: lowered to WORKERS=$WORKERS"; fi
   else
     SHARDS=1; SHARDS_FROM="default: no budget"
@@ -294,7 +295,7 @@ read_pages() {
     choose_shards      # each build is a new ask
     if [ "$SHARDS" -gt 1 ]; then workers="$SHARDS"; stamp "reading in $build with $SHARDS shards ($SHARDS_FROM)"
     else workers="$(pick_workers)"; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
-    case "$SHARDS_FROM" in default:\ min*) [ "${ATOMAUT_BUDGET_JOBS:-8}" -ge 8 ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: \`atomaut budget run --jobs=8\` waits for a full lease" ;; esac
+    [ -z "$SHORT_LEASE" ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: \`atomaut budget run --jobs=8\` waits for a full lease"
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     read_ok=1; read_corpus || read_ok=""      # asks again between batches, and leaves the widest of them in build_widest
