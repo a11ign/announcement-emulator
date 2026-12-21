@@ -1,0 +1,252 @@
+{
+ "jobs": [
+  {
+   "job": "fj-20261221T163448Z-2f909f",
+   "label": "A11-798",
+   "submittedAt": "2026-12-21T16:34:48.761Z",
+   "finishedAt": "2026-12-21T17:43:52.271Z",
+   "captures": 96,
+   "failed": [
+    {
+     "page": "http://capture-host:18605/",
+     "pass": 1,
+     "box": "a11y-worker-6",
+     "why": "the page has 1 headings and 82 links, but the structure is empty. Failing the capture rather than saving an empty structure that would agree with any other empt"
+    },
+    {
+     "page": "http://capture-host:18605/",
+     "pass": 2,
+     "box": "a11y-worker-11",
+     "why": "the page has 1 headings and 82 links, but the structure is empty. Failing the capture rather than saving an empty structure that would agree with any other empt"
+    },
+    {
+     "page": "http://capture-host:18661/",
+     "pass": 1,
+     "box": "a11y-worker-14",
+     "why": "the capture of \"http://capture-host:18661/\" ended on the browser's own error page (\"chrome-error://chromewebdata/\"); every probe after the window left the page"
+    }
+   ],
+   "names": {
+    "http://capture-host:18600/": {
+     "1": "capture-host_18600-012d7020.p1.json",
+     "2": "capture-host_18600-012d7020.p2.json"
+    },
+    "http://capture-host:18624/": {
+     "1": "capture-host_18624-3fbfedc8.p1.json",
+     "2": "capture-host_18624-3fbfedc8.p2.json"
+    },
+    "http://capture-host:18650/": {
+     "1": "capture-host_18650-bdf3bb66.p1.json",
+     "2": "capture-host_18650-bdf3bb66.p2.json"
+    },
+    "http://capture-host:18674/": {
+     "1": "capture-host_18674-76c2cf7a.p1.json",
+     "2": "capture-host_18674-76c2cf7a.p2.json"
+    },
+    "http://capture-host:18698/": {
+     "1": "capture-host_18698-ddfb7311.p1.json",
+     "2": "capture-host_18698-ddfb7311.p2.json"
+    },
+    "http://capture-host:18601/": {
+     "1": "capture-host_18601-933e90ed.p1.json",
+     "2": "capture-host_18601-933e90ed.p2.json"
+    },
+    "http://capture-host:18625/": {
+     "1": "capture-host_18625-65302e3e.p1.json",
+     "2": "capture-host_18625-65302e3e.p2.json"
+    },
+    "http://capture-host:18652/": {
+     "1": "capture-host_18652-ac248066.p1.json",
+     "2": "capture-host_18652-ac248066.p2.json"
+    },
+    "http://capture-host:18675/": {
+     "1": "capture-host_18675-d4536ca7.p1.json",
+     "2": "capture-host_18675-d4536ca7.p2.json"
+    },
+    "http://capture-host:18702/": {
+     "1": "capture-host_18702-22b47248.p1.json",
+     "2": "capture-host_18702-22b47248.p2.json"
+    },
+    "http://capture-host:18602/": {
+     "1": "capture-host_18602-b2685de6.p1.json",
+     "2": "capture-host_18602-b2685de6.p2.json"
+    },
+    "http://capture-host:18626/": {
+     "1": "capture-host_18626-c0ee4bb8.p1.json",
+     "2": "capture-host_18626-c0ee4bb8.p2.json"
+    },
+    "http://capture-host:18653/": {
+     "1": "capture-host_18653-ad779ddb.p1.json",
+     "2": "capture-host_18653-ad779ddb.p2.json"
+    },
+    "http://capture-host:18676/": {
+     "1": "capture-host_18676-f4241baf.p1.json",
+     "2": "capture-host_18676-f4241baf.p2.json"
+    },
+    "http://capture-host:18704/": {
+     "1": "capture-host_18704-c2b07469.p1.json",
+     "2": "capture-host_18704-c2b07469.p2.json"
+    },
+    "http://capture-host:18603/": {
+     "1": "capture-host_18603-6c70341e.p1.json",
+     "2": "capture-host_18603-6c70341e.p2.json"
+    },
+    "http://capture-host:18627/": {
+     "1": "capture-host_18627-77882ad1.p1.json",
+     "2": "capture-host_18627-77882ad1.p2.json"
+    },
+    "http://capture-host:18654/": {
+     "1": "capture-host_18654-ed7e1986.p1.json",
+     "2": "capture-host_18654-ed7e1986.p2.json"
+    },
+    "http://capture-host:18678/": {
+     "1": "capture-host_18678-a050bf3f.p1.json",
+     "2": "capture-host_18678-a050bf3f.p2.json"
+    },
+    "http://capture-host:18705/": {
+     "1": "capture-host_18705-7b528701.p1.json",
+     "2": "capture-host_18705-7b528701.p2.json"
+    },
+    "http://capture-host:18604/": {
+     "1": "capture-host_18604-b7bcd1ce.p1.json",
+     "2": "capture-host_18604-b7bcd1ce.p2.json"
+    },
+    "http://capture-host:18628/": {
+     "1": "capture-host_18628-e98f6419.p1.json",
+     "2": "capture-host_18628-e98f6419.p2.json"
+    },
+    "http://capture-host:18657/": {
+     "1": "capture-host_18657-bb8650a2.p1.json",
+     "2": "capture-host_18657-bb8650a2.p2.json"
+    },
+    "http://capture-host:18679/": {
+     "1": "capture-host_18679-871a0f5e.p1.json",
+     "2": "capture-host_18679-871a0f5e.p2.json"
+    },
+    "http://capture-host:18706/": {
+     "1": "capture-host_18706-44563c94.p1.json",
+     "2": "capture-host_18706-44563c94.p2.json"
+    },
+    "http://capture-host:18605/": {
+     "1": "capture-host_18605-ca721183.p1.json",
+     "2": "capture-host_18605-ca721183.p2.json"
+    },
+    "http://capture-host:18630/": {
+     "1": "capture-host_18630-01714e77.p1.json",
+     "2": "capture-host_18630-01714e77.p2.json"
+    },
+    "http://capture-host:18659/": {
+     "1": "capture-host_18659-7eff9036.p1.json",
+     "2": "capture-host_18659-7eff9036.p2.json"
+    },
+    "http://capture-host:18685/": {
+     "1": "capture-host_18685-eda525d4.p1.json",
+     "2": "capture-host_18685-eda525d4.p2.json"
+    },
+    "http://capture-host:18708/": {
+     "1": "capture-host_18708-97725923.p1.json",
+     "2": "capture-host_18708-97725923.p2.json"
+    },
+    "http://capture-host:18606/": {
+     "1": "capture-host_18606-907598ff.p1.json",
+     "2": "capture-host_18606-907598ff.p2.json"
+    },
+    "http://capture-host:18631/": {
+     "1": "capture-host_18631-516d0730.p1.json",
+     "2": "capture-host_18631-516d0730.p2.json"
+    },
+    "http://capture-host:18660/": {
+     "1": "capture-host_18660-b960d328.p1.json",
+     "2": "capture-host_18660-b960d328.p2.json"
+    },
+    "http://capture-host:18686/": {
+     "1": "capture-host_18686-14361bcd.p1.json",
+     "2": "capture-host_18686-14361bcd.p2.json"
+    },
+    "http://capture-host:18709/": {
+     "1": "capture-host_18709-97a56e50.p1.json",
+     "2": "capture-host_18709-97a56e50.p2.json"
+    },
+    "http://capture-host:18607/": {
+     "1": "capture-host_18607-debef1a4.p1.json",
+     "2": "capture-host_18607-debef1a4.p2.json"
+    },
+    "http://capture-host:18632/": {
+     "1": "capture-host_18632-dfcf55e2.p1.json",
+     "2": "capture-host_18632-dfcf55e2.p2.json"
+    },
+    "http://capture-host:18661/": {
+     "1": "capture-host_18661-52f30ab8.p1.json",
+     "2": "capture-host_18661-52f30ab8.p2.json"
+    },
+    "http://capture-host:18688/": {
+     "1": "capture-host_18688-41a5624f.p1.json",
+     "2": "capture-host_18688-41a5624f.p2.json"
+    },
+    "http://capture-host:18710/": {
+     "1": "capture-host_18710-302582d6.p1.json",
+     "2": "capture-host_18710-302582d6.p2.json"
+    },
+    "http://capture-host:18608/": {
+     "1": "capture-host_18608-e9060d22.p1.json",
+     "2": "capture-host_18608-e9060d22.p2.json"
+    },
+    "http://capture-host:18633/": {
+     "1": "capture-host_18633-c89bdb24.p1.json",
+     "2": "capture-host_18633-c89bdb24.p2.json"
+    },
+    "http://capture-host:18662/": {
+     "1": "capture-host_18662-37110a0b.p1.json",
+     "2": "capture-host_18662-37110a0b.p2.json"
+    },
+    "http://capture-host:18689/": {
+     "1": "capture-host_18689-e591273e.p1.json",
+     "2": "capture-host_18689-e591273e.p2.json"
+    },
+    "http://capture-host:18712/": {
+     "1": "capture-host_18712-46ea8b5d.p1.json",
+     "2": "capture-host_18712-46ea8b5d.p2.json"
+    },
+    "http://capture-host:18609/": {
+     "1": "capture-host_18609-d51071e8.p1.json",
+     "2": "capture-host_18609-d51071e8.p2.json"
+    },
+    "http://capture-host:18634/": {
+     "1": "capture-host_18634-d741cef9.p1.json",
+     "2": "capture-host_18634-d741cef9.p2.json"
+    },
+    "http://capture-host:18663/": {
+     "1": "capture-host_18663-ac34ba35.p1.json",
+     "2": "capture-host_18663-ac34ba35.p2.json"
+    }
+   }
+  },
+  {
+   "job": "fj-20261221T174520Z-395876",
+   "label": "A11-798",
+   "submittedAt": "2026-12-21T17:45:20.917Z",
+   "finishedAt": "2026-12-21T17:48:03.234Z",
+   "captures": 2,
+   "failed": [
+    {
+     "page": "http://capture-host:18605/",
+     "pass": 1,
+     "box": "a11y-worker-13",
+     "why": "the page has 1 headings and 82 links, but the structure is empty. Failing the capture rather than saving an empty structure that would agree with any other empt"
+    },
+    {
+     "page": "http://capture-host:18605/",
+     "pass": 2,
+     "box": "a11y-worker-12",
+     "why": "the page has 1 headings and 82 links, but the structure is empty. Failing the capture rather than saving an empty structure that would agree with any other empt"
+    }
+   ],
+   "names": {
+    "http://capture-host:18605/": {
+     "1": "capture-host_18605-ca721183.p1.json",
+     "2": "capture-host_18605-ca721183.p2.json"
+    }
+   }
+  }
+ ]
+}
