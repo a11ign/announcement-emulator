@@ -357,6 +357,13 @@ test("the note of a modal dialog is of a load only, and a tree that is not a dia
   assert.doesNotMatch(describe(w("t", 1000, 2000), [{ ...swept(1100), tree: tree(80, 1, 1050) }], null).text, /modal dialog/);
 });
 
+test("a sweep made under the fleet's step plan carries it in its row, and one with none carries no `planned` (A11-805)", () => {
+  const planned = { plan: { caps: { link: 30 }, forward: { link: "fromHere" } }, lists: { links: ["One, link"] }, walks: { link: { forward: "fromHere", prevStop: "budget", nextStop: "exhausted" } } };
+  const rows = describe(w("t", 1000, 2000), [{ ...swept(1100), planned }, swept(1200)], null).json.sweeps as Record<string, unknown>[];
+  assert.deepEqual(rows[0]!.planned, planned);
+  assert.ok(!("planned" in rows[1]!));
+});
+
 test("a sweep that did not find next to nothing says nothing of it", () => {
   const out = describe(w("t", 1000, 2000), [swept(1100)], null);
   assert.doesNotMatch(out.text, /almost nothing found/);

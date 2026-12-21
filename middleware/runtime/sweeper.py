@@ -15,6 +15,22 @@ SWEEP_WAIT = 300      # seconds a sweep that was sent may take to answer before 
 GONE = {'gone': True}      # the last result there is: the process has ended, or says what is no result
 
 
+PLANS_FILE = 'AE_SWEEP_PLANS'      # a file `{address: {caps, forward}}` of the fleet's step plan for each page (agreement/sweep_plans.py, A11-805): where it names the page, the page is swept a second time under that plan
+
+
+def plan_of(url, environ=os.environ):
+    """The fleet's step plan `{caps, forward}` for the page at `url`, from the file AE_SWEEP_PLANS names, or None where there is no file, it does not hold the page, or it cannot be read. The address is looked for as it
+    is and then without its fragment. A normal run has no such file and is swept as it always was."""
+    path = environ.get(PLANS_FILE)
+    if not path or not url: return None
+    try:
+        with open(path, encoding='utf-8') as f: plans = json.load(f)
+    except (OSError, ValueError): return None
+    if not isinstance(plans, dict): return None
+    plan = plans.get(url) or plans.get(url.partition('#')[0])
+    return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and isinstance(plan.get('forward', {}), dict) else None
+
+
 def sweep_snapshot(snap, modules, budget=120):
     """What a sweep of one tree finds: the worker's structure sweep over a page whose browser takes no key. `modules` has NVDA's side (`predict.boot_nvda`).
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md).
@@ -24,11 +40,31 @@ def sweep_snapshot(snap, modules, budget=120):
     session, doc, walker, reason = read_through_of(snap, modules, budget / 2)
     if reason == 'repeatBottom' and snap.get('topLinks'): session, doc, walker, reason = read_through_of(with_top_links_shown(snap), modules, budget / 2)      # the reading has its time again, and the sweeps their whole budget after it
     structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget, leaf_walks=True)
-    ms = (time.perf_counter() - started) * 1000
     counts = {k: len(v) for k, v in structure.items()}
     census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
+    plan = plan_of(snap.get('url'))
+    planned = planned_sweep(shown_or(snap, reason), modules, budget, plan) if plan else None      # from a read-through of its own: the whole-page sweep above has moved the caret and used the tree's state
+    ms = (time.perf_counter() - started) * 1000
     return {'lists': structure, 'counts': counts, 'census': census, 'keys': walker.actions, 'errors': walker.errors,
-            'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'walks': {m['type']: walk_mark(m) for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms)}
+            'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'walks': {m['type']: walk_mark(m) for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms),
+            **({'planned': planned} if planned else {})}
+
+
+def shown_or(snap, reason):
+    """The tree the whole-page sweep was made from: with the links to the page's top shown where that sweep was read again with them (`sweep_snapshot`)."""
+    return with_top_links_shown(snap) if reason == 'repeatBottom' and snap.get('topLinks') else snap
+
+
+def planned_sweep(snap, modules, budget, plan):
+    """The sweep the fleet's worker made, as its record says: the same tree read through again, and each type swept for the steps the page's step plan gave it (`caps`), going on as the record says after a stop on `budget`
+    (`forward`). `plan` is what the sweep was made under, and `walks` how each walk ended, so that the measure can tell a walk made under another plan from this one (agreement/measure.py). A sweep that fails does not take the page's
+    own with it: it is told as `error`."""
+    held = {'caps': dict(plan['caps']), 'forward': dict(plan.get('forward') or {})}
+    try:
+        _, _, walker, _ = read_through_of(snap, modules, budget / 2)
+        structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget, leaf_walks=True, plan=held)
+    except Exception as e: return {'plan': held, 'error': f'{type(e).__name__}: {e}'}
+    return {'plan': held, 'lists': structure, 'walks': {m['type']: walk_mark(m) for m in marks}, 'errors': walker.errors}
 
 
 def walk_mark(mark):

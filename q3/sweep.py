@@ -79,10 +79,10 @@ class Walker:
 class ActionError(Exception): pass
 
 
-def sweep_in_direction(w, key, out, seen_keys, on_item, deadline):
-    """sweepInDirection. Returns {stop, steps, stopPhrase}."""
+def sweep_in_direction(w, key, out, seen_keys, on_item, deadline, limit=MAX_SWEEP_STEPS, end_stop="cap"):
+    """sweepInDirection. Returns {stop, steps, stopPhrase}. `limit` steps are taken at most, and a direction that takes them all ends as `end_stop` (`step_limit`)."""
     prev, repeats, recoveries, seen = "", 0, 0, len(w.log)
-    for i in range(MAX_SWEEP_STEPS):
+    for i in range(limit):
         if time.time() > deadline: return {"stop": "deadline", "steps": i, "stopPhrase": prev}
         try:
             w.perform(key)
@@ -105,14 +105,14 @@ def sweep_in_direction(w, key, out, seen_keys, on_item, deadline):
         if k in seen_keys: continue
         seen_keys.add(k); out.append(phrase)
         if on_item: on_item(phrase)
-    return {"stop": "cap", "steps": MAX_SWEEP_STEPS}
+    return {"stop": end_stop, "steps": limit}
 
 
-def collect_by_type(w, prev_key, next_key, label, deadline, on_item=None, leaf_walk=False):
+def collect_by_type(w, prev_key, next_key, label, deadline, on_item=None, leaf_walk=False, plan=None):
     """One type's two walks. The old walk (`leaf_walk` off, which the q3 tools read captures of older protocols with): back from wherever the caret is, then forward over the whole page.
-    With `leaf_walk` the walk of protocol 30 and after (`walk_sweep`)."""
+    With `leaf_walk` the walk of protocol 30 and after (`walk_sweep`), which a step `plan` (A11-805) bounds as the fleet's was."""
     out, seen_keys = [], set()
-    if leaf_walk: p, n, extra = walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline)
+    if leaf_walk: p, n, extra = walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline, plan)
     else:
         p = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline); extra = {"prevCount": len(out)}
         n = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline)
@@ -123,6 +123,27 @@ def collect_by_type(w, prev_key, next_key, label, deadline, on_item=None, leaf_w
 
 # ---- the leaf sweeps of the fleet's protocol 30 and after (screenreader-worker `src/sweep-walk-plan.ts`, `src/capture-probes.ts` `walkSweep`, `sweepExtraTypes`): a re-implementation, not an import (ADR 0045)
 LEAF_SWEEP_TYPES = ("heading", "formField", "graphic", "link")      # sweep-walk-plan.ts: elements that cannot contain one another of their own type
+
+
+# ---- the step plan of the fleet's worker 0.23.11 (A11-763, A11-805): a sweep's length is fixed in steps before it starts, and a sweep that takes them all ends `budget`
+WORKER_MAX_SWEEP_STEPS = 150      # screenreader-worker `capture-probes.ts` `MAX_SWEEP_STEPS`: the ceiling of a plan's cap, which ends `cap`; a lower cap ends `budget`
+PLANNED_FORWARD_WALKS = ("fromHere", "fromTop")      # what a record's `forward` says after a `budget` stop that this model walks; any other value is not a walk it knows
+
+
+def step_limit(plan, label):
+    """`stepLimit`: (the most steps one direction takes, the stop it ends with when it takes them all). With no plan, or none for this type, the model's own limit and `cap`; under one, the plan's cap held to the worker's ceiling,
+    and `budget` where that is below it."""
+    cap = ((plan or {}).get("caps") or {}).get(label)
+    if not isinstance(cap, int) or isinstance(cap, bool) or cap < 0: return MAX_SWEEP_STEPS, "cap"
+    limit = min(cap, WORKER_MAX_SWEEP_STEPS)
+    return limit, "budget" if limit < WORKER_MAX_SWEEP_STEPS else "cap"
+
+
+def planned_forward(plan, label, prev_stop):
+    """The forward walk the fleet's record names for this type, where the walk back ended `budget` and the record says one this model walks; else None. Only the walk's condition is read from the record, never what it found."""
+    if prev_stop != "budget": return None
+    said = ((plan or {}).get("forward") or {}).get(label)
+    return said if said in PLANNED_FORWARD_WALKS else None
 
 
 def forward_walk_after(type, prev_stop, anchored_at_end):
@@ -144,23 +165,26 @@ def press_quietly(w, key):
     except ActionError: pass
 
 
-def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline):
+def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline, plan=None):
     """walkSweep. A leaf sweep presses Control+End, walks backwards once, and follows with the walk `forward_walk_after` chooses: `tail` (Control+End, one unrecorded step back, then forward: one to three steps), `fromTop`
     (Escape, Control+Home, then forward) or `fromHere`. A backward walk whose first step is silent, with nothing found, is retried once after Escape and the end anchor. A sweep that activates what it reads (`on_item`) keeps the
-    forward walk from where the caret is, as rows can appear below it mid-walk. Returns (prev, next, extra): the two walks' ends, and the diagnostics the capture's sweep mark carries beside them."""
+    forward walk from where the caret is, as rows can appear below it mid-walk. Returns (prev, next, extra): the two walks' ends, and the diagnostics the capture's sweep mark carries beside them.
+    Under a step `plan` (A11-805) each direction takes the plan's steps for this type and no more, and a walk back that ended `budget` goes on as the plan's `forward` for the type says (`planned_forward`): the record decides, not the date."""
     anchored = label in LEAF_SWEEP_TYPES
+    limit, end_stop = step_limit(plan, label)
     if anchored: press_quietly(w, "control+end")
-    prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline)
+    prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline, limit, end_stop)
     recovery = None
     if anchored and should_recover_silence(prev["stop"], prev["steps"], len(out)):
         press_quietly(w, "escape"); press_quietly(w, "control+end")
-        prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline)
+        prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline, limit, end_stop)
         recovery = {"tried": True, "recovered": prev["stop"] != "silent" or len(out) > 0}
     forward = forward_walk_after(label, prev["stop"], anchored and not on_item)
+    if anchored and not on_item: forward = planned_forward(plan, label, prev["stop"]) or forward      # a container, and a sweep that activates what it reads, keep `fromHere` whatever the record says
     prev_count = len(out)
     if forward == "tail": press_quietly(w, "control+end"); press_quietly(w, prev_key)
     elif forward == "fromTop": anchor_to_top(w)
-    nxt = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline)
+    nxt = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline, limit, end_stop)
     return prev, nxt, {"forward": forward, "anchored": anchored, "prevCount": prev_count, **({"silentRecovery": recovery} if recovery else {})}
 
 
@@ -264,9 +288,9 @@ def scroll_where_nvda_left_the_page(w):
     return w.d.deliver_pending_scroll()
 
 
-def structure_sweep(w, deadline, leaf_walks=False):
+def structure_sweep(w, deadline, leaf_walks=False, plan=None):
     """sweepEveryStructuralType + sweepExtraTypes (probeTables is off on real pages, so tableCells is not swept). `leaf_walks`: the heading, form field, graphic and link sweeps walk as the fleet's do from protocol 30 (`walk_sweep`);
-    off, every sweep goes back from where the caret is and then forward, which the q3 tools read the captures of older protocols with."""
+    off, every sweep goes back from where the caret is and then forward, which the q3 tools read the captures of older protocols with. `plan` is the fleet's step plan of the page, `{caps, forward}` by sweep type, which only the leaf walks follow."""
     structure, marks = {}, []
     for ch, label, pk, nk, hook, anchor in (
         ("headings", "heading", "shift+h", "h", None, False),
@@ -277,7 +301,7 @@ def structure_sweep(w, deadline, leaf_walks=False):
         ("lists", "list", "shift+l", "l", None, True),
         ("frames", "frame", "shift+m", "m", None, True)):
         if anchor: anchor_to_top(w)
-        structure[ch], mark = collect_by_type(w, pk, nk, label, deadline, hook, leaf_walk=leaf_walks)
+        structure[ch], mark = collect_by_type(w, pk, nk, label, deadline, hook, leaf_walk=leaf_walks, plan=plan)
         marks.append(mark)
     structure["tableCells"] = []
     return structure, marks

@@ -1190,3 +1190,132 @@ class UnfinishedSweeps(unittest.TestCase):
         rows, status = self.measure_page(fleet_record())
         text = measure.report(rows, {PAGE: status})
         self.assertNotIn('unfinished', text); self.assertNotIn('did not finish', text)
+
+
+def planned_by(record, caps, **forward):
+    """`record` with the step plan the worker's capture marks (`sweepStepPlan`, made from the census) and, for each type named in `forward`, the `sweep` mark of a walk back that ended `budget` and went on as it says."""
+    diagnostics = record['capture']['diagnostics']
+    diagnostics.append({'event': 'sweepStepPlan', 'fromCensus': True, 'caps': dict(caps)})
+    diagnostics.extend({'event': 'sweep', 'type': label, 'prevStop': 'budget', 'nextStop': 'exhausted', 'forward': went} for label, went in forward.items())
+    return record
+
+
+def walked_under(prediction_, plan, **lists):
+    """`prediction_` with the sweep Foresay made under `plan` beside the whole-page one: `lists` are its lists of those it was made for."""
+    prediction_['sweeps'][0]['planned'] = {'plan': plan, 'lists': {**{c: list(u) for c, u in LISTED.items()}, 'headings': ['Tabs, heading, level 1'], 'links': list(LINKS), **{c: list(u) for c, u in lists.items()}}, 'walks': {}}
+    return prediction_
+
+
+# A page of six links, a to f. The fleet's sweep went back from f for three steps and stopped on `budget`; it went on from there (`fromHere`) and met nothing new: f, e, d. Foresay's whole-page list is a to f.
+WHOLE = tuple(f'{c}, link' for c in 'abcdef')
+HALF = tuple(f'{c}, link' for c in 'fed')
+PLAN = {'caps': {'link': 3}, 'forward': {'link': 'fromHere'}}
+
+
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
+class PlannedSweeps(unittest.TestCase):
+    """A11-805: a list whose fleet sweep ended on `budget` is compared with the walk Foresay made under the same step plan, and stays in the figure; where there is no such walk it is the fleet's partial walk, kept out and counted."""
+
+    def fleet(self, links=HALF, stops=('budget', 'exhausted'), plan=True, forward='fromHere'):
+        record = swept(fleet_record(links=links), links=stops)
+        return planned_by(record, {'link': 3}, link=forward) if plan else record
+
+    def walked(self, whole=WHOLE, plan=PLAN, **walk):
+        made = prediction(); made['sweeps'][0]['lists']['links'] = list(whole)
+        return walked_under(made, plan, **walk) if plan else made
+
+    def measure_page(self, f1, runs=None, f2=None):
+        runs = runs or [self.walked(links=HALF)] * 2
+        rows, status = measure.measure([PAGE], {measure.slug(PAGE): [f1, f2 if f2 is not None else json.loads(json.dumps(f1))]}, [{PAGE: r} for r in runs])
+        return rows, status[PAGE]
+
+    def links(self, rows): return [r for r in rows if r['channel'] == 'links']
+
+    def test_a_budget_list_is_compared_with_the_walk_made_under_its_plan_and_stays_in_the_figure(self):
+        rows, status = self.measure_page(self.fleet())
+        links = self.links(rows)
+        self.assertEqual({(r['kind'], r['ok'], r.get('planned')) for r in links if r['kind'] == 'fleet-vs-passive'}, {('fleet-vs-passive', True, True)})
+        self.assertEqual(len([r for r in links if r['kind'] == 'fleet-vs-passive']), 3)
+        self.assertEqual(status['plannedSweeps'], {'links': {'prev': 'budget', 'next': 'exhausted'}})
+        self.assertNotIn('unfinishedSweeps', status)
+        self.assertNotIn('unfinished-sweep', {r['kind'] for r in rows})
+
+    def test_without_the_plan_the_same_list_is_compared_with_the_whole_page_and_misses(self):
+        rows, _ = self.measure_page(self.fleet(plan=False), [self.walked(plan=None)] * 2)
+        self.assertEqual(sum(r['ok'] for r in self.links(rows) if r['kind'] == 'fleet-vs-passive'), 1)      # one of the three is in the longest matching of f, e, d with a to f
+
+    def test_a_wrong_link_before_the_stop_is_still_a_miss(self):
+        wrong = ('f, link', 'x, link', 'd, link')
+        rows, _ = self.measure_page(self.fleet(), [self.walked(links=wrong)] * 2)
+        figure = [r for r in self.links(rows) if r['kind'] == 'fleet-vs-passive']
+        self.assertEqual([(r['expected'], r['ok']) for r in figure], [('f, link', True), ('e, link', False), ('d, link', True)])
+        self.assertNotEqual(figure[1]['predicted'], 'e, link')
+
+    def test_a_wrong_link_after_the_stop_is_a_miss_too(self):
+        tail = ('f, link', 'e, link', 'd, link', 'a, link', 'b, link')
+        rows, _ = self.measure_page(self.fleet(links=tail, forward='fromTop'), [self.walked(plan={'caps': {'link': 3}, 'forward': {'link': 'fromTop'}}, links=('f, link', 'e, link', 'd, link', 'a, link', 'z, link'))] * 2)
+        self.assertEqual([(r['expected'], r['ok']) for r in self.links(rows) if r['kind'] == 'fleet-vs-passive'], [(c, ok) for c, ok in zip(tail, (True, True, True, True, False))])
+
+    def test_a_budget_list_with_no_walk_of_the_plan_is_kept_out_and_named(self):
+        rows, status = self.measure_page(self.fleet(), [self.walked(plan=None)] * 2)
+        self.assertEqual({r['kind'] for r in self.links(rows)}, {'unfinished-sweep'})
+        self.assertEqual(status['unfinishedSweeps'], {'links': {'prev': 'budget', 'next': 'exhausted'}})
+        self.assertNotIn('plannedSweeps', status)
+
+    def test_a_walk_made_under_another_plan_is_not_the_fleets(self):
+        for other in ({'caps': {'link': 4}, 'forward': {'link': 'fromHere'}}, {'caps': {'link': 3}, 'forward': {'link': 'fromTop'}}, {'caps': {'link': 3}, 'forward': {}}):
+            rows, status = self.measure_page(self.fleet(), [self.walked(plan=other, links=HALF)] * 2)
+            self.assertEqual({r['kind'] for r in self.links(rows)}, {'unfinished-sweep'}, other); self.assertIn('links', status['unfinishedSweeps'])
+
+    def test_a_walk_that_failed_is_no_walk(self):
+        made = self.walked(links=HALF); made['sweeps'][0]['planned']['error'] = 'RuntimeError: x'
+        rows, _ = self.measure_page(self.fleet(), [made, made])
+        self.assertEqual({r['kind'] for r in self.links(rows)}, {'unfinished-sweep'})
+
+    def test_every_run_must_have_the_walk_or_the_list_is_kept_out(self):
+        rows, status = self.measure_page(self.fleet(), [self.walked(links=HALF), self.walked(plan=None)])
+        self.assertEqual({r['kind'] for r in self.links(rows)}, {'unfinished-sweep'}); self.assertIn('links', status['unfinishedSweeps'])
+
+    def test_budget_one_way_and_deadline_the_other_is_still_unfinished(self):
+        rows, status = self.measure_page(self.fleet(stops=('budget', 'deadline')))
+        self.assertEqual({r['kind'] for r in self.links(rows)}, {'unfinished-sweep'})
+        self.assertEqual(status['unfinishedSweeps'], {'links': {'prev': 'budget', 'next': 'deadline'}}); self.assertNotIn('plannedSweeps', status)
+
+    def test_budget_in_the_other_direction_is_planned_too(self):
+        rows, status = self.measure_page(self.fleet(stops=('exhausted', 'budget')))
+        self.assertEqual(status['plannedSweeps'], {'links': {'prev': 'exhausted', 'next': 'budget'}})
+        self.assertTrue(all(r.get('planned') for r in self.links(rows) if r['kind'] == 'fleet-vs-passive'))
+
+    def test_a_record_with_no_step_plan_is_compared_as_before(self):
+        rows, status = self.measure_page(self.fleet(plan=False))
+        self.assertNotIn('unfinished-sweep', {r['kind'] for r in rows})
+        self.assertNotIn('plannedSweeps', status); self.assertNotIn('unfinishedSweeps', status)
+        self.assertFalse(any(r.get('planned') for r in rows))
+
+    def test_the_record_says_where_the_walk_went_on_and_a_walk_the_model_does_not_make_is_kept_out(self):
+        top = {'caps': {'link': 3}, 'forward': {'link': 'fromTop'}}
+        rows, status = self.measure_page(self.fleet(forward='fromTop'), [self.walked(plan=top, links=HALF)] * 2)
+        self.assertIn('links', status['plannedSweeps'])      # `fromTop` is followed with no edit: the record says it, and the walk made under the same plan holds it
+        unknown = {'caps': {'link': 3}, 'forward': {'link': 'fromBottom'}}
+        rows, status = self.measure_page(self.fleet(forward='fromBottom'), [self.walked(plan=unknown, links=HALF)] * 2)
+        self.assertEqual({r['kind'] for r in self.links(rows)}, {'unfinished-sweep'}); self.assertIn('links', status['unfinishedSweeps'])
+
+    def test_a_list_that_did_not_stop_on_budget_is_the_whole_pages_even_where_there_is_a_walk(self):
+        rows, status = self.measure_page(self.fleet(links=WHOLE, stops=('exhausted', 'exhausted')), [self.walked(links=HALF)] * 2)
+        self.assertFalse(any(r.get('planned') for r in rows)); self.assertNotIn('plannedSweeps', status)
+        self.assertEqual([r['ok'] for r in self.links(rows) if r['kind'] == 'fleet-vs-passive'], [True] * 6)
+
+    def test_a_list_set_aside_for_another_reason_keeps_its_kind(self):
+        record = self.fleet(); record['capture']['observed']['focusOrder'] = {'asked': True, 'leftOpen': ['Menu, button, expanded']}
+        rows, status = self.measure_page(record)
+        self.assertEqual({r['kind'] for r in self.links(rows)}, {'page-state'}); self.assertNotIn('plannedSweeps', status)
+
+    def test_the_report_says_how_many_units_are_of_planned_lists_and_names_them(self):
+        rows, status = self.measure_page(self.fleet(), [self.walked(links=('f, link', 'x, link', 'd, link'))] * 2)
+        text = measure.report(rows, {PAGE: status})
+        self.assertIn("of those, 3 units are of lists the fleet's sweep stopped on its step budget, compared with Foresay's walk made under the same plan (planned): 2 agreed = 66.7%", text)
+        self.assertIn(f"on {PAGE}: links (budget/exhausted)", text)
+
+    def test_a_reading_with_no_planned_list_prints_nothing_of_them(self):
+        rows, status = self.measure_page(fleet_record())
+        self.assertNotIn('planned', measure.report(rows, {PAGE: status}))
