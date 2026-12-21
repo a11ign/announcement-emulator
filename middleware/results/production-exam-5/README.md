@@ -19,7 +19,7 @@ The macOS readings are being read in CI and are added to this file when they are
 | with the 51 units the fleet's two captures disagree on counted too | 93.6% (4507 of 4814) | 94.0% (4525 of 4814) |
 | with the 18 units of sweeps the fleet did not finish counted too | 93.9% (4489 of 4781) | 94.3% (4507 of 4781) |
 | both of those counted together (computed here from the two lines above) | 93.6% (4525 of 4832) | 94.0% (4543 of 4832) |
-| the 3 pages the measure could not compare, their fleet units counted as missed | 85.0% (4471 of 5258) | 83.8% (4489 of 5359) |
+| the 3 pages the measure could not compare, their fleet units counted as missed | 85.0% (4471 of 5258) | 85.4% (4489 of 5258) |
 | the fleet's agreement with itself (units both captures were told the same) | 98.9% (4763 of 4814) | the same |
 
 * **Classes over 1% of units:** only `unexplained, links` (118 units, 2.5%). It is judged unit by unit in `unexplained-links.md` and `unexplained-links-units.json`: all 118 are Foresay's own by the units table, none is fleet page state or walk start; 108 of them are the tail of a links list the fleet's sweep stopped on `budget` (the worker's walk and the measure do not know that stop), 10 have open causes. The Owner has filed the worker and the measure tickets for this; **exam 5 requests neither**, and its figure and verdict stay as scored.
