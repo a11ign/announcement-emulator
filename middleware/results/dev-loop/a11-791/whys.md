@@ -200,16 +200,16 @@ The one live reading (`atomaut budget run --jobs=8 ... dev_loop.sh --primary-onl
 
 ## Closing: the figure before and after, what is left, and what stopped the work
 
-**Combined figure** (`a781s3` recordings; the "before" is the live reading of `a781s3`, the "after" is a replay of the head with steps 1 and 3, `replay_pass.sh --primary-only`, 7 min 57 s). Development figures on seen pages, never the production figure.
+**Combined figure** (`a781s3r1` recordings, `replay_pass.sh --primary-only`, 7 min 57 s). The "before" is a replay of `main` before step 1 and the "after" a replay of the head with steps 1 and 3, so both columns are the same kind of evidence. The `a781s3` column is A11-781's own live reading, taken before this ticket began; it is **not** the step-1 reading that the host's memory froze (no figure of that one is quoted anywhere) and is shown only to place the replay against it. Development figures on seen pages, never the production figure.
 
-| | before (live `a781s3`) | before (`main` replayed, step 1's baseline) | after (replayed) |
+| | before (`main` replayed) | after (replayed) | `a781s3`, A11-781's reading, for reference |
 |---|---|---|---|
-| 159.0.8154.6 | 9909 of 10083 = 98.3% | 9909 | 9922 of 10083 = 98.4% (+13) |
-| 160.0.8195.19 | 9861 of 10030 = 98.3% | 9855 | 9870 of 10030 = 98.4% (+9 on the live reading, +15 on the replayed baseline) |
+| 159.0.8154.6 | 9909 of 10083 = 98.3% | 9922 of 10083 = 98.4% (+13) | 9909 |
+| 160.0.8195.19 | 9855 of 10030 = 98.3% | 9870 of 10030 = 98.4% (+15) | 9861 |
 
-Units gained by step: step 1 (P1) +11 and +14; step 3 (P4a) +2 and +1 (the replayed baselines). Steps 2 and 4 change no code. The misses fell from 343 to 321 units.
+Units gained by step: step 1 (P1) +11 and +14; step 3 (P4a) +2 and +1 (the replayed baselines). Steps 2 and 4 change no code. The misses fell from 343 (A11-781's reading) to 321 units (the replay).
 
-**No page is lower than its live baseline** but one: 18146 on 160 is 6 units lower (204 to 198, six Tab stops where the fleet says `off screen` and Foresay does not). It is **not** from these steps: step 1's replayed baseline for 160 is already 9855, six under the live 9861, and the totals of this replay (9922, 9870) are step 3's exactly. It is the gap between a live reading and a replay on 18146, the P4c cause (the "after" tree is read on the walk's clock).
+**No page is lower than the replayed baseline.** Against the `a781s3` reading one page is lower: 18146 on 160 is 6 units lower (204 to 198, six Tab stops where the fleet says `off screen` and Foresay does not). It is **not** from these steps: step 1's replayed baseline for 160 is already 9855, six under the live 9861, and the totals of this replay (9922, 9870) are step 3's exactly. It is the gap between a live reading and a replay on 18146, the P4c cause (the "after" tree is read on the walk's clock).
 
 **What is left, by cause** (321 units): 167 `unexplained`, 129 `no counterpart`, 11 `order`, 8 `language` (P6), 6 `history`. By page the most are 18135 (38) and 18120 (34), both page state and out of scope, then 18124 (33), 18144 (14), 18153 (12), 18146 (11), 18174 (10) and 18513 (10). By side: the P3 causes are the worker's (P3a) or the tree's (P3b, P3c, P3d, capture side); P4b and P4c need the box at the moment of focus (capture side); P2 is NVDA's `_tabOverride` model, not built (see below); P6 is `axtree.py` reading `xml:lang`.
 
