@@ -1,0 +1,5 @@
+---
+"@a11ign/foresay": patch
+---
+
+A test whose prediction is nearly silent now says so, and still passes. When the test pressed keys the page's script never told the runtime (`unheard`: at least 3 presses and none heard, or at least 10 and under half), or the runtime heard at least 10 focus moves and predicted or lost under 20% of them (`untold`), the text attachment starts with a `WARNING: this prediction is nearly silent` line under `test:`, the JSON has `nearlySilent`, the test gets a `nearly-silent` annotation of the flags' type (not counted as a flag), `run.json` has `nearlySilentTests`, and the run's last line and the terminal name the tests. Before, a page whose events stopped after its first focus read as a page with almost nothing to say (page 18626 of exam 5: 2 utterances for 160 stops, with no flag and no `lostEvents`). The key presses are counted from Playwright's own steps and set against what the runtime heard of each page (`heard` in the drain's totals), so the new report needs a runtime bundle built from this change: a bundle of before gives no `heard` and its tests are not judged.

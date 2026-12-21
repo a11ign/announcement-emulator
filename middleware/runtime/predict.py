@@ -643,7 +643,7 @@ class Predictor:
         self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
         self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
         self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `unfound`: focus moves given up on, each with its cause, until they are reported
-        self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
+        self.heard = {}; self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0}
 
     # ---- output
@@ -708,8 +708,19 @@ class Predictor:
     def node_info(self, node):
         return {'role': node['role'], 'name': None if node.get('unnamedImage') else node.get('name'), 'uid': node['uid']} if node else None      # (flags.py reads a name as the page's)
 
+    def hear(self, page, t, url, kind=None):
+        """What each page has given the predictor, counted as it arrives and kept outside `self.pages` (`restart` drops those): the `keydown` and `focusin` events of a page, with the time of the first event or tree it gave (A11-807).
+        A page whose script is deaf gives trees and no events, which no count of what was told can show, since nothing was told: the middleware sets these against the keys the test pressed (`silence.ts`)."""
+        if not isinstance(page, int) or isinstance(page, bool): return      # a recording of before names no page
+        entry = self.heard.setdefault(page, {'page': page, 't': None, 'url': None, 'keys': 0, 'focusMoves': 0})
+        if is_time(t) and (entry['t'] is None or t < entry['t']): entry['t'] = t; entry['url'] = url
+        elif entry['url'] is None: entry['url'] = url
+        if kind == 'keydown': entry['keys'] += 1
+        elif kind == 'focusin': entry['focusMoves'] += 1
+
     def on_snapshot(self, snap):
         self.stats['snapshots'] += 1
+        self.hear(snap.get('page'), snap.get('t'), snap.get('url'))
         index_children(snap)
         t = snap['t']
         self.note_page_time(t)
@@ -831,6 +842,7 @@ class Predictor:
     def on_page_event(self, event):
         """A trusted `focusin` or `keydown` from a page. It waits for the first tree at or after its time: the tree is what NVDA's answer is made from."""
         if event.get('frame') and not self.report_focus: return      # the document of a frame that took the focus itself (cdp.py): NVDA says nothing as it gets there, and only the agreement measure's NVDA+Tab has words for it
+        self.hear(event.get('page'), event.get('t'), event.get('pageUrl') or event.get('url'), event.get('e'))
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
         self.note_page_time(event['t'])
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
@@ -1297,4 +1309,4 @@ class Predictor:
         """What the run counted, as `finish` answers it and as `abandon` does when `finish` failed."""
         return {'snapshots': self.stats['snapshots'], 'speechMs': round(self.stats['speechMs']), 'sweepMs': self.stats['sweeps'], 'keys': self.stats['keys'], 'focusEvents': self.stats['focusEvents'],
                 'unresolvedFocus': self.stats['unresolvedFocus'], 'earlierTreeFocus': self.stats['earlierTreeFocus'], 'skippedSweeps': self.skipped_sweeps, 'lostEvents': self.stats['lostEvents'],
-                'failedSweeps': self.stats['failedSweeps'], 'drawnUnread': self.stats['drawnUnread']}
+                'failedSweeps': self.stats['failedSweeps'], 'drawnUnread': self.stats['drawnUnread'], 'heard': sorted(self.heard.values(), key=lambda h: (h['t'] is None, h['t'] or 0, h['page']))}

@@ -4,10 +4,11 @@ import { createInterface } from "node:readline";
 import { dirname } from "node:path";
 import { layout } from "./bundle.ts";
 import type { BrowserPorts } from "./launch.ts";
+import type { Heard } from "./silence.ts";
 
 /** One thing the runtime predicted or noticed. `kind` is speech, observe, dialogs, sweep, sweep-skipped, flag, lost, error or verify; `t` is the page's clock in ms, as Playwright's is. */
 export interface RuntimeRecord { kind: string; t: number; [field: string]: unknown }
-export interface DrainStats { snapshots: number; speechMs: number; sweepMs: number[]; keys: number; skippedSweeps: number; lostSnapshots: number; lostEvents: number; failedSweeps?: number }
+export interface DrainStats { snapshots: number; speechMs: number; sweepMs: number[]; keys: number; skippedSweeps: number; lostSnapshots: number; lostEvents: number; failedSweeps?: number; /** What each page told the runtime (predict.py `hear`); a runtime bundle of before gives none. */ heard?: Heard[] }
 
 /** The counts of a runtime that answered no drain. */
 const nothingDrained = (): DrainStats => ({ snapshots: 0, speechMs: 0, sweepMs: [], keys: 0, skippedSweeps: 0, lostSnapshots: 0, lostEvents: 0 });

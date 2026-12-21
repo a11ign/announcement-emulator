@@ -115,11 +115,22 @@ A frame of another site that takes the focus, as a signup offer that covers the 
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
 | `flags[]` | `flag`, `atMs`, `detail`, `node` |
 | `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons` |
+| `nearlySilent` | present only when the test is nearly silent (below): `cause` (`unheard` or `untold`), `keysPressed`, `keysHeard`, `focusMovesHeard`, `focusMovesPredicted` |
 | `runtimeFailure` | present only if the runtime stopped before the run ended |
+
+### A test that is nearly silent
+
+A test whose prediction is almost empty, when the page was not, says so, and still passes. The text attachment starts with a line under `test:`, the Playwright report gets an annotation `nearly-silent: ...`, the JSON has `nearlySilent`, `run.json` counts `nearlySilentTests`, and the closing line of the run says `1 test nearly silent`; the terminal names each such test (5 at most, then a count):
+
+> WARNING: this prediction is nearly silent. The test pressed 162 keys and Foresay heard 0 of them, so what NVDA would say is mostly missing here. Do not read this as a page with nothing to announce; run the test again.
+
+It is one of two causes, and the sentence says which. `unheard`: the test pressed at least 3 keys and the runtime heard none, or at least 10 and it heard fewer than half. The presses are counted from Playwright's own steps (`Press "Tab"`, `keyboard.press`, `locator.press`; typing and key down or up are not counted, so the count is a lower bound), because anything the page or the runtime kept can be lost by the same fault. `untold`: the runtime heard at least 10 focus moves of the page and predicted speech for, or reported as lost, fewer than 20% of them. A page that keeps the focus in one place on purpose raises neither.
+
+A test is judged only when the runtime reached a page during it, the runtime's bundle counts what it heard (a bundle built before this report has no such count, and nothing is said), and the runtime did not fail. A test that presses no keys, or that the runtime never reached (a Firefox or WebKit project, a browser the test launches itself), reads as it did. The warning is about Foresay and not about your page, so it is not counted in `flags`, and the saved readings show the same page whole when it is read again: run the test again before you read anything into it.
 
 ### The run's summary
 
-`test-results/announcement-emulator/`, beside your config, holds `run.json` (times, per-worker counts, `tests`, `flags`, `lostEvents`), one `runtime-<n>.log` per worker, and one `records-<n>.json` per worker with the raw records. The attachments are the format to read; the records may change.
+`test-results/announcement-emulator/`, beside your config, holds `run.json` (times, per-worker counts, `tests`, `flags`, `lostEvents`, `nearlySilentTests`), one `runtime-<n>.log` per worker, and one `records-<n>.json` per worker with the raw records. The attachments are the format to read; the records may change.
 
 ### Flags
 
