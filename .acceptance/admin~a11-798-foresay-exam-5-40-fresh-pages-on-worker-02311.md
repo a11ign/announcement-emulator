@@ -21,3 +21,15 @@ PY
 git diff --exit-code 1690c52 HEAD -- middleware/agreement/measure.py middleware/agreement/measure_round.sh middleware/agreement/round.py middleware/agreement/round2_records.py middleware/agreement/banner_state.py middleware/agreement/compare_builds.py
 ! grep -rn '192\.168\.' middleware/results/production-exam-5
 ```
+
+Step 1's acceptance (the capture and the 38 pages) still holds:
+```bash
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam*.py'
+python3 - <<'PY'
+import json
+R='middleware/results/production-exam-5/'
+frozen={p['address'] for p in json.load(open(R+'selection-frozen.json'))['sample']}
+kept=[p['address'] for p in json.load(open(R+'held-out-pages.json'))['sample']]
+assert len(kept)==38 and set(kept)<=frozen and kept==[p['address'] for p in json.load(open(R+'frozen-pages.json'))['sample']]
+PY
+```

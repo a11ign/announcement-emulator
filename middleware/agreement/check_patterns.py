@@ -66,7 +66,10 @@ def check(raw, patterns):
 def main(argv):
     if len(argv) != 1: sys.exit(__doc__)
     results = argv[0]
-    raw, patterns = raw_misses(results), load(os.path.join(results, 'patterns.json'))['patterns']
+    path = os.path.join(results, 'patterns.json')
+    if not os.path.exists(path): sys.exit(f'check_patterns.py: no {path}')
+    raw, patterns = raw_misses(results), load(path)['patterns']
+    if not raw: sys.exit(f'check_patterns.py: no misses.json under a held-out folder of {results}')
     problems = check(raw, patterns)
     for p in problems[:50]: print(p)
     if problems: print(f"{len(problems)} problems", file=sys.stderr); return 1
