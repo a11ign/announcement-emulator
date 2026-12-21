@@ -1,13 +1,13 @@
-# A11-781 step 1 of 5: the development home's clock follows the fleet's records (18182)
+# A11-781 step 2 of 5: a field in an empty label is named by its title (18117's label order)
 
-No code changes. The home's clock was set on the host with the existing `set-clock-from-records`, and the note records the cause, the reading and what is left.
+`axtree.py` names a field inside an empty wrapping `<label>` by its title (`nameFrom: title`), as chrome.automation does (read live on Chrome 155 for the same markup), and drops a description that repeats it.
 
-no-release: a note only; no runtime or package code changes.
+Changeset: `.changeset/a-field-in-an-empty-label-is-named-by-its-title.md`.
 
 Acceptance:
 ```bash
 set -euo pipefail
-test -f middleware/results/dev-loop/a11-781/step-1-clock.md
-grep -q '64 snapshots set' middleware/results/dev-loop/a11-781/step-1-clock.md
-(cd middleware/agreement && python3 -I -m unittest -q test_frozen_pages 2>&1 | tail -1 || true)
+cd middleware/runtime
+python3 -m unittest -q test_a11_781_empty_label test_axtree
+test -f ../results/dev-loop/a11-781/step-2-empty-label.md
 ```
