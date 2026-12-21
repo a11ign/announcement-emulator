@@ -31,5 +31,9 @@ R='middleware/results/production-exam-5/'
 frozen={p['address'] for p in json.load(open(R+'selection-frozen.json'))['sample']}
 kept=[p['address'] for p in json.load(open(R+'held-out-pages.json'))['sample']]
 assert len(kept)==38 and set(kept)<=frozen and kept==[p['address'] for p in json.load(open(R+'frozen-pages.json'))['sample']]
+sub=json.load(open(R+'substitutions.json'))
+assert len(sub)==10 and sum(1 for s in sub if s['in'])==8 and all(s['out'] not in kept for s in sub)
+reserves=[p['address'] for p in json.load(open(R+'selection-frozen.json'))['sample'] if p['role']=='reserve']
+assert [s['in'] for s in sub if s['in']]==reserves
 PY
 ```
