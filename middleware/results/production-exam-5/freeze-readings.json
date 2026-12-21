@@ -1,0 +1,11 @@
+{
+ "foresayCommit": "30bff115f01161fe86dd511a2926ffdd4c2f821a",
+ "originMainAtNaming": "30bff115f01161fe86dd511a2926ffdd4c2f821a",
+ "a11_797": { "included": true, "pr": 206, "mergeCommit": "6ae622f", "mergedAt": "2026-12-21T16:11:37Z" },
+ "readThrough": "this branch's worktree, which is origin/main at 30bff11 (PR #207 changed only middleware/results/production-exam-5/): the Linux readings read middleware/ of this tree; macOS reads the commit above through the stamp",
+ "scorerCommit": "1690c52355f8ee177dba56b0d0075289b2220477",
+ "scorerFilesDifferFromRule": false,
+ "namedAt": "2026-12-21T18:11:51Z",
+ "captureFinishedBefore": "2026-12-21T17:50Z (jobs fj-20261221T163448Z-2f909f and fj-20261221T174520Z-395876)",
+ "firstReadingStartsAfter": "2026-12-21T18:11:51Z"
+}
