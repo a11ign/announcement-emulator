@@ -177,8 +177,8 @@ def make_fixtures():
 
 
 def timed(x):
-    """Without how long things took: `ms` of a record, and the totals that add them up."""
-    if isinstance(x, dict): return {k: timed(v) for k, v in x.items() if k not in ('ms', 'speechMs', 'sweepMs', 'bootMs')}
+    """Without how long things took: `ms` of a record, and the totals that add them up. And without `heard` (A11-807), which the recordings' own totals, written before it, do not have."""
+    if isinstance(x, dict): return {k: timed(v) for k, v in x.items() if k not in ('ms', 'speechMs', 'sweepMs', 'bootMs', 'heard')}
     if isinstance(x, list): return [timed(v) for v in x]
     return x
 

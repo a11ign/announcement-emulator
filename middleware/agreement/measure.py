@@ -56,6 +56,12 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             sets nothing aside; `silent`, `repeat`, `cycled`, `stalled`, `focusModeStuck`, `left-page`, `channelReset`, `error` and `unknown` are the sweep's observations of the page and set nothing aside. A record with no
             `observed.<list>.stop` says nothing. Only the oracle capture decides. A page that is `other page state`, and a list already in `setAside`, keep their kind and are not counted twice. `agreement.txt` gives the
             figure with these units counted too after the pressed-open lines. Rounds one to four keep the figures they were measured with.
+  planned sweep  from A11-805, a list of the fleet's first capture whose sweep ended on `budget` in either direction (worker 0.23.11 fixes a sweep's length in steps before it starts, and one that takes them all ends so) is the fleet's
+            walk of part of the page, and the prediction is a walk made the same way: where the record has a step plan (`sweepStepPlan` made from the page's census: sweep_plans.py `step_plan`) and each passive run holds a
+            `planned` sweep that was made under that very plan (`planned.plan`, middleware/runtime/sweeper.py `planned_sweep`, run with AE_SWEEP_PLANS), the list is compared with `planned.lists` and stays in the figure. Its rows say
+            `planned`, and the status `plannedSweeps: {list: {prev, next}}`. Where a run holds no such sweep, or one made under another plan, or the record's `forward` after the `budget` stop is a walk the model does not make, the list is
+            kept under `unfinished-sweep` as a `cap` or `deadline` list is. A list that also ended on `cap` or `deadline` either way stays `unfinished-sweep`. The record decides, not the date or the worker's version. A record with no step
+            plan is compared exactly as before. Only the conditions of the walk come from the record: if Foresay's page runs out before the plan does, that is a miss. Figures published before A11-805 keep the figures they were measured with.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
   exact     byte-equal strings. (`title` is compared after the normal form q3/measure.py uses: the fleet's title is what NVDA spoke, "GOV dot UK", and the page's is "GOV.UK".)
   agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality: one missing or extra
@@ -76,12 +82,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'q3'))
 import banner_state      # noqa: E402
+import sweep_plans      # noqa: E402
 from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source from $EMU_DOWNLOADS)
 
 LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
 CHANNELS = ('title', 'stops', 'field', 'typed') + LISTS
 # read after the sweep first presses a disclosure, by the order screenreader-worker reads in: `sweepEveryStructuralType` presses them during formFields and reads the extra lists next, then `runFocus`
 SWEEP_LIMITS = ('cap', 'deadline')      # the sweep's own step cap and time limit: the stops that say it gave up (A11-712)
+BUDGET = 'budget'      # the step plan's end (A11-763): the stop of a sweep that took the steps its plan gave it. Not a limit of the sweep's own: it is the plan's, and Foresay walks the plan (A11-805)
 READ_AFTER_A_PRESS = ('stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames')
 READ_WHILE_OPEN = ('formFields', 'graphics', 'links', 'lists', 'frames')      # of those, the lists of the structure sweep: what a capture of protocol 24, which says what was pressed and not what stayed open, can be said to have read after a press (A11-620)
 EXPANDED, COLLAPSED, FOCUSED = 'expanded', 'collapsed', 'focused'      # the state words of a phrase, and the word `reportCurrentFocus` adds for the control that has the focus
@@ -198,6 +206,19 @@ def unfinished_sweeps(record):
     return found
 
 
+def budget_sweeps(record, plan):
+    """{list: {prev, next}} of the fleet capture's lists whose sweep ended `budget` in either direction and gave up on no limit of its own (A11-805), where the record has a step plan. Such a list is compared with the walk
+    made under the same plan (`followed_lists`); a record with no plan says nothing of it, and is compared as it always was."""
+    observed = ((record or {}).get('capture') or {}).get('observed')
+    found = {}
+    for ch in LISTS if plan else ():
+        entry = observed.get(ch) if isinstance(observed, dict) else None
+        stop = entry.get('stop') if isinstance(entry, dict) else None
+        ways = [stop.get(way) for way in ('prev', 'next')] if isinstance(stop, dict) else []
+        if BUDGET in ways and not any(way in SWEEP_LIMITS for way in ways): found[ch] = {'prev': stop.get('prev'), 'next': stop.get('next')}
+    return found
+
+
 def left_open_reason(phrases):
     named, more = '; '.join(phrases[:PHRASES_NAMED]), len(phrases) - PHRASES_NAMED
     return f"the fleet's form-field sweep left {len(phrases)} disclosure(s) not shown closed: {named}" + (f' and {more} more' if more > 0 else '')
@@ -214,6 +235,35 @@ def blank_load(utterances):
     return utterances[:2] == ['document', 'blank']
 
 
+def chosen_sweep(prediction):
+    """The sweep of a prediction whose lists are the page's: the first `load` sweep that counted something (an empty document's counts nothing), or the last of those made again after the page changed (`late`). None where there is none."""
+    swept = [s for s in prediction['sweeps'] if s['trigger'] == 'load']
+    counted = [s for s in swept if any((s.get('census') or {}).values())]
+    sweep = (counted or swept or [None])[0]
+    again = [s for s in counted if s.get('late') and sweep and (s.get('url'), s.get('atMs')) == (sweep.get('url'), sweep.get('atMs'))]      # the same load, swept again after the page changed (`late`)
+    return again[-1] if again else sweep
+
+
+def planned_lists(prediction, plan):
+    """The lists of the walk a prediction made under `plan` (A11-805), or None where its sweep holds none, one that failed, or one made under another plan: a walk of other lengths is not the fleet's."""
+    planned = (chosen_sweep(prediction) or {}).get('planned') if prediction else None
+    if not isinstance(planned, dict) or planned.get('error') or planned.get('plan') != plan or not isinstance(planned.get('lists'), dict): return None
+    return planned['lists']
+
+
+def followed_lists(budgeted, plan, predictions):
+    """{list: [its planned list in each of `predictions`]} for the `budget` lists that every run has a walk of under the record's plan, and whose forward walk after the stop is one the model makes. The others are not compared."""
+    runs = [planned_lists(run, plan) for run in predictions]
+    return {ch: [r[ch] for r in runs] for ch, stops in budgeted.items() if all(r is not None and ch in r for r in runs) and sweep_plans.walks_forward(plan, ch, stops)}
+
+
+def budget_walks(record, predictions, counted):
+    """(the oracle's lists that ended on `budget` and are compared, those of them every run has a walk of under the record's plan with that walk's lists in each run): the lists A11-805 compares with the walk the fleet made."""
+    plan = sweep_plans.step_plan(record)
+    budgeted = {ch: stops for ch, stops in budget_sweeps(record, plan).items() if counted(ch)}
+    return budgeted, followed_lists(budgeted, plan, predictions)
+
+
 def passive_channels(prediction):
     """The predicted lists from a test's `predicted-nvda-speech.json`, and the census of the tree it swept."""
     speech = prediction['predictedSpeech']
@@ -222,11 +272,7 @@ def passive_channels(prediction):
     first_typed = next((i for i, s in enumerate(speech) if s['cause'] == 'typed'), None)
     focus = [s for i, s in enumerate(speech) if s['cause'] == 'focus' and (first_typed is None or i < first_typed)]
     field = focus.pop() if first_typed is not None and focus else None      # the click that put the focus in the text field is the last move before the typing, and is not a stop of the walk
-    swept = [s for s in prediction['sweeps'] if s['trigger'] == 'load']
-    counted = [s for s in swept if any((s.get('census') or {}).values())]      # an empty document's sweep counts nothing
-    sweep = (counted or swept or [None])[0]
-    again = [s for s in counted if s.get('late') and sweep and (s.get('url'), s.get('atMs')) == (sweep.get('url'), sweep.get('atMs'))]      # the same load, swept again after the page changed (`late`)
-    sweep = again[-1] if again else sweep
+    sweep = chosen_sweep(prediction)
     out = {'title': [re.sub(r',? document$', '', loads[0]['utterances'][0])] if loads else [], 'stops': [s.get('repeatFocus', s['text']) for s in focus],
            'field': [field.get('repeatFocus', field['text'])] if field else [], 'typed': [s['text'] for s in speech if s['cause'] == 'typed']}
     out.update({ch: list(((sweep or {}).get('lists') or {}).get(ch, [])) for ch in LISTS})
@@ -530,8 +576,14 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
         status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None])
         other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
-        unfinished = {ch: stops for ch, stops in unfinished_sweeps(f1).items() if not (other or ch in status[address].get('setAside', ()))}      # a list set aside for another reason keeps that kind
+        counted = lambda ch: not (other or ch in status[address].get('setAside', ()))      # a list set aside for another reason keeps that kind
+        unfinished = {ch: stops for ch, stops in unfinished_sweeps(f1).items() if counted(ch)}
+        budgeted, followed = budget_walks(f1, [preds[0]] + ([preds[1]] if p2 is not None else []), counted)
+        unfinished.update({ch: stops for ch, stops in budgeted.items() if ch not in followed})      # a `budget` list with no walk of the plan to be compared with is the fleet's partial walk of the page, as a `cap` or `deadline` one is
+        p1 = {**p1, **{ch: lists[0] for ch, lists in followed.items()}}
+        if p2 is not None: p2 = {**p2, **{ch: lists[1] for ch, lists in followed.items()}}
         if unfinished: status[address]['unfinishedSweeps'] = unfinished
+        if followed: status[address]['plannedSweeps'] = {ch: budgeted[ch] for ch in followed}
         finished = preds[0].get('finished', True)      # the oracle side's run; an input that does not say finished one that did
         both_finished = finished and (len(preds) < 2 or (preds[1] or {}).get('finished', True))
         walk, walk2 = FleetWalk(c1['stops']), FleetWalk(c2['stops']) if c2 is not None else None
@@ -556,7 +608,7 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             if not stable and not include_unstable: continue
             against_fleet = renumbered(compare(ch, c1[ch], c2[ch])) if c2 is not None and not aside and not sweep_unfinished else []
             differs = {r['i'] for r in against_fleet if not r['ok']}      # the units the fleet's two captures disagree on, by the same index as the unit's row against the passive run
-            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished), 'stable': stable, **r})
+            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished), 'stable': stable, **({'planned': True} if ch in followed else {}), **r})
             if aside or sweep_unfinished: continue
             for r in against_fleet: rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:
@@ -618,6 +670,14 @@ def unfinished_sweep_lines(rows, ok, n):
     return '\n'.join(lines)
 
 
+def planned_sweep_lines(rows):
+    """The line after the figure for the units of lists compared with the walk the fleet made under its step plan (A11-805): they are in the figure, and this says how many and how many agreed. Nothing for a reading with none."""
+    planned = [r for r in rows if r['kind'] == 'fleet-vs-passive' and r.get('planned')]
+    if not planned: return ''
+    agreed = sum(r['ok'] for r in planned)
+    return f"of those, {len(planned)} units are of lists the fleet's sweep stopped on its step budget, compared with Foresay's walk made under the same plan (planned): {agreed} agreed = {rate(agreed, len(planned))}"
+
+
 def report(rows, status, top=10, stable_only=True):
     rows = [r for r in rows if r.get('stable', True) or not stable_only]
     lines = []
@@ -630,6 +690,7 @@ def report(rows, status, top=10, stable_only=True):
         elif s['status'] != 'comparable': out(f"  {s['status']}: {a} {s.get('problems', '')}")
         else:
             if s.get('setAside'): out(f"  {', '.join(s['setAside'])} set aside on {a}: {s['reason']}: {not_compared(a)}")
+            if s.get('plannedSweeps'): out(f"  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on {a}: " + ', '.join(f"{ch} ({v['prev']}/{v['next']})" for ch, v in s['plannedSweeps'].items()))
             if s.get('unfinishedSweeps'): out(f"  sweeps the fleet did not finish on {a}: " + ', '.join(f"{ch} ({v['prev']}/{v['next']})" for ch, v in s['unfinishedSweeps'].items()))
             if s['unstable']: out(f"  unstable channels on {a}: {', '.join(u['channel'] for u in s['unstable'])}")
         if s.get('outOfFigure'):
@@ -652,6 +713,8 @@ def report(rows, status, top=10, stable_only=True):
     out(fleet_differs_lines(rows, ok, n))
     pressed_lines = pressed_open_lines(rows, status, ok, n)
     if pressed_lines: out(pressed_lines)
+    planned_line = planned_sweep_lines(rows)
+    if planned_line: out(planned_line)
     unfinished_lines = unfinished_sweep_lines(rows, ok, n)
     if unfinished_lines: out(unfinished_lines)
     top_rows = [r for r in main if ' + '.join(r['shape']) in shapes]

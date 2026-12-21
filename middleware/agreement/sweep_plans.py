@@ -1,0 +1,134 @@
+"""A11-805: the walk the fleet made of a page's lists, read from its record, so that Foresay can make the same walk and be compared with it.
+
+Worker 0.23.11 fixes each sweep's length in steps before it starts (the page's step plan, A11-763), and a sweep that takes them all ends `budget`. Such a list is the fleet's walk of part of the page, not the page's list: it is compared with
+a walk of Foresay's made under the same plan (middleware/runtime/sweeper.py `planned_sweep`), and measure.py decides by what a record says, not by its date or the worker's version.
+
+    python3 sweep_plans.py pages <pages.json> <records dir> <out.json>      the step plan of each page, by the address the browser opens
+    python3 sweep_plans.py counts <before agreement.json> <after agreement.json>      what became of the fleet's units between two scorings of the same readings
+
+Only the walk's CONDITIONS are read from a record: the steps each type was given (`sweepStepPlan.caps`) and where a walk that stopped on `budget` went on (`sweep.forward`). Never what the walk found: not a phrase, a step count, a count of
+rows or a stop phrase. If Foresay's page runs out before the plan does, or its walk lands elsewhere, that is a real miss and stays one.
+
+The file `pages` writes is what AE_SWEEP_PLANS names for the run that reads the pages."""
+import argparse, collections, json, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
+import sweep      # noqa: E402  (q3/sweep.py)
+
+# the structure lists of a record, by the type its sweep and its step plan name
+LABELS = {'headings': 'heading', 'landmarks': 'landmark', 'formFields': 'formField', 'graphics': 'graphic', 'links': 'link', 'lists': 'list', 'frames': 'frame'}
+
+
+def whole(n): return isinstance(n, int) and not isinstance(n, bool) and n >= 0
+
+
+def step_plan(record):
+    """`{caps, forward}` of the walk the fleet made of a page, or None where the record has no plan to say: no capture, no `sweepStepPlan` that was made from the page's census (`fromCensus`), or no caps. `caps` is the steps each type
+    was given. `forward` is, for each type whose backward walk ended `budget`, how its sweep went on (`sweep.forward`), whatever that says: a value this model does not walk is for `walks_forward` to refuse, not to hide."""
+    diagnostics = (((record or {}).get('capture') or {}).get('diagnostics')) or []
+    marks = [e for e in diagnostics if isinstance(e, dict) and e.get('event') == 'sweepStepPlan' and e.get('fromCensus') is True and isinstance(e.get('caps'), dict)]
+    if not marks: return None
+    caps = {label: cap for label, cap in marks[0]['caps'].items() if whole(cap)}
+    if not caps: return None
+    forward = {}
+    for e in diagnostics:
+        if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str) and e.get('type') in caps and e.get('prevStop') == 'budget' and e['type'] not in forward and e.get('forward') is not None: forward[e['type']] = e['forward']
+    return {'caps': caps, 'forward': forward}
+
+
+def walks_forward(plan, channel, stops):
+    """Whether the walk the plan names for this list is one Foresay makes: a list whose backward walk ended `budget` goes on as the record says, and only `fromHere` and `fromTop` are known (a later worker that records another is
+    followed once the model knows it, and until then the list is not compared). A list that did not stop on `budget` going back has no forward walk to know."""
+    if (stops or {}).get('prev') != 'budget': return True
+    return plan['forward'].get(LABELS[channel]) in sweep.PLANNED_FORWARD_WALKS
+
+
+def plans_for(pages, records_of):
+    """`{address: plan}` for the pages whose records give a plan, by the address the browser opens (`url`, else `address`): the first record that has one, in pass order."""
+    found = {}
+    for page in pages['sample']:
+        plans = [plan for plan in map(step_plan, records_of(page)) if plan]
+        if plans: found[page.get('url') or page['address']] = plans[0]
+    return found
+
+
+# ---- what became of the fleet's units between two scorings of the same readings
+
+IN_FIGURE = 'fleet-vs-passive'
+# the kinds of row that are a unit of the fleet's first capture against the first passive run: the figure's own, and the ones kept out of it
+UNIT_KINDS = (IN_FIGURE, 'unfinished-sweep', 'fleet-differs', 'page-state', 'outside-page', 'second-lap', 'not-reached')
+
+
+def state_of(row):
+    """`agreed` or `missed` for a unit in the figure, `left` for one kept out of it, and None where there is no such unit."""
+    if row is None: return None
+    if row['kind'] != IN_FIGURE: return 'left'
+    return 'agreed' if row['ok'] else 'missed'
+
+
+def units_of(agreement):
+    """{(address, channel, i): row} of the fleet's units in one agreement.json."""
+    return {(r['address'], r['channel'], r['i']): r for r in agreement['rows'] if r['kind'] in UNIT_KINDS}
+
+
+MOVES = {('agreed', 'agreed'): 'stayed agreed', ('missed', 'agreed'): 'became agreed', ('missed', 'missed'): 'stayed missed', ('agreed', 'missed'): 'became missed', ('agreed', 'left'): 'left the comparison, was agreed',
+         ('missed', 'left'): 'left the comparison, was missed', ('left', 'agreed'): 'joined the comparison, agreed', ('left', 'missed'): 'joined the comparison, missed'}
+
+
+def moves(before, after):
+    """{channel: Counter of what became of each unit} for the units the two scorings share (by page, channel and index in the fleet's list), and the figure of each with every unit that left the comparison counted as missed. A unit
+    that is `left` in both is not counted: it was never in the figure."""
+    was, now = units_of(before), units_of(after)
+    by_channel, pages = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+    for key in sorted(was.keys() | now.keys(), key=str):
+        a, b = state_of(was.get(key)), state_of(now.get(key))
+        if a is None or b is None or (a, b) == ('left', 'left'): continue
+        by_channel[key[1]][MOVES[(a, b)]] += 1; pages[key[0]][MOVES[(a, b)]] += 1
+    return by_channel, pages
+
+
+def figure(agreement, every_unit):
+    """(agreed, units) of one scoring: the figure's own, or over every unit of the fleet's first capture with each that is in no figure counted as missed."""
+    rows = [r for r in agreement['rows'] if r['kind'] in UNIT_KINDS]
+    if not every_unit: rows = [r for r in rows if r['kind'] == IN_FIGURE]
+    return sum(r['ok'] and r['kind'] == IN_FIGURE for r in rows), len(rows)
+
+
+def counts_text(before, after):
+    by_channel, pages = moves(before, after)
+    names = list(MOVES.values())
+    lines = ['units of the fleet\'s first capture, matched by page, channel and index: what became of each between the two scorings (before -> after)']
+    lines += [f"  {ch}: " + ', '.join(f'{name} {counter[name]}' for name in names if counter[name]) for ch, counter in sorted(by_channel.items())]
+    total = sum(by_channel.values(), collections.Counter())
+    lines.append('  all channels: ' + (', '.join(f'{name} {total[name]}' for name in names if total[name]) or 'nothing moved'))
+    for every in (False, True):
+        (a, n), (b, m) = figure(before, every), figure(after, every)
+        rate = lambda ok, units: f'{100 * ok / units:.1f}%' if units else 'n/a'      # noqa: E731
+        lines.append(f"  figure {'with every unit that left the comparison counted as missed' if every else 'as measured'}: {a} of {n} = {rate(a, n)} -> {b} of {m} = {rate(b, m)}")
+    lower = sorted(address for address, counter in pages.items() if counter['became missed'] or counter['left the comparison, was agreed'])
+    lines.append(f"  pages with a unit that became missed or left the comparison agreed: {len(lower)}" + (': ' + ', '.join(lower) if lower else ''))
+    return '\n'.join(lines)
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); ap.add_argument('command', choices=['pages', 'counts']); ap.add_argument('args', nargs='+')
+    a = ap.parse_args(argv)
+    if a.command == 'counts':
+        if len(a.args) != 2: sys.exit('sweep_plans.py counts <before agreement.json> <after agreement.json>')
+        loaded = []
+        for path in a.args:
+            with open(path, encoding='utf-8') as f: loaded.append(json.load(f))
+        print(counts_text(*loaded)); return 0
+    if len(a.args) != 3: sys.exit('sweep_plans.py pages <pages.json> <records dir> <out.json>')
+    pages_file, records, out = a.args
+    with open(pages_file, encoding='utf-8') as f: pages = json.load(f)
+    import capture_viewport      # here and not above: it reads round2_records, which reads measure, which reads this
+    found = plans_for(pages, capture_viewport.records_in_dir(records))
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, 'w', encoding='utf-8') as f: json.dump(found, f, indent=1, ensure_ascii=False, sort_keys=True); f.write('\n')
+    print(f"{len(found)} of {len(pages['sample'])} pages have a step plan in their records")
+    return 0
+
+
+if __name__ == '__main__': sys.exit(main(sys.argv[1:]))
