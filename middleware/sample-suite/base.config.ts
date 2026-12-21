@@ -16,7 +16,8 @@ export const config: PlaywrightTestConfig = {
   reporter: [["html", { open: "never" }], ["json", { outputFile: "test-results/report.json" }]],
   // never reuse a server: one already on the port (a pinned port a stale server holds) stops the run, it is not tested in place of this checkout's pages
   webServer: { command: "node serve.mjs", url: `${origin}/index.html`, env: { PORT: port }, reuseExistingServer: false },
-  use: { baseURL: origin },
+  // The fleet's browser is launched with --force-prefers-reduced-motion (screenreader-worker src/clean-capture.ts CALM_LAUNCH_ARGS), so a page reads this preference there and so it does here (A11-770, 18501: a carousel that starts paused when it is set).
+  use: { baseURL: origin, reducedMotion: "reduce" },
   projects: [
     { name: "fixtures", testDir: "./tests/fixtures" },
     // contexts the suite opens itself (`browser.newContext()`): the DevTools tree serves them like any other page (A11-229)
