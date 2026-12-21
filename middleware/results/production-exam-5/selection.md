@@ -17,5 +17,5 @@ Counts only; the pages' content stays on the host (ADR 0047). `selection.json` h
   tab stops (`exam_page_check.mjs`, rule.md), and the check was run again on the live pages. Pages whose consent wall showed in only one of the two runs of the live check (the two NBC pages, and Resy) are dropped:
   a page that shows a wall in either run is out.
 * **Looked at:** a screenshot of each of the 48 copies at 1920x1009. No page was dropped for what it showed: banners and cookie notices appear on several, none covers the page; a few are partly empty
-  (images or fonts not in the copy), which the gate's 20% test allows. Five of the 48 are local stations of one company (NBC 4/5 sites): they are five sites, as the rule counts them.
+  (images or fonts not in the copy), which the gate's 20% test allows. Four of the 48 are local stations of one company (NBC Bay Area, DFW, Chicago, Washington): they are four sites, as the rule counts them.
 * The server's address is in no committed file.
