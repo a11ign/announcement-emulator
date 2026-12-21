@@ -1,0 +1,7101 @@
+{
+ "patterns": [
+  {
+   "id": "P01",
+   "name": "A leaf list the fleet's sweep stopped on `budget` is compared with Foresay's whole list",
+   "count": 664,
+   "pages": 32,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 336,
+    "159.0.8154.6/devtools-linux": 328
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 61
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 62
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 63
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 64
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 65
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 66
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 67
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 68
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 69
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "headings",
+     "index": 20
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "formFields",
+     "index": 16
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "formFields",
+     "index": 17
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "formFields",
+     "index": 33
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "formFields",
+     "index": 34
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "formFields",
+     "index": 35
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "links",
+     "index": 44
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "landmarks",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "landmarks",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18609/",
+     "channel": "links",
+     "index": 45
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18609/",
+     "channel": "links",
+     "index": 46
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18609/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18609/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "headings",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 61
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "landmarks",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "landmarks",
+     "index": 5
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 46
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 28
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 28
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 29
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 30
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 28
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 29
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 30
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 31
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 32
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 33
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 45
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 46
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 40
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 41
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 42
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 43
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 44
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 35
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 36
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 37
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 38
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 39
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 40
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 41
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 42
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "landmarks",
+     "index": 4
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 28
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 28
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 29
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 30
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 31
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 32
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 33
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 34
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 35
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 36
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 37
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 38
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "lists",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "graphics",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 38
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 39
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 40
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 41
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 42
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 43
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 44
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 45
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 46
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "lists",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "lists",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "lists",
+     "index": 3
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 61
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 62
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 63
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 64
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 65
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "graphics",
+     "index": 9
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "formFields",
+     "index": 3
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "formFields",
+     "index": 44
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "formFields",
+     "index": 45
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "lists",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "lists",
+     "index": 4
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "lists",
+     "index": 5
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "graphics",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 61
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 62
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 63
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "links",
+     "index": 5
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "links",
+     "index": 6
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "links",
+     "index": 7
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "links",
+     "index": 8
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "graphics",
+     "index": 6
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 61
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 62
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 63
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 64
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 65
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 66
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 67
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 68
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 69
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "headings",
+     "index": 20
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 25
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 26
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "graphics",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "links",
+     "index": 44
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "landmarks",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "landmarks",
+     "index": 2
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18609/",
+     "channel": "links",
+     "index": 45
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18609/",
+     "channel": "links",
+     "index": 46
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18609/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18609/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "headings",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "links",
+     "index": 61
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "landmarks",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "landmarks",
+     "index": 5
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 46
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "headings",
+     "index": 28
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 28
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 29
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "headings",
+     "index": 30
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 25
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 26
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 28
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 29
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 30
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 31
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 32
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "graphics",
+     "index": 33
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 45
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 46
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18708/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 40
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 41
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 42
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 43
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "links",
+     "index": 44
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18631/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 35
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 36
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 37
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 38
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 39
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 40
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 41
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18709/",
+     "channel": "links",
+     "index": 42
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "landmarks",
+     "index": 4
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 28
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 26
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 28
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 29
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 30
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 31
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 32
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 33
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 34
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 35
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 36
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 37
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "graphics",
+     "index": 38
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "lists",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "graphics",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 25
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 26
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 38
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 39
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 40
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 41
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 42
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 43
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 44
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 45
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 46
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "lists",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "lists",
+     "index": 2
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "lists",
+     "index": 3
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 61
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 62
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 63
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 64
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "links",
+     "index": 65
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18676/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "formFields",
+     "index": 3
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "formFields",
+     "index": 44
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "formFields",
+     "index": 45
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "lists",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "lists",
+     "index": 4
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18704/",
+     "channel": "lists",
+     "index": 5
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 47
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 48
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 49
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 60
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 61
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 62
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "links",
+     "index": 63
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "headings",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "headings",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "links",
+     "index": 5
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "links",
+     "index": 6
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "links",
+     "index": 7
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "links",
+     "index": 8
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "links",
+     "index": 50
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "links",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "links",
+     "index": 52
+    }
+   ]
+  },
+  {
+   "id": "P02",
+   "name": "Links: the head of the list differs (descriptions, replacement characters, access keys, `clickable`)",
+   "count": 20,
+   "pages": 5,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 10,
+    "159.0.8154.6/devtools-linux": 10
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 9
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 10
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 32
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 20
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 9
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 10
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18603/",
+     "channel": "links",
+     "index": 32
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18604/",
+     "channel": "links",
+     "index": 20
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "links",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "links",
+     "index": 0
+    }
+   ]
+  },
+  {
+   "id": "P03",
+   "name": "Foresay's walk of one page went silent after its first focus in one build (18626, build 160 only)",
+   "count": 77,
+   "pages": 1,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 77
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 3
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 4
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 5
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 6
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 7
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 8
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 9
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 10
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 11
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 12
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 14
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 15
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 16
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 17
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 18
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 19
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 20
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 21
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 22
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 28
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 29
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 30
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 31
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 32
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 33
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 34
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 35
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 36
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 37
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 38
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 39
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 40
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 41
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 42
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 43
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 44
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 45
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 46
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 47
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 48
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 49
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 50
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 61
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 62
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 63
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 64
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 65
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 66
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 67
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 68
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 69
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 70
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 71
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 72
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 73
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 74
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 75
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 76
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "stops",
+     "index": 77
+    }
+   ]
+  },
+  {
+   "id": "P04",
+   "name": "The fleet says `visited`, Foresay does not",
+   "count": 62,
+   "pages": 5,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 31,
+    "159.0.8154.6/devtools-linux": 31
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "stops",
+     "index": 63
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "stops",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "stops",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "stops",
+     "index": 32
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "stops",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "stops",
+     "index": 32
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 52
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 54
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 55
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 57
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 60
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 61
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 62
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 63
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 64
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 65
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 66
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 67
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 68
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 69
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 63
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 67
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 6
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 6
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 10
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "stops",
+     "index": 63
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "links",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "stops",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "stops",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "stops",
+     "index": 32
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "stops",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "stops",
+     "index": 32
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 52
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 54
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 55
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 57
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 58
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 60
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 61
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 62
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 63
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 64
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 65
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 66
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 67
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 68
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 69
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 63
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 67
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 6
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 6
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "links",
+     "index": 10
+    }
+   ]
+  },
+  {
+   "id": "P05",
+   "name": "Foresay says `clickable`, the fleet does not",
+   "count": 53,
+   "pages": 8,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 26,
+    "159.0.8154.6/devtools-linux": 27
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "landmarks",
+     "index": 5
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "formFields",
+     "index": 4
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 15
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 16
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 17
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 18
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 19
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 20
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18632/",
+     "channel": "landmarks",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18632/",
+     "channel": "formFields",
+     "index": 7
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 17
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 30
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 11
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 12
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 13
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 14
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 15
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 16
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "links",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "headings",
+     "index": 15
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "graphics",
+     "index": 8
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "landmarks",
+     "index": 5
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "formFields",
+     "index": 4
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 15
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 16
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 17
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 18
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 19
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "headings",
+     "index": 20
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "lists",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18632/",
+     "channel": "landmarks",
+     "index": 2
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18632/",
+     "channel": "formFields",
+     "index": 7
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "headings",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "headings",
+     "index": 17
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "links",
+     "index": 30
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 11
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 12
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 13
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 14
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 15
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "graphics",
+     "index": 16
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "links",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "headings",
+     "index": 15
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "graphics",
+     "index": 8
+    }
+   ]
+  },
+  {
+   "id": "P06",
+   "name": "`off screen` said by one side only",
+   "count": 70,
+   "pages": 10,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 37,
+    "159.0.8154.6/devtools-linux": 33
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "stops",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 19
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 20
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 21
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 22
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 97
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 100
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 103
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 106
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 109
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 112
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18630/",
+     "channel": "stops",
+     "index": 56
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 37
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 45
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 53
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 61
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 69
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 19
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 72
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 73
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 75
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 77
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 78
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 79
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 80
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 81
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 17
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 19
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 20
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 25
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 26
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "stops",
+     "index": 103
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18678/",
+     "channel": "stops",
+     "index": 104
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "field",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "stops",
+     "index": 14
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "stops",
+     "index": 106
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "stops",
+     "index": 108
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "stops",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 97
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 100
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 103
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 106
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 109
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 112
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 37
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 45
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 53
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 61
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 69
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 19
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 72
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 73
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 75
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 77
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 78
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 79
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 80
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "stops",
+     "index": 81
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 15
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 16
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 18
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 19
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 21
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 22
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 25
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "field",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "stops",
+     "index": 14
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "stops",
+     "index": 106
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18688/",
+     "channel": "stops",
+     "index": 108
+    }
+   ]
+  },
+  {
+   "id": "P07",
+   "name": "A state word differs (expanded or collapsed, unavailable, `selected 1`)",
+   "count": 28,
+   "pages": 6,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 13,
+    "159.0.8154.6/devtools-linux": 15
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "stops",
+     "index": 3
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "stops",
+     "index": 21
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 28
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 35
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 43
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 51
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 59
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 67
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "stops",
+     "index": 7
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "stops",
+     "index": 8
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "graphics",
+     "index": 17
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "graphics",
+     "index": 18
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 10
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "formFields",
+     "index": 34
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "formFields",
+     "index": 35
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "stops",
+     "index": 3
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "stops",
+     "index": 21
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 28
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 35
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 43
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 51
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 59
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 67
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "stops",
+     "index": 7
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "stops",
+     "index": 8
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "graphics",
+     "index": 17
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "graphics",
+     "index": 18
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 10
+    }
+   ]
+  },
+  {
+   "id": "P08",
+   "name": "The same words in another order",
+   "count": 15,
+   "pages": 6,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 8,
+    "159.0.8154.6/devtools-linux": 7
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "stops",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "stops",
+     "index": 38
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "stops",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "stops",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "stops",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "stops",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 22
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "stops",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18679/",
+     "channel": "stops",
+     "index": 38
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "stops",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "stops",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "stops",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "stops",
+     "index": 2
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18653/",
+     "channel": "stops",
+     "index": 26
+    }
+   ]
+  },
+  {
+   "id": "P09",
+   "name": "The name or description inside a stop differs",
+   "count": 42,
+   "pages": 12,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 22,
+    "159.0.8154.6/devtools-linux": 20
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 96
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 114
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "stops",
+     "index": 14
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "stops",
+     "index": 58
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "stops",
+     "index": 64
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "stops",
+     "index": 137
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "stops",
+     "index": 138
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "stops",
+     "index": 139
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18685/",
+     "channel": "stops",
+     "index": 74
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18685/",
+     "channel": "stops",
+     "index": 85
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18685/",
+     "channel": "stops",
+     "index": 86
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18685/",
+     "channel": "stops",
+     "index": 87
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "stops",
+     "index": 12
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "stops",
+     "index": 96
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "stops",
+     "index": 22
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "stops",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "stops",
+     "index": 24
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "stops",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "stops",
+     "index": 110
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "stops",
+     "index": 111
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18654/",
+     "channel": "stops",
+     "index": 5
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "stops",
+     "index": 80
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 96
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "stops",
+     "index": 111
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "stops",
+     "index": 14
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "stops",
+     "index": 28
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "stops",
+     "index": 56
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18702/",
+     "channel": "stops",
+     "index": 64
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "stops",
+     "index": 137
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "stops",
+     "index": 138
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18657/",
+     "channel": "stops",
+     "index": 139
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18685/",
+     "channel": "stops",
+     "index": 74
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18685/",
+     "channel": "stops",
+     "index": 77
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18685/",
+     "channel": "stops",
+     "index": 85
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18606/",
+     "channel": "stops",
+     "index": 12
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18710/",
+     "channel": "stops",
+     "index": 96
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "stops",
+     "index": 22
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "stops",
+     "index": 23
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "stops",
+     "index": 24
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18663/",
+     "channel": "stops",
+     "index": 2
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18654/",
+     "channel": "stops",
+     "index": 5
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "stops",
+     "index": 80
+    }
+   ]
+  },
+  {
+   "id": "P10",
+   "name": "The page's language: the fleet says `Punkt`, Foresay says `dot`",
+   "count": 10,
+   "pages": 1,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 5,
+    "159.0.8154.6/devtools-linux": 5
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "headings",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 19
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 20
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 21
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 22
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "headings",
+     "index": 2
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 19
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 20
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 21
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "links",
+     "index": 22
+    }
+   ]
+  },
+  {
+   "id": "P11",
+   "name": "A form field the fleet lists and Foresay's list does not have",
+   "count": 40,
+   "pages": 7,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 20,
+    "159.0.8154.6/devtools-linux": 20
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 7
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 8
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 9
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 10
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 13
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "formFields",
+     "index": 27
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "formFields",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "formFields",
+     "index": 8
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18654/",
+     "channel": "formFields",
+     "index": 12
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 14
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 15
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 17
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 18
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 20
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "formFields",
+     "index": 3
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 7
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 8
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 7
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 8
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 9
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 10
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "formFields",
+     "index": 13
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "formFields",
+     "index": 27
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "formFields",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "formFields",
+     "index": 8
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18654/",
+     "channel": "formFields",
+     "index": 12
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 14
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 15
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 17
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 18
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18705/",
+     "channel": "formFields",
+     "index": 20
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18628/",
+     "channel": "formFields",
+     "index": 3
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 2
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 7
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 8
+    }
+   ]
+  },
+  {
+   "id": "P12",
+   "name": "A typed unit with no Foresay counterpart",
+   "count": 22,
+   "pages": 3,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 17,
+    "159.0.8154.6/devtools-linux": 5
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "typed",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "typed",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "typed",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "typed",
+     "index": 3
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "typed",
+     "index": 4
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "typed",
+     "index": 5
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 3
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 4
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 5
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "typed",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "typed",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "typed",
+     "index": 2
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "typed",
+     "index": 3
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "typed",
+     "index": 4
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "typed",
+     "index": 5
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 2
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 3
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 4
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18633/",
+     "channel": "typed",
+     "index": 5
+    }
+   ]
+  },
+  {
+   "id": "P13",
+   "name": "A form-field phrase differs",
+   "count": 22,
+   "pages": 7,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 11,
+    "159.0.8154.6/devtools-linux": 11
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "formFields",
+     "index": 15
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "formFields",
+     "index": 8
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "formFields",
+     "index": 9
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "formFields",
+     "index": 14
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "formFields",
+     "index": 12
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "formFields",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "formFields",
+     "index": 7
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18654/",
+     "channel": "formFields",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 6
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18689/",
+     "channel": "formFields",
+     "index": 15
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "formFields",
+     "index": 8
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "formFields",
+     "index": 9
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18600/",
+     "channel": "formFields",
+     "index": 14
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18634/",
+     "channel": "formFields",
+     "index": 12
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "formFields",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "formFields",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "formFields",
+     "index": 7
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18654/",
+     "channel": "formFields",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "formFields",
+     "index": 6
+    }
+   ]
+  },
+  {
+   "id": "P14",
+   "name": "A frame, graphic, heading, landmark, list, stop or field the fleet has and Foresay lacks, and single differences of those channels",
+   "count": 30,
+   "pages": 11,
+   "readings": {
+    "160.0.8195.19/devtools-linux": 18,
+    "159.0.8154.6/devtools-linux": 12
+   },
+   "misses": [
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18608/",
+     "channel": "field",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18662/",
+     "channel": "lists",
+     "index": 4
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "frames",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "frames",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "stops",
+     "index": 22
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18706/",
+     "channel": "stops",
+     "index": 23
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18630/",
+     "channel": "field",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 99
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "frames",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18686/",
+     "channel": "stops",
+     "index": 13
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "graphics",
+     "index": 3
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18626/",
+     "channel": "field",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "graphics",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "frames",
+     "index": 0
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "frames",
+     "index": 1
+    },
+    {
+     "reading": "160.0.8195.19/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "frames",
+     "index": 2
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "frames",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18712/",
+     "channel": "frames",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18630/",
+     "channel": "field",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "stops",
+     "index": 99
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18659/",
+     "channel": "frames",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18602/",
+     "channel": "graphics",
+     "index": 3
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18627/",
+     "channel": "graphics",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "graphics",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "frames",
+     "index": 0
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "frames",
+     "index": 1
+    },
+    {
+     "reading": "159.0.8154.6/devtools-linux",
+     "page": "http://capture-host:18660/",
+     "channel": "frames",
+     "index": 2
+    }
+   ]
+  }
+ ]
+}
