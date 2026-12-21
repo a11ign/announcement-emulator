@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "node:util";
 import { errors, expect, type Locator } from "@playwright/test";
 
 // The fields the walk's test types into, in document order: the ones NVDA's next-edit-field command lands on and its typing probe is made in (screenreader-worker `probeTypedFeedback`). An input of a text kind or a textarea,
@@ -30,7 +31,7 @@ const CLICK_MADE = "click action done";
 
 // the first line of the log that names a reason, else its last line: the check the click never got past
 function reasonOf({ message }: Error): string {
-  const lines = message.replace(/\u001b\[\d+m/g, "").split("\n").map((line) => line.replace(/^[\s-]+/, "")).filter(Boolean);
+  const lines = stripVTControlCharacters(message).split("\n").map((line) => line.replace(/^[\s-]+/, "")).filter(Boolean);
   return lines.find((line) => REASON.test(line)) ?? lines.at(-1) ?? "";
 }
 

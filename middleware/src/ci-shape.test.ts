@@ -94,7 +94,7 @@ test("every workflow with a pull_request trigger has a concurrency group of the 
 
 test("A11-342: ci.yml starts on a push and not on an edit of the pull request, so a push and the edit of its body that follows it start one run of a head and not two, one of them cancelled", () => {
   const types = workflow("ci.yml").on?.pull_request?.types ?? assert.fail("ci.yml has no pull_request types");
-  assert.deepEqual([...types].sort(), ["opened", "reopened", "synchronize"]);
+  assert.deepEqual([...types].sort(), ["opened", "ready_for_review", "reopened", "synchronize"]);
   // auto-arm.yml starts on an edit of a pull request's BASE only (its `relay`'s `if:`, pinned in section 7); it is no CI run.
   for (const name of names.filter((file) => file !== AUTO_ARM)) assert.ok(!(workflow(name).on?.pull_request?.types ?? []).includes("edited"), `${name} starts on an edit`);
 });
@@ -351,18 +351,36 @@ test("the macOS load sweep, the macOS Tab-stop reading round four's readings and
 
 // ---- 6: the gate passes when the heavy jobs are not run ----------------------------------------------------------------------------------------------------------------
 
-test("gate needs only jobs that always run: ci.yml has no path filter and none of its jobs has a condition, and nothing from another workflow is in it", () => {
+test("gate needs only jobs that always run: ci.yml has no path filter and no job but the sample suite's has a condition, and nothing from another workflow is in it", () => {
   const ci = workflow("ci.yml");
   for (const trigger of Object.values(ci.on ?? {})) assert.equal(trigger?.paths, undefined);
   const needs = [ci.jobs!.gate!.needs ?? []].flat();
-  assert.deepEqual(needs.sort(), ["middleware", "python"]);
-  for (const name of needs) assert.equal(ci.jobs![name]!.if, undefined, name);
+  assert.deepEqual(needs.sort(), ["middleware", "python", "sample-suite"]);
+  for (const name of needs) assert.equal(ci.jobs![name]!.if, name === "sample-suite" ? DRAFT : undefined, name);   // only the browser job has a condition: it is skipped on a draft, and the gate accepts that skip on a draft only
   assert.doesNotMatch(JSON.stringify(ci), /middleware-spike|release-dry-run|release-bundles|tree-source|playwright-versions/);
+});
+
+test("the sample suite is held by the gate: its job runs its tests, and its types and lint are in the middleware job's config (A11-775)", () => {
+  const ci = workflow("ci.yml");
+  const runs = stepsOf(ci.jobs!["sample-suite"]!).map((step) => step.run);
+  assert.ok(runs.includes("pnpm run test:sample-suite"));
+  assert.ok([ci.jobs!.gate!.needs].flat().includes("sample-suite"));
+  assert.match(stepsOf(ci.jobs!.gate!)[0]!.run!, /needs\['sample-suite'\]\.result/);
+  const scripts = (JSON.parse(readFileSync(join(REPOSITORY, "middleware", "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
+  assert.match(scripts["test:sample-suite"]!, /--project=field/);
+  const tsconfig = JSON.parse(readFileSync(join(REPOSITORY, "middleware", "tsconfig.json"), "utf8")) as { include: string[] };
+  assert.ok(tsconfig.include.includes("sample-suite/**/*.ts"));
+  const eslint = readFileSync(join(REPOSITORY, "middleware", "eslint.config.mjs"), "utf8");
+  const ignores = /ignores:\s*(\[[^\]]*\])/.exec(eslint);
+  assert.ok(ignores, "the config has an ignores list");
+  assert.deepEqual((JSON.parse(ignores[1]!) as string[]).filter((entry) => entry.includes("sample-suite")), []);
 });
 
 test("gate accepts success only, so a heavy job added to its needs later that a path filter skips would fail it", () => {
   const script = stepsOf(workflow("ci.yml").jobs!.gate!)[0]!.run!;
   assert.match(script, /!= "success"/);
+  assert.match(script, /"\$sample_suite\$draft" != "skippedtrue"/, "a skip of the sample suite passes on a draft and nowhere else");
+  assert.ok(workflow("ci.yml").on!.pull_request!.types!.includes("ready_for_review"), "a draft marked ready runs the sample suite");
   assert.equal(workflow("ci.yml").jobs!.gate!.if, "always() && !cancelled()");
 });
 

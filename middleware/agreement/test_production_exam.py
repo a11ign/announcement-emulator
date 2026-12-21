@@ -456,7 +456,8 @@ class Shards(unittest.TestCase):
         with open(SCRIPT, encoding='utf-8') as f: text = f.read()
         self.assertIn('SHARDS="${SHARDS:-1}"', text)
         self.assertIn('agent-org budget run --name="a11-665-$side-$name-shard-$shard"', text)
-        self.assertIn('port=$((4173 + shard))', text)      # each shard's suite server has a port of its own: eight on 4173 refuse to start
+        self.assertNotIn('4173', text)      # the suite's config names its own free port (A11-654): nothing here rewrites a fixed one
+        self.assertIn('env -u SAMPLE_SUITE_PORT', text)      # a port pinned for the whole exam would put every shard on one port
 
     def test_a_merge_without_one_of_its_eight_shards_is_refused_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -472,14 +473,17 @@ class Shards(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(folder, 'merged')))
 
 
+SUITE_CONFIG = 'const port = process.env.SAMPLE_SUITE_PORT ?? await freePort(); baseURL: `http://127.0.0.1:${port}`'
+
+
 class ShardedReading(unittest.TestCase):
-    """The sharded path of `in-scope`, run for real with a stub `agent-org` that only records what it was asked to run: each shard gets a budget run of its own name and its own copy of the project with its own port (A11-665)."""
+    """The sharded path of `in-scope`, run for real with a stub `agent-org` that only records what it was asked to run: each shard gets a budget run of its own name and its own copy of the project, run with a pinned SAMPLE_SUITE_PORT cleared (A11-665, A11-654)."""
     def run_sharded(self, shards):
         with tempfile.TemporaryDirectory() as home:
             exam, bin_dir = os.path.join(home, 'exam'), os.path.join(home, 'bin')
             project = os.path.join(exam, 'projects', '160')
             os.makedirs(os.path.join(project, 'node_modules', '@playwright')); os.makedirs(bin_dir)
-            with open(os.path.join(project, 'base.config.ts'), 'w') as f: f.write('url: "http://127.0.0.1:4173/index.html", baseURL: "http://127.0.0.1:4173"\n')
+            with open(os.path.join(project, 'base.config.ts'), 'w') as f: f.write(SUITE_CONFIG + '\n')
             pe.write_json(os.path.join(exam, 'frozen-pages-real.json'), {'sample': [page(n) for n in range(6)]})
             log = os.path.join(home, 'agent-org.log'); copies = os.path.join(home, 'copies.log')
             with open(os.path.join(bin_dir, 'agent-org'), 'w') as f:
@@ -487,7 +491,7 @@ class ShardedReading(unittest.TestCase):
             os.chmod(os.path.join(bin_dir, 'agent-org'), 0o755)
             clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR')}
             done = subprocess.run(['sh', SCRIPT, 'in-scope', 'frozen', '160', '8'], capture_output=True, text=True, timeout=60,
-                                  env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-3', 'SHARDS': str(shards), 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
+                                  env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-3', 'SHARDS': str(shards), 'SAMPLE_SUITE_PORT': '4173', 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
             with open(log) as f: calls = f.read().splitlines()
             with open(copies) as f: configs = f.read().splitlines()
             return done, calls, configs
@@ -497,11 +501,10 @@ class ShardedReading(unittest.TestCase):
         self.assertEqual(len(calls), 3, done.stderr)
         names = sorted(c.split('--name=')[1].split()[0] for c in calls)
         self.assertEqual(names, [f'a11-665-frozen-160-shard-{n}' for n in (1, 2, 3)])
-        ports = sorted(c.split('PORT=')[1].split()[0] for c in calls)
-        self.assertEqual(ports, ['4174', '4175', '4176'])
+        self.assertTrue(all('-u SAMPLE_SUITE_PORT' in c and 'PORT=' not in c for c in calls), calls)      # a port pinned in the exam's shell is not given to the shards
         self.assertTrue(all('--jobs=2' in c for c in calls), calls)      # 8 sized workers over 3 shards: 2 each
-        for config in configs: self.assertNotIn('4173', config)
-        self.assertEqual(sorted({c.split('127.0.0.1:')[1][:4] for c in configs}), ['4174', '4175', '4176'])
+        self.assertEqual(len(configs), 3)
+        for config in configs: self.assertEqual(config, SUITE_CONFIG)      # the copy's config is the suite's own: the script rewrites nothing
 
     def test_a_reading_with_a_shard_that_wrote_nothing_is_not_kept(self):
         done, _, _ = self.run_sharded(3)
