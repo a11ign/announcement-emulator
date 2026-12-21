@@ -102,5 +102,32 @@ class BeforeTyping(unittest.TestCase):
         self.assertEqual(value(answer([tree(900, 90), late], late, None)), '123456')
 
 
+class ThroughThePredictor(unittest.TestCase):
+    """The predictor's own event path: `on_page_event` notes the keys, and `answer_focus` tells the move from what it noted."""
+    def predictor(self, page):
+        p = predict.Predictor.__new__(predict.Predictor)
+        p.events = []; p.typed = {}; p.pages = {}; p.page_time = None; p.report_focus = False; p.refused_events = set()
+        p.stats = {'focusEvents': 0, 'earlierTreeFocus': 0}; p.told = []
+        p.move_focus = lambda page, snap, node, t, **more: p.told.append(snap) or True
+        p.give_up = lambda e: None; p.record_lost = lambda e, cause: None
+        return p
+
+    def answer_with(self, typed_events):
+        before, late = tree(900, 90), tree(1000, 300, value='123456')
+        page = predict.Page(3); page.trees = [before, late]; page.last = late; page.first_read_end = 990; page.focus_uid = None
+        p = self.predictor(page)
+        for e in typed_events: p.on_page_event(e)
+        p.answer_focus(page, dict(focus(), page=3), final=True)
+        return p.told[0], before, late
+
+    def test_a_key_the_predictor_was_told_of_makes_the_move_be_told_from_the_tree_before_it(self):
+        told, before, late = self.answer_with([key(1039)])
+        self.assertIs(told, before)
+
+    def test_with_no_key_told_the_move_is_told_from_the_newest_tree(self):
+        told, before, late = self.answer_with([])
+        self.assertIs(told, late)
+
+
 if __name__ == '__main__':
     unittest.main()
