@@ -446,7 +446,7 @@ def stays_off_screen(trees, node, event):
     """Whether the browser could not bring `node` onto the screen when it took the focus. Chromium scrolls a focused element into view, so a node that was off the screen in the tree read before the move and
     still is in the first tree read `SCROLL_SETTLED_MS` after it, with no node coming into the viewport or leaving it between the two (the page was not scrolled), is one it could not scroll to: a link in a box fixed beyond the window, left of the page, in a clipped container, or on a page
     that cannot scroll (a consent notice has locked it). NVDA is told the object's state as the browser has it, and says `off screen`. Any scroll between the two trees is the browser bringing something into view, and says
-    nothing of this node: it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, or none after it, the node is taken as on the screen.
+    nothing of this node (`stood_still` is the one exception: both trees say the page was not scrolled, and the box did not move): it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, or none after it, the node is taken as on the screen.
 
     A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
     that the Tab key still walks)."""
@@ -456,7 +456,15 @@ def stays_off_screen(trees, node, event):
     if was is None or now is None: return False
     if stays_clipped(was, now): return True
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
-    return (is_point(was) and is_point(now)) or not view_moved(before, after)
+    return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now)
+
+
+def stood_still(before, after, was, now):
+    """Whether the page was scrolled to the same place in both trees (each carries a viewport: a recording with none says nothing of it, and is not "the same view") and the node's box did not move: the page did not scroll, so whatever
+    other nodes did between the trees (a header that collapsed, a notice that closed) did not bring this one onto the screen (A11-781)."""
+    if not (before.get('viewport') and after.get('viewport')): return False
+    box = lambda node: node.get('location')
+    return same_view(before, after) and box(was) is not None and box(was) == box(now)
 
 
 def is_point(node):
