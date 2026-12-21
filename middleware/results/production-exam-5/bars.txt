@@ -1,0 +1,21 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+160.0.8195.19 devtools-linux:
+  figure: 4471 of 4763 units = 93.9% against 90%: met
+  figure with the 51 units the fleet's two captures disagree on counted too: 4507 of 4814 = 93.6% (the figure above is without them; the bar is read on it)
+  figure with the 18 units of sweeps the fleet did not finish counted too: 4489 of 4781 = 93.9% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 4763 units; largest class `unexplained, links`, 118 units = 2.5% of the units, on http://capture-host:18603/ (16), http://capture-host:18710/ (14), http://capture-host:18702/ (13), http://capture-host:18708/ (13), http://capture-host:18706/ (12), and 11 more; against 2%: not met
+    over 2%: `unexplained, links` 118 units = 2.5%, on http://capture-host:18603/ (16), http://capture-host:18710/ (14), http://capture-host:18702/ (13), http://capture-host:18708/ (13), http://capture-host:18706/ (12), and 11 more
+  pages: 35 compared against 20: met
+  spread: first run 93.9%, second run 93.8% (4444 of 4736): 0.0 points against 2: met
+159.0.8154.6 devtools-linux:
+  figure: 4489 of 4763 units = 94.2% against 90%: met
+  figure with the 51 units the fleet's two captures disagree on counted too: 4525 of 4814 = 94.0% (the figure above is without them; the bar is read on it)
+  figure with the 18 units of sweeps the fleet did not finish counted too: 4507 of 4781 = 94.3% (the figure above is without them; the bar is read on it)
+  class: 1 classes above 2% of 4763 units; largest class `unexplained, links`, 118 units = 2.5% of the units, on http://capture-host:18603/ (16), http://capture-host:18710/ (14), http://capture-host:18702/ (13), http://capture-host:18708/ (13), http://capture-host:18706/ (12), and 11 more; against 2%: not met
+    over 2%: `unexplained, links` 118 units = 2.5%, on http://capture-host:18603/ (16), http://capture-host:18710/ (14), http://capture-host:18702/ (13), http://capture-host:18708/ (13), http://capture-host:18706/ (12), and 11 more
+  pages: 35 compared against 20: met
+  spread: first run 94.2%, second run 94.2% (4462 of 4736): 0.0 points against 2: met
+
+90% figure bar: met (met on 2 of 2 readings); 2% class bar: not met (met on 0 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)
