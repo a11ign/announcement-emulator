@@ -89,7 +89,7 @@ the runtime hosts the collector itself (Python's `http.server`) and reaches the 
 
 **What the prediction is, and is not.** Playwright sends its keys to Chrome over the DevTools protocol, not through NVDA. So this is NVDA's answer to the browser's events, plus the echo a user's keystrokes would get. It leaves out, and the attachment does not say anything of:
 
-- NVDA's own handling of the keys: the browse-mode Tab override (`_tabOverride`), a key NVDA would consume, and the Escape that leaves focus mode (the fleet's probe presses Escape twice for this reason);
+- NVDA's own handling of the keys, except one: a key NVDA would consume, and the Escape that leaves focus mode (the fleet's probe presses Escape twice for this reason). The browse-mode Tab override (`_tabOverride`, browseMode.py:1844) is modelled since A11-797: the Tab moves from NVDA's caret, so the first Tab is told on the node after the page's first element, where the browser's focus went to the skip link;
 - `fill()` and other programmatic changes: no key is pressed, so nothing is echoed (as NVDA would not);
 - the speech of say-all, of the review cursor and of any key the test did not press;
 - whatever Windows adds: the emulator's known differences are those of `docs/announcement-emulator-spike.md`.

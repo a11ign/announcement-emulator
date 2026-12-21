@@ -18,15 +18,17 @@ class Replay(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         records = sorted(replay(RECORDING, '--no-sweeps', '--report-focus')['records'], key=lambda r: r['t'])
-        cls.stops = [r['repeatFocus'] for r in records if r['kind'] == 'speech' and r['cause'] == 'focus' and r['url'].endswith('focus-state.html')]
+        moves = [r for r in records if r['kind'] == 'speech' and r['cause'] == 'focus' and r['url'].endswith('focus-state.html')]
+        cls.stops = [r['repeatFocus'] for r in moves]
+        cls.stepped_over = [r['tabOverride']['steppedOver']['name'] for r in moves if 'tabOverride' in r]      # (A11-797: NVDA's first Tab goes on from its caret, so the page's first stop, the skip link, is stepped over)
 
-    def test_every_stop_is_told(self): self.assertEqual(len(self.stops), 6, self.stops)
-    def test_a_skip_link_that_shows_itself_on_the_focus_is_not_off_screen(self): self.assertEqual(self.stops[0], 'Skip to main content, link, focused, linked, same page')
-    def test_a_filled_field_says_its_selected_text(self): self.assertEqual(self.stops[1], 'Receiving amount, edit, focused, selected 0.93')
-    def test_a_search_box_the_focus_opened_is_expanded_and_not_collapsed(self): self.assertEqual(self.stops[2], 'Search tasks and forms, combo box, focused, expanded, has auto complete, editable, blank')
-    def test_a_skip_link_at_minus_9999_is_off_screen(self): self.assertEqual(self.stops[3], 'Skip back to content, link, focused, linked, off screen, same page')
-    def test_a_link_in_an_off_canvas_drawer_is_off_screen(self): self.assertEqual(self.stops[4], 'Menu link, link, focused, linked, off screen')
-    def test_a_link_on_the_screen_is_not(self): self.assertEqual(self.stops[5], 'Last link, link, focused, linked')
+    def test_every_stop_is_told_but_the_first_that_the_first_tab_steps_over(self): self.assertEqual(len(self.stops), 5, self.stops)
+    def test_the_skip_link_that_shows_itself_on_the_focus_is_the_stop_the_first_tab_steps_over(self): self.assertEqual(self.stepped_over, ['Skip to main content'])
+    def test_a_filled_field_says_its_selected_text(self): self.assertEqual(self.stops[0], 'Receiving amount, edit, focused, selected 0.93')
+    def test_a_search_box_the_focus_opened_is_expanded_and_not_collapsed(self): self.assertEqual(self.stops[1], 'Search tasks and forms, combo box, focused, expanded, has auto complete, editable, blank')
+    def test_a_skip_link_at_minus_9999_is_off_screen(self): self.assertEqual(self.stops[2], 'Skip back to content, link, focused, linked, off screen, same page')
+    def test_a_link_in_an_off_canvas_drawer_is_off_screen(self): self.assertEqual(self.stops[3], 'Menu link, link, focused, linked, off screen')
+    def test_a_link_on_the_screen_is_not(self): self.assertEqual(self.stops[4], 'Last link, link, focused, linked')
 
 
 if __name__ == '__main__': unittest.main()

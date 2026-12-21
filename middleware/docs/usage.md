@@ -86,6 +86,8 @@ In order: a header (the test, the NVDA release, and how well this browser build 
 - `[NAME + ROLE: 89.0% of 553]` is the measured rate for this kind of announcement: of 553 measured with this shape (a name followed by a role), 89.0% matched real NVDA word for word. `, low confidence` marks a kind that is clearly weaker than the rest, and `shape not measured` one that never came up. There is no bracket when the browser build has no measured figure.
 - `|` separates what would be spoken as separate pieces. The bracket then rates the first piece only.
 
+The first Tab may be reported on the control after the skip link. In browse mode NVDA does not send a Tab on to the browser while its cursor is away from the focus: it moves the focus to the next focusable control after the cursor itself, and the cursor starts at the top of the page. The browser's focus goes to the skip link, so the report tells the control after it, in its place, as NVDA would, and does not tell the skip link. A test that then types or presses Enter on the browser's focus has that stop told first. After a Tab that took the focus to a field, or a click, the cursor is where the focus is and a Tab is told where the browser's focus goes.
+
 The header's agreement line ends by saying how often two NVDA readings of the same pages agreed with each other, counted over everything they read. The first figure in that line leaves out what those two readings disagreed on, which is why it can be the higher of the two.
 
 When a page opens a dialog of its own while the test is running (a signup offer on a timer, a consent notice that comes late), the speech has a line of its own at that moment, in the same time order:

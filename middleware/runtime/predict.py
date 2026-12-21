@@ -11,7 +11,8 @@ change instead (cdp.py reads it through the browser's DevTools port, axtree.py c
                            speaks (speech.speakText). The page reports them, and not the tree, because a test that ends on a change closes the page before the tree can say so
 
 What the test's keys do is not modelled: they reach Chrome over the DevTools protocol and not through NVDA, so this is NVDA's answer to the browser's events, and not NVDA's answer
-to the key. What that leaves out is listed in docs/playwright-middleware-spike.md.
+to the key. What that leaves out is listed in docs/playwright-middleware-spike.md. One key is modelled, since A11-797: a Tab in browse mode, which NVDA moves from its caret and not from the browser's focus
+(`tab_from_the_caret`, browseMode.py `_tabOverride`).
 
 Every record it emits is a prediction (ADR 0047): `kind` is `speech`, `observe`, `dialogs`, `sweep`, `sweep-skipped` or `flag`, and none of them is named for an a11ign evidence field.
 """
@@ -303,6 +304,9 @@ class Page:
         self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS
         self.trees = []      # the loaded trees of the current document that a focus move may still be answered from, in the order they were read
         self.first_read_end = None      # when the read of the current document's first tree ended: from then on a tree of it was in force, whether or not it is still kept
+        self.held = []      # the trees whose focus is the document's first, held back (`sampled_focus`) until the page's own event answers it: (tree, time), one for each focus they show
+        self.tab_target = None      # the node NVDA's Tab sends the focus to from its caret (`tab_from_the_caret`), `{'uid', 't'}`, until the browser's focus move for that Tab arrives
+        self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
 
 
 def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
@@ -542,6 +546,17 @@ def trees_since(trees, t):
     return trees[in_force:]
 
 
+def tree_in_force(trees, t):
+    """The newest of the trees whose read had ended by `t`, or None."""
+    return next((snap for snap in reversed(trees) if snap['t'] + snap.get('ms', 0) <= t), None)
+
+
+def acts_on_the_focus(event):
+    """A key the test sends to the browser's focus whatever NVDA's caret is: a printable key, Enter or Space. Tab, Escape, the arrows and a modifier alone do not."""
+    key = event.get('key') or ''
+    return not (event.get('ctrl') or event.get('alt') or event.get('meta')) and (len(key) == 1 or key == 'Enter')
+
+
 def of_another_document(event, snap):
     """Whether the page script says the event is of one document and the tree says it is of another: it takes both to say it, and where either is silent the event is taken to be of the tree's."""
     return event.get('doc') is not None and snap.get('doc') is not None and event['doc'] != snap['doc']
@@ -708,7 +723,7 @@ class Predictor:
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.reports_focus = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.reports_focus = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         page.url = address_of(snap)
         loaded = root.get('docLoaded', True)
@@ -757,21 +772,42 @@ class Predictor:
         waiting = [e['t'] for e in self.events if e['e'] == 'focusin' and self.page_of(e) is page]      # one of an address the page has left has had its answer from these trees
         page.trees = trees_since(page.trees, min([now_ms - LATE_FOCUS_MS, *waiting]))[-KEPT_TREES:]
 
-    def sampled_focus(self, page, snap, t):
+    def sampled_focus(self, page, snap, t, final=False):
         f = focus_node(snap)
         if f is not None and f['uid'] != page.focus_uid:
-            told = self.move_focus(page, snap, f, t)
+            if not final and self.hold_first_focus(page, snap, t): return
+            held, page.held = page.held, []
+            told = None
+            for held_snap, held_t in [*held, (snap, t)]:      # each focus the trees showed while it was held, in order, as it would have been told one by one
+                node = focus_node(held_snap)
+                if node is not None and node['uid'] != page.focus_uid: told = self.move_focus(page, held_snap, node, held_t)
             page.focus_sampled = 'told' if told else 'silent'
-        else: self.speak('state', t, page, self.node_info(f), lambda: self.doc.settle(acted=True))
+        else:
+            page.held = []      # the focus is back where it was: what was held is not the focus any more
+            self.speak('state', t, page, self.node_info(f), lambda: self.doc.settle(acted=True))
 
-    def move_focus(self, page, snap, node, t, in_dialog=False, event=None):
+    def hold_first_focus(self, page, snap, t):
+        """Whether the tree's focus is the document's first, and is held back for the page's own `focusin`: a tree read for a mutation can come before the page's `focusin` and its Tab, and telling the skip link at once leaves
+        NVDA's override (`tab_from_the_caret`) nothing to act on (A11-797). Where no event comes it is told, with the foci of the trees after it, at the first tree SETTLE_MS after the first that held it, or at the end."""
+        if page.focus_uid != page.root_uid: return False
+        if not page.held or focus_node(page.held[-1][0])['uid'] != focus_node(snap)['uid']: page.held.append((snap, t))
+        return t - page.held[0][1] < SETTLE_MS
+
+    def tell_held_focus(self, page, now_ms=None):
+        """The focus that was held back for an event that did not come (`hold_first_focus`), told with the newest tree: at the end of a run, or once SETTLE_MS have passed with the page quiet."""
+        if not page.held or page.last is None or page.reports_focus: return
+        if now_ms is None or now_ms - page.held[0][1] >= SETTLE_MS: self.sampled_focus(page, page.last, page.held[-1][1], final=True)
+
+    def move_focus(self, page, snap, node, t, in_dialog=False, event=None, diagnostics=None, judged_at=None):
         """NVDA's own event_gainFocus for `node`, as the focus of `snap`: the newest tree of the page, or an earlier one that still has the element. `event` is the page's `focusin` that told of the move, where it did:
         what it says of the element once it had the focus (its name, and whether the browser could scroll it to) is what a tree read before the move does not."""
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
         name = named_on_focus(node, event)
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
-        offscreen = event is not None and stays_off_screen(page.trees, node, event)
+        judged = event or judged_at      # `judged_at`: the time of the browser's own focus move, for a node NVDA's Tab focused that the browser's focus never reached: it has no `focusin` of its own, and the trees around that time say whether the browser could have scrolled to it
+        offscreen = judged is not None and stays_off_screen(page.trees, node, judged)
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
+        if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
         focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event), shown=shown_on_focus(event))
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
@@ -849,6 +885,7 @@ class Predictor:
         self.events = [e for e in self.events if e['t'] < cutoff]
         self.events_until(float('inf'), final=True)
         self.events += keep; self.events.sort(key=lambda e: e['t'])
+        for page in self.pages.values(): self.tell_held_focus(page, now * 1000)
         for page in self.pages.values(): self.drop_trees(page, now * 1000)      # a page that has stopped changing, or is closed, holds on to none for ever
 
     def answer_before_leaving(self, page, snap):
@@ -944,6 +981,12 @@ class Predictor:
         page.reports_focus = True
         if may_wait and not final and waits_for_scroll(page.trees, node, e): return SCROLLING
         if snap is not page.last: self.stats['earlierTreeFocus'] += 1
+        wanted = self.tab_target_of(page, snap, node, e)
+        if wanted is not None and may_wait and not final and waits_for_scroll(page.trees, wanted, {'t': e['t'], 'backendNodeId': e.get('backendNodeId')}): return SCROLLING      # NVDA's Tab focused the target, and the browser scrolls to it as it does to any focused element: what it shows of the target is told after it has
+        page.stepped_over = None
+        page.held = []      # the page's own event answers for the focus the trees held back: those trees may be of a later move than this one, and the page tells each move itself
+        node, replaced = self.tab_override(page, snap, node, e)
+        if replaced: return True      # the target is told in its place (`tab_override`)
         if node['uid'] == page.focus_uid:
             sampled, page.focus_sampled = page.focus_sampled, None
             if sampled == 'told': pass      # the tree's own focus told this element already (`sampled_focus`): the page's report of it is the same stop, not a second
@@ -972,11 +1015,62 @@ class Predictor:
         """A trusted keydown. In focus mode on an editable field NVDA echoes a printable key; elsewhere the key is a command, and not modelled."""
         self.stats['keys'] += 1
         if event.get('key') == 'Tab': page.dialogs.tab(event['t'])      # the walk's step: the worker counts the Tab presses it sent
+        page.tab_target = None
+        if event.get('key') == 'Tab': page.stepped_over = None
+        if event.get('key') == 'Tab' and not (event.get('ctrl') or event.get('alt') or event.get('meta')): self.tab_from_the_caret(page, event)
+        elif acts_on_the_focus(event): self.return_to_the_browsers_focus(page)
         if event.get('ctrl') or event.get('alt') or event.get('meta') or len(event.get('key') or '') != 1: return
         self.document_for(page, page.last)      # a sweep may have used the buffer since the last event
         if not (event.get('at') or {}).get('editable') or not self.doc.b.passThrough: return
         import speech.speech
         self.speak('typed', event['t'], page, self.node_info(focus_node(page.last)), lambda: speech.speech.speakTypedCharacters(event['key']))
+
+    # ---- Tab from NVDA's caret (A11-797)
+    def tab_from_the_caret(self, page, event):
+        """NVDA in browse mode does not send Tab on to the browser where its caret is away from the focus: `_tabOverride` (browseMode.py:1844-1893, called by `script_tab` and `script_shiftTab`, 1895-1900) focuses the next (Shift: previous)
+        focusable node from the caret itself. Asked here of the buffer, over the tree in force at the key, with the focus request caught and what it says discarded: the node it asks for is what the browser's own focus move for this Tab is
+        compared with (`tab_override`). Nothing where NVDA does not override: focus mode (its browse-mode scripts are off), no tree in force, nothing focusable that way, or the caret moved by the focus (browseMode.py:1855)."""
+        snap = tree_in_force(page.trees, event['t'])
+        if snap is None: return
+        asked = []
+        try:
+            self.document_for(page, snap)
+            if self.doc.b.passThrough: return
+            self.doc.refresh()
+            self.doc.world.focus_cb = asked.append
+            self.muted(lambda: self.doc.b._tabOverride('previous' if event.get('shift') else 'next'))
+        except Exception as error: return self.emit({'kind': 'error', 't': event['t'], 'where': 'tab-override', 'message': f'{type(error).__name__}: {error}'})      # NVDA's own code on a tree it was not made for: the Tab is told as the browser's
+        finally: self.read_from(page.last)
+        node = snap['_pos'].get(asked[0]) if asked else None
+        if node is not None: page.tab_target = {'uid': node['uid'], 't': event['t']}
+
+    def tab_target_of(self, page, snap, node, e):
+        """The node NVDA's override of the Tab that `e` answers focused, in `snap`, where it is another node than the browser's `node`: None where no override is pending, where the move came long after the key (a Tab that moved no focus), or where `snap` has no such node."""
+        target = page.tab_target
+        if target is None or not 0 <= e['t'] - target['t'] <= LATE_FOCUS_MS or target['uid'] == node['uid']: return None
+        return by_uid(snap).get(target['uid'])
+
+    def tab_override(self, page, snap, node, e):
+        """(the node whose stop `e`, the browser's focus move for a Tab, is told as, and whether that is already told). A Tab NVDA overrode (`tab_from_the_caret`) puts the focus on its target, wherever the browser's own focus went: on the target itself nothing changes; before the target
+        in the tree (the skip link) the target is told in its place, and the browser's later arrival at it is not a second stop (`focus_sampled`); after the target (a focusable paragraph that holds the first link) the target is told first, then the browser's stop.
+        What is stepped over is kept for a key the test sends to the browser's focus (`return_to_the_browsers_focus`), and is not `lost`: nothing failed to be told."""
+        wanted, page.tab_target = self.tab_target_of(page, snap, node, e), None
+        if wanted is None: return node, False
+        order = [n['uid'] for n in snap['nodes']]
+        before = order.index(node['uid']) < order.index(wanted['uid'])
+        if self.move_focus(page, snap, wanted, e['t'], in_dialog=bool(e.get('inDialog')), diagnostics={'tabOverride': {'steppedOver': self.node_info(node)}}, judged_at={'t': e['t']}) is None: return node, False
+        if not before: return node, False
+        page.focus_sampled = 'told'; page.stepped_over = (snap, node, e)
+        return wanted, True
+
+    def return_to_the_browsers_focus(self, page):
+        """The test acts on the browser's focus (a printable key, Enter or Space) where NVDA's override put its own on a later node: the stop the browser's focus is on is told now, as the focus move it was, and then the key is handled. Else "Tab, then
+        type a user name" would lose the field's echo."""
+        stepped, page.stepped_over = page.stepped_over, None
+        if stepped is None: return
+        snap, node, e = stepped
+        page.focus_sampled = None
+        self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog')), event=e)      # a stop NVDA says nothing on is not lost: the override took the focus from it
 
     # ---- sweeps
     def begin_state(self, page, snap, t, trigger):
@@ -1160,6 +1254,7 @@ class Predictor:
         of the pages is not about the ones that will come. Their states are swept first."""
         try:
             self.events_until(float('inf'), final=True)
+            for page in self.pages.values(): self.tell_held_focus(page)
             self.report_lost()
             for page in self.pages.values(): self.end_state(page, 'restart')
         finally: self.pages = {}; self.doc = None; self.doc_page = None      # what is known of the old browser's pages is of no use to the new one's, whatever failed above (A11-619)
@@ -1167,6 +1262,7 @@ class Predictor:
     # ---- the end
     def finish(self):
         self.events_until(float('inf'), final=True)
+        for page in self.pages.values(): self.tell_held_focus(page)
         self.report_lost()
         for page in self.pages.values(): self.end_state(page, 'finish'); self.tell_dialogs(page)
         while self.run_sweep() or self.sweeping: self.collect_sweeps(wait=True)      # the flags are derived from a run's records, every sweep's among them
