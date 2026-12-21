@@ -65,16 +65,40 @@ jobs:
       - run: python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_*.py' -v
       - run: python3 -m unittest discover -s middleware/bundle -t middleware/bundle -p 'test_*.py' -v
 
+  # The sample suite's own tests (A11-775): the `field` project, which is the one that runs on a local page with no middleware and no network (`base.config.ts`), so a change to the helpers the corpus walk
+  # uses (`tests/corpus/field.ts`, `walk.ts`, `start.ts`) fails here. The projects that need the runtime bundle or a live site stay in `middleware-spike.yml` and by hand. Its types and lint are held by the
+  # `middleware` job above (`tsconfig.json` includes `sample-suite/**/*.ts`; `eslint.config.mjs` no longer ignores it). It runs the middleware's own lockfile-pinned Playwright, as the sample suite has no lockfile.
+  sample-suite:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: middleware
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { package_json_file: middleware/package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: middleware/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:sample-suite
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: sample-suite-report
+          path: middleware/sample-suite/playwright-report
+          if-no-files-found: ignore
+
   # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed; the step
   # accepts `success` ONLY, so a job that was skipped or cancelled fails the gate.
   gate:
-    needs: [middleware, python]
+    needs: [middleware, python, sample-suite]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
       - name: Every job ran, and ran clean
         run: |
-          for result in "${{ needs.middleware.result }}" "${{ needs.python.result }}"; do
+          for result in "${{ needs.middleware.result }}" "${{ needs.python.result }}" "${{ needs['sample-suite'].result }}"; do
             if [ "$result" != "success" ]; then
               echo "::error::a job reported '$result', not success"
               exit 1

@@ -355,9 +355,25 @@ test("gate needs only jobs that always run: ci.yml has no path filter and none o
   const ci = workflow("ci.yml");
   for (const trigger of Object.values(ci.on ?? {})) assert.equal(trigger?.paths, undefined);
   const needs = [ci.jobs!.gate!.needs ?? []].flat();
-  assert.deepEqual(needs.sort(), ["middleware", "python"]);
+  assert.deepEqual(needs.sort(), ["middleware", "python", "sample-suite"]);
   for (const name of needs) assert.equal(ci.jobs![name]!.if, undefined, name);
   assert.doesNotMatch(JSON.stringify(ci), /middleware-spike|release-dry-run|release-bundles|tree-source|playwright-versions/);
+});
+
+test("the sample suite is held by the gate: its job runs its tests, and its types and lint are in the middleware job's config (A11-775)", () => {
+  const ci = workflow("ci.yml");
+  const runs = stepsOf(ci.jobs!["sample-suite"]!).map((step) => step.run);
+  assert.ok(runs.includes("pnpm run test:sample-suite"));
+  assert.ok([ci.jobs!.gate!.needs].flat().includes("sample-suite"));
+  assert.match(stepsOf(ci.jobs!.gate!)[0]!.run!, /needs\['sample-suite'\]\.result/);
+  const scripts = (JSON.parse(readFileSync(join(REPOSITORY, "middleware", "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
+  assert.match(scripts["test:sample-suite"]!, /--project=field/);
+  const tsconfig = JSON.parse(readFileSync(join(REPOSITORY, "middleware", "tsconfig.json"), "utf8")) as { include: string[] };
+  assert.ok(tsconfig.include.includes("sample-suite/**/*.ts"));
+  const eslint = readFileSync(join(REPOSITORY, "middleware", "eslint.config.mjs"), "utf8");
+  const ignores = /ignores:\s*(\[[^\]]*\])/.exec(eslint);
+  assert.ok(ignores, "the config has an ignores list");
+  assert.deepEqual((JSON.parse(ignores[1]!) as string[]).filter((entry) => entry.includes("sample-suite")), []);
 });
 
 test("gate accepts success only, so a heavy job added to its needs later that a path filter skips would fail it", () => {

@@ -51,6 +51,37 @@ const DIALOGS = {
 const OVERLAYS = { "a full-viewport frame from another site takes the focus after the third Tab": "Sign Up via Text for Offers" };
 // A11-742 step 3: what a frame of another site (a target of its own) must have said for the stops inside it, one wording of each of the dialog's two controls
 const INSIDE_FRAMES = { "a full-viewport frame from another site takes the focus after the third Tab": ["Join, button", "Phone number, edit"] };
+// The dialogs of one test that has a list of its own: the ones opened are the ones wanted, the ones closed are as many, and the text has a line for each page dialog.
+function checkDialogs(title, data, body) {
+  const problems = [];
+  const marks = (data.dialogs ?? []).map((d) => [d.scope, d.event, d.step, d.modal]);
+  const closed = marks.filter((m) => m[1] === "closed").length;      // a close's step is that of the Tab it came after: the test closes it by a click, so only that it closed is held
+  const opens = marks.filter((m) => m[1] === "opened");
+  const wanted = DIALOGS[title].filter((m) => m[1] === "opened");
+  const sameMarks = (got, want) => want.every((w) => got.some((g) => JSON.stringify(g) === JSON.stringify(w))) && (got.length === want.length || got.every((g) => g[0] === "frame"));      // more frame marks are allowed: a frame of the page's own site tells of its own dialog too
+  if (!sameMarks(opens, wanted)) problems.push(`${title}: the dialogs opened are ${JSON.stringify(opens)}, wanted ${JSON.stringify(wanted)}`);
+  if (closed !== DIALOGS[title].filter((m) => m[1] === "closed").length) problems.push(`${title}: ${closed} dialog(s) closed, wanted ${DIALOGS[title].filter((m) => m[1] === "closed").length}`);
+  for (const d of data.dialogs ?? []) if (d.scope === "page" && !body.includes(`dialog ${d.event} `)) problems.push(`${title}: the text has no line for a dialog that ${d.event}`);
+  return problems;
+}
+
+// Each predicted unit of one test carries the rate of its shape, the text carries the same figure, and the two flags of weak confidence agree.
+function checkShapeRates(title, data, body) {
+  const problems = [];
+  let rated = 0, weak = 0;
+  const byShape = data.agreement?.measured && data.agreement.shapes;
+  for (const u of data.predictedSpeech) {
+    if (!byShape) { if (u.shapeRate || u.lowConfidence) problems.push(`${title}: "${u.text}" carries a rate by shape, and the build's figure has none`); continue; }
+    const r = u.shapeRate;
+    if (!r) { problems.push(`${title}: "${u.text}" carries no rate for its shape`); continue; }
+    const note = r.measured ? `${r.shape}: ${(r.agreement * 100).toFixed(1)}% of ${r.units}${r.lowConfidence ? ", low confidence" : ""}` : "shape not measured";
+    if (!body.includes(`[${note}]`)) problems.push(`${title}: the text does not carry "[${note}]"`);
+    if (Boolean(u.lowConfidence) !== Boolean(r.lowConfidence)) problems.push(`${title}: "${u.text}" is ${r.lowConfidence ? "" : "not "}low confidence in its rate, and ${u.lowConfidence ? "" : "not "}flagged`);
+    rated += 1; if (r.lowConfidence) weak += 1;
+  }
+  return { problems, rated, weak };
+}
+
 const tests = [];
 (function walk(suite) { for (const s of suite.suites ?? []) walk(s); for (const spec of suite.specs ?? []) for (const t of spec.tests) tests.push({ title: spec.title, results: t.results }); })({ suites: report.suites });
 
@@ -78,27 +109,10 @@ for (const { title, results } of tests) {
     if (!body.split("\n").includes(line)) problems.push(`${title}: the text does not carry the agreement line`);
   }
   if (expectShapeRates) {
-    const byShape = data.agreement?.measured && data.agreement.shapes;
-    for (const u of data.predictedSpeech) {
-      if (!byShape) { if (u.shapeRate || u.lowConfidence) problems.push(`${title}: "${u.text}" carries a rate by shape, and the build's figure has none`); continue; }
-      const r = u.shapeRate;
-      if (!r) { problems.push(`${title}: "${u.text}" carries no rate for its shape`); continue; }
-      const note = r.measured ? `${r.shape}: ${(r.agreement * 100).toFixed(1)}% of ${r.units}${r.lowConfidence ? ", low confidence" : ""}` : "shape not measured";
-      if (!body.includes(`[${note}]`)) problems.push(`${title}: the text does not carry "[${note}]"`);
-      if (Boolean(u.lowConfidence) !== Boolean(r.lowConfidence)) problems.push(`${title}: "${u.text}" is ${r.lowConfidence ? "" : "not "}low confidence in its rate, and ${u.lowConfidence ? "" : "not "}flagged`);
-      rated += 1; if (r.lowConfidence) weak += 1;
-    }
+    const checked = checkShapeRates(title, data, body);
+    problems.push(...checked.problems); rated += checked.rated; weak += checked.weak;
   }
-  if (DIALOGS[title]) {
-    const marks = (data.dialogs ?? []).map((d) => [d.scope, d.event, d.step, d.modal]);
-    const closed = marks.filter((m) => m[1] === "closed").length;      // a close's step is that of the Tab it came after: the test closes it by a click, so only that it closed is held
-    const opens = marks.filter((m) => m[1] === "opened");
-    const wanted = DIALOGS[title].filter((m) => m[1] === "opened");
-    const sameMarks = (got, want) => want.every((w) => got.some((g) => JSON.stringify(g) === JSON.stringify(w))) && (got.length === want.length || got.every((g) => g[0] === "frame"));      // more frame marks are allowed: a frame of the page's own site tells of its own dialog too
-    if (!sameMarks(opens, wanted)) problems.push(`${title}: the dialogs opened are ${JSON.stringify(opens)}, wanted ${JSON.stringify(wanted)}`);
-    if (closed !== DIALOGS[title].filter((m) => m[1] === "closed").length) problems.push(`${title}: ${closed} dialog(s) closed, wanted ${DIALOGS[title].filter((m) => m[1] === "closed").length}`);
-    for (const d of data.dialogs ?? []) if (d.scope === "page" && !body.includes(`dialog ${d.event} `)) problems.push(`${title}: the text has no line for a dialog that ${d.event}`);
-  }
+  if (DIALOGS[title]) problems.push(...checkDialogs(title, data, body));
   if (OVERLAYS[title] && !(data.dialogs ?? []).some((d) => d.scope === "frame" && d.step === 3 && d.name === OVERLAYS[title])) problems.push(`${title}: no mark at step 3 for the frame overlay "${OVERLAYS[title]}"`);
   const said = data.predictedSpeech.map((s) => s.text).join(" | ").toLowerCase();
   for (const part of HEARD[title] ?? []) if (!said.includes(part.toLowerCase())) problems.push(`${title}: nothing predicted contains "${part}"`);
