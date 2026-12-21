@@ -9,6 +9,7 @@
     python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir>                the frozen, live and macOS rounds round2_records.py reads
     python3 production_exam.py alone      <round dir> <reading>                                             takes every other reading out of a scored round (a macOS one is scored beside Linux's)
     python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
+    python3 production_exam.py exam-pages <frozen-48.json> <records dir> <out dir>                          the 40 of the exam: the lost pages out, a reserve in each one's place (A11-798)
     python3 production_exam.py verdict    <score dir>                                                        the first line of the write-up, and each class over 2% attributed
 
 A box's answers are `[{url, final, status, msg}]`, one for each candidate, `final` null where the box got no answer."""
@@ -24,12 +25,12 @@ import select_round_pages       # noqa: E402
 
 LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I)
 ROUND_NAME = os.environ.get('EXAM') or 'production-exam'
-# the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26
-MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22)}.get(ROUND_NAME, (30, 26))      # the fourth exam (A11-739) takes the default 30 and freezes with 26, so that 20 or more survive what drops pages after the capture
+# the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26; the fifth (A11-798) freezes 48, the 40 of the exam and 8 reserves, and at the least 44 (40 and 4 reserves)
+MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22), 'production-exam-5': (48, 44)}.get(ROUND_NAME, (30, 26))      # the fourth exam (A11-739) takes the default 30 and freezes with 26, so that 20 or more survive what drops pages after the capture
 # the exams whose pages are taken one category after another in turn (A11-739: A11-665's category after category left out every app-like page); the earlier exams' selections stay as they were
-INTERLEAVED = ('production-exam-4',)
+INTERLEAVED = ('production-exam-4', 'production-exam-5')
 # the window the login check looks at a page in: the window Foresay reads it in (the first two exams were read at 1008x729; A11-665's is the fleet's 1920x1009)
-WINDOW = {'production-exam-3': (1920, 1009), 'production-exam-4': (1920, 1009)}.get(ROUND_NAME, (1008, 729))
+WINDOW = {'production-exam-3': (1920, 1009), 'production-exam-4': (1920, 1009), 'production-exam-5': (1920, 1009)}.get(ROUND_NAME, (1008, 729))
 GIB = 1024 ** 3
 KEPT_FREE, BYTES_A_WORKER, MOST_WORKERS = 8 * GIB, 4 * GIB, 8
 BATCH = 25
@@ -221,6 +222,58 @@ def differing(records_dir, addresses):
         why = out_for([load(path) for path in paths if os.path.exists(path)])
         if why: found[address] = why
     return found
+
+
+# ---- the 40 of the exam out of the 48 captured (A11-798)
+
+EXAM_PAGES, RESERVE, EXAM_ROLE = 40, 'reserve', 'exam'
+NOT_CAPTURED = 'a capture of it failed twice or is missing'
+
+
+def unusable(records_dir, address):
+    """Why a page has no usable pair of records, or None: each of its passes must have a record that read."""
+    for name in records.names_of(address):
+        path = os.path.join(records_dir, name)
+        if not os.path.exists(path) or measure.fleet_channels(load(path)) is None: return NOT_CAPTURED
+    return None
+
+
+def lost_pages(records_dir, addresses):
+    """{address: why} of the pages that cannot be in the exam: the rules of `differing`, then a missing or failed pass (the second capture of such a page is already made when this runs)."""
+    out = differing(records_dir, addresses)
+    for address in addresses:
+        if address not in out and (why := unusable(records_dir, address)): out[address] = why
+    return out
+
+
+def choose_exam(selection, lost, size=EXAM_PAGES):
+    """(the exam's pages, the substitutions) from the frozen pages, each marked `exam` or `reserve`, in listed order. A page that is lost gives its place to the next reserve that is not lost, in order; a lost reserve is passed over; with no reserve left the exam goes on with fewer pages."""
+    sample = selection['sample']
+    exam = [p for p in sample if p.get('role') == EXAM_ROLE]
+    reserves = [p for p in sample if p.get('role') == RESERVE]
+    if len(exam) != size: raise ValueError(f'{len(exam)} pages are marked {EXAM_ROLE}, not {size}')
+    chosen, swaps = [], []
+    skipped = [{'out': p['address'], 'role': RESERVE, 'why': lost[p['address']], 'in': None} for p in reserves if p['address'] in lost]
+    unused = [p for p in reserves if p['address'] not in lost]
+    for page in exam:
+        if page['address'] not in lost: chosen.append(page); continue
+        swap = {'out': page['address'], 'role': EXAM_ROLE, 'why': lost[page['address']], 'in': None}
+        if unused:
+            came = unused.pop(0); chosen.append(came); swap['in'] = came['address']
+        swaps.append(swap)
+    return chosen, swaps + skipped
+
+
+def exam_pages_command(a):
+    selection = load(a.frozen)
+    lost = lost_pages(a.records, [p['address'] for p in selection['sample']])
+    chosen, swaps = choose_exam(selection, lost)
+    final = {**selection, 'sample': [{k: v for k, v in p.items() if k != 'role'} for p in chosen]}
+    write_json(os.path.join(a.out, 'held-out-pages.json'), final)
+    write_json(os.path.join(a.out, 'frozen-pages.json'), final)
+    write_json(os.path.join(a.out, 'substitutions.json'), swaps)
+    print(f"{len(chosen)} pages in the exam, {len(swaps)} out or passed over: " + '; '.join(f"{s['out']} ({s['why']}) -> {s['in']}" for s in swaps))
+    return 0 if chosen else 1
 
 
 # ---- the sides: the same fleet records of the copies, for the pages at their copy's address and at their live one
@@ -467,6 +520,7 @@ COMMANDS = {
     'alone': (lambda a: alone(a.round, a.reading), ('round', 'reading')),
     'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
     'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),
+    'exam-pages': (exam_pages_command, ('frozen', 'records', 'out')),
 }
 
 
