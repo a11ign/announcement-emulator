@@ -40,9 +40,13 @@ A_PAGE = r"""
 const xhtml = process.argv[3] === 'xhtml';      // an XHTML document gives tag names as they are written, an HTML one in capitals
 const element = (tag, attributes, children = []) => ({
   nodeType: 1, tagName: xhtml ? tag : tag.toUpperCase(), localName: tag, childNodes: children, id: attributes.id || '', alt: attributes.alt || '', labels: null,
-  get children() { return children.filter(c => c.nodeType === 1); }, checkVisibility: () => attributes['data-display'] !== 'none' && attributes['data-display'] !== 'contents',
+  get children() { return children.filter(c => c.nodeType === 1); }, checkVisibility: () => attributes['data-display'] !== 'none' && attributes['data-display'] !== 'contents' && attributes['data-visibility'] !== 'hidden',
   get textContent() { return children.map(c => c.nodeType === 3 ? c.data : c.textContent).join(''); },
-  getAttribute: name => name in attributes ? attributes[name] : null, closest: () => null, getRootNode: () => globalThis.document,
+  getAttribute: name => name in attributes ? attributes[name] : null, closest: wanted => {
+    if (wanted !== '[aria-hidden="true"]') return null;
+    if (attributes['data-closest-fails']) throw new Error('no');
+    return attributes['aria-hidden'] === 'true' || attributes['data-under-aria-hidden'] ? {} : null;
+  }, getRootNode: () => attributes['data-in-hidden-host'] ? {nodeType: 11, addEventListener() {}, host: {closest: () => ({}), getRootNode: () => globalThis.document}} : globalThis.document,
   querySelector(wanted) { return children.find(c => c.nodeType === 1 && (c.localName === wanted || c.querySelector(wanted))) || null; },
 });
 const text = data => ({nodeType: 3, data});
@@ -60,7 +64,7 @@ globalThis.__ae = message => told.push(JSON.parse(message));
 eval(process.argv[1]);
 """
 FOCUS_A_LINK = A_PAGE + r"""
-const link = element('a', {}, JSON.parse(process.argv[2]).map(function build(n) { return typeof n === 'string' ? text(n) : element(n[0], n[1], (n[2] || []).map(build)); }));
+const link = element('a', JSON.parse(process.argv[4] || '{}'), JSON.parse(process.argv[2]).map(function build(n) { return typeof n === 'string' ? text(n) : element(n[0], n[1], (n[2] || []).map(build)); }));
 for (const handler of handlers.focusin) handler({isTrusted: true, target: link, composedPath: () => [link]});
 document.querySelectorAll = selector => selector.startsWith('dialog') ? [link] : [];
 for (const handler of handlers.load) handler();
@@ -220,9 +224,9 @@ class TheDialogsOfThePage(unittest.TestCase):
         self.assertEqual(self.told(['dialog', None], ['dialog', 'false']), [])
 
 
-def reports_of_a_link(children, document='html'):
+def reports_of_a_link(children, document='html', attributes=None):
     """What the page script tells of a link with these children, as the focus and as a dialog: a text is a string, an element is [tag, attributes, children]."""
-    out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children), document], capture_output=True, text=True, timeout=60)
+    out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children), document, json.dumps(attributes or {})], capture_output=True, text=True, timeout=60)
     if out.returncode: raise RuntimeError(out.stderr[-2000:])
     return json.loads(out.stdout)
 
@@ -276,6 +280,26 @@ class WhatCssDrawsInAFocusedElement(unittest.TestCase):
 
     def test_an_ordinary_letter_or_a_run_of_text_is_not_an_icon(self):
         self.assertEqual(self.drawn(['i', {'data-before': 'a', 'data-after': '\u2192 next'}]), '')
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class WhetherAFocusedElementIsShown(unittest.TestCase):
+    """A11-779: the page says whether the element is shown as it takes the focus, which a tree read after a menu closed cannot. The page's DOM is a stand-in: `data-visibility` and `data-under-aria-hidden` act for the style and the ancestor."""
+    def shown(self, **attributes): return reports_of_a_link([], attributes=attributes)['focus']['shown']
+
+    def test_a_link_that_is_shown_says_so(self):
+        self.assertIs(self.shown(), True)
+
+    def test_a_link_hidden_by_its_style_or_under_aria_hidden_says_not(self):
+        for how in ({'data-visibility': 'hidden'}, {'aria-hidden': 'true'}, {'data-under-aria-hidden': 'yes'}, {'data-in-hidden-host': 'yes'}):
+            with self.subTest(how=how):
+                self.assertIs(self.shown(**how), False)
+
+    def test_a_check_that_throws_says_not_known(self):
+        self.assertIsNone(self.shown(**{'data-closest-fails': 'yes'}))
+
+    def test_a_frames_own_focus_says_nothing_of_it(self):
+        self.assertNotIn('shown', cdp.LISTENER.split('const onFrameFocus')[1].split('send(')[1].split('\n')[0])
 
 
 class TheListener(unittest.TestCase):

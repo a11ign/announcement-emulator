@@ -309,15 +309,17 @@ def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
 def squashed(text): return re.sub(r'\s+', '', text or '')
 
 
-def focused_on(snap, node, name=None, offscreen=False, described={}):
+def focused_on(snap, node, name=None, offscreen=False, described={}, shown=None):
     """The snapshot as it was when `node` took the focus: the tree is read some time after the move, and by then its `focused` flag may be on a later stop. The node that takes the focus has it, no other has,
     and it is on the screen (the browser scrolls a focused element into view), whatever the tree says of where it is now, unless `offscreen` says that the browser could not bring it there (`stays_off_screen`).
-    `name` is what the browser named it once it had the focus, where the tree read it with none (`named_on_focus`), and `described` the description it was given then (`described_on_focus`)."""
+    `name` is what the browser named it once it had the focus, where the tree read it with none (`named_on_focus`), and `described` the description it was given then (`described_on_focus`). `shown` is True where the element was shown as it took the focus (`shown_on_focus`): the node loses `invisible`, which a tree read after a menu closed gives it."""
     nodes = []
     for n in snap['nodes']:
         want = n['ix'] == node['ix']
         if n is node or bool(n.get('state', {}).get('focused')) != want:
-            n = dict(n, state={**n.get('state', {}), 'focused': want, **({'offscreen': offscreen} if want else {})}, **({'name': name} if want and name is not None else {}), **(described if want else {}))
+            state = {**n.get('state', {}), 'focused': want, **({'offscreen': offscreen} if want else {})}
+            if want and shown: state.pop('invisible', None)
+            n = dict(n, state=state, **({'name': name} if want and name is not None else {}), **(described if want else {}))
         nodes.append(n)
     return dict(snap, focusIx=node['ix'], nodes=nodes)
 
@@ -376,6 +378,11 @@ def described_on_focus(node, event):
     said = (event or {}).get('axDescription')
     if node.get('description') or not said: return {}
     return {'description': said, 'descriptionFrom': event.get('axDescriptionFrom')}
+
+
+def shown_on_focus(event):
+    """True where the page's `focusin` says the element was shown as it took the focus (cdp.py `LISTENER`, `shown`), else None: a `false`, an unread `null` and a recording with no such field are all left to the tree."""
+    return True if (event or {}).get('shown') is True else None
 
 
 def view_moved(before, after):
@@ -709,7 +716,7 @@ class Predictor:
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
         offscreen = event is not None and stays_off_screen(page.trees, node, event)
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
-        focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event))
+        focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event), shown=shown_on_focus(event))
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         frame_document = event is not None and bool(event.get('frame'))
