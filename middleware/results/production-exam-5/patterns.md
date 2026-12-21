@@ -3,33 +3,34 @@
 **Scope of this version: the two Linux frozen readings** (builds 160.0.8195.19 and 159.0.8154.6, scorer `1690c52`, Foresay `30bff11`): 631 and 524 misses, 1155 rows, every row of both `misses.json` with the `page state` rows, each in
 exactly one of 14 patterns (`patterns.json`, checked by `agreement/check_patterns.py`: `python3 middleware/agreement/check_patterns.py middleware/results/production-exam-5` says `1155 misses in 14 patterns, each in one`).
 The macOS readings' misses are added to the same file when that reading is scored (see the README). Counts are `build 160 / build 159`; pages are the exam's page ports (`capture-host:<port>`), and "units" are the miss rows. A miss in both
-builds is one pattern and counted in each. **Nothing here is fixed or requested by this exam:** how each pattern is followed up is in "Tickets" below.
+builds is one pattern and counted in each. **Nothing here is fixed by this exam:** each pattern's ticket is in the table and under "Tickets" below.
 The page text of third parties stays on this host (ADR 0047): the examples are the fleet's words beside Foresay's, cut short.
 
-| id | pattern | 160 / 159 | pages | cause is in |
-|---|---|---|---|---|
-| P01 | a leaf list the fleet's sweep stopped on `budget` is compared with Foresay's whole list | 336 / 328 | 32 | the worker and the measure |
-| P02 | links: the head of the list differs | 10 / 10 | 5 | open |
-| P03 | Foresay's walk of one page went silent after its first focus (build 160 only) | 77 / 0 | 1 | open (Foresay or Chromium 160) |
-| P04 | the fleet says `visited`, Foresay does not | 31 / 31 | 5 | Foresay (no visited state) |
-| P05 | Foresay says `clickable`, the fleet does not | 26 / 27 | 8 | Foresay |
-| P06 | `off screen` said by one side only | 37 / 33 | 10 | Foresay's guess of the viewport, and scroll timing |
-| P07 | a state word differs | 13 / 15 | 6 | page state and Foresay |
-| P08 | the same words at another index | 8 / 7 | 6 | the walk's order, open |
-| P09 | the name or description inside a stop differs | 22 / 20 | 12 | open |
-| P10 | the page's language: `Punkt` against `dot` | 5 / 5 | 1 | Foresay (English only) |
-| P11 | a form field the fleet lists and Foresay's list lacks | 20 / 20 | 7 | open |
-| P12 | a typed unit with no Foresay counterpart | 17 / 5 | 3 | open |
-| P13 | a form-field phrase differs | 11 / 11 | 7 | open |
-| P14 | a frame, graphic, list, stop or field the fleet has and Foresay lacks | 18 / 12 | 11 | open |
+| id | pattern | 160 / 159 | pages | cause is in | ticket |
+|---|---|---|---|---|---|
+| P01 | a leaf list the fleet's sweep stopped on `budget` is compared with Foresay's whole list | 336 / 328 | 32 | the worker and the measure | A11-804, A11-805 |
+| P02 | links: the head of the list differs | 10 / 10 | 5 | open | A11-809 |
+| P03 | Foresay's walk of one page went silent after its first focus (build 160 only) | 77 / 0 | 1 | open (Foresay or Chromium 160) | A11-807 |
+| P04 | the fleet says `visited`, Foresay does not | 31 / 31 | 5 | Foresay (no visited state) | A11-809 |
+| P05 | Foresay says `clickable`, the fleet does not | 26 / 27 | 8 | Foresay | A11-809 |
+| P06 | `off screen` said by one side only | 37 / 33 | 10 | Foresay's guess of the viewport, and scroll timing | A11-809 |
+| P07 | a state word differs | 13 / 15 | 6 | page state and Foresay | A11-809 |
+| P08 | the same words at another index | 8 / 7 | 6 | the walk's order, open | A11-809 |
+| P09 | the name or description inside a stop differs | 22 / 20 | 12 | open | A11-809 |
+| P10 | the page's language: `Punkt` against `dot` | 5 / 5 | 1 | Foresay (English only) | A11-809 |
+| P11 | a form field the fleet lists and Foresay's list lacks | 20 / 20 | 7 | open | A11-809 |
+| P12 | a typed unit with no Foresay counterpart | 17 / 5 | 3 | open | A11-809 |
+| P13 | a form-field phrase differs | 11 / 11 | 7 | open | A11-809 |
+| P14 | a frame, graphic, list, stop or field the fleet has and Foresay lacks | 18 / 12 | 11 | open | A11-809 |
 
 ## Tickets
 
-Each pattern in `patterns.json` has either `tickets` (tickets that cover it) or `request` (the text to hand the ticket writer), and `check_patterns.py` fails a pattern with neither.
+Each pattern in `patterns.json` names its `tickets`, and `check_patterns.py` fails a pattern that names none.
 
-* **Covered:** P01 by A11-804 (the worker's walk) and A11-805 (the measure); P03 by A11-807 (the silent walk).
-* **Requested on 2026-12-21, the three largest of the rest:** P06, P04, P05. The ticket writer takes at most three requests from one run, within a daily cap; the requests name no ticket key until it has written one.
-* **Not yet requested, largest first:** P09, P11, P14, P07, P12, P13, P02, P08, P10. Each one's request is ready in its `request` field.
+* **P01:** A11-804 (the worker's walk) and A11-805 (the measure).
+* **P03:** A11-807 (the silent walk).
+* **P02 and P04 to P14:** A11-809, one fix-and-measure loop over all of them, not a ticket each.
+* **Not a pattern:** the pages set aside because the worker had pressed their menus are A11-808.
 
 ## P01. A leaf list the fleet's sweep stopped on `budget` is compared with Foresay's whole list: 336 / 328 units, 32 pages
 

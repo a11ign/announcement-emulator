@@ -4009,7 +4009,9 @@
     "160.0.8195.19/devtools-linux": 10,
     "159.0.8154.6/devtools-linux": 10
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P02 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P02, Links: the head of the list differs: 10 misses in Chromium build 160 and 10 in build 159, on 5 page(s), Linux frozen readings, Foresay 30bff11.\nExamples: page 18603 index 9, Foresay adds the link's description ('Ce lien dirige vers un autre site') that the fleet's phrase lacks; page 18604 index 20, the fleet's text has replacement characters where Foresay has the word; pages 18686 and 18710 index 0, Foresay says 'clickable' before 'content info landmark'; page 18608 index 54 to 57, Foresay has the access-key footer links where the fleet has the navigation links. Cause: OPEN. Missing evidence: each page's markup for the description, the encoding of the saved copy, and the source of the access-key list.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P02); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -4618,7 +4620,9 @@
     "160.0.8195.19/devtools-linux": 31,
     "159.0.8154.6/devtools-linux": 31
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P04 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P04, The fleet says `visited`, Foresay does not: 31 misses in Chromium build 160 and 31 in build 159, on 5 page(s), Linux frozen readings, Foresay 30bff11.\nExample: fleet 'TAKE THE SURVEY, link, focused, visited, linked, same page', Foresay the same without 'visited' (pages 18633, 18653, 18608, 18606, 18710). Cause: Foresay. Its DevTools tree has no browser history (runtime/axtree.py:12), and the fleet's NVDA says 'visited' from the box's history; the word is the whole difference in 30 of the 31 units per build. 23 of the 31 are set aside as page state because the fleet's form-field sweep left disclosures not shown closed (pages 18633, 18653), not because the two fleet captures differ. Not checked: which earlier visit put each link in the box's history.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P04); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).\nThis replaces an earlier request for the same pattern that had wrong figures: if a ticket was written from it, correct that ticket and write no other.",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -5003,7 +5007,9 @@
     "160.0.8195.19/devtools-linux": 26,
     "159.0.8154.6/devtools-linux": 27
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P05 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P05, Foresay says `clickable`, the fleet does not: 26 misses in Chromium build 160 and 27 in build 159, on 8 page(s), Linux frozen readings, Foresay 30bff11.\nExample: a heading, fleet 'Duffels, link, heading, level 2', Foresay the same with 'clickable,' first. Headings, graphics, form fields, landmarks and links. Foresay takes 'clickable' from the DOMSnapshot's isClickable (a click listener) and native actions (runtime/axtree.py:118, :158-168, :712); the rule looks wider than what Edge's accessibility tree offers NVDA. In build 160, 13 of the 26 units are unexplained and 13 are set aside as page state (disclosures not shown closed, or the banner open for Foresay only). Not checked: which listener or tag gives each element 'clickable'.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P05); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).\nThis replaces an earlier request for the same pattern that had wrong figures: if a ticket was written from it, correct that ticket and write no other.",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -5334,7 +5340,9 @@
     "160.0.8195.19/devtools-linux": 37,
     "159.0.8154.6/devtools-linux": 33
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P06 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P06, `off screen` said by one side only: 37 misses in Chromium build 160 and 33 in build 159, on 10 page(s), Linux frozen readings, Foresay 30bff11.\nExample: fleet 'FIT and WHOLESOME FOR A BALANCED LIFESTYLE, button, focused', Foresay the same with ', off screen'; the other way on pages 18633 and 18705 ('Social Work, link, focused, linked, off screen'). Foresay guesses 'offscreen' from the box and the viewport (runtime/axtree.py:12, :40). 17 of the 28 units where only Foresay says it (build 160) are on smooth scrolling, so the two read the window at different times; the 11 with auto scrolling are open.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P06); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -5767,7 +5775,9 @@
     "160.0.8195.19/devtools-linux": 13,
     "159.0.8154.6/devtools-linux": 15
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P07 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P07, A state word differs: 13 misses in Chromium build 160 and 15 in build 159, on 6 page(s), Linux frozen readings, Foresay 30bff11.\nExamples: fleet 'Quantity, spin button, focused, editable, selected 1' against '... editable, 1' (page 18659: Foresay does not know the text selection, axtree.py:12; not checked in the capture); 'Toggle Main Navigation, menu button, focused, expanded' against 'collapsed' (18627: the page's state at the key press); 'Next slide, button, focused' against '... unavailable, focused' (18706: aria-disabled; cause open).\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P07); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -5948,7 +5958,9 @@
     "160.0.8195.19/devtools-linux": 8,
     "159.0.8154.6/devtools-linux": 7
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P08 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P08, The same words at another index: 8 misses in Chromium build 160 and 7 in build 159, on 6 page(s), Linux frozen readings, Foresay 30bff11.\nExamples: page 18662, fleet 'Our Plans, 1 of 7, list item, focused, read only, 2 of 8, level 1' against Foresay's 'level 1, Our Plans, 1 of 7, list item, ...' (NVDA's order of level against name on a list item); other units are the measure's 'order' class, two stops visited in the other order. Cause: OPEN. Missing evidence: the sequence of focus events around those stops.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P08); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -6051,7 +6063,9 @@
     "160.0.8195.19/devtools-linux": 22,
     "159.0.8154.6/devtools-linux": 20
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P09 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P09, The name or description inside a stop differs: 22 misses in Chromium build 160 and 20 in build 159, on 12 page(s), Linux frozen readings, Foresay 30bff11.\nExamples: 'Translate, link, focused, linked' against 'Google Translate Translate, link, ...'; 'Language Translate Widget, combo box, Select Language, focused, collapsed' against the phrase without 'Select Language'; a section named on one side only. Cause: OPEN. Missing evidence: each element's accessible-name source (nameFrom, which axtree.py:12 knows only to its first source). P13 may share this cause.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P09); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -6316,7 +6330,9 @@
     "160.0.8195.19/devtools-linux": 5,
     "159.0.8154.6/devtools-linux": 5
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P10 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P10, The page's language: `Punkt` against `dot`: 5 misses in Chromium build 160 and 5 in build 159, on 1 page(s), Linux frozen readings, Foresay 30bff11.\nExample (page 18600, German): fleet 'muenchen Punkt de als Newsletter!, heading, level 2', Foresay 'muenchen dot de ...'; four links and one heading per build. NVDA changes its speech language to the page's; Foresay speaks symbols in English only. Not checked: the page's lang attribute.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P10); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -6389,7 +6405,9 @@
     "160.0.8195.19/devtools-linux": 20,
     "159.0.8154.6/devtools-linux": 20
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P11 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P11, A form field the fleet lists and Foresay's list lacks: 20 misses in Chromium build 160 and 20 in build 159, on 7 page(s), Linux frozen readings, Foresay 30bff11.\nExamples: 'Items in cart:, 0, Open mini cart, button', 'Cookie Preferences, button', 'Close search, button' (pages 18659, 18705, 18660 and others). The controls are widgets: a mini cart, a cookie panel, a search overlay, a chat frame. Cause: OPEN. Missing evidence: whether the saved copy holds those widgets, and whether Foresay's list left them out as hidden or the page showed them to the fleet only.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P11); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -6642,7 +6660,9 @@
     "160.0.8195.19/devtools-linux": 17,
     "159.0.8154.6/devtools-linux": 5
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P12 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P12, A typed unit with no Foresay counterpart: 17 misses in Chromium build 160 and 5 in build 159, on 3 page(s), Linux frozen readings, Foresay 30bff11.\nExample: the typing probe's '1', '2', '3' with no Foresay phrase (pages 18608, 18626, 18633). On 18626 it is the silent walk that A11-807 covers; on the other two the scorer says 'chromium build' or 'page state'. 12 of build 160's 17 are not in build 159. Cause: OPEN.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P12); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -6787,7 +6807,9 @@
     "160.0.8195.19/devtools-linux": 11,
     "159.0.8154.6/devtools-linux": 11
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P13 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P13, A form-field phrase differs: 11 misses in Chromium build 160 and 11 in build 159, on 7 page(s), Linux frozen readings, Foresay 30bff11.\nExamples: 'Plus Icon Click to expand the Mega Menu MENU, button' against '... Mega Menu, button'; 'banner landmark, Aktuelle Sprache:Deutsch, button, collapsed' against the same with 'Sprache, property page' added (page 18600); 'Email, edit, required' against 'Email, edit, required, Email'. Foresay adds a group name or a duplicated label; the fleet adds 'content info landmark' or the control's text. Cause: OPEN; the names may share P09's cause, and the form-field list's context words are not traced.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P13); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",
@@ -6932,7 +6954,9 @@
     "160.0.8195.19/devtools-linux": 18,
     "159.0.8154.6/devtools-linux": 12
    },
-   "request": "Write ONE ticket in announcement-emulator for pattern P14 of Foresay's production exam 5 (A11-798), unless an open ticket already covers it: then add this to that ticket instead.\nPattern P14, A frame, graphic, list, stop or field the fleet has and Foresay lacks: 18 misses in Chromium build 160 and 12 in build 159, on 11 page(s), Linux frozen readings, Foresay 30bff11.\nExamples: 'Vidyard media player, region, Vidyard video player, frame, Microsoft Edge' (frames: 6 units in each build, pages 18712, 18659, 18660); the others are graphics, fields, stops and one list. Frames are 6 of 18 units in build 160 and 6 of 12 in build 159. Cause: OPEN. Missing evidence: whether Foresay's tree reaches the frame's document.\nEvery miss is listed by reading, page, channel and index in middleware/results/production-exam-5/patterns.json (id P14); the write-up is patterns.md beside it.\nThe ticket asks for: three whys down to a cause shown in the code or the page's markup, the fix with a test that fails without it, or a written reason why it cannot be fixed; and the figure before and after on the development set. No fleet box is needed to start. Do not put third parties' page content beyond short examples into the repository (ADR 0047).",
+   "tickets": [
+    "A11-809"
+   ],
    "misses": [
     {
      "reading": "160.0.8195.19/devtools-linux",

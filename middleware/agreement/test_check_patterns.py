@@ -42,23 +42,10 @@ class Check(unittest.TestCase):
             problems = cp.check(RAW, [pattern('A', [miss(0), miss(1)], **{field: value}), *base])
             self.assertEqual(len(problems), 1, field)
 
-    def test_a_pattern_followed_up_by_a_ticket_or_by_a_request_passes(self):
-        self.assertEqual(cp.filing_problems(pattern('A', [miss(0)])), [])
-        self.assertEqual(cp.filing_problems(pattern('A', [miss(0)], tickets=None, request='Write a ticket.')), [])
-
-    def test_a_pattern_with_neither_or_both_fails(self):
-        for over in ({'tickets': None}, {'request': 'Write a ticket.'}):
-            problems = cp.check(RAW, [pattern('A', [miss(0), miss(1)], **over), pattern('B', [miss(0, 'p2', 'stops')])])
-            self.assertEqual(problems, ["A needs `tickets` or `request`, one of the two"], over)
-
-    def test_tickets_that_are_no_keys_fail(self):
-        for tickets in ([], ['a ticket'], 'A11-1', [1]):
-            self.assertEqual(cp.filing_problems(pattern('A', [miss(0)], tickets=tickets)), ["A has `tickets` that are no list of ticket keys"], tickets)
-
-    def test_a_request_the_writer_would_drop_fails(self):
-        for request in ('', '  ', 'x' * 7801, 5):
-            self.assertEqual(cp.filing_problems(pattern('A', [miss(0)], tickets=None, request=request)), ["A has a `request` that is not 1 to 7800 characters"])
-        self.assertEqual(cp.filing_problems(pattern('A', [miss(0)], tickets=None, request='x' * 7800)), [])
+    def test_a_pattern_that_names_no_ticket_fails(self):
+        for tickets in (None, [], ['a ticket'], 'A11-1', [1]):
+            problems = cp.check(RAW, [pattern('A', [miss(0), miss(1)], tickets=tickets), pattern('B', [miss(0, 'p2', 'stops')])])
+            self.assertEqual(problems, ["A names no list of ticket keys in `tickets`"], tickets)
 
     def test_raw_misses_reads_every_misses_json_of_every_reading(self):
         with tempfile.TemporaryDirectory() as results:
