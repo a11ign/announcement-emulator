@@ -23,6 +23,7 @@ import frozen_pages                # noqa: E402
 PREDICTOR_SIDE = ('predict.py', 'sweeper.py', 'flags.py', 'replay.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
 SKIPPED_DIRS = {'__pycache__', 'node_modules', 'test-results', 'playwright-report', 'dist', 'fixtures'}
 RECORDINGS = 'recordings.json'
+SWEEP_PLANS = 'sweep-plans.json'      # the step plans the recorded reading walked its budget lists under (dev_loop.sh plan_sweeps), kept beside recordings.json
 TIMES_IGNORED = ('ms', 'sweepMs')      # of a record: how long it took to make, measured in the sweeper and in the speech
 
 
@@ -168,22 +169,31 @@ def bundle_of(home, build):
     return found[0]
 
 
-def replay_one(bundle, recording, out):
+def replay_env(bundle, readings, environ=os.environ):
+    """The environment of one replay: the bundle's, and the step plans the recorded reading had (A11-809), since a replay sweeps again. A recording that kept none replays with none, whatever the caller's shell holds."""
+    env = {**environ, 'EMU_DOWNLOADS': bundle, 'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONUTF8': '1'}
+    env.pop('AE_SWEEP_PLANS', None)
+    plans = os.path.join(readings, SWEEP_PLANS)
+    if os.path.exists(plans): env['AE_SWEEP_PLANS'] = plans
+    return env
+
+
+def replay_one(bundle, readings, recording, out):
     """One recording through this working tree's replay.py, with the bundle's Python and NVDA."""
-    env = {**os.environ, 'EMU_DOWNLOADS': bundle, 'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONUTF8': '1'}
+    env = replay_env(bundle, readings)
     done = subprocess.run([os.path.join(bundle, 'python', 'bin', 'python3'), '-I', os.path.join(MW, 'runtime', 'replay.py'), recording, '--out', out], capture_output=True, text=True, env=env)
     if done.returncode: raise RuntimeError(f'the replay of {recording} exited {done.returncode}: {done.stderr[-2000:]}')
     return out
 
 
-def run_replays(jobs, work, tasks, bundles):
+def run_replays(jobs, work, tasks, bundles, readings):
     """Replays `tasks` ([(build, batch dir, worker, recording)]) `jobs` at a time; {task: output file}."""
     outputs = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {}
         for build, batch, worker, recording in tasks:
             folder = os.path.join(work, build, os.path.basename(os.path.normpath(batch))); os.makedirs(folder, exist_ok=True)
-            futures[pool.submit(replay_one, bundles[build], recording, os.path.join(folder, f'replay-{worker}.json'))] = (build, batch, worker)
+            futures[pool.submit(replay_one, bundles[build], readings, recording, os.path.join(folder, f'replay-{worker}.json'))] = (build, batch, worker)
         for future in concurrent.futures.as_completed(futures): outputs[futures[future]] = future.result()      # a failed replay raises here, and ends the pass
     return outputs
 
@@ -223,7 +233,7 @@ def replay_command(readings, out_dir, jobs):
     pairs = {build: {batch: pair(batch) for batch in batches_of(readings, build)} for build in index['builds']}
     tasks = [(build, batch, worker, recording) for build, batches in pairs.items() for batch, workers in batches.items() for worker, recording in workers.items()]
     tasks.sort(key=lambda task: -os.path.getsize(task[3]))      # the longest first: the pass ends when the last one does
-    outputs = run_replays(jobs, work, tasks, bundles)
+    outputs = run_replays(jobs, work, tasks, bundles, readings)
     for build, batches in pairs.items(): rebuild_build(build, batches, outputs, work, os.path.join(replayed, build), index, readings)
     return replayed
 

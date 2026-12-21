@@ -66,6 +66,7 @@ stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 
 # ---- the pages: the rounds listed in rounds.txt, as one file
 ROUND_DIRS=""
+PRIMARY_DIRS=""        # the rounds that judge a fix: their fleet records give the step plans a reading walks the budget lists under (A11-809)
 SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
 SET_ARGS=""            # a round served from a home of its own (`snapshots=<folder>`, A11-761's retired exam) is also summed under that folder's name, beside the combined figure
 EXTRA_HOMES=""         # those homes, one folder under ~/.local/share/a11ign each: each has a server of its own, on the ports its serve.json names
@@ -85,6 +86,7 @@ while read -r dir rest; do
     case " $EXTRA_HOMES " in *" $snapshots "*) ;; *) EXTRA_HOMES="$EXTRA_HOMES $snapshots" ;; esac
   fi
   ROUND_DIRS="$ROUND_DIRS $MW/$dir"
+  case " $rest " in *" secondary "*) ;; *) PRIMARY_DIRS="$PRIMARY_DIRS $MW/$dir" ;; esac
 done < "$MW/results/dev-loop/rounds.txt"
 [ -n "$ROUND_DIRS" ] || { echo "dev_loop.sh: no round to read or score (--primary-only leaves none that was read elsewhere)" >&2; exit 2; }
 # the run's own list: results/dev-loop/dev-pages.json is the committed list of the live pages, which the macOS workflow reads, and no run writes it
@@ -284,12 +286,24 @@ read_corpus() {
   python3 "$HERE/dev_loop.py" merge "$project/test-results" $kept || exit 1
 }
 
+# ---- the fleet's step plan of each page (A11-805, A11-809): the runtime sweeps a page it names a second time under that plan, and the measure compares a list the fleet stopped on `budget` with that walk. Without it such a list leaves the
+# figure. The file is kept with the readings, where a replay takes it from: it names the server's address, as the recordings do, so it stays under $DEV_LOOP_HOME and not in the out dir.
+plan_sweeps() {
+  unset AE_SWEEP_PLANS      # one the caller's shell holds is another run's
+  [ -n "$PRIMARY_DIRS" ] || return 0
+  mkdir -p "$READINGS"; rm -f "${READINGS:?}/sweep-plans.json"
+  # shellcheck disable=SC2086
+  python3 "$HERE/dev_loop.py" sweep-plans "$PAGES" "$READINGS/sweep-plans.json" $PRIMARY_DIRS ${BIND:+--bind "$BIND"} || exit 1
+  [ ! -f "$READINGS/sweep-plans.json" ] || export AE_SWEEP_PLANS="$READINGS/sweep-plans.json"
+}
+
 # ---- one reading of every page, in each build, in the order given
 read_pages() {
   widest=0
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
   status=0
   serve_frozen
+  plan_sweeps
   for spec in $BUILDS; do
     build="${spec%%=*}"; project="$HOME_DIR/projects/$build"; dest="$READINGS/$build"
     choose_shards      # each build is a new ask
@@ -360,6 +374,7 @@ score() {
     (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$scored" > /dev/null
      python3 agreement/round2_records.py runs "$scored" "$reading=$READINGS" ${linux_readings:+"$LINUX=$linux_readings"} > /dev/null
      python3 agreement/round2_records.py bars "$scored" > "$scored/bars.txt")
+    python3 "$HERE/dev_loop.py" units "$work/held-out" "$scored/all-units.json"
     scored_args="$scored_args $round=$scored"
   done
   # shellcheck disable=SC2086
