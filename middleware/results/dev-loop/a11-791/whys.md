@@ -149,9 +149,18 @@ The rows are those of `units.jsonl` with `in_figure`, `verdict=miss` and the wor
 
 **(3) Why that differs from NVDA.** The click is the test's last act, so the recording ends within the 100 ms the rule waits for. Real NVDA does not wait for a second tree: it is told the object's state as the browser has it, and the browser says `off screen` of a node that a shut box clips, wherever it scrolls (the same fact `stays_clipped` uses where there are two trees, A11-627). The cause is Foresay's: a rule that needs a second tree to say what one tree already shows. It is in code, so it is fixed (below): with no tree after the move, a node that a shut box clips in the tree in force stays off screen. A box with some room is not told without the second tree, because it may have shown the node and scrolled on.
 
-### P4b: the tree has the node on the screen before the move and off it after, on a page that did not scroll (lead, not fixed here)
+### P4b: the tree has the node on the screen before the move and off it after, on a page that did not scroll (tried in the replay as a separate change; dropped)
 
-18145 on 159, stop 1: `before_top` -227, `after_top` -143, `scroll_dy` 0, and the fleet says `off screen` where Foresay does not. The box of the skip links moved with the page unscrolled (a header drawn on the focus), which `came_on_screen` reads as the page drawing something. The tree after the move is the evidence here, and one page (18145) shows it, so no rule was tried: the replay of this step's keep rule is on P4a alone.
+18145 on 159, stop 1: `before_top` -227, `after_top` -143, `scroll_dy` 0, and the fleet says `off screen` where Foresay does not. The box of the skip links moved with the page unscrolled (a header drawn on the focus), which `came_on_screen` reads as the page drawing something.
+
+**Tried** (as the plan asks, separately from P4a): in `stays_off_screen`, a node on the screen in the tree in force and off it in the tree after the move, with both trees carrying the same viewport, is off screen. Replayed over the `a781s3r1` recordings against the P4a head (9922 and 9870 units):
+
+| | P4a head | with P4b | units that changed |
+|---|---|---|---|
+| 159.0.8154.6 | 9922 | 9923 (+1) | 18117 stop 0 and 18145 stop 0 agree; 18167 stop 0 agrees → miss |
+| 160.0.8195.19 | 9870 | 9867 (-3) | 18145 stop 0 agrees; 18123 stops 20 to 23 agree → miss |
+
+Two pages are lower (18123 on 160 by 4 units, 18167 on 159 by 1), so by the plan's rule ("keep it only if no page drops") **it is not kept** and the code is not in this pull request. Its gains (18117 and 18145 stop 0) are the skip links the page draws at the focus; its losses are nodes that the carousel (18123) and a moving header (18167) take off the screen on a page that did not scroll, where the fleet says nothing. The tree alone does not tell the two apart, which is the P4c cause again (the box at the moment of focus is not in the recording). A narrower rule would need that box, so it goes with the P4c follow-up.
 
 ### P4c: Foresay says `off screen`, the fleet does not (24 of the 30 rows, 8 pages)
 
