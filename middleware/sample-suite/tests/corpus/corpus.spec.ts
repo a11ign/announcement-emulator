@@ -11,7 +11,7 @@ type Page = { address: string; viewport?: { width: number; height: number } };
 const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("./pages.json", import.meta.url), "utf8")) as Page[] | { sample: Page[] };
 const pages = Array.isArray(listed) ? listed : listed.sample;
 // The size is set before the test body, which stays the walk the structure and large projects take unchanged.
-const viewports = new Map(pages.flatMap((p) => (p.viewport ? [[`keyboard walk of ${p.address}`, p.viewport] as const] : [])));
+const viewports = new Map<string, NonNullable<Page["viewport"]>>(pages.flatMap((p) => (p.viewport ? [[`keyboard walk of ${p.address}`, p.viewport] as const] : [])));
 test.beforeEach(async ({ page }, info) => {
   const viewport = viewports.get(info.title);
   if (viewport) await page.setViewportSize(viewport);

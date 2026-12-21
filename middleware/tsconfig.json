@@ -2,7 +2,8 @@
   "extends": "@a11ign/toolchain/tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "allowJs": false
+    "allowJs": false,
+    "paths": { "@a11ign/foresay": ["./src/index.ts"] }
   },
-  "include": ["src/**/*.ts", "agreement/**/*.ts", "test-setup/**/*.ts", "test-setup/**/*.d.mts", "rslib.config.ts"]
+  "include": ["src/**/*.ts", "agreement/**/*.ts", "test-setup/**/*.ts", "test-setup/**/*.d.mts", "rslib.config.ts", "sample-suite/**/*.ts"]
 }

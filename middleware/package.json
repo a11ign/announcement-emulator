@@ -60,6 +60,7 @@
     "prepack": "rslib build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "rstest run"
+    "test": "rstest run",
+    "test:sample-suite": "cd sample-suite && playwright test --config playwright.plain.config.ts --project=field"
   }
 }

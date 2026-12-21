@@ -12,14 +12,17 @@ function childEnv(): NodeJS.ProcessEnv {
   return Object.fromEntries(keep.flatMap((key) => (process.env[key] === undefined ? [] : [[key, process.env[key]]])));
 }
 
-test("a page under the corpus project is in the fleet's window, innerWidth 1904 x innerHeight 1041", async () => {
-  const args = ["node_modules/@playwright/test/cli.js", "test", "--config", "window.check.config.ts", "--reporter=line", `--output=${mkdtempSync(join(tmpdir(), "window-check-"))}`];
-  let output = "";
+function runChild(args: string[]): string {
   try {
-    output = execFileSync(process.execPath, args, { encoding: "utf8", env: childEnv() });
+    return execFileSync(process.execPath, args, { encoding: "utf8", env: childEnv() });
   } catch (error) {
     const { stdout, stderr } = error as { stdout?: string; stderr?: string };
-    throw new Error(`the child run failed:\n${stdout ?? ""}\n${stderr ?? ""}`);
+    throw new Error(`the child run failed:\n${stdout ?? ""}\n${stderr ?? ""}`, { cause: error });
   }
+}
+
+test("a page under the corpus project is in the fleet's window, innerWidth 1904 x innerHeight 1041", async () => {
+  const args = ["node_modules/@playwright/test/cli.js", "test", "--config", "window.check.config.ts", "--reporter=line", `--output=${mkdtempSync(join(tmpdir(), "window-check-"))}`];
+  const output = runChild(args);
   expect(output).toContain("1 passed");
 });
