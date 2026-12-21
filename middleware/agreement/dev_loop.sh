@@ -271,8 +271,8 @@ read_pages() {
     jobs="$(budget_jobs)"
     [ -z "$jobs" ] || [ "$jobs" -ge "$SHARDS" ] || SHARDS="$jobs"
     workers="$SHARDS"; widest="$workers"
+    echo "$workers" > "$OUT/workers.txt"      # read_corpus says how many shards there were files for
   fi
-  echo "$widest" > "$OUT/workers.txt"
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
   status=0
   serve_frozen
@@ -283,7 +283,7 @@ read_pages() {
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     read_ok=1; read_corpus || read_ok=""      # asks again between batches, and leaves the widest of them in build_widest
-    [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"
+    [ "$SHARDS" -gt 1 ] || { [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"; }
     [ -n "$read_ok" ] || { status=1; continue; }      # a batch that left nothing: the batches before it are not the reading      # a batch that left nothing: the batches before it are not the reading
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
