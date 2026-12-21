@@ -7,8 +7,11 @@ import { treeSettingNote } from "./launch.ts";
 import { freePorts } from "./ports.ts";
 import { publishRun } from "./run.ts";
 import { Runtime, type DrainStats } from "./runtime.ts";
+import { assignHeard, judge, nearlySilentAnnotation, nearlySilentMessage, withNearlySilent, type NearlySilent } from "./silence.ts";
 import { agreementFor, loadSupported, withListError, type Agreement, type SupportedVersions } from "./supported.ts";
 
+/** How many nearly silent tests the terminal names before it counts the rest. */
+const MOST_NAMED = 5;
 interface ReporterOptions { bundle: string; sweeps?: boolean; verify?: boolean }
 interface Seen { test: TestCase; result: TestResult; worker: number; window: Window }
 
@@ -55,20 +58,33 @@ export default class AnnouncementsReporter implements Reporter {
     const drainMs = Date.now() - waited;
     const emulator = readManifestOrNull(this.options.bundle);
     let flagged = 0, unassigned = 0;
+    const silent: { title: string; nearly: NearlySilent }[] = [];
     this.runtimes.forEach((runtime, worker) => {
       const mine = this.seen.filter((s) => s.worker === worker);
       const agreement = this.agreement(runtime);
       const owned = assign(runtime.records.filter((rec) => rec.kind !== "start"), mine.map((s) => s.window));
       unassigned += owned.unassigned;
+      const heard = stats[worker]?.heard === undefined ? undefined : assignHeard(stats[worker]!.heard!, mine.map((s) => s.window));
       for (const { test, result, window } of mine) {
-        const output = describe(window, owned.byWindow.get(window) ?? [], emulator, { agreement, ...(runtime.failure ? { runtimeFailure: runtime.failure } : {}) });
+        const records = owned.byWindow.get(window) ?? [];
+        const described = describe(window, records, emulator, { agreement, ...(runtime.failure ? { runtimeFailure: runtime.failure } : {}) });
+        const nearly = judge({ window, steps: result.steps, records, heard: heard?.get(window), workerRecords: runtime.records, runtimeFailed: !!runtime.failure });
+        const output = nearly ? withNearlySilent(described, window, nearly) : described;
         result.attachments.push(...attachments(output));
-        test.annotations.push(...annotationsFor(output.flags));
+        test.annotations.push(...annotationsFor(output.flags), ...(nearly ? [nearlySilentAnnotation(nearly)] : []));
         flagged += output.flags.length;
+        if (nearly) silent.push({ title: window.title, nearly });
       }
     });
-    this.write(stats, drainMs, flagged, unassigned);
+    this.sayNearlySilent(silent);
+    this.write(stats, drainMs, { flagged, unassigned, nearlySilent: silent.length });
     await Promise.all(this.runtimes.map((r) => r.stop()));
+  }
+
+  /** Each test that is nearly silent, by name, at most `MOST_NAMED` of them and then how many more: the terminal is where a run that passed is read. */
+  private sayNearlySilent(silent: { title: string; nearly: NearlySilent }[]): void {
+    for (const { title, nearly } of silent.slice(0, MOST_NAMED)) console.error(`foresay: "${title}": ${nearlySilentMessage(nearly)}`);
+    if (silent.length > MOST_NAMED) console.error(`foresay: and ${silent.length - MOST_NAMED} more tests are nearly silent (see their attachments and run.json).`);
   }
 
   /** What a runtime that failed means for its tests: one that never booted said nothing for any, one that stopped later is missing what it had not sent. */
@@ -88,13 +104,13 @@ export default class AnnouncementsReporter implements Reporter {
     return { treeSource: "devtools", chromium: browserBuild(runtime.records), agreement: this.agreement(runtime).line, treeSourceUpAfterFirstTestStartedMs: at("tree-source"), devtoolsAttachedAfterFirstTestStartedMs: at("devtools") };
   }
 
-  private write(stats: DrainStats[], drainMs: number, flagged: number, unassigned: number): void {
+  private write(stats: DrainStats[], drainMs: number, { flagged, unassigned, nearlySilent: nearlySilentTests }: { flagged: number; unassigned: number; nearlySilent: number }): void {
     this.runtimes.forEach((r, i) => writeFileSync(join(this.dir, `records-${i}.json`), JSON.stringify(r.records, null, 1)));
     const lostEvents = stats.reduce((sum, s) => sum + (s.lostEvents ?? 0), 0);      // a runtime bundle of before counts none
-    const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure ? { failure: r.failure } : {}) })), tests: this.seen.length, flags: flagged, lostEvents, recordsOutsideAnyTest: unassigned };
+    const run = { label: "predicted NVDA speech: run summary", supportedVersionsError: this.supportedError, wallMs: Date.now() - this.started, drainMs, workers: this.runtimes.map((r, i) => ({ bootMs: r.bootMs, startup: this.startup(r, i), ...stats[i], ...(r.failure ? { failure: r.failure } : {}) })), tests: this.seen.length, flags: flagged, lostEvents, nearlySilentTests, recordsOutsideAnyTest: unassigned };
     writeFileSync(join(this.dir, "run.json"), JSON.stringify(run, null, 2));
     const sweepsNotMade = stats.reduce((sum, s) => sum + (s.failedSweeps ?? 0) + (s.skippedSweeps ?? 0), 0);      // failed, and refused by the runtime's bound
-    const gaps = [lostEvents ? `${lostEvents} events not told` : "", sweepsNotMade ? `${sweepsNotMade} sweeps not made` : ""].filter(Boolean);
+    const gaps = [lostEvents ? `${lostEvents} events not told` : "", sweepsNotMade ? `${sweepsNotMade} sweeps not made` : "", nearlySilentTests ? `${nearlySilentTests} ${nearlySilentTests === 1 ? "test" : "tests"} nearly silent` : ""].filter(Boolean);
     const notTold = gaps.length ? `, ${gaps.join(", ")} (see run.json)` : "";
     console.log(`foresay: predicted NVDA speech attached to ${this.seen.length} tests, ${flagged} flags${notTold}; the runtime waited ${drainMs} ms at the end (${join(this.dir, "run.json")})`);
   }

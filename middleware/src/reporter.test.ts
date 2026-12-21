@@ -4,21 +4,26 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import AnnouncementsReporter from "./reporter.ts";
-import { ATTACH_TEXT } from "./label.ts";
+import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "./label.ts";
 
-/** Ends a run of one test for each runtime, each runtime answering its drain with `lost` events and, where it failed, why. */
-async function endOfRun(workers: { lost?: number; failedSweeps?: number; skippedSweeps?: number; failure?: string; bootMs?: number }[]) {
+interface Worker { lost?: number; failedSweeps?: number; skippedSweeps?: number; failure?: string; bootMs?: number; heard?: { page: number; t: number | null; url: string | null; keys: number; focusMoves: number }[]; pressed?: number; tests?: number; records?: Record<string, unknown>[] }
+
+/** `n` steps of Playwright's own form of a press. */
+const pressSteps = (n: number) => Array.from({ length: n }, () => ({ category: "pw:api", title: 'Press "Tab"', params: { key: "Tab" }, steps: [] }));
+
+/** Ends a run of tests for each runtime (one, unless `tests` says more), each runtime answering its drain with `lost` events and, where it failed, why, and with what it heard where it says. Each test's window is 0 to 1 ms and the next one's after it. */
+async function endOfRun(workers: Worker[]) {
   const reporter = new AnnouncementsReporter({ bundle: "/no/bundle" });
   const dir = mkdtempSync(join(tmpdir(), "ae-reporter-"));
-  const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: [], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost, failedSweeps: worker.failedSweeps, skippedSweeps: worker.skippedSweeps }), stop: async () => {} }));
-  const results = workers.map(() => ({ attachments: [] as { name: string; body: Buffer }[] }));
-  const seen = results.map((result, worker) => ({ test: { annotations: [] }, result, worker, window: { title: `t${worker}`, start: 0, end: 1 } }));
+  const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: worker.records ?? [{ kind: "start", what: "devtools", t: 0 }], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost, failedSweeps: worker.failedSweeps, skippedSweeps: worker.skippedSweeps, ...(worker.heard ? { heard: worker.heard } : {}) }), stop: async () => {} }));
+  const seen = workers.flatMap((worker, w) => Array.from({ length: worker.tests ?? 1 }, (_, i) => ({ test: { annotations: [] as { type: string; description: string }[] }, result: { attachments: [] as { name: string; body: Buffer }[], steps: pressSteps(worker.pressed ?? 0) }, worker: w, window: { title: `t${w}${i ? `.${i}` : ""}`, start: i * 100000, end: i * 100000 + 1 } })));
   Object.assign(reporter, { dir, runtimes, seen });
   const said: string[] = [], log = console.log, error = console.error;
   console.log = console.error = (line: string) => { said.push(line); };
   try { await reporter.onEnd(); } finally { console.log = log; console.error = error; }
-  const texts = results.map((r) => r.attachments.find((a) => a.name === ATTACH_TEXT)!.body.toString());
-  return { run: JSON.parse(readFileSync(join(dir, "run.json"), "utf8")), said: said.join("\n"), texts };
+  const texts = seen.map((s) => s.result.attachments.find((a) => a.name === ATTACH_TEXT)!.body.toString());
+  const jsons = seen.map((s) => JSON.parse(s.result.attachments.find((a) => a.name === ATTACH_JSON)!.body.toString()));
+  return { run: JSON.parse(readFileSync(join(dir, "run.json"), "utf8")), said: said.join("\n"), texts, jsons, annotations: seen.map((s) => s.test.annotations) };
 }
 
 test("the run's summary and its last line say how many events were not told (A11-591)", async () => {
@@ -59,4 +64,69 @@ test("the tests of a runtime that did not reach the end of the run say so, and t
   assert.doesNotMatch(texts[1]!, /did not reach the end/);
   assert.deepEqual(run.workers.map((x: { failure?: string }) => x.failure), ["the runtime exited 1", undefined]);
   assert.match(said, /runtime 0 did not reach the end of the run \(the runtime exited 1\)/);
+});
+
+const deaf = { heard: [{ page: 1, t: 10, url: "http://x/", keys: 0, focusMoves: 0 }], pressed: 162 };
+const SENTENCE = "this prediction is nearly silent. The test pressed 162 keys and Foresay heard 0 of them, so what NVDA would say is mostly missing here. Do not read this as a page with nothing to announce; run the test again.";
+
+test("a test that pressed keys no page heard says so under its name, in its JSON, its annotations, run.json and the closing line (A11-807)", async () => {
+  const { run, said, texts, jsons, annotations } = await endOfRun([deaf]);
+  assert.deepEqual(texts[0]!.split("\n").slice(1, 3), ["test: t0", `WARNING: ${SENTENCE}`]);
+  assert.deepEqual(jsons[0].nearlySilent, { cause: "unheard", keysPressed: 162, keysHeard: 0, focusMovesHeard: 0, focusMovesPredicted: 0 });
+  assert.deepEqual(annotations[0], [{ type: ANNOTATION, description: `nearly-silent: ${SENTENCE}` }]);
+  assert.equal(run.nearlySilentTests, 1);
+  assert.equal(run.flags, 0);      // a flag is about the page, and this is about Foresay
+  assert.match(said, /1 tests, 0 flags, 1 test nearly silent \(see run\.json\); the runtime waited/);
+  assert.match(said, /foresay: "t0": this prediction is nearly silent\./);
+});
+
+test("a test whose page's focus moves were heard and not told says so in the words of its cause", async () => {
+  const records = [{ kind: "start", what: "devtools", t: 0 }, { kind: "speech", t: 5, cause: "focus", page: 1 }, { kind: "speech", t: 6, cause: "focus", page: 1 }];
+  const { texts, jsons } = await endOfRun([{ records, heard: [{ page: 1, t: 1, url: "http://x/", keys: 168, focusMoves: 160 }], pressed: 162 }]);
+  assert.match(texts[0]!, /WARNING: this prediction is nearly silent\. The page reported 160 focus moves and Foresay predicted speech for 2 of them, so what/);
+  assert.equal(jsons[0].nearlySilent.cause, "untold");
+});
+
+test("a test is not failed by it: the attachments and annotations are added and the result is left as it is", async () => {
+  const { annotations } = await endOfRun([deaf]);
+  assert.deepEqual(annotations[0]!.map((a) => a.type), [ANNOTATION]);
+});
+
+test("a run that heard what its tests pressed is as it was: no warning, no field, a closing line without the count", async () => {
+  const { run, said, texts, jsons, annotations } = await endOfRun([{ heard: [{ page: 1, t: 10, url: "http://x/", keys: 168, focusMoves: 160 }], pressed: 162, records: [{ kind: "start", what: "devtools", t: 0 }, ...Array.from({ length: 160 }, (_, i) => ({ kind: "speech", t: 11 + i, cause: "focus", page: 1 }))] }]);
+  assert.doesNotMatch(texts[0]!, /WARNING|nearly silent/);
+  assert.equal("nearlySilent" in jsons[0], false);
+  assert.deepEqual(annotations[0], []);
+  assert.equal(run.nearlySilentTests, 0);
+  assert.doesNotMatch(said, /nearly silent/);
+  assert.match(said, /1 tests, 0 flags; the runtime waited/);
+});
+
+test("a runtime of an older bundle, which says nothing of what it heard, is not judged", async () => {
+  const { run, said, texts } = await endOfRun([{ pressed: 162 }]);
+  assert.doesNotMatch(texts[0]!, /nearly silent/);
+  assert.equal(run.nearlySilentTests, 0);
+  assert.doesNotMatch(said, /nearly silent/);
+});
+
+test("a runtime that failed is not judged: its own failure is what the report says", async () => {
+  const { texts } = await endOfRun([{ ...deaf, failure: "the runtime exited 1" }]);
+  assert.doesNotMatch(texts[0]!, /nearly silent/);
+});
+
+test("a test the runtime never reached is not judged", async () => {
+  const { texts } = await endOfRun([{ ...deaf, heard: [], records: [] }]);
+  assert.doesNotMatch(texts[0]!, /nearly silent/);
+});
+
+test("the terminal names at most 5 tests that are nearly silent and then counts the rest", async () => {
+  const { run, said } = await endOfRun([{ ...deaf, tests: 7, heard: Array.from({ length: 7 }, (_, i) => ({ page: i + 1, t: i * 100000 + 10, url: "http://x/", keys: 0, focusMoves: 0 })) }]);
+  assert.equal(run.nearlySilentTests, 7);
+  assert.equal(said.split("\n").filter((line) => /^foresay: "t0/.test(line)).length, 5);
+  assert.match(said, /foresay: and 2 more tests are nearly silent/);
+  assert.match(said, /7 tests, 0 flags, 7 tests nearly silent \(see run\.json\)/);
+});
+
+test("the closing line puts the count beside the events not told", async () => {
+  assert.match((await endOfRun([{ ...deaf, lost: 4 }])).said, /0 flags, 4 events not told, 1 test nearly silent \(see run\.json\);/);
 });
