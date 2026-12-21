@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Harbour weather</title>
+<style>
+  body { font: 16px sans-serif; margin: 0; }
+  .back-to-top { position: fixed; right: 20px; bottom: 20px; width: 60px; height: 60px; display: none; }
+  .back-to-top.shown { display: flex; }
+  .menu { display: none; }
+</style></head>
+<body id="top">
+<header><h1>Harbour weather</h1><nav aria-label="Main"><a href="/tides">Tides</a> <a href="/storms">Storms</a> <a href="/charts">Charts</a></nav></header>
+<main>
+  <h2>Today</h2>
+  <p>Wind from the north, a light swell, and clear skies until the evening.</p>
+  <p style="margin-top:900px">Tomorrow the swell grows and the harbour closes at noon.</p>
+  <h2>Contact</h2>
+  <p>Write to the harbour office.</p>
+</main>
+<footer>
+  <a href="/about">About the station</a> <a href="/privacy">Privacy</a> <a href="/accessibility">Accessibility</a>
+  <nav class="menu"><a href="#top"><svg role="img" aria-label="Menu top"><title>Menu top</title></svg></a></nav>
+  <a href="#top" hidden>Top of the page</a>
+  <a href="#top" class="back-to-top" title="Back to top" aria-hidden="true" tabindex="-1"><svg role="img" width="40" height="40"><title>Back to top</title></svg></a>
+</footer>
+<script>
+  // what noaa.gov and epa.gov do: the control is drawn, and told to a screen reader, once the page has been scrolled
+  addEventListener('scroll', () => { const link = document.querySelector('.back-to-top'); link.classList.toggle('shown', scrollY > 200); link.setAttribute('aria-hidden', scrollY > 200 ? 'false' : 'true'); });
+</script>
+<div id="after-the-footer" onclick="void 0"></div>
+</body></html>
