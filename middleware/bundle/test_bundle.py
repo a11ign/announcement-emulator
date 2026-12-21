@@ -268,9 +268,9 @@ class Lean(unittest.TestCase):
                          f'{SITE}/fast_diff_match_patch.cpython-313-x86_64-linux-gnu.so', f'{SITE}/fast_diff_match_patch-2.1.0.dist-info/top_level.txt', f'{SITE}/serial/__init__.py'} <= self.left)
         self.assertFalse(any(p.startswith((f'{SITE}/nh3', f'{SITE}/pip')) for p in self.left))
 
-    def test_nvda_is_one_tree_of_the_files_the_list_names_and_english(self):
+    def test_nvda_is_one_tree_of_the_files_the_list_names_english_and_the_symbols_of_every_language(self):
         nvda = {p for p in self.left if p.startswith('nvda-')}
-        self.assertEqual(nvda, {'nvda-src/copying.txt', 'nvda-src/source/speech/__init__.py', 'nvda-src/source/speech/speech.py', 'nvda-src/source/oleacc.py', 'nvda-src/source/locale/en/cldr.dic', 'nvda-src/source/locale/en/symbols.dic',
+        self.assertEqual(nvda, {'nvda-src/copying.txt', 'nvda-src/source/speech/__init__.py', 'nvda-src/source/speech/speech.py', 'nvda-src/source/oleacc.py', 'nvda-src/source/locale/en/cldr.dic', 'nvda-src/source/locale/en/symbols.dic', 'nvda-src/source/locale/de/symbols.dic',
                                 'nvda-src/tests/system/libraries/SystemTestSpy/speechSpyGlobalPlugin.py', 'nvda-src/tests/system/nvdaSettingsFiles/standard-dontShowWelcomeDialog.ini'})
         for gone in ('nvda-appdir', 'cldr-src', 'chromium-src'): self.assertFalse((self.root / gone).exists(), gone)
 
