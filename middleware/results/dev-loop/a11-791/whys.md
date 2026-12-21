@@ -136,3 +136,38 @@ Nothing in Foresay's predictor, so nothing is measured. P3's causes are the work
 The replay decides "no page may drop": 25 field-click units went from miss to agree on 25 pages, and no unit went the other way, no page is lower. Each gain is under 0.3 points, the stop rule's line.
 
 The one live reading of this change was hit by host memory freezes (`state quiet` on 28 of 30 pages that moved, by `reading_diff.py`), so **no figure of it is quoted**. It is to be taken again once the host is calm, before a figure from a reading is quoted. 18114 on 160 showed the same in an earlier replay (8 `lists` units lost to a sweep `deadline`); replaying its recording again with the change gave all 8 back.
+
+## P4: `off screen` alone differs (30 rows read, 13 pages, both builds; the ticket counts 22 units on 8 pages)
+
+The rows are those of `units.jsonl` with `in_figure`, `verdict=miss` and the words equal once `off screen` is taken out of both. They fall into three causes, which go in different directions.
+
+### P4a: a clicked field that a shut box clips, with no tree after the click (Foresay says nothing; the fleet says `off screen`; 3 units, 18117 on both builds and 18145 on 159)
+
+**(1) What differs.** 18117, field click, both builds: the fleet says `Search for:, edit, focused, off screen, Search..., blank`; Foresay says the same words without `off screen`. 18145 on 159 is the same with `Search, edit, focused, off screen, Alt plus, s, search text ..., blank`.
+
+**(2) Why Foresay says it.** The unit's geometry columns show the tree in force at the click, `before_top` 5858 (18117) and 776 (18145), `before_offscreen` False, `before_clipped_by` set, `before_clipped_shut` True: the search field is inside a box of no width or height, so the tree has it on the page but a shut box clips it away. `stays_off_screen` (`predict.py`) reads two trees, the one in force and the first one read `SCROLL_SETTLED_MS` after the move, and the `after_*` columns are all empty: **no tree was read after the click**. The function returned `False` at `if before is None or after is None`, so the node was taken as on the screen.
+
+**(3) Why that differs from NVDA.** The click is the test's last act, so the recording ends within the 100 ms the rule waits for. Real NVDA does not wait for a second tree: it is told the object's state as the browser has it, and the browser says `off screen` of a node that a shut box clips, wherever it scrolls (the same fact `stays_clipped` uses where there are two trees, A11-627). The cause is Foresay's: a rule that needs a second tree to say what one tree already shows. It is in code, so it is fixed (below): with no tree after the move, a node that a shut box clips in the tree in force stays off screen. A box with some room is not told without the second tree, because it may have shown the node and scrolled on.
+
+### P4b: the tree has the node on the screen before the move and off it after, on a page that did not scroll (lead, not fixed here)
+
+18145 on 159, stop 1: `before_top` -227, `after_top` -143, `scroll_dy` 0, and the fleet says `off screen` where Foresay does not. The box of the skip links moved with the page unscrolled (a header drawn on the focus), which `came_on_screen` reads as the page drawing something. The tree after the move is the evidence here, and one page (18145) shows it, so no rule was tried: the replay of this step's keep rule is on P4a alone.
+
+### P4c: Foresay says `off screen`, the fleet does not (24 of the 30 rows, 8 pages)
+
+**(1) What differs.** 18513, `12 Dec 2026, link, focused, linked`: Foresay appends `off screen`. The same on 18146 (`Watch 2:08`, `Nation`), 18123 (`› ›`, `Climb the leagues`), 18124 and 18163 (`Skip to ... , link`), and on 18120 and 18135, which are page state (out of scope here).
+
+**(2) Why Foresay says it.** Both trees have the node off the screen and nothing moved between them (`stays` True in the row): 18513's `12 Dec 2026` and `6 Dec 2026` are 0x0 boxes (`before_width` 0, `before_height` 0), which `is_point` takes as off screen whatever the page does (A11-740); 18146's links are off in both trees with the page scrolled by 18 px in a tree read after the walk had moved on.
+
+**(3) Why that differs from NVDA.** The fleet's NVDA says nothing of them, so Chromium on Windows had them on the screen when NVDA read the object. Two data causes are read from the rows: a 0x0 link is not always off screen (18513's `12 Dec 2026` is, in the fleet's words, on it: the `is_point` rule has a counter-example of its own), and the trees are read up to 400 ms after a Tab that comes 110 ms after the last, so the "after" tree shows a later stop's page (18146). **Stopped here**: telling which needs the element's box at the moment of focus (`cdp.py`), which is the capture side and needs new recordings; the plan names it a follow-up. The README's passes 4, 7, 12, 13, 16 and 21 dropped six `off screen` rules for costing other pages what they gained, so none is tried.
+
+## Measured: step 3 (P4a's fix), `a781s3` recordings
+
+| | before (`main`, replayed) | after (replayed) |
+|---|---|---|
+| 159.0.8154.6 | 9920 of 10083 = 98.4% | 9922 of 10083 = 98.4% (+2) |
+| 160.0.8195.19 | 9869 of 10030 = 98.4% | 9870 of 10030 = 98.4% (+1) |
+
+The replay decides "no page may drop": compared unit by unit over both builds (37,623 units), three field-click units went from miss to agree (18117 on both builds, 18145 on 159) and none went the other way. 18108's field click (outside the figure, page state) changed its words on both builds and stays outside it. Each gain is under 0.3 points: the second measured step in a row under the stop rule's line (step 2 was whys only, so not measured).
+
+The one live reading (`atomaut budget run --jobs=8 ... dev_loop.sh --primary-only`, no `SHARDS`, no `env -u`) opened each build with "8 shards (default: min of 8 and 8 jobs)" and `workers.txt` holds 8, so #197 makes the env unnecessary. The reading ran 28 min 13 s because the host's memory froze the run for 21 minutes, and 160 read 80 pages of 83 (18509 lost 90 units, 18173 on 159 32): **no figure of it is quoted**. The three P4a units agree in it on both builds (they were misses in `a781s3`, so the live check could fail and did not).

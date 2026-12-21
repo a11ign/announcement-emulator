@@ -446,17 +446,23 @@ def stays_off_screen(trees, node, event):
     """Whether the browser could not bring `node` onto the screen when it took the focus. Chromium scrolls a focused element into view, so a node that was off the screen in the tree read before the move and
     still is in the first tree read `SCROLL_SETTLED_MS` after it, with no node coming into the viewport or leaving it between the two (the page was not scrolled), is one it could not scroll to: a link in a box fixed beyond the window, left of the page, in a clipped container, or on a page
     that cannot scroll (a consent notice has locked it). NVDA is told the object's state as the browser has it, and says `off screen`. Any scroll between the two trees is the browser bringing something into view, and says
-    nothing of this node (`stood_still` is the one exception: both trees say the page was not scrolled, and the box did not move): it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, or none after it, the node is taken as on the screen.
+    nothing of this node (`stood_still` is the one exception: both trees say the page was not scrolled, and the box did not move): it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, the node is taken as on the screen, and so it is where none is after it, unless a shut box clips it in the tree in force (`shut_in`: 18117's and 18145's clicked fields).
 
     A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
     that the Tab key still walks)."""
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
-    if before is None or after is None: return False
+    if before is None: return False
+    if after is None: return shut_in(node_of(before, node['uid']))      # no tree after the move (a click that ended the test): only a shut box is told without one (A11-791)
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False
     if stays_clipped(was, now): return True
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
     return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now)
+
+
+def shut_in(node):
+    """Whether a shut box (of no width or height) clips `node` away in the tree it is read from: whatever the browser scrolls, that box shows nothing of it (`stays_clipped` asks the same of two trees; A11-791 has one)."""
+    return node is not None and node.get('clippedBy') is not None and bool(node.get('clippedShut'))
 
 
 def came_on_screen(before, after):
@@ -481,7 +487,7 @@ def is_point(node):
 
 def focus_geometry(trees, node, event, stays):
     """What the two trees `stays_off_screen` reads hold of where `node` is, and what it decided from them: a diagnostic of agreement mode, for the table of units (A11-645). NVDA is told nothing of it. `after` is None
-    where no tree had been read `SCROLL_SETTLED_MS` after the move when it was told, as for an element that was on the screen (`waits_for_scroll`)."""
+    where no tree had been read `SCROLL_SETTLED_MS` after the move when it was told, as for an element that was on the screen (`waits_for_scroll`); `staysOffScreen` is then True only for a node a shut box clips (`shut_in`, A11-791), told from the one tree."""
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     return {'before': geometry_in(before, node['uid']), 'after': geometry_in(after, node['uid']), 'staysOffScreen': stays}
 
