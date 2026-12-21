@@ -463,8 +463,7 @@ def stood_still(before, after, was, now):
     """Whether the page was scrolled to the same place in both trees (each carries a viewport: a recording with none says nothing of it, and is not "the same view") and the node's box did not move: the page did not scroll, so whatever
     other nodes did between the trees (a header that collapsed, a notice that closed) did not bring this one onto the screen (A11-781)."""
     if not (before.get('viewport') and after.get('viewport')): return False
-    box = lambda node: node.get('location')
-    return same_view(before, after) and box(was) is not None and box(was) == box(now)
+    return same_view(before, after) and was.get('location') is not None and was.get('location') == now.get('location')
 
 
 def is_point(node):
