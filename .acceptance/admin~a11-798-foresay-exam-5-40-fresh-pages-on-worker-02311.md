@@ -1,12 +1,18 @@
-# A11-798 step 2 of 3: exam 5's Linux readings, the figure, and every Linux miss in a pattern
+# A11-798 step 3 of 3: how each of exam 5's miss patterns is followed up
 
-Commits `freeze-readings.json` (Foresay `30bff11`, named before the first reading), the two Linux frozen readings' scores, `page-counts.json` and the 95% intervals (`agreement/page_counts.py`), `unexplained-stops.md` (the class over the bar, unit by unit), `patterns.md` and `patterns.json` with `agreement/check_patterns.py`, and `README.md` with the verdict. The macOS readings were not measured (three CI runs lost shards to no runner).
+Each pattern in `patterns.json` now has `tickets` (P01: A11-804, A11-805; P03: A11-807) or a `request` for the ticket writer, and `check_patterns.py` fails a pattern with neither. Requests for P06, P04 and P05 are in the run's `writer-request.json`; the other nine are ready and not sent. The P04, P05, P09 and P14 text is corrected against the miss rows.
 
 Acceptance:
 ```bash
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_check_patterns.py'
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_page_counts.py'
 python3 middleware/agreement/check_patterns.py middleware/results/production-exam-5
+python3 - <<'PY'
+import json
+P=json.load(open('middleware/results/production-exam-5/patterns.json'))['patterns']
+assert {p['id']:p['tickets'] for p in P if 'tickets' in p}=={'P01':['A11-804','A11-805'],'P03':['A11-807']}
+assert len([p for p in P if 'request' in p])==12
+PY
 R=middleware/results/production-exam-5
 for b in 160.0.8195.19 159.0.8154.6; do python3 middleware/agreement/exam_interval.py $R/held-out/$b/devtools-linux/page-counts.json | tail -1; done
 python3 - <<'PY'
