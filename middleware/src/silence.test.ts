@@ -70,10 +70,13 @@ test("a test is not judged when the runtime never reached a page during it", () 
   assert.equal(judged({ heard: [], records: [], workerRecords: [{ kind: "start", what: "tree-source", t: 1100 }] }), null);
 });
 
-test("a test is judged when the runtime reached the browser in its window, or gave a record or a page of the test", () => {
+test("a test is judged when the runtime reached the browser in its window, or gave a page of the test", () => {
   assert.equal(judged({ heard: [], records: [] })?.cause, "unheard");
-  assert.equal(judged({ heard: [], records: [{ kind: "speech", t: 1500, cause: "load" }], workerRecords: [] })?.cause, "unheard");
   assert.equal(judged({ heard: [heard(0, 0)], records: [], workerRecords: [] })?.cause, "unheard");
+});
+
+test("a record of another page within the lag is no sign that a page of this test reached the runtime", () => {
+  assert.equal(judged({ heard: [], records: [{ kind: "speech", t: 1500, cause: "load" }], workerRecords: [] }), null);
 });
 
 test("a runtime that gave no count of what it heard, as a bundle of before, judges nothing", () => {

@@ -30,6 +30,10 @@ class WhatThePagesGave(Predicting):
         self.predictor.on_snapshot(page_tree(100))
         self.assertEqual([(h['t'], h['keys']) for h in self.predictor.finish()['heard']], [(100, 1)])
 
+    def test_an_event_with_no_address_does_not_take_the_page_s_address_away(self):
+        self.hear(key(50, page=1), dict(key(40, page=1), url=None, pageUrl=None))
+        self.assertEqual([(h['t'], h['url']) for h in self.predictor.finish()['heard']], [(40, 'http://x/')])
+
     def test_the_counts_are_kept_when_the_browser_is_reached_again(self):
         self.predictor.on_snapshot(page_tree(100))
         self.hear(key(110, page=1), focus(120, page=1))

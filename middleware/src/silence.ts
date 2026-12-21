@@ -72,7 +72,7 @@ export interface Judgement {
 export function judge({ window, steps, records, heard, workerRecords, runtimeFailed }: Judgement): NearlySilent | null {
   if (runtimeFailed || heard === undefined) return null;
   const startedInWindow = workerRecords.some((r) => r.kind === "start" && r.what === "devtools" && r.t >= window.start && r.t <= window.end + LAG_MS);
-  if (!startedInWindow && !heard.length && !records.length) return null;
+  if (!startedInWindow && !heard.length) return null;      // a record of another page that came within the lag is no sign that a page of this test reached the runtime
   const pressed = keysPressed(steps);
   const keysHeard = heard.reduce((sum, h) => sum + h.keys, 0);
   const focusMovesHeard = heard.reduce((sum, h) => sum + h.focusMoves, 0);

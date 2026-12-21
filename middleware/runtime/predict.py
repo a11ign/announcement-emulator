@@ -713,8 +713,8 @@ class Predictor:
         A page whose script is deaf gives trees and no events, which no count of what was told can show, since nothing was told: the middleware sets these against the keys the test pressed (`silence.ts`)."""
         if not isinstance(page, int) or isinstance(page, bool): return      # a recording of before names no page
         entry = self.heard.setdefault(page, {'page': page, 't': None, 'url': None, 'keys': 0, 'focusMoves': 0})
-        if is_time(t) and (entry['t'] is None or t < entry['t']): entry['t'] = t; entry['url'] = url
-        elif entry['url'] is None: entry['url'] = url
+        if is_time(t) and (entry['t'] is None or t < entry['t']): entry['t'] = t
+        if url and (entry['url'] is None or entry['t'] == t): entry['url'] = url      # the address of the earliest time, and never an empty one over a good one
         if kind == 'keydown': entry['keys'] += 1
         elif kind == 'focusin': entry['focusMoves'] += 1
 
