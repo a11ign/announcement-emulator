@@ -159,6 +159,7 @@ class Dom:
             layout = {}
             for row, node in enumerate(doc['layout']['nodeIndex']): layout[node] = row
             clickable = set(nodes.get('isClickable', {}).get('index', []))
+            pseudos = {i for i, kind in zip(nodes.get('pseudoType', {}).get('index', []), nodes.get('pseudoType', {}).get('value', [])) if strings[kind] in ('before', 'after')}
             contents = dict(zip(nodes.get('contentDocumentIndex', {}).get('index', []), nodes.get('contentDocumentIndex', {}).get('value', [])))
             backends, parents, names, kinds, attributes = nodes['backendNodeId'], nodes['parentIndex'], nodes['nodeName'], nodes['nodeType'], nodes['attributes']; base = s(doc.get('baseURL'))
             node_values = nodes.get('nodeValue') or []
@@ -177,6 +178,7 @@ class Dom:
                     values = [s(x) for x in doc['layout']['styles'][row]]
                     info['style'] = dict(zip(STYLES, values)) if values else {}
                     info['bounds'] = doc['layout']['bounds'][row]
+                    if parent >= 0 and i in pseudos: info['drawn'] = s(doc['layout']['text'][row]) or ''      # what a `::before` or `::after` puts on the screen, which its alternative text is not
                 self.by_backend[backend] = info
             # the language a node is in is the nearest lang attribute above it, else the document's
             index_of = {i: backend for i, backend in enumerate(nodes['backendNodeId'])}
@@ -610,6 +612,7 @@ class Converter:
         attrs = d.get('attrs', {}); style = d.get('style', {})
         name = n.get('name', {}).get('value', '') if isinstance(n.get('name'), dict) else ''
         value = n.get('value', {}).get('value') if isinstance(n.get('value'), dict) else None
+        if role == 'staticText' and 'drawn' in d: name = d['drawn']      # the text node the browser hangs on the pseudo-element itself is its CSS alternative text (`content: "x" / "alt"`): a link's name has it, the text NVDA reads in the page does not (A11-809)
         if attrs.get('aria-valuetext') and role in RANGE_ROLES: value = attrs['aria-valuetext']      # a range's words (aria-valuetext) are what it holds, as chrome.automation's `value`: the protocol's own `valuetext` property is empty
         title = title_under_empty_label(n.get('name', {}).get('sources')) if not name and isinstance(n.get('name'), dict) else None
         if title: name = title      # the field's own title, which an empty wrapping <label> hid from the protocol's name

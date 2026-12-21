@@ -36,4 +36,19 @@ class NumberField(unittest.TestCase):
         self.assertEqual((field['role'], field['textSelStart'], field['textSelEnd']), ('spinButton', 0, 1))
 
 
+class AlternativeText(unittest.TestCase):
+    """P02: a `::after` icon with CSS alternative text. NVDA says the alternative in the link's name on focus and not in the text of the page (quebec.ca's external links). The page has one such link and one with plain generated text."""
+    def texts(self, name):
+        nodes = axtree.Converter().convert(raw_of('alternative-text'))['nodes']
+        link = next(n for n in nodes if n['role'] == 'link' and n['name'].startswith(name))
+        return link['name'], [nodes[i].get('name', '') for i in link['childrenIx']]
+
+    def test_the_text_of_the_page_holds_what_is_drawn_and_the_name_keeps_the_alternative(self):
+        name, texts = self.texts('Report it')
+        self.assertEqual((name, texts), ('Report it Opens elsewhere.', ['Report it', '\ue89e']))
+
+    def test_generated_text_with_no_alternative_is_as_it_was(self):
+        self.assertEqual(self.texts('Plain'), ('Plain words', ['Plain ', 'words']))
+
+
 if __name__ == '__main__': unittest.main()
