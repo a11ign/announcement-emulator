@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 import dev_loop as loop            # noqa: E402
 import frozen_pages                # noqa: E402
 
-PREDICTOR_SIDE = ('predict.py', 'placeholder_settle.py', 'sweeper.py', 'flags.py', 'replay.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
+PREDICTOR_SIDE = ('predict.py', 'sweeper.py', 'flags.py', 'replay.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
 SKIPPED_DIRS = {'__pycache__', 'node_modules', 'test-results', 'playwright-report', 'dist', 'fixtures'}
 RECORDINGS = 'recordings.json'
 TIMES_IGNORED = ('ms', 'sweepMs')      # of a record: how long it took to make, measured in the sweeper and in the speech

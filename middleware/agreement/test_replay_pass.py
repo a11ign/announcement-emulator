@@ -43,7 +43,7 @@ class CaptureSide(unittest.TestCase):
 
     def test_a_change_to_the_predictor_side_or_a_test_or_what_is_installed_does_not(self):
         base = self.fingerprint()['capture']
-        for path in ('runtime__predict.py', 'runtime__placeholder_settle.py', 'runtime__sweeper.py', 'runtime__flags.py', 'runtime__replay.py', 'runtime__test_main.py', 'runtime__fixtures__x.jsonl', 'src__format.test.ts', 'sample-suite__node_modules__x__index.js',
+        for path in ('runtime__predict.py', 'runtime__sweeper.py', 'runtime__flags.py', 'runtime__replay.py', 'runtime__test_main.py', 'runtime__fixtures__x.jsonl', 'src__format.test.ts', 'sample-suite__node_modules__x__index.js',
                      'sample-suite__package-lock.json', 'bundle__test_bundle.py', 'agreement__measure.py'):
             with self.subTest(path): self.assertEqual(self.fingerprint(**{path: 'changed'})['capture'], base)
 
