@@ -1,12 +1,20 @@
-# A11-798 step 1 of 4: exam 5's rule, candidates and tools
+# A11-798 step 1 of 3: exam 5's capture and the pages that are in the exam
 
-Registers `production-exam-5` (48 pages, interleaved, 1920x1009), adds `exam-pages`, the page check and the interval, and commits the rule and 600 candidates before any is opened.
+Commits the capture's record (`boxes.md`, `fleet-job.json`) and `held-out-pages.json`, `frozen-pages.json` and `substitutions.json` from `production_exam.py exam-pages`: 38 pages (the reserves ran out), before any reading.
 
 Acceptance:
 ```bash
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam*.py'
-node --test middleware/agreement/exam_page_check.test.ts
-python3 middleware/agreement/make_freeze.py check middleware/results/production-exam-5/freeze.json
-python3 -c "import json;d=json.load(open('middleware/results/production-exam-5/selection.json'))['sample'];assert [p['role'] for p in d]==['exam']*40+['reserve']*8"
-python3 -c "import json;d=json.load(open('middleware/results/production-exam-5/candidates.json'))['candidates'];assert len(d)==600"
+python3 - <<'PY'
+import json
+R='middleware/results/production-exam-5/'
+frozen={p['address'] for p in json.load(open(R+'selection-frozen.json'))['sample']}
+kept=[p['address'] for p in json.load(open(R+'held-out-pages.json'))['sample']]
+assert len(kept)==38 and set(kept)<=frozen and kept==[p['address'] for p in json.load(open(R+'frozen-pages.json'))['sample']]
+sub=json.load(open(R+'substitutions.json'))
+assert len(sub)==10 and sum(1 for s in sub if s['in'])==8 and all(s['out'] not in kept for s in sub)
+reserves=[p['address'] for p in json.load(open(R+'selection-frozen.json'))['sample'] if p['role']=='reserve']
+assert [s['in'] for s in sub if s['in']]==reserves
+PY
+! grep -rn '192\.168\.' middleware/results/production-exam-5
 ```

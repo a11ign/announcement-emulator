@@ -1,0 +1,62 @@
+[
+ {
+  "out": "http://capture-host:18624/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18624/', 'Montgomery College Montgomery College, Maryland') and ('http://capture-host:18624/', 'Taskbar')",
+  "in": "http://capture-host:18608/"
+ },
+ {
+  "out": "http://capture-host:18650/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18650/', 'Cotopaxi - Gear For Good Free shipping on orders $99 plus') and ('http://capture-host:18650/', 'Taskbar')",
+  "in": "http://capture-host:18633/"
+ },
+ {
+  "out": "http://capture-host:18674/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18674/', 'NBC Bay Area – San Francisco news, weather, breaking news') and ('http://capture-host:18674/', 'Taskbar')",
+  "in": "http://capture-host:18662/"
+ },
+ {
+  "out": "http://capture-host:18698/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18698/', 'Hopper Book Hotels, Flights, Car Rentals and More') and ('http://capture-host:18698/', 'Taskbar')",
+  "in": "http://capture-host:18689/"
+ },
+ {
+  "out": "http://capture-host:18601/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18601/', 'Boston dot gov') and ('http://capture-host:18601/', 'Taskbar')",
+  "in": "http://capture-host:18712/"
+ },
+ {
+  "out": "http://capture-host:18625/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18625/', 'Explore the home of the Jayhawks The University of Kansas') and ('http://capture-host:18625/', 'Taskbar')",
+  "in": "http://capture-host:18609/"
+ },
+ {
+  "out": "http://capture-host:18652/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18652/', 'Stanley 1913 Drinkware and Gear Bottles, Tumblers, Growlers and More') and ('http://capture-host:18652/', 'Taskbar')",
+  "in": "http://capture-host:18634/"
+ },
+ {
+  "out": "http://capture-host:18675/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18675/', 'Vanity Fair - Entertainment, Politics, and Fashion News Vanity Fair') and ('http://capture-host:18675/', 'Taskbar')",
+  "in": "http://capture-host:18663/"
+ },
+ {
+  "out": "http://capture-host:18605/",
+  "role": "exam",
+  "why": "a capture of it failed twice or is missing",
+  "in": null
+ },
+ {
+  "out": "http://capture-host:18661/",
+  "role": "exam",
+  "why": "a capture of it failed twice or is missing",
+  "in": null
+ }
+]
