@@ -28,9 +28,9 @@ The page text of third parties stays on this host (ADR 0047): the examples are t
 * **By channel (build 160):** links 244 (118 of them the class over the bar, `unexplained, links`, judged in `unexplained-links.md`), headings 40, graphics 32, formFields 8, lists 7, landmarks 5. Pages with most: 18679 (28), 18600 (20), 18710 (19), 18602 (17), 18626 (16), 18663 (15).
 * **Example** (page 18686, links, index 47): the fleet `list, with 5 items, facebook, link`; Foresay `Business, link`. Headings (18657): the fleet `Almond Thumbprint Cookies, link, heading, level 5`; Foresay `CELESTIAL SHOWSTOPPER, link, heading, level 6`. A different element at the same index, almost never the same element at another one.
 * **Why 1:** the fleet's list and Foresay's agree index by index up to a place in the list and then name other elements; the fleet's lists are 43 to 71 long, Foresay's are the page's (page 18686 links: 51 against 182).
-* **Why 2:** in the fleet records of every one of these pages the channel's `observed.<channel>.stop` has `budget` (links 31 of 38 pages; the units of this pattern are on a list with a `budget` stop in 335 of 336 cases, the one other is a graphics list on page 18627, counted in P14's neighbour P13's pages and checked as `complete`). The worker's sweep starts at the page's end, walks backward, stops on `budget` part-way, and then walks forward from there, so the tail of the fleet's list repeats names from before it (108 of 108 tail units of the links class: the tail's link name is already earlier in the same fleet list; the Owner's comparison on 7 pages found 5 where nearly all names repeat, and 18706 and 18603 which fit only partly).
+* **Why 2:** in the fleet records of every one of these pages the channel's `observed.<channel>.stop` has `budget` (31 of the 38 pages carry a `budget` stop on links; every unit of this pattern is on a list whose fleet record has `budget`, by construction of the grouping). The worker's sweep starts at the page's end, walks backward, stops on `budget` part-way, and then walks forward from there, so the tail of the fleet's list repeats names from before it (108 of 108 tail units of the links class: the tail's link name is already earlier in the same fleet list; the Owner's comparison on 7 pages found 5 where nearly all names repeat, and 18706 and 18603 which fit only partly).
 * **Why 3 (the cause):** the worker's `forwardWalkAfter` (`screenreader-worker/src/sweep-walk-plan.ts:25`) knows `exhausted` and `cap` and answers `fromHere` to `budget` (A11-763's stop, `src/capture-probes.ts:1416`), and the measure takes only `cap` and `deadline` as a list cut short (`agreement/measure.py:84`, `SWEEP_LIMITS`). The worker and the measure, not Foresay's prediction. **Filed by the Owner as separate tickets; this exam requests none.**
-* Open: 1 unit of this pattern is on a list that is not `budget` (see the table's count above); and why 15 `budget` pages show no miss.
+* Open: why the 15 other `budget` pages show no `unexplained, links` miss; the tail repeats were counted by link name for the links class only, and the other channels' lists were not compared the same way.
 
 ## P02. Links: the head of the list differs: 10 / 10 units, 5 pages (18608, 18603, 18604, 18686, 18710)
 
@@ -62,14 +62,14 @@ The page text of third parties stays on this host (ADR 0047): the examples are t
 
 * **Example:** the fleet `FIT and WHOLESOME FOR A BALANCED LIFESTYLE, button, focused`; Foresay the same with `, off screen`. In the other direction, 9 units on 18633 and 18705: the fleet `Social Work, link, focused, linked, off screen`, Foresay without it.
 * **Why 1:** at that key press, Foresay's box says the element is outside the window and the fleet's NVDA does not (28 units), or the reverse (9 units).
-* **Why 2:** `runtime/axtree.py:12` and `:40` list `offscreen` as guessed from the box and the viewport; the units' `scroll-behavior` is `smooth` in 15 of the 28 first-direction units (the units table's `smooth-scroll` query, A11-627).
-* **Why 3:** the scroll the key press makes, and when the window is read: Foresay's and the fleet's differ in time. Open for the 13 units with `auto` scrolling.
+* **Why 2:** `runtime/axtree.py:12` and `:40` list `offscreen` as guessed from the box and the viewport; the units' `scroll-behavior` is `smooth` in 17 of the 28 first-direction units (the units table's `smooth-scroll` query, A11-627).
+* **Why 3:** the scroll the key press makes, and when the window is read: Foresay's and the fleet's differ in time. Open for the 11 units with `auto` scrolling.
 
 ## P07. A state word differs: 13 / 15 units, 6 pages (18659: 6, 18627: 4)
 
 * **Example:** `Quantity, spin button, focused, editable, selected 1` (fleet) against `... editable, 1` (Foresay), 6 units on 18659; `Toggle Main Navigation, menu button, focused, expanded` against `collapsed` (18627); `Next slide, button, focused` against `... unavailable, focused` (18706).
 * **Why 1:** one state word is in one phrase and not the other, or is the other word.
-* **Why 2:** `selected` on a spin button is NVDA's text selection (`axtree.py:12` lists the selection as not known); `expanded` and `collapsed` follow what the page's script did to the menu button before the key press; `unavailable` follows `aria-disabled` on a carousel button.
+* **Why 2:** `selected 1` on a spin button looks like NVDA's text selection (`axtree.py:12` lists the selection as not known; not checked in the capture); `expanded` and `collapsed` follow what the page's script did to the menu button before the key press; `unavailable` follows `aria-disabled` on a carousel button.
 * **Why 3:** Foresay (selection), the page's state at the press (the toggle), and open for `unavailable`.
 
 ## P08. The same words at another index: 8 / 7 units, 6 pages
