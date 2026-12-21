@@ -152,6 +152,12 @@ class AFrameThatTakesTheFocus(unittest.TestCase):
     def test_the_pages_own_window_does_not_tell_it(self):
         self.assertEqual(self.told('top'), [])
 
+    def test_it_says_nothing_of_whether_the_document_is_shown(self):
+        """A11-779: the emitted record has no `shown` key (an element's `focusin` has one), so the predictor leaves the document as the tree read it."""
+        told = self.told('frame')
+        self.assertTrue(told and all(note['frame'] for note in told))
+        self.assertTrue(all('shown' not in note for note in told))
+
 
 # A frame from another site that takes the focus and covers the page (A11-742): the page above hears a blur, and the frame is the active element with no document to read (`contentDocument` is null).
 AN_OVERLAY_FRAME = "globalThis.top = process.argv[2] === 'top' ? globalThis : {};\n" + A_PAGE + r"""
@@ -298,8 +304,6 @@ class WhetherAFocusedElementIsShown(unittest.TestCase):
     def test_a_check_that_throws_says_not_known(self):
         self.assertIsNone(self.shown(**{'data-closest-fails': 'yes'}))
 
-    def test_a_frames_own_focus_says_nothing_of_it(self):
-        self.assertNotIn('shown', cdp.LISTENER.split('const onFrameFocus')[1].split('send(')[1].split('\n')[0])
 
 
 class TheListener(unittest.TestCase):
