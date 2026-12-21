@@ -47,3 +47,14 @@ A11-781's closing note called the remaining misses "single units, none is a rule
 **What the record keeps (the Owner's decision of 09:30, A11-791).** The fleet record is NVDA's words (A11-790: guidepup matches NVDA's own log on 99.9% of read-through utterances), so the causes are Foresay's or the worker's recording rules. Rule (a), that on Tab NVDA speaks landmark context first and the record keeps only the control, was checked against the 7 pages: it does not explain stop 0. On 18111 the fleet's stop is the banner element itself (its own words are `banner landmark, focused`, not a context prefix), and on the other six the fleet's stop words carry no landmark prefix that Foresay's lack, or the reverse; the pages where stop 0 pairs with Foresay's stop 1 agree word for word, so a dropped context would have shown there as a prefix mismatch on many pages, and it does not. Rule (b), `phraseAction` skipping a phrase equal to the previous one (`screenreader-worker` `src/capture-pure.ts`), is applied to the read-through's phrases and not to Tab stops, so it is P3's to answer (step 2), not P2's. The A11-790 note itself is not in the worker checkout on this host, so its numbers are quoted from the ticket's decision and not re-read.
 
 **Whose cause.** NVDA's Tab and the walk's start, for the rows that are not P4: no code change.
+
+## Measured: step 1 (P1's fix), `a781s3` recordings
+
+| | before (`main`, replayed) | after (replayed) | one reading of the change |
+|---|---|---|---|
+| 159.0.8154.6 | 9909 of 10083 = 98.3% | 9920 of 10083 = 98.4% (+11) | 9559 of 9743 = 98.1% |
+| 160.0.8195.19 | 9855 of 10030 = 98.3% | 9869 of 10030 = 98.4% (+14) | 9736 of 10069 = 96.7% |
+
+The replay decides "no page may drop": 25 field-click units went from miss to agree on 25 pages, and no unit went the other way, no page is lower. Each gain is under 0.3 points, the stop rule's line.
+
+The one reading is lower than the replay on pages the change does not touch. `reading_diff.py causes` against the `a781s3` reading gives `state quiet` for 28 of 30 pages (the host was frozen for memory pressure three times during it) and `other` for 18506 on 160 (53 units, not a field click). That is the swing between readings that the plan names, not the change. 18114 on 160 showed the same in an earlier replay (8 `lists` units lost to a sweep `deadline`); replaying its recording again with the change gave all 8 back.
