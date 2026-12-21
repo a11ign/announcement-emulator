@@ -200,16 +200,18 @@ The one live reading (`atomaut budget run --jobs=8 ... dev_loop.sh --primary-onl
 
 ## Closing: the figure before and after, what is left, and what stopped the work
 
-**Combined figure** (`a781s3r1` recordings, `replay_pass.sh --primary-only`, 7 min 57 s). The "before" is a replay of `main` before step 1 and the "after" a replay of the head with steps 1 and 3, so both columns are the same kind of evidence. The `a781s3` column is A11-781's own live reading, taken before this ticket began; it is **not** the step-1 reading that the host's memory froze (no figure of that one is quoted anywhere) and is shown only to place the replay against it. Development figures on seen pages, never the production figure.
+**Combined figure.** Two kinds of evidence, each named. The **replay** decides "no page may drop"; the **live reading** gives the figure (the plan, and the Owner's decision of 13:55 on #204: one calm live reading of the head, sharded 8 ways, quoted beside the replay). Development figures on seen pages, never the production figure.
 
-| | before (`main` replayed) | after (replayed) | `a781s3`, A11-781's reading, for reference |
-|---|---|---|---|
-| 159.0.8154.6 | 9909 of 10083 = 98.3% | 9922 of 10083 = 98.4% (+13) | 9909 |
-| 160.0.8195.19 | 9855 of 10030 = 98.3% | 9870 of 10030 = 98.4% (+15) | 9861 |
+| | before (`main` replayed) | after (replayed) | after (live reading of the head) | `a781s3`, A11-781's reading, for reference |
+|---|---|---|---|---|
+| 159.0.8154.6 | 9909 of 10083 = 98.3% | 9922 = 98.4% (+13) | **9932 of 10083 = 98.5%**, 84 pages | 9909 = 98.3% |
+| 160.0.8195.19 | 9855 of 10030 = 98.3% | 9870 = 98.4% (+15) | **not quoted** (below) | 9861 = 98.3% |
+
+The live reading ran on a calm host (`atomaut budget run --jobs=8`, `dev_loop.sh --primary-only`, no `SHARDS` and no `env -u`; 160 opened with "8 shards (default: min of 8 and 8 jobs)" and `workers.txt` holds 8; 159 was read in batches), 13:31 to 14:01 UTC. **160's reading is not quoted**: it read 82 of 83 pages (18537 is absent) and 18539 lost 103 of its 230 units (127 agree), so the build's 9738 of 10005 is a reading that lost pages and not a figure; the Owner's decision says to quote the replay when a reading fails, and the 160 column is the replay's. On 159, the live figure is +23 units over `a781s3`'s reading and +10 over the replay, and two pages are 1 unit lower than the replay: 18135 (page state, out of scope) and 18539 (a page that lost its units on the other build, the same freeze). On 160, four pages are lower than the replay by 1 to 7 units (18117 by 2, 18146 by 7, 18173 by 1, 18176 by 1): these are readings' swings, not a change of these steps, whose replay has no page lower than its replayed baseline; their causes were not run through `reading_diff.py` here.
 
 Units gained by step: step 1 (P1) +11 and +14; step 3 (P4a) +2 and +1 (the replayed baselines). Steps 2 and 4 change no code. The misses fell from 343 (A11-781's reading) to 321 units (the replay).
 
-**No page is lower than the replayed baseline.** Against the `a781s3` reading one page is lower: 18146 on 160 is 6 units lower (204 to 198, six Tab stops where the fleet says `off screen` and Foresay does not). It is **not** from these steps: step 1's replayed baseline for 160 is already 9855, six under the live 9861, and the totals of this replay (9922, 9870) are step 3's exactly. It is the gap between a live reading and a replay on 18146, the P4c cause (the "after" tree is read on the walk's clock).
+**In the replay, no page is lower than the replayed baseline.** Against the `a781s3` reading one page is lower: 18146 on 160 is 6 units lower (204 to 198, six Tab stops where the fleet says `off screen` and Foresay does not). It is **not** from these steps: step 1's replayed baseline for 160 is already 9855, six under the live 9861, and the totals of this replay (9922, 9870) are step 3's exactly. It is the gap between a live reading and a replay on 18146, the P4c cause (the "after" tree is read on the walk's clock).
 
 **What is left, by cause** (321 units): 167 `unexplained`, 129 `no counterpart`, 11 `order`, 8 `language` (P6), 6 `history`. By page the most are 18135 (38) and 18120 (34), both page state and out of scope, then 18124 (33), 18144 (14), 18153 (12), 18146 (11), 18174 (10) and 18513 (10). By side: the P3 causes are the worker's (P3a) or the tree's (P3b, P3c, P3d, capture side); P4b and P4c need the box at the moment of focus (capture side); P2 is NVDA's `_tabOverride` model, not built (see below); P6 is `axtree.py` reading `xml:lang`.
 
