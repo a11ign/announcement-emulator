@@ -551,6 +551,42 @@ def held_before(page, event):
     return None, None
 
 
+TYPING_KEPT = 64      # of the keys and focus moves of a page, the newest (`note_typed`): what a focus move that still waits is answered against is a few seconds old at most
+
+
+def note_typed(typed, event):
+    """Keep, of a page's events, the time (and document) of each printable key typed into an editable field (what `on_key` echoes) and of each focus move, in `typed` under the page: `typed_after` reads which key came right after a focus move."""
+    kind = 'focus' if event.get('e') == 'focusin' else 'key' if is_typing(event) else None
+    if kind is None or not is_time(event.get('t')): return
+    line = typed.setdefault(event.get('page'), [])
+    line.append((event['t'], kind, event.get('doc')))
+    del line[:-TYPING_KEPT]
+
+
+def is_typing(event):
+    return event.get('e') == 'keydown' and not (event.get('ctrl') or event.get('alt') or event.get('meta')) and len(event.get('key') or '') == 1 and bool((event.get('at') or {}).get('editable'))
+
+
+def typed_after(typed, event):
+    """The time of the key the test typed into the field `event` moved the focus to, or None: the first thing the page's events show after the move is a printable key of the same document, and not another focus move (the element then lost the focus before any key)."""
+    after = sorted((entry for entry in typed.get(event.get('page'), ()) if entry[0] > event['t']), key=lambda entry: entry[0])
+    if not after or after[0][1] != 'key': return None
+    doc = after[0][2]
+    return after[0][0] if doc is None or event.get('doc') is None or doc == event['doc'] else None
+
+
+def before_typing(trees, snap, node, event, typed_at):
+    """(the tree and the node that tell a focus move that a printable key followed). `snap` is the tree that would answer. Where its read ended after the first key (`typed_at`) it shows the field with what was typed into it (the worker reads
+    a field's words before it types, and a test types 7 to 79 ms after the focus, while a tree takes 130 to 300 ms to read), and what the page made of that (`invalid entry`): the answer is the newest tree whose read ended by the key
+    and that has the very DOM node of the element, with the whole node from it. No further back than the tree in force at the move (`held_before`); with none, `snap` and `node` as they were (A11-791)."""
+    if typed_at is None or snap['t'] + snap.get('ms', 0) <= typed_at: return snap, node
+    for earlier in reversed(trees_since(trees, event['t'])):
+        if earlier['t'] + earlier.get('ms', 0) > typed_at: continue
+        found = node_of_element(earlier, event)
+        if found is not None: return earlier, found
+    return snap, node
+
+
 def grafted_focus(page, event):
     """(the tree in force at the move with the event's `focusTree` placed in it, the element's node there), or (None, None): where the event carries none, where no tree was in force (a tree read after the move never answers it: A11-597's Decisions), or where
     no ancestor of the element is in that tree."""
@@ -585,7 +621,7 @@ class Predictor:
         nvda = self.nvda = boot_nvda()
         self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
         self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
-        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.unfound = []      # `unfound`: focus moves given up on, each with its cause, until they are reported
+        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `unfound`: focus moves given up on, each with its cause, until they are reported
         self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0}
 
@@ -756,6 +792,7 @@ class Predictor:
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
         self.note_page_time(event['t'])
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
+        note_typed(self.typed, event)
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
             if page: page.quiet = None
@@ -897,6 +934,7 @@ class Predictor:
         if node is None:
             self.give_up(e)
             return True
+        snap, node = before_typing(page.trees, snap, node, e, typed_after(self.typed, e))      # the test typed into the field before this tree was read: it is told as it was when the typing began (A11-791)
         page.reports_focus = True
         if may_wait and not final and waits_for_scroll(page.trees, node, e): return SCROLLING
         if snap is not page.last: self.stats['earlierTreeFocus'] += 1
