@@ -379,14 +379,14 @@ def name_from(sources):
 LABEL_SOURCES = ('label', 'labelfor', 'labelwrapped')      # the protocol's `nativeSource` of a name taken from an element's <label>
 
 
-def title_under_empty_label(sources):
-    """The title of a field whose <label> has no words, as the protocol lists it: `superseded`, after the label that emptied the name (A11-781). chrome.automation, the tree a screen reader is given, names the field by that title
-    (`Search for:`, `nameFrom: title`). A name from `aria-labelledby` or `aria-label`, a label with words and a placeholder are none of this: they are left as the protocol gave them (a placeholder alone names nothing there)."""
+def source_under_empty_label(sources):
+    """The source that names a field whose <label> has no words, as the protocol lists it (A11-781): `superseded`, after the label that emptied the name. chrome.automation, the tree a screen reader is given, takes the first
+    later source that has a value (the title, else the placeholder) and says which it was in `nameFrom`. A name from `aria-labelledby` or `aria-label` ahead of the label, and a label with words, are none of this."""
     sources = sources or []
     for i, src in enumerate(sources):
         if src.get('nativeSource') in LABEL_SOURCES and src.get('type') == 'relatedElement' and 'value' in src and not src['value'].get('value'):
             if any(before.get('value', {}).get('value') for before in sources[:i]): return None
-            return next((later['value']['value'] for later in sources[i + 1:] if later.get('type') == 'attribute' and later.get('attribute') == 'title' and later.get('value', {}).get('value')), None)
+            return next((later for later in sources[i + 1:] if later.get('value', {}).get('value')), None)
     return None
 
 
@@ -608,13 +608,13 @@ class Converter:
         name = n.get('name', {}).get('value', '') if isinstance(n.get('name'), dict) else ''
         value = n.get('value', {}).get('value') if isinstance(n.get('value'), dict) else None
         if attrs.get('aria-valuetext') and role in RANGE_ROLES: value = attrs['aria-valuetext']      # a range's words (aria-valuetext) are what it holds, as chrome.automation's `value`: the protocol's own `valuetext` property is empty
-        title = title_under_empty_label(n.get('name', {}).get('sources')) if not name and isinstance(n.get('name'), dict) else None
-        if title: name = title      # the field's own title, which an empty wrapping <label> hid from the protocol's name
-        out = {'depth': depth, 'ix': i, 'uid': self.uid(key), 'role': role, 'nameFrom': 'title' if title else 'contents' if role in ('staticText', 'inlineTextBox') else name_from(n.get('name', {}).get('sources')),
+        under_label = source_under_empty_label(n.get('name', {}).get('sources')) if not name and isinstance(n.get('name'), dict) else None
+        if under_label: name = under_label['value']['value']      # the field's own title or placeholder, which an empty wrapping <label> hid from the protocol's name
+        out = {'depth': depth, 'ix': i, 'uid': self.uid(key), 'role': role, 'nameFrom': name_from([{**under_label, 'superseded': False}]) if under_label else 'contents' if role in ('staticText', 'inlineTextBox') else name_from(n.get('name', {}).get('sources')),
                'value': '' if value is None else str(value), 'indexInParent': 0, 'standardActions': ['doDefault'] if role not in ('inlineTextBox',) else [], 'hasPopup': '' if props.get('hasPopup') in (None, 'false') else props['hasPopup']}
         if name: out['name'] = name
         description = n.get('description', {}).get('value')
-        repeats_title = bool(title) and description == title      # build 160 repeats the title as the description of a field it names by it
+        repeats_title = bool(under_label) and description == name      # build 160 repeats the title as the description of a field it names by it
         if description and not repeats_title: out['description'] = description; out['descriptionFrom'] = description_from(attrs)
         if d.get('tag') and d['tag'] != '#text': out['htmlTag'] = '#document' if d['tag'] == '#document' else d['tag']
         if attrs.get('id'): out['htmlId'] = attrs['id']

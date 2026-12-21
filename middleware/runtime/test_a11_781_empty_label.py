@@ -1,8 +1,8 @@
-"""A11-781: a field inside an empty <label> is named by its title.
+"""A11-781: a field inside an empty <label> is named by its title, else its placeholder.
 
 The protocol (CDP) names `<label><input title="Search for:" placeholder="Search..."></label>` with an empty string: the empty wrapping label marks the title `superseded`. chrome.automation, the tree the
-browser hands a screen reader, names it `Search for:`, `nameFrom: title` (read live on Chrome 155 for the same markup), and the fleet's NVDA speaks that. A label with words wins as before, an `aria-label` or
-`aria-labelledby` name is never touched, and a placeholder alone names nothing in chrome.automation, so it names nothing here."""
+browser hands a screen reader, names it `Search for:`, `nameFrom: title` (read live on Chrome 155 for the same markup), and the fleet's NVDA speaks that. A label with words wins as before and an `aria-label` or
+`aria-labelledby` name is never touched. The rule is the plan's: the first later source with a value, with that source's `nameFrom` (title before placeholder)."""
 import gzip, json, os, unittest
 
 import axtree
@@ -44,12 +44,19 @@ class EmptyLabel(unittest.TestCase):
         node = field('Words', [*PREFIX, WORDS_LABEL, TITLE('T2')], description='T2')
         self.assertEqual((node['name'], node['nameFrom'], node['description']), ('Words', 'relatedElement', 'T2'))
 
-    def test_an_empty_label_and_only_a_placeholder_names_nothing(self):
+    def test_an_empty_label_and_only_a_placeholder_is_named_by_the_placeholder(self):
+        """The plan's rule (Owner's 06:30 Decision): the first later source with a value, with its own `nameFrom`."""
         node = field('', [*PREFIX, EMPTY_LABEL, TITLE(''), PLACEHOLDER('Only ph')])
-        self.assertNotIn('name', node); self.assertEqual(node['nameFrom'], 'none')
+        self.assertEqual((node['name'], node['nameFrom']), ('Only ph', 'placeholder'))
 
-    def test_an_empty_label_and_an_empty_title_names_nothing(self):
-        self.assertNotIn('name', field('', [*PREFIX, EMPTY_LABEL, TITLE('')]))
+    def test_the_title_comes_before_the_placeholder(self):
+        node = field('', [*PREFIX, EMPTY_LABEL, TITLE('Search for:'), PLACEHOLDER('Search...')])
+        self.assertEqual((node['name'], node['nameFrom']), ('Search for:', 'title'))
+
+    def test_an_empty_label_and_no_later_source_with_a_value_names_nothing(self):
+        node = field('', [*PREFIX, EMPTY_LABEL, TITLE(''), PLACEHOLDER('')])
+        self.assertNotIn('name', node); self.assertEqual(node['nameFrom'], 'none')
+        self.assertNotIn('name', field('', [*PREFIX, EMPTY_LABEL]))
 
     def test_an_aria_label_name_is_never_touched(self):
         node = field('Mine', [PREFIX[0], ARIA_LABEL('Mine'), EMPTY_LABEL, TITLE('Search for:')])
@@ -57,12 +64,12 @@ class EmptyLabel(unittest.TestCase):
 
     def test_an_aria_label_before_an_empty_label_with_no_name_is_left_alone(self):
         """A source with words ahead of the empty label means the name was not emptied by it: nothing is taken from the title."""
-        self.assertIsNone(axtree.title_under_empty_label([PREFIX[0], ARIA_LABEL('Mine'), EMPTY_LABEL, TITLE('Search for:')]))
+        self.assertIsNone(axtree.source_under_empty_label([PREFIX[0], ARIA_LABEL('Mine'), EMPTY_LABEL, TITLE('Search for:')]))
 
     def test_a_source_with_no_type_is_skipped_not_fatal(self):
         """The page is still converted: such a source was never read before."""
-        self.assertIsNone(axtree.title_under_empty_label([{'nativeSource': 'label', 'value': {'value': ''}}]))
-        self.assertEqual(axtree.title_under_empty_label([EMPTY_LABEL, {'superseded': True}, TITLE('Search for:')]), 'Search for:')
+        self.assertIsNone(axtree.source_under_empty_label([{'nativeSource': 'label', 'value': {'value': ''}}]))
+        self.assertEqual(axtree.source_under_empty_label([EMPTY_LABEL, {'superseded': True}, TITLE('Search for:')])['value']['value'], 'Search for:')
 
 
 if __name__ == '__main__': unittest.main()
