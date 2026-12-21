@@ -39,5 +39,7 @@ test("a page that passes has no reasons, and each rule gives its own", () => {
   assert.match(reasonsFor({ status: 403, title: "Home" })[0], /answers 403/);
   assert.match(reasonsFor({ status: 200, title: "Just a moment..." })[0], /bot check: the title/);
   assert.match(reasonsFor({ status: 200, title: "Home", frames: ["https://hcaptcha.com/captcha/v1/x"] })[0], /challenge frame/);
+  assert.deepEqual(reasonsFor({ status: 200, title: "Home", frames: ["https://challenges.cloudflare.com/turnstile/x"], consent: { layer: null, locksScroll: false, stopsOutside: 52 } }), []);
+  assert.match(reasonsFor({ status: 200, title: "Home", frames: ["https://challenges.cloudflare.com/turnstile/x"], consent: { layer: null, locksScroll: false, stopsOutside: 3 } })[0], /challenge frame/);
   assert.match(reasonsFor({ status: 200, title: "Home", consent: { layer: full, locksScroll: true, stopsOutside: 50 } })[0], /consent wall/);
 });

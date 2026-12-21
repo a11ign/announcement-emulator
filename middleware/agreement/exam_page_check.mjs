@@ -35,7 +35,9 @@ export function reasonsFor({ status, title, frames = [], consent }) {
   if (status !== 200) reasons.push(`the document answers ${status ?? "nothing"}, not 200`);
   if (isChallengeTitle(title)) reasons.push(`a bot check: the title is "${title}"`);
   const challenge = challengeFrames(frames);
-  if (challenge.length) reasons.push(`a bot check: a challenge frame (${new URL(challenge[0]).host})`);
+  // a challenge widget in a form (a captcha or a Turnstile frame) leaves the page usable: it is a bot check only when fewer than ten tab stops are left outside the layer
+  const leftUsable = consent && consent.stopsOutside >= MIN_STOPS_OUTSIDE;
+  if (challenge.length && !leftUsable) reasons.push(`a bot check: a challenge frame (${new URL(challenge[0]).host})`);
   if (consent && consentWall(consent)) reasons.push("a consent wall: a layer covers at least half the window and leaves no usable page");
   return reasons;
 }

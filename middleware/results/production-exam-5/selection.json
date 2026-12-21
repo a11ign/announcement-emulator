@@ -1,0 +1,2994 @@
+{
+ "rule": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sample": [
+  {
+   "url": "https://www.muenchen.de/",
+   "address": "https://www.muenchen.de/",
+   "candidate": "https://muenchen.de/",
+   "category": "gov",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 129,
+   "textFields": 1,
+   "title": "muenchen.de - Das offizielle Stadtportal für München - muenchen.de",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.montgomerycollege.edu/",
+   "address": "https://www.montgomerycollege.edu/",
+   "candidate": "https://montgomerycollege.edu/",
+   "category": "education",
+   "order": 1,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 94,
+   "textFields": 1,
+   "title": "Montgomery College | Montgomery College, Maryland",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.cotopaxi.com/",
+   "address": "https://www.cotopaxi.com/",
+   "candidate": "https://cotopaxi.com/",
+   "category": "commerce",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 100,
+   "textFields": 2,
+   "title": "Cotopaxi - Gear For Good | Free shipping on orders $99+",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.nbcbayarea.com/",
+   "address": "https://www.nbcbayarea.com/",
+   "candidate": "https://nbcbayarea.com/",
+   "category": "news",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 326,
+   "textFields": 1,
+   "title": "NBC Bay Area – San Francisco news, weather, breaking news",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://hopper.com/",
+   "address": "https://hopper.com/",
+   "candidate": "https://hopper.com/",
+   "category": "app-like",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 43,
+   "textFields": 1,
+   "title": "Hopper | Book Hotels, Flights, Car Rentals & More",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.boston.gov/",
+   "address": "https://www.boston.gov/",
+   "candidate": "https://boston.gov/",
+   "category": "gov",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 99,
+   "textFields": 4,
+   "title": "Boston.gov",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://ku.edu/",
+   "address": "https://ku.edu/",
+   "candidate": "https://ku.edu/",
+   "category": "education",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 49,
+   "textFields": 1,
+   "title": "Explore the home of the Jayhawks | The University of Kansas",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.stanley1913.com/",
+   "address": "https://www.stanley1913.com/",
+   "candidate": "https://stanley1913.com/",
+   "category": "commerce",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 105,
+   "textFields": 2,
+   "title": "Stanley 1913 Drinkware & Gear | Bottles, Tumblers, Growlers & More",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.vanityfair.com/",
+   "address": "https://www.vanityfair.com/",
+   "candidate": "https://vanityfair.com/",
+   "category": "news",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 168,
+   "textFields": 1,
+   "title": "Vanity Fair - Entertainment, Politics, and Fashion News | Vanity Fair",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://fly.io/",
+   "address": "https://fly.io/",
+   "candidate": "https://fly.io/",
+   "category": "app-like",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 78,
+   "textFields": 2,
+   "title": "Fly.io | Deploy apps and agents on hardware-isolated VMs",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.grandrapidsmi.gov/",
+   "address": "https://www.grandrapidsmi.gov/",
+   "candidate": "https://grandrapidsmi.gov/",
+   "category": "gov",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 68,
+   "textFields": 1,
+   "title": "Home | City of Grand Rapids, MI",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.nvcc.edu/",
+   "address": "https://www.nvcc.edu/",
+   "candidate": "https://nvcc.edu/",
+   "category": "education",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 84,
+   "textFields": 1,
+   "title": "Home | Northern Virginia Community College",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.nemoequipment.com/",
+   "address": "https://www.nemoequipment.com/",
+   "candidate": "https://nemoequipment.com/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "NEMO Equipment",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.nbcdfw.com/",
+   "address": "https://www.nbcdfw.com/",
+   "candidate": "https://nbcdfw.com/",
+   "category": "news",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 307,
+   "textFields": 1,
+   "title": "NBC 5 DFW – Dallas-Fort Worth news, weather, breaking news",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.pipedrive.com/",
+   "address": "https://www.pipedrive.com/",
+   "candidate": "https://pipedrive.com/",
+   "category": "app-like",
+   "order": 27,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 85,
+   "textFields": 1,
+   "title": "Sales CRM & Pipeline Management Software | Pipedrive",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.quebec.ca/",
+   "address": "https://www.quebec.ca/",
+   "candidate": "https://quebec.ca/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 147,
+   "textFields": 1,
+   "title": "Information et services du gouvernement du Québec | Gouvernement du Québec",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.wku.edu/",
+   "address": "https://www.wku.edu/",
+   "candidate": "https://wku.edu/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 76,
+   "textFields": 2,
+   "title": "WKU - Western Kentucky University",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://vinebox.com/",
+   "address": "https://vinebox.com/",
+   "candidate": "https://vinebox.com/",
+   "category": "commerce",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 51,
+   "textFields": 3,
+   "title": "VINEBOX",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.nbcchicago.com/",
+   "address": "https://www.nbcchicago.com/",
+   "candidate": "https://nbcchicago.com/",
+   "category": "news",
+   "order": 17,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 276,
+   "textFields": 1,
+   "title": "NBC 5 Chicago – Local news, weather, breaking news",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.honeycomb.io/",
+   "address": "https://www.honeycomb.io/",
+   "candidate": "https://honeycomb.io/",
+   "category": "app-like",
+   "order": 29,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 52,
+   "textFields": 2,
+   "title": "Honeycomb: AI-Ready Observability Platform",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.paris.fr:443/",
+   "address": "https://www.paris.fr:443/",
+   "candidate": "https://paris.fr/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 83,
+   "textFields": 1,
+   "title": "Paris.fr, site officiel de la Ville de Paris",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://bsu.edu/",
+   "address": "https://bsu.edu/",
+   "candidate": "https://bsu.edu/",
+   "category": "education",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 88,
+   "textFields": 1,
+   "title": "Ball State University | Muncie, Indiana | We Fly | Ball State University",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.shoppersdrugmart.ca/",
+   "address": "https://www.shoppersdrugmart.ca/",
+   "candidate": "https://shoppersdrugmart.ca/",
+   "category": "commerce",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 38,
+   "textFields": 1,
+   "title": "Shop Cosmetics, Skin care and Fragrance Online | Shoppers Drug Mart™",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.wbur.org/",
+   "address": "https://www.wbur.org/",
+   "candidate": "https://wbur.org/",
+   "category": "news",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 203,
+   "textFields": 2,
+   "title": "WBUR",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://webflow.com/",
+   "address": "https://webflow.com/",
+   "candidate": "https://webflow.com/",
+   "category": "app-like",
+   "order": 30,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 152,
+   "textFields": 6,
+   "title": "Webflow: The agentic web platform for modern businesses",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.oslo.kommune.no:443/",
+   "address": "https://www.oslo.kommune.no:443/",
+   "candidate": "https://oslo.kommune.no/",
+   "category": "gov",
+   "order": 14,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 46,
+   "textFields": 1,
+   "title": "Startsiden - Oslo kommune",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.usask.ca/",
+   "address": "https://www.usask.ca/",
+   "candidate": "https://usask.ca/",
+   "category": "education",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 57,
+   "textFields": 2,
+   "title": "University of Saskatchewan",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.stumptowncoffee.com/",
+   "address": "https://www.stumptowncoffee.com/",
+   "candidate": "https://stumptowncoffee.com/",
+   "category": "commerce",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 91,
+   "textFields": 7,
+   "title": "Craft Coffee Beans Online & In Shops | Stumptown Coffee Roasters",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.opb.org:443/",
+   "address": "https://www.opb.org:443/",
+   "candidate": "https://opb.org/",
+   "category": "news",
+   "order": 36,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 162,
+   "textFields": 2,
+   "title": "Oregon Public Broadcasting - OPB",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.headspace.com/",
+   "address": "https://www.headspace.com/",
+   "candidate": "https://headspace.com/",
+   "category": "app-like",
+   "order": 32,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 143,
+   "textFields": 1,
+   "title": "Mental Health App for Meditation & Sleep - Headspace",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://coloradosprings.gov/",
+   "address": "https://coloradosprings.gov/",
+   "candidate": "https://coloradosprings.gov/",
+   "category": "gov",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 89,
+   "textFields": 1,
+   "title": "Home Page | City of Colorado Springs",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.usm.edu/",
+   "address": "https://www.usm.edu/",
+   "candidate": "https://usm.edu/",
+   "category": "education",
+   "order": 20,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 59,
+   "textFields": 1,
+   "title": "The University of Southern Mississippi",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.bobsredmill.com/",
+   "address": "https://www.bobsredmill.com/",
+   "candidate": "https://bobsredmill.com/",
+   "category": "commerce",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 121,
+   "textFields": 1,
+   "title": "Bob's Red Mill Natural Foods | Bob's Red Mill Natural Foods",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://deadline.com/",
+   "address": "https://deadline.com/",
+   "candidate": "https://deadline.com/",
+   "category": "news",
+   "order": 43,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 253,
+   "textFields": 1,
+   "title": "Deadline – Hollywood Entertainment Breaking News",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.expensify.com/",
+   "address": "https://www.expensify.com/",
+   "candidate": "https://expensify.com/",
+   "category": "app-like",
+   "order": 36,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 69,
+   "textFields": 2,
+   "title": "Spend Management Software for Receipts & Expenses | Expensify",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.thorntonco.gov/",
+   "address": "https://www.thorntonco.gov/",
+   "candidate": "https://thorntonco.gov/",
+   "category": "gov",
+   "order": 20,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 50,
+   "textFields": 1,
+   "title": "City of Thornton",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://smccd.edu/",
+   "address": "https://smccd.edu/",
+   "candidate": "https://smccd.edu/",
+   "category": "education",
+   "order": 22,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 46,
+   "textFields": 1,
+   "title": "Home | SMCCCD Home | San Mateo County Community College District",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.buckmason.com/",
+   "address": "https://www.buckmason.com/",
+   "candidate": "https://buckmason.com/",
+   "category": "commerce",
+   "order": 23,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 88,
+   "textFields": 1,
+   "title": "Buck Mason® Official Site",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://www.nbcwashington.com/",
+   "address": "https://www.nbcwashington.com/",
+   "candidate": "https://nbcwashington.com/",
+   "category": "news",
+   "order": 54,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 302,
+   "textFields": 1,
+   "title": "NBC4 Washington – DC, Maryland, Virginia local news and weather",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://bitwarden.com/",
+   "address": "https://bitwarden.com/",
+   "candidate": "https://bitwarden.com/",
+   "category": "app-like",
+   "order": 46,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 145,
+   "textFields": 1,
+   "title": "Best Password Manager for Business, Enterprise & Personal | Bitwarden | Bitwarden",
+   "round": "production-exam-5",
+   "role": "exam"
+  },
+  {
+   "url": "https://manitoba.ca/",
+   "address": "https://manitoba.ca/",
+   "candidate": "https://manitoba.ca/",
+   "category": "gov",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "Province of Manitoba | Home Page",
+   "round": "production-exam-5",
+   "role": "reserve"
+  },
+  {
+   "url": "https://www.valpo.edu/",
+   "address": "https://www.valpo.edu/",
+   "candidate": "https://valpo.edu/",
+   "category": "education",
+   "order": 24,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 115,
+   "textFields": 1,
+   "title": "Valparaiso University",
+   "round": "production-exam-5",
+   "role": "reserve"
+  },
+  {
+   "url": "https://www.hellofresh.com:443/",
+   "address": "https://www.hellofresh.com:443/",
+   "candidate": "https://hellofresh.com/",
+   "category": "commerce",
+   "order": 26,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 292,
+   "textFields": 1,
+   "title": "HelloFresh® Meal Kits | Free KitchenAid Go® Cordless Hand Blender + 10 Free Meals",
+   "round": "production-exam-5",
+   "role": "reserve"
+  },
+  {
+   "url": "https://www.hollywoodreporter.com/",
+   "address": "https://www.hollywoodreporter.com/",
+   "candidate": "https://hollywoodreporter.com/",
+   "category": "news",
+   "order": 55,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 285,
+   "textFields": 1,
+   "title": "The Hollywood Reporter – Movie news, TV news, awards news, lifestyle news, business news and more from The Hollywood Reporter.",
+   "round": "production-exam-5",
+   "role": "reserve"
+  },
+  {
+   "url": "https://www.mural.co/",
+   "address": "https://www.mural.co/",
+   "candidate": "https://mural.co/",
+   "category": "app-like",
+   "order": 50,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "AI-powered visual workspace for team collaboration | Mural",
+   "round": "production-exam-5",
+   "role": "reserve"
+  },
+  {
+   "url": "https://columbusga.gov/",
+   "address": "https://columbusga.gov/",
+   "candidate": "https://columbusga.gov/",
+   "category": "gov",
+   "order": 23,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 61,
+   "textFields": 1,
+   "title": "Columbus Consolidated Government",
+   "round": "production-exam-5",
+   "role": "reserve"
+  },
+  {
+   "url": "https://cuhk.edu.hk/",
+   "address": "https://cuhk.edu.hk/",
+   "candidate": "https://cuhk.edu.hk/",
+   "category": "education",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 196,
+   "textFields": 1,
+   "title": "Home | The Chinese University of Hong Kong",
+   "round": "production-exam-5",
+   "role": "reserve"
+  },
+  {
+   "url": "https://www.bigagnes.com/",
+   "address": "https://www.bigagnes.com/",
+   "candidate": "https://bigagnes.com/",
+   "category": "commerce",
+   "order": 30,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 62,
+   "textFields": 1,
+   "title": "Sleeping Bags, Tents, Pads & Outdoor Gear | Big Agnes",
+   "round": "production-exam-5",
+   "role": "reserve"
+  }
+ ],
+ "rejected": [
+  {
+   "url": "https://corpuschristitx.gov/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://duluthmn.gov/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://bern.ch/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://edmonton.ca/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://phoenix.gov/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://novascotia.ca/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://houstontx.gov/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://chandleraz.gov/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://surpriseaz.gov/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://nashville.gov/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://montreal.ca/",
+   "category": "gov",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://murraystate.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://umanitoba.ca/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://kennesaw.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://wayne.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://ualr.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://canterbury.ac.nz/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://austincc.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://unf.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://csun.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://sdmiramar.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://ucf.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://mtsu.edu/",
+   "category": "education",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://leatherman.com/",
+   "category": "commerce",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://marinelayer.com/",
+   "category": "commerce",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://modcloth.com/",
+   "category": "commerce",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://sawyer.com/",
+   "category": "commerce",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://intelligentsia.com/",
+   "category": "commerce",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://repubblica.it/",
+   "category": "news",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://variety.com/",
+   "category": "news",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://overleaf.com/",
+   "category": "app-like",
+   "why": "needs a login: a visible password field"
+  },
+  {
+   "url": "https://haveibeenpwned.com/",
+   "category": "app-like",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://bill.com/",
+   "category": "app-like",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://wix.com/",
+   "category": "app-like",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://squarespace.com/",
+   "category": "app-like",
+   "why": "passed, after the first 48"
+  },
+  {
+   "url": "https://gov.sg/",
+   "category": "gov",
+   "why": "its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-2/candidates.json)"
+  },
+  {
+   "url": "https://toronto.ca/",
+   "category": "gov",
+   "why": "its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-2/candidates.json)"
+  },
+  {
+   "url": "https://johnlewis.com/",
+   "category": "commerce",
+   "why": "its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-2/candidates.json)"
+  },
+  {
+   "url": "https://screwfix.com/",
+   "category": "commerce",
+   "why": "its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-2/candidates.json)"
+  },
+  {
+   "url": "https://globalnews.ca/",
+   "category": "news",
+   "why": "its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-2/candidates.json)"
+  },
+  {
+   "url": "https://theconversation.com/",
+   "category": "news",
+   "why": "its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-2/candidates.json)"
+  },
+  {
+   "url": "https://helsinki.fi/",
+   "category": "gov",
+   "final": "https://www.helsinki.fi/en",
+   "why": "redirects to https://www.helsinki.fi/en: another page of its site"
+  },
+  {
+   "url": "https://galway.ie/",
+   "category": "gov",
+   "final": "https://www.galway.ie/en",
+   "why": "redirects to https://www.galway.ie/en: another page of its site"
+  },
+  {
+   "url": "https://orlando.gov/",
+   "category": "gov",
+   "final": "https://www.orlando.gov/Home",
+   "why": "redirects to https://www.orlando.gov/Home: another page of its site"
+  },
+  {
+   "url": "https://stockholm.se/",
+   "category": "gov",
+   "final": "https://start.stockholm/",
+   "why": "redirects to https://start.stockholm/: another host"
+  },
+  {
+   "url": "https://barcelona.cat/",
+   "category": "gov",
+   "final": "https://www.barcelona.cat/ca",
+   "why": "redirects to https://www.barcelona.cat/ca: another page of its site"
+  },
+  {
+   "url": "https://flgov.com/",
+   "category": "gov",
+   "final": "https://flgov.com/eog/",
+   "why": "redirects to https://flgov.com/eog/: another page of its site"
+  },
+  {
+   "url": "https://corkcity.ie/",
+   "category": "gov",
+   "final": "https://www.corkcity.ie/en/",
+   "why": "redirects to https://www.corkcity.ie/en/: another page of its site"
+  },
+  {
+   "url": "https://denvergov.org/",
+   "category": "gov",
+   "final": "https://denvergov.org/Home",
+   "why": "redirects to https://denvergov.org/Home: another page of its site"
+  },
+  {
+   "url": "https://service-public.fr/",
+   "category": "gov",
+   "final": "https://www.service-public.gouv.fr/",
+   "why": "redirects to https://www.service-public.gouv.fr/: another host"
+  },
+  {
+   "url": "https://zuerich.ch/",
+   "category": "gov",
+   "final": "https://www.zuerich.ch/artikel/zuerich/de.html",
+   "why": "redirects to https://www.zuerich.ch/artikel/zuerich/de.html: another page of its site"
+  },
+  {
+   "url": "https://calgary.ca/",
+   "category": "gov",
+   "final": "https://www.calgary.ca/home.html",
+   "why": "redirects to https://www.calgary.ca/home.html: another page of its site"
+  },
+  {
+   "url": "https://newcastle.gov.uk/",
+   "category": "gov",
+   "final": "https://new.newcastle.gov.uk/",
+   "why": "redirects to https://new.newcastle.gov.uk/: another host"
+  },
+  {
+   "url": "https://comune.roma.it/",
+   "category": "gov",
+   "final": "https://www.comune.roma.it/web/it/home.page",
+   "why": "redirects to https://www.comune.roma.it/web/it/home.page: another page of its site"
+  },
+  {
+   "url": "https://chicago.gov/",
+   "category": "gov",
+   "final": "https://www.chicago.gov/city/en.html",
+   "why": "redirects to https://www.chicago.gov/city/en.html: another page of its site"
+  },
+  {
+   "url": "https://uottawa.ca/",
+   "category": "education",
+   "final": "https://www.uottawa.ca/en",
+   "why": "redirects to https://www.uottawa.ca/en: another page of its site"
+  },
+  {
+   "url": "https://unibo.it/",
+   "category": "education",
+   "final": "https://www.unibo.it/it",
+   "why": "redirects to https://www.unibo.it/it: another page of its site"
+  },
+  {
+   "url": "https://up.pt/",
+   "category": "education",
+   "final": "https://www.up.pt/portal/pt/",
+   "why": "redirects to https://www.up.pt/portal/pt/: another page of its site"
+  },
+  {
+   "url": "https://uzh.ch/",
+   "category": "education",
+   "final": "https://www.uzh.ch/de.html",
+   "why": "redirects to https://www.uzh.ch/de.html: another page of its site"
+  },
+  {
+   "url": "https://uam.es/",
+   "category": "education",
+   "final": "https://www.uam.es/uam/inicio",
+   "why": "redirects to https://www.uam.es/uam/inicio: another page of its site"
+  },
+  {
+   "url": "https://dcccd.edu/",
+   "category": "education",
+   "final": "https://www.dallascollege.edu/",
+   "why": "redirects to https://www.dallascollege.edu/: another host"
+  },
+  {
+   "url": "https://iupui.edu/",
+   "category": "education",
+   "final": "https://indianapolis.iu.edu/",
+   "why": "redirects to https://indianapolis.iu.edu/: another host"
+  },
+  {
+   "url": "https://ilstu.edu/",
+   "category": "education",
+   "final": "https://illinoisstate.edu/",
+   "why": "redirects to https://illinoisstate.edu/: another host"
+  },
+  {
+   "url": "https://heidelberg.de/",
+   "category": "education",
+   "final": "https://www.heidelberg.de/hd/HD.html",
+   "why": "redirects to https://www.heidelberg.de/hd/HD.html: another page of its site"
+  },
+  {
+   "url": "https://uaf.edu/",
+   "category": "education",
+   "final": "https://www.uaf.edu/uaf/",
+   "why": "redirects to https://www.uaf.edu/uaf/: another page of its site"
+  },
+  {
+   "url": "https://stolaf.edu/",
+   "category": "education",
+   "final": "https://wp.stolaf.edu/",
+   "why": "redirects to https://wp.stolaf.edu/: another host"
+  },
+  {
+   "url": "https://ucc.ie/",
+   "category": "education",
+   "final": "https://www.ucc.ie/en/",
+   "why": "redirects to https://www.ucc.ie/en/: another page of its site"
+  },
+  {
+   "url": "https://syr.edu/",
+   "category": "education",
+   "final": "https://www.syracuse.edu:443/",
+   "why": "redirects to https://www.syracuse.edu:443/: its host is one the emulator was fitted or fixed on (middleware/results/production-exam-4-a11-765/held-out-pages.json)"
+  },
+  {
+   "url": "https://underarmour.com/",
+   "category": "commerce",
+   "final": "https://www.underarmour.com/en-us/",
+   "why": "redirects to https://www.underarmour.com/en-us/: another page of its site"
+  },
+  {
+   "url": "https://msrgear.com/",
+   "category": "commerce",
+   "final": "https://cascadedesigns.com/pages/msr",
+   "why": "redirects to https://cascadedesigns.com/pages/msr: another host"
+  },
+  {
+   "url": "https://chicos.com/",
+   "category": "commerce",
+   "final": "https://www.chicos.com/store",
+   "why": "redirects to https://www.chicos.com/store: another page of its site"
+  },
+  {
+   "url": "https://victorinox.com/",
+   "category": "commerce",
+   "final": "https://www.victorinox.com/en-GB/",
+   "why": "redirects to https://www.victorinox.com/en-GB/: another page of its site"
+  },
+  {
+   "url": "https://athleta.com/",
+   "category": "commerce",
+   "final": "https://athleta.gap.com/",
+   "why": "redirects to https://athleta.gap.com/: another host"
+  },
+  {
+   "url": "https://fisher-price.com/",
+   "category": "commerce",
+   "final": "https://shopping.mattel.com/en-gb/pages/fisher-price",
+   "why": "redirects to https://shopping.mattel.com/en-gb/pages/fisher-price: another host"
+  },
+  {
+   "url": "https://gymshark.com/",
+   "category": "commerce",
+   "final": "https://us.checkout.gymshark.com/",
+   "why": "redirects to https://us.checkout.gymshark.com/: another host"
+  },
+  {
+   "url": "https://reformation.com/",
+   "category": "commerce",
+   "final": "https://www.thereformation.com/",
+   "why": "redirects to https://www.thereformation.com/: another host"
+  },
+  {
+   "url": "https://goat.com/",
+   "category": "commerce",
+   "final": "https://www.goat.com/en-gb",
+   "why": "redirects to https://www.goat.com/en-gb: another page of its site"
+  },
+  {
+   "url": "https://bluebottlecoffee.com/",
+   "category": "commerce",
+   "final": "https://bluebottlecoffee.com/us/eng",
+   "why": "redirects to https://bluebottlecoffee.com/us/eng: another page of its site"
+  },
+  {
+   "url": "https://mattel.com/",
+   "category": "commerce",
+   "final": "https://shopping.mattel.com/en-gb/",
+   "why": "redirects to https://shopping.mattel.com/en-gb/: another host"
+  },
+  {
+   "url": "https://soma.com/",
+   "category": "commerce",
+   "final": "https://www.soma.com/store",
+   "why": "redirects to https://www.soma.com/store: another page of its site"
+  },
+  {
+   "url": "https://talbots.com/",
+   "category": "commerce",
+   "final": "https://www.talbots.com/homepage",
+   "why": "redirects to https://www.talbots.com/homepage: another page of its site"
+  },
+  {
+   "url": "https://faherty.com/",
+   "category": "commerce",
+   "final": "https://fahertybrand.com/?redirect_source=faherty.com",
+   "why": "redirects to https://fahertybrand.com/?redirect_source=faherty.com: another host"
+  },
+  {
+   "url": "https://puma.com/",
+   "category": "commerce",
+   "final": "https://uk.puma.com/uk/en",
+   "why": "redirects to https://uk.puma.com/uk/en: another host"
+  },
+  {
+   "url": "https://audible.com/",
+   "category": "commerce",
+   "final": "https://www.audible.co.uk/?ref=Adbl_ip_rdr_from_US&source_code=AUK30DFT1BkWS0826159058&ipRedirectFrom=US&ipRedirectOriginalURL=",
+   "why": "redirects to https://www.audible.co.uk/?ref=Adbl_ip_rdr_from_US&source_code=AUK30DFT1BkWS0826159058&ipRedirectFrom=US&ipRedirectOriginalURL=: another host"
+  },
+  {
+   "url": "https://missguided.com/",
+   "category": "commerce",
+   "final": "https://www.missguided.com/market-uk",
+   "why": "redirects to https://www.missguided.com/market-uk: another page of its site"
+  },
+  {
+   "url": "https://whitehouseblackmarket.com/",
+   "category": "commerce",
+   "final": "https://www.whitehouseblackmarket.com/store",
+   "why": "redirects to https://www.whitehouseblackmarket.com/store: another page of its site"
+  },
+  {
+   "url": "https://wish.com/",
+   "category": "commerce",
+   "final": "https://wish.shop/",
+   "why": "redirects to https://wish.shop/: another host"
+  },
+  {
+   "url": "https://johnstonmurphy.com/",
+   "category": "commerce",
+   "final": "https://www.johnstonmurphy.com/on/demandware.store/Sites-johnston-murphy-us-Site/en_US/Default-Start",
+   "why": "redirects to https://www.johnstonmurphy.com/on/demandware.store/Sites-johnston-murphy-us-Site/en_US/Default-Start: another page of its site"
+  },
+  {
+   "url": "https://fenty.com/",
+   "category": "commerce",
+   "final": "https://fentybeauty.com/",
+   "why": "redirects to https://fentybeauty.com/: another host"
+  },
+  {
+   "url": "https://buybuybaby.com/",
+   "category": "commerce",
+   "final": "https://buybuybaby.bedbathandbeyond.com/",
+   "why": "redirects to https://buybuybaby.bedbathandbeyond.com/: another host"
+  },
+  {
+   "url": "https://hautelook.com/",
+   "category": "commerce",
+   "final": "https://www.nordstromrack.com/shop/flash?hautelook_redirect=1",
+   "why": "redirects to https://www.nordstromrack.com/shop/flash?hautelook_redirect=1: another host"
+  },
+  {
+   "url": "https://wsbtv.com/",
+   "category": "news",
+   "final": "https://www.wsbtv.com/unavailable-location/",
+   "why": "redirects to https://www.wsbtv.com/unavailable-location/: another page of its site"
+  },
+  {
+   "url": "https://lemonde.fr/",
+   "category": "news",
+   "final": "https://www.lemonde.fr/en/",
+   "why": "redirects to https://www.lemonde.fr/en/: another page of its site"
+  },
+  {
+   "url": "https://kgw.com/",
+   "category": "news",
+   "final": "https://www.youtube.com/c/KGWNews8?cbrd=1&ucbcb=1",
+   "why": "redirects to https://www.youtube.com/c/KGWNews8?cbrd=1&ucbcb=1: its host is one the emulator was fitted or fixed on (middleware/results/production-exam-4-a11-765/held-out-pages.json)"
+  },
+  {
+   "url": "https://wsoctv.com/",
+   "category": "news",
+   "final": "https://www.wsoctv.com/unavailable-location/",
+   "why": "redirects to https://www.wsoctv.com/unavailable-location/: another page of its site"
+  },
+  {
+   "url": "https://wfaa.com/",
+   "category": "news",
+   "final": "https://www.youtube.com/c/Wfaa8?cbrd=1&ucbcb=1",
+   "why": "redirects to https://www.youtube.com/c/Wfaa8?cbrd=1&ucbcb=1: its host is one the emulator was fitted or fixed on (middleware/results/production-exam-4-a11-765/held-out-pages.json)"
+  },
+  {
+   "url": "https://msnbc.com/",
+   "category": "news",
+   "final": "https://www.ms.now/",
+   "why": "redirects to https://www.ms.now/: another host"
+  },
+  {
+   "url": "https://wdiv.com/",
+   "category": "news",
+   "final": "https://www.clickondetroit.com/",
+   "why": "redirects to https://www.clickondetroit.com/: another host"
+  },
+  {
+   "url": "https://derstandard.at/",
+   "category": "news",
+   "final": "https://www.derstandard.at/consent/tcf/",
+   "why": "redirects to https://www.derstandard.at/consent/tcf/: another page of its site"
+  },
+  {
+   "url": "https://kiro7.com/",
+   "category": "news",
+   "final": "https://www.kiro7.com/unavailable-location/",
+   "why": "redirects to https://www.kiro7.com/unavailable-location/: another page of its site"
+  },
+  {
+   "url": "https://wnyc.org/",
+   "category": "news",
+   "final": "https://wnyc.org/home",
+   "why": "redirects to https://wnyc.org/home: another page of its site"
+  },
+  {
+   "url": "https://wcco.com/",
+   "category": "news",
+   "final": "https://www.cbsnews.com/minnesota/",
+   "why": "redirects to https://www.cbsnews.com/minnesota/: its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-3/candidates.json)"
+  },
+  {
+   "url": "https://thedenverchannel.com/",
+   "category": "news",
+   "final": "https://www.denver7.com/",
+   "why": "redirects to https://www.denver7.com/: another host"
+  },
+  {
+   "url": "https://sportingnews.com/",
+   "category": "news",
+   "final": "https://www.sportingnews.com/uk",
+   "why": "redirects to https://www.sportingnews.com/uk: another page of its site"
+  },
+  {
+   "url": "https://rt.com/",
+   "category": "news",
+   "final": "https://rt-english.com/",
+   "why": "redirects to https://rt-english.com/: another host"
+  },
+  {
+   "url": "https://9news.com/",
+   "category": "news",
+   "final": "https://www.youtube.com/9news?cbrd=1&ucbcb=1",
+   "why": "redirects to https://www.youtube.com/9news?cbrd=1&ucbcb=1: its host is one the emulator was fitted or fixed on (middleware/results/production-exam-4-a11-765/held-out-pages.json)"
+  },
+  {
+   "url": "https://kare11.com/",
+   "category": "news",
+   "final": "https://www.youtube.com/c/kare11?cbrd=1&ucbcb=1",
+   "why": "redirects to https://www.youtube.com/c/kare11?cbrd=1&ucbcb=1: its host is one the emulator was fitted or fixed on (middleware/results/production-exam-4-a11-765/held-out-pages.json)"
+  },
+  {
+   "url": "https://king5.com/",
+   "category": "news",
+   "final": "https://www.youtube.com/@KING5Seattle?cbrd=1&ucbcb=1",
+   "why": "redirects to https://www.youtube.com/@KING5Seattle?cbrd=1&ucbcb=1: its host is one the emulator was fitted or fixed on (middleware/results/production-exam-4-a11-765/held-out-pages.json)"
+  },
+  {
+   "url": "https://kvue.com/",
+   "category": "news",
+   "final": "https://www.youtube.com/c/KVUETV?cbrd=1&ucbcb=1",
+   "why": "redirects to https://www.youtube.com/c/KVUETV?cbrd=1&ucbcb=1: its host is one the emulator was fitted or fixed on (middleware/results/production-exam-4-a11-765/held-out-pages.json)"
+  },
+  {
+   "url": "https://goal.com/",
+   "category": "news",
+   "final": "https://www.goal.com/en-gb",
+   "why": "redirects to https://www.goal.com/en-gb: another page of its site"
+  },
+  {
+   "url": "https://doodle.com/",
+   "category": "app-like",
+   "final": "https://doodle.com/en/",
+   "why": "redirects to https://doodle.com/en/: another page of its site"
+  },
+  {
+   "url": "https://paramountplus.com/",
+   "category": "app-like",
+   "final": "https://www.paramountplus.com/gb/",
+   "why": "redirects to https://www.paramountplus.com/gb/: another page of its site"
+  },
+  {
+   "url": "https://kayak.com/",
+   "category": "app-like",
+   "final": "https://www.kayak.co.uk/?ispredir=true",
+   "why": "redirects to https://www.kayak.co.uk/?ispredir=true: its host is one the emulator was fitted or fixed on (middleware/results/agreement-round-2/candidates.json)"
+  },
+  {
+   "url": "https://what3words.com/",
+   "category": "app-like",
+   "final": "https://what3words.com/pretty.needed.chill?redirect=true",
+   "why": "redirects to https://what3words.com/pretty.needed.chill?redirect=true: another page of its site"
+  },
+  {
+   "url": "https://garmin.com/",
+   "category": "app-like",
+   "final": "https://WWW.garmin.com/en-GB/",
+   "why": "redirects to https://WWW.garmin.com/en-GB/: another page of its site"
+  },
+  {
+   "url": "https://ubereats.com/",
+   "category": "app-like",
+   "final": "https://www.ubereats.com/gb",
+   "why": "redirects to https://www.ubereats.com/gb: another page of its site"
+  },
+  {
+   "url": "https://mullvad.net/",
+   "category": "app-like",
+   "final": "https://mullvad.net/en",
+   "why": "redirects to https://mullvad.net/en: another page of its site"
+  },
+  {
+   "url": "https://sphinx-doc.org/",
+   "category": "app-like",
+   "final": "https://www.sphinx-doc.org/en/master/",
+   "why": "redirects to https://www.sphinx-doc.org/en/master/: another page of its site"
+  },
+  {
+   "url": "https://peacocktv.com/",
+   "category": "app-like",
+   "final": "https://www.peacocktv.com/unavailable",
+   "why": "redirects to https://www.peacocktv.com/unavailable: another page of its site"
+  },
+  {
+   "url": "https://virustotal.com/",
+   "category": "app-like",
+   "final": "https://www.virustotal.com:443/gui/",
+   "why": "redirects to https://www.virustotal.com:443/gui/: another page of its site"
+  },
+  {
+   "url": "https://buttondown.email/",
+   "category": "app-like",
+   "final": "https://buttondown.com/",
+   "why": "redirects to https://buttondown.com/: another host"
+  },
+  {
+   "url": "https://max.com/",
+   "category": "app-like",
+   "final": "https://www.hbomax.com/",
+   "why": "redirects to https://www.hbomax.com/: another host"
+  },
+  {
+   "url": "https://square.com/",
+   "category": "app-like",
+   "final": "https://squareup.com/gb/en",
+   "why": "redirects to https://squareup.com/gb/en: another host"
+  },
+  {
+   "url": "https://rocket.chat/",
+   "category": "app-like",
+   "final": "https://rocketchat.com/",
+   "why": "redirects to https://rocketchat.com/: another host"
+  },
+  {
+   "url": "https://fitbit.com/",
+   "category": "app-like",
+   "final": "https://store.google.com/gb/category/watches_trackers?utm_source=fitbit_redirect&utm_medium=google_ooo&utm_campaign=category&ucbcb=1&hl=en-GB",
+   "why": "redirects to https://store.google.com/gb/category/watches_trackers?utm_source=fitbit_redirect&utm_medium=google_ooo&utm_campaign=category&ucbcb=1&hl=en-GB: another host"
+  },
+  {
+   "url": "https://tutanota.com/",
+   "category": "app-like",
+   "final": "https://tuta.com/",
+   "why": "redirects to https://tuta.com/: another host"
+  },
+  {
+   "url": "https://xero.com/",
+   "category": "app-like",
+   "final": "https://www.xero.com/uk/",
+   "why": "redirects to https://www.xero.com/uk/: another page of its site"
+  },
+  {
+   "url": "https://salesforce.com/",
+   "category": "app-like",
+   "final": "https://www.salesforce.com/uk/?ir=1&bc=OTH",
+   "why": "redirects to https://www.salesforce.com/uk/?ir=1&bc=OTH: another page of its site"
+  },
+  {
+   "url": "https://hulu.com/",
+   "category": "app-like",
+   "final": "https://www.disneyplus.com/",
+   "why": "redirects to https://www.disneyplus.com/: another host"
+  },
+  {
+   "url": "https://netflix.com/",
+   "category": "app-like",
+   "final": "https://www.netflix.com/gb/",
+   "why": "redirects to https://www.netflix.com/gb/: another page of its site"
+  },
+  {
+   "url": "https://convertkit.com/",
+   "category": "app-like",
+   "final": "https://kit.com/",
+   "why": "redirects to https://kit.com/: another host"
+  },
+  {
+   "url": "https://plaid.com/",
+   "category": "app-like",
+   "final": "https://plaid.com/en-gb/",
+   "why": "redirects to https://plaid.com/en-gb/: another page of its site"
+  },
+  {
+   "url": "https://macon-bibb.com/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 67,
+   "textFields": 0
+  },
+  {
+   "url": "https://southampton.gov.uk/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://cityofgrandjunction.com/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 8,
+   "textFields": 0
+  },
+  {
+   "url": "https://kk.dk/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 49,
+   "textFields": 0
+  },
+  {
+   "url": "https://wien.gv.at/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 66,
+   "textFields": 0
+  },
+  {
+   "url": "https://oxford.gov.uk/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://annarbor.org/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://springfield.il.us/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 38,
+   "textFields": 0
+  },
+  {
+   "url": "https://pa.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 40,
+   "textFields": 0
+  },
+  {
+   "url": "https://elpasotexas.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 61,
+   "textFields": 0
+  },
+  {
+   "url": "https://littlerock.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 75,
+   "textFields": 0
+  },
+  {
+   "url": "https://toledo.oh.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 50,
+   "textFields": 0
+  },
+  {
+   "url": "https://jacksonms.gov/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 38,
+   "textFields": 0
+  },
+  {
+   "url": "https://lubbock.us/",
+   "category": "gov",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://santarosa.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 95,
+   "textFields": 0
+  },
+  {
+   "url": "https://denison.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 90,
+   "textFields": 0
+  },
+  {
+   "url": "https://cuny.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 173,
+   "textFields": 0
+  },
+  {
+   "url": "https://unh.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 63,
+   "textFields": 0
+  },
+  {
+   "url": "https://drexel.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 66,
+   "textFields": 0
+  },
+  {
+   "url": "https://macalester.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 53,
+   "textFields": 0
+  },
+  {
+   "url": "https://fordham.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 65,
+   "textFields": 0
+  },
+  {
+   "url": "https://tulsacc.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 72,
+   "textFields": 0
+  },
+  {
+   "url": "https://siu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 53,
+   "textFields": 0
+  },
+  {
+   "url": "https://sorbonne-universite.fr/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 124,
+   "textFields": 0
+  },
+  {
+   "url": "https://oakland.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 108,
+   "textFields": 0
+  },
+  {
+   "url": "https://usd.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 74,
+   "textFields": 0
+  },
+  {
+   "url": "https://fresnostate.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 54,
+   "textFields": 0
+  },
+  {
+   "url": "https://louisville.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 60,
+   "textFields": 0
+  },
+  {
+   "url": "https://csulb.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 52,
+   "textFields": 0
+  },
+  {
+   "url": "https://binghamton.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 49,
+   "textFields": 0
+  },
+  {
+   "url": "https://southalabama.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 45,
+   "textFields": 0
+  },
+  {
+   "url": "https://tcu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://smu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 97,
+   "textFields": 0
+  },
+  {
+   "url": "https://sdsu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 68,
+   "textFields": 0
+  },
+  {
+   "url": "https://umt.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 65,
+   "textFields": 0
+  },
+  {
+   "url": "https://luc.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 52,
+   "textFields": 0
+  },
+  {
+   "url": "https://valdosta.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 75,
+   "textFields": 0
+  },
+  {
+   "url": "https://utk.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 49,
+   "textFields": 0
+  },
+  {
+   "url": "https://cmich.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://ntu.edu.sg/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 41,
+   "textFields": 0
+  },
+  {
+   "url": "https://msstate.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 82,
+   "textFields": 0
+  },
+  {
+   "url": "https://georgiasouthern.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 76,
+   "textFields": 0
+  },
+  {
+   "url": "https://hccs.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 89,
+   "textFields": 0
+  },
+  {
+   "url": "https://rit.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 155,
+   "textFields": 0
+  },
+  {
+   "url": "https://calpoly.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 57,
+   "textFields": 0
+  },
+  {
+   "url": "https://ecu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 66,
+   "textFields": 0
+  },
+  {
+   "url": "https://miamioh.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 70,
+   "textFields": 0
+  },
+  {
+   "url": "https://sjsu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 78,
+   "textFields": 0
+  },
+  {
+   "url": "https://wfu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 97,
+   "textFields": 0
+  },
+  {
+   "url": "https://du.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 90,
+   "textFields": 0
+  },
+  {
+   "url": "https://fiu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 57,
+   "textFields": 0
+  },
+  {
+   "url": "https://gwu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 78,
+   "textFields": 0
+  },
+  {
+   "url": "https://lu.se/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 67,
+   "textFields": 0
+  },
+  {
+   "url": "https://ndsu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 74,
+   "textFields": 0
+  },
+  {
+   "url": "https://pima.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 71,
+   "textFields": 0
+  },
+  {
+   "url": "https://wmich.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 60,
+   "textFields": 0
+  },
+  {
+   "url": "https://wsu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 200,
+   "textFields": 0
+  },
+  {
+   "url": "https://etsu.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://pdx.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 60,
+   "textFields": 0
+  },
+  {
+   "url": "https://uconn.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 68,
+   "textFields": 0
+  },
+  {
+   "url": "https://sdstate.edu/",
+   "category": "education",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 115,
+   "textFields": 0
+  },
+  {
+   "url": "https://misfitsmarket.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 47,
+   "textFields": 0
+  },
+  {
+   "url": "https://wholefoodsmarket.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 4,
+   "textFields": 1
+  },
+  {
+   "url": "https://sprouts.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 122,
+   "textFields": 0
+  },
+  {
+   "url": "https://yeti.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://crocs.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 113,
+   "textFields": 0
+  },
+  {
+   "url": "https://harveynorman.com.au/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://lulus.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://stance.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 86,
+   "textFields": 0
+  },
+  {
+   "url": "https://toms.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 120,
+   "textFields": 0
+  },
+  {
+   "url": "https://imperfectfoods.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 30,
+   "textFields": 0
+  },
+  {
+   "url": "https://menswearhouse.com/",
+   "category": "commerce",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://komonews.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 212,
+   "textFields": 0
+  },
+  {
+   "url": "https://bleacherreport.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 198,
+   "textFields": 0
+  },
+  {
+   "url": "https://wsmv.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 181,
+   "textFields": 0
+  },
+  {
+   "url": "https://abc7.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 163,
+   "textFields": 0
+  },
+  {
+   "url": "https://post-gazette.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 289,
+   "textFields": 0
+  },
+  {
+   "url": "https://dn.se/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 232,
+   "textFields": 0
+  },
+  {
+   "url": "https://kuow.org/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 117,
+   "textFields": 0
+  },
+  {
+   "url": "https://fortune.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 306,
+   "textFields": 0
+  },
+  {
+   "url": "https://calgaryherald.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://taipeitimes.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 71,
+   "textFields": 0
+  },
+  {
+   "url": "https://omaha.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 184,
+   "textFields": 0
+  },
+  {
+   "url": "https://thestar.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 236,
+   "textFields": 0
+  },
+  {
+   "url": "https://wbtv.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 168,
+   "textFields": 0
+  },
+  {
+   "url": "https://yle.fi/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 172,
+   "textFields": 0
+  },
+  {
+   "url": "https://svt.se/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 153,
+   "textFields": 0
+  },
+  {
+   "url": "https://wjla.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 195,
+   "textFields": 0
+  },
+  {
+   "url": "https://foxsports.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 179,
+   "textFields": 0
+  },
+  {
+   "url": "https://nzz.ch/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 340,
+   "textFields": 0
+  },
+  {
+   "url": "https://clarin.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 308,
+   "textFields": 0
+  },
+  {
+   "url": "https://wilmingtonbiz.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://sbsun.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 149,
+   "textFields": 0
+  },
+  {
+   "url": "https://mg.co.za/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 99,
+   "textFields": 0
+  },
+  {
+   "url": "https://milenio.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://sueddeutsche.de/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 635,
+   "textFields": 0
+  },
+  {
+   "url": "https://winnipegfreepress.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 313,
+   "textFields": 0
+  },
+  {
+   "url": "https://corriere.it/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 908,
+   "textFields": 0
+  },
+  {
+   "url": "https://lefigaro.fr/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 400,
+   "textFields": 0
+  },
+  {
+   "url": "https://koreatimes.co.kr/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 193,
+   "textFields": 0
+  },
+  {
+   "url": "https://dailymaverick.co.za/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 137,
+   "textFields": 0
+  },
+  {
+   "url": "https://vancouversun.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://si.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 266,
+   "textFields": 0
+  },
+  {
+   "url": "https://torontosun.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 258,
+   "textFields": 0
+  },
+  {
+   "url": "https://wral.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 206,
+   "textFields": 0
+  },
+  {
+   "url": "https://thedailystar.net/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 207,
+   "textFields": 0
+  },
+  {
+   "url": "https://news24.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 247,
+   "textFields": 0
+  },
+  {
+   "url": "https://aftenposten.no/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 54,
+   "textFields": 0
+  },
+  {
+   "url": "https://iol.co.za/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://mysanantonio.com/",
+   "category": "news",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 274,
+   "textFields": 0
+  },
+  {
+   "url": "https://stoplight.io/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 68,
+   "textFields": 0
+  },
+  {
+   "url": "https://docusaurus.io/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 44,
+   "textFields": 0
+  },
+  {
+   "url": "https://calm.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://mapbox.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 201,
+   "textFields": 0
+  },
+  {
+   "url": "https://bigcommerce.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 120,
+   "textFields": 0
+  },
+  {
+   "url": "https://keepass.info/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 37,
+   "textFields": 0
+  },
+  {
+   "url": "https://element.io/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 83,
+   "textFields": 0
+  },
+  {
+   "url": "https://jetbrains.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 116,
+   "textFields": 0
+  },
+  {
+   "url": "https://lyft.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://arxiv.org/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 257,
+   "textFields": 0
+  },
+  {
+   "url": "https://formspree.io/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 43,
+   "textFields": 0
+  },
+  {
+   "url": "https://ticketmaster.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 4,
+   "textFields": 0
+  },
+  {
+   "url": "https://last.fm/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://lastpass.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 177,
+   "textFields": 0
+  },
+  {
+   "url": "https://mathway.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 0,
+   "textFields": 0
+  },
+  {
+   "url": "https://babbel.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 63,
+   "textFields": 0
+  },
+  {
+   "url": "https://mattermost.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 117,
+   "textFields": 0
+  },
+  {
+   "url": "https://zoho.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 83,
+   "textFields": 0
+  },
+  {
+   "url": "https://telegram.org/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 56,
+   "textFields": 0
+  },
+  {
+   "url": "https://icloud.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 8,
+   "textFields": 0
+  },
+  {
+   "url": "https://komoot.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 321,
+   "textFields": 0
+  },
+  {
+   "url": "https://jstor.org/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 4,
+   "textFields": 1
+  },
+  {
+   "url": "https://strava.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 46,
+   "textFields": 0
+  },
+  {
+   "url": "https://freshworks.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://discord.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 58,
+   "textFields": 0
+  },
+  {
+   "url": "https://windy.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 5,
+   "textFields": 1
+  },
+  {
+   "url": "https://alltrails.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 541,
+   "textFields": 0
+  },
+  {
+   "url": "https://loom.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 96,
+   "textFields": 0
+  },
+  {
+   "url": "https://wordpress.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 105,
+   "textFields": 0
+  },
+  {
+   "url": "https://fastly.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 99,
+   "textFields": 0
+  },
+  {
+   "url": "https://ghost.org/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 74,
+   "textFields": 0
+  },
+  {
+   "url": "https://dashlane.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 49,
+   "textFields": 0
+  },
+  {
+   "url": "https://twist.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 31,
+   "textFields": 0
+  },
+  {
+   "url": "https://memrise.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 258,
+   "textFields": 0
+  },
+  {
+   "url": "https://substack.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 57,
+   "textFields": 0
+  },
+  {
+   "url": "https://1password.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 55,
+   "textFields": 0
+  },
+  {
+   "url": "https://zulip.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 121,
+   "textFields": 0
+  },
+  {
+   "url": "https://myfitnesspal.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 55,
+   "textFields": 0
+  },
+  {
+   "url": "https://here.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 85,
+   "textFields": 0
+  },
+  {
+   "url": "https://brilliant.org/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 53,
+   "textFields": 0
+  },
+  {
+   "url": "https://protonvpn.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 106,
+   "textFields": 0
+  },
+  {
+   "url": "https://shopify.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 87,
+   "textFields": 0
+  },
+  {
+   "url": "https://cronometer.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 46,
+   "textFields": 0
+  },
+  {
+   "url": "https://mendeley.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 2,
+   "textFields": 0
+  },
+  {
+   "url": "https://roamresearch.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 13,
+   "textFields": 0
+  },
+  {
+   "url": "https://tally.so/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 101,
+   "textFields": 0
+  },
+  {
+   "url": "https://gitbook.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 97,
+   "textFields": 0
+  },
+  {
+   "url": "https://woocommerce.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 74,
+   "textFields": 0
+  },
+  {
+   "url": "https://signal.org/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 23,
+   "textFields": 0
+  },
+  {
+   "url": "https://bamboohr.com/",
+   "category": "app-like",
+   "why": "fewer than 10 tab stops or no text field",
+   "tabStops": 93,
+   "textFields": 0
+  },
+  {
+   "url": "https://ri.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://cityofpensacola.com/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://cedar-rapids.org/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://amarillo.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://cambridge.gov.uk/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://rotterdam.nl/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://sandiego.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://nj.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://comune.milano.it/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://cambridgema.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://jerseycitynj.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://riversideca.gov/",
+   "category": "gov",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://stonybrook.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://gvsu.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://hope.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://drake.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://marquette.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://wright.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://tau.ac.il/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://butler.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://polytechnique.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://mccc.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://tum.de/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://und.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://humboldt.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://utep.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://eku.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://uio.no/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://kvcc.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://creighton.edu/",
+   "category": "education",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://glossier.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://untuckit.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://well.ca/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://reebok.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://vermontcreamery.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://fashionnova.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://indigo.ca/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://catbirdnyc.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://nalgene.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://benchmade.com/",
+   "category": "commerce",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://oglobo.globo.com/",
+   "category": "news",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://abc15.com/",
+   "category": "news",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://stltoday.com/",
+   "category": "news",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://pressherald.com/",
+   "category": "news",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://eurogamer.net/",
+   "category": "news",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://nola.com/",
+   "category": "news",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://instacart.com/",
+   "category": "app-like",
+   "why": "kept by the DOM test and not taken: the quota of its category was full, and no feature that was short asked for it"
+  },
+  {
+   "url": "https://fargond.gov/",
+   "category": "gov",
+   "why": "the page check, live: the page did not load: page.goto: Timeout 45000ms exceeded."
+  },
+  {
+   "url": "https://nbcboston.com/",
+   "category": "news",
+   "why": "the page check, live: a consent wall: a layer covers at least half the window and leaves no usable page"
+  },
+  {
+   "url": "https://resy.com/",
+   "category": "app-like",
+   "why": "the page check, live: a consent wall: a layer covers at least half the window and leaves no usable page"
+  },
+  {
+   "url": "https://nbclosangeles.com/",
+   "category": "news",
+   "why": "the page check, live, first run: a consent wall: a layer covers at least half the window and leaves no usable page (the second run of the check did not show it: a page that shows a wall in either run is dropped)"
+  },
+  {
+   "url": "https://nbcnewyork.com/",
+   "category": "news",
+   "why": "the page check, live, first run: a consent wall: a layer covers at least half the window and leaves no usable page (the second run of the check did not show it: a page that shows a wall in either run is dropped)"
+  }
+ ]
+}

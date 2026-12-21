@@ -39,8 +39,9 @@ the bar again on 40 fresh pages. **No tuning of any kind is made on these pages,
    it): each candidate is resolved twice, one after the other, and is dropped when the two answers differ or either fails. Then A11-626's redirect rule (`select_round_pages.py --resolved`) and the login-path rule
    (`production_exam.py candidates`) apply.
 4. **DOM test:** `select_round_pages.py --quota 24 --most 120`; **record** the pages (`frozen_pages.sh record`), stop their timers, serve them and run **the gate** (as exam 4's, with the JavaScript-dialog drop).
-5. **The page check** (`exam_page_check.mjs`) runs on the live page and on the served copy. A page is dropped when the document does not answer 200; when it is a bot check (a challenge title or a challenge frame, from
-   the script's lists); or when it is a **consent wall**: a consent layer covers at least half the window and either locks scrolling or leaves fewer than ten tab stops outside it. A banner that leaves the page usable is
+5. **The page check** (`exam_page_check.mjs`) runs on the live page and on the served copy. A page is dropped when the document does not answer 200; when it is a bot check (a challenge title, or a challenge frame on a page that leaves fewer than ten tab stops, from
+   the script's lists; a captcha widget in a form of a usable page is not a bot check. The first run of the check, on the live pages, flagged 7 usable pages for a widget frame: the rule was made exact
+   then, before any page was chosen, and the check was run again); or when it is a **consent wall**: a consent layer covers at least half the window and either locks scrolling or leaves fewer than ten tab stops outside it. A banner that leaves the page usable is
    not a wall.
 6. **The first 48 that pass, in turn by category** (gov, education, commerce, news, app-like, then again): the first 40 are the exam and the next 8 are the reserves, in that order. A screenshot of each of the 48 copies is
    looked at; a page is dropped only for a reason in this file, and it is named. If fewer than 48 pass, candidates are added and the selection run again before the freeze; after two additions, the freeze is of 40 pages
