@@ -350,6 +350,7 @@ PAGE_FACTS_JS = r"""(() => {
 })()"""
 
 
+LISTEN_TRIES = 5      # times LISTENER is run in a target whose documents are replaced as it is run (`Cdp._run_listener`)
 LOAD_SAID_TWICE = 2.0      # seconds: a load that both this connection and a page's process say they heard is one load
 RAW_LOG = os.environ.get('AE_RAW')      # a file to append the raw answers of each tree read to: how a DevTools fixture is made
 CONVERSATION_LOG = os.environ.get('AE_CONVERSATION')      # a file to append one line to for each tree read: the commands it sent, what the browser answered, and the tree it made (middleware/runtime/fixtures/incremental)
@@ -658,7 +659,7 @@ class Cdp(Devtools):
         self._send('Accessibility.enable', {}, session)      # the browser then says when a node it was asked about has changed (nodesUpdated) and when a document has loaded (loadComplete), and answers getChildAXNodes
         self._send('Page.enable', {}, session)      # the script below is run on each new document only while the Page domain is enabled
         self._send('Page.addScriptToEvaluateOnNewDocument', {'source': LISTENER}, session)
-        self._send('Runtime.evaluate', {'expression': LISTENER}, session)      # the document already there
+        self._run_listener(session)      # the document already there
         self._send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True}, session)      # a frame of another site is a target, and the browser says so to the page that holds it
         self._send('Runtime.runIfWaitingForDebugger', {}, session)
 
@@ -672,8 +673,19 @@ class Cdp(Devtools):
         self._send('Accessibility.enable', {}, session)
         self._send('Page.enable', {}, session)
         self._send('Page.addScriptToEvaluateOnNewDocument', {'source': LISTENER}, session)
-        self._send('Runtime.evaluate', {'expression': LISTENER}, session)
+        self._run_listener(session)
         self._send('Runtime.runIfWaitingForDebugger', {}, session)
+
+    def _run_listener(self, session, tries=LISTEN_TRIES):
+        """Runs LISTENER in the document the target has, and again if that document was replaced under it (A11-807). A page can begin to navigate before the commands sent to hold it have taken effect: the new document is then made
+        before `addScriptToEvaluateOnNewDocument` covers it, and the navigation ends this evaluate with an error. Nothing else would listen on that document, and the page would be heard from its frames only. The script runs once in a
+        document (`__aeKeys`), so to run it again is no change where it ran. A page or browser that has gone is not asked again."""
+        def answered(message):
+            error = (message.get('error') or {}).get('message')
+            if error is None or error in (PAGE_CLOSED, BROWSER_GONE): return
+            if tries > 1: self._run_listener(session, tries - 1)
+            else: print(f'a page or frame could not be listened on, and what it does is not heard: {error}', file=sys.stderr)
+        self._post('Runtime.evaluate', {'expression': LISTENER}, session, then=answered)
 
     def _note_focus(self, page_session, frame_session, event):
         """Which frame has the focus, for the page's next tree: the one a `focusin` was told from, until the page tells one of its own elements (the `iframe` element that holds a frame is the frame's, not the page's)."""

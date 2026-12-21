@@ -1,16 +1,13 @@
-# A11-807 (step 1 of 2): a nearly silent test says so, and the saved readings are listed
+# A11-807 (step 2 of 2): a page that navigates before its listener is in is still heard
 
-A test that pressed keys the runtime never heard (`unheard`), or whose page's focus moves were heard and almost none predicted or lost (`untold`), still passes and now says so: a `WARNING` line under `test:` in the text attachment, `nearlySilent` in the JSON, a `nearly-silent` annotation (not a flag), `nearlySilentTests` in `run.json`, and a count in the run's last line and the terminal. The runtime counts the keys and focus moves of each page as they arrive (`heard`, in the drain's totals and in no record), and the reporter sets them against the key presses of the test's own Playwright steps. `agreement/silent_readings.py` lists page readings with many stops and few utterances in saved reports, and `results/dev-loop/a11-807/survey.md` has what it found (22 of 14,515, 18626 the only one of exam 5).
+A page can begin to navigate before the commands that hold it have taken effect. The new document is then made before `addScriptToEvaluateOnNewDocument` covers it, and the navigation ends the `Runtime.evaluate` of the listener with `Inspected target navigated or closed`. Nothing read that answer, so the page was heard from its frames only. `Cdp._run_listener` reads it and runs the listener again (at most 5 times), for a page and for a frame of another site.
 
-Step 2 (reproduce, find the cause, fix it or report it did not reproduce) is not in this change.
+`runtime/test_silent_page.py` drives `Cdp` with the messages of the silent loads: without the change, the two "run again" tests and the "given up and said so" test fail. `results/dev-loop/a11-807/cause.md` has the counts (page 18626 did not reproduce in 20 readings; the shape did on development page 18148), the evidence and three whys.
 
 Acceptance:
 ```bash
 set -euo pipefail
-cd middleware
-pnpm exec rstest run src/silence.test.ts src/reporter.test.ts
-cd ..
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_heard_events.py'
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_silent_readings.py'
-test -s middleware/results/dev-loop/a11-807/survey.md
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_silent_page.py'
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_cdp.py'
+test -s middleware/results/dev-loop/a11-807/cause.md
 ```
