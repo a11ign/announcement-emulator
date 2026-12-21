@@ -20,6 +20,7 @@ ALWAYS = [re.compile(p) for p in (
     r'^python/bin/python3(\.\d+)?$',
     r'^python/lib/python3\.\d+/(LICENSE\.txt|encodings/.*)$',
     r'^nvda-src/source/locale/en/.*',
+    r'^nvda-src/source/locale/[^/]+/symbols\.dic$',      # NVDA speaks a page's symbols in the page's language (A11-809: a German page's "." is "Punkt"): every language NVDA ships, about 175 KB of the archive
 )]
 RUNTIME = ('emu/', 'q1/', 'q2/', 'q3/', 'middleware/')      # this repository's own, a few hundred KB: kept whole
 PRUNED = ('python/', 'nvda-src/')
