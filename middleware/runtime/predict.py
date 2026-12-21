@@ -459,11 +459,18 @@ def stays_off_screen(trees, node, event):
     return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now)
 
 
+def came_on_screen(before, after):
+    """Whether a node that both trees have is off the screen in the first and on it in the second: on a page that was not scrolled, something the page itself drew (a skip link shown as it takes the focus, a box that finished moving) and not a header that
+    closed (18160, A11-781: the nodes that left the screen are not this)."""
+    was = {n['uid']: bool(n.get('state', {}).get('offscreen')) for n in before['nodes']}
+    return any(was.get(n['uid']) and not n.get('state', {}).get('offscreen') for n in after['nodes'])
+
+
 def stood_still(before, after, was, now):
     """Whether the page was scrolled to the same place in both trees (each carries a viewport: a recording with none says nothing of it, and is not "the same view") and the node's box did not move: the page did not scroll, so whatever
     other nodes did between the trees (a header that collapsed, a notice that closed) did not bring this one onto the screen (A11-781)."""
     if not (before.get('viewport') and after.get('viewport')): return False
-    return same_view(before, after) and was.get('location') is not None and was.get('location') == now.get('location')
+    return same_view(before, after) and was.get('location') is not None and was.get('location') == now.get('location') and not came_on_screen(before, after)
 
 
 def is_point(node):

@@ -1,6 +1,6 @@
 # A11-781 step 3 of 5: a page that did not scroll cannot have brought a node on screen
 
-`stays_off_screen` keeps a node off screen when both trees carry a viewport, the page is at the same place in both and the node's box did not move (`stood_still`). Replay over `a781s3r1`: 159 +5 units, 160 +9; costs 18160/18130 (see the note).
+`stays_off_screen` keeps a node off screen when both trees carry a viewport, the page is at the same place in both and the node's box did not move (`stood_still`). Replay over `a781s3r1`: 159 +5 units, 160 +3, no page falls (see the note).
 
 Changeset: `.changeset/a-page-that-did-not-scroll-leaves-a-node-off-screen.md`.
 

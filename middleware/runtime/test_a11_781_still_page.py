@@ -23,8 +23,12 @@ def told(pair): return predict.stays_off_screen(pair, pair[0]['nodes'][1], {'t':
 
 
 class AStillPage(unittest.TestCase):
-    def test_a_node_stays_off_the_screen_when_the_page_did_not_scroll_whatever_another_node_did(self):
-        self.assertTrue(told(trees()))
+    def test_a_node_stays_off_the_screen_when_the_page_did_not_scroll_and_another_node_left_the_view(self):
+        self.assertTrue(told(trees(beside=(False, True))))
+
+    def test_another_node_that_came_into_view_on_a_page_that_did_not_scroll_is_the_page_drawing_something(self):
+        """18160's skip links: the fleet says nothing, so the rule does not claim them."""
+        self.assertFalse(told(trees(beside=(True, False))))
 
     def test_a_page_that_scrolled_says_nothing_of_the_node(self):
         self.assertFalse(told(trees(scroll=(0, 300))))
