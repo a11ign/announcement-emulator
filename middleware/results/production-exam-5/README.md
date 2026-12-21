@@ -1,7 +1,7 @@
-# Production exam 5: 38 fresh pages on worker 0.23.11 (A11-798) — DRAFT, the macOS reading is not in yet
+# Production exam 5: 38 fresh pages on worker 0.23.11 (A11-798)
 
 **Verdict (Linux frozen): the 90% bar is met and the 2% class bar is not: Foresay reads 93.9% (build 160.0.8195.19) and 94.2% (build 159.0.8154.6) of units on 38 pages, and `unexplained, links` is 2.5% of units in both. The exam has 38 pages, not 40: the 8 reserves were used up (see the pages below).**
-The macOS readings are being read in CI and are added to this file when they are scored. The figure is reported as it is scored: no Foresay, scorer or worker change was made in this ticket, and no page was dropped after a reading started.
+**The macOS readings were not measured** (below). The figure is reported as it is scored: no Foresay, scorer or worker change was made in this ticket, and no page was dropped after a reading started.
 
 * **Fixed before any reading:** `rule.md` (pages, bars, scorer commit `1690c52355f8ee177dba56b0d0075289b2220477`, the lost-pages rule), `freeze.json`, `selection-frozen.json`; the capture on 2026-12-21 (jobs `fj-20261221T163448Z-2f909f` and the one recapture `fj-20261221T174520Z-395876`); the 38 in `held-out-pages.json`. Foresay is `30bff115f01161fe86dd511a2926ffdd4c2f821a` (`origin/main` when the first reading started; A11-797 is in it), `freeze-readings.json`. The scorer files match the rule's commit.
 * **Compared with exam 4's 92.8%:** exam 5's saved pages are served with their timers stopped, exam 4's first capture was not (rule.md): the two figures are not the same measure, and exam 4's 22 pages are now part of the development set.
@@ -30,10 +30,10 @@ The macOS readings are being read in CI and are added to this file when they are
 
 600 candidates, 424 answered the same twice, 120 passed the DOM test and final-address rule, 88 the frozen gate, 85 the page check, 48 chosen and frozen (40 exam, 8 reserves) (`selection.md`); capture: 96 captures in the first job, 93 done; 8 pages swapped for reserves, 2 places lost, **38 pages in the exam** (`substitutions.json`, `boxes.md`); readings: 35 compared, 3 `other page state` (18663, 18628 and 18660: the banner was dismissed for the fleet and open for Foresay's browser, as the reading says).
 
-## macOS (live pages, CI)
+## macOS (live pages, CI): not measured, for either build
 
-Pending. The first run (50866366161) and its first re-run (50870367208) lost shards to no macOS runner; the second and last re-run the rule allows is 50875936049 (`macos-run.txt`). The result, or "not measured" for a build that still lacks shards, is written here.
+`rule.md` allows a job that gets no macOS runner two re-runs, and then the build is reported as not measured. Three runs of the workflow (`macos-run.txt`: 50866366161, then 50870367208 and 50875936049, each after a re-stamp) each lost shards that waited 15 to 30 minutes for a macOS runner and were cancelled. In run 1 build 160 had shards 1 to 3 and build 159 shards 2 and 3; in run 3 build 160 had shards 2 and 4 and build 159 shards 1, 3 and 4. **No run had all four shards of either build.** Shards of different runs were not put together, since the live pages are read at different times. **There is no macOS figure for exam 5, and none is estimated.** This is not a result about Foresay: it is a CI capacity result.
 
 ## The misses
 
-Every raw miss of the Linux readings is in one of 14 patterns, each with its count, pages, an example and three whys (`patterns.md`, `patterns.json`, `agreement/check_patterns.py`). The largest, P01, is the `budget`-cut lists (336 / 328 units). One ticket per pattern is requested through `writer-request.json`, except where an open ticket covers it (P01).
+Every raw miss of the Linux readings (there are no macOS ones) is in one of 14 patterns, each with its count, pages, an example and three whys (`patterns.md`, `patterns.json`, `agreement/check_patterns.py`). The largest, P01, is the `budget`-cut lists (336 / 328 units). One ticket per pattern is requested through `writer-request.json`, except where an open ticket covers it (P01).

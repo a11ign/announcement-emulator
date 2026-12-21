@@ -29,8 +29,8 @@ class Check(unittest.TestCase):
         self.assertIn('is in A and in B', problems[0])
 
     def test_a_miss_named_twice_in_one_pattern_fails(self):
-        problems = cp.check(RAW, [pattern('A', [miss(0), miss(0), miss(1)], count=2), pattern('B', [miss(0, 'p2', 'stops')])])
-        self.assertTrue(any('names' in p and '2 times' in p for p in problems))
+        problems = cp.check(RAW, [pattern('A', [miss(0), miss(0), miss(1)], count=2, readings={'160/devtools-linux': 2}), pattern('B', [miss(0, 'p2', 'stops')])])
+        self.assertEqual(problems, ["A names ('160/devtools-linux', 'p1', 'links', 0) 2 times"])
 
     def test_a_miss_that_no_reading_has_fails(self):
         problems = cp.check(RAW, [pattern('A', [miss(0), miss(1), miss(9)]), pattern('B', [miss(0, 'p2', 'stops')])])
@@ -48,6 +48,11 @@ class Check(unittest.TestCase):
                 os.makedirs(os.path.join(results, reading))
                 with open(os.path.join(results, reading, 'misses.json'), 'w') as f: json.dump({'misses': rows}, f)
             self.assertEqual(cp.raw_misses(results), {('160/devtools-linux', 'p1', 'links', 0), ('160/devtools-macos', 'p2', 'stops', 3)})
+
+    def test_a_reading_under_another_sides_folder_is_named_with_the_side(self):
+        self.assertEqual(cp.reading_of(['held-out', '160', 'devtools-linux']), '160/devtools-linux')
+        self.assertEqual(cp.reading_of(['live', 'held-out', '160', 'devtools-linux']), 'live:160/devtools-linux')
+        self.assertIsNone(cp.reading_of(['units', 'x']))
 
 
 if __name__ == '__main__': unittest.main()
