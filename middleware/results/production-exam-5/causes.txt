@@ -1,0 +1,94 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+566 misses in the listed readings' figures (589 more are `page state` and outside them; 102 units are `fleet-differs`, no miss, and outside them)
+
+  236  41.7%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 118, 160.0.8195.19 devtools-linux 118
+        pages: http://capture-host:18603/ (32), http://capture-host:18710/ (28), http://capture-host:18702/ (26), http://capture-host:18708/ (26), http://capture-host:18706/ (24), http://capture-host:18679/ (20)
+        links: 'navigation landmark, list, with 4 items, RESIDENT AND ONLINE SERVICES, link' -> 'Footer, same page, link, Alt plus, 4'
+        links: 'navigation landmark, list, with 4 items, RESIDENT AND ONLINE SERVICES, link' -> 'Footer, same page, link, Alt plus, 4'
+
+   76  13.4%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 38, 160.0.8195.19 devtools-linux 38
+        pages: http://capture-host:18679/ (16), http://capture-host:18653/ (12), http://capture-host:18657/ (12), http://capture-host:18710/ (10), http://capture-host:18689/ (8), http://capture-host:18704/ (8)
+        headings: 'muenchen Punkt de als Newsletter!, heading, level 2' -> 'muenchen dot de als Newsletter!, heading, level 2'
+        headings: 'muenchen Punkt de als Newsletter!, heading, level 2' -> 'muenchen dot de als Newsletter!, heading, level 2'
+
+   64  11.3%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 32, 160.0.8195.19 devtools-linux 32
+        pages: http://capture-host:18659/ (22), http://capture-host:18689/ (14), http://capture-host:18657/ (8), http://capture-host:18662/ (4), http://capture-host:18685/ (4), http://capture-host:18608/ (2)
+        stops: 'Government of Manitoba - Go to home page, link, focused, visited, linked, same page, Government of M' -> 'Government of Manitoba - Go to home page, link, focused, linked, off screen, same page, Government o'
+        stops: 'Government of Manitoba - Go to home page, link, focused, visited, linked, same page, Government of M' -> 'Government of Manitoba - Go to home page, link, focused, linked, off screen, same page, Government o'
+
+   60  10.6%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 30, 160.0.8195.19 devtools-linux 30
+        pages: http://capture-host:18608/ (24), http://capture-host:18712/ (18), http://capture-host:18709/ (14), http://capture-host:18609/ (4)
+        links: 'list, with 6 items, , graphic, Starting a Business, link' -> ''
+        links: 'list, with 6 items, , graphic, Starting a Business, link' -> ''
+
+   32   5.7%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-linux 16, 160.0.8195.19 devtools-linux 16
+        pages: http://capture-host:18679/ (20), http://capture-host:18689/ (10), http://capture-host:18710/ (2)
+        graphics: 'list, with 4 items, Luxury Retailer Olivela Offers December 2026 Promo Code: Shop Designer, graphic,' -> 'L-R: Samuel L. Jackson as Russel Lee Washington Jr. and Sylvester Stallone as Dwight Manfredi in Fri'
+        graphics: 'list, with 4 items, Luxury Retailer Olivela Offers December 2026 Promo Code: Shop Designer, graphic,' -> 'L-R: Samuel L. Jackson as Russel Lee Washington Jr. and Sylvester Stallone as Dwight Manfredi in Fri'
+
+   16   2.8%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 12
+        pages: http://capture-host:18689/ (6), http://capture-host:18702/ (3), http://capture-host:18685/ (3), http://capture-host:18706/ (2), http://capture-host:18630/ (1), http://capture-host:18686/ (1)
+        stops: 'MIKE BARNES, link, focused, linked' -> 'MIKE BARNES, link, focused, linked, off screen'
+        stops: 'Skip to main content, link, focused, linked, same page' -> 'Skip to main content, link, focused, linked, off screen, same page'
+
+   12   2.1%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 6, 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18712/ (4), http://capture-host:18676/ (4), http://capture-host:18632/ (2), http://capture-host:18688/ (2)
+        landmarks: 'Vidyard media player, region, Vidyard video player, frame, Microsoft Edge' -> 'Vidyard media player, region, Vidyard video player, frame, chrome-error: slash slash chromewebdata s'
+        landmarks: 'Vidyard media player, region, Vidyard video player, frame, Microsoft Edge' -> 'Vidyard media player, region, Vidyard video player, frame, chrome-error: slash slash chromewebdata s'
+
+   10   1.8%  history, stops
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18606/ (6), http://capture-host:18710/ (4)
+        stops: 'TAKE THE SURVEY, link, focused, visited, linked, same page' -> 'TAKE THE SURVEY, link, focused, linked, same page'
+        stops: 'TAKE THE SURVEY, link, focused, visited, linked, same page' -> 'TAKE THE SURVEY, link, focused, linked, same page'
+
+   10   1.8%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18659/ (10)
+        formFields: 'Items in cart:, 0, Open mini cart, button' -> ''
+        formFields: 'Items in cart:, 0, Open mini cart, button' -> ''
+
+    8   1.4%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 4
+        pages: http://capture-host:18689/ (2), http://capture-host:18712/ (2), http://capture-host:18632/ (2), http://capture-host:18710/ (2)
+        formFields: 'Plus Icon Click to expand the Mega Menu MENU, button' -> 'Plus Icon Click to expand the Mega Menu, button'
+        formFields: 'Plus Icon Click to expand the Mega Menu MENU, button' -> 'Plus Icon Click to expand the Mega Menu, button'
+
+    7   1.2%  chromium build, formFields
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18662/ (7)
+        formFields: 'Slides, carousel, with 4 items, Unable to play media., Unable to play media., grouping, unavailable,' -> 'Slides, carousel, with 4 items, button'
+        formFields: '2 pages, grouping, Page 1, radio button, not checked' -> 'Pepita-Crusted Rainbow Trout and Rice, heading, level 4, with Roasted Green Beans and Smoky Red Pepp'
+
+    6   1.1%  chromium build, typed
+        by reading: 160.0.8195.19 devtools-linux 6
+        pages: http://capture-host:18608/ (6)
+        typed: '1' -> ''
+        typed: '4' -> ''
+
+    6   1.1%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-linux 3, 160.0.8195.19 devtools-linux 3
+        pages: http://capture-host:18710/ (4), http://capture-host:18704/ (2)
+        headings: 'Driving business growth, heading, level 2' -> ''
+        headings: 'Driving business growth, heading, level 2' -> ''
+
+    4   0.7%  no counterpart, frames
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18712/ (2), http://capture-host:18659/ (2)
+        frames: 'Vidyard media player, region, Vidyard video player, frame, Microsoft Edge' -> ''
+        frames: 'Vidyard media player, region, Vidyard video player, frame, Microsoft Edge' -> ''
+
+    4   0.7%  order, stops
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18679/ (2), http://capture-host:18706/ (2)
+        stops: 'button, focused' -> 'button, focused'
+        stops: 'button, focused' -> 'button, focused'

@@ -1,0 +1,5 @@
+pages: middleware/results/production-exam-5/held-out-pages.json
+fleet jobs: fj-20261221T163448Z-2f909f (finished 2026-12-21T16:50Z), fj-20261221T174520Z-395876 (recapture of one page, finished 2026-12-21T17:50Z)
+foresay: 30bff115f01161fe86dd511a2926ffdd4c2f821a
+attempt 1 of 2 at a macOS reading: run 50866366161 got no macOS runner for 3 of its 8 shards (160 shard 4; 159 shards 1 and 4 cancelled after 15 to 19 minutes queued); rule.md allows two re-runs of a job that gets no runner. Stamped again, no Foresay change.
+attempt 2 of 2 at a macOS reading: run 50870367208 (stamped 18:33Z) again got no macOS runner for 4 of its 8 shards (160 shards 1, 3, 4; 159 shard 1, cancelled after about 30 minutes queued). The last re-run rule.md allows; a build still short of shards after it is reported as not measured. No Foresay change.
