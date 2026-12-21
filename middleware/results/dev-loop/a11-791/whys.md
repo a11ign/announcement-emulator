@@ -97,11 +97,34 @@ The plan's lead that "named sections have no counterpart in Foresay" is **refute
 
 **(2) Why Foresay says it.** The page's footer has `<img alt="Agency icons" usemap=...>`, and the recorded tree has it as node 193, role `image`, with the map's areas (five links) as its children. `emu/standin.py` line 213 gives an image that has children the role `IA2_ROLE_IMAGE_MAP` (`ax_platform_node_win.cc:7389`, `IsImageWithMap()`), which NVDA does not take for a graphic, so `g` skips it and the landmark's first content is the first area.
 
-**(3) Why that differs from NVDA.** The fleet's NVDA says `graphic` for the same image. Whether Chromium's Windows tree gave the image those children, or `IsImageWithMap()` is not true for it, is **not settled here**: it needs the fleet's tree for the page, which the capture does not keep. 18105 is the one page; a follow-up asks for it. The 18540 landmark (`Main menu`) and the other single-page rows (P3d: 18103's trailing `button`, where Foresay says `Back to top, navigation landmark` and the fleet adds `Back to top, button`; 18128's menu name and order) are **not traced to a cause in this step**: each is one page, and each is a lead only.
+**(3) Why that differs from NVDA.** The fleet's NVDA says `graphic` for the same image. Whether Chromium's Windows tree gave the image those children, or `IsImageWithMap()` is not true for it, is **not settled here**: it needs the fleet's tree for the page, which the capture does not keep. 18105 is the one page; a follow-up asks for it.
+
+### P3d: a node the page shows only some of the time (18103, 18540), and the container of one region (18128)
+
+**18103: (1) What differs.** The fleet's last landmark is `Back to top, navigation landmark, Back to top, button`; Foresay's is `Back to top, navigation landmark` (2 units, both builds).
+
+**(2) Why Foresay says it.** The swept tree (seq 431 of the page's recording) holds the `Back to top` navigation with no children (node 544: `nav`, offscreen, 0 high, at the bottom of the page). With nothing in it NVDA says the landmark's name alone.
+
+**(3) Why that differs from NVDA.** The button is not in the page's static HTML (the frozen copy has no `Back to top` text): a script puts it in and takes it out. The page's own trees show it flickering: 64 of the 83 trees of 18103 have the button in that navigation (first at seq 425, at left 1814, top 3709, 70 by 70), and the one Foresay swept (431) is among the 19 that do not. The fleet's NVDA read the page when the button was there. **The cause is the choice of tree to sweep** (`Predictor.schedule_sweep` sweeps one tree of the state, and the state's fullest tree is walked in its place only when a sweep finds next to nothing, `retried`), on a page whose script shows and hides a node: the same page state in the tree, read at another moment. That is a Foresay rule and it is not changed here: preferring a fuller tree would move other pages, and it has to be measured as a change of its own (a lead for step 3 or later, not claimed fixed).
+
+**18540: (1)** the fleet has a `Main menu` navigation landmark and Foresay has none (2 units). **(2)** The swept tree (494 nodes) has no node named `Main menu`. **(3)** It is the same pattern as 18103, to a smaller degree: 2 of the page's 36 trees have the node, and the swept tree is not one of them. The fleet's NVDA read one that had it.
+
+**18128: (1) What differs.** Both sides list the same 14 landmarks; items 7 to 9 differ in prefix and order (6 units, both builds).
+
+```
+159.0.8154.6 :18128 landmark 7   fleet:    Site header, banner landmark, Information Menu, navigation landmark, Information Menu, heading, level 2
+                                 Foresay:  Site header, banner landmark, navigation landmark, English, button, collapsed
+159.0.8154.6 :18128 landmark 8   fleet:    Official website of the United States government, region, An official website of the United States government
+                                 Foresay:  Information Menu 2, navigation landmark, Information Menu 2, heading, level 2
+```
+
+**(2) Why Foresay says it.** In Foresay's tree the region `Official website of the United States government` (node 8) is the first child of the banner (`header` 6), before the `Information Menu` navigation (33), `Main navigation`, `Information Menu 2` and an unnamed navigation with the `English` button (node 90, last). Walking back (`shift+d`) Foresay's buffer reaches the banner from its end and says it with the last nested landmark, the `English` one; going forward it says the banner with the region (`Site header, banner landmark, Official website ..., region`).
+
+**(3) Why that differs from NVDA.** In the fleet's list the banner is said with `Information Menu`, the first nested landmark that is not the region, and the region is said on its own, with no banner prefix and after the banner's item: the region is not inside the banner in the fleet's buffer. So the two buffers hold the region in different containers: the tree is Foresay's input (`axtree.py`, the DevTools tree, which keeps the page's `header > div > section` nesting), and the fleet's Chromium on Windows gave NVDA another nesting for it. **Stopped here**: the fleet's tree for this page is not kept, so which side's nesting is the browser's cannot be read from the capture; the sweep is the same code in both cases and walks the buffer it is given in document order (the forward walk above is the page's tree order), so the difference is in what the buffer holds, not in the walk. It is open, with the image map of P3c, as a question of what the DevTools tree nests that Chromium's Windows tree does not; the plan's three follow-ups are used, so it is not filed here.
 
 ### What step 2 changes
 
-Nothing in Foresay's predictor, so nothing is measured. P3's causes are the worker's heading-sweep cut (P3a), a tree with no node after the footer (P3b), and an image map (P3c, to settle). `test_a11_791_document_end.py` pins the P3b behaviour on a page of our own. Three follow-ups are requested (`writer-request.json`).
+Nothing in Foresay's predictor, so nothing is measured. P3's causes are the worker's heading-sweep cut (P3a), a tree with no node after the footer (P3b), an image map (P3c, to settle), and, for P3d, a tree swept while a script had hidden a node (18103, 18540) and a region nested in another container than the fleet's (18128). `test_a11_791_document_end.py` pins the P3b behaviour on a page of our own. Three follow-ups are requested (`writer-request.json`).
 
 ## Measured: step 1 (P1's fix), `a781s3` recordings
 
