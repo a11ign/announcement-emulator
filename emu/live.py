@@ -37,6 +37,7 @@ class LiveDoc:
     def refresh(self):
         nodes, focus_ix = self.s.dump()
         root = standin.build_platform_tree(nodes)
+        replaced = [b._h for b in treeInterceptorHandler.runningTable]      # this document's last buffer, or that of the document before it; read before `self.b._h` names the new one
         self.world = objlayer.World(root); self.world.focus_cb = self._focus_cb; self.world.action_cb = self._action_cb; self.world.scroll_cb = self._scroll_cb; self.world.sel = self.s.sel; self.focus_ix = focus_ix; L.world = self.world; self._uids = None      # `_uids`: the nodes of this read by their id, made when `_same_node` first asks
         def _fcd(binding, hwnd, uid, what, idRef, offRef, _w=self.world):
             r = objlayer.find_content_descendant(_w, _w.facade(_w.by_ix[uid]), what)
@@ -66,6 +67,7 @@ class LiveDoc:
         # address: NVDA+Tab then said "same page" of a link by the page read before this one (A11-607). NVDA on Windows drops the interceptor of a document that has gone (treeInterceptorHandler.cleanup).
         treeInterceptorHandler.runningTable.clear(); treeInterceptorHandler.runningTable.add(self.b)
         self.b._emuLive = self
+        for old in replaced: L.VBuf_destroyBuffer(old)      # each holds a node for every node of the page: kept, they grew the reader by about 235 MB a page (A11-812)
         return nodes
 
     def obj(self, ix):

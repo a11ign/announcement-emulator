@@ -95,8 +95,12 @@ def run_through_the_runtime(name):
     finally: end(child)
 
 
+HELD_BY_THEIR_OWN_TESTS = {'misses/devtools-focus-invisible-159', 'misses/devtools-focus-invisible-160', 'misses/devtools-focus-state', 'misses/devtools-focus-within-menu'}      # recordings that `test_focus_invisible.py`, `test_focus_state.py` and `test_focus_tree.py` replay, with ticks and clocks that `tell` cannot send: they are no part of the golden
+
+
 def devtools_recordings():
-    return sorted(os.path.relpath(p, FIXTURES)[:-len('.jsonl.gz')] for p in glob.glob(str(FIXTURES / '**' / 'devtools-*.jsonl.gz'), recursive=True))
+    found = (os.path.relpath(p, FIXTURES)[:-len('.jsonl.gz')] for p in glob.glob(str(FIXTURES / '**' / 'devtools-*.jsonl.gz'), recursive=True))
+    return sorted(name for name in found if name not in HELD_BY_THEIR_OWN_TESTS)
 
 
 SINCE_THE_GOLDEN = ('tree', 'fullest', 'last', 'trees', 'endedBy', 'retried', 'nearlyEmpty', 'treeAt')      # what a sweep's record says of the trees it was made from (A11-606), and when the tree it was made from was read (`treeAt`: a state is swept from the last tree before the test's first key, A11-740): the golden is of before, and what a sweep found in it is compared all the same

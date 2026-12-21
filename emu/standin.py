@@ -1040,7 +1040,10 @@ class LocalLib:
 
     def _b(self, h): return self.buffers[h.value if hasattr(h, 'value') else h]
 
-    def VBuf_destroyBuffer(self, ref): pass
+    def VBuf_destroyBuffer(self, ref):
+        """Forget a buffer and every node in it. NVDA passes the handle by reference (`ctypes.byref`); one already forgotten, or never made, is no error."""
+        h = getattr(ref, '_obj', ref)
+        self.buffers.pop(getattr(h, 'value', h), None)
     def VBuf_getTextLength(self, h): return self._b(h).root.length if self._b(h).root else 0
     def VBuf_getTextInRange(self, h, s, e, markup): return self._b(h).text(s, e, bool(markup))
 
