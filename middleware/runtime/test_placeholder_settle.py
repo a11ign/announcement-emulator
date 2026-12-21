@@ -1,9 +1,9 @@
 """A11-778: a placeholder the page clears a moment after the focus. The rules of placeholder_settle.py and the way predict.py holds a move for them, over synthetic trees (nothing built)."""
-import os, sys, time, unittest
+import os, subprocess, sys, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict, placeholder_settle
+import predict
 from placeholder_settle import PLACEHOLDER_SETTLED_MS, waits_for_placeholder, placeholder_on_focus
 from test_focus_trees import Moving
 from test_lost_events import focused, page_tree
@@ -42,6 +42,25 @@ class WhetherAMoveWaits(unittest.TestCase):
     def test_a_move_that_names_no_dom_node_does_not_wait(self):
         trees = [tree_of(1, field('Victor twenty'))]
         self.assertFalse(waits_for_placeholder(trees, trees[0]['nodes'][-1], {'t': 5}))
+
+
+class TheModule(unittest.TestCase):
+    def test_it_loads_before_predict_does(self):
+        out = subprocess.run([sys.executable, '-I', '-c', f'import sys; sys.path.insert(0, {HERE!r}); import placeholder_settle'], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr[-500:])
+
+
+class AFieldNamedByItsPlaceholder(unittest.TestCase):
+    def test_it_does_not_wait_and_nothing_is_laid_over_it(self):
+        named = dict(field('Search'), nameFrom='placeholder')
+        trees = [tree_of(1, named), tree_of(LATE, field(''))]
+        event = {'t': 5, 'backendNodeId': 7}
+        self.assertFalse(waits_for_placeholder(trees[:1], trees[0]['nodes'][-1], event))
+        self.assertEqual(placeholder_on_focus(trees, trees[0]['nodes'][-1], event), {})
+
+    def test_nothing_is_laid_over_a_move_that_names_no_dom_node(self):
+        trees = [tree_of(1, field('Victor twenty')), tree_of(LATE, field(''))]
+        self.assertEqual(placeholder_on_focus(trees, trees[0]['nodes'][-1], {'t': 5}), {})
 
 
 class WhatIsLaidOver(unittest.TestCase):
@@ -105,7 +124,7 @@ class AMoveToAFieldThatHasAPlaceholder(Moving):
 
     def test_a_field_with_no_placeholder_is_told_at_once(self):
         self.read(1, ''); self.tab(); self.read(10, '')
-        self.assertEqual(self.said, [''.join([]) or None])
+        self.assertEqual(self.said, [None])
 
     def test_a_placeholder_that_never_changes_is_said_once_a_tree_that_late_is_read(self):
         self.read(1, 'Victor twenty'); self.tab(); self.read(LATE, 'Victor twenty')
