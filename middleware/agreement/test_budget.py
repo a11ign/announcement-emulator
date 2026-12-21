@@ -55,6 +55,12 @@ class BudgetJobs(unittest.TestCase):
             fake_atomaut(self.dir.name, body)
             self.assertEqual(self.jobs(ATOMAUT_BUDGET_JOBS='6'), '6', body)
 
+    def test_the_answer_is_read_as_json_not_as_text(self):
+        """A `jobs` in a nested object, or on another line, is not the board's answer."""
+        for body, jobs in ((r"""printf '{\n  "lease": {"jobs": 9},\n  "jobs": 2\n}\n'""", '2'), ("""echo '{"jobs":"4"}'""", '6'), ("""echo '{"jobs":2.5}'""", '6')):
+            fake_atomaut(self.dir.name, body)
+            self.assertEqual(self.jobs(ATOMAUT_BUDGET_JOBS='6'), jobs, body)
+
     def test_an_answer_of_no_jobs_is_one(self):
         fake_atomaut(self.dir.name, answers(0))
         self.assertEqual(self.jobs(ATOMAUT_BUDGET_JOBS='6'), '1')

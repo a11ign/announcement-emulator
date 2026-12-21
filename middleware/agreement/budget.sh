@@ -7,7 +7,7 @@ budget_jobs() {
   case "${ATOMAUT_BUDGET_JOBS:-}" in ''|*[!0-9]*|0) return 0 ;; esac
   jobs="$ATOMAUT_BUDGET_JOBS"
   if command -v atomaut > /dev/null 2>&1; then
-    answer="$(timeout 10 atomaut budget --json 2> /dev/null | sed -n 's/.*"jobs"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -n 1)" || answer=""
+    answer="$(timeout 10 atomaut budget --json 2> /dev/null | node -e 'let s = ""; process.stdin.on("data", (d) => { s += d }).on("end", () => { try { const j = JSON.parse(s).jobs; if (Number.isInteger(j) && j >= 0) console.log(j) } catch {} })' 2> /dev/null)" || answer=""
     case "$answer" in
       ''|*[!0-9]*) ;;
       *) [ "$answer" -le "$jobs" ] && jobs="$answer"; [ "$jobs" -ge 1 ] || jobs=1 ;;

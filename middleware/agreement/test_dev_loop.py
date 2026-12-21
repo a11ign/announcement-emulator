@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'   (from the repository root)"""
-import contextlib, fcntl, io, json, os, subprocess, sys, tempfile, unittest
+import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -244,7 +244,8 @@ class OneReadingHeldBack(unittest.TestCase):
     def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0, batches=2, kernel=None, **asked):
         """A whole pass inside its scope, with stand-ins that read nothing and score nothing. `npx` is run for each batch; by default it leaves a report, a summary and a runtime's log."""
         env = {**kernel_says(d, killed=killed, **(kernel or {})), **asked}
-        write_fake(d, 'node', 'exit 0')
+        real_node = shutil.which('node')      # the budget's answer is read by node (budget.sh); every other use of node in a pass is a stand-in
+        write_fake(d, 'node', f'case "$*" in *Number.isInteger*) exec "{real_node}" "$@" ;; esac; exit 0')
         write_fake(d, 'npx', npx or ('echo "$WORKERS" >> ' + d + '/workers; mkdir -p test-results/announcement-emulator; echo said > test-results/announcement-emulator/worker-0.log; '
                                      'echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json'))
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
