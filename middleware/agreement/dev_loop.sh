@@ -17,7 +17,7 @@
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 8; under `atomaut budget run` no more than
-# the jobs the board gives, asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
+# the jobs the board gives, asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). A11-786: under `atomaut budget run` a build is read in min(8, jobs) SHARDS by default (the opening line of each build says how many and why); SHARDS=<n> overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 set -eu
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
@@ -49,7 +49,7 @@ HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 LINUX=devtools-linux
 OUT="${1:?the output directory}"; shift
-SHARDS="${SHARDS:-1}"; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""
+SHARDS_ASKED="${SHARDS:-}"; SHARDS=1; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --pass) PASS="${2:?a number}"; shift 2 ;;
@@ -149,6 +149,25 @@ pick_workers() {
   echo "$n"
 }
 
+# ---- how many shards one build is read in (A11-786), chosen at the start of each build, so that a build that begins under pressure does not narrow the next one.
+# SHARDS=<n> is the override (lowered to the jobs the board gives, as ever). Unset, under `atomaut budget run`: min(8, the jobs the board gives), lowered to WORKERS where the caller set it, never under 1.
+# Unset with no budget: 1, the batch path. It sets SHARDS and SHARDS_FROM (what the opening line says).
+choose_shards() {
+  SHORT_LEASE=""      # set where the default is under 8 because the lease is: the opening line then says how to ask for a full one
+  if [ "$SHARDS_ASKED" = 1 ]; then SHARDS=1; SHARDS_FROM="SHARDS=1"; return 0; fi      # the batch path asks the board itself, before each batch
+  jobs="$(budget_jobs)"
+  if [ -n "$SHARDS_ASKED" ]; then
+    SHARDS="$SHARDS_ASKED"; SHARDS_FROM="SHARDS=$SHARDS_ASKED"
+    if [ -n "$jobs" ] && [ "$jobs" -lt "$SHARDS" ]; then SHARDS="$jobs"; SHARDS_FROM="SHARDS=$SHARDS_ASKED, lowered to the $jobs jobs the board gives"; fi
+  elif [ -n "$jobs" ]; then
+    SHARDS=8; [ "$jobs" -ge 8 ] || { SHARDS="$jobs"; SHORT_LEASE=1; }; SHARDS_FROM="default: min of 8 and $jobs jobs"
+    if [ -n "${WORKERS:-}" ] && [ "$WORKERS" -lt "$SHARDS" ]; then SHARDS="$WORKERS"; SHARDS_FROM="default: lowered to WORKERS=$WORKERS"; fi
+  else
+    SHARDS=1; SHARDS_FROM="default: no budget"
+  fi
+  [ "$SHARDS" -ge 1 ] || SHARDS=1
+}
+
 # ---- a round of saved pages (it has a frozen-pages.json) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
 # The snapshots stay on this host (they are third parties' pages, never committed): $FROZEN_HOME/snapshots, as `frozen_pages.sh record` made them. The server binds the address the fleet was given
 # (FROZEN_BIND, else the one in $FROZEN_HOME/serve.json), so that a page is as secure or not for this browser as it was for the fleet's. SERVED_PAGES is the pages file the browser reads: it holds the address,
@@ -226,6 +245,7 @@ read_batch() {
 read_corpus() {
   batches="$HOME_DIR/batches"; rm -rf "${batches:?}"; mkdir -p "$batches" || exit 1      # under the loop's home, as the reports are: the pages files hold the server's address
   : > "$OUT/read-$build.log"; kept=""; build_widest="$workers"
+  [ "$SHARDS" -le 1 ] || build_widest=0      # shards: the count is of those launched, set below
   size="${DEV_LOOP_BATCH:-$((5 * workers))}"
   if [ "$SHARDS" -gt 1 ]; then
     total=$(grep -o '"address"' "$SERVED_PAGES" | wc -l); [ "$total" -ge 1 ] || total=1; size=$(( (total + SHARDS - 1) / SHARDS ))
@@ -238,7 +258,7 @@ read_corpus() {
       ( read_batch "$pages" "$copy" 1 "${pages%.json}.log" ) &
       pids="$pids $!"
     done
-    echo "$n" > "$OUT/workers.txt"      # one worker to a shard, and as many shards as there are files of pages
+    build_widest="$n"      # one worker to a shard, and as many shards as there are files of pages
     trap 'kill $pids 2>/dev/null || true; exit 130' INT TERM      # a signal ends the shards too: they are not children that a signal reaches
     failed=0; for pid in $pids; do wait "$pid" || failed=$((failed + 1)); done
     trap 'exit 130' INT TERM
@@ -267,24 +287,20 @@ read_corpus() {
 # ---- one reading of every page, in each build, in the order given
 read_pages() {
   widest=0
-  if [ "$SHARDS" -gt 1 ]; then      # one worker to a shard: the shards are the workers (never 4 where 8 shards are possible), as many as the board gives jobs. They run side by side, so the board is asked once.
-    jobs="$(budget_jobs)"
-    [ -z "$jobs" ] || [ "$jobs" -ge "$SHARDS" ] || SHARDS="$jobs"
-    workers="$SHARDS"; widest="$workers"
-    echo "$workers" > "$OUT/workers.txt"      # read_corpus says how many shards there were files for
-  fi
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
   status=0
   serve_frozen
   for spec in $BUILDS; do
     build="${spec%%=*}"; project="$HOME_DIR/projects/$build"; dest="$READINGS/$build"
-    [ "$SHARDS" -gt 1 ] || workers="$(pick_workers)"      # each build is a new ask
-    stamp "reading in $build with $workers workers"
+    choose_shards      # each build is a new ask
+    if [ "$SHARDS" -gt 1 ]; then workers="$SHARDS"; stamp "reading in $build with $SHARDS shards ($SHARDS_FROM)"
+    else workers="$(pick_workers)"; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
+    [ -z "$SHORT_LEASE" ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: \`atomaut budget run --jobs=8\` waits for a full lease"
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     read_ok=1; read_corpus || read_ok=""      # asks again between batches, and leaves the widest of them in build_widest
-    [ "$SHARDS" -gt 1 ] || { [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"; }
-    [ -n "$read_ok" ] || { status=1; continue; }      # a batch that left nothing: the batches before it are not the reading      # a batch that left nothing: the batches before it are not the reading
+    [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"      # the widest count of the pass; times.json holds each build's own
+    [ -n "$read_ok" ] || { status=1; continue; }      # a batch that left nothing: the batches before it are not the reading
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue

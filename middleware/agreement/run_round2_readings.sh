@@ -6,7 +6,7 @@
 # e.g. run_round2_readings.sh /x/linux held-out-pages.json devtools-linux 160.0.8195.19=/x/p1660 159.0.8154.6=/x/p1652. `<reading>` names where it runs (devtools-linux, devtools-macos, devtools-ubuntu-ci).
 # Each `<project>` is a project with its own @playwright/test, the package and the sample suite, after `npx playwright install chromium` and `npx foresay install`. Each run writes
 # <out>/held-out/<build>/devtools-<n>/{report.json,run.json,times.json}; a run that exists is not run again. The tree source is named for every run and the corpus test reads its pages from CORPUS_PAGES.
-# Under `atomaut budget run` each run takes its workers from `atomaut budget`, asked again before every run (budget.sh, A11-783: the jobs it gives, one to each 4 GiB of $ATOMAUT_BUDGET_MEMORY, at most 8);
+# Under `atomaut budget run` each run takes its workers from `atomaut budget`, asked again before every run (budget.sh, A11-783: the jobs it gives (the lease, lowered to 1 only where the board answers 0: A11-786), one to each 4 GiB of $ATOMAUT_BUDGET_MEMORY, at most 8);
 # elsewhere, or with WORKERS set, the sample suite's own default applies.
 # No consent banner is dismissed (the `banner` project is not run). A run whose workers report another Chromium build than its row names is not kept: it is a reading of another row.
 set -u

@@ -68,12 +68,18 @@ class RunRound2Readings(unittest.TestCase):
     def test_under_budget_run_every_run_takes_the_jobs_it_was_given(self):
         self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5'] * 4)
 
-    def test_the_board_is_asked_again_before_each_run_and_may_give_fewer_jobs(self):
+    def test_the_board_is_asked_again_before_each_run_and_only_an_answer_of_none_lowers_the_lease_to_one(self):
         counter = os.path.join(self.dir.name, 'asked')
         with open(os.path.join(self.dir.name, 'bin', 'atomaut'), 'w') as f:
-            f.write(f'#!/bin/sh\n[ -f "{counter}" ] && echo \'{{"jobs":2}}\' || {{ echo \'{{"jobs":5}}\'; touch "{counter}"; }}\n')
+            f.write(f'#!/bin/sh\n[ -f "{counter}" ] && echo \'{{"jobs":0}}\' || {{ echo \'{{"jobs":5}}\'; touch "{counter}"; }}\n')
         os.chmod(os.path.join(self.dir.name, 'bin', 'atomaut'), 0o755)
-        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5', '2', '2', '2'])
+        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5', '1', '1', '1'])
+
+    def test_an_answer_of_what_is_free_beside_the_lease_does_not_narrow_a_run(self):
+        """A11-786: the board's answer counts the reader's own lease, so 2 free beside a lease of 5 is not 2 workers."""
+        with open(os.path.join(self.dir.name, 'bin', 'atomaut'), 'w') as f: f.write('#!/bin/sh\necho \'{"jobs":2}\'\n')
+        os.chmod(os.path.join(self.dir.name, 'bin', 'atomaut'), 0o755)
+        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5'] * 4)
 
     def test_the_budgets_memory_is_4_gib_to_a_worker(self):
         self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(8 * 1024 ** 3)), ['2'] * 4)

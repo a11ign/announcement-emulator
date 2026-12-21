@@ -29,7 +29,8 @@ def kernel_says(directory, high=str(12 * GIB), max='max', killed=0, total=30, av
     """An environment in which the run's control group and the host's memory (in GiB) read as given: a `cat` that answers for their files, first on the PATH."""
     write_fake(directory, 'cat', f'case "$1" in */memory.high) echo {high} ;; */memory.max) echo {max} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; '
                f'/proc/meminfo) printf "MemTotal: {total * 1024 ** 2} kB\\nMemAvailable: {available * 1024 ** 2} kB\\n" ;; *) exec /bin/cat "$@" ;; esac')
-    return {**os.environ, 'PATH': directory + os.pathsep + path_without_atomaut(), 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
+    inherited = {k: v for k, v in os.environ.items() if not k.startswith('ATOMAUT_') and k not in ('SHARDS', 'WORKERS')}      # A11-786: a suite that runs under `atomaut budget run` must not change the shard count of these passes
+    return {**inherited, 'PATH': directory + os.pathsep + path_without_atomaut(), 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
 
 
 A_PASS = ['--pass', '1', '--no-build', '--primary-only']
@@ -287,18 +288,84 @@ class OneReadingHeldBack(unittest.TestCase):
         self.assertEqual(len({where for _, where in ran}), 2, 'each shard in a project of its own, made again for the next build')
         self.assertTrue(all('/project-' in where for _, where in ran))
 
+    def opening(self, done):
+        """The opening line of each build's reading, without its time."""
+        return [line.split(' ', 2)[2] for line in done.stdout.splitlines() if line.startswith('== ') and ' reading in ' in line]
+
     def test_the_budget_gives_the_shards_no_more_jobs_than_it_has(self):
         with tempfile.TemporaryDirectory() as d:
-            done = self.whole_pass(d, SHARDS='8', ATOMAUT_BUDGET_JOBS='3')
+            done = self.whole_pass(d, SHARDS='8', ATOMAUT_BUDGET_JOBS='3', batches=3)
             self.assertEqual(done.returncode, 0, done.stderr)
-            self.assertIn('with 3 workers', done.stdout)
+            self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 shards (SHARDS=8, lowered to the 3 jobs the board gives)')
 
-    def test_the_board_is_asked_again_before_each_batch_and_the_pass_keeps_the_widest_count_it_used(self):
-        """A11-783: a pass that started while the host was calm narrows when the board's answer drops, and says so in the read log."""
+    def test_with_shards_unset_a_build_is_read_in_8_shards_though_the_board_says_one_job_is_free_beside_the_lease(self):
+        """A11-786: a lease of 11 on a calm host, the board answers 1 (what is free beside it): the reader was cut to 1 and read a build in 45 min."""
+        with tempfile.TemporaryDirectory() as d:
+            write_fake(d, 'atomaut', 'echo \'{"jobs":1}\'')
+            ran = os.path.join(d, 'ran')
+            npx = ('echo "$WORKERS" >> ' + ran + '; mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
+            done = self.whole_pass(d, npx=npx, batches=8, ATOMAUT_BUDGET_JOBS='11')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(ran) as f: self.assertEqual(len(f.read().split()), 16)      # 8 shards, in each of the two builds
+            with open(os.path.join(d, 'out', 'workers.txt')) as f: self.assertEqual(f.read().strip(), '8')
+        self.assertEqual(self.opening(done), [f'reading in {b} with 8 shards (default: min of 8 and 11 jobs)' for b in (A, B)])
+
+    def test_with_shards_unset_a_small_lease_gives_that_many_shards_and_a_lease_of_one_the_batch_path_that_says_how_to_ask_for_more(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, batches=3, ATOMAUT_BUDGET_JOBS='3')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 shards (default: min of 8 and 3 jobs)')
+            self.assertIn('only 3 jobs are leased: `atomaut budget run --jobs=8` waits for a full lease', done.stdout)
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, ATOMAUT_BUDGET_JOBS='1')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.opening(done)[0], f'reading in {A} with 1 workers, in batches (default: min of 8 and 1 jobs)')
+            self.assertIn('only 1 jobs are leased: `atomaut budget run --jobs=8` waits for a full lease', done.stdout)
+            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '5')
+
+    def test_a_full_lease_says_nothing_of_asking_for_more(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='8')
+            self.assertNotIn('--jobs=8', done.stdout)
+
+    def test_shards_asked_for_override_the_default_and_workers_takes_fewer(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, batches=2, SHARDS='2', ATOMAUT_BUDGET_JOBS='11')
+            self.assertEqual(self.opening(done)[0], f'reading in {A} with 2 shards (SHARDS=2)')
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, batches=2, WORKERS='2', ATOMAUT_BUDGET_JOBS='11')
+            self.assertEqual(self.opening(done)[0], f'reading in {A} with 2 shards (default: lowered to WORKERS=2)')
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, SHARDS='1', ATOMAUT_BUDGET_JOBS='11')
+            self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 workers, in batches (SHARDS=1)')
+            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '15')
+
+    def test_with_no_budget_and_shards_unset_the_batch_path_is_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d)
+            self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 workers, in batches (default: no budget)')
+            self.assertNotIn('--jobs=8', done.stdout)
+
+    def test_a_build_that_begins_under_pressure_does_not_narrow_the_next_and_the_pass_keeps_the_widest_count(self):
+        """A11-786: the count is chosen for each build; the board's answer of 0 is the one that lowers the lease, here for the first build alone."""
         with tempfile.TemporaryDirectory() as d:
             counter = os.path.join(d, 'asks')
-            write_fake(d, 'atomaut', f'echo x >> "{counter}"; [ "$(wc -l < "{counter}")" -le 1 ] && echo \'{{"jobs":4}}\' || echo \'{{"jobs":1}}\'')
-            done = self.whole_pass(d, pages_to_a_batch=('a', 'b', 'c', 'd'), batches=3, kernel={'high': str(40 * GIB), 'total': 64}, ATOMAUT_BUDGET_JOBS='4')
+            write_fake(d, 'atomaut', f'echo x >> "{counter}"; [ "$(wc -l < "{counter}")" -le 9 ] && echo \'{{"jobs":0}}\' || echo \'{{"jobs":3}}\'')
+            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='11')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(os.path.join(d, 'out', 'workers.txt')) as f: widest = f.read().strip()
+            with open(os.path.join(d, 'home', 'readings', 'pass-1', A, 'times.json')) as f: first = json.load(f)['workers']
+            with open(os.path.join(d, 'home', 'readings', 'pass-1', B, 'times.json')) as f: second = json.load(f)['workers']
+        self.assertEqual(self.opening(done)[0], f'reading in {A} with 1 workers, in batches (default: min of 8 and 1 jobs)')
+        self.assertEqual(self.opening(done)[1], f'reading in {B} with 8 shards (default: min of 8 and 11 jobs)')
+        self.assertEqual((widest, first, second), ('8', 1, 8))
+
+    def test_the_board_is_asked_again_before_each_batch_and_the_pass_keeps_the_widest_count_it_used(self):
+        """A11-783: a pass that started while the host was calm narrows when the board's answer drops to none, and says so in the read log."""
+        with tempfile.TemporaryDirectory() as d:
+            counter = os.path.join(d, 'asks')
+            write_fake(d, 'atomaut', f'echo x >> "{counter}"; [ "$(wc -l < "{counter}")" -le 1 ] && echo \'{{"jobs":4}}\' || echo \'{{"jobs":0}}\'')
+            done = self.whole_pass(d, pages_to_a_batch=('a', 'b', 'c', 'd'), batches=3, kernel={'high': str(40 * GIB), 'total': 64}, ATOMAUT_BUDGET_JOBS='4', SHARDS='1')
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(os.path.join(d, 'workers')) as f: ran = f.read().split()
             with open(os.path.join(d, 'out', 'workers.txt')) as f: widest = f.read().strip()
