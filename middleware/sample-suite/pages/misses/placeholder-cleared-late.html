@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Placeholder cleared late</title></head>
+<body>
+<!-- A11-778: an email field whose page clears the placeholder some time after the focus. One field for each delay, named by aria-label (as f20 of empty-edit-placeholder.html is), and one control that never clears. Written for the delays; no held-out page is copied. -->
+<h1>Placeholder cleared late</h1>
+<form onsubmit="return false">
+<input id="d0" type="email" aria-label="Alpha sync" placeholder="Alpha sync" onfocus="this.placeholder = ''">
+<input id="d20" type="email" aria-label="Bravo twenty" placeholder="Bravo twenty" onfocus="setTimeout(() => { this.placeholder = ''; }, 20)">
+<input id="d40" type="email" aria-label="Charlie forty" placeholder="Charlie forty" onfocus="setTimeout(() => { this.placeholder = ''; }, 40)">
+<input id="d80" type="email" aria-label="Delta eighty" placeholder="Delta eighty" onfocus="setTimeout(() => { this.placeholder = ''; }, 80)">
+<input id="d120" type="email" aria-label="Echo one twenty" placeholder="Echo one twenty" onfocus="setTimeout(() => { this.placeholder = ''; }, 120)">
+<input id="d160" type="email" aria-label="Foxtrot one sixty" placeholder="Foxtrot one sixty" onfocus="setTimeout(() => { this.placeholder = ''; }, 160)">
+<input id="d240" type="email" aria-label="Golf two forty" placeholder="Golf two forty" onfocus="setTimeout(() => { this.placeholder = ''; }, 240)">
+<input id="d320" type="email" aria-label="Hotel three twenty" placeholder="Hotel three twenty" onfocus="setTimeout(() => { this.placeholder = ''; }, 320)">
+<input id="never" type="email" aria-label="India control" placeholder="India control">
+</form>
+</body></html>
