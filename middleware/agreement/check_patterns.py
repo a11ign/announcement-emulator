@@ -2,12 +2,13 @@
 
     python3 check_patterns.py <results dir>        e.g. middleware/results/production-exam-5
 
-`patterns.json` is `{"patterns": [{"id", "name", "count", "pages", "readings": {reading: n}, "misses": [{"reading", "page", "channel", "index"}]}]}`. A reading is the path of a scored reading's `misses.json` under the results folder's
+`patterns.json` is `{"patterns": [{"id", "name", "count", "pages", "readings": {reading: n}, "misses": [{"reading", "page", "channel", "index"}]}]}`, and each pattern also has `tickets`, the keys of the tickets that cover it. A reading is the path of a scored reading's `misses.json` under the results folder's
 `held-out/` (`<build>/<reading>`), and every `misses.json` there is read, `page state` rows included. The check fails when a miss is in no pattern or in two, when a pattern names a miss that no reading has,
-and when a pattern's count, its pages or its count in a reading is not what its misses give. It changes no figure."""
-import collections, json, os, sys
+when a pattern's count, its pages or its count in a reading is not what its misses give, and when a pattern names no ticket. It changes no figure."""
+import collections, json, os, re, sys
 
 HELD_OUT = 'held-out'
+TICKET_KEY = re.compile(r'[A-Z][A-Z0-9]*-[0-9]+')
 
 
 def load(path):
@@ -55,10 +56,17 @@ def count_problems(pattern):
     return [f"{pattern['id']} says {said} {what}, its misses give {found}" for what, said, found in said_and_found if said != found]
 
 
+def ticket_problems(pattern):
+    """A pattern that does not say which tickets cover it."""
+    tickets = pattern.get('tickets')
+    named = isinstance(tickets, list) and tickets and all(isinstance(k, str) and TICKET_KEY.fullmatch(k) for k in tickets)
+    return [] if named else [f"{pattern['id']} names no list of ticket keys in `tickets`"]
+
+
 def check(raw, patterns):
     """The list of what is wrong, empty when every miss is in exactly one pattern and every count is right."""
     problems = membership_problems(raw, patterns)
-    for pattern in patterns: problems += count_problems(pattern)
+    for pattern in patterns: problems += count_problems(pattern) + ticket_problems(pattern)
     ids = collections.Counter(p['id'] for p in patterns)
     return problems + [f"two patterns are called {i}" for i, n in ids.items() if n > 1]
 

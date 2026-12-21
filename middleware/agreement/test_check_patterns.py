@@ -9,7 +9,7 @@ def pattern(id, misses, **over):
     pages = len({m['page'] for m in misses})
     readings = {}
     for m in misses: readings[m['reading']] = readings.get(m['reading'], 0) + 1
-    return {'id': id, 'name': id, 'count': len(misses), 'pages': pages, 'readings': readings, 'misses': misses, **over}
+    return {'id': id, 'name': id, 'count': len(misses), 'pages': pages, 'readings': readings, 'misses': misses, 'tickets': ['A11-1'], **over}
 
 
 RAW = {('160/devtools-linux', 'p1', 'links', 0), ('160/devtools-linux', 'p1', 'links', 1), ('160/devtools-linux', 'p2', 'stops', 0)}
@@ -41,6 +41,11 @@ class Check(unittest.TestCase):
         for field, value in (('count', 5), ('pages', 4), ('readings', {'160/devtools-linux': 7})):
             problems = cp.check(RAW, [pattern('A', [miss(0), miss(1)], **{field: value}), *base])
             self.assertEqual(len(problems), 1, field)
+
+    def test_a_pattern_that_names_no_ticket_fails(self):
+        for tickets in (None, [], ['a ticket'], 'A11-1', [1]):
+            problems = cp.check(RAW, [pattern('A', [miss(0), miss(1)], tickets=tickets), pattern('B', [miss(0, 'p2', 'stops')])])
+            self.assertEqual(problems, ["A names no list of ticket keys in `tickets`"], tickets)
 
     def test_raw_misses_reads_every_misses_json_of_every_reading(self):
         with tempfile.TemporaryDirectory() as results:

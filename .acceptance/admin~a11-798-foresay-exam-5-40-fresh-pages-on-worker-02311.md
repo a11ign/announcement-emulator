@@ -1,12 +1,18 @@
-# A11-798 step 2 of 3: exam 5's Linux readings, the figure, and every Linux miss in a pattern
+# A11-798 step 3 of 3: how each of exam 5's miss patterns is followed up
 
-Commits `freeze-readings.json` (Foresay `30bff11`, named before the first reading), the two Linux frozen readings' scores, `page-counts.json` and the 95% intervals (`agreement/page_counts.py`), `unexplained-stops.md` (the class over the bar, unit by unit), `patterns.md` and `patterns.json` with `agreement/check_patterns.py`, and `README.md` with the verdict. The macOS readings were not measured (three CI runs lost shards to no runner).
+Each pattern in `patterns.json` names its `tickets` (P01: A11-804, A11-805; P03: A11-807; the other twelve: the one loop A11-809), and `check_patterns.py` fails a pattern that names none. No ticket per pattern is requested. The P04, P05, P09 and P14 text is corrected against the miss rows.
 
 Acceptance:
 ```bash
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_check_patterns.py'
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_page_counts.py'
 python3 middleware/agreement/check_patterns.py middleware/results/production-exam-5
+python3 - <<'PY'
+import json
+P=json.load(open('middleware/results/production-exam-5/patterns.json'))['patterns']
+assert {p['id']:p['tickets'] for p in P}=={f'P{n:02}':{1:['A11-804','A11-805'],3:['A11-807']}.get(n,['A11-809']) for n in range(1,15)}
+assert not any('request' in p for p in P)
+PY
 R=middleware/results/production-exam-5
 for b in 160.0.8195.19 159.0.8154.6; do python3 middleware/agreement/exam_interval.py $R/held-out/$b/devtools-linux/page-counts.json | tail -1; done
 python3 - <<'PY'
@@ -18,7 +24,7 @@ for b,(a,u) in {'160.0.8195.19':(4471,4763),'159.0.8154.6':(4489,4763)}.items():
     assert sum(v['agreed'] for v in c.values())==a and sum(v['units'] for v in c.values())==u and len(c)==35
 f=json.load(open('middleware/results/production-exam-5/freeze-readings.json')); assert f['foresayCommit']=='30bff115f01161fe86dd511a2926ffdd4c2f821a'
 PY
-git diff --exit-code 1690c52 HEAD -- middleware/agreement/measure.py middleware/agreement/measure_round.sh middleware/agreement/round.py middleware/agreement/round2_records.py middleware/agreement/banner_state.py middleware/agreement/compare_builds.py
+git diff --exit-code 1690c52 30bff11 -- middleware/agreement/measure.py middleware/agreement/measure_round.sh middleware/agreement/round.py middleware/agreement/round2_records.py middleware/agreement/banner_state.py middleware/agreement/compare_builds.py
 ! grep -rn '192\.168\.' middleware/results/production-exam-5
 ```
 
