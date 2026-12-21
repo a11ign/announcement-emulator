@@ -6,11 +6,14 @@
 # e.g. run_round2_readings.sh /x/linux held-out-pages.json devtools-linux 160.0.8195.19=/x/p1660 159.0.8154.6=/x/p1652. `<reading>` names where it runs (devtools-linux, devtools-macos, devtools-ubuntu-ci).
 # Each `<project>` is a project with its own @playwright/test, the package and the sample suite, after `npx playwright install chromium` and `npx foresay install`. Each run writes
 # <out>/held-out/<build>/devtools-<n>/{report.json,run.json,times.json}; a run that exists is not run again. The tree source is named for every run and the corpus test reads its pages from CORPUS_PAGES.
+# Under `atomaut budget run` each run takes its workers from `atomaut budget`, asked again before every run (budget.sh, A11-783: the jobs it gives, one to each 4 GiB of $ATOMAUT_BUDGET_MEMORY, at most 8);
+# elsewhere, or with WORKERS set, the sample suite's own default applies.
 # No consent banner is dismissed (the `banner` project is not run). A run whose workers report another Chromium build than its row names is not kept: it is a reading of another row.
 set -u
 OUT="${1:?the output directory}"; PAGES="${2:?the held-out pages file}"; READING="${3:?the reading: devtools-linux, devtools-macos or devtools-ubuntu-ci}"; shift 3
 [ "$#" -ge 1 ] || { echo "run_round2_readings.sh: at least one <build>=<project>" >&2; exit 2; }
 PAGES="$(cd "$(dirname "$PAGES")" && pwd)/$(basename "$PAGES")"
+HERE="$(cd "$(dirname "$0")" && pwd)"; . "$HERE/budget.sh"
 START="$(pwd)"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
@@ -23,7 +26,8 @@ for n in 1 2; do
     project="$(cd "$START" && cd "$project" && pwd)" || exit 2
     cd "$project" || exit 2
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    CORPUS_PAGES="$PAGES" npx playwright test --project=corpus      # a test that fails is a reading too: round.py says which did not finish
+    # the board is asked again before each run (A11-783); where there is no budget, WORKERS is left as it is
+    ( w="$(budget_workers)"; [ -z "$w" ] || export WORKERS="$w"; CORPUS_PAGES="$PAGES" npx playwright test --project=corpus )      # a test that fails is a reading too: round.py says which did not finish
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     if ! node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"; then
       echo "run_round2_readings.sh: devtools-$n of $build ran in another Chromium build (or none): not kept" >&2

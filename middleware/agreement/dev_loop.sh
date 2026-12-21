@@ -16,8 +16,8 @@
 # and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has.
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
-# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 5;
-# WORKERS=<n> takes fewer). The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
+# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 8; under `atomaut budget run` no more than
+# the jobs the board gives, asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 set -eu
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
@@ -42,6 +42,7 @@ held || { echo "dev_loop.sh: the scope did not hold the run's memory back: not r
 # Chromium asks systemd, over the session bus, for a scope of its own for itself and its children: out of this one and of its cap. With no bus it stays.
 export DBUS_SESSION_BUS_ADDRESS=disabled:
 HERE="$(cd "$(dirname "$0")" && pwd)"
+. "$HERE/budget.sh"
 MW="$(cd "$HERE/.." && pwd)"
 HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 # round three's listed pair, until a later round lists others: <chromium build>=<@playwright/test version>
@@ -137,12 +138,13 @@ build_and_install() {
 }
 
 # ---- how many workers: one to each 4 GB of what the run may hold, at least 2 and never more than 8 (A11-738: the ticket asks for 8 shards whenever 8 are possible, and the scope's MemoryHigh slows the run before the host is
-# short), and no more than the jobs `atomaut budget run` gave the run ($ATOMAUT_BUDGET_JOBS, where it ran under it); WORKERS=<n> takes fewer
+# short), and no more than the jobs the board gives the run now (budget.sh: asked again each time, never past what `atomaut budget run` leased, $ATOMAUT_BUDGET_JOBS); WORKERS=<n> takes fewer
 pick_workers() {
   n=$(( $(cat "$CGROUP/memory.high") / (4 * GIB) ))
   [ "$n" -ge 2 ] || n=2
   [ "$n" -le 8 ] || n=8
-  case "${ATOMAUT_BUDGET_JOBS:-}" in ''|*[!0-9]*|0) ;; *) [ "$ATOMAUT_BUDGET_JOBS" -ge "$n" ] || n="$ATOMAUT_BUDGET_JOBS" ;; esac
+  jobs="$(budget_jobs)"
+  [ -z "$jobs" ] || [ "$jobs" -ge "$n" ] || n="$jobs"
   [ -z "${WORKERS:-}" ] || [ "$WORKERS" -ge "$n" ] || n="$WORKERS"
   echo "$n"
 }
@@ -223,7 +225,7 @@ read_batch() {
 # one worker each, every one in a copy of the project of its own (a shard is a run: its browser and runtime are its own, and the scope's MemoryHigh slows them all before the host is short).
 read_corpus() {
   batches="$HOME_DIR/batches"; rm -rf "${batches:?}"; mkdir -p "$batches" || exit 1      # under the loop's home, as the reports are: the pages files hold the server's address
-  : > "$OUT/read-$build.log"; kept=""
+  : > "$OUT/read-$build.log"; kept=""; build_widest="$workers"
   size="${DEV_LOOP_BATCH:-$((5 * workers))}"
   if [ "$SHARDS" -gt 1 ]; then
     total=$(grep -o '"address"' "$SERVED_PAGES" | wc -l); [ "$total" -ge 1 ] || total=1; size=$(( (total + SHARDS - 1) / SHARDS ))
@@ -245,7 +247,14 @@ read_corpus() {
     [ "$failed" -eq 0 ] || { echo "dev_loop.sh: $failed of $SHARDS shards of $build left no reading" >&2; return 1; }
     kept="$(for pages in $files; do printf ' %s' "${pages%.json}"; done)"
   else
+    first=1
     for pages in $files; do
+      if [ -z "$first" ]; then      # between batches the board is asked again (A11-783); the batches themselves keep the size the first pick gave
+        again="$(pick_workers)"
+        [ "$again" = "$workers" ] || stamp "workers: $workers -> $again (atomaut budget)" >> "$OUT/read-$build.log"
+        workers="$again"; [ "$workers" -le "$build_widest" ] || build_widest="$workers"
+      fi
+      first=""
       read_batch "$pages" "$project" "$workers" "$OUT/read-$build.log" || return 1
       kept="$kept ${pages%.json}"
     done
@@ -257,21 +266,25 @@ read_corpus() {
 
 # ---- one reading of every page, in each build, in the order given
 read_pages() {
-  workers="$(pick_workers)"
-  if [ "$SHARDS" -gt 1 ]; then      # one worker to a shard: the shards are the workers (never 4 where 8 shards are possible), as many as the budget gave jobs
-    case "${ATOMAUT_BUDGET_JOBS:-}" in ''|*[!0-9]*|0) ;; *) [ "$ATOMAUT_BUDGET_JOBS" -ge "$SHARDS" ] || SHARDS="$ATOMAUT_BUDGET_JOBS" ;; esac
-    workers="$SHARDS"
+  widest=0
+  if [ "$SHARDS" -gt 1 ]; then      # one worker to a shard: the shards are the workers (never 4 where 8 shards are possible), as many as the board gives jobs. They run side by side, so the board is asked once.
+    jobs="$(budget_jobs)"
+    [ -z "$jobs" ] || [ "$jobs" -ge "$SHARDS" ] || SHARDS="$jobs"
+    workers="$SHARDS"; widest="$workers"
+    echo "$workers" > "$OUT/workers.txt"      # read_corpus says how many shards there were files for
   fi
-  echo "$workers" > "$OUT/workers.txt"
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
   status=0
   serve_frozen
   for spec in $BUILDS; do
     build="${spec%%=*}"; project="$HOME_DIR/projects/$build"; dest="$READINGS/$build"
+    [ "$SHARDS" -gt 1 ] || workers="$(pick_workers)"      # each build is a new ask
     stamp "reading in $build with $workers workers"
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    read_corpus || { status=1; continue; }      # a batch that left nothing: the batches before it are not the reading
+    read_ok=1; read_corpus || read_ok=""      # asks again between batches, and leaves the widest of them in build_widest
+    [ "$SHARDS" -gt 1 ] || { [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"; }
+    [ -n "$read_ok" ] || { status=1; continue; }      # a batch that left nothing: the batches before it are not the reading      # a batch that left nothing: the batches before it are not the reading
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
@@ -286,7 +299,7 @@ read_pages() {
     if [ -n "$RECORD" ]; then      # the next build's reading removes the batches: they are kept with this one
       mkdir -p "$dest/batches"; for batch in $kept; do mv "$batch" "$dest/batches/$(basename "$batch")"; done
     fi
-    printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$build" "$started" "$finished" "$workers" > "$dest/times.json"
+    printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$build" "$started" "$finished" "$build_widest" > "$dest/times.json"
     (cd "$project" && rm -rf test-results playwright-report)
   done
   rm -rf "${HOME_DIR:?}/batches"

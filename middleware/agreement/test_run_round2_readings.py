@@ -9,7 +9,7 @@ NEW, OLD = '160.0.8195.19', '159.0.8154.6'
 
 # The stand-in `npx playwright test --project=corpus`: it writes the report and the run summary a run leaves, in the Chromium named by the project's chromium.txt, and logs what it was started with.
 FAKE_NPX = '''#!/bin/sh
-echo "$(basename "$PWD") $* TREE=${ANNOUNCEMENT_EMULATOR_TREE-unset} FOCUS=${ANNOUNCEMENT_EMULATOR_REPORT_FOCUS-unset} PAGES=$CORPUS_PAGES" >> "$CALLS"
+echo "$(basename "$PWD") $* TREE=${ANNOUNCEMENT_EMULATOR_TREE-unset} FOCUS=${ANNOUNCEMENT_EMULATOR_REPORT_FOCUS-unset} PAGES=$CORPUS_PAGES WORKERS=${WORKERS-unset}" >> "$CALLS"
 mkdir -p test-results/announcement-emulator playwright-report
 echo '{"suites":[]}' > test-results/report.json
 chromium=$(cat chromium.txt)
@@ -28,13 +28,19 @@ class RunRound2Readings(unittest.TestCase):
         os.chmod(npx, os.stat(npx).st_mode | stat.S_IXUSR)
         self.calls, self.out = os.path.join(root, 'calls.log'), os.path.join(root, 'out')
 
+    @staticmethod
+    def path_without_atomaut():
+        """The host's own `atomaut` is never asked by a test: where a test wants one, it writes its own into bin/."""
+        return os.pathsep.join(d for d in os.environ['PATH'].split(os.pathsep) if not os.path.exists(os.path.join(d, 'atomaut')))
+
     def project(self, name, chromium):
         path = os.path.join(self.dir.name, name); os.makedirs(path)
         with open(os.path.join(path, 'chromium.txt'), 'w') as f: f.write(chromium)
         return path
 
-    def run_script(self, *specs):
-        env = {**os.environ, 'PATH': os.path.join(self.dir.name, 'bin') + os.pathsep + os.environ['PATH'], 'CALLS': self.calls, 'ANNOUNCEMENT_EMULATOR_TREE': 'extension'}
+    def run_script(self, *specs, **extra):
+        base = {k: v for k, v in os.environ.items() if not k.startswith('ATOMAUT_') and k != 'WORKERS'}
+        env = {**base, 'PATH': os.path.join(self.dir.name, 'bin') + os.pathsep + self.path_without_atomaut(), 'CALLS': self.calls, 'ANNOUNCEMENT_EMULATOR_TREE': 'extension', **extra}
         return subprocess.run(['sh', SCRIPT, self.out, 'pages.json', 'devtools-linux', *specs], capture_output=True, text=True, env=env, timeout=120, cwd=self.dir.name)
 
     def logged(self):
@@ -44,13 +50,36 @@ class RunRound2Readings(unittest.TestCase):
         done = self.run_script(f'{NEW}={self.project("p160", NEW)}', f'{OLD}={self.project("p159", OLD)}')
         self.assertEqual(done.returncode, 0, done.stderr)
         pages = os.path.join(self.dir.name, 'pages.json')
-        self.assertEqual(self.logged(), [f'{p} playwright test --project=corpus TREE=devtools FOCUS=1 PAGES={pages}' for p in ('p160', 'p159', 'p160', 'p159')])
+        self.assertEqual(self.logged(), [f'{p} playwright test --project=corpus TREE=devtools FOCUS=1 PAGES={pages} WORKERS=unset' for p in ('p160', 'p159', 'p160', 'p159')])
         for build in (NEW, OLD):
             for n in (1, 2):
                 d = os.path.join(self.out, 'held-out', build, f'devtools-{n}')
                 self.assertEqual(sorted(os.listdir(d)), ['report.json', 'run.json', 'times.json'])
                 with open(os.path.join(d, 'times.json')) as f: times = json.load(f)
                 self.assertEqual((times['reading'], times['set'], times['chromium'], times['run']), ('devtools-linux', 'held-out', build, n))
+
+    def workers_logged(self, *specs, **extra):
+        done = self.run_script(*specs, **extra)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return [line.rsplit('WORKERS=', 1)[1] for line in self.logged()]
+
+    def specs(self): return [f'{NEW}={self.project("p160", NEW)}', f'{OLD}={self.project("p159", OLD)}']
+
+    def test_under_budget_run_every_run_takes_the_jobs_it_was_given(self):
+        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5'] * 4)
+
+    def test_the_board_is_asked_again_before_each_run_and_may_give_fewer_jobs(self):
+        counter = os.path.join(self.dir.name, 'asked')
+        with open(os.path.join(self.dir.name, 'bin', 'atomaut'), 'w') as f:
+            f.write(f'#!/bin/sh\n[ -f "{counter}" ] && echo \'{{"jobs":2}}\' || {{ echo \'{{"jobs":5}}\'; touch "{counter}"; }}\n')
+        os.chmod(os.path.join(self.dir.name, 'bin', 'atomaut'), 0o755)
+        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5', '2', '2', '2'])
+
+    def test_the_budgets_memory_is_4_gib_to_a_worker(self):
+        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(8 * 1024 ** 3)), ['2'] * 4)
+
+    def test_the_callers_own_workers_win_whatever_the_budget(self):
+        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='6', WORKERS='1'), ['1'] * 4)
 
     def test_a_run_in_another_chromium_is_not_kept_and_the_script_says_so(self):
         done = self.run_script(f'{NEW}={self.project("p160", OLD)}')

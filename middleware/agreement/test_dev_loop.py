@@ -1,11 +1,12 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'   (from the repository root)"""
-import contextlib, fcntl, io, json, os, subprocess, sys, tempfile, unittest
+import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dev_loop as dl
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev_loop.sh')
+BUDGET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'budget.sh')
 
 A, B = '160.0.8195.19', '159.0.8154.6'
 
@@ -19,11 +20,16 @@ def write_fake(directory, name, body):
 GIB = 1024 ** 3
 
 
+def path_without_atomaut():
+    """The host's own `atomaut` is never asked by a test: where a test wants one, it writes its own."""
+    return os.pathsep.join(d for d in os.environ['PATH'].split(os.pathsep) if not os.path.exists(os.path.join(d, 'atomaut')))
+
+
 def kernel_says(directory, high=str(12 * GIB), max='max', killed=0, total=30, available=22):
     """An environment in which the run's control group and the host's memory (in GiB) read as given: a `cat` that answers for their files, first on the PATH."""
     write_fake(directory, 'cat', f'case "$1" in */memory.high) echo {high} ;; */memory.max) echo {max} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; '
                f'/proc/meminfo) printf "MemTotal: {total * 1024 ** 2} kB\\nMemAvailable: {available * 1024 ** 2} kB\\n" ;; *) exec /bin/cat "$@" ;; esac')
-    return {**os.environ, 'PATH': directory + os.pathsep + os.environ['PATH'], 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
+    return {**os.environ, 'PATH': directory + os.pathsep + path_without_atomaut(), 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
 
 
 A_PASS = ['--pass', '1', '--no-build', '--primary-only']
@@ -235,14 +241,15 @@ class OneReadingHeldBack(unittest.TestCase):
             subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=60, env={**kernel_says(d), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/a-bus'})
             with open(seen) as f: self.assertEqual(f.read(), 'disabled:')
 
-    def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0, **asked):
+    def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0, batches=2, kernel=None, **asked):
         """A whole pass inside its scope, with stand-ins that read nothing and score nothing. `npx` is run for each batch; by default it leaves a report, a summary and a runtime's log."""
-        env = {**kernel_says(d, killed=killed), **asked}
-        write_fake(d, 'node', 'exit 0')
+        env = {**kernel_says(d, killed=killed, **(kernel or {})), **asked}
+        real_node = shutil.which('node')      # the budget's answer is read by node (budget.sh); every other use of node in a pass is a stand-in
+        write_fake(d, 'node', f'case "$*" in *Number.isInteger*) exec "{real_node}" "$@" ;; esac; exit 0')
         write_fake(d, 'npx', npx or ('echo "$WORKERS" >> ' + d + '/workers; mkdir -p test-results/announcement-emulator; echo said > test-results/announcement-emulator/worker-0.log; '
                                      'echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json'))
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
-        batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in (0, 1))
+        batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         write_fake(d, 'python3', f'case "$2" in pages-file) echo /dev/null ;; batches) echo "$4" > {d}/batch-size; {batches} ;; '
                                  'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
                                  'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
@@ -286,6 +293,22 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn('with 3 workers', done.stdout)
 
+    def test_the_board_is_asked_again_before_each_batch_and_the_pass_keeps_the_widest_count_it_used(self):
+        """A11-783: a pass that started while the host was calm narrows when the board's answer drops, and says so in the read log."""
+        with tempfile.TemporaryDirectory() as d:
+            counter = os.path.join(d, 'asks')
+            write_fake(d, 'atomaut', f'echo x >> "{counter}"; [ "$(wc -l < "{counter}")" -le 1 ] && echo \'{{"jobs":4}}\' || echo \'{{"jobs":1}}\'')
+            done = self.whole_pass(d, pages_to_a_batch=('a', 'b', 'c', 'd'), batches=3, kernel={'high': str(40 * GIB), 'total': 64}, ATOMAUT_BUDGET_JOBS='4')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(os.path.join(d, 'workers')) as f: ran = f.read().split()
+            with open(os.path.join(d, 'out', 'workers.txt')) as f: widest = f.read().strip()
+            with open(os.path.join(d, 'out', f'read-{A}.log')) as f: read_log = f.read()
+            with open(os.path.join(d, 'home', 'readings', 'pass-1', A, 'times.json')) as f: recorded = json.load(f)['workers']
+            with open(os.path.join(d, 'out', 'pass.json')) as f: passed = json.load(f)['workers']
+        self.assertEqual(ran[:3], ['4', '1', '1'])
+        self.assertIn('workers: 4 -> 1 (atomaut budget)', read_log)
+        self.assertEqual((widest, recorded, passed), ('4', 4, 4))
+
     def test_a_batch_that_leaves_no_reading_leaves_its_build_with_none(self):
         """The batches before it, and whatever files the failed one did leave, are not the reading of the build."""
         with tempfile.TemporaryDirectory() as d:
@@ -307,8 +330,8 @@ class OneReadingHeldBack(unittest.TestCase):
     def test_a_reading_has_one_worker_to_4_gb_of_its_share_at_least_2_at_most_8_and_fewer_when_asked_or_when_the_budget_gave_fewer_jobs(self):
         with open(SCRIPT) as f: script = f.read()
         picking = script[script.index('pick_workers() {'):script.index('\n}', script.index('pick_workers() {')) + 2]
-        picked = lambda share, **asked: subprocess.run(['sh', '-c', f'GIB={GIB}; CGROUP=/nowhere; cat() {{ echo {share * GIB}; }}\n{picking}\npick_workers'], capture_output=True, text=True,
-                                                       env={**{k: v for k, v in os.environ.items() if k != 'WORKERS'}, **asked}).stdout.strip()
+        picked = lambda share, **asked: subprocess.run(['sh', '-c', f'. "{BUDGET}"; GIB={GIB}; CGROUP=/nowhere; cat() {{ echo {share * GIB}; }}\n{picking}\npick_workers'], capture_output=True, text=True,
+                                                       env={**{k: v for k, v in os.environ.items() if k != 'WORKERS' and not k.startswith('ATOMAUT_')}, 'PATH': path_without_atomaut(), **asked}).stdout.strip()
         self.assertEqual((picked(4), picked(14), picked(30), picked(14, WORKERS='1'), picked(14, WORKERS='16')), ('2', '3', '7', '1', '3'))
         self.assertEqual((picked(36), picked(60), picked(60, ATOMAUT_BUDGET_JOBS='6'), picked(14, ATOMAUT_BUDGET_JOBS='6'), picked(60, ATOMAUT_BUDGET_JOBS='12', WORKERS='5')), ('8', '8', '6', '3', '5'))
 
