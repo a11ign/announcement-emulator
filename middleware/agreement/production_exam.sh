@@ -140,10 +140,8 @@ read_shard() {
   project="$1"; name="$2"; shard="$3"; work="$4"; workers="$5"; side="$6"; count="$7"
   copy="$work/projects/shard-$shard"
   rm -rf "${copy:?}"; mkdir -p "$work/projects"; cp -R "$project" "$copy"
-  # the suite's local server is on port 4173 in its config, and a shard of its own needs another: only this copy's config says so (the corpus walk opens no page of it)
-  port=$((4173 + shard))
-  sed -i "s/4173/$port/g" "$copy/base.config.ts"
-  agent-org budget run --name="a11-665-$side-$name-shard-$shard" --jobs="$workers" -- env PORT="$port" \
+  # each shard's config asks the system for a free port of its own (A11-654); a SAMPLE_SUITE_PORT pinned in this shell would give all shards one port, so it is cleared
+  agent-org budget run --name="a11-665-$side-$name-shard-$shard" --jobs="$workers" -- env -u SAMPLE_SUITE_PORT \
     sh "$0" read-one "$copy" "$name" "$work/pages/shard-$shard.json" "$work/shards/shard-$shard/held-out/$name/devtools-1" "$workers" "$work/shard-$shard.log"
   rm -rf "${copy:?}"
   stamp "shard $shard of $count read"
