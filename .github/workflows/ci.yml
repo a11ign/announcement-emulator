@@ -13,7 +13,7 @@ on:
   # body, so `edited` started a second run for the head the push had just started one for. The concurrency group below cancelled one of the two, and the cancelled run's `gate` held the merge of an approved, armed pull
   # request (announcement-emulator#32) though the other run's `gate` was green. A job added later that reads the body (a changeset check, say) puts `edited` back, with a group that keeps the two events apart.
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
 
 permissions:
@@ -68,7 +68,9 @@ jobs:
   # The sample suite's own tests (A11-775): the `field` project, which is the one that runs on a local page with no middleware and no network (`base.config.ts`), so a change to the helpers the corpus walk
   # uses (`tests/corpus/field.ts`, `walk.ts`, `start.ts`) fails here. The projects that need the runtime bundle or a live site stay in `middleware-spike.yml` and by hand. Its types and lint are held by the
   # `middleware` job above (`tsconfig.json` includes `sample-suite/**/*.ts`; `eslint.config.mjs` no longer ignores it). It runs the middleware's own lockfile-pinned Playwright, as the sample suite has no lockfile.
+  # It is the one job that is skipped on a draft pull request (a Chromium install and a browser run on every push of a draft); `ready_for_review` runs it when the draft is marked ready, and `gate` below accepts its skip on a draft and nowhere else.
   sample-suite:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -98,9 +100,15 @@ jobs:
     steps:
       - name: Every job ran, and ran clean
         run: |
-          for result in "${{ needs.middleware.result }}" "${{ needs.python.result }}" "${{ needs['sample-suite'].result }}"; do
+          for result in "${{ needs.middleware.result }}" "${{ needs.python.result }}"; do
             if [ "$result" != "success" ]; then
               echo "::error::a job reported '$result', not success"
               exit 1
             fi
           done
+          sample_suite="${{ needs['sample-suite'].result }}"
+          draft="${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}"
+          if [ "$sample_suite" != "success" ] && [ "$sample_suite$draft" != "skippedtrue" ]; then
+            echo "::error::the sample-suite job reported '$sample_suite', not success (a skip is accepted on a draft only)"
+            exit 1
+          fi
