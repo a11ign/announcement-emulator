@@ -45,6 +45,7 @@ class EmptyLabel(unittest.TestCase):
         self.assertEqual((node['name'], node['nameFrom'], node['description']), ('Words', 'relatedElement', 'T2'))
 
     def test_an_empty_label_and_only_a_placeholder_names_nothing(self):
+        """18118: the fleet says `edit, focused, Search, blank` (no name, the placeholder after the role), as chrome.automation gives it. Taking the placeholder as the name cost that page 4 misses a build (the Owner's Decision that replaced the 06:30 one)."""
         node = field('', [*PREFIX, EMPTY_LABEL, TITLE(''), PLACEHOLDER('Only ph')])
         self.assertNotIn('name', node); self.assertEqual(node['nameFrom'], 'none')
 
