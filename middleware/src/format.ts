@@ -192,7 +192,7 @@ export function describe(w: Window, records: RuntimeRecord[], emulator: BundleMa
   });
   const sweepRows = sweeps.map((r) => {
     const cut = cutShort(r);
-    return { atMs: ms(r.t, w), trigger: r.trigger, url: r.url, lists: r.lists, counts: r.counts, census: r.census, keysSent: r.keys, notDelivered: r.notDelivered, runtimeMs: r.ms, ...treeFields(r, w), ...(cut.length ? { cutShort: cut } : {}) };
+    return { atMs: ms(r.t, w), trigger: r.trigger, url: r.url, lists: r.lists, counts: r.counts, census: r.census, keysSent: r.keys, notDelivered: r.notDelivered, runtimeMs: r.ms, ...treeFields(r, w), ...(cut.length ? { cutShort: cut } : {}), ...(r.planned ? { planned: r.planned } : {}) };
   });
   const sweepsNotMade = mine.filter((r) => r.kind === "sweep-skipped").map((r) => ({ atMs: ms(r.t, w), trigger: r.trigger, url: r.url, reason: r.reason }));
   const flagRows = flags.map((r) => ({ flag: r.flag as string, atMs: ms(r.t, w), detail: r.detail as string, node: r.node }));
