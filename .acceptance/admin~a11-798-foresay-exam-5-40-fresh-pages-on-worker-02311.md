@@ -1,6 +1,6 @@
 # A11-798 step 2 of 3: exam 5's Linux readings, the figure, and every Linux miss in a pattern
 
-Commits `freeze-readings.json` (Foresay `30bff11`, named before the first reading), the two Linux frozen readings' scores, `page-counts.json` and the 95% intervals (`agreement/page_counts.py`), `unexplained-links.md` (the class over the bar, unit by unit), `patterns.md` and `patterns.json` with `agreement/check_patterns.py`, and `README.md` with the verdict. The macOS readings were not measured (three CI runs lost shards to no runner).
+Commits `freeze-readings.json` (Foresay `30bff11`, named before the first reading), the two Linux frozen readings' scores, `page-counts.json` and the 95% intervals (`agreement/page_counts.py`), `unexplained-stops.md` (the class over the bar, unit by unit), `patterns.md` and `patterns.json` with `agreement/check_patterns.py`, and `README.md` with the verdict. The macOS readings were not measured (three CI runs lost shards to no runner).
 
 Acceptance:
 ```bash
