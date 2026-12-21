@@ -42,13 +42,11 @@ class BudgetJobs(unittest.TestCase):
     def test_with_no_atomaut_to_ask_the_lease_is_the_answer(self):
         self.assertEqual(self.jobs(atomaut=False, ATOMAUT_BUDGET_JOBS='6'), '6')
 
-    def test_the_board_asked_again_may_give_fewer_jobs(self):
-        fake_atomaut(self.dir.name, answers(2))
-        self.assertEqual(self.jobs(ATOMAUT_BUDGET_JOBS='6'), '2')
-
-    def test_the_board_asked_again_never_gives_more_than_the_lease(self):
-        fake_atomaut(self.dir.name, answers(12))
-        self.assertEqual(self.jobs(ATOMAUT_BUDGET_JOBS='6'), '6')
+    def test_an_answer_of_what_is_free_beside_the_lease_does_not_cut_the_lease(self):
+        """A11-786: the board answers what is free after every lease, the reader's own included, so 1, 2, 5 or 12 are all a lease of 6 in use or not."""
+        for free in (1, 2, 5, 12):
+            fake_atomaut(self.dir.name, answers(free))
+            self.assertEqual(self.jobs(ATOMAUT_BUDGET_JOBS='6'), '6', free)
 
     def test_an_ask_that_fails_or_cannot_be_read_gives_the_lease_unchanged(self):
         for body in ('exit 1', 'echo not json', 'echo \'{"state":"calm"}\''):
@@ -57,7 +55,7 @@ class BudgetJobs(unittest.TestCase):
 
     def test_the_answer_is_read_as_json_not_as_text(self):
         """A `jobs` in a nested object, or on another line, is not the board's answer."""
-        for body, jobs in ((r"""printf '{\n  "lease": {"jobs": 9},\n  "jobs": 2\n}\n'""", '2'), ("""echo '{"jobs":"4"}'""", '6'), ("""echo '{"jobs":2.5}'""", '6')):
+        for body, jobs in ((r"""printf '{\n  "lease": {"jobs": 9},\n  "jobs": 0\n}\n'""", '1'), (r"""printf '{\n  "lease": {"jobs": 0},\n  "jobs": 2\n}\n'""", '6'), ("""echo '{"jobs":"4"}'""", '6'), ("""echo '{"jobs":2.5}'""", '6')):
             fake_atomaut(self.dir.name, body)
             self.assertEqual(self.jobs(ATOMAUT_BUDGET_JOBS='6'), jobs, body)
 
