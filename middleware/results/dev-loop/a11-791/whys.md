@@ -180,3 +180,41 @@ Two pages are lower (18123 on 160 by 4 units, 18167 on 159 by 1), so by the plan
 The replay decides "no page may drop": compared unit by unit over both builds (37,623 units), three field-click units went from miss to agree (18117 on both builds, 18145 on 159) and none went the other way. 18108's field click (outside the figure, page state) changed its words on both builds and stays outside it. Each gain is under 0.3 points: the second measured step in a row under the stop rule's line (step 2 was whys only, so not measured).
 
 The one live reading (`atomaut budget run --jobs=8 ... dev_loop.sh --primary-only`, no `SHARDS`, no `env -u`) opened each build with "8 shards (default: min of 8 and 8 jobs)" and `workers.txt` holds 8, so #197 makes the env unnecessary. The reading ran 28 min 13 s because the host's memory froze the run for 21 minutes, and 160 read 80 pages of 83 (18509 lost 90 units, 18173 on 159 32): **no figure of it is quoted**. The three P4a units agree in it on both builds (they were misses in `a781s3`, so the live check could fail and did not).
+
+## P6: language switches (6 rows, one page, 18106, both builds)
+
+**(1) What differs.** The fleet speaks the language of a run that is not the page's default, and the one that returns to English; Foresay speaks neither.
+
+```
+159.0.8154.6 :18106 k   fleet:    list, with 1 item, French (not supported), Fr, link
+                        Foresay:  list, with 1 item, Fr, link
+159.0.8154.6 :18106 k   fleet:    English, Mc Gill University, same page, link, heading, level 1
+                        Foresay:  Mc Gill University, same page, link, heading, level 1
+```
+
+**(2) Why Foresay says it.** It is not the settings: `q3/nvda-fleet.ini` has `reportLanguage = True`, `autoLanguageSwitching = True` and `reportNotSupportedLanguage = speech`, the three the fleet's records carry (`environment.screenReaderSettings`), and five other pages agree on units that carry a language (18128, 18131, 18153, 18512, 18536; 34 units). NVDA's own filter (`speech/languageHandling.py`, `getSpeechSequenceWithLangs`) does not speak a default-language item (`item.isDefault`) and does not speak a language equal to `lastReportedLanguage`. In Foresay's recorded tree for 18106, 476 of 479 nodes have language `''` and only the three nodes of the `Fr` link have `fr`. `''` reaches NVDA as no language: `locale` is empty, the buffer node gets no `language` attribute, and the text is default-language. So the first `Fr` is spoken (the read-through agrees), but nothing after it ever resets `lastReportedLanguage`, and every later `Fr` (the quick-nav `k` and `l` presses) is taken as a repeat and left unspoken. Back in default-language text nothing is reported either.
+
+**(3) Why that differs from NVDA.** The page is `<html xml:lang="en">` with no `lang` attribute (the frozen copy). Chromium's tree gives every node under it `en` (NVDA says `English` when it returns from the French link, which it only does for a non-default language), as it does on the four pages that agree: their trees have `en` (18153, 18536: 353 and 939 nodes), `nb-NO` (18512) or `en` with `fr` (18131) on every node. `axtree.py` (`language()`, line 181) takes the nearest `lang` attribute and then the document's `contentLanguage`, and never `xml:lang`, so on this page the document has no language. **The cause is Foresay's**: its tree builder does not read `xml:lang`, which Blink does (`Element::ComputeInheritedLanguage` takes `xml:lang` before `lang`; Blink's source is not on this host, so that is quoted from memory and the data above is the evidence). It is one page of 84, 6 units (0.06 points) on each build.
+
+**Not fixed here.** `axtree.py` is on the capture side: a change to it makes `replay_pass.sh` refuse the recordings and needs a new `--record` reading, and the plan says P6 gets no code in this pull request. It is a follow-up (the board's `writer-request.json`): read `xml:lang` as `lang` in `axtree.py`, with `xml:lang` first when both are set, and record again.
+
+## Closing: the figure before and after, what is left, and what stopped the work
+
+**Combined figure** (`a781s3` recordings; the "before" is the live reading of `a781s3`, the "after" is a replay of the head with steps 1 and 3, `replay_pass.sh --primary-only`, 7 min 57 s). Development figures on seen pages, never the production figure.
+
+| | before (live `a781s3`) | before (`main` replayed, step 1's baseline) | after (replayed) |
+|---|---|---|---|
+| 159.0.8154.6 | 9909 of 10083 = 98.3% | 9909 | 9922 of 10083 = 98.4% (+13) |
+| 160.0.8195.19 | 9861 of 10030 = 98.3% | 9855 | 9870 of 10030 = 98.4% (+9 on the live reading, +15 on the replayed baseline) |
+
+Units gained by step: step 1 (P1) +11 and +14; step 3 (P4a) +2 and +1 (the replayed baselines). Steps 2 and 4 change no code. The misses fell from 343 to 321 units.
+
+**No page is lower than its live baseline** but one: 18146 on 160 is 6 units lower (204 to 198, six Tab stops where the fleet says `off screen` and Foresay does not). It is **not** from these steps: step 1's replayed baseline for 160 is already 9855, six under the live 9861, and the totals of this replay (9922, 9870) are step 3's exactly. It is the gap between a live reading and a replay on 18146, the P4c cause (the "after" tree is read on the walk's clock).
+
+**What is left, by cause** (321 units): 167 `unexplained`, 129 `no counterpart`, 11 `order`, 8 `language` (P6), 6 `history`. By page the most are 18135 (38) and 18120 (34), both page state and out of scope, then 18124 (33), 18144 (14), 18153 (12), 18146 (11), 18174 (10) and 18513 (10). By side: the P3 causes are the worker's (P3a) or the tree's (P3b, P3c, P3d, capture side); P4b and P4c need the box at the moment of focus (capture side); P2 is NVDA's `_tabOverride` model, not built (see below); P6 is `axtree.py` reading `xml:lang`.
+
+**What stopped the work.** The stop rule's second line: the two measured pull requests (steps 1 and 3) each gained under 0.3 points (+0.1 each) and step 2 had a cause outside Foresay and nothing to measure. The 4 h budget was not the reason.
+
+**Patterns with whys and no fix.** P2 (the Owner's decision of 10:12 asks that Foresay model `_tabOverride`; its pull request, "step 2b", was **not built in this run**: the plan puts P2 with step 1 as whys only, the first Tab stop pairs with Foresay's stop 1 on most pages, and the 7 pages are mostly P4's rows, so it would gain next to nothing, and it changes where the walk's stops begin, which is a larger risk than the three the plan measured). It is the one item left to do from the ticket's decisions, and it is requested as a follow-up ticket (`writer-request.json`), so this pull request does not close A11-791. P3a (worker), P3b, P3c (capture side), P3d, P4b, P4c and P6 have a cause and a follow-up each or none yet; see the plan's three requests and P6's.
+
+**A11-781's closing note is corrected.** It called the remaining misses "single units, none is a rule". Of the 343 units, P1 (19 rows, 15 pages), P2 (13, 7), P3 (24 plus most of the landmark rows, 11+), P4 (30 rows, 13) and P6 (6) are patterns across pages, each with a cause that can be pointed to in code or data above; only the page-state rows (18120, 18135: 74 units) and the 18124/18144/18153 residue, which no whys here reached, are not.
