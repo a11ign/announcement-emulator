@@ -17,3 +17,21 @@ Foresay read each side once: a "second run" or "spread" below compares the secon
   spread: first run 97.2%, second run 97.2% (3310 of 3404): 0.0 points against 2: met
 
 90% figure bar: met (met on 2 of 2 readings); 2% class bar: met (met on 2 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)
+
+===== macos pages
+160.0.8195.19 devtools-macos:
+  figure: 2938 of 3115 units = 94.3% against 90%: met
+  figure with the 17 units the fleet's two captures disagree on counted too: 2951 of 3132 = 94.2% (the figure above is without them; the bar is read on it)
+  figure with the 56 units of sweeps the fleet did not finish counted too: 2991 of 3171 = 94.3% (the figure above is without them; the bar is read on it)
+  class: 0 classes above 2% of 3115 units; largest class `unexplained, stops`, 24 units = 0.8% of the units, on https://dur.ac.uk/ (8), https://www.awaytravel.com/ (5), https://resend.com/ (5), https://www.adalo.com/ (3), https://themarkup.org/ (1), and 2 more; against 2%: met
+  pages: 35 compared against 20: met
+  spread: first run 94.3%, second run 94.3% (2940 of 3117): 0.0 points against 2: met
+159.0.8154.6 devtools-macos:
+  figure: 3010 of 3201 units = 94.0% against 90%: met
+  figure with the 17 units the fleet's two captures disagree on counted too: 3023 of 3218 = 93.9% (the figure above is without them; the bar is read on it)
+  figure with the 56 units of sweeps the fleet did not finish counted too: 3063 of 3257 = 94.0% (the figure above is without them; the bar is read on it)
+  class: 0 classes above 2% of 3201 units; largest class `unexplained, stops`, 24 units = 0.7% of the units, on https://dur.ac.uk/ (8), https://www.awaytravel.com/ (5), https://resend.com/ (5), https://www.adalo.com/ (3), https://themarkup.org/ (1), and 2 more; against 2%: met
+  pages: 36 compared against 20: met
+  spread: first run 94.0%, second run 94.0% (3012 of 3203): 0.0 points against 2: met
+
+90% figure bar: met (met on 2 of 2 readings); 2% class bar: met (met on 2 of 2); 20 pages: met (met on 2 of 2); spread within 2 points: met (met on 2 of 2)

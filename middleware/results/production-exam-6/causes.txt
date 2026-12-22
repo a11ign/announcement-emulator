@@ -92,3 +92,96 @@ Foresay read each side once: a "second run" or "spread" below compares the secon
         pages: http://capture-host:18828/ (2)
         stops: 'Scroll Down, link, focused, visited, linked, same page' -> 'Scroll Down, link, focused, linked, same page'
         stops: 'Scroll Down, link, focused, visited, linked, same page' -> 'Scroll Down, link, focused, linked, same page'
+
+===== macos pages
+368 misses in the listed readings' figures (1378 more are `page state` and outside them; 34 units are `fleet-differs`, no miss, and outside them)
+
+   48  13.0%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-macos 24, 160.0.8195.19 devtools-macos 24
+        pages: https://dur.ac.uk/ (16), https://www.awaytravel.com/ (10), https://resend.com/ (10), https://www.adalo.com/ (6), https://themarkup.org/ (2), https://sunski.com/ (2)
+        stops: 'Solutions, link, focused, expanded, linked, sub Menu' -> 'Solutions, link, focused, collapsed, linked, sub Menu'
+        stops: 'Solutions, link, focused, expanded, linked, sub Menu' -> 'Solutions, link, focused, collapsed, linked, sub Menu'
+
+   44  12.0%  unexplained, links
+        by reading: 159.0.8154.6 devtools-macos 22, 160.0.8195.19 devtools-macos 22
+        pages: https://sunski.com/ (28), https://www.awaytravel.com/ (4), https://www.dortmund.de/ (4), https://resend.com/ (4), https://dur.ac.uk/ (2), https://www.tntech.edu/ (2)
+        links: 'main landmark, Read more, link' -> 'main landmark, clickable, Instagram icon, link'
+        links: 'main landmark, Read more, link' -> 'main landmark, clickable, Instagram icon, link'
+
+   40  10.9%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-macos 20, 160.0.8195.19 devtools-macos 20
+        pages: https://resend.com/ (32), https://www.dortmund.de/ (4), https://dur.ac.uk/ (2), https://sunski.com/ (2)
+        graphics: 'main landmark, This is the image alt text, graphic' -> 'main landmark, clickable, Image posted by durhamuniversity to instagram, graphic'
+        graphics: 'main landmark, This is the image alt text, graphic' -> 'main landmark, clickable, Image posted by durhamuniversity to instagram, graphic'
+
+   38  10.3%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-macos 19, 160.0.8195.19 devtools-macos 19
+        pages: https://www.allentx.gov/ (12), https://www.iup.edu/ (8), https://rideengine.com/ (4), https://blackdiamondequipment.com/ (4), https://wdet.org/ (2), https://www.stjohns.ca/ (2)
+        landmarks: 'banner landmark, wdet, graphic, same page, link' -> 'banner landmark, frame, clickable, Now playing widget, region, Now playing: Don Was Motor City Playl'
+        landmarks: 'banner landmark, wdet, graphic, same page, link' -> 'banner landmark, frame, clickable, Now playing widget, region, Now playing: Don Was Motor City Playl'
+
+   34   9.2%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-macos 17, 160.0.8195.19 devtools-macos 17
+        pages: https://sunski.com/ (14), https://www.dortmund.de/ (10), https://bridgemi.com/ (6), https://www.vervecoffee.com/ (4)
+        formFields: 'QUICK ADDETHIOPIA YABITU KOBA, button' -> ''
+        formFields: 'QUICK ADDETHIOPIA YABITU KOBA, button' -> ''
+
+   34   9.2%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-macos 17, 160.0.8195.19 devtools-macos 17
+        pages: https://dur.ac.uk/ (16), https://sunski.com/ (14), https://www.dortmund.de/ (2), https://www.rmit.edu.au/ (2)
+        links: 'Explore the Law School, link' -> ''
+        links: 'Explore the Law School, link' -> ''
+
+   26   7.1%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-macos 13, 160.0.8195.19 devtools-macos 13
+        pages: https://sunski.com/ (6), https://www.awaytravel.com/ (6), https://www.dortmund.de/ (6), https://resend.com/ (4), https://dur.ac.uk/ (2), https://www.tntech.edu/ (2)
+        formFields: 'main landmark, list, with 5 items, Business and community, button' -> 'main landmark, clickable, play video, button'
+        formFields: 'main landmark, list, with 5 items, Business and community, button' -> 'main landmark, clickable, play video, button'
+
+   24   6.5%  no counterpart, graphics
+        by reading: 159.0.8154.6 devtools-macos 12, 160.0.8195.19 devtools-macos 12
+        pages: https://dur.ac.uk/ (14), https://resend.com/ (8), https://www.dortmund.de/ (2)
+        graphics: 'clickable, From left to right: Professor Roger Goodman, Natalie Haynes, Sting (Credit: Olaf Heine), ' -> ''
+        graphics: 'clickable, From left to right: Professor Roger Goodman, Natalie Haynes, Sting (Credit: Olaf Heine), ' -> ''
+
+   22   6.0%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-macos 11, 160.0.8195.19 devtools-macos 11
+        pages: https://www.dortmund.de/ (14), https://dur.ac.uk/ (6), https://www.adalo.com/ (2)
+        stops: 'Read more, button, focused, off screen, opens dialog' -> ''
+        stops: 'Read more, button, focused, off screen, opens dialog' -> ''
+
+   16   4.3%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-macos 8, 160.0.8195.19 devtools-macos 8
+        pages: https://www.linz.at/ (4), https://www.uta.edu/ (4), https://rideengine.com/ (2), https://www.allentx.gov/ (2), https://www.awaytravel.com/ (2), https://resend.com/ (2)
+        headings: 'WETSUITS, heading, level 2, link' -> 'clickable, WETSUITS, heading, level 2, link'
+        headings: 'WETSUITS, heading, level 2, link' -> 'clickable, WETSUITS, heading, level 2, link'
+
+    6   1.6%  chromium build, landmarks
+        by reading: 159.0.8154.6 devtools-macos 5, 160.0.8195.19 devtools-macos 1
+        pages: https://uptimerobot.com/ (4), https://www.muji.us/ (2)
+        landmarks: 'content info landmark, capture-host:18901, same page, link' -> 'content info landmark, uptimerobot dot com, same page, link'
+        landmarks: 'section, Your website URL' -> ''
+
+    6   1.6%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-macos 4, 160.0.8195.19 devtools-macos 2
+        pages: https://www.adalo.com/ (3), https://uptimerobot.com/ (2), https://dur.ac.uk/ (1)
+        stops: 'Product, link, focused, expanded, linked, sub Menu' -> 'Product, link, focused, collapsed, linked, sub Menu'
+        stops: 'Show submenu for Wider Student Experience, button, focused, collapsed' -> ''
+
+    6   1.6%  chromium build, typed
+        by reading: 159.0.8154.6 devtools-macos 6
+        pages: https://uptimerobot.com/ (6)
+        typed: '1' -> ''
+        typed: '4' -> ''
+
+    6   1.6%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-macos 3, 160.0.8195.19 devtools-macos 3
+        pages: https://www.linz.at/ (2), https://bridgemi.com/ (2), https://www.texastribune.org/ (2)
+        headings: 'Weihnachtsmärkte in Linz, heading, level 3, link' -> ''
+        headings: 'Weihnachtsmärkte in Linz, heading, level 3, link' -> ''
+
+    4   1.1%  chromium build, headings
+        by reading: 159.0.8154.6 devtools-macos 3, 160.0.8195.19 devtools-macos 1
+        pages: https://www.linz.at/ (2), https://www.muji.us/ (2)
+        headings: 'Stadt Linz Newsletter, heading, level 3, link' -> ''
+        headings: 'Slideshow, region, clickable, Everyday Home Comfort, heading, level 2, link' -> 'Slideshow, region, clickable, Gather Around, heading, level 2, link'

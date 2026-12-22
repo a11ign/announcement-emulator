@@ -218,5 +218,255 @@
     "http://capture-host:18852/"
    ]
   }
+ },
+ "macos": {
+  "devtools-macos/159.0.8154.6": {
+   "reading": "devtools-macos",
+   "set": "held-out",
+   "chromium": "159.0.8154.6",
+   "run": 1,
+   "startedAt": "2026-12-22T04:20:09Z",
+   "finishedAt": "2026-12-22T04:29:45Z",
+   "workers": [
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    }
+   ],
+   "shards": 4,
+   "playwright": "1.65.2",
+   "where": "devtools-macos",
+   "tests": 40,
+   "wallMs": 370567,
+   "lostEvents": {
+    "total": 71,
+    "byCause": {
+     "silent": 12,
+     "ignored": 9,
+     "no-node": 10,
+     "same-node": 5
+    },
+    "pages": {
+     "https://www.tntech.edu/": 12,
+     "https://www.allentx.gov/": 6,
+     "https://bridgemi.com/": 1,
+     "https://resend.com/": 5,
+     "https://nautil.us/": 5,
+     "https://blackdiamondequipment.com/": 1,
+     "https://dur.ac.uk/": 2,
+     "https://wdet.org/": 2,
+     "https://www.vidyard.com/": 2
+    }
+   },
+   "sweeps": {
+    "skipped": 0,
+    "noSweep": [],
+    "emptyLoad": []
+   },
+   "stops": {
+    "https://www.cabq.gov/": 157,
+    "https://www.adalo.com/": 158,
+    "https://themarkup.org/": 159,
+    "https://www.vervecoffee.com/": 159,
+    "https://www.tntech.edu/": 146,
+    "https://www.allentx.gov/": 154,
+    "https://www.travis-ci.com/": 156,
+    "https://sciencedaily.com/": 159,
+    "https://www.santacruzbicycles.com/": 157,
+    "https://www.uta.edu/": 158,
+    "https://www.umkc.edu/": 159,
+    "https://www.stjohns.ca/": 159,
+    "https://www.tawk.to/": 158,
+    "https://bridgemi.com/": 160,
+    "https://sunski.com/": 159,
+    "https://www.eiu.edu/": 157,
+    "https://www.dortmund.de/": 158,
+    "https://resend.com/": 159,
+    "https://nautil.us/": 153,
+    "https://blackdiamondequipment.com/": 157,
+    "https://yoga.com/": 158,
+    "https://dur.ac.uk/": 158,
+    "https://www.linz.at/": 158,
+    "https://gumroad.com/": 158,
+    "https://www.texastribune.org/": 159,
+    "https://www.awaytravel.com/": 159,
+    "https://www.rmit.edu.au/": 160,
+    "https://www.independencemo.gov/": 157,
+    "https://uptimerobot.com/": 158,
+    "https://ctmirror.org/": 159,
+    "https://wdet.org/": 157,
+    "https://rideengine.com/": 160,
+    "https://www.rowan.edu/": 158,
+    "https://www.kitchener.ca/": 158,
+    "https://www.mailgun.com/": 157,
+    "https://restofworld.org/": 159,
+    "https://www.muji.us/": 159,
+    "https://www.iup.edu/": 157,
+    "https://www.cityofwarren.org/": 158,
+    "https://www.vidyard.com/": 133
+   },
+   "unfinished": [
+    "https://resend.com/"
+   ]
+  },
+  "devtools-macos/160.0.8195.19": {
+   "reading": "devtools-macos",
+   "set": "held-out",
+   "chromium": "160.0.8195.19",
+   "run": 1,
+   "startedAt": "2026-12-22T04:15:32Z",
+   "finishedAt": "2026-12-22T04:30:56Z",
+   "workers": [
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    }
+   ],
+   "shards": 4,
+   "playwright": "1.66.0",
+   "where": "devtools-macos",
+   "tests": 40,
+   "wallMs": 327307,
+   "lostEvents": {
+    "total": 69,
+    "byCause": {
+     "silent": 12,
+     "ignored": 8,
+     "no-node": 8,
+     "same-node": 5
+    },
+    "pages": {
+     "https://www.tntech.edu/": 12,
+     "https://www.allentx.gov/": 8,
+     "https://bridgemi.com/": 1,
+     "https://resend.com/": 4,
+     "https://nautil.us/": 4,
+     "https://blackdiamondequipment.com/": 2,
+     "https://www.vidyard.com/": 2
+    }
+   },
+   "sweeps": {
+    "skipped": 0,
+    "noSweep": [],
+    "emptyLoad": []
+   },
+   "stops": {
+    "https://www.cabq.gov/": 157,
+    "https://www.adalo.com/": 158,
+    "https://themarkup.org/": 159,
+    "https://www.vervecoffee.com/": 159,
+    "https://www.tntech.edu/": 146,
+    "https://www.allentx.gov/": 151,
+    "https://www.travis-ci.com/": 157,
+    "https://sciencedaily.com/": 159,
+    "https://www.santacruzbicycles.com/": 157,
+    "https://www.uta.edu/": 158,
+    "https://www.umkc.edu/": 159,
+    "https://www.stjohns.ca/": 159,
+    "https://www.tawk.to/": 158,
+    "https://bridgemi.com/": 160,
+    "https://sunski.com/": 159,
+    "https://www.eiu.edu/": 157,
+    "https://www.dortmund.de/": 158,
+    "https://resend.com/": 160,
+    "https://nautil.us/": 152,
+    "https://blackdiamondequipment.com/": 156,
+    "https://yoga.com/": 158,
+    "https://dur.ac.uk/": 159,
+    "https://www.linz.at/": 158,
+    "https://gumroad.com/": 158,
+    "https://www.texastribune.org/": 159,
+    "https://www.awaytravel.com/": 159,
+    "https://www.rmit.edu.au/": 160,
+    "https://www.independencemo.gov/": 157,
+    "https://uptimerobot.com/": 158,
+    "https://ctmirror.org/": 159,
+    "https://wdet.org/": 159,
+    "https://rideengine.com/": 160,
+    "https://www.rowan.edu/": 158,
+    "https://www.kitchener.ca/": 158,
+    "https://www.mailgun.com/": 157,
+    "https://restofworld.org/": 159,
+    "https://www.muji.us/": 159,
+    "https://www.iup.edu/": 157,
+    "https://www.cityofwarren.org/": 158,
+    "https://www.vidyard.com/": 133
+   },
+   "unfinished": [
+    "https://resend.com/"
+   ]
+  }
  }
 }
