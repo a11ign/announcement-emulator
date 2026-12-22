@@ -172,15 +172,53 @@ class AfterAReading(Home):
         self.assertIn(f'held by PID {replacement.pid}', self.said.getvalue())
 
 
-class TheShellsOwnSteps(Home):
-    """dev_loop.sh's serve_extra_homes and stop_frozen, with the real frozen_pages.sh."""
-    def run_shell(self, **env):
-        def function(name): return subprocess.run(['sed', '-n', f'/^{name}()/,/^}}/p', os.path.join(HERE, 'dev_loop.sh')], capture_output=True, text=True, check=True).stdout
-        os.makedirs(os.path.join(self.root, 'out'), exist_ok=True)
-        code = ('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; SERVED_PAGES="$ROOT/served.json"; STARTED_SERVER=0; OWN_HOMES=""\n'
-                + function('serve_extra_homes') + function('stop_frozen') + 'trap stop_frozen EXIT\nserve_extra_homes\necho "own:$OWN_HOMES"\n')
+class ShellSteps(Home):
+    def function(self, name): return subprocess.run(['sed', '-n', f'/^{name}()/,/^}}/p', os.path.join(HERE, 'dev_loop.sh')], capture_output=True, text=True, check=True).stdout
+
+    def shell(self, code, **env):
         return subprocess.run(['sh', '-c', code], capture_output=True, text=True, timeout=90,
                               env={**os.environ, 'HOME': self.root, 'ROOT': self.root, 'HERE': HERE, 'BIND': BIND, 'EXTRA_HOMES': FOLDER, **env})
+
+
+class AReadingOfABorrowedServer(ShellSteps):
+    """dev_loop.sh's read_pages, borrowing through its serve_extra_homes; the browsers' part is stubbed."""
+    BUILD = '1.2.3'
+
+    def read(self, during_the_reading):
+        project = os.path.join(self.root, 'loop', 'projects', self.BUILD); os.makedirs(project)
+        os.makedirs(os.path.join(self.root, 'out'))
+        reading = os.path.join(project, 'test-results', 'announcement-emulator')
+        run = json.dumps({'workers': [{'startup': {'chromium': self.BUILD}}]})
+        code = ('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; READINGS="$ROOT/readings"; OWN_HOMES=""; BORROWED=""\n'
+                f'BUILDS="{self.BUILD}=0"; LINUX=devtools-linux; ONLY=""; RECORD=""\n'
+                'serve_frozen() { serve_extra_homes; }; plan_sweeps() { :; }; stamp() { :; }\n'
+                'choose_shards() { SHARDS=2; SHARDS_FROM=stub; SHORT_LEASE=""; }\n'
+                f"read_corpus() {{ build_widest=1; mkdir -p '{reading}'; echo '{run}' > '{reading}/run.json'; echo '{{}}' > '{reading}/../report.json'; {during_the_reading}; }}\n"
+                + self.function('serve_extra_homes') + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
+        result = self.shell(code)
+        kept = os.path.exists(os.path.join(self.root, 'readings', self.BUILD, 'report.json'))
+        return result, kept
+
+    def test_a_reading_during_which_the_server_stayed_is_kept(self):
+        self.serve()
+        result, kept = self.read(':')
+        self.assertEqual((result.stdout, kept), ('status:0\n', True), result.stderr)
+        self.assertIn('is borrowed', result.stderr)
+
+    def test_a_reading_during_which_the_server_was_stopped_is_not_kept(self):
+        other = self.serve()
+        result, kept = self.read(f'kill {other.pid}; sleep 1')
+        self.assertEqual((result.stdout, kept), ('status:1\n', False), result.stderr)
+        self.assertIn(f'borrowed from PID {other.pid} is gone or replaced', result.stderr)
+        self.assertIn(f'the reading in {self.BUILD} may have read another server\'s pages, or none: not kept', result.stderr)
+
+
+class TheShellsOwnSteps(ShellSteps):
+    """dev_loop.sh's serve_extra_homes and stop_frozen, with the real frozen_pages.sh."""
+    def run_shell(self, **env):
+        os.makedirs(os.path.join(self.root, 'out'), exist_ok=True)
+        return self.shell('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; SERVED_PAGES="$ROOT/served.json"; STARTED_SERVER=0; OWN_HOMES=""\n'
+                          + self.function('serve_extra_homes') + self.function('stop_frozen') + 'trap stop_frozen EXIT\nserve_extra_homes\necho "own:$OWN_HOMES"\n', **env)
 
     def test_a_port_held_by_a_server_of_the_same_snapshots_is_shared_and_left_running(self):
         other = self.serve()
