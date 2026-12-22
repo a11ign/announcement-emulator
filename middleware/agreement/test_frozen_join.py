@@ -35,7 +35,7 @@ class LocalStage(unittest.TestCase):
 
     def test_a_dialog_on_a_tab_stop_is_refused_naming_the_stop(self):
         found = fj.local_problem(reading(dialogs=[dialog(kind='alert', text='Ajax error', atMs=7600, during='walk', tabStop=27, focus='input#search')]))
-        self.assertEqual(found, "opened a dialog: alert 'Ajax error' after 7.6 s, at Tab stop 27 (input#search)")
+        self.assertEqual(found, "opened a dialog: alert 'Ajax error' after 7.6 s, at Tab stop 27, last focus input#search")
 
     def test_a_renderer_above_the_limit_is_refused_with_its_peak_and_one_at_the_limit_is_not(self):
         self.assertEqual(fj.local_problem(reading(peakMb=1501)), 'held 1501 MB in one renderer (limit 1500 MB)')
@@ -89,7 +89,12 @@ class FleetStage(fixtures.Base):
         self.assertEqual(self.refusal(record(), record(walk_ended_at='https://live.test/offer')), 'capture 2 left its own address in the Tab walk, for https://live.test/offer')
 
     def test_a_walk_that_ended_on_the_pages_own_fragment_or_query_has_not_left_it(self):
-        self.assertEqual(self.verdict(record(walk_ended_at=ADDRESS + '?tab=2#top'), record(walk_ended_at=None))['dropped'], [])
+        self.assertEqual(self.verdict(record(walk_ended_at=ADDRESS + '?tab=2#top'), record())['dropped'], [])
+
+    def test_a_capture_that_cannot_show_its_dialogs_or_where_its_walk_ended_is_refused(self):
+        unwatched = record(); unwatched['capture']['diagnostics'].insert(0, {'event': 'jsDialogWatchFailed', 'atMs': 5})
+        self.assertEqual(self.refusal(unwatched, record()), 'capture 1 was not watched for dialogs: the worker could not attach')
+        self.assertEqual(self.refusal(record(), record(walk_ended_at=None)), 'capture 2 does not say where its Tab walk ended')
 
     def test_a_page_with_one_record_or_none_is_refused_as_not_captured(self):
         self.assertEqual(self.refusal(record()), 'not captured: 1 of 2 captures are here')
@@ -99,7 +104,7 @@ class FleetStage(fixtures.Base):
     def test_a_failure_of_another_kind_and_a_capture_with_no_reading_are_refused(self):
         self.assertIn('capture 1 was not captured: the box left the fleet', self.refusal(failed(None, 'the box left the fleet'), record()))
         self.assertIn('capture 1 was not captured: the worker answered 200 with no reading', self.refusal({'status': 200, 'capture': {}}, record()))
-        self.assertIn('capture 1 its capture holds no reading of its memory', self.refusal(record(memory=()), record()))
+        self.assertIn('capture 1 holds no reading of its memory', self.refusal(record(memory=()), record()))
 
 
 class Commands(fixtures.Base):
@@ -148,18 +153,23 @@ class InABrowser(fixtures.Base):
         'tab-stop': '<a href="/x">x</a><input id="search" onfocus="alert(\'Ajax error\')">',
         'unsaved': '<input id="t"><script>addEventListener("beforeunload", (e) => { if (t.value) e.preventDefault(); })</script>',
         'any-key': '<button onkeydown="location = \'https://live.test/offer\'">Subscribe</button><a href="/x">x</a>',
+        'blank': '<a href="/x" onfocus="location = \'about:blank\'">x</a>',
+        'second-field': '<input><input oninput="alert(\'typed\')">',
+        'hangs': '<a href="/x" onfocus="for (;;);">x</a>',
+        'popup': '<button onkeydown="open(\'https://live.test/offer\')">Offer</button><a href="/x">x</a>',
+        'own-state': '<div style="height: 3000px">long</div><script>addEventListener("scroll", () => history.replaceState(null, "", scrollY ? "/article-2" : "/own-state"))</script>',
         'own-server': '<script>setTimeout(() => { location = "/quiet"; }, 300)</script>',
     }
     PROGRAM = '''const { readCopy } = await import(process.argv[1]);
         const { createRequire } = await import("node:module");
         const { chromium } = createRequire(process.cwd() + "/")("@playwright/test");
-        const times = { watchMs: 6000, afterReloadMs: 1500, settleMs: 300, tabMs: 20, sampleMs: 100 };
+        const times = { watchMs: 5000, longestMs: 12000, afterReloadMs: 1500, settleMs: 300, tabMs: 20, sampleMs: 100 };
         const browser = await chromium.launch();
         const found = await Promise.all(process.argv.slice(3).map(async (name) => [name, await readCopy(browser, process.argv[2] + name, 1500, times)]));
         await browser.close();
         console.log(JSON.stringify(Object.fromEntries(found)));'''
 
-    def test_each_page_is_refused_for_what_it_does_and_the_quiet_one_joins(self):
+    def test_each_page_is_refused_for_what_it_does_and_the_harmless_ones_join(self):
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(handler):
                 body = self.PAGES.get(handler.path[1:])
@@ -173,11 +183,14 @@ class InABrowser(fixtures.Base):
                               capture_output=True, text=True, cwd=fixtures.playwright_project(), timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr)
         found = {name: fj.local_problem(seen) for name, seen in json.loads(done.stdout).items()}
-        self.assertIsNone(found['quiet'])
+        for harmless in ('quiet', 'popup', 'own-state'): self.assertIsNone(found[harmless], harmless)
         self.assertRegex(found['onload'], r"^opened a dialog: confirm 'Please allow ads' after [\d.]+ s, during the load$")
         self.assertRegex(found['tab-stop'], r"^opened a dialog: alert 'Ajax error' after [\d.]+ s, at Tab stop 2")
         self.assertRegex(found['unsaved'], r'^opened a dialog: beforeunload .* during the reload$')
         self.assertEqual(found['any-key'], 'left its own address, for https://live.test/offer')
+        self.assertEqual(found['blank'], 'left its own address, for about:blank')
+        self.assertRegex(found['second-field'], r"^opened a dialog: alert 'typed' after [\d.]+ s, at Tab stop 2")
+        self.assertRegex(found['hangs'], r'^could not be read: the walk had not ended after 12 s \(1 of 150 Tab stops\)$')
         self.assertRegex(found['own-server'], r'^left its own address, for http://127\.0\.0\.1:\d+/quiet$')
 
 

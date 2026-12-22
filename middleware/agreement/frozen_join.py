@@ -29,7 +29,8 @@ PAGE_FAULTS = {
 # ---- the local stage
 
 def dialog_text(dialog):
-    where = f'at Tab stop {dialog["tabStop"]}' + (f' ({dialog["focus"]})' if dialog['focus'] else '') if dialog['during'] == 'walk' else f'during the {dialog["during"]}'
+    where = f'during the {dialog["during"]}'
+    if dialog['during'] == 'walk': where = f'at Tab stop {dialog["tabStop"]}, last focus {dialog["focus"] or "none"}'
     return f'opened a dialog: {dialog["kind"]} {dialog["text"]!r} after {dialog["atMs"] / MS:.1f} s, {where}'
 
 
@@ -71,10 +72,12 @@ def page_of(address):
     return parts.netloc, parts.path.rstrip('/')
 
 
-def address_left_for(capture):
-    """Where the browser was when the Tab walk ended, if not on the page: the capture is whole, and the rest of its walk is another page's (18116)."""
-    ends = (mark.get('collectTargetUrl') for mark in marks_of(capture, 'focusEventLog'))
-    return next((url for url in ends if url and page_of(url) != page_of(capture['url'])), None)
+def walk_problem(capture):
+    """Why the Tab walk may be another page's, or None: the capture is whole, and yet the browser was elsewhere when the walk ended (18116)."""
+    ends = [mark.get('collectTargetUrl') for mark in marks_of(capture, 'focusEventLog')]
+    if not all(ends) or not ends: return 'does not say where its Tab walk ended'
+    left = next((url for url in ends if page_of(url) != page_of(capture['url'])), None)
+    return f'left its own address in the Tab walk, for {left}' if left else None
 
 
 def capture_problem(record):
@@ -85,10 +88,11 @@ def capture_problem(record):
         when = f' (after {opened[0]["atMs"] / MS:.1f} s)' if opened else ''
         return f'{PAGE_FAULTS.get(capture.get("fault"), "was not captured")}: {capture["error"]}{when}'
     if measure.fleet_channels(record) is None: return f'was not captured: the worker answered {record.get("status")} with no reading'
-    left = address_left_for(capture)
-    if left: return f'left its own address in the Tab walk, for {left}'
+    if marks_of(capture, 'jsDialogWatchFailed'): return 'was not watched for dialogs: the worker could not attach'
+    strayed = walk_problem(capture)
+    if strayed: return strayed
     sizes = [mark['largestMb'] for mark in marks_of(capture, 'rendererMemory')]
-    if not sizes: return 'its capture holds no reading of its memory'
+    if not sizes: return 'holds no reading of its memory'
     if max(sizes) > MEMORY_LIMIT_MB: return f'held {max(sizes)} MB in one process (limit {MEMORY_LIMIT_MB} MB)'
     ended = max(mark['atMs'] for mark in capture['diagnostics']) / MS
     return f'ended at {ended:.0f} s, past {LAST_END_S} s of the {CAPTURE_LIMIT_S} s limit' if ended > LAST_END_S else None

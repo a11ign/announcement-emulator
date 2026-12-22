@@ -13,7 +13,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { VIEWPORT, holdToServer, pooled, poolSize } from "./frozen_record.mjs";
 
-export const TIMES = { watchMs: 45_000, afterReloadMs: 5_000, settleMs: 2_500, tabMs: 100, sampleMs: 500 };
+export const TIMES = { watchMs: 45_000, longestMs: 120_000, afterReloadMs: 5_000, settleMs: 2_500, tabMs: 100, sampleMs: 500 };
 const TAB_STOPS = 150;               // the fleet's walk takes as many
 const SCROLL_STEPS = 60;             // a page that grows as it is scrolled has no bottom
 const TYPED = "hello";
@@ -31,22 +31,29 @@ async function largestRendererMb(session) {
   return sizes.length ? Math.max(...sizes) : null;
 }
 
+/** What is said of a page before anything of it is seen. */
+const unread = () => ({ dialogs: [], left: [], peakMb: null });
+
 /** Whether two addresses are one page: the same origin and path. What follows the path is left out, as a page may write its own state there. */
 export function samePage(one, other) {
   const [a, b] = [one, other].map((address) => { const url = new URL(address); return url.origin + url.pathname.replace(/\/+$/, ""); });
   return a === b;
 }
 
-/** Write down every dialog and every address `page` moves to, from now on. A dialog is answered, since the page waits on it. */
-function listen(page, url, found, startedAt) {
+/** Write down every dialog `page` opens and every other document its window goes to, from now on. A dialog is answered, since the page waits on it. */
+async function listen(page, url, found) {
+  const startedAt = Date.now();
   page.on("dialog", (dialog) => {
     found.dialogs.push({ kind: dialog.type(), text: dialog.message(), atMs: Date.now() - startedAt, during: found.during, tabStop: found.tabStop, focus: found.focus });
     const answered = dialog.type() === "beforeunload" ? dialog.accept() : dialog.dismiss();
     answered.catch(() => {});      // the page may have gone by the time it is answered
   });
-  page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame() && /^https?:/.test(frame.url()) && !samePage(frame.url(), url)) found.left.push(frame.url());
+  // CDP's event and not Playwright's, which also fires where a page only rewrites its own address (history.replaceState) and stays the document it was
+  const session = await page.context().newCDPSession(page);
+  session.on("Page.frameNavigated", ({ frame }) => {
+    if (!frame.parentId && !frame.unreachableUrl && !samePage(frame.url, url)) found.left.push(frame.url);
   });
+  await session.send("Page.enable");
   page.on("crash", () => { found.error ??= "the page's renderer crashed"; });
 }
 
@@ -59,64 +66,69 @@ async function scrollThrough(page, times) {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
-/** What has the focus: a short name for it, and whether it takes text. */
+/** What has the focus: a short name for it, and whether it is a field that takes text and has not been the answer before. */
 const focused = () => {
   const el = document.activeElement;
-  if (!el || el === document.body) return { name: null, takesText: false };
+  if (!el || el === document.body) return { name: null, newField: false };
   const textInput = el.matches("textarea, input:not([type]), input[type=text], input[type=search], input[type=email], input[type=url], input[type=tel]");
-  return { name: el.tagName.toLowerCase() + (el.id ? `#${el.id}` : ""), takesText: el.isContentEditable || (textInput && !el.readOnly && !el.disabled) };
+  const seen = window.frozenJoinFields ??= new WeakSet();
+  const newField = (el.isContentEditable || (textInput && !el.readOnly && !el.disabled)) && !seen.has(el);
+  if (newField) seen.add(el);
+  return { name: el.tagName.toLowerCase() + (el.id ? `#${el.id}` : ""), newField };
 };
 
 /** Tab through the page, and type once in each field that takes text: some pages ask before a reload only once text was typed (18149). */
 async function walk(page, found, times) {
-  const typedIn = new Set();
-  for (found.tabStop = 1; found.tabStop <= TAB_STOPS; found.tabStop += 1) {
+  while (found.tabStop < TAB_STOPS) {
+    found.tabStop += 1;
     await page.keyboard.press("Tab");
     await sleep(times.tabMs);
-    const { name, takesText } = await page.evaluate(focused);
+    const { name, newField } = await page.evaluate(focused);
     found.focus = name;
-    if (takesText && !typedIn.has(name)) { typedIn.add(name); await page.keyboard.type(TYPED); }
+    if (newField) await page.keyboard.type(TYPED);
   }
-  found.tabStop = TAB_STOPS;
 }
 
 /** Load the copy and use it as a capture does. It ends when it is done: the caller bounds it, as a page that keeps its thread busy answers nothing. */
 async function use(page, url, found, times) {
   const response = await page.goto(url, { waitUntil: "load", timeout: times.watchMs });
-  if (response && response.status() >= 400) { found.error = `the page answered ${response.status()}`; return; }
+  if (response && response.status() >= 400) throw new Error(`the page answered ${response.status()}`);
   await sleep(times.settleMs);
   found.during = "scroll"; await scrollThrough(page, times);
   found.during = "walk"; await walk(page, found, times);
+  found.during = "wait";
 }
 
 /** The first line of what went wrong with a step. */
 const reasonOf = (error) => String(error.message ?? error).split("\n")[0];
 
-/** Read one served copy: `{ dialogs, left, peakMb, error? }`. It stops as soon as the page has left its address or a renderer has passed `memoryLimitMb`, as nothing after that changes the answer. */
+/** Read one served copy: `{ dialogs, left, peakMb, error? }`. It stops as soon as the page has left its address or a renderer has passed `memoryLimitMb`, as nothing after that changes the answer. A page whose walk did not end is an
+ * error: nothing is known of the stops it did not reach. */
 export async function readCopy(browser, url, memoryLimitMb, times = TIMES) {
-  const found = { dialogs: [], left: [], peakMb: null, during: "load", tabStop: 0, focus: null };
+  const found = { ...unread(), during: "load", tabStop: 0, focus: null };
   const context = await browser.newContext({ viewport: VIEWPORT, serviceWorkers: "block" });
-  const session = await browser.newBrowserCDPSession();
+  const memory = await browser.newBrowserCDPSession();
   const decided = () => found.error || found.left.length > 0 || found.peakMb > memoryLimitMb;
-  const watchFor = async (ms) => {
-    for (const end = Date.now() + ms; Date.now() < end && !decided();) {
-      const mb = await largestRendererMb(session);
+  const watchUntil = async (over) => {
+    while (!over() && !decided()) {
+      const mb = await largestRendererMb(memory);
       if (mb !== null) found.peakMb = Math.max(found.peakMb ?? 0, mb);
       await sleep(times.sampleMs);
     }
   };
+  const after = (ms) => { const end = Date.now() + ms; return () => Date.now() >= end; };
   try {
     const page = await context.newPage();
-    listen(page, url, found, Date.now());
-    await holdToServer(context, page, url, found.left);
-    // a step fails when the page navigates under it: only a load that failed is an answer
-    use(page, url, found, times).catch((error) => { if (found.during === "load") found.error ??= reasonOf(error); });
-    await watchFor(times.watchMs);
+    found.left = await holdToServer(context, page, url);
+    await listen(page, url, found);
+    const watched = after(times.watchMs), tooLong = after(times.longestMs);
+    use(page, url, found, times).catch((error) => { found.error ??= `the ${found.during} failed: ${reasonOf(error)}`; });
+    await watchUntil(() => (watched() && found.during === "wait") || tooLong());
+    if (!decided() && found.during !== "wait") found.error = `the ${found.during} had not ended after ${times.longestMs / 1000} s (${found.tabStop} of ${TAB_STOPS} Tab stops)`;
     if (!decided()) {
-      if (found.during === "load") found.error = `the load had not finished after ${times.watchMs / 1000} s`;
       found.during = "reload";
-      page.reload({ timeout: times.watchMs }).catch(() => {});
-      await watchFor(times.afterReloadMs);
+      page.reload({ timeout: times.watchMs }).catch(() => {});      // a reload that fails is no loss: the page was read
+      await watchUntil(after(times.afterReloadMs));
     }
   } catch (error) {
     found.error ??= reasonOf(error);
@@ -127,16 +139,26 @@ export async function readCopy(browser, url, memoryLimitMb, times = TIMES) {
   return { dialogs, left, peakMb, ...(error ? { error } : {}) };
 }
 
+/** `readCopy` in a browser of the page's own, so that a memory reading belongs to it. A browser that fails is this page's error and no other's. */
+async function readAlone(chromium, url, memoryLimitMb) {
+  let browser;
+  try {
+    browser = await chromium.launch();
+    return await readCopy(browser, url, memoryLimitMb);
+  } catch (error) {
+    return { ...unread(), error: reasonOf(error) };
+  } finally {
+    await browser?.close().catch(() => {});
+  }
+}
+
 /** How many pages run at once: the board's lease where there is one. */
 export function jobsAtOnce(lease = process.env.ATOMAUT_BUDGET_JOBS) { return Number(lease) >= 1 ? Math.floor(Number(lease)) : poolSize(); }
 
 async function main([input, out, flag, limit]) {
   if (flag !== "--memory-limit" || !(Number(limit) > 0)) throw new Error("usage: frozen_join.mjs <pages.json> <readings.json> --memory-limit <MB>");
   const { chromium } = createRequire(path.join(process.cwd(), "/"))("@playwright/test");
-  const pages = await pooled(JSON.parse(readFileSync(input, "utf8")).pages, jobsAtOnce(), async ({ address, url }) => {
-    const browser = await chromium.launch();      // one for each page, so that a memory reading belongs to it
-    try { return { address, ...await readCopy(browser, url, Number(limit)) }; } finally { await browser.close(); }
-  });
+  const pages = await pooled(JSON.parse(readFileSync(input, "utf8")).pages, jobsAtOnce(), async ({ address, url }) => ({ address, ...await readAlone(chromium, url, Number(limit)) }));
   writeFileSync(out, `${JSON.stringify({ pages }, null, 1)}\n`);
 }
 

@@ -50,15 +50,23 @@ const census = () => ({
   links: document.querySelectorAll("a[href], area[href], [role=link]").length,
 });
 
-/** Refuse every http request of `page` to a host other than `url`'s; `left` fills with the addresses it tried to navigate itself to. The served policy stops what a page fetches, not where its script sends the window. */
-export async function holdToServer(context, page, url, left) {
+/** Whether `request` sends the page's own window somewhere. The first request of a window the page opens has no frame yet, and Playwright throws where it is asked for one. */
+function movesWindow(request, page) {
+  if (!request.isNavigationRequest()) return false;
+  try { return request.frame() === page.mainFrame(); } catch { return false; }
+}
+
+/** Refuse every http request of `page` to a host other than `url`'s; the list returned fills with the addresses it tried to navigate itself to. The served policy stops what a page fetches, not where its script sends the window. */
+export async function holdToServer(context, page, url) {
+  const left = [];
   const served = new URL(url).origin;
   await context.route(/^https?:/, (route) => {
     const request = route.request();
     if (new URL(request.url()).origin === served) return route.continue();
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) left.push(request.url());
+    if (movesWindow(request, page)) left.push(request.url());
     return route.abort();
   });
+  return left;
 }
 
 /** Listen for the JavaScript dialogs `page` opens, from now on: each is dismissed (a page waits on it, and the load would stall) and its type kept in the list returned (A11-739: a page that opens one on load is no exam page; the frozen server blocking ad scripts made 18143 and 18321 open an anti-adblock `confirm()`). */
@@ -78,11 +86,11 @@ export async function readPage(browser, url, { har, held = false } = {}) {
     viewport: VIEWPORT, serviceWorkers: "block",      // a service worker would answer requests the HAR then lacks
     ...(har ? { recordHar: { path: har, content: "embed", mode: "full" } } : {}),
   });
-  const left = [];
+  let left = [];
   try {
     const page = await context.newPage();
     const dialogs = recordDialogs(page);
-    if (held) await holdToServer(context, page, url, left);
+    if (held) left = await holdToServer(context, page, url);
     const response = await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
     if (response && response.status() >= 400) return { error: `the page answered ${response.status()}` };
     await settle(page);
