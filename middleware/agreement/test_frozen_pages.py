@@ -601,20 +601,24 @@ class Serve(Base):
         return self.serve_har(page, {PAGE: {'script_edits': edit}} if edit else {})[0]
 
     def test_a_listed_script_edit_changes_that_text_alone_and_only_for_the_page_that_lists_it(self):
-        edit = {'/app.': ('leave();', ';')}
+        edit = {'/app.': (('leave();', ';'),)}
         port = self.serve_script_edit(edit)
         self.assertEqual(self.get(port, '/__o/cdn.example.test/app.1a2b.js')[2], b'if (host !== own) ; start()//app.1a2b.js')
         self.assertEqual(self.get(port, '/__o/cdn.example.test/site.css')[0], 200)
         self.assertEqual(self.get(self.serve_script_edit(None), '/__o/cdn.example.test/app.1a2b.js')[2], b'if (host !== own) leave(); start()//app.1a2b.js')
 
     def test_a_script_edit_whose_file_or_text_is_not_there_once_stops_the_server_naming_the_page(self):
-        edit = {'/app.': ('leave();', ';')}
+        edit = {'/app.': (('leave();', ';'),)}
         for more, reason in (({'names': ()}, '0 recorded scripts'), ({'names': ('app.1.js', 'app.2.js')}, '2 recorded scripts'), ({'script': 'start()'}, '0 times'), ({'script': 'leave();leave();'}, '2 times')):
             with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: .*{reason}'): self.serve_script_edit(edit, **more)
 
-    def test_two_edits_of_one_script_stop_the_server_and_neither_is_lost_in_silence(self):
-        with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: two edits are of the script at {re.escape(repr("/app.1a"))}'):
-            self.serve_script_edit({'/app.': ('leave();', ';'), '/app.1a': ('start()', '')})
+    def test_a_script_takes_every_edit_listed_for_it(self):
+        port = self.serve_script_edit({'/app.': (('leave();', ';'), ('start()', 'begin()'))})
+        self.assertEqual(self.get(port, '/__o/cdn.example.test/app.1a2b.js')[2], b'if (host !== own) ; begin()//app.1a2b.js')
+
+    def test_two_entries_for_one_script_stop_the_server_and_neither_is_lost_in_silence(self):
+        with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: two entries are of the script at {re.escape(repr("/app.1a"))}'):
+            self.serve_script_edit({'/app.': (('leave();', ';'),), '/app.1a': (('start()', ''),)})
 
     def test_a_request_target_that_is_no_address_is_a_404_and_not_a_dropped_connection(self):
         port, _, _ = self.serve_listed({})
@@ -631,9 +635,9 @@ class Serve(Base):
         self.assertEqual(fp.ONE_STATE_PAGES['https://www.euronews.com/'], {'removed_inline_scripts': ('Please allow ads on this site',)})
         self.assertEqual(fp.ONE_STATE_PAGES['https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts'], {'answers': {'/datatables/views/ajax': 'datatable'}})
 
-    def test_the_page_that_sent_the_window_to_its_live_address_is_listed(self):
-        ((path_part, (text, replacement)),) = fp.ONE_STATE_PAGES['https://regex101.com/']['script_edits'].items()
-        self.assertEqual((path_part, text, replacement), ('/static/bundle.', 'case"redirect":return void xe();', 'case"redirect":return;'))
+    def test_the_page_that_left_for_its_live_address_and_asked_before_a_reload_is_listed(self):
+        self.assertEqual(fp.ONE_STATE_PAGES['https://regex101.com/'], {'script_edits': {'/static/bundle.': (
+            ('case"redirect":return void xe();', 'case"redirect":return;'), ('(e=>{n()&&e.preventDefault()},[n])', '(e=>{},[n])'))}})
 
     def test_every_interface_is_refused(self):
         self.built()

@@ -63,7 +63,7 @@ MAX_INTERVALS_PER_CALLBACK = 8
 #   timers                      the page's timers mode, whatever its index says (timers_script)
 #   max_intervals_per_callback  how many live intervals one callback may have (intervals_script)
 #   removed_inline_scripts      a text for each inline script the document is served without; exactly one script must hold it
-#   script_edits                {a part of a .js file's path: (a text it holds exactly once, what is served in its place)}; exactly one recorded file must match, and a file takes one edit
+#   script_edits                {a part of a .js file's path: ((a text it holds exactly once, what is served in its place), ...)}; exactly one recorded file must match, and a file has one entry
 #   answers                     {request path: the id of the document's table whose rows answer it} (datatables_answer)
 ONE_STATE_PAGES = {
     # On a scroll this script replaces the products the server sent with its own tiles, so a capture reads one set or the other. Without it the page is the server's HTML.
@@ -77,8 +77,12 @@ ONE_STATE_PAGES = {
     'https://www.euronews.com/': {'removed_inline_scripts': ('Please allow ads on this site',)},
     # Focus on the search field asks for the table's rows again, a request the recording does not hold, and DataTables reports the 404 in an `alert`.
     'https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts': {'answers': {'/datatables/views/ajax': 'datatable'}},
-    # The bundle sends the window to the live site when the host name is an IP address, which the server's is. It takes that host as it takes its own.
-    'https://regex101.com/': {'script_edits': {'/static/bundle.': ('case"redirect":return void xe();', 'case"redirect":return;')}},
+    # The bundle sends the window to the live site when the host name is an IP address, which the server's is: it takes that host as it takes its own.
+    # Once the walk has typed in the expression, the bundle asks before a reload ("unsaved changes", a `beforeunload` dialog), which ends the capture: it no longer asks.
+    'https://regex101.com/': {'script_edits': {'/static/bundle.': (
+        ('case"redirect":return void xe();', 'case"redirect":return;'),
+        ('(e=>{n()&&e.preventDefault()},[n])', '(e=>{},[n])'),
+    )}},
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
 REWRITTEN_TYPES = HTML_TYPES + ('text/css', 'text/javascript', 'application/javascript', 'application/x-javascript', 'application/json')
@@ -472,16 +476,18 @@ def datatables_answer(html, table_id):
     return json.dumps({'recordsTotal': int(total[1]), 'recordsFiltered': int(total[1]), 'data': rows}, ensure_ascii=False).encode('utf-8', 'surrogateescape')
 
 
-def edited_script(directory, index, path_part, edit):
-    """(file, bytes) of the one recorded .js file whose path holds `path_part`, with the edit's text replaced. Raises ValueError where the file or the text is not there exactly once."""
-    text, replacement = edit
+def edited_script(directory, index, path_part, edits):
+    """(file, bytes) of the one recorded .js file whose path holds `path_part`, with the text of each edit replaced. Raises ValueError where the file or a text is not there exactly once."""
     paths = {key: urllib.parse.urlsplit(key.split(' ', 1)[1]).path for key in index['entries']}
     files = {index['entries'][key]['file'] for key, path in paths.items() if path.endswith('.js') and path_part in path}
     if len(files) != 1: raise ValueError(f'{len(files)} recorded scripts are at {path_part!r}, not 1')
     (name,) = files
     with open(os.path.join(directory, name), 'rb') as f: script = f.read()
-    if script.count(text.encode()) != 1: raise ValueError(f'the script at {path_part!r} holds {text!r} {script.count(text.encode())} times, not once')
-    return name, script.replace(text.encode(), replacement.encode())
+    for text, replacement in edits:
+        held = script.count(text.encode())
+        if held != 1: raise ValueError(f'the script at {path_part!r} holds {text!r} {held} times, not once')
+        script = script.replace(text.encode(), replacement.encode())
+    return name, script
 
 
 def document_of(directory, index):
@@ -499,9 +505,9 @@ def page_repairs(directory, index):
     markers, tables = listed.get('removed_inline_scripts', ()), listed.get('answers', {})
     bodies, answers = {}, {}
     try:
-        for path_part, edit in listed.get('script_edits', {}).items():
-            name, script = edited_script(directory, index, path_part, edit)
-            if name in bodies: raise ValueError(f'two edits are of the script at {path_part!r}')      # each starts from the recorded file, so the second would undo the first
+        for path_part, edits in listed.get('script_edits', {}).items():
+            name, script = edited_script(directory, index, path_part, edits)
+            if name in bodies: raise ValueError(f'two entries are of the script at {path_part!r}')      # each starts from the recorded file, so the second would undo the first
             bodies[name] = script
         if markers or tables:
             document, html = document_of(directory, index)
