@@ -95,6 +95,7 @@ class LiveDoc:
         if config.conf['reviewCursor']['followFocus']: api.setNavigatorObject(obj, isFocus=True)
 
     def gain_focus(self):
+        if self.focus_ix not in self.world.by_ix: return      # the focus is nowhere (-1), or on a node cut from this tree: Chromium has no node to raise the event on (A11-841)
         obj = self.obj(self.focus_ix)
         self.set_focus(obj)
         self.b.event_gainFocus(obj, lambda: obj.event_gainFocus())
@@ -127,12 +128,12 @@ class LiveDoc:
 
     def settle(self, moves_focus=False, acted=False):
         """Read the tree after an input and deliver what Chromium would have raised, in its order: a focus event if the focus moved (it did when
-        the input was a focus request, or when the focused node is no longer the same one), then, if the input performed an action, a
+        the tree has a focus node, and the input was a focus request or the focused node is no longer the same one), then, if the input performed an action, a
         state-change event on each node that may have changed, which NVDAObject.event_stateChange speaks for the focus and its ancestors
         as the difference from what was last spoken."""
         old = globalVars.focusObject; before = self._focus_sig()
         self.refresh()
-        moved = moves_focus or self._focus_sig() != before
+        moved = self.focus_ix in self.world.by_ix and (moves_focus or self._focus_sig() != before)      # with no focus node, the chain below is pointed at the new tree as for a focus that stayed
         if moved: self.gain_focus()
         if acted or not moved:
             for o in [globalVars.focusObject] + list(globalVars.focusAncestors):
@@ -220,8 +221,9 @@ class LiveDoc:
         sc(g)
 
     def repoint(self, obj):
-        """The focused NVDAObject keeps its identity across a refresh; its IAccessible is the new tree's facade for the same node."""
-        node = self._same_node(obj.IAccessibleObject.pn) or self.world.by_ix[obj.event_childID]
+        """The focused NVDAObject keeps its identity across a refresh; its IAccessible is the new tree's facade for the same node. With neither that node nor one at its number in the new tree, it is left as it was."""
+        node = self._same_node(obj.IAccessibleObject.pn) or self.world.by_ix.get(obj.event_childID)
+        if node is None: return
         obj.IAccessibleObject = self.world.facade(node)
         obj._treeInterceptor = weakref.ref(self.b)
 
