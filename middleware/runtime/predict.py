@@ -16,7 +16,7 @@ to the key. What that leaves out is listed in docs/playwright-middleware-spike.m
 
 Every record it emits is a prediction (ADR 0047): `kind` is `speech`, `observe`, `dialogs`, `sweep`, `sweep-skipped` or `flag`, and none of them is named for an a11ign evidence field.
 """
-import collections, hashlib, json, math, os, re, sys, time, types
+import collections, gc, hashlib, json, math, os, re, sys, time, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -730,7 +730,7 @@ class Predictor:
         nvda = self.nvda = boot_nvda()
         self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
         self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
-        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.moves_heard = collections.deque(maxlen=64); self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `moves_heard`: the last keys and focus moves, as they arrived (`tabbed_to`); `unfound`: focus moves given up on, each with its cause, until they are reported
+        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set(); self.sweeps = sweeps; self.events = []; self.moves_heard = collections.deque(maxlen=64); self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `moves_heard`: the last keys and focus moves, as they arrived (`tabbed_to`); `unfound`: focus moves given up on, each with its cause, until they are reported
         self.heard = {}; self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0}
 
@@ -933,7 +933,9 @@ class Predictor:
 
     # ---- what the page itself reports: the focus and the keys (cdp.py)
     def on_page_event(self, event):
-        """A trusted `focusin` or `keydown` from a page. It waits for the first tree at or after its time: the tree is what NVDA's answer is made from."""
+        """A trusted `focusin` or `keydown` from a page. It waits for the first tree at or after its time: the tree is what NVDA's answer is made from.
+        `closed` is the runtime's own (cdp.py): the page is gone, and is let go at an idle moment (`release_closed`)."""
+        if event.get('e') == 'closed': return self.closed.add(event.get('page'))
         if event.get('frame') and not self.report_focus: return      # the document of a frame that took the focus itself (cdp.py): NVDA says nothing as it gets there, and only the agreement measure's NVDA+Tab has words for it
         self.hear(event.get('page'), event.get('t'), event.get('pageUrl') or event.get('url'), event.get('e'))
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
@@ -992,7 +994,30 @@ class Predictor:
         self.events_until(float('inf'), final=True)
         self.events += keep; self.events.sort(key=lambda e: e['t'])
         for page in self.pages.values(): self.tell_held_focus(page, now * 1000)
-        for page in self.pages.values(): self.drop_trees(page, now * 1000)      # a page that has stopped changing, or is closed, holds on to none for ever
+        for page in self.pages.values(): self.drop_trees(page, now * 1000)      # a page that has stopped changing holds on to none for ever
+        self.release_closed(waiting={e.get('page') for e in keep})
+
+    def release_closed(self, waiting):
+        """Let go of each closed page that nothing more can be told of: none of its events still waits for a tree (`waiting`), and its last state has been handed to a sweep (`settle_states`)."""
+        over = [number for number in self.closed - waiting if not (number in self.pages and self.pages[number].state)]
+        for number in over: self.release(number)
+        if over: gc.collect()      # NVDA's document objects hold each other in cycles
+
+    def release(self, number):
+        """Tell what `finish` would tell of the page, and keep nothing of it. A tree that waits for its sweep is the walk's, and goes with it."""
+        page = self.pages.get(number)
+        try:
+            if page: self.tell_held_focus(page)
+            self.report_lost(number)
+            if page: self.tell_dialogs(page)
+        finally: self.forget_page(number)      # what could not be told is told by the caller's guard, and does not keep the page
+
+    def forget_page(self, number):
+        self.pages.pop(number, None)
+        if self.doc_page == number: self.doc = None; self.doc_page = None
+        self.typed.pop(number, None)
+        self.moves_heard = collections.deque((e for e in self.moves_heard if e.get('page') != number), maxlen=self.moves_heard.maxlen)
+        self.closed.discard(number)
 
     def answer_before_leaving(self, page, snap):
         """`snap` puts the page at another address, where what happened before is not looked for. What can be told against the last tree is told now (the Enter that follows a link, typically). A focus move that
@@ -1034,12 +1059,15 @@ class Predictor:
         """Whether a page may still be about to get the tree that an event of it waits for."""
         return any(abs(now * 1000 - e['t']) < AWAIT_TREE_MS and tells_something(e) and not self.page_of(e) for e in self.events)      # `abs`: a test may set the page's clock ahead (`page.clock`)
 
-    def report_lost(self):
+    def report_lost(self, number=None):
         """What was given up on, and what still waits and so can no longer be told (no loaded tree of its page at its address was spoken). A `lost` record for each event says what went and when, so that the test
-        it happened in says so (format.ts). They are not added up here: one page can see several tests."""
-        for e in [e for e in self.events if 'tries' in e]: self.give_up(e)      # looked for in a tree of its page, which then went to another address
-        waited = [(e, 'undelivered' if e.get('undelivered') else 'no-tree') for e in self.events if 'tries' not in e]
-        given_up, self.events, self.unfound = self.unfound, [], []
+        it happened in says so (format.ts). They are not added up here: one page can see several tests. With `number`, of that page alone."""
+        of = lambda e: number is None or e.get('page') == number
+        for e in [e for e in self.events if of(e) and 'tries' in e]: self.give_up(e)      # looked for in a tree of its page, which then went to another address
+        waited = [(e, 'undelivered' if e.get('undelivered') else 'no-tree') for e in self.events if of(e) and 'tries' not in e]
+        given_up = [lost for lost in self.unfound if of(lost[0])]
+        self.events = [e for e in self.events if not of(e)]
+        self.unfound = [lost for lost in self.unfound if not of(lost[0])]
         for e, cause in sorted(given_up + waited, key=lambda lost: lost[0]['t']):
             if tells_something(e): self.record_lost(e, cause)
 
@@ -1362,8 +1390,8 @@ class Predictor:
             self.events_until(float('inf'), final=True)
             for page in self.pages.values(): self.tell_held_focus(page)
             self.report_lost()
-            for page in self.pages.values(): self.end_state(page, 'restart')
-        finally: self.pages = {}; self.doc = None; self.doc_page = None      # what is known of the old browser's pages is of no use to the new one's, whatever failed above (A11-619)
+            for page in self.pages.values(): self.end_state(page, 'restart'); self.tell_dialogs(page)
+        finally: self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set()      # what is known of the old browser's pages is of no use to the new one's, whatever failed above (A11-619)
 
     # ---- the end
     def finish(self):
