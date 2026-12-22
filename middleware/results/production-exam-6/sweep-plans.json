@@ -1,0 +1,596 @@
+{
+ "https://blackdiamondequipment.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromHere",
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://bridgemi.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {}
+ },
+ "https://ctmirror.org/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "landmark": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://dur.ac.uk/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 25,
+   "heading": 23,
+   "landmark": 150,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromHere",
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://gumroad.com/": {
+  "caps": {
+   "formField": 41,
+   "frame": 7,
+   "graphic": 28,
+   "heading": 150,
+   "landmark": 150,
+   "link": 54,
+   "list": 7
+  },
+  "forward": {
+   "graphic": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://nautil.us/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 150,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://resend.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "graphic": "fromHere",
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://restofworld.org/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "landmark": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://rideengine.com/": {
+  "caps": {
+   "formField": 38,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 50,
+   "list": 6
+  },
+  "forward": {}
+ },
+ "https://sciencedaily.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 150,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://sunski.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "graphic": "fromHere",
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://themarkup.org/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "landmark": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://uptimerobot.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 23,
+   "landmark": 150,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://wdet.org/": {
+  "caps": {
+   "formField": 37,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromHere"
+  }
+ },
+ "https://www.adalo.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "heading": "fromHere",
+   "landmark": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.allentx.gov/": {
+  "caps": {
+   "formField": 40,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 53,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromHere"
+  }
+ },
+ "https://www.awaytravel.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {}
+ },
+ "https://www.cabq.gov/": {
+  "caps": {
+   "formField": 38,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 50,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromHere"
+  }
+ },
+ "https://www.cityofwarren.org/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 150,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.dortmund.de/": {
+  "caps": {
+   "formField": 37,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 150,
+   "landmark": 150,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "graphic": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.eiu.edu/": {
+  "caps": {
+   "formField": 39,
+   "frame": 6,
+   "graphic": 27,
+   "heading": 150,
+   "landmark": 150,
+   "link": 52,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromHere"
+  }
+ },
+ "https://www.independencemo.gov/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.iup.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromHere"
+  }
+ },
+ "https://www.kitchener.ca/": {
+  "caps": {
+   "formField": 40,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 53,
+   "list": 6
+  },
+  "forward": {}
+ },
+ "https://www.linz.at/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.mailgun.com/": {
+  "caps": {
+   "formField": 40,
+   "frame": 6,
+   "graphic": 28,
+   "heading": 150,
+   "landmark": 150,
+   "link": 53,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.muji.us/": {
+  "caps": {
+   "formField": 37,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 150,
+   "landmark": 150,
+   "link": 50,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromHere"
+  }
+ },
+ "https://www.rmit.edu.au/": {
+  "caps": {
+   "formField": 38,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 51,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromHere"
+  }
+ },
+ "https://www.rowan.edu/": {
+  "caps": {
+   "formField": 37,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromHere"
+  }
+ },
+ "https://www.santacruzbicycles.com/": {
+  "caps": {
+   "formField": 38,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 150,
+   "landmark": 6,
+   "link": 50,
+   "list": 6
+  },
+  "forward": {
+   "landmark": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.stjohns.ca/": {
+  "caps": {
+   "formField": 40,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 54,
+   "list": 6
+  },
+  "forward": {
+   "landmark": "fromHere"
+  }
+ },
+ "https://www.tawk.to/": {
+  "caps": {
+   "formField": 37,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 150,
+   "landmark": 150,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "graphic": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.texastribune.org/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "landmark": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.tntech.edu/": {
+  "caps": {
+   "formField": 42,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 57,
+   "list": 7
+  },
+  "forward": {}
+ },
+ "https://www.travis-ci.com/": {
+  "caps": {
+   "formField": 150,
+   "frame": 10,
+   "graphic": 41,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 10
+  },
+  "forward": {}
+ },
+ "https://www.umkc.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "landmark": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.uta.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromHere",
+   "landmark": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.vervecoffee.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "graphic": "fromHere",
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://www.vidyard.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 25,
+   "heading": 23,
+   "landmark": 150,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromHere",
+   "heading": "fromHere",
+   "link": "fromHere"
+  }
+ },
+ "https://yoga.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromHere",
+   "heading": "fromHere",
+   "landmark": "fromHere",
+   "link": "fromHere"
+  }
+ }
+}
