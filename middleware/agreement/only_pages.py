@@ -2,17 +2,21 @@
 dev-figure.json, no scored/ of a pass and no rate summed over the pages.
 
     python3 only_pages.py select   <ports | worst:<n> | cause:<name>> [--before <out dir>]   three lines: the BEFORE pass's out dir, the ports asked for, the guard ports beside them
-    python3 only_pages.py score    <out dir> --readings <dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--guard <ports>]
+    python3 only_pages.py select   <selector> --replay <recordings dir> [--before <out dir>] [--out <out dir>]   one line: the ports asked for, checked before anything is replayed
+    python3 only_pages.py score    <out dir> --readings <dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--replay <recordings dir>]
     python3 only_pages.py remember <out dir>                                     names a full pass as the last one on this host, the default BEFORE
 
 `score` reads nothing: both sides are scored now, by this working tree, from their readings (score_round.sh), over the pages asked for and the guard pages (guard-pages.txt). It writes <out dir>/only-pages.txt,
-only-pages.json and pass.json, and its working files under <out dir>/only/. The files quote pages: they stay on the host (ADR 0047)."""
+only-pages.json and pass.json, and its working files under <out dir>/only/. The files quote pages: they stay on the host (ADR 0047).
+
+With --replay (replay_pass.sh), BEFORE is by default the recorded reading itself, so that both sides have the same browser input, and the guard is every other saved page of the recordings that were replayed."""
 import argparse, collections, concurrent.futures, datetime, glob, json, os, shutil, subprocess, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dev_loop as loop            # noqa: E402
 import measure                     # noqa: E402
+import replay_pass as replay       # noqa: E402
 import round2_records as records   # noqa: E402
 
 MW = os.path.dirname(HERE)
@@ -89,6 +93,36 @@ def before_of(named):
     return pass_of(out)
 
 
+def recorded_pass(recordings):
+    """The reading that was recorded, as a BEFORE: it needs no out dir, since both sides are scored now."""
+    if not builds_read(recordings): raise Refused(f'{recordings} holds no reading to be BEFORE: name a pass with --before <out dir>')
+    index = os.path.join(recordings, replay.RECORDINGS)
+    if not os.path.exists(index): raise Refused(f'{recordings} was not read with dev_loop.sh --record: it has no {replay.RECORDINGS}')
+    name = os.path.basename(recordings).removeprefix('pass-')
+    return {'out': recordings, 'pass': name, 'commit': load_if_there(index).get('commit') or 'unknown', 'ended': ended_at(index), 'readings': recordings}
+
+
+PREDICTOR_PATHS = [*(f':/middleware/runtime/{name}' for name in replay.PREDICTOR_SIDE), ':/emu', ':/q3', ':(top,exclude,glob)**/test_*']      # what decides a prediction, for git
+
+
+def listed(names, most=5):
+    """The first few names, and how many more there are: a warning is one line a worker reads."""
+    return ', '.join(names[:most]) + (f' and {len(names) - most} more' if len(names) > most else '')
+
+
+def not_main_warnings(commit):
+    """Why the recorded reading may not be what `main` predicts: then the difference holds other tickets' changes too."""
+    def git(*args): return subprocess.run(['git', '-C', HERE, *args], capture_output=True, text=True)
+    sha = commit.partition('+')[0]
+    base = git('merge-base', 'HEAD', 'origin/main')
+    found = git('diff', '--name-only', sha, base.stdout.strip(), '--', *PREDICTOR_PATHS) if base.returncode == 0 else base
+    remedy = 'for a BEFORE of main, run the same --only replay from a checkout of main and give its out dir as --before'
+    if found.returncode: return [f'warning: whether the predictor of the recorded reading is main\'s cannot be told ({found.stderr.strip()}); {remedy}']
+    changed = found.stdout.split()
+    if not changed: return []
+    return [f"warning: the predictor differs between the recorded commit and main ({listed(changed)}): the difference below holds those changes too; {remedy}"]
+
+
 def commit_warnings(commit):
     """Why the BEFORE pass may not be the code this change started from, a line each."""
     sha, _, changes = commit.partition('+')
@@ -154,6 +188,43 @@ def selection(selector, named_before):
     guard = [port for port in guard_ports() if port not in asked]
     pages_on([*asked, *guard])
     return before, asked, guard
+
+
+# ---- a replay (replay_pass.sh): the pages of whole recordings, the recorded reading BEFORE
+
+def replay_selection(selector, recordings, named_before):
+    """(before, asked ports). The recorded reading, and a named BEFORE, must hold every page asked for: a page that neither can give is refused before anything of the out dir is touched."""
+    recorded = recorded_pass(os.path.abspath(recordings))
+    before = before_of(named_before) if named_before else recorded
+    asked = asked_ports(selector, before)
+    addresses = pages_on(asked)
+    hold_every_page(recorded, asked, addresses, why='it holds no recording of it')
+    if named_before: hold_every_page(before, asked, addresses, why='it cannot be BEFORE')
+    return before, asked
+
+
+def hold_every_page(of, asked, addresses, why):
+    held = ports_tested(of['readings'], builds_read(of['readings']), addresses)
+    missing = [port for port in asked if port not in held]
+    if missing: raise Refused(f"{of['out']} does not hold the page on port {', '.join(map(str, missing))}: {why}")
+
+
+def addresses_tested(readings, builds):
+    """The addresses that a readings directory's reports hold a test of, in any build."""
+    return {spec.get('title', '').removeprefix(replay.WALK) for build in builds for spec in replay.specs_of({'suites': loop.load(os.path.join(readings, build, 'report.json'))['suites']})}
+
+
+def replayed_guard(readings, builds, asked):
+    """(the ports of every other saved page of the replayed reading, how many pages of it are not saved pages of a primary round and so are not scored)."""
+    tested = addresses_tested(readings, builds)
+    saved = {page['address']: port_of(page['address']) for page in set_pages()['sample']}
+    return sorted(saved[a] for a in tested if a in saved and saved[a] not in asked), sum(a not in saved for a in tested)
+
+
+def builds_holding(ports, addresses, builds, readings):
+    """{port: the builds in which both sides hold a test of its page}: the two builds' workers share the pages out differently, so a guard page can be in one build's replayed recordings alone."""
+    tested = {(side, build): ports_tested(readings[side], [build], addresses) for side in SIDES for build in builds}
+    return {port: [build for build in builds if all(port in tested[side, build] for side in SIDES)] for port in ports}
 
 
 # ---- scoring the two sides
@@ -247,8 +318,9 @@ def compared(before, after):
     return out
 
 
-def compare_pages(ports, addresses, builds, sides):
-    return [{'port': port, 'address': addresses[port], 'builds': {build: compared(sides['before'][build, addresses[port]], sides['after'][build, addresses[port]]) for build in builds}} for port in ports]
+def compare_pages(builds_of, addresses, sides):
+    """One entry a page of `builds_of` ({port: builds}), in its order."""
+    return [{'port': port, 'address': addresses[port], 'builds': {build: compared(sides['before'][build, addresses[port]], sides['after'][build, addresses[port]]) for build in builds}} for port, builds in builds_of.items()]
 
 
 def unchanged(page):
@@ -285,7 +357,7 @@ def guard_lines(guard, not_read):
     lines = []
     changed = [page for page in guard if not unchanged(page)]
     if guard and not changed: lines.append(f"Guard pages ({', '.join(str(p['port']) for p in guard)}): no miss gained, the same units in the figure (one reading each side).")
-    if changed: lines.extend(['Guard pages that are not as they were (one reading each side: a page can move by a miss with nothing changed):', *(line for page in changed for line in page_lines(page))])
+    if changed: lines.extend(['Guard pages that changed or were not compared (one reading each side: a page can move by a miss with nothing changed):', *(line for page in changed for line in page_lines(page))])
     if not_read: lines.append(f"Guard pages not read, so not checked: {', '.join(map(str, not_read))}")
     return lines
 
@@ -331,27 +403,48 @@ def scored_sides(out_dir, readings_of, rounds, builds):
     return {side: side_pages(works[side], rounds, builds) for side in SIDES}
 
 
-def score(out_dir, readings, selector, named_before=None, guard=None):
-    """Scores both sides, writes the report under `out_dir` and returns its text."""
+def refuse_out_dir(out_dir, before):
+    refuse_a_pass_folder(out_dir)
+    if os.path.realpath(out_dir) == os.path.realpath(before['out']): raise Refused(f'{out_dir} is the BEFORE pass itself: give an out dir of its own, so that nothing of BEFORE is written over')
+
+
+def chosen_to_score(readings, selector, named_before):
+    """(before, asked ports, guard ports, builds, warnings) of a score of readings: the guard is guard-pages.txt."""
+    before, asked, guard = selection(selector, named_before)
+    return before, asked, guard, *common_builds(before['readings'], readings)
+
+
+def chosen_of_a_replay(readings, selector, named_before, recordings):
+    """The same of a replay of `recordings`: the guard is every other saved page that was replayed."""
+    before, asked = replay_selection(selector, recordings, named_before)
+    builds, warnings = common_builds(before['readings'], readings)
+    guard, unscored = replayed_guard(readings, builds, asked)
+    if unscored: warnings.append(f'warning: {unscored} pages of the replayed recordings are not saved pages of a primary round, and are not scored')
+    return before, asked, guard, builds, warnings
+
+
+def score(out_dir, readings, selector, named_before=None, recordings=None):
+    """Scores both sides, writes the report under `out_dir` and returns its text. `recordings` marks the readings as a replay of them."""
     out_dir, readings = os.path.abspath(out_dir), os.path.abspath(readings)
     refuse_a_pass_folder(out_dir)
-    before, asked, default_guard = selection(selector, named_before)
-    if os.path.realpath(out_dir) == os.path.realpath(before['out']): raise Refused(f'{out_dir} is the BEFORE pass itself: give an out dir of its own, so that nothing of BEFORE is written over')
-    guard = [port for port in (default_guard if guard is None else guard) if port not in asked]
-    builds, warnings = common_builds(before['readings'], readings)
+    before, asked, guard, builds, warnings = chosen_of_a_replay(readings, selector, named_before, recordings) if recordings else chosen_to_score(readings, selector, named_before)
+    refuse_out_dir(out_dir, before)
     addresses = pages_on([*asked, *guard])
+    guard_builds = builds_holding(guard, addresses, builds, {'before': before['readings'], 'after': readings}) if recordings else {port: builds for port in guard}
     tested = ports_tested(readings, builds, addresses)
-    guard_not_read = [port for port in guard if port not in tested]
-    guard = [port for port in guard if port in tested]
+    guard_not_read = [port for port in guard if port not in tested or not guard_builds[port]]
+    guard = [port for port in guard if port not in guard_not_read]
     rounds = narrowed_rounds({addresses[port] for port in [*asked, *guard]})
     os.makedirs(out_dir, exist_ok=True)
     for name in ('only-pages.txt', 'only-pages.json'):      # an earlier run's report must not stand for this one, where this one is refused
         if os.path.exists(os.path.join(out_dir, name)): os.remove(os.path.join(out_dir, name))
     sides = scored_sides(out_dir, {'before': before['readings'], 'after': readings}, rounds, builds)
-    for address, why in changed_records(before['out'], rounds).items():
+    recorded = recordings and not named_before      # the recorded reading is scored against the same records as its replay, over the same browser input: there is no earlier scoring to differ from
+    for address, why in ({} if recorded else changed_records(before['out'], rounds)).items():
         for build in builds: sides['before'][build, address] = {'not': why}
-    result = {'note': HEADING, 'before': before, 'after': readings, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *warnings],
-              'asked': compare_pages(asked, addresses, builds, sides), 'guard': compare_pages(guard, addresses, builds, sides), 'guardNotRead': guard_not_read}
+    earlier = not_main_warnings(before['commit']) if recorded else []
+    result = {'note': HEADING, 'before': before, 'after': readings, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings],
+              'asked': compare_pages({port: builds for port in asked}, addresses, sides), 'guard': compare_pages({port: guard_builds[port] for port in guard}, addresses, sides), 'guardNotRead': guard_not_read}
     return write_report(out_dir, result)
 
 
@@ -393,9 +486,9 @@ def remember(out_dir):
 
 def command_line():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
-    s = sub.add_parser('select'); s.add_argument('selector'); s.add_argument('--before')
+    s = sub.add_parser('select'); s.add_argument('selector'); s.add_argument('--before'); s.add_argument('--replay'); s.add_argument('--out')
     c = sub.add_parser('score'); c.add_argument('out'); c.add_argument('--readings', required=True); c.add_argument('--only', required=True); c.add_argument('--before')
-    c.add_argument('--guard', help='the ports reported as the guard, in place of guard-pages.txt')
+    c.add_argument('--replay', help='the recordings that the readings are a replay of')
     sub.add_parser('remember').add_argument('out')
     return ap
 
@@ -403,11 +496,15 @@ def command_line():
 def main(argv):
     a = command_line().parse_args(argv)
     try:
-        if a.command == 'select':
+        if a.command == 'select' and a.replay:
+            before, asked = replay_selection(a.selector, a.replay, a.before)
+            if a.out: refuse_out_dir(os.path.abspath(a.out), before)
+            print(','.join(map(str, asked)))
+        elif a.command == 'select':
             before, asked, guard = selection(a.selector, a.before)
             print(f'--only: {len(asked)} pages asked for, {len(guard)} guard pages beside them', file=sys.stderr)
             print('\n'.join([before['out'], ','.join(map(str, asked)), ','.join(map(str, guard))]))
-        elif a.command == 'score': print(score(a.out, a.readings, a.only, a.before, ports_of(a.guard) if a.guard else None))
+        elif a.command == 'score': print(score(a.out, a.readings, a.only, a.before, a.replay))
         else: print(remember(a.out))
     except (Refused, OSError, ValueError) as refused:      # ValueError: a file that is not the JSON it should be
         print(f'only_pages.py: {refused}', file=sys.stderr)

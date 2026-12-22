@@ -211,8 +211,6 @@ class AMessageAndNoTraceback(Made):
         self.assertEqual(code, 2)
         return err
 
-    def test_a_guard_port_no_page_is_served_on(self): self.assertIn('served on port 19999', self.refused('--guard', '19999'))
-
     def test_a_report_that_is_cut_short(self):
         after = self.readings('after')
         with open(os.path.join(after, A, 'report.json'), 'w') as f: f.write('{"suites": [')
