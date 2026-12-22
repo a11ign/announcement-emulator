@@ -367,6 +367,30 @@ class TimersScript(unittest.TestCase):
         for name in ('cleared', 'cleared too'): self.assertNotIn(name, found['ran'])
 
 
+class IntervalsScript(unittest.TestCase):
+    """A11-838: how many live intervals one callback may have."""
+    def run_intervals(self, program):
+        """The value of `program`, run after the script beside a fake `setInterval` whose live timers are `timers` and which `tick()` runs once each."""
+        script = fp.intervals_script(fp.MAX_INTERVALS_PER_CALLBACK).removeprefix('<script>').removesuffix('</script>')
+        host = """const vm = require("vm"); const context = {}; context.window = context; vm.createContext(context);
+        vm.runInContext(`var next = 1, timers = new Map(); window.setInterval = function (f) { var id = next++; timers.set(id, [f, [].slice.call(arguments, 2)]); return id };
+          window.clearInterval = window.clearTimeout = function (id) { timers.delete(Number(id)) };
+          function tick() { Array.from(timers.values()).forEach(function (t) { t[0].apply(null, t[1]) }) }`, context);
+        vm.runInContext(process.argv[1], context); console.log(JSON.stringify(vm.runInContext(process.argv[2], context)));"""
+        return json.loads(subprocess.run([NODE, '-e', host, script, program], capture_output=True, text=True, check=True).stdout)
+
+    def test_a_callback_that_arms_itself_again_on_every_tick_is_held_at_the_limit(self):
+        self.assertEqual(self.run_intervals('var again = function () { setInterval(again, 1000) }; again(); for (var i = 0; i < 6; i++) tick(); timers.size'), 8)
+
+    def test_a_page_with_a_few_intervals_is_untouched_and_their_arguments_reach_them(self):
+        self.assertEqual(self.run_intervals('var got = []; for (let i = 0; i < 20; i++) setInterval(function (a) { got.push(a) }, 1000, i); tick(); [timers.size, got.length, got[19]]'), [20, 20, 19])
+
+    def test_a_cleared_interval_frees_a_place_and_a_refused_id_clears_nothing(self):
+        for clear in ('clearInterval', 'clearTimeout'):
+            found = self.run_intervals(f'var f = function () {{}}, ids = []; for (var i = 0; i < 9; i++) ids.push(setInterval(f, 1000)); {clear}(ids[8]); var held = timers.size; {clear}(ids[0]); var freed = timers.size; setInterval(f, 1000); setInterval(f, 1000); [ids[8] < 0, held, freed, timers.size]')
+            self.assertEqual(found, [True, 8, 7, 8], clear)
+
+
 class ConsentScripts(unittest.TestCase):
     def test_each_vendor_is_blocked_and_a_lookalike_is_not(self):
         for url in ('https://cdn.cookielaw.org/scripttemplates/202605.1.0/otBannerSdk.js', 'https://geolocation.onetrust.com/cookieconsentpub/v1/geo/location',
@@ -516,6 +540,104 @@ class Serve(Base):
         self.assertTrue(fp.is_unserved_script('https://www.homedepot.com/', 'https://assets.thdstatic.com/experiences/my-homepage/HomepageMetadataContainer.8868abb7.js'))
         for address in ('https://www.justice.gov/', 'https://www.vitacost.com/'):
             self.assertEqual(fp.timers_of({'address': address}), 'frozen', address)
+
+    AD_LOADER = '<script data-x="1">var words = "Please allow ads"; confirm(words)</script>'
+    TABLE = """<script>var settings = {"total_items":1142}</script><table class="t" id="datatable"><thead><tr><th>Date</th><th>Name</th></tr></thead><tbody>
+<tr><td class="d" headers="a"><time datetime="2026-12-14">12/14/2026</time> </td><td><a href="/one">One &amp; co</a></td></tr>
+<tr><td>12/13/2026</td><td></td></tr></tbody></table>"""
+
+    def serve_har(self, page, listed):
+        """(port, path, snapshot directory) of the page recorded as `page`, served with `listed` in ONE_STATE_PAGES."""
+        out = self.path('snapshots', 'page-000')
+        fp.build(self.write('page-000.har', page), out, PAGE)
+        with mock.patch.dict(fp.ONE_STATE_PAGES, listed): ((server, served),) = fp.servers_for(self.path('snapshots'), '127.0.0.1', 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        return served['port'], served['path'], out
+
+    def serve_listed(self, listed, added=''):
+        """The port and path of the made-up page with `added` in its body, listed in ONE_STATE_PAGES as `listed`, and its document as it was saved."""
+        page = har()
+        page['log']['entries'][1]['response']['content']['text'] = HTML.replace('</body>', added + '</body>')
+        port, path, out = self.serve_har(page, listed)
+        return port, path, self.body(out, fp.load(os.path.join(out, 'index.json')), 'GET https://www.example.test/guide/?lang=en')
+
+    def test_only_a_page_listed_with_a_limit_gets_the_intervals_script_after_the_clock_and_the_timers(self):
+        script = fp.intervals_script(8)
+        with mock.patch.dict(fp.ONE_STATE_PAGES, {PAGE: {'max_intervals_per_callback': 8, 'timers': 'frozen'}}):
+            port, path, saved = self.serve_listed({})
+            self.assertEqual(self.get(port, path)[2].decode(), fp.insert_first_in_head(saved, fp.clock_script(RECORDED) + fp.timers_script() + script))
+        self.assertNotIn(script, self.get(port, path)[2].decode())      # the same page, no longer listed
+
+    def test_a_listed_inline_script_is_left_out_once_and_everything_else_keeps_its_bytes(self):
+        port, path, saved = self.serve_listed({PAGE: {'removed_inline_scripts': ('Please allow ads',)}}, self.AD_LOADER)
+        self.assertIn(self.AD_LOADER, saved)
+        html = self.get(port, path)[2].decode()
+        self.assertEqual(html, fp.insert_first_in_head(saved.replace(self.AD_LOADER, ''), fp.clock_script(RECORDED)))
+        self.assertIn('var lookalike', html)      # the page's other inline script
+        self.assertEqual(self.get(port, '/guide?lang=en')[2].decode(), html)      # the address that redirected to it
+
+    def test_a_listed_inline_script_that_no_script_or_two_hold_stops_the_server_naming_the_page(self):
+        for added, count in (('<p>Please allow ads</p><script src="/a.js">Please allow ads</script>', 0), (self.AD_LOADER * 2, 2)):
+            with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: {count} inline scripts'): self.serve_listed({PAGE: {'removed_inline_scripts': ('Please allow ads',)}}, added)
+
+    def test_a_listed_request_is_answered_with_the_tables_own_rows_and_no_draw(self):
+        port, path, saved = self.serve_listed({PAGE: {'answers': {'/views/ajax': 'datatable'}}}, self.TABLE)
+        status, headers, body = self.get(port, '/views/ajax?draw=2&start=0')
+        self.assertEqual((status, headers['Content-Type'], headers['Cache-Control']), (200, 'application/json; charset=utf-8', 'no-store'))
+        self.assertEqual(json.loads(body), {'recordsTotal': 1142, 'recordsFiltered': 1142, 'data': [['<time datetime="2026-12-14">12/14/2026</time>', '<a href="/one">One &amp; co</a>'], ['12/13/2026', '']]})
+        for other in ('/views/ajax/more', '/views', '/__o/cdn.example.test/views/ajax'): self.assertEqual(self.get(port, other)[0], 404, other)
+        self.assertEqual(self.get(port, '/views/ajax', 'POST', b'draw=2')[0], 404)
+        self.assertEqual(self.get(port, path)[2].decode(), fp.insert_first_in_head(saved, fp.clock_script(RECORDED)))      # the document is as it was
+
+    def test_a_page_that_is_not_listed_answers_no_request_of_its_own(self):
+        port, _, _ = self.serve_listed({}, self.TABLE)
+        self.assertEqual(self.get(port, '/views/ajax?draw=2')[0], 404)
+
+    def serve_script_edit(self, edit, script='if (host !== own) leave(); start()', names=('app.1a2b.js',)):
+        """The port of the made-up page with a script of each of `names`, listed with `edit` where there is one."""
+        page = har()
+        page['log']['entries'] += [entry(f'https://cdn.example.test/{name}', mime='text/javascript', body=f'{script}//{name}') for name in names]
+        return self.serve_har(page, {PAGE: {'script_edits': edit}} if edit else {})[0]
+
+    def test_a_listed_script_edit_changes_that_text_alone_and_only_for_the_page_that_lists_it(self):
+        edit = {'/app.': (('leave();', ';'),)}
+        port = self.serve_script_edit(edit)
+        self.assertEqual(self.get(port, '/__o/cdn.example.test/app.1a2b.js')[2], b'if (host !== own) ; start()//app.1a2b.js')
+        self.assertEqual(self.get(port, '/__o/cdn.example.test/site.css')[0], 200)
+        self.assertEqual(self.get(self.serve_script_edit(None), '/__o/cdn.example.test/app.1a2b.js')[2], b'if (host !== own) leave(); start()//app.1a2b.js')
+
+    def test_a_script_edit_whose_file_or_text_is_not_there_once_stops_the_server_naming_the_page(self):
+        edit = {'/app.': (('leave();', ';'),)}
+        for more, reason in (({'names': ()}, '0 recorded scripts'), ({'names': ('app.1.js', 'app.2.js')}, '2 recorded scripts'), ({'script': 'start()'}, '0 times'), ({'script': 'leave();leave();'}, '2 times')):
+            with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: .*{reason}'): self.serve_script_edit(edit, **more)
+
+    def test_a_script_takes_every_edit_listed_for_it(self):
+        port = self.serve_script_edit({'/app.': (('leave();', ';'), ('start()', 'begin()'))})
+        self.assertEqual(self.get(port, '/__o/cdn.example.test/app.1a2b.js')[2], b'if (host !== own) ; begin()//app.1a2b.js')
+
+    def test_two_entries_for_one_script_stop_the_server_and_neither_is_lost_in_silence(self):
+        with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: two entries are of the script at {re.escape(repr("/app.1a"))}'):
+            self.serve_script_edit({'/app.': (('leave();', ';'),), '/app.1a': (('start()', ''),)})
+
+    def test_a_request_target_that_is_no_address_is_a_404_and_not_a_dropped_connection(self):
+        port, _, _ = self.serve_listed({})
+        with socket.create_connection(('127.0.0.1', port), timeout=5) as s:
+            s.sendall(b'GET http://[x HTTP/1.1\r\nHost: a.test\r\nConnection: close\r\n\r\n')
+            self.assertTrue(s.recv(100).startswith(b'HTTP/1.1 404 '))
+
+    def test_a_listed_table_that_the_document_lacks_or_that_has_no_rows_or_total_stops_the_server_naming_the_page(self):
+        for added in ('', self.TABLE.replace('"total_items":1142', ''), re.sub(r'<tbody>.*</tbody>', '<tbody></tbody>', self.TABLE, flags=re.S)):
+            with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: the document has no table'): self.serve_listed({PAGE: {'answers': {'/views/ajax': 'datatable'}}}, added)
+
+    def test_the_pages_the_fleet_lost_on_every_capture_are_listed(self):
+        self.assertEqual(fp.ONE_STATE_PAGES['https://www.businessinsider.com/'], {'max_intervals_per_callback': 8})
+        self.assertEqual(fp.ONE_STATE_PAGES['https://www.euronews.com/'], {'removed_inline_scripts': ('Please allow ads on this site',), 'unserved_scripts': ('/gra7/Qgh79b/',)})
+        self.assertEqual(fp.ONE_STATE_PAGES['https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts'], {'answers': {'/datatables/views/ajax': 'datatable'}})
+
+    def test_the_page_that_left_for_its_live_address_and_asked_before_a_reload_is_listed(self):
+        self.assertEqual(fp.ONE_STATE_PAGES['https://regex101.com/'], {'script_edits': {'/static/bundle.': (
+            ('case"redirect":return void xe();', 'case"redirect":return;'), ('(e=>{n()&&e.preventDefault()},[n])', '(e=>{},[n])'))}})
 
     def test_every_interface_is_refused(self):
         self.built()
