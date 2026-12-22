@@ -1,6 +1,6 @@
 # A11-836: a pull request that moves the bundled NVDA traces macOS itself, and the gate waits for it
 
-A pull request that changes what decides the keep lists (the pins, a list, the trace tool) adds the darwin-arm64 rows to `middleware-spike`. `ci.yml`'s `keep-lists` job, which `gate` needs, waits for the three traces and names the artifacts to commit. `middleware/bundle/refresh-keep.sh` writes the three lists from one run.
+A pull request that changes what decides the keep lists (the pins, a list, the trace tool) adds the darwin-arm64 rows to `middleware-spike`. `ci.yml`'s `keep-lists` job, which `gate` needs, waits for the three traces and names the artifacts to commit, and fails a draft that changes one of those inputs. `middleware/bundle/refresh-keep.sh` writes the three lists from one run.
 
 Acceptance:
 
