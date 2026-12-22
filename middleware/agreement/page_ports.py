@@ -9,10 +9,12 @@ import concurrent.futures, contextlib, errno, functools, http.client, json, os, 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import dev_loop                # noqa: E402
 import frozen_pages as fp      # noqa: E402
 
 SERVER_NAME = fp.fc.SERVER_NAME
 SCRIPT = os.path.join(HERE, 'frozen_pages.sh')
+ROUNDS = os.path.join(HERE, '..', 'results', 'dev-loop', 'rounds.txt')
 WAIT_SECONDS = 600
 LOOK_SECONDS = 5
 ANSWER_SECONDS = 10
@@ -37,15 +39,20 @@ def recorded_block(home):
     return sorted(page['port'] for page in fp.load(path)['pages'])
 
 
+def is_of_round_served_by(home, page):
+    """Whether rounds.txt says that the page's round is served from this home."""
+    return 'round' in page and dev_loop.snapshot_home(ROUNDS, os.path.join('results', page['round'])) == os.path.basename(home)
+
+
 def needed_pages(home, pages_file, block):
-    """{port: snapshot folder} of the pages of `pages_file` that this home serves: those on a port of the block, and those of one of its snapshots on another port, which the block no longer names. Raises Refused where a
+    """{port: snapshot folder} of the pages of `pages_file` that this home serves: those on a port of the block, and those of a round rounds.txt serves from this home, whatever their port. Raises Refused where a
     page's port is not the one a server of these snapshots from the block's first port gives it: serving on would read the wrong page."""
     directories = fp.snapshot_dirs(os.path.join(home, 'snapshots'))
     addresses = [fp.load(os.path.join(directory, 'index.json'))['address'] for directory in directories]
     needed = {}
     for page in fp.load(pages_file)['sample']:
         url = urllib.parse.urlsplit(page['address'])
-        if url.hostname != SERVER_NAME or (url.port not in block and page['live'] not in addresses): continue
+        if url.hostname != SERVER_NAME or (url.port not in block and not is_of_round_served_by(home, page)): continue
         at = url.port - block[0]
         if url.port not in block or not 0 <= at < len(addresses) or addresses[at] != page['live']:
             raise Refused(f'{home}/serve.json names ports {block[0]}-{block[-1]}, which do not serve {page["live"]} on port {url.port}, where the pages file has it: its recorded ports were changed')
@@ -68,12 +75,14 @@ def is_held(bind, port):
 
 def listener_pid(bind, port):
     """The PID of the process that listens on the port on this address or on every one, or None where `ss` is missing or names none."""
+    try: address = socket.gethostbyname(bind)      # `ss` lists addresses, and FROZEN_BIND may be a name
+    except OSError: return None
     try: listed = subprocess.run(['ss', '-ltnpH', f'sport = :{port}'], capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError): return None
     for line in listed.splitlines():
         fields = line.split()
         found = re.search(r'pid=(\d+)', line)
-        if found and len(fields) > 3 and fields[3].rsplit(':', 1)[0] in (bind, *EVERY_ADDRESS): return int(found[1])
+        if found and len(fields) > 3 and fields[3].rsplit(':', 1)[0] in (address, *EVERY_ADDRESS): return int(found[1])
     return None
 
 
@@ -181,8 +190,9 @@ class Holder:
         if before == self.differed[0]: return None, self.differed[1]
         found = first_difference(self.bind, self.needed, self.seconds)
         if found:
-            if found[0]: self.differed = (before, found[1])
-            return None, found[1]
+            answered, why = found
+            if answered: self.differed = (before, why)
+            return None, why
         if self.identities() != before: return None, 'the server changed while it was compared'
         return before, None
 

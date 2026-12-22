@@ -113,15 +113,28 @@ class Decision(Home):
         with socket.create_server((BIND, self.port)):
             self.assertEqual(self.serve_home(wait=60), ('unneeded', {}))
 
+    def test_the_holder_is_found_where_the_bind_address_is_a_name(self):
+        with socket.create_server(('127.0.0.1', self.port)):
+            self.assertEqual(page_ports.listener_pid('localhost', self.port), os.getpid())
+
     def test_a_listener_on_another_address_is_no_conflict(self):
         with socket.create_server(('127.0.0.2', self.port)):
             self.assertFalse(page_ports.is_held(BIND, self.port))
 
     def test_a_serve_json_that_no_longer_names_the_recorded_ports_is_refused(self):
+        rounds = os.path.join(self.root, 'rounds.txt')
+        with open(rounds, 'w') as f: f.write(f'results/exam snapshots={FOLDER}\n')
+        self.addCleanup(setattr, page_ports, 'ROUNDS', page_ports.ROUNDS); page_ports.ROUNDS = rounds
+        listed = fp.load(self.pages)
+        fp.write_json(self.pages, {'sample': [{**page, 'round': 'exam'} for page in listed['sample']]})
         for first in (self.port + 500, self.port + 1, self.port - 1):
             self.record(first)
             with self.assertRaisesRegex(page_ports.Refused, 'its recorded ports were changed', msg=first):
                 self.serve_home()
+
+    def test_a_page_of_another_round_with_the_same_live_address_is_not_this_homes(self):
+        fp.write_json(self.pages, {'sample': [{'address': 'http://capture-host:18100/', 'live': self.live[0], 'round': 'another'}]})
+        self.assertEqual(page_ports.needed_pages(self.home, self.pages, [self.port, self.port + 1]), {})
 
     def test_the_passs_own_server_that_fails_with_no_port_held_ends_the_pass(self):
         fp.write_json(os.path.join(self.home, 'snapshots', 'page-001', 'index.json'), {'address': self.live[1]})
