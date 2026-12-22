@@ -25,12 +25,12 @@ import select_round_pages       # noqa: E402
 
 LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I)
 ROUND_NAME = os.environ.get('EXAM') or 'production-exam'
-# the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26; the fifth (A11-798) freezes 48, the 40 of the exam and 8 reserves, and at the least 44 (40 and 4 reserves)
-MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22), 'production-exam-5': (48, 44)}.get(ROUND_NAME, (30, 26))      # the fourth exam (A11-739) takes the default 30 and freezes with 26, so that 20 or more survive what drops pages after the capture
+# the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26; the fifth (A11-798) freezes 48, the 40 of the exam and 8 reserves, and at the least 44 (40 and 4 reserves); the sixth (A11-824) freezes 56, with 16 reserves
+MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22), 'production-exam-5': (48, 44), 'production-exam-6': (56, 44)}.get(ROUND_NAME, (30, 26))      # the fourth exam (A11-739) takes the default 30 and freezes with 26, so that 20 or more survive what drops pages after the capture
 # the exams whose pages are taken one category after another in turn (A11-739: A11-665's category after category left out every app-like page); the earlier exams' selections stay as they were
-INTERLEAVED = ('production-exam-4', 'production-exam-5')
+INTERLEAVED = ('production-exam-4', 'production-exam-5', 'production-exam-6')
 # the window the login check looks at a page in: the window Foresay reads it in (the first two exams were read at 1008x729; A11-665's is the fleet's 1920x1009)
-WINDOW = {'production-exam-3': (1920, 1009), 'production-exam-4': (1920, 1009), 'production-exam-5': (1920, 1009)}.get(ROUND_NAME, (1008, 729))
+WINDOW = {'production-exam-3': (1920, 1009), 'production-exam-4': (1920, 1009), 'production-exam-5': (1920, 1009), 'production-exam-6': (1920, 1009)}.get(ROUND_NAME, (1008, 729))
 GIB = 1024 ** 3
 KEPT_FREE, BYTES_A_WORKER, MOST_WORKERS = 8 * GIB, 4 * GIB, 8
 BATCH = 25

@@ -1,4 +1,4 @@
-# A production exam's macOS readings (A11-641, middleware/results/production-exam/rule.md; A11-642, middleware/results/production-exam-2/rule.md; A11-665, middleware/results/production-exam-3/rule.md; A11-739, middleware/results/production-exam-4/rule.md; A11-798, middleware/results/production-exam-5/rule.md): the sample suite's `corpus` project over the exam's LIVE pages, once in each of the two supported Playwright's
+# A production exam's macOS readings (A11-641, middleware/results/production-exam/rule.md; A11-642, middleware/results/production-exam-2/rule.md; A11-665, middleware/results/production-exam-3/rule.md; A11-739, middleware/results/production-exam-4/rule.md; A11-798, middleware/results/production-exam-5/rule.md; A11-824, middleware/results/production-exam-6/rule.md): the sample suite's `corpus` project over the exam's LIVE pages, once in each of the two supported Playwright's
 # Chromium, on `macos-latest` runners, with the DevTools tree. A runner cannot reach the agents host's snapshot server and the copies are never published (ADR 0047), so the frozen side is Linux's alone.
 # The pages are dealt into 4 shards (agreement/shard_pages.py) and at most 5 jobs run at once; agreement/merge_shards.py puts them together again.
 #
@@ -22,6 +22,7 @@ on:
       - middleware/results/production-exam-3/macos-run.txt
       - middleware/results/production-exam-4/macos-run.txt
       - middleware/results/production-exam-5/macos-run.txt
+      - middleware/results/production-exam-6/macos-run.txt
   # By hand, from a branch.
   workflow_dispatch:
     inputs:
@@ -85,7 +86,7 @@ jobs:
             case "${BEFORE}" in *[!0]*) changed="compare/${BEFORE}...${SHA}" ;; *) changed="commits/${SHA}" ;; esac
             exam=$(gh api "repos/${REPOSITORY}/${changed}" --jq '[.files[].filename | capture("^middleware/results/(?<exam>production-exam[^/]*)/macos-run[.]txt$").exam] | join(" ")')
           fi
-          case "${exam}" in production-exam|production-exam-2|production-exam-3|production-exam-4|production-exam-5) ;; *) echo "not one exam's name: '${exam}'" >&2; exit 1 ;; esac
+          case "${exam}" in production-exam|production-exam-2|production-exam-3|production-exam-4|production-exam-5|production-exam-6) ;; *) echo "not one exam's name: '${exam}'" >&2; exit 1 ;; esac
           echo "exam=${exam}" >> "$GITHUB_OUTPUT"
       # The commit of Foresay to read, if one is named: the dispatch's input, or the stamp's `foresay:` line. Only a full commit hash is taken, and `tree` is where the build reads Foresay from.
       - id: foresay
@@ -164,6 +165,9 @@ jobs:
       - run: |
           python3 middleware/agreement/shard_pages.py "middleware/results/${EXAM}/held-out-pages.json" "$SHARDS" "$RUNNER_TEMP/shards"
           export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
+          # A11-824: the fleet's step plan of each page, where the exam committed one; the earlier exams have none and read as before
+          plans="$GITHUB_WORKSPACE/middleware/results/${EXAM}/sweep-plans.json"
+          if [ -f "$plans" ]; then export AE_SWEEP_PLANS="$plans"; fi
           run="$RUNNER_TEMP/runs/held-out/${{ matrix.build.build }}/devtools-1"
           mkdir -p "$run"
           cd "$RUNNER_TEMP/project"
