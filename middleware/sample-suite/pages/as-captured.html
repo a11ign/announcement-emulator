@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>As captured</title>
+<style>
+  /* a submenu shown while its own link has the focus, that fades out when the focus leaves it */
+  #submenu { opacity: 0; visibility: hidden; transition: visibility 0s linear 2s, opacity 2s; }
+  #top:focus + #submenu, #submenu:focus-within { opacity: 1; visibility: visible; transition: none; }
+  #spinner { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style></head>
+<body>
+<nav aria-label="Main"><a href="#" id="top">About</a><div id="submenu"><a href="#" id="sub">History</a></div></nav>
+<a href="#" id="after">Academics</a>
+<div id="spinner">busy</div>
+<button id="menu">Menu</button>
+<script>
+  // a drawer's close handler: it tells its button it is shut only when it is asked to close
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") document.getElementById("menu").setAttribute("aria-expanded", "false"); });
+</script>
+<dialog id="modal">Sign up <button>Close</button></dialog>
+<div role="dialog" aria-modal="true" id="aria" hidden>Offer <button>No</button></div>
+</body></html>
