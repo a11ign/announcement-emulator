@@ -33,7 +33,7 @@ No class is above 1% of units, so none is judged unit by unit; the raw misses ar
 
 ## macOS (live pages, CI), read by A11-828
 
-Read after the Linux figure, with the same Foresay and scorer (`480ee91`; scored from a checkout of `6da2721`). Run [50970096071](https://github.com/a11ign/announcement-emulator/actions/runs/50970096071), all 8 shards read on their first attempt. The runners cannot reach the frozen copies, so these are the **live** pages, read at least an hour after the fleet's capture ended: part of any gap from Linux is the pages changing, and this table does not say how much.
+Read after the Linux figure, with the same Foresay and scorer (`480ee91`; scored from a checkout of `6da2721`). Run B, [50970096071](https://github.com/a11ign/announcement-emulator/actions/runs/50970096071), all 8 shards read on their first attempt. The runners cannot reach the frozen copies, so these are the **live** pages, read at least an hour after the fleet's capture ended: part of any gap from Linux is the pages changing, and this table does not say how much.
 
 | | build 160.0.8195.19 (Playwright 1.66.0) | build 159.0.8154.6 (1.65.2) |
 |---|---|---|
@@ -47,5 +47,7 @@ Read after the Linux figure, with the same Foresay and scorer (`480ee91`; scored
 | reading (UTC, 2026-12-22) | 04:15:32 to 04:30:56 | 04:20:09 to 04:29:45 |
 
 No class is above 2% of units. The raw misses are in `held-out/<build>/devtools-macos/misses.json`, and `bars.txt` and `causes.txt` now hold the macOS pages too. The set-aside patterns (`set-aside.json`) account for the Linux readings only.
+
+**Run A, not scored.** Run [50967106739](https://github.com/a11ign/announcement-emulator/actions/runs/50967106739) (started when #218 merged) was to give this figure. It read 6 of its 8 shards and lost `159.0.8154.6` 2 and 4. GitHub accepted the re-run of those two at 04:15:36Z and then would neither queue it nor cancel it (cancel: "the run is completed"; force-cancel: "has not yet queued"). Runs are never mixed, so it stays unscored and the figure is run B's (50970096071), above ([A11-828, Decisions](https://linear.app/a11ign/issue/A11-828/the-macos-readings-have-failed-in-exams-5-and-6-because-jobs-never-got)).
 
 **Why the earlier runs lost shards.** GitHub drops a queued macOS job it has no runner for after about 15 minutes ("The job was not acquired by Runner of type hosted"). It was not the number of jobs: the workflow already ran at most 5 at once in every run that lost one. A lost shard is now asked for again with `agreement/macos_shards.py`. Run 50959646959 (with #218) lost 5 of its 8 shards this way.
