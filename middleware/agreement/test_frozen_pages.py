@@ -612,6 +612,10 @@ class Serve(Base):
         for more, reason in (({'names': ()}, '0 recorded scripts'), ({'names': ('app.1.js', 'app.2.js')}, '2 recorded scripts'), ({'script': 'start()'}, '0 times'), ({'script': 'leave();leave();'}, '2 times')):
             with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: .*{reason}'): self.serve_script_edit(edit, **more)
 
+    def test_two_edits_of_one_script_stop_the_server_and_neither_is_lost_in_silence(self):
+        with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: two edits are of the script at {re.escape(repr("/app.1a"))}'):
+            self.serve_script_edit({'/app.': ('leave();', ';'), '/app.1a': ('start()', '')})
+
     def test_a_request_target_that_is_no_address_is_a_404_and_not_a_dropped_connection(self):
         port, _, _ = self.serve_listed({})
         with socket.create_connection(('127.0.0.1', port), timeout=5) as s:

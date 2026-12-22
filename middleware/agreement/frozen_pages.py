@@ -63,7 +63,7 @@ MAX_INTERVALS_PER_CALLBACK = 8
 #   timers                      the page's timers mode, whatever its index says (timers_script)
 #   max_intervals_per_callback  how many live intervals one callback may have (intervals_script)
 #   removed_inline_scripts      a text for each inline script the document is served without; exactly one script must hold it
-#   script_edits                {a part of a .js file's path: (a text it holds exactly once, what is served in its place)}; exactly one recorded file must match
+#   script_edits                {a part of a .js file's path: (a text it holds exactly once, what is served in its place)}; exactly one recorded file must match, and a file takes one edit
 #   answers                     {request path: the id of the document's table whose rows answer it} (datatables_answer)
 ONE_STATE_PAGES = {
     # On a scroll this script replaces the products the server sent with its own tiles, so a capture reads one set or the other. Without it the page is the server's HTML.
@@ -499,7 +499,10 @@ def page_repairs(directory, index):
     markers, tables = listed.get('removed_inline_scripts', ()), listed.get('answers', {})
     bodies, answers = {}, {}
     try:
-        bodies.update(edited_script(directory, index, path_part, edit) for path_part, edit in listed.get('script_edits', {}).items())
+        for path_part, edit in listed.get('script_edits', {}).items():
+            name, script = edited_script(directory, index, path_part, edit)
+            if name in bodies: raise ValueError(f'two edits are of the script at {path_part!r}')      # each starts from the recorded file, so the second would undo the first
+            bodies[name] = script
         if markers or tables:
             document, html = document_of(directory, index)
             answers = {path: datatables_answer(html, table_id) for path, table_id in tables.items()}
