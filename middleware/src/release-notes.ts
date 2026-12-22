@@ -14,6 +14,7 @@ export const SECTION = "### Measured agreement";
 /** Said on every release, whatever the figures: ADR 0047 Decision 2. Nothing in the notes says the speech is a screen reader's, that NV Access endorses it, or that it is compatible with one (docs/release-decisions.md section 1). */
 export const ADVISORY = "The speech this package reports is a prediction. It is advisory and never evidence of what a screen reader says.";
 const NOT_RECORDED = "not recorded", NOT_GIVEN = "not given";
+const READINGS_COLUMN = "Two NVDA readings agree on", EDGE_COLUMN = "Edge version";
 
 export interface NotesInput {
   list: SupportedVersions;
@@ -40,7 +41,7 @@ function agreementTable(input: NotesInput): string[] {
     build.chromium, build.playwright.join(", "), source, percent(figure.agreement), figure.units, figure.date, population(figure), ceiling(figure),
     input.edgeOf(figure.figure).join(", ") || NOT_RECORDED,
   ]));
-  return table(["Chromium", "Playwright", "Tree source", "Agreement", "Units", "Measured", "Pages", "Two NVDA readings agree on", "Edge version"], rows);
+  return table(["Chromium", "Playwright", "Tree source", "Agreement", "Units", "Measured", "Pages", READINGS_COLUMN, EDGE_COLUMN], rows);
 }
 
 /** The rate of each announcement shape of one figure: the measured rate per announcement type. */
@@ -64,7 +65,7 @@ export function renderNotes(input: NotesInput): string {
     `Agreement is the share of real NVDA announcements, recorded with Microsoft Edge on Windows, that the predicted speech matches, measured for each Chromium build that a supported Playwright version ships. NVDA release: ${nvda}, the source the prediction is built on. A unit is one announcement compared. What is not listed here is not measured.`, "",
     "#### Supported Playwright versions", "", ...playwrightLines(list), "",
     "#### Agreement by build and tree source", "",
-    "\"Two NVDA readings agree on\" is how often two NVDA readings of the same pages match each other. \"Edge version\" is the Microsoft Edge those readings were made with.", "",
+    `"${READINGS_COLUMN}" is how often two NVDA readings of the same pages match each other. "${EDGE_COLUMN}" is the Microsoft Edge those readings were made with.`, "",
     ...agreementTable(input), "",
     ...shapes,
     "Windows: not measured. No reading of the DevTools tree on Windows has been taken.", "",
