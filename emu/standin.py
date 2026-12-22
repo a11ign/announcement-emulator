@@ -692,12 +692,20 @@ class Builder:
         self.label_of = {}   # ix of labelled node -> ix of label node, from labelledBy / labelFor
         self.by_ix = {}
         self._index(root_pn)
+        self._label_by_first_target()
 
     def _index(self, pn):
         self.by_ix[pn.ix] = pn
         for k in pn.kids: self._index(k)
-        for a in pn.raw.get('labelledByIx', []): self.label_of[pn.ix] = a
-        for t in pn.raw.get('labelForIx', []): self.label_of.setdefault(t, pn.ix)
+        for t in pn.raw.get('labelForIx', []):
+            if t != pn.ix: self.label_of.setdefault(t, pn.ix)      # the tree reader lists a control labelled by itself here too
+
+    def _label_by_first_target(self):
+        """getLabelInfo (gecko_ia2.cpp:274-301) asks for one labelledBy target and takes the first. Chromium lists them as the page wrote them, without the control itself or what is not in the tree (-1, or a node
+        since dropped from it). It runs after `_index`, which says what is in the tree."""
+        for pn in self.by_ix.values():
+            first = next((a for a in pn.raw.get('labelledByIx', []) if a != pn.ix and a in self.by_ix), None)
+            if first is not None: self.label_of[pn.ix] = first
 
     def build(self):
         node = self.fill(self.root_pn, None, None)
