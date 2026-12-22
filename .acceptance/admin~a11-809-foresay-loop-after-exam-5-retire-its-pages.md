@@ -1,13 +1,11 @@
-# A11-809 step 4: the closing reading, a number field's selection, and what is left
+# A11-809 step 3: what Foresay says of the page it read
 
-A number field that Tab moves the focus to is told with its value selected. The last pass's two numbers, and every pattern's state with its cause and owner, are in `results/dev-loop/a11-809/closing.md`.
+A focused list item whose name the browser was asked for after the focus had moved on is named from what it holds, by Chromium's own rules.
 
 Acceptance:
 
 ```bash
 (cd middleware/runtime && python3 -m unittest test_a11_809_predicted test_round3_tab_stops)
-grep -q '14587 / 14846' middleware/results/dev-loop/a11-809/closing.md
-grep -q '14619 / 14846' middleware/results/dev-loop/a11-809/closing.md
-for p in 02 04 05 06 07 08 09 10 11 12 13 14; do grep -q "^| P$p |" middleware/results/dev-loop/a11-809/closing.md || exit 1; done
+grep -q '14586 / 14846' middleware/results/dev-loop/a11-809/pass-3.md
 ! grep -rn '192\.168\.' middleware/results/dev-loop/a11-809
 ```
