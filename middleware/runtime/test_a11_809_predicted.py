@@ -17,7 +17,7 @@ LATE = {'e': 'focusin', 'axName': '', 'axRole': 'listItem'}
 
 
 class NamedFromContentsAfterTheFocusMovedOn(unittest.TestCase):
-    """Blink names a focusable list item or section from what it holds only while it has the focus. Where the browser was asked too late, the name is made of the tree."""
+    """Blink names a focusable list item from what it holds only while it has the focus. Where the browser was asked too late, the name is made of the tree."""
 
     def test_a_list_item_is_named_by_the_name_its_part_was_given(self):
         snap = tree(node(0, 'listItem', kids=[1], focusable=True), node(1, 'genericContainer', 'Our Kits, 4 of 7', [2], 'attribute', 'block'), node(2, 'staticText', 'Our Kits', name_from='contents'))
@@ -30,7 +30,7 @@ class NamedFromContentsAfterTheFocusMovedOn(unittest.TestCase):
 
     def test_what_the_item_hides_and_its_line_boxes_are_no_part_of_the_name(self):
         hidden = node(2, 'staticText', 'secret', invisible=True)
-        snap = tree(node(0, 'genericContainer', kids=[1, 2], focusable=True), node(1, 'staticText', 'Shown', [3]), hidden, node(3, 'inlineTextBox', 'Shown'))
+        snap = tree(node(0, 'listItem', kids=[1, 2], focusable=True), node(1, 'staticText', 'Shown', [3]), hidden, node(3, 'inlineTextBox', 'Shown'))
         self.assertEqual(predict.named_on_focus(snap, snap['nodes'][0], LATE), 'Shown')
 
     def test_the_browsers_prompt_for_an_image_the_page_did_not_name_is_no_part_of_it(self):
@@ -38,10 +38,23 @@ class NamedFromContentsAfterTheFocusMovedOn(unittest.TestCase):
         snap = tree(node(0, 'listItem', kids=[1, 2], focusable=True), node(1, 'staticText', 'Shown'), image)
         self.assertEqual(predict.named_on_focus(snap, snap['nodes'][0], LATE), 'Shown')
 
+    def test_a_control_is_said_by_its_value_a_break_is_a_space_and_a_marker_is_left_out(self):
+        field = dict(node(3, 'textField', 'Quantity', name_from='attribute'), value='2')
+        snap = tree(node(0, 'listItem', kids=[1, 2, 4, 3], focusable=True), node(1, 'listMarker', '\u2022 '), node(2, 'staticText', 'Line one'), node(4, 'lineBreak', '\n'), field)
+        self.assertEqual(predict.named_on_focus(snap, snap['nodes'][0], LATE), 'Line one 2')
+
+    def test_a_title_names_a_part_only_where_it_holds_no_text(self):
+        snap = tree(node(0, 'listItem', kids=[1, 3], focusable=True), node(1, 'genericContainer', 'More info', [2], 'title'), node(2, 'staticText', 'Price '), node(3, 'genericContainer', 'Tip', name_from='title'))
+        self.assertEqual(predict.named_on_focus(snap, snap['nodes'][0], LATE), 'Price Tip')
+
+    def test_an_item_that_holds_a_landmark_has_no_name(self):
+        snap = tree(node(0, 'listItem', kids=[1], focusable=True), node(1, 'genericContainer', kids=[2], display='block'), node(2, 'navigation', kids=[3]), node(3, 'staticText', 'Words'))
+        self.assertIsNone(predict.named_on_focus(snap, snap['nodes'][0], LATE))
+
     def test_no_name_is_made_where_the_browser_would_give_none(self):
         item = node(0, 'listItem', kids=[1], focusable=True); text = node(1, 'staticText', 'Words')
         self.assertIsNone(predict.named_on_focus(tree(item, text), item, {'e': 'focusin'}))      # the browser was not asked
-        for role, focusable in (('listItem', False), ('button', True)):
+        for role, focusable in (('listItem', False), ('button', True), ('genericContainer', True)):
             other = node(0, role, kids=[1], focusable=focusable)
             self.assertIsNone(predict.named_on_focus(tree(other, text), other, LATE), (role, focusable))
         empty = node(0, 'listItem', focusable=True)

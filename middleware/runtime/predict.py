@@ -309,7 +309,10 @@ class Page:
         self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
 
 
-NAMED_WHILE_FOCUSED = ('listItem', 'genericContainer')      # the roles Blink names from their contents only while they have the focus
+NO_PART_OF_A_NAME = ('inlineTextBox', 'listMarker')
+LANDMARKS = ('banner', 'complementary', 'contentInfo', 'form', 'main', 'navigation', 'region', 'search')
+VALUED = ('textField', 'textFieldWithComboBox', 'searchBox', 'comboBoxSelect', 'comboBoxMenuButton', 'comboBoxGrouping', 'spinButton', 'slider')      # a control inside a name is said by its value
+OWN_NAME = ('attribute', 'relatedElement', 'value')
 
 
 def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
@@ -372,12 +375,19 @@ def drawn_on_focus(snap, node, event):
 
 
 def named_from_contents(snap, node):
-    """The name Blink makes of what `node` holds: its text, with a part that the page named itself (`aria-label`, `title`) said by that name, and nothing of what it hides. A part laid out as a block is set apart by a space, a part of the line is not."""
+    """The name Blink makes of what a focused list item holds, or None where it gives none (the item holds a landmark). Its text, with a control said by its value or by the name the page gave it, and nothing it
+    hides or the browser draws as its marker; a part laid out as a block is set apart by a space, a part of the line is not. Each rule was read from Chromium's own answer on a made-up page (A11-809)."""
     said = []
     for child in snap['_index'].get(node['ix'], []):
-        if child['role'] == 'inlineTextBox' or child.get('state', {}).get('invisible') or child.get('ariaHidden') != node.get('ariaHidden') or child.get('unnamedImage'): continue
-        own = child['role'] == 'staticText' or child.get('nameFrom') in ('attribute', 'title', 'relatedElement')
-        text = (child.get('name') or '') if own else named_from_contents(snap, child)
+        if child['role'] in NO_PART_OF_A_NAME or child.get('state', {}).get('invisible') or child.get('ariaHidden') != node.get('ariaHidden') or child.get('unnamedImage'): continue
+        if child['role'] in LANDMARKS: return None
+        if child['role'] in VALUED: text = child.get('value') or ''
+        elif child['role'] == 'lineBreak': text = ' '
+        elif child['role'] == 'staticText' or child.get('nameFrom') in OWN_NAME: text = child.get('name') or ''
+        else:
+            text = named_from_contents(snap, child)
+            if text is None: return None
+            text = text or (child.get('name') or '')      # a `title` names a part only where it holds no text
         said.append(text if child.get('display', 'inline') == 'inline' else f' {text} ')
     return ''.join(said)
 
@@ -388,7 +398,7 @@ def named_on_focus(snap, node, event):
     (cdp.py `what_is`), and its `axName` is that name. NVDA reads the name of the object it is told of, which has the focus (A11-622)."""
     name = (event or {}).get('axName')
     if not isinstance(name, str) or normal(node.get('name')): return None
-    if not normal(name) and node['role'] in NAMED_WHILE_FOCUSED and node.get('state', {}).get('focusable'): name = normal(named_from_contents(snap, node))      # the page had moved the focus on before the browser was asked (A11-809)
+    if not normal(name) and node['role'] == 'listItem' and node.get('state', {}).get('focusable'): name = normal(named_from_contents(snap, node))      # the page had moved the focus on before the browser was asked (A11-809)
     return name if normal(name) else None
 
 
