@@ -1,0 +1,176 @@
+{
+ "patterns": [
+  {
+   "id": "menus",
+   "title": "A menu or disclosure the fleet's form-field sweep opened and did not close",
+   "cause": "The fleet's walk presses menu buttons before it has read the page; the records' left-open list names disclosures not shown closed, so every channel read afterwards is set aside. A11-808 (merged, not on the fleet) is the fix for this; how many units it would give back is not tested.",
+   "match": [
+    {
+     "page": "http://capture-host:18802/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18804/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18806/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18807/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18808/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18809/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18825/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18830/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18831/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18832/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18853/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18854/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18856/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18858/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18859/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18876/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18877/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18878/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18880/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18881/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18895/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18897/",
+     "kind": "page-state"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 4241,
+    "159.0.8154.6": 4241
+   }
+  },
+  {
+   "id": "banner",
+   "title": "The consent banner was in a different state for the fleet and for Foresay's browser",
+   "cause": "The measure reads a banner open on one side and dismissed on the other (`other page state`, 3 pages). Which side dismissed it, and why, is open. None of A11-808, A11-804 or A11-801 is shown to cover it (one of the 3 pages also has disclosures left open, which A11-808 is about).",
+   "match": [
+    {
+     "page": "http://capture-host:18803/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18852/",
+     "kind": "page-state"
+    },
+    {
+     "page": "http://capture-host:18879/",
+     "kind": "page-state"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 288,
+    "159.0.8154.6": 288
+   }
+  },
+  {
+   "id": "deadline",
+   "title": "Sweeps the fleet did not finish before its deadline",
+   "cause": "The records of these pages end the sweeps on `deadline`. A11-804 is about the walk after a `budget` stop, not a deadline: not shown to cover it. Open.",
+   "match": [
+    {
+     "page": "http://capture-host:18901/",
+     "kind": "unfinished-sweep"
+    },
+    {
+     "page": "http://capture-host:18903/",
+     "kind": "unfinished-sweep"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 56,
+    "159.0.8154.6": 56
+   }
+  },
+  {
+   "id": "differs",
+   "title": "The fleet's two captures were told different things",
+   "cause": "The two captures of the page disagree on the unit, so it has no single fleet truth. Why the page differed is open.",
+   "match": [
+    {
+     "page": "http://capture-host:18828/",
+     "kind": "fleet-differs"
+    },
+    {
+     "page": "http://capture-host:18853/",
+     "kind": "fleet-differs"
+    },
+    {
+     "page": "http://capture-host:18880/",
+     "kind": "fleet-differs"
+    },
+    {
+     "page": "http://capture-host:18901/",
+     "kind": "fleet-differs"
+    },
+    {
+     "page": "http://capture-host:18902/",
+     "kind": "fleet-differs"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 22,
+    "159.0.8154.6": 22
+   }
+  }
+ ]
+}

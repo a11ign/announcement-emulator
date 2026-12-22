@@ -1,0 +1,94 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+191 misses in the listed readings' figures (1229 more are `page state` and outside them; 44 units are `fleet-differs`, no miss, and outside them)
+
+   32  16.8%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-linux 16, 160.0.8195.19 devtools-linux 16
+        pages: http://capture-host:18854/ (28), http://capture-host:18856/ (4)
+        headings: 'Footer navigation, navigation landmark, list, with 2 items, Support, heading, level 2' -> ''
+        headings: 'Footer navigation, navigation landmark, list, with 2 items, Support, heading, level 2' -> ''
+
+   30  15.7%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 15, 160.0.8195.19 devtools-linux 15
+        pages: http://capture-host:18856/ (20), http://capture-host:18831/ (4), http://capture-host:18859/ (2), http://capture-host:18874/ (2), http://capture-host:18902/ (2)
+        headings: 'WETSUITS, heading, level 2, link' -> 'clickable, WETSUITS, heading, level 2, link'
+        headings: 'WETSUITS, heading, level 2, link' -> 'clickable, WETSUITS, heading, level 2, link'
+
+   28  14.7%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 14, 160.0.8195.19 devtools-linux 14
+        pages: http://capture-host:18833/ (14), http://capture-host:18903/ (8), http://capture-host:18851/ (2), http://capture-host:18829/ (2), http://capture-host:18900/ (2)
+        stops: 'Product, link, focused, expanded, linked, sub Menu' -> 'Product, link, focused, collapsed, linked, sub Menu'
+        stops: 'Product, link, focused, expanded, linked, sub Menu' -> 'Product, link, focused, collapsed, linked, sub Menu'
+
+   20  10.5%  no counterpart, landmarks
+        by reading: 159.0.8154.6 devtools-linux 10, 160.0.8195.19 devtools-linux 10
+        pages: http://capture-host:18854/ (16), http://capture-host:18859/ (2), http://capture-host:18856/ (2)
+        landmarks: '3 of 4, Slide, The Next Evolution of E-Inflation' -> ''
+        landmarks: '3 of 4, Slide, The Next Evolution of E-Inflation' -> ''
+
+   16   8.4%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 8, 160.0.8195.19 devtools-linux 8
+        pages: http://capture-host:18805/ (14), http://capture-host:18903/ (2)
+        stops: 'Read more, button, focused, off screen, opens dialog' -> ''
+        stops: 'Read more, button, focused, off screen, opens dialog' -> ''
+
+   16   8.4%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-linux 8, 160.0.8195.19 devtools-linux 8
+        pages: http://capture-host:18856/ (6), http://capture-host:18809/ (2), http://capture-host:18859/ (2), http://capture-host:18804/ (2), http://capture-host:18830/ (2), http://capture-host:18854/ (2)
+        landmarks: 'content info landmark, clickable, Contact Us' -> 'content info landmark, clickable'
+        landmarks: 'content info landmark, clickable, Contact Us' -> 'content info landmark, clickable'
+
+   14   7.3%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 7, 160.0.8195.19 devtools-linux 7
+        pages: http://capture-host:18874/ (6), http://capture-host:18805/ (6), http://capture-host:18902/ (2)
+        formFields: 'Accept, button' -> 'main landmark, pause button Pause auto-rotation, button'
+        formFields: 'Accept, button' -> 'main landmark, pause button Pause auto-rotation, button'
+
+   10   5.2%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18805/ (10)
+        formFields: '3 of 48, slide, figure, caption, mehr lesen, button' -> ''
+        formFields: '3 of 48, slide, figure, caption, mehr lesen, button' -> ''
+
+    4   2.1%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18805/ (4)
+        graphics: 'clickable, 4 of 48, slide, figure, Ein Mann und eine Frau halten Plakate der IGA in der Hand, im Hin' -> 'clickable, 3 of 48, slide, figure, Kinder und Erwachsene vor einem Weihnachtsbaum, graphic'
+        graphics: 'clickable, 4 of 48, slide, figure, Ein Mann und eine Frau halten Plakate der IGA in der Hand, im Hin' -> 'clickable, 3 of 48, slide, figure, Kinder und Erwachsene vor einem Weihnachtsbaum, graphic'
+
+    4   2.1%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 2, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18805/ (4)
+        links: 'clickable, 4 of 8, slide, figure, städtischen Datenschutzerklärung, link' -> 'clickable, 3 of 8, slide, figure, städtischen Datenschutzerklärung, link'
+        links: 'clickable, 4 of 8, slide, figure, städtischen Datenschutzerklärung, link' -> 'clickable, 3 of 8, slide, figure, städtischen Datenschutzerklärung, link'
+
+    3   1.6%  order, stops
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18903/ (2), http://capture-host:18805/ (1)
+        stops: 'Solutions, link, focused, expanded, linked, sub Menu' -> 'Solutions, link, focused, expanded, linked, sub Menu'
+        stops: 'Zum Menü springen, button, focused' -> 'Zum Menü springen, button, focused'
+
+    2   1.0%  chromium build, landmarks
+        by reading: 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18830/ (1), http://capture-host:18831/ (1)
+        landmarks: 'Your Journey Starts Here, region, Unable to play media., grouping' -> 'Your Journey Starts Here, region'
+        landmarks: 'Unable to play media., grouping' -> 'blank'
+
+    2   1.0%  chromium build, stops
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18903/ (2)
+        stops: 'Learn, link, focused, expanded, linked, sub Menu' -> 'Learn, link, focused, collapsed, linked, sub Menu'
+        stops: 'Solutions, link, focused, expanded, linked, sub Menu' -> 'Solutions, link, focused, collapsed, linked, sub Menu'
+
+    2   1.0%  history, graphics
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18828/ (2)
+        graphics: 'Scroll Down, graphic, visited, same page, link' -> 'Scroll Down, graphic, same page, link'
+        graphics: 'Scroll Down, graphic, visited, same page, link' -> 'Scroll Down, graphic, same page, link'
+
+    2   1.0%  history, stops
+        by reading: 159.0.8154.6 devtools-linux 1, 160.0.8195.19 devtools-linux 1
+        pages: http://capture-host:18828/ (2)
+        stops: 'Scroll Down, link, focused, visited, linked, same page' -> 'Scroll Down, link, focused, linked, same page'
+        stops: 'Scroll Down, link, focused, visited, linked, same page' -> 'Scroll Down, link, focused, linked, same page'
