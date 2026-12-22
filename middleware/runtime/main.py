@@ -104,11 +104,11 @@ def make_handler(inbox):
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
             body = self.rfile.read(int(self.headers.get('content-length') or 0))
-            self.send_response(200); self.send_header('content-length', '2'); self.end_headers(); self.wfile.write(b'ok')
             kind = self.path.strip('/')
-            if kind in ('alive',): return
-            try: inbox.put((kind, json.loads(body), time.time()))
-            except ValueError: pass
+            if kind != 'alive':
+                try: inbox.put((kind, json.loads(body), time.time()))      # before the answer: each post has a thread of its own, and one that had answered first could be overtaken by the sender's next post (A11-870)
+                except ValueError: pass
+            self.send_response(200); self.send_header('content-length', '2'); self.end_headers(); self.wfile.write(b'ok')
         def do_GET(self):
             self.send_response(200); self.send_header('content-length', '2'); self.end_headers(); self.wfile.write(b'ok')
         def log_message(self, *a): pass
