@@ -54,14 +54,28 @@ CONSENT_MANAGEMENT = {
     # OneTrust served from the page's own origin: a path holding one of these is blocked on any host, case ignored
     'script_names': ('otSDKStub', 'otBannerSdk', 'OtAutoBlock', 'optanon'),
 }
+# The screenreader-worker's own runaway-interval rule (MAX_LIVE_INTERVALS_PER_CALLBACK in its src/page-memory-rule.ts, A11-700), which it applies in frozen-page mode alone. Restated, as a repository uses another only through its published package (ADR 0045).
+MAX_INTERVALS_PER_CALLBACK = 8
 # Pages whose recording does not replay as one page (A11-813), by the snapshot's own address: two captures of one of them drew different content, and self-agreement read the difference as the screen reader's. Extend the list here.
-# Kept here, not in a snapshot's index.json, so that a page recorded again keeps it.
+# Kept here, not in a snapshot's index.json, so that a page recorded again keeps it. What each key does:
+#   unserved_scripts            .js files answered as never recorded, by a part of their path
+#   timers                      the page's timers mode, whatever its index says (timers_script)
+#   max_intervals_per_callback  how many live intervals one callback may have (intervals_script)
+#   removed_inline_scripts      a text for each inline script the document is served without; exactly one script must hold it
+#   answers                     {request path: the id of the document's table whose rows answer it} (datatables_answer)
 ONE_STATE_PAGES = {
     # On a scroll this script replaces the products the server sent with its own tiles, so a capture reads one set or the other. Without it the page is the server's HTML.
     'https://www.homedepot.com/': {'unserved_scripts': ('HomepageMetadataContainer.',)},
     # carousels that turn by themselves: their timers are frozen, as `set-timers` does for a whole home
     'https://www.justice.gov/': {'timers': 'frozen'},
     'https://www.vitacost.com/': {'timers': 'frozen'},
+    # Pages the fleet lost on every capture (A11-838).
+    # A callback that is not ready arms another interval of itself on every tick, so the live intervals grow until the renderer passes the worker's memory limit.
+    'https://www.businessinsider.com/': {'max_intervals_per_callback': MAX_INTERVALS_PER_CALLBACK},
+    # The Ad-Shield loader: its hosts are not in the snapshot, and without them it opens a `confirm`.
+    'https://www.euronews.com/': {'removed_inline_scripts': ('Please allow ads on this site',)},
+    # Focus on the search field asks for the table's rows again, a request the recording does not hold, and DataTables reports the 404 in an `alert`.
+    'https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts': {'answers': {'/datatables/views/ajax': 'datatable'}},
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
 REWRITTEN_TYPES = HTML_TYPES + ('text/css', 'text/javascript', 'application/javascript', 'application/x-javascript', 'application/json')
@@ -200,6 +214,17 @@ def timers_script():
             'function frozen(d){d=Number(d);return d>=' + str(TIMER_FREEZE_MS) + '&&d<=' + str(LONGEST_TIMER_MS) + '}'      # a longer delay wraps in a browser and fires at once: it is left alone
             'window.setTimeout=function(f,d){return frozen(d)?T.call(this,N,' + str(LONGEST_TIMER_MS) + '):T.apply(this,arguments)};'
             'window.setInterval=function(f,d){return frozen(d)?I.call(this,N,' + str(LONGEST_TIMER_MS) + '):I.apply(this,arguments)};'
+            '})();</script>')
+
+
+def intervals_script(limit):
+    """The script put after the clock and the timers (A11-838): a callback has at most `limit` live intervals. A further `setInterval` of it is not scheduled, and returns an id no real timer has, which `clearInterval` accepts."""
+    return ('<script>(function(){"use strict";var S=window.setInterval,live=new Map(),owner=new Map(),refused=0;'
+            'window.setInterval=function(f){var n=live.get(f)||0;'
+            'if(typeof f==="function"&&n>=' + str(limit) + ')return -(++refused);'      # a real id is positive
+            'var id=S.apply(this,arguments);if(typeof f==="function"){live.set(f,n+1);owner.set(id,f)}return id};'
+            'function release(id){id=Number(id);var f=owner.get(id);if(!f)return;owner.delete(id);var n=live.get(f)-1;if(n)live.set(f,n);else live.delete(f)}'
+            '["clearInterval","clearTimeout"].forEach(function(k){var C=window[k];window[k]=function(id){release(id);return C.call(this,id)}});'      # either clears an interval: they share their ids
             '})();</script>')
 
 
@@ -426,11 +451,43 @@ def timers_of(index):
     return ONE_STATE_PAGES.get(index['address'], {}).get('timers') or index.get('timers')
 
 
+def without_inline_script(html, marker):
+    """The document without its one inline script that holds `marker`. Raises ValueError where none does, or more than one: the list no longer describes the page."""
+    found = [script for script in re.finditer(r'<script\b(?P<attributes>[^>]*)>(?P<text>.*?)</script\s*>', html, re.I | re.S)
+             if marker in script['text'] and not re.search(r'\ssrc\s*=', script['attributes'], re.I)]
+    if len(found) != 1: raise ValueError(f'{len(found)} inline scripts hold {marker!r}, not 1')
+    return html[:found[0].start()] + html[found[0].end():]
+
+
+def datatables_answer(html, table_id):
+    """The JSON a DataTables request is answered with: the rows the document's own table holds, each cell's inner HTML, out of the document's own `total_items`. It has no `draw`: DataTables takes such an answer whatever draw it
+    asked for, and drops one with an old number, which leaves "Loading..." on the page."""
+    table = re.search(rf'<table\b[^>]*\sid="{re.escape(table_id)}"[^>]*>.*?<tbody\b[^>]*>(?P<body>.*?)</tbody>', html, re.I | re.S)
+    total = re.search(r'"total_items":(\d+)', html)
+    rows = [[cell.strip() for cell in re.findall(r'<td\b[^>]*>(.*?)</td>', row, re.I | re.S)] for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>', table['body'], re.I | re.S)] if table else []
+    if not rows or not total: raise ValueError(f'the document has no table {table_id!r} with rows and a total')
+    return json.dumps({'recordsTotal': int(total[1]), 'recordsFiltered': int(total[1]), 'data': rows}, ensure_ascii=False).encode('utf-8', 'surrogateescape')
+
+
+def page_repairs(directory, index):
+    """{bodies: {file: the bytes served in its place}, answers: {request path: JSON bytes}} of one snapshot, from its page's `removed_inline_scripts` and `answers`. Raises ValueError naming the page where its document does not hold what they name."""
+    listed = ONE_STATE_PAGES.get(index['address'], {})
+    markers, tables = listed.get('removed_inline_scripts', ()), listed.get('answers', {})
+    if not markers and not tables: return {'bodies': {}, 'answers': {}}
+    document = index['entries'][f'GET {index["origins"][0]}{index["path"]}']['file']
+    with open(os.path.join(directory, document), 'rb') as f: html = f.read().decode('utf-8', 'surrogateescape')
+    try:
+        answers = {path: datatables_answer(html, table_id) for path, table_id in tables.items()}
+        for marker in markers: html = without_inline_script(html, marker)
+    except ValueError as e: raise ValueError(f'{index["address"]}: {e}') from None
+    return {'bodies': {document: html.encode('utf-8', 'surrogateescape')}, 'answers': answers}
+
+
 class SnapshotHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
-    def __init__(self, *args, snapshot, index, **kwargs):
-        self.snapshot, self.index = snapshot, index
+    def __init__(self, *args, snapshot, index, repairs, **kwargs):
+        self.snapshot, self.index, self.repairs = snapshot, index, repairs
         super().__init__(*args, **kwargs)
 
     def answer(self):
@@ -439,14 +496,22 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         method = 'GET' if self.command == 'HEAD' else self.command
         urls = recorded_urls(self.index, self.path)
         if any(is_consent_script(url) or is_blocked_player(url) for url in urls): return self.answer_empty()
+        made = self.repairs['answers'].get(urllib.parse.urlsplit(self.path).path) if method == 'GET' else None
+        if made is not None: return self.answer_with(200, 'application/json; charset=utf-8', made)
         unserved = any(is_unserved_script(self.index['address'], url) for url in urls)
         entry = None if unserved else next((e for e in (self.index['entries'].get(f'{method} {url}') for url in urls) if e), None)
-        body = b''
-        if entry:
-            with open(os.path.join(self.snapshot, entry['file']), 'rb') as f: body = f.read()
-            if mime_of(entry['contentType']) in HTML_TYPES: body = self.with_scripts(body)
-        self.send_response(entry['status'] if entry else 404)
-        if entry: self.send_header('Content-Type', entry['contentType'])
+        if not entry: return self.answer_with(404, None, b'')
+        body = self.body_of_file(entry['file'])
+        if mime_of(entry['contentType']) in HTML_TYPES: body = self.with_scripts(body)
+        self.answer_with(entry['status'], entry['contentType'], body)
+
+    def body_of_file(self, name):
+        if name in self.repairs['bodies']: return self.repairs['bodies'][name]
+        with open(os.path.join(self.snapshot, name), 'rb') as f: return f.read()
+
+    def answer_with(self, status, content_type, body):
+        self.send_response(status)
+        if content_type: self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Security-Policy', CONTENT_SECURITY_POLICY)
@@ -454,8 +519,9 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         if self.command != 'HEAD': self.wfile.write(body)
 
     def with_scripts(self, body):
-        """The page's HTML with the clock script, then the timers script, first in its head: the clock where the snapshot's index holds one, the timers where `timers_of` says frozen."""
-        scripts = (clock_script(self.index['clock']) if self.index.get('clock') else '') + (timers_script() if timers_of(self.index) == 'frozen' else '')
+        """The page's HTML with the clock script, the timers script, then the intervals script first in its head: the clock where the snapshot's index holds one, the timers where `timers_of` says frozen, the intervals where the page is listed with a limit."""
+        limit = ONE_STATE_PAGES.get(self.index['address'], {}).get('max_intervals_per_callback')
+        scripts = (clock_script(self.index['clock']) if self.index.get('clock') else '') + (timers_script() if timers_of(self.index) == 'frozen' else '') + (intervals_script(limit) if limit else '')
         if not scripts: return body
         return insert_first_in_head(body.decode('utf-8', 'surrogateescape'), scripts).encode('utf-8', 'surrogateescape')
 
@@ -484,7 +550,7 @@ def servers_for(root, bind, base_port):
     found = []
     for i, directory in enumerate(snapshot_dirs(root)):
         index = load(os.path.join(directory, 'index.json'))
-        handler = functools.partial(SnapshotHandler, snapshot=directory, index=index)
+        handler = functools.partial(SnapshotHandler, snapshot=directory, index=index, repairs=page_repairs(directory, index))
         server = SnapshotServer((bind, base_port + i if base_port else 0), handler)
         port = server.server_address[1]
         found.append((server, {'address': index['address'], 'port': port, 'path': index['path'], 'url': f'http://{bind}:{port}{index["path"]}'}))
