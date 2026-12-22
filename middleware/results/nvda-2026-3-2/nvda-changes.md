@@ -3,19 +3,19 @@
 This list was written from NVDA's source diff (`5d92106f` to `4bdd1e4c`, 595 commits) and committed **before** any replay on the new version was read. Every unit that a replay changes is
 explained by an item here, or it is a defect in the port. An item is added only by citing the source diff, never because a unit changed.
 
+Items 1, 3, 6, 7, 8 and 9 were corrected against the source after an independent review, also before any replay was read. The numbers are the plan's, so items 3 and 7 stand in the second table.
+
 ## Can reach a unit Foresay is scored on
 
 | # | What changed | Where | NVDA issue |
 |---|---|---|---|
-| 1 | A visible `<label>` with no accessible text (all of it `aria-hidden`, for example) no longer counts as naming its control, so the control's own name is always reported | `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`, `getLabelInfo`. The release notes name Firefox; the code serves Chromium too | #19409 |
+| 1 | A visible `<label>` with no accessible text (all of it `aria-hidden`, for example) no longer counts as naming its control, so the control's own name is always reported. The same check decides whether a table's name is written as its summary, and whether a checkbox's or radio button's name is its content | `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`, `getLabelInfo`. The release notes name Firefox; the code serves Chromium too | #19409 |
 | 2 | Focus mode: the text cache is filled after the object is spoken and not before, and a table's id has one form in both places. In an ARIA grid, a move no longer repeats both headers | `browseMode.py`, `event_gainFocus`; `virtualBuffers/gecko_ia2.py`, `_normalizeControlField` | #17750 |
-| 3 | The three rules that break words up (`fooBar`, `HTTPServer`, `Win32`) match positions and not characters. Results differ where the old matches overlapped, and at word-to-digit boundaries | `builtin.dic` | #20433 |
 | 4 | A single character that is selected or unselected is spoken through spelling, so a capital can be announced | `speech/speech.py`, `speakSelectionChange` | #19505 |
 | 5 | Character mode is closed at the end of a spelled sequence (a command to the synthesizer, not a word) | `speech/speech.py`, `_getSpellingSpeechAddCharMode` | none given |
-| 6 | Squared and circled letters, and regional indicators, become Latin letters when Unicode normalization is on, which it is by default | `textUtils/__init__.py` | #19608 |
-| 7 | Maths: a `<math>` element's MathML is read from its `math` attribute first, and an authored name with no MathML is no longer called invalid | `NVDAObjects/IAccessible/ia2Web.py`, `_get_mathMl` | #20049, #20727 |
-| 8 | Symbol names: Finnish, Simplified and Traditional Chinese changed, Bengali is new. **English and every other language are unchanged** | `locale/*/symbols.dic` | |
-| 9 | Language names: a Windows locale number is resolved by Windows and not by Python's table. Only text whose language comes as a number is affected | `languageHandler.py` | #4203 |
+| 6 | White-on-black circled letters (all of A to Z) and squared letters (all but A, B, O and P, which are emoji) become Latin letters when Unicode normalization is on, which it is by default. NVDA's release notes also name regional indicators; the code has none | `textUtils/__init__.py`, `_buildSupplementaryNormalizationTable` | #19608 |
+| 8 | Symbol names: Finnish, Simplified and Traditional Chinese changed, Bengali is new. The Chinese character descriptions changed too (spelling only). **English and every other language are unchanged** | `locale/*/symbols.dic`, `locale/zh_*/characterDescriptions.dic` | |
+| 9 | Language names: a Windows locale number is resolved by Windows and not by Python's table. Only text whose language comes as a number is affected | `languageHandler.py` | #20589 |
 
 ## Changed, but not reached by what Foresay models or scores today
 
@@ -32,5 +32,7 @@ explained by an item here, or it is a defect in the port. An item is added only 
 | 18 | Expanding a caret at the very end of a text to a word gives nothing | `textInfos/offsets.py`, `expand`: only word moves |
 | 19 | NVDA keeps what it last said, for a command that repeats it (#19173) | The command is not pressed |
 | 20 | The settings schema goes from 22 to 25 | The three upgrade steps touch braille and the magnifier only |
+| 3 | The three built-in rules that break words up (`fooBar`, `HTTPServer`, `Win32`) match positions and not characters (#20433) | **The output is the same**: both versions' rules were run over all 137,256 strings of one to six of `a B é 1 space _ ²`, and none differed. NVDA changed them for speed |
+| 7 | Maths: a `<math>` element's MathML is read from its `math` attribute first (#20049) | Foresay has no MathML from either source, and speaks as NVDA does without it |
 
 No label of a role or a state changed (`controlTypes/`), and neither did the English character descriptions.
