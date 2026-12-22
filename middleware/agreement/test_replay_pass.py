@@ -2,11 +2,13 @@
 
 A11-646: the parts of a replay pass that are not NVDA and not a browser: what the capture side is and when a replay is refused, which recording is which worker's, how a replayed pass is built from its replays, and the
 equality check that says whether a replay is the same measure as a reading. The report that is made again from records is tested where it is written (replay_report.test.ts)."""
-import contextlib, gzip, io, json, os, sys, tempfile, unittest
+import contextlib, gzip, io, json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replay_pass as rp
+import only_pages as op
+import test_only_pages as top
 
 BUILD = '160.0.8195.19'
 
@@ -237,6 +239,11 @@ class ReplayEnvironment(unittest.TestCase):
             write_json(os.path.join(d, rp.SWEEP_PLANS), {})
             self.assertEqual(rp.replay_env('/bundle', d, {'AE_SWEEP_PLANS': '/another'})['AE_SWEEP_PLANS'], os.path.join(d, rp.SWEEP_PLANS))
 
+    def test_the_plans_built_for_this_replay_are_taken_over_the_recorded_ones(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_json(os.path.join(d, rp.SWEEP_PLANS), {}); built = write_json(os.path.join(d, 'built.json'), {})
+            self.assertEqual(rp.replay_env('/bundle', d, {}, plans=built)['AE_SWEEP_PLANS'], built)
+
     def test_a_recording_that_kept_none_replays_with_none(self):
         with tempfile.TemporaryDirectory() as d: self.assertNotIn('AE_SWEEP_PLANS', rp.replay_env('/bundle', d, {'AE_SWEEP_PLANS': '/another'}))
 
@@ -253,13 +260,14 @@ class Replayed(unittest.TestCase):
 
     def run_replay(self, d, bind):
         readings = self.recorded(d, bind); out = os.path.join(d, 'out'); calls = []
-        def replay_one(bundle, readings, path, to):
+        def replay_one(bundle, readings, path, to, plans):
+            self.plans_given = plans
             calls.append((os.path.basename(bundle), os.path.basename(path)))
             write_json(to, {'records': [{'kind': 'speech', 't': 1}], 'stats': {'snapshots': 4}}); return to
         def rebuild_batch(batch, folder, to):
             calls.append(('rebuilt', sorted(os.listdir(folder))))
             write_json(os.path.join(to, 'report.json'), {'suites': [{'title': f'http://{bind or "capture-host"}:18100/'}]}); write_json(os.path.join(to, 'run.json'), {'workers': [], 'tests': 1})
-        with mock.patch.object(rp, 'replay_one', replay_one), mock.patch.object(rp, 'rebuild_batch', rebuild_batch): rp.replay_command(readings, out, 2)
+        with mock.patch.object(rp, 'replay_one', replay_one), mock.patch.object(rp, 'rebuild_batch', rebuild_batch): rp.replay_command(readings, out, 2, '/built/plans.json')
         return out, calls
 
     def test_each_recording_is_replayed_with_the_bundle_of_its_build_and_its_records_and_totals_are_laid_beside_the_live_ones(self):
@@ -301,6 +309,26 @@ class IndexOfARecordedPass(unittest.TestCase):
         self.assertEqual(index['builds'][BUILD], {'playwright': '1.66.0', 'batches': ['pages-000', 'pages-001']})
 
 
+class TheScriptBuildsItsPlans(unittest.TestCase):
+    """A11-869: replay_pass.sh makes the step plans again from the committed records and hands them to the replay. A stand-in python3 logs what it is asked, and writes the plans file where it is asked for one."""
+    SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'replay_pass.sh')
+
+    def test_the_plans_are_made_with_the_recorded_address_and_given_to_the_replay(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            log, out = os.path.join(tmp, 'calls.log'), os.path.join(tmp, 'out')
+            stub = write(os.path.join(tmp, 'bin', 'python3'), f'#!/bin/sh\n[ "$1" = -c ] && exec {sys.executable} "$@"\necho "$@" >> {log}\n[ "$2" != sweep-plans ] || echo "{{}}" > "$4"\n')
+            os.chmod(stub, 0o755)
+            write_json(os.path.join(tmp, 'readings', rp.RECORDINGS), {'bind': '10.1.2.3', 'builds': {}})
+            env = {'PATH': f'{tmp}/bin:/usr/bin:/bin', 'HOME': tmp, 'DEV_LOOP_HOME': tmp, 'ATOMAUT_BUDGET_JOBS': '2'}
+            subprocess.run(['sh', self.SCRIPT, out, '--full', 'after a batch', '--recordings', os.path.join(tmp, 'readings')], env=env, capture_output=True, text=True, timeout=60)      # it ends at the scoring, which has no reading to score
+            with open(log) as f: calls = f.read().splitlines()
+        plans = os.path.join(os.path.realpath(out), 'replay-work', 'sweep-plans.json')
+        made = next(c for c in calls if ' sweep-plans ' in c); replayed = next(c for c in calls if ' replay ' in c)
+        self.assertIn(f' {plans} ', made); self.assertIn('production-exam-5', made); self.assertNotIn('agreement-round-4', made); self.assertTrue(made.endswith('--bind 10.1.2.3'), made)
+        self.assertTrue(replayed.endswith(f'--plans {plans}'), replayed)
+
+
 class TheScriptUnderABudget(unittest.TestCase):
     """A11-740: replay_pass.sh ran itself again without end under `atomaut budget run` (it looked for the variable of the older tool): 1,078 processes. It re-executes under a budget once, whatever the tool hands on. The stand-in tool here only logs and runs the command, as the real one does."""
     SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'replay_pass.sh')
@@ -312,7 +340,7 @@ class TheScriptUnderABudget(unittest.TestCase):
             write(os.path.join(bin_dir, tool_name), f'#!/bin/sh\necho "$@" >> {log}\nshift 4\n{hands_on}exec "$@"\n')
             os.chmod(os.path.join(bin_dir, tool_name), 0o755)
             env = {'PATH': f'{bin_dir}:/usr/bin:/bin', 'HOME': tmp, 'DEV_LOOP_HOME': tmp}
-            done = subprocess.run(['sh', self.SCRIPT, os.path.join(tmp, 'out'), '--recordings', os.path.join(tmp, 'none')], env=env, capture_output=True, text=True, timeout=30)
+            done = subprocess.run(['sh', self.SCRIPT, os.path.join(tmp, 'out'), '--full', 'after a batch', '--recordings', os.path.join(tmp, 'none')], env=env, capture_output=True, text=True, timeout=30)
             calls = []
             if os.path.exists(log):
                 with open(log) as f: calls = f.read().splitlines()
@@ -329,9 +357,6 @@ class TheScriptUnderABudget(unittest.TestCase):
     def test_the_older_tool_is_used_where_there_is_no_atomaut_and_runs_it_once(self):
         code, calls, err = self.run_under('agent-org', '')
         self.assertEqual((code, len(calls)), (2, 1), err)
-
-
-if __name__ == '__main__': unittest.main()
 
 
 class TheBudgetWrapperNestsOnce(unittest.TestCase):
@@ -354,7 +379,7 @@ class TheBudgetWrapperNestsOnce(unittest.TestCase):
             log = os.path.join(tmp, 'nest.log')
             env = {k: v for k, v in os.environ.items() if not k.endswith('BUDGET_JOBS')}
             env.update(PATH=os.path.join(tmp, 'bin') + os.pathsep + env.get('PATH', ''), NEST_LOG=log)
-            done = subprocess.run(['/bin/sh', script, os.path.join(tmp, 'out'), '--recordings', os.path.join(tmp, 'none')],
+            done = subprocess.run(['/bin/sh', script, os.path.join(tmp, 'out'), '--full', 'after a batch', '--recordings', os.path.join(tmp, 'none')],
                                   env=env, capture_output=True, text=True, timeout=30)
             with open(log) as f: nests = len(f.read().splitlines())
         self.assertEqual(nests, 1, 'the budget wrapper must be entered once, then the script must run inside it')
@@ -367,7 +392,7 @@ class TheReplayPoolSizeComesFromTheBudget(unittest.TestCase):
     def jobs_with(self, env):
         seen = {}
         with mock.patch.dict(os.environ, env, clear=False), \
-             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs: seen.setdefault('jobs', jobs)):
+             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs, plans=None, only=None: seen.setdefault('jobs', jobs)):
             for k in [k for k in os.environ if k.endswith('BUDGET_JOBS') and k not in env]: os.environ.pop(k)
             rp.main(['replay', 'readings', 'out'])
         return seen['jobs']
@@ -377,3 +402,252 @@ class TheReplayPoolSizeComesFromTheBudget(unittest.TestCase):
 
     def test_the_old_variable_name_is_not_read(self):
         self.assertNotEqual(self.jobs_with({'AGENT_ORG_BUDGET_JOBS': '777'}), 777)
+
+
+# ---- A11-876: a few pages out of a recording, and a whole set that says why
+
+BIND = '10.1.2.3'
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'replay_pass.sh')
+
+
+def walk_of(port, headings, worker, host=BIND):
+    spec = top.walk(port, headings)
+    spec['title'] = f'keyboard walk of http://{host}:{port}/'
+    spec['tests'][0]['results'][0]['parallelIndex'] = worker
+    return spec
+
+
+class ARecordedPass(top.Made):
+    """The rounds of test_only_pages (18001 and 18002; 18003), recorded: each build's batches, each worker's pages given as [[ports of worker 0, ports of worker 1], ...] a batch, and the reading they joined into."""
+    def recorded(self, layout=(([top.ONE, top.TWO],), ([top.GUARD],)), per_build=None, only=None, predicted=None):
+        readings = os.path.join(self.root, 'dev-home', 'readings', 'pass-r')
+        self.predicted = predicted or {}
+        self.workers_of = {}
+        for build in (top.A, top.B):
+            os.makedirs(os.path.join(self.root, 'dev-home', 'cache', build, '0.0.0-linux-x64'))
+            said = {}
+            for n, workers in enumerate((per_build or {}).get(build, layout)):
+                batch = os.path.join(readings, build, 'batches', f'pages-{n:03}')
+                specs = []
+                for worker, ports in enumerate(workers):
+                    t = 1000 * (10 * n + worker + 1)
+                    recording(f'{batch}/recording-{t}.jsonl.gz', t); records_of(f'{batch}/records-{worker}.json', t)
+                    self.workers_of[build, f'recording-{t}.jsonl.gz'] = ports
+                    specs += [walk_of(port, self.predicted.get(port, top.HEADINGS), worker) for port in ports]
+                    said.update({port: top.HEADINGS for port in ports})
+                write_json(os.path.join(batch, 'report.json'), {'config': {'version': '1.66.0'}, 'suites': [{'specs': specs}]})
+            write_json(os.path.join(readings, build, 'report.json'), {'config': {'version': '1.66.0'}, 'suites': [{'specs': [walk_of(port, headings, 0, 'capture-host') for port, headings in said.items()]}]})
+            write_json(os.path.join(readings, build, 'run.json'), {'workers': [], 'tests': len(said)})
+            write_json(os.path.join(readings, build, 'times.json'), {'reading': 'devtools-linux', 'set': 'held-out', 'chromium': build, 'run': 1})
+        write_json(os.path.join(readings, rp.RECORDINGS), {'commit': rp.commit(), 'capture': 'c', 'captureFiles': {}, 'bind': BIND, 'builds': {b: {'playwright': '1', 'batches': []} for b in (top.A, top.B)}})
+        if only: write(os.path.join(readings, rp.ONLY), only + '\n')
+        return readings
+
+    def replay(self, readings, only=None, out='replay'):
+        """Replays with stand-ins for NVDA and for replay_report.mjs, which hands back every test of the batch: what was not replayed is dropped by the code under test."""
+        out = os.path.join(self.root, out); replayed = []
+        def replay_one(bundle, readings, path, to, plans):
+            replayed.append((path.split(os.sep)[-4], os.path.basename(path)))
+            write_json(to, {'records': [], 'stats': {}}); return to
+        def rebuild_batch(batch, folder, to):
+            write_json(os.path.join(to, 'report.json'), rp.loop.load(os.path.join(batch, 'report.json'))); write_json(os.path.join(to, 'run.json'), {'workers': [], 'tests': 1})
+        with mock.patch.object(rp, 'replay_one', replay_one), mock.patch.object(rp, 'rebuild_batch', rebuild_batch): rp.replay_command(readings, out, 1, only=only)
+        return out, sorted(replayed)
+
+    def ports_in(self, out, build):
+        return sorted(int(spec['title'].rsplit(':', 1)[1].strip('/')) for spec in rp.specs_of({'suites': rp.loop.load(os.path.join(out, 'replayed', build, 'report.json'))['suites']}))
+
+
+class OnlyTheRecordingsThatHoldThePages(ARecordedPass):
+    def test_with_one_worker_to_a_batch(self):
+        readings = self.recorded()
+        _, replayed = self.replay(readings, [top.ONE])
+        self.assertEqual(replayed, [(top.B, 'recording-1000.jsonl.gz'), (top.A, 'recording-1000.jsonl.gz')] if top.B < top.A else [(top.A, 'recording-1000.jsonl.gz'), (top.B, 'recording-1000.jsonl.gz')])
+
+    def test_with_several_workers_to_a_batch_the_others_are_not_replayed_and_their_tests_are_in_no_report(self):
+        readings = self.recorded((([top.ONE], [top.TWO, top.GUARD]),))
+        out, replayed = self.replay(readings, [top.TWO])
+        self.assertEqual(sorted({name for _, name in replayed}), ['recording-2000.jsonl.gz'])
+        for build in (top.A, top.B): self.assertEqual(self.ports_in(out, build), [top.TWO, top.GUARD])
+        with open(os.path.join(out, 'replayed', rp.ONLY)) as f: self.assertEqual(f.read(), f'{top.TWO}\n')
+
+    def test_a_page_of_another_host_on_the_same_port_is_not_the_page_asked_for(self):
+        batch = os.path.join(self.root, 'batch')
+        write_json(os.path.join(batch, 'report.json'), {'suites': [{'specs': [walk_of(top.ONE, [], 0, 'example.org'), walk_of(top.TWO, [], 1)]}]})
+        self.assertEqual(rp.pages_of_workers(batch, BIND), {0: set(), 1: {top.TWO}})
+
+    def test_a_page_the_recordings_do_not_hold_is_refused_by_name_before_anything_is_replayed(self):
+        readings = self.recorded(((([top.ONE]),),))
+        with mock.patch.object(rp, 'run_replays') as run, self.assertRaisesRegex(SystemExit, f'hold no page on port {top.TWO}'): rp.replay_command(readings, os.path.join(self.root, 'out'), 1, only=[top.ONE, top.TWO])
+        run.assert_not_called()
+
+    def test_the_recordings_of_an_only_reading_are_all_replayed_and_the_replayed_reading_is_marked(self):
+        readings = self.recorded(only=str(top.ONE))
+        out, replayed = self.replay(readings)
+        self.assertEqual(len(replayed), 4)
+        with open(os.path.join(out, 'replayed', rp.ONLY)) as f: self.assertEqual(f.read(), f'{top.ONE}\n')
+        self.assertEqual(rp.only_recorded(readings), [top.ONE])
+
+    def test_a_full_recording_s_replay_is_not_marked(self):
+        out, replayed = self.replay(self.recorded())
+        self.assertEqual((len(replayed), os.path.exists(os.path.join(out, 'replayed', rp.ONLY))), (4, False))
+
+
+class BeforeAndAfterOfAReplay(ARecordedPass):
+    def report(self, readings, only, **more):
+        out, _ = self.replay(readings, [only])
+        op.score(out, os.path.join(out, 'replayed'), str(only), recordings=readings, **more)
+        return out, rp.loop.load(os.path.join(out, 'only-pages.json'))
+
+    def test_the_recorded_reading_is_before_and_the_other_pages_of_the_recording_are_the_guard(self):
+        readings = self.recorded(predicted={top.ONE: [top.HEADINGS[0], top.HEADINGS[1], 'Wrong']})
+        out, result = self.report(readings, top.ONE)
+        rp.finish_command(out, readings, '60', '50')
+        self.assertEqual(result['before']['readings'], readings)
+        self.assertEqual([m['i'] for m in result['asked'][0]['builds'][top.A]['gained']], [2])
+        self.assertEqual(([p['port'] for p in result['guard']], result['guardNotRead']), ([top.TWO], []))
+        told = rp.loop.load(os.path.join(out, 'pass.json'))
+        self.assertEqual({k: told[k] for k in ('only', 'replay', 'recordings', 'before', 'commit')}, {'only': str(top.ONE), 'replay': True, 'recordings': readings, 'before': readings, 'commit': rp.commit()})
+        self.assertEqual([os.path.exists(os.path.join(out, name)) for name in ('only-pages.txt', 'dev-figure.json', 'scored')], [True, False, False])
+
+    def test_a_guard_page_replayed_in_one_build_alone_is_compared_in_that_build_alone(self):
+        readings = self.recorded((([top.ONE, top.TWO],),), per_build={top.B: (([top.ONE],), ([top.TWO],))})
+        _, result = self.report(readings, top.ONE)
+        self.assertEqual([(p['port'], list(p['builds'])) for p in result['guard']], [(top.TWO, [top.A])])
+        self.assertEqual(result['guard'][0]['builds'][top.A]['gained'], [])
+
+    def test_a_before_that_does_not_hold_a_page_asked_for_is_refused_by_name(self):
+        readings = self.recorded()
+        other = self.a_pass(predicted={top.TWO: None})
+        with self.assertRaisesRegex(op.Refused, f'does not hold the page on port {top.TWO}'): op.replay_selection(str(top.TWO), readings, other)
+        self.assertEqual(op.replay_selection(str(top.ONE), readings, other)[1], [top.ONE])
+
+    def test_worst_is_chosen_from_the_last_full_pass_and_before_is_still_the_recorded_reading(self):
+        readings = self.recorded()
+        write_json(op.last_full_file(), {'out': self.a_pass(figure=top.figure_with([('c', {top.TWO: 3, top.ONE: 1})]))})
+        code, out, err = self.cli('select', 'worst:1', '--replay', readings)
+        self.assertEqual((code, out), (0, f'{top.TWO}\n'), err)
+        self.assertEqual(op.replay_selection('worst:1', readings, None)[0]['out'], readings)
+
+    def test_a_page_the_recorded_reading_does_not_hold_is_refused_when_the_pages_are_chosen(self):
+        readings = self.recorded((([top.ONE],),))
+        code, _, err = self.cli('select', str(top.TWO), '--replay', readings)
+        self.assertEqual(code, 2); self.assertIn(f'does not hold the page on port {top.TWO}', err)
+
+    def test_a_reading_that_was_not_recorded_is_refused_by_saying_so(self):
+        readings = self.recorded(); os.remove(os.path.join(readings, rp.RECORDINGS))
+        code, _, err = self.cli('select', str(top.ONE), '--replay', readings)
+        self.assertEqual(code, 2); self.assertIn('was not read with dev_loop.sh --record', err)
+
+    def test_an_out_dir_with_a_figure_is_refused_before_anything_is_replayed(self):
+        readings = self.recorded(); write_json(os.path.join(self.root, 'full', 'dev-figure.json'), {})
+        code, _, err = self.cli('select', str(top.ONE), '--replay', readings, '--out', os.path.join(self.root, 'full'))
+        self.assertEqual(code, 2); self.assertIn('holds a pass with a figure', err)
+
+
+class TheRecordedReadingIsNotMain(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.root = d.name
+        self.git('init', '-q', '-b', 'main')
+        self.recorded = self.commit_of({'middleware/runtime/predict.py': 'one', 'emu/a.py': 'one', 'middleware/agreement/measure.py': 'one', 'q3/test_a.py': 'one'})
+        patch = mock.patch.object(op, 'HERE', self.root); patch.start(); self.addCleanup(patch.stop)
+
+    def git(self, *args):
+        return subprocess.run(['git', '-C', self.root, '-c', 'user.name=t', '-c', 'user.email=t@t', *args], capture_output=True, text=True, check=True).stdout.strip()
+
+    def commit_of(self, files):
+        for path, text in files.items(): write(os.path.join(self.root, path), text)
+        self.git('add', '-A'); self.git('commit', '-qm', 'c')
+        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        return self.git('rev-parse', 'HEAD')
+
+    def test_a_predictor_file_that_main_changed_since_the_recording_is_named_with_the_remedy(self):
+        self.commit_of({'middleware/runtime/predict.py': 'two', 'emu/a.py': 'two'})
+        (line,) = op.not_main_warnings(self.recorded)
+        self.assertIn('(emu/a.py, middleware/runtime/predict.py)', line); self.assertIn('from a checkout of main', line)
+
+    def test_a_long_list_of_changed_files_is_cut_and_counted(self):
+        self.commit_of({f'emu/{n}.py': 'new' for n in range(7)})
+        self.assertIn('(emu/0.py, emu/1.py, emu/2.py, emu/3.py, emu/4.py and 2 more)', op.not_main_warnings(self.recorded)[0])
+
+    def test_the_scoring_code_the_tests_and_this_branch_s_own_change_are_no_warning(self):
+        self.commit_of({'middleware/agreement/measure.py': 'two', 'q3/test_a.py': 'two'})
+        write(os.path.join(self.root, 'middleware/runtime/predict.py'), 'the change under test')
+        self.assertEqual(op.not_main_warnings(self.recorded), [])
+
+    def test_a_commit_that_is_not_here_is_said_not_to_be_known(self):
+        self.assertIn('cannot be told', op.not_main_warnings('0' * 40)[0])
+
+
+class TheFormsOfTheScript(unittest.TestCase):
+    """The script with a stand-in for every tool: python3 logs what it is asked, atomaut logs that a lease was asked for, and the scope the scorer starts itself in does nothing."""
+    def run_script(self, *args, few=None, budgeted=True):
+        with tempfile.TemporaryDirectory() as tmp:
+            log, out = os.path.join(tmp, 'calls.log'), os.path.join(tmp, 'out')
+            stubs = {'python3': f'[ "$1" = -c ] && exec {sys.executable} "$@"\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; esac\n',
+                     'atomaut': f'echo lease >> {log}\n', 'systemd-run': 'exit 0\n'}
+            for name, body in stubs.items(): os.chmod(write(os.path.join(tmp, 'bin', name), '#!/bin/sh\n' + body), 0o755)
+            write_json(os.path.join(tmp, 'readings', rp.RECORDINGS), {'bind': '', 'builds': {}})
+            if few: write(os.path.join(tmp, 'readings', rp.ONLY), few)
+            env = {'PATH': f'{tmp}/bin:/usr/bin:/bin', 'HOME': tmp, 'DEV_LOOP_HOME': tmp, **({'ATOMAUT_BUDGET_JOBS': '2'} if budgeted else {})}
+            done = subprocess.run(['sh', SCRIPT, out, *args, '--recordings', os.path.join(tmp, 'readings')], env=env, capture_output=True, text=True, timeout=60)
+            calls = []
+            if os.path.exists(log):
+                with open(log) as f: calls = f.read().replace(os.path.realpath(tmp), 'TMP').replace(tmp, 'TMP').splitlines()
+            return done.returncode, calls, done.stderr, os.path.exists(out)
+
+    def assert_refused(self, says, *args, **more):
+        code, calls, err, made = self.run_script(*args, budgeted=False, **more)
+        self.assertEqual((code, calls, made), (2, [], False), err)
+        self.assertIn(says, err)
+
+    def test_with_no_form_the_forms_are_printed_and_no_lease_is_asked_for(self):
+        self.assert_refused('replay_pass.sh <out> --full "<why>"')
+
+    def test_an_empty_reason_is_refused(self):
+        for reason in ('', '  '): self.assert_refused('--full takes the reason', '--full', reason)
+
+    def test_an_option_is_not_taken_for_the_reason(self): self.assert_refused('--primary-only is an option', '--full', '--primary-only')
+
+    def test_only_with_full_is_refused(self): self.assert_refused('give one', '--only', '18001', '--full', 'why')
+
+    def test_the_recordings_of_an_only_reading_refuse_full(self): self.assert_refused('not the whole set', '--full', 'why', few='18001\n')
+
+    def test_a_lease_is_asked_for_once_the_form_is_right(self):
+        self.assertEqual(self.run_script('--only', '18001', budgeted=False)[1], ['lease'])
+
+    def test_only_replays_and_scores_the_pages_and_the_full_scorer_is_not_run(self):
+        code, calls, err, _ = self.run_script('--only', 'worst:2')
+        self.assertEqual(code, 0, err)
+        by = {' '.join(c.split()[:2]): c for c in calls}
+        self.assertEqual(by['only_pages.py select'], 'only_pages.py select worst:2 --replay TMP/readings --out TMP/out')
+        self.assertTrue(by['replay_pass.py replay'].endswith('--only 18527,18521'), calls)
+        self.assertEqual(by['only_pages.py score'], 'only_pages.py score TMP/out --readings TMP/out/replayed --only 18527,18521 --replay TMP/readings')
+        self.assertNotIn('dev_loop.py figure', by); self.assertNotIn('--full', by['replay_pass.py finish'])
+
+    def test_before_is_handed_to_the_choice_and_to_the_scoring(self):
+        _, calls, _, _ = self.run_script('--only', '18001', '--before', '/a/pass')
+        self.assertEqual(sum(c.endswith('--before /a/pass') for c in calls), 2, calls)
+
+    def test_the_recordings_of_an_only_reading_need_no_flag_and_are_replayed_whole(self):
+        code, calls, err, _ = self.run_script(few='18001\n')
+        self.assertEqual(code, 0, err)
+        self.assertNotIn('--only', next(c for c in calls if c.startswith('replay_pass.py replay ')))
+        self.assertTrue(any(c.startswith('only_pages.py score ') for c in calls), calls)
+
+    def test_full_hands_its_reason_to_the_pass_file(self):
+        code, calls, err, _ = self.run_script('--full', 'after the "tables" batch')
+        self.assertEqual(code, 0, err)
+        self.assertTrue(next(c for c in calls if c.startswith('replay_pass.py finish ')).endswith('--full after the "tables" batch'), calls)
+        self.assertFalse(any(c.startswith('only_pages.py') for c in calls), calls)
+
+
+class TheReasonOfAWholeReplay(ARecordedPass):
+    def test_the_reason_with_quotes_and_the_commit_are_in_pass_json(self):
+        readings = self.recorded(); write_json(os.path.join(self.root, 'out', 'pass.json'), {'wallSeconds': 1})
+        rp.main(['finish', os.path.join(self.root, 'out'), readings, '9', '7', '--full', 'after the "tables" batch'])
+        told = rp.loop.load(os.path.join(self.root, 'out', 'pass.json'))
+        self.assertEqual((told['full'], told['commit']), ('after the "tables" batch', rp.commit()))
+
+
+if __name__ == '__main__': unittest.main()

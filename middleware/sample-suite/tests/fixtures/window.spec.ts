@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, expect } from "@playwright/test";
@@ -22,7 +23,9 @@ function runChild(args: string[]): string {
 }
 
 test("a page under the corpus project is in the fleet's window, innerWidth 1904 x innerHeight 1041", async () => {
-  const args = ["node_modules/@playwright/test/cli.js", "test", "--config", "window.check.config.ts", "--reporter=line", `--output=${mkdtempSync(join(tmpdir(), "window-check-"))}`];
+  // Playwright is found as this file would find it: a checkout has it above the suite, and a copy of the suite has it inside
+  const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
+  const args = [cli, "test", "--config", "window.check.config.ts", "--reporter=line", `--output=${mkdtempSync(join(tmpdir(), "window-check-"))}`];
   const output = runChild(args);
   expect(output).toContain("1 passed");
 });

@@ -5,7 +5,7 @@
 
 `<dir>/<build>/<reading>/agreement.json` is what `measure.py --include-unstable --tolerate-census --out` wrote for the reading of that build (`ext-linux`, `devtools-linux`, `devtools-macos`, and the control
 `devtools-ubuntu-ci`), and `<dir>/<build>/<reading>-second/agreement.json` the same with `--second` (agreement/measure_readings.sh makes both). The attribution is compare_sources.py's, unchanged, with one cause added:
-`chromium build`. This script writes, under `--out`: `<build>/<source>-<os>/agreement.txt` and `misses.json` for every reading, `comparison.txt` and `comparison.json`. With `--list` it also writes the figures into the
+`chromium build` (`one reading` where there was one run). This script writes, under `--out`: `<build>/<source>-<os>/agreement.txt` and `misses.json` for every reading, `comparison.txt` and `comparison.json`. With `--list` it also writes the figures into the
 supported-versions list, which is the only thing that fills it. Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
 import argparse, collections, json, os, shutil, sys
 
@@ -19,6 +19,8 @@ LISTED = ('extension-linux', 'devtools-linux', 'devtools-macos')      # the cont
 CHANNELS = ('title', 'stops', 'field', 'typed', *cs.LISTS)
 # the causes compare_sources.attribute() names before this one in the order of rule.md: a unit that has one of them is not a difference between the builds
 BEFORE = ('prompt', 'language', 'history', 'order', 'page moved', 'quick test')
+# measure_round.sh writes this into a `-second` reading that it made from the first run's report
+ONE_RUN = 'one-run.json'
 
 
 def steady(name, k, readings, second):
@@ -32,22 +34,24 @@ def steady(name, k, readings, second):
     return channel in page.get('setAside', ()) and not any(u['channel'] == channel and not u['passive'] for u in page['unstable'])
 
 
-def chromium_build(name, k, this, builds, second):
-    """The reason the miss at `k` of reading `name` in build `this` is a difference between the builds, or None. `builds` is {build: {reading: Reading}}, `second` the same for the `--second` readings.
+def build_cause(name, k, this, builds, second):
+    """(cause, reason) for the miss at `k` of reading `name` in build `this` where another build predicts another string for the same unit with the same source on the same captures; None where no cause of this kind applies.
 
-    It applies when another build predicts another string for the same unit with the same source on the same captures, and each of the two builds predicted the same string in its second run as in its first
-    (so that the difference is the build's and not the run's)."""
+    `chromium build` when each of the two builds predicted the same string in its second run as in its first (so that the difference is the build's and not the run's). `one reading` where a build had one run only:
+    its second reading is the first again, and says nothing of what another run would predict (A11-875). `builds` is {build: {reading: Reading}}, `second` the same for the `--second` readings."""
     mine = builds[this][name].main[k]
     for other, readings in builds.items():
         if other == this or name not in readings or k not in readings[name].main: continue
         theirs = readings[name].main[k]
         if theirs['predicted'] == mine['predicted']: continue
-        if all(steady(name, k, builds[b], second.get(b, {})) for b in (this, other)): return f'Chromium {this} predicted {mine["predicted"]!r}; Chromium {other} predicted {theirs["predicted"]!r}' + (' and agrees' if theirs['ok'] else ' and does not agree either')
+        said = f'Chromium {this} predicted {mine["predicted"]!r}; Chromium {other} predicted {theirs["predicted"]!r}' + (' and agrees' if theirs['ok'] else ' and does not agree either')
+        if any(name in second.get(b, {}) and second[b][name].one_run for b in (this, other)): return 'one reading', f'{said}; with one run, the build cannot be told from the run'
+        if all(steady(name, k, builds[b], second.get(b, {})) for b in (this, other)): return 'chromium build', said
     return None
 
 
 def attribute_builds(builds, second, notes=()):
-    """{build: {reading: [miss]}}: compare_sources' attribution inside each build, then `chromium build` for what the builds differ in, then a reader's notes."""
+    """{build: {reading: [miss]}}: compare_sources' attribution inside each build, then `chromium build` or `one reading` for what the builds differ in, then a reader's notes."""
     out = {}
     for build, readings in builds.items():
         attributed = cs.attribute_all(readings)
@@ -57,9 +61,7 @@ def attribute_builds(builds, second, notes=()):
             for m in misses:
                 k = (m['address'], m['channel'], m['i'])
                 cause, reason, read = m['cause'], m['reason'], False
-                if cause not in BEFORE:
-                    why = chromium_build(name, k, build, builds, second)
-                    if why: cause, reason = 'chromium build', why
+                if cause not in BEFORE: cause, reason = build_cause(name, k, build, builds, second) or (cause, reason)
                 cause, reason, read = cs.apply_notes(cause, reason, name, k, readings[name].main[k], notes)
                 rows.append({**m, 'cause': cause, 'reason': reason, 'read': read})
             out[build][name] = rows
@@ -114,7 +116,7 @@ def load_builds(work):
     def load(build, name):
         path = os.path.join(work, build, name, 'agreement.json')
         if not os.path.exists(path): return None
-        with open(path) as f: return cs.Reading(name, json.load(f))
+        with open(path) as f: return cs.Reading(name, json.load(f), one_run=os.path.exists(os.path.join(work, build, name, ONE_RUN)))
     found = sorted(d for d in os.listdir(work) if os.path.isdir(os.path.join(work, d)) and d[:1].isdigit())
     builds = {b: {n: r for n in cs.READINGS if (r := load(b, n))} for b in found}
     second = {b: {n: r for n in cs.READINGS if (r := load(b, f'{n}-second'))} for b in found}

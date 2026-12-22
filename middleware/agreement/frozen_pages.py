@@ -50,6 +50,7 @@ CONSENT_MANAGEMENT = {
         'privacy-center.org', 'didomi.io',                                                                                        # Didomi
         'cmp.quantcast.com', 'quantcast.mgr.consensu.org', 'cmp.inmobi.com',                                                      # Quantcast Choice (InMobi Choice)
         'usercentrics.eu', 'usercentrics.com',                                                                                    # Usercentrics
+        'osano.com',                                                                                                              # Osano
     ),
     # OneTrust served from the page's own origin: a path holding one of these is blocked on any host, case ignored
     'script_names': ('otSDKStub', 'otBannerSdk', 'OtAutoBlock', 'optanon'),
@@ -71,6 +72,9 @@ ONE_STATE_PAGES = {
     # carousels that turn by themselves: their timers are frozen, as `set-timers` does for a whole home
     'https://www.justice.gov/': {'timers': 'frozen'},
     'https://www.vitacost.com/': {'timers': 'frozen'},
+    # The Osano banner's script held the form library back, so the copy never ran it. With Osano blocked (CONSENT_MANAGEMENT) it runs, and once the walk has typed in the sign-up field it asks before a reload (a `beforeunload`
+    # dialog), which ends the capture. Without it the page runs what it ran before the block.
+    'https://www.bobsredmill.com/': {'unserved_scripts': ('/js/formie.js',)},
     # A callback that is not ready arms another interval of itself on every tick, so the live intervals grow until the renderer passes the worker's memory limit.
     'https://www.businessinsider.com/': {'max_intervals_per_callback': MAX_INTERVALS_PER_CALLBACK},
     # Ad-Shield, in two parts that each open a `confirm`: a loader inside the document, and the script it stands beside, recorded from the first of the loader's hosts.
@@ -82,6 +86,10 @@ ONE_STATE_PAGES = {
     'https://regex101.com/': {'script_edits': {'/static/bundle.': (
         ('case"redirect":return void xe();', 'case"redirect":return;'),
         ('(e=>{n()&&e.preventDefault()},[n])', '(e=>{},[n])'),
+    )}},
+    # The "Subscribe Now" button opens the live subscription site on any key, so the Tab that should move past it sent the window away, and the rest of the walk read that site. Enter and Space still press it.
+    'https://www.bostonglobe.com/': {'script_edits': {'/pf/dist/components/combinations/default.js': (
+        ('onClick:i,onKeyDown:i,children:r', 'onClick:i,children:r'),
     )}},
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')

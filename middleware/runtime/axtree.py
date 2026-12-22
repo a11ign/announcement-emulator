@@ -706,6 +706,7 @@ class Converter:
         if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predict.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
+        if role == 'link' and self.refers_to_its_own_document(d.get('tag'), attrs): state['visited'] = True
         if role == 'genericContainer' and not d and parent_role in TEXT_FIELDS: out['htmlTag'] = 'div'; out['display'] = 'flow-root'      # the editor Chromium puts inside a text field is in a closed shadow root: not in the snapshot
         if (d.get('tag') == 'button' and attrs.get('type', 'submit') == 'submit') or (d.get('tag') == 'input' and out.get('inputType') in ('submit', 'image')): out['_submit'] = True
         out['state'] = state
@@ -713,13 +714,20 @@ class Converter:
         if state.get('focused') and page.get('caret') and role in TEXT_FIELDS and not in_words: out['textSelStart'], out['textSelEnd'] = page['caret']
         elif role in TEXT_FIELDS: out['textSelStart'] = out['textSelEnd'] = 0
         # live regions: the node's own, and the nearest above it
-        if props.get('live') not in (None, 'off'): out['liveStatus'] = props['live']
+        live = props.get('live') or ('off' if (attrs.get('aria-live') or '').strip().lower() == 'off' else None)      # the protocol gives `live` for an active region only; NVDA on Windows gets `off` too (A11-845)
+        if live: out['liveStatus'] = live
         if props.get('atomic'): out['liveAtomic'] = True
         if props.get('relevant'): out['liveRelevant'] = props['relevant']
         if props.get('busy'): out['liveBusy'] = True
         out['_props'] = props
         out['_dom'] = {'attrs': attrs, 'tag': d.get('tag'), 'form': d.get('form')}
         return out
+
+    @staticmethod
+    def refers_to_its_own_document(tag, attrs):
+        """Whether a link's `href` is written empty. Blink takes such a link for visited, whatever the history holds (`VisitedLinkState`), so NVDA says so. An `href` that resolves to the same address (`/`, the
+        full address) is not such a link (A11-866)."""
+        return tag in ('a', 'area') and 'href' in attrs and not attrs['href']
 
     @staticmethod
     def native_action(tag, attrs):
@@ -948,10 +956,10 @@ class Converter:
             nd['lineStartOffsets'] = lines
 
     def containers(self, nodes, parent_of):
-        """The live region a node is in: the nearest ancestor-or-self that sets one."""
+        """The live region a node is in: the nearest ancestor-or-self that sets one. A node that is `off` sets none."""
         region = []      # the node that is the live region each node is in: itself if it sets one, else the one its parent is in (a parent comes before its children)
         for i, nd in enumerate(nodes):
-            a = i if nd.get('liveStatus') else (region[parent_of[i]] if parent_of[i] >= 0 else None)
+            a = i if nd.get('liveStatus') not in (None, 'off') else (region[parent_of[i]] if parent_of[i] >= 0 else None)
             region.append(a)
             if a is not None:
                 nd['containerLiveStatus'] = nodes[a]['liveStatus']; nd['containerLiveAtomic'] = bool(nodes[a].get('liveAtomic')); nd['containerLiveBusy'] = bool(nodes[a].get('liveBusy'))

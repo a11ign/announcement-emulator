@@ -98,6 +98,17 @@ class Grafting(unittest.TestCase):
         self.assertEqual([n['name'] for n in out['nodes'] if n['role'] == 'link'], ['Records', 'Reading judgments', 'Advanced search', 'Glossary', 'Contact us', 'About'])
         self.assertEqual(predict.node_of_element(out, self.event)['name'], 'Reading judgments')
 
+    def test_a_relation_between_the_focus_trees_nodes_names_their_places_in_the_new_tree(self):      # A11-844: the focus tree numbers its own nodes from 0, and those numbers are other nodes of the tree it is placed in
+        nodes = self.event['focusTree']['nodes']
+        link = next(n for n in nodes if n.get('name') == 'Reading judgments' and n['role'] == 'link')
+        text = next(n for n in nodes if n['ix'] in link['childrenIx'])
+        nav = nodes[0]      # held by the tree it is placed in, as its node 1
+        for key in ('labelledByIx', 'detailsIx', 'labelForIx'): link[key] = [-1, nav['ix'], text['ix']]
+        out = self.grafted()
+        grafted = {n['backendId']: n for n in out['nodes'] if n.get('backendId') is not None}
+        expected = [1, grafted[text['backendId']]['ix']]
+        for key in ('labelledByIx', 'detailsIx', 'labelForIx'): self.assertEqual(grafted[link['backendId']][key], expected, key)
+
     def test_the_tree_it_was_made_from_is_not_changed(self):
         before = json.dumps(self.snap['nodes'], sort_keys=True); self.grafted()
         self.assertEqual(json.dumps(self.snap['nodes'], sort_keys=True), before); self.assertEqual(len(self.snap['nodes']), 7)

@@ -13,34 +13,41 @@ from test_scrolled_top_link import converted
 FAR = 1e12      # a deadline that does not come
 
 
+KEYS = {'link': 'k', 'heading': 'h', 'graphic': 'g'}      # the quick-navigation key of each type
+
+
 class ModelPage:
-    """What `Walker` is to the sweep, over a page of `n` links the caret moves along: Control+End puts it after the last, Control+Home before the first, `shift+k` and `k` move it and say the link they land on or that there is none."""
-    def __init__(self, n):
-        self.n = n; self.at = -1; self.log = []; self.pressed = []
+    """What `Walker` is to the sweep, over a page of `n` elements of one type (links) the caret moves along: Control+End puts it after the last, `shift+k` and `k` move it and say the element they land on or that there is none.
+    Control+Home puts it ON the first, as a browser does, which quick navigation then never reaches from there; or before it, on a page that starts with text (`starts_with_text`)."""
+    def __init__(self, n, label='link', starts_with_text=False):
+        self.n = n; self.label = label; self.top = -1 if starts_with_text else 0; self.at = -1; self.log = []; self.pressed = []
 
     def perform(self, key):
         self.pressed.append(key)
         if key == 'control+end': self.at, said = self.n, ''
-        elif key == 'control+home': self.at, said = -1, ''
-        elif key in ('shift+k', 'k'):
-            to = self.at + (1 if key == 'k' else -1)
-            if 0 <= to < self.n: self.at, said = to, f'Link {to}, link'
-            else: said = 'no next link' if key == 'k' else 'no previous link'
+        elif key == 'control+home': self.at, said = self.top, ''
+        elif key in (f'shift+{KEYS[self.label]}', KEYS[self.label]):
+            back = key.startswith('shift+'); to = self.at + (-1 if back else 1)
+            if 0 <= to < self.n: self.at, said = to, f'{self.label.title()} {to}, {self.label}'
+            else: said = f"no {'previous' if back else 'next'} {self.label}"
         else: said = ''
         self.log.append(said)
         return said
 
 
-def walk(n, plan, label='link'):
-    page = ModelPage(n); out = []
-    prev, nxt, extra = sweep.walk_sweep(page, label, 'shift+k', 'k', out, set(), None, FAR, plan)
+def walk(n, plan, label='link', **model):
+    page = ModelPage(n, label, **model); out = []; key = KEYS[label]
+    prev, nxt, extra = sweep.walk_sweep(page, label, f'shift+{key}', key, out, set(), None, FAR, plan)
     return out, prev, nxt, extra, page
 
 
 def plan(cap, forward='fromHere', label='link'): return {'caps': {label: cap}, 'forward': {label: forward}}
 
 
-def rows(*spans): return [f'Link {i}, link' for span in spans for i in span]
+def with_head(cap, label='link'): return {**plan(cap, 'fromTop', label), 'head': {label: True}}
+
+
+def rows(*spans, label='link'): return [f'{label.title()} {i}, {label}' for span in spans for i in span]
 
 
 class TheStepsOfAWalk(unittest.TestCase):
@@ -71,7 +78,7 @@ class AWalkUnderAPlan(unittest.TestCase):
 
     def test_from_top_gives_the_end_and_then_the_first_steps_of_the_page(self):
         out, prev, nxt, extra, page = walk(100, plan(30, 'fromTop'))
-        self.assertEqual(out, rows(range(99, 69, -1), range(0, 30)))
+        self.assertEqual(out, rows(range(99, 69, -1), range(1, 31)))
         self.assertEqual((prev['stop'], nxt['stop'], nxt['steps'], extra['forward']), ('budget', 'budget', 30, 'fromTop'))
         self.assertEqual(page.pressed[31:34], ['escape', 'control+home', 'k'])
 
@@ -131,6 +138,46 @@ def stand_in(calls, error=None):
     return types.SimpleNamespace(driver=None, livepage=types.SimpleNamespace(LivePage=live_page), sweep=sweep_module), reads
 
 
+class TheFirstElementFromTheTop(unittest.TestCase):
+    """A11-869: since worker protocol 41 a walk from the top reads the element the caret lands on, and the record says it did (`head`)."""
+    def test_a_heading_a_link_and_a_graphic_that_start_the_page_are_listed_once_and_within_the_cap(self):
+        for label, key in (('heading', 'h'), ('link', 'k'), ('graphic', 'g')):
+            out, _, nxt, extra, page = walk(100, with_head(30, label), label)
+            self.assertEqual(out, rows(range(99, 69, -1), range(0, 30), label=label), label)
+            self.assertEqual((extra['head'], nxt['steps'], nxt['stop']), ('read', 30, 'budget'), label)
+            self.assertEqual(page.pressed[31:], ['escape', 'control+home', key, f'shift+{key}', *[key] * 29], label)
+
+    def test_a_page_that_starts_with_text_lists_its_first_link_once_and_says_not_first(self):
+        out, _, nxt, extra, page = walk(100, with_head(30), starts_with_text=True)
+        self.assertEqual(out, rows(range(99, 69, -1), range(0, 30)))
+        self.assertEqual((extra['head'], nxt['steps']), ('notFirst', 30))
+        self.assertEqual(page.pressed[31:38], ['escape', 'control+home', 'k', 'shift+k', 'escape', 'control+home', 'k'])
+
+    def test_a_first_element_the_walk_back_already_listed_is_not_repeated(self):
+        out, _, _, extra, _ = walk(30, with_head(30))
+        self.assertEqual((out, extra['head']), (rows(range(29, -1, -1)), 'read'))
+
+    def test_a_step_off_that_hears_nothing_is_unknown_and_goes_back_to_the_top(self):
+        _, _, _, extra, page = walk(1, with_head(0))
+        self.assertEqual(extra['head'], 'unknown')
+        self.assertEqual(page.pressed[1:], ['escape', 'control+home', 'k', 'escape', 'control+home'])
+
+    def test_after_the_deadline_it_does_not_go_back_to_the_top(self):
+        page = ModelPage(5)
+        self.assertEqual(sweep.read_first_element(page, 'shift+k', 'k', [], set(), 0), 'unknown')
+        self.assertEqual(page.pressed, [])
+
+    def test_a_plan_with_no_head_for_the_type_is_the_older_walk_key_for_key(self):
+        for older in (plan(30, 'fromTop'), {**plan(30, 'fromTop'), 'head': {'heading': True}}):
+            out, _, _, extra, page = walk(100, older)
+            self.assertEqual(out, rows(range(99, 69, -1), range(1, 31)))
+            self.assertEqual(page.pressed[31:], ['escape', 'control+home', *['k'] * 30]); self.assertNotIn('head', extra)
+
+    def test_with_no_plan_the_first_element_of_a_page_longer_than_the_models_limit_is_listed(self):
+        out, _, _, extra, _ = walk(300, None)
+        self.assertIn('Link 0, link', out); self.assertEqual(extra['head'], 'read')
+
+
 class TheSweepOfATree(unittest.TestCase):
     URL = 'http://192.0.2.1:18600/'
     PLAN = {'caps': {'link': 3}, 'forward': {'link': 'fromHere'}}
@@ -157,6 +204,14 @@ class TheSweepOfATree(unittest.TestCase):
         self.assertEqual(calls, [None, self.PLAN]); self.assertEqual(len(reads), len(plain_reads) + 1)      # one reading more, of the tree the page's own sweep was made from (with the link to the top shown, as that was)
         self.assertEqual(found['planned'], {'plan': self.PLAN, 'readThrough': {'stop': 'repeatBottom', 'steps': 0}, 'lists': {'links': ['planned, link']}, 'walks': {'link': {'forward': 'fromHere', 'prevStop': 'budget', 'nextStop': 'exhausted'}}, 'errors': []})
 
+    def test_the_plan_a_walk_is_made_under_is_the_one_the_record_gives_with_and_without_head(self):
+        for given in (self.PLAN, {**self.PLAN, 'head': {'link': True}}):
+            found, calls, _ = self.swept({sweeper.PLANS_FILE: self.plans_file({self.URL: given})})
+            self.assertEqual((found['planned']['plan'], calls[-1]), (given, given))
+
+    def test_a_walks_mark_keeps_what_it_says_of_the_first_element(self):
+        self.assertEqual(sweeper.walk_mark({'forward': 'fromTop', 'head': 'notFirst', 'found': 3}), {'forward': 'fromTop', 'head': 'notFirst'})
+
     def test_the_pages_own_lists_do_not_change_where_there_is_a_plan(self):
         plain, *_ = self.swept({}); planned, *_ = self.swept({sweeper.PLANS_FILE: self.plans_file({self.URL: self.PLAN})})
         self.assertEqual({k: v for k, v in planned.items() if k not in ('planned', 'ms')}, {k: v for k, v in plain.items() if k != 'ms'})
@@ -166,7 +221,7 @@ class TheSweepOfATree(unittest.TestCase):
         self.assertIn('planned', self.swept({sweeper.PLANS_FILE: path}, url=self.URL + '#main')[0])
 
     def test_a_page_the_file_does_not_name_a_file_that_is_not_there_and_one_that_is_not_json_are_swept_as_before(self):
-        for given in (self.plans_file({'http://other/': self.PLAN}), self.plans_file('not json'), self.plans_file([1]), self.plans_file({self.URL: 'caps'}), self.plans_file({self.URL: {'forward': {}}}), self.plans_file({self.URL: {'caps': {}, 'forward': [1]}}), '/no/such/file'):
+        for given in (self.plans_file({'http://other/': self.PLAN}), self.plans_file('not json'), self.plans_file([1]), self.plans_file({self.URL: 'caps'}), self.plans_file({self.URL: {'forward': {}}}), self.plans_file({self.URL: {'caps': {}, 'forward': [1]}}), self.plans_file({self.URL: {'caps': {}, 'head': 3}}), '/no/such/file'):
             self.assertNotIn('planned', self.swept({sweeper.PLANS_FILE: given})[0], given)
 
     def test_a_sweep_under_the_plan_that_fails_leaves_the_pages_own_and_says_so(self):

@@ -14,7 +14,7 @@
 
 A `<scored dir>` is what `round.py report --out` and `round2_records.py bars` read: it holds held-out-pages.json, the round's records and passive-runs.json, and held-out/<build>/<reading>/{misses,rates}.json.
 The shell script (dev_loop.sh) orders the steps; this file holds no step that reads a browser. The measure is not changed here: a class is round2_records' own (`causes`), the figure is round.py's headline."""
-import argparse, collections, glob, json, os, shutil, sys
+import argparse, collections, glob, json, os, shutil, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -177,14 +177,34 @@ def copy_suite(suite, project):
             else: shutil.copy(source, target)
 
 
-def write_batches(pages_file, size, folder):
-    """The pages of `pages_file` in files of `size` under `folder`, for one run of the suite each; their names, in order."""
+def only_ports(pages, ports):
+    """`pages` narrowed to the saved pages served on `ports`, in the list's order; a port the set does not hold is refused."""
+    held = {urllib.parse.urlsplit(p['address']).port: p for p in pages['sample']}
+    unknown = [port for port in ports if port not in held]
+    if unknown: raise ValueError(f"no page of the set is served on port {', '.join(map(str, unknown))}")
+    return {**pages, 'sample': [p for p in pages['sample'] if urllib.parse.urlsplit(p['address']).port in ports]}
+
+
+def sizes_of(total, size):
+    """Files of `size` pages each, the last one with what is left."""
+    return [min(size, total - start) for start in range(0, total, size)]
+
+
+def dealt_into(total, files):
+    """`files` files of near-equal size, fewer where there are fewer pages."""
+    files = min(files, total)
+    return [total // files + (n < total % files) for n in range(files)]
+
+
+def write_batches(pages_file, number, folder, split=sizes_of):
+    """The pages of `pages_file` in files under `folder`, in order, for one run of the suite each; their names. `split(total, number)` gives the pages of each file."""
     with open(pages_file, encoding='utf-8') as f: listed = json.load(f)
     pages = listed if isinstance(listed, list) else listed['sample']
-    names = []
-    for n, start in enumerate(range(0, len(pages), size)):
+    names, start = [], 0
+    for n, size in enumerate(split(len(pages), number)):
         names.append(os.path.join(folder, f'pages-{n:03}.json'))
         with open(names[-1], 'w', encoding='utf-8') as f: json.dump(pages[start:start + size], f)
+        start += size
     return names
 
 
@@ -398,6 +418,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('pages'); p.add_argument('out'); p.add_argument('rounds', nargs='+')
     sub.add_parser('pages-file').add_argument('round')
+    o = sub.add_parser('only', help="narrow a pages file to the saved pages on these ports"); o.add_argument('pages'); o.add_argument('ports', type=lambda text: [int(p) for p in text.split(',')])
     s = sub.add_parser('split'); s.add_argument('report'); s.add_argument('pages'); s.add_argument('out')
     f = sub.add_parser('figure'); f.add_argument('out'); f.add_argument('scored', nargs='+', metavar='ROUND=DIR'); f.add_argument('--secondary', action='append', default=[], metavar='ROUND', help='a round that is reported apart and never judges a fix')
     f.add_argument('--set', action='append', default=[], metavar='ROUND=LABEL', help="the set a round is summed in beside the combined figure (A11-761's retired exam)")
@@ -406,7 +427,7 @@ def main(argv):
     sn = sub.add_parser('snapshots', help="the folder a round's saved pages are served from"); sn.add_argument('rounds_file'); sn.add_argument('round')
     sub.add_parser('whole', help="refuse a reading in which a worker's runtime failed").add_argument('run')
     u = sub.add_parser('suite', help="put the tests of now in a project made earlier"); u.add_argument('suite'); u.add_argument('project')
-    b = sub.add_parser('batches', help="the pages in files of a few each"); b.add_argument('pages'); b.add_argument('size', type=int); b.add_argument('folder')
+    b = sub.add_parser('batches', help="the pages in files of a few each"); b.add_argument('pages'); b.add_argument('size', type=int); b.add_argument('folder'); b.add_argument('--count', action='store_true', help='`size` is the number of files')
     m = sub.add_parser('merge', help="one report and run summary of several runs"); m.add_argument('results'); m.add_argument('folders', nargs='+')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
     t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
@@ -415,6 +436,10 @@ def main(argv):
         pages = dev_pages(a.rounds); write_json(a.out, pages)
         print(f"{len(pages['sample'])} development pages from {', '.join(pages['rounds'])}")
     elif a.command == 'pages-file': print(round_pages_file(a.round))
+    elif a.command == 'only':
+        try: narrowed = only_ports(load(a.pages), a.ports)
+        except ValueError as refused: print(f'dev_loop.py: {refused}', file=sys.stderr); return 2
+        write_json(a.pages, narrowed); print(f"--only: {len(narrowed['sample'])} of them are read")
     elif a.command == 'sweep-plans':
         plans = plans_of_rounds(load(a.pages), a.rounds, a.bind)
         if plans: write_json(a.out, plans)
@@ -429,7 +454,7 @@ def main(argv):
         broken = broken_runtimes(load(a.run))
         if broken: print(f"{len(broken)} of the reading's workers lost their runtime ({', '.join(sorted(set(broken)))})"); return 1
     elif a.command == 'suite': copy_suite(a.suite, a.project)
-    elif a.command == 'batches': print('\n'.join(write_batches(a.pages, a.size, a.folder)))
+    elif a.command == 'batches': print('\n'.join(write_batches(a.pages, a.size, a.folder, dealt_into if a.count else sizes_of)))
     elif a.command == 'merge': merge_folders(a.folders, a.results)
     elif a.command == 'row':
         print(table_row(a.number, a.cause, a.pr, load(a.before)['readings'] if a.before else None, load(a.after)['readings'], a.workers, a.wall))

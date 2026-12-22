@@ -50,6 +50,7 @@ def har(started=RECORDED):
         entry('https://cdn.example.test/gone', 302, redirect='https://cdn.example.test/never-recorded', mime='text/plain'),
         entry('https://cdn.example.test/failed', -1, mime='x-unknown'),
         entry('https://consent.trustarc.com/recorded.js', mime='text/javascript', body='banner()'),
+        entry('https://cmp.osano.com/recorded.js', mime='text/javascript', body='banner()'),
         entry('https://player.anyclip.com/recorded.js', mime='text/javascript', body='player()'),
     ]}}
 
@@ -396,9 +397,10 @@ class ConsentScripts(unittest.TestCase):
         for url in ('https://cdn.cookielaw.org/scripttemplates/202605.1.0/otBannerSdk.js', 'https://geolocation.onetrust.com/cookieconsentpub/v1/geo/location',
                     'https://atl-onetrust-wrapper.atlassian.com/x.js', 'https://consent.cookiebot.eu/uc.js', 'https://consent.trustarc.com/asset/notice.js/v/625134d',
                     'https://sdk.privacy-center.org/loader.js', 'https://cmp.inmobi.com/tcfv2/cmp2.js', 'https://web.cmp.usercentrics.eu/ui/loader.js',
+                    'https://cmp.osano.com/a1/b2/osano.js', 'https://osano.com/x.js',
                     'https://www.example.test/assets/otSDKStub.js', 'https://www.example.test/a/OPTANON.js?x=1'):
             self.assertTrue(fp.is_consent_script(url), url)
-        for url in ('https://dfcdn.ucas.com/5.9.6/global/cookiebot.css', 'https://www.example.test/cookies-policy', 'https://notcookielaw.org/x.js',
+        for url in ('https://dfcdn.ucas.com/5.9.6/global/cookiebot.css', 'https://www.example.test/cookies-policy', 'https://notcookielaw.org/x.js', 'https://notosano.com/osano.js', 'https://osano.com.example.org/osano.js',
                     'https://www.atlassian.com/x.js', 'https://www.example.test/guide?lang=en'):
             self.assertFalse(fp.is_consent_script(url), url)
 
@@ -498,7 +500,8 @@ class Serve(Base):
     def test_consent_scripts_answer_an_empty_204_even_when_recorded(self):
         server, page = self.start()
         for method, path, data in (('GET', '/__o/cdn.cookielaw.org/scripttemplates/otSDKStub.js', None), ('POST', '/__o/consent.trustarc.com/analytics', b'x'),
-                                   ('GET', '/assets/otBannerSdk.js', None), ('GET', '/__o/consent.trustarc.com/recorded.js', None)):
+                                   ('GET', '/assets/otBannerSdk.js', None), ('GET', '/__o/consent.trustarc.com/recorded.js', None),
+                                   ('GET', '/__o/cmp.osano.com/recorded.js', None)):
             status, headers, body = self.get(page['port'], path, method, data)
             self.assertEqual((status, body, headers['Content-Length'], headers['Content-Type']), (204, b'', None, None), path)
             self.assertEqual((headers['Cache-Control'], headers['Content-Security-Policy']), ('no-store', fp.CONTENT_SECURITY_POLICY))
@@ -537,6 +540,7 @@ class Serve(Base):
             self.assertIn(fp.timers_script().encode(), self.get(page['port'], page['path'])[2])
 
     def test_the_pages_captures_drew_in_two_states_are_listed(self):
+        self.assertTrue(fp.is_unserved_script('https://www.bobsredmill.com/', 'https://www.bobsredmill.com/cpresources/8c0295a0/js/formie.js?v=1796898216'))
         self.assertTrue(fp.is_unserved_script('https://www.homedepot.com/', 'https://assets.thdstatic.com/experiences/my-homepage/HomepageMetadataContainer.8868abb7.js'))
         for address in ('https://www.justice.gov/', 'https://www.vitacost.com/'):
             self.assertEqual(fp.timers_of({'address': address}), 'frozen', address)
@@ -638,6 +642,10 @@ class Serve(Base):
     def test_the_page_that_left_for_its_live_address_and_asked_before_a_reload_is_listed(self):
         self.assertEqual(fp.ONE_STATE_PAGES['https://regex101.com/'], {'script_edits': {'/static/bundle.': (
             ('case"redirect":return void xe();', 'case"redirect":return;'), ('(e=>{n()&&e.preventDefault()},[n])', '(e=>{},[n])'))}})
+
+    def test_the_page_whose_button_left_on_any_key_is_listed_and_still_answers_a_press(self):
+        (part, ((held, served),)), = fp.ONE_STATE_PAGES['https://www.bostonglobe.com/']['script_edits'].items()
+        self.assertEqual((part, held, served), ('/pf/dist/components/combinations/default.js', 'onClick:i,onKeyDown:i,children:r', 'onClick:i,children:r'))
 
     def test_every_interface_is_refused(self):
         self.built()

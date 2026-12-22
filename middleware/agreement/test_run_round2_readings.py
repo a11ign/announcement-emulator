@@ -68,12 +68,23 @@ class RunRound2Readings(unittest.TestCase):
     def test_under_budget_run_every_run_takes_the_jobs_it_was_given(self):
         self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5'] * 4)
 
-    def test_the_board_is_asked_again_before_each_run_and_only_an_answer_of_none_lowers_the_lease_to_one(self):
+    def board(self, *jobs):
+        """An `atomaut` whose n-th ask answers the n-th of `jobs` and every later one the last, and a `sleep` that returns at once."""
         counter = os.path.join(self.dir.name, 'asked')
-        with open(os.path.join(self.dir.name, 'bin', 'atomaut'), 'w') as f:
-            f.write(f'#!/bin/sh\n[ -f "{counter}" ] && echo \'{{"jobs":0}}\' || {{ echo \'{{"jobs":5}}\'; touch "{counter}"; }}\n')
-        os.chmod(os.path.join(self.dir.name, 'bin', 'atomaut'), 0o755)
-        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5', '1', '1', '1'])
+        cases = ''.join(f'{n}) j={j} ;; ' for n, j in enumerate(jobs[:-1], 1))
+        for name, body in (('atomaut', f'echo x >> "{counter}"; case "$(($(wc -l < "{counter}")))" in {cases}*) j={jobs[-1]} ;; esac; echo "{{\\"jobs\\":$j}}"'), ('sleep', 'exit 0')):
+            path = os.path.join(self.dir.name, 'bin', name)
+            with open(path, 'w') as f: f.write(f'#!/bin/sh\n{body}\n')
+            os.chmod(path, 0o755)
+
+    def test_the_board_is_asked_again_before_each_run_and_an_answer_of_none_is_waited_out(self):
+        self.board(5, 0, 5)
+        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5'] * 4)
+
+    def test_a_board_that_stops_giving_jobs_ends_the_readings_with_75(self):
+        self.board(5, 0)
+        done = self.run_script(*self.specs(), ATOMAUT_BUDGET_JOBS='5', BUDGET_WAIT_SECONDS='30')
+        self.assertEqual((done.returncode, len(self.logged())), (75, 1), done.stderr)
 
     def test_an_answer_of_what_is_free_beside_the_lease_does_not_narrow_a_run(self):
         """A11-786: the board's answer counts the reader's own lease, so 2 free beside a lease of 5 is not 2 workers."""

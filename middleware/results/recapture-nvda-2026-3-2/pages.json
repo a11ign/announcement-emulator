@@ -1,0 +1,6456 @@
+{
+ "160.0.8195.19": {
+  "18100": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 171,
+    "inFigure": 171,
+    "agreed": 170,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "not comparable",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18101": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 123,
+    "inFigure": 123,
+    "agreed": 116,
+    "before": {
+     "all": 23,
+     "inFigure": 23,
+     "agreed": 23
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 140,
+    "inFigure": 37,
+    "agreed": 37,
+    "before": {
+     "all": 37,
+     "inFigure": 37,
+     "agreed": 37
+    }
+   }
+  },
+  "18102": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 187,
+    "inFigure": 187,
+    "agreed": 185,
+    "before": {
+     "all": 186,
+     "inFigure": 186,
+     "agreed": 184
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 191,
+    "inFigure": 190,
+    "agreed": 189,
+    "before": {
+     "all": 190,
+     "inFigure": 190,
+     "agreed": 189
+    }
+   }
+  },
+  "18103": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 203,
+    "inFigure": 202,
+    "agreed": 200,
+    "before": {
+     "all": 202,
+     "inFigure": 201,
+     "agreed": 199
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 205,
+    "inFigure": 204,
+    "agreed": 202,
+    "before": {
+     "all": 204,
+     "inFigure": 204,
+     "agreed": 202
+    }
+   }
+  },
+  "18104": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 150,
+    "inFigure": 149,
+    "agreed": 148,
+    "before": {
+     "all": 13,
+     "inFigure": 13,
+     "agreed": 13
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 165,
+    "inFigure": 18,
+    "agreed": 18,
+    "before": {
+     "all": 18,
+     "inFigure": 18,
+     "agreed": 18
+    }
+   }
+  },
+  "18105": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 65,
+    "inFigure": 58,
+    "agreed": 56,
+    "before": {
+     "all": 57,
+     "inFigure": 57,
+     "agreed": 55
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 65,
+    "inFigure": 57,
+    "agreed": 55,
+    "before": {
+     "all": 57,
+     "inFigure": 57,
+     "agreed": 55
+    }
+   }
+  },
+  "18106": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 202,
+    "inFigure": 202,
+    "agreed": 197,
+    "before": {
+     "all": 201,
+     "inFigure": 201,
+     "agreed": 196
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 208,
+    "inFigure": 207,
+    "agreed": 203,
+    "before": {
+     "all": 207,
+     "inFigure": 207,
+     "agreed": 203
+    }
+   }
+  },
+  "18107": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 330,
+    "inFigure": 326,
+    "agreed": 299,
+    "before": {
+     "all": 1,
+     "inFigure": 1,
+     "agreed": 1
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 335,
+    "inFigure": 1,
+    "agreed": 1,
+    "before": {
+     "all": 1,
+     "inFigure": 1,
+     "agreed": 1
+    }
+   }
+  },
+  "18108": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 183,
+    "inFigure": 183,
+    "agreed": 181,
+    "before": {
+     "all": 18,
+     "inFigure": 18,
+     "agreed": 18
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 186,
+    "inFigure": 20,
+    "agreed": 20,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 20
+    }
+   }
+  },
+  "18109": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 236,
+    "inFigure": 230,
+    "agreed": 228,
+    "before": {
+     "all": 18,
+     "inFigure": 17,
+     "agreed": 17
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 238,
+    "inFigure": 17,
+    "agreed": 17,
+    "before": {
+     "all": 18,
+     "inFigure": 17,
+     "agreed": 17
+    }
+   }
+  },
+  "18110": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 207,
+    "inFigure": 207,
+    "agreed": 205,
+    "before": {
+     "all": 207,
+     "inFigure": 207,
+     "agreed": 205
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 214,
+    "inFigure": 214,
+    "agreed": 214,
+    "before": {
+     "all": 214,
+     "inFigure": 214,
+     "agreed": 214
+    }
+   }
+  },
+  "18111": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 238,
+    "inFigure": 238,
+    "agreed": 238,
+    "before": {
+     "all": 238,
+     "inFigure": 238,
+     "agreed": 238
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 240,
+    "inFigure": 240,
+    "agreed": 240,
+    "before": {
+     "all": 240,
+     "inFigure": 240,
+     "agreed": 240
+    }
+   }
+  },
+  "18112": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 347,
+    "inFigure": 347,
+    "agreed": 208,
+    "before": {
+     "all": 35,
+     "inFigure": 35,
+     "agreed": 33
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 473,
+    "inFigure": 39,
+    "agreed": 39,
+    "before": {
+     "all": 39,
+     "inFigure": 39,
+     "agreed": 39
+    }
+   }
+  },
+  "18113": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 193,
+    "inFigure": 193,
+    "agreed": 193,
+    "before": {
+     "all": 193,
+     "inFigure": 193,
+     "agreed": 193
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 204,
+    "inFigure": 204,
+    "agreed": 204,
+    "before": {
+     "all": 204,
+     "inFigure": 204,
+     "agreed": 204
+    }
+   }
+  },
+  "18114": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 321,
+    "inFigure": 321,
+    "agreed": 318,
+    "before": {
+     "all": 174,
+     "inFigure": 174,
+     "agreed": 174
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 372,
+    "inFigure": 175,
+    "agreed": 174,
+    "before": {
+     "all": 176,
+     "inFigure": 175,
+     "agreed": 174
+    }
+   }
+  },
+  "18115": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 302,
+    "inFigure": 302,
+    "agreed": 293,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18116": {
+   "set": "development",
+   "new": {
+    "status": "other page state",
+    "all": 303,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "other page state",
+    "all": 314,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18117": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 359,
+    "inFigure": 357,
+    "agreed": 356,
+    "before": {
+     "all": 228,
+     "inFigure": 226,
+     "agreed": 226
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 428,
+    "inFigure": 260,
+    "agreed": 255,
+    "before": {
+     "all": 260,
+     "inFigure": 260,
+     "agreed": 255
+    }
+   }
+  },
+  "18118": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 264,
+    "inFigure": 264,
+    "agreed": 264,
+    "before": {
+     "all": 264,
+     "inFigure": 264,
+     "agreed": 264
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 283,
+    "inFigure": 283,
+    "agreed": 276,
+    "before": {
+     "all": 283,
+     "inFigure": 283,
+     "agreed": 276
+    }
+   }
+  },
+  "18120": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 144,
+    "inFigure": 144,
+    "agreed": 141,
+    "before": {
+     "all": 144,
+     "inFigure": 144,
+     "agreed": 141
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 158,
+    "inFigure": 158,
+    "agreed": 141,
+    "before": {
+     "all": 158,
+     "inFigure": 158,
+     "agreed": 141
+    }
+   }
+  },
+  "18121": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 120,
+    "inFigure": 120,
+    "agreed": 120,
+    "before": {
+     "all": 19,
+     "inFigure": 19,
+     "agreed": 19
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 120,
+    "inFigure": 19,
+    "agreed": 19,
+    "before": {
+     "all": 19,
+     "inFigure": 19,
+     "agreed": 19
+    }
+   }
+  },
+  "18122": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 149,
+    "inFigure": 149,
+    "agreed": 147,
+    "before": {
+     "all": 149,
+     "inFigure": 149,
+     "agreed": 147
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 159,
+    "inFigure": 159,
+    "agreed": 156,
+    "before": {
+     "all": 159,
+     "inFigure": 159,
+     "agreed": 156
+    }
+   }
+  },
+  "18123": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 329,
+    "inFigure": 329,
+    "agreed": 325,
+    "before": {
+     "all": 233,
+     "inFigure": 233,
+     "agreed": 230
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 368,
+    "inFigure": 237,
+    "agreed": 233,
+    "before": {
+     "all": 237,
+     "inFigure": 237,
+     "agreed": 233
+    }
+   }
+  },
+  "18124": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 144,
+    "inFigure": 144,
+    "agreed": 141,
+    "before": {
+     "all": 144,
+     "inFigure": 144,
+     "agreed": 141
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 158,
+    "inFigure": 158,
+    "agreed": 141,
+    "before": {
+     "all": 158,
+     "inFigure": 158,
+     "agreed": 141
+    }
+   }
+  },
+  "18125": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 143,
+    "inFigure": 143,
+    "agreed": 137,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 20
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 150,
+    "inFigure": 21,
+    "agreed": 21,
+    "before": {
+     "all": 21,
+     "inFigure": 21,
+     "agreed": 21
+    }
+   }
+  },
+  "18128": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 256,
+    "inFigure": 256,
+    "agreed": 250,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 20
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 272,
+    "inFigure": 26,
+    "agreed": 23,
+    "before": {
+     "all": 26,
+     "inFigure": 26,
+     "agreed": 23
+    }
+   }
+  },
+  "18129": {
+   "set": "development",
+   "new": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 132,
+    "inFigure": 15,
+    "agreed": 15,
+    "before": {
+     "all": 15,
+     "inFigure": 15,
+     "agreed": 15
+    }
+   }
+  },
+  "18130": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 158,
+    "inFigure": 158,
+    "agreed": 155,
+    "before": {
+     "all": 21,
+     "inFigure": 21,
+     "agreed": 21
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 184,
+    "inFigure": 29,
+    "agreed": 29,
+    "before": {
+     "all": 30,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   }
+  },
+  "18131": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 192,
+    "inFigure": 192,
+    "agreed": 189,
+    "before": {
+     "all": 192,
+     "inFigure": 192,
+     "agreed": 189
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 198,
+    "inFigure": 198,
+    "agreed": 196,
+    "before": {
+     "all": 198,
+     "inFigure": 198,
+     "agreed": 196
+    }
+   }
+  },
+  "18132": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 198,
+    "inFigure": 198,
+    "agreed": 196,
+    "before": {
+     "all": 114,
+     "inFigure": 114,
+     "agreed": 113
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 218,
+    "inFigure": 122,
+    "agreed": 122,
+    "before": {
+     "all": 122,
+     "inFigure": 122,
+     "agreed": 122
+    }
+   }
+  },
+  "18133": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 203,
+    "inFigure": 203,
+    "agreed": 200,
+    "before": {
+     "all": 10,
+     "inFigure": 10,
+     "agreed": 10
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 223,
+    "inFigure": 10,
+    "agreed": 10,
+    "before": {
+     "all": 10,
+     "inFigure": 10,
+     "agreed": 10
+    }
+   }
+  },
+  "18134": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 118,
+    "inFigure": 118,
+    "agreed": 117,
+    "before": {
+     "all": 118,
+     "inFigure": 118,
+     "agreed": 117
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 122,
+    "inFigure": 122,
+    "agreed": 121,
+    "before": {
+     "all": 122,
+     "inFigure": 122,
+     "agreed": 121
+    }
+   }
+  },
+  "18135": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 279,
+    "inFigure": 279,
+    "agreed": 255,
+    "before": {
+     "all": 156,
+     "inFigure": 156,
+     "agreed": 137
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 274,
+    "inFigure": 156,
+    "agreed": 136,
+    "before": {
+     "all": 156,
+     "inFigure": 156,
+     "agreed": 136
+    }
+   }
+  },
+  "18137": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 93,
+    "inFigure": 93,
+    "agreed": 93,
+    "before": {
+     "all": 93,
+     "inFigure": 93,
+     "agreed": 93
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 93,
+    "inFigure": 93,
+    "agreed": 93,
+    "before": {
+     "all": 93,
+     "inFigure": 93,
+     "agreed": 93
+    }
+   }
+  },
+  "18139": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 205,
+    "inFigure": 202,
+    "agreed": 190,
+    "before": {
+     "all": 22,
+     "inFigure": 19,
+     "agreed": 19
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 209,
+    "inFigure": 22,
+    "agreed": 22,
+    "before": {
+     "all": 22,
+     "inFigure": 22,
+     "agreed": 22
+    }
+   }
+  },
+  "18140": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 151,
+    "inFigure": 151,
+    "agreed": 143,
+    "before": {
+     "all": 17,
+     "inFigure": 17,
+     "agreed": 16
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 146,
+    "inFigure": 17,
+    "agreed": 16,
+    "before": {
+     "all": 17,
+     "inFigure": 17,
+     "agreed": 16
+    }
+   }
+  },
+  "18141": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 211,
+    "inFigure": 211,
+    "agreed": 208,
+    "before": {
+     "all": 38,
+     "inFigure": 38,
+     "agreed": 38
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 210,
+    "inFigure": 39,
+    "agreed": 38,
+    "before": {
+     "all": 39,
+     "inFigure": 39,
+     "agreed": 38
+    }
+   }
+  },
+  "18142": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 139,
+    "inFigure": 139,
+    "agreed": 138,
+    "before": {
+     "all": 139,
+     "inFigure": 139,
+     "agreed": 138
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 148,
+    "inFigure": 148,
+    "agreed": 147,
+    "before": {
+     "all": 148,
+     "inFigure": 148,
+     "agreed": 147
+    }
+   }
+  },
+  "18144": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 367,
+    "inFigure": 334,
+    "agreed": 332,
+    "before": {
+     "all": 159,
+     "inFigure": 159,
+     "agreed": 158
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 372,
+    "inFigure": 165,
+    "agreed": 158,
+    "before": {
+     "all": 165,
+     "inFigure": 165,
+     "agreed": 158
+    }
+   }
+  },
+  "18145": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 248,
+    "inFigure": 248,
+    "agreed": 245,
+    "before": {
+     "all": 248,
+     "inFigure": 248,
+     "agreed": 245
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 253,
+    "inFigure": 248,
+    "agreed": 246,
+    "before": {
+     "all": 253,
+     "inFigure": 248,
+     "agreed": 246
+    }
+   }
+  },
+  "18146": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 283,
+    "inFigure": 283,
+    "agreed": 277,
+    "before": {
+     "all": 201,
+     "inFigure": 201,
+     "agreed": 196
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 321,
+    "inFigure": 205,
+    "agreed": 198,
+    "before": {
+     "all": 205,
+     "inFigure": 205,
+     "agreed": 198
+    }
+   }
+  },
+  "18148": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 287,
+    "inFigure": 287,
+    "agreed": 286,
+    "before": {
+     "all": 193,
+     "inFigure": 193,
+     "agreed": 193
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 312,
+    "inFigure": 199,
+    "agreed": 199,
+    "before": {
+     "all": 199,
+     "inFigure": 199,
+     "agreed": 199
+    }
+   }
+  },
+  "18149": {
+   "set": "development",
+   "new": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18150": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 143,
+    "inFigure": 142,
+    "agreed": 140,
+    "before": {
+     "all": 143,
+     "inFigure": 142,
+     "agreed": 140
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 148,
+    "inFigure": 148,
+    "agreed": 145,
+    "before": {
+     "all": 148,
+     "inFigure": 148,
+     "agreed": 145
+    }
+   }
+  },
+  "18151": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 149,
+    "inFigure": 149,
+    "agreed": 148,
+    "before": {
+     "all": 22,
+     "inFigure": 22,
+     "agreed": 22
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 169,
+    "inFigure": 22,
+    "agreed": 22,
+    "before": {
+     "all": 22,
+     "inFigure": 22,
+     "agreed": 22
+    }
+   }
+  },
+  "18153": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 160,
+    "inFigure": 160,
+    "agreed": 155,
+    "before": {
+     "all": 160,
+     "inFigure": 160,
+     "agreed": 155
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 167,
+    "inFigure": 167,
+    "agreed": 161,
+    "before": {
+     "all": 167,
+     "inFigure": 167,
+     "agreed": 161
+    }
+   }
+  },
+  "18155": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 161,
+    "inFigure": 161,
+    "agreed": 161,
+    "before": {
+     "all": 161,
+     "inFigure": 161,
+     "agreed": 161
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 177,
+    "inFigure": 171,
+    "agreed": 167,
+    "before": {
+     "all": 177,
+     "inFigure": 171,
+     "agreed": 167
+    }
+   }
+  },
+  "18156": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 262,
+    "inFigure": 262,
+    "agreed": 259,
+    "before": {
+     "all": 35,
+     "inFigure": 35,
+     "agreed": 34
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 272,
+    "inFigure": 35,
+    "agreed": 35,
+    "before": {
+     "all": 35,
+     "inFigure": 35,
+     "agreed": 35
+    }
+   }
+  },
+  "18157": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 168,
+    "inFigure": 135,
+    "agreed": 133,
+    "before": {
+     "all": 167,
+     "inFigure": 135,
+     "agreed": 133
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 173,
+    "inFigure": 173,
+    "agreed": 170,
+    "before": {
+     "all": 173,
+     "inFigure": 173,
+     "agreed": 170
+    }
+   }
+  },
+  "18158": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 186,
+    "inFigure": 186,
+    "agreed": 186,
+    "before": {
+     "all": 186,
+     "inFigure": 186,
+     "agreed": 186
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 190,
+    "inFigure": 190,
+    "agreed": 190,
+    "before": {
+     "all": 190,
+     "inFigure": 190,
+     "agreed": 190
+    }
+   }
+  },
+  "18160": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 292,
+    "inFigure": 292,
+    "agreed": 288,
+    "before": {
+     "all": 40,
+     "inFigure": 40,
+     "agreed": 40
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 316,
+    "inFigure": 46,
+    "agreed": 46,
+    "before": {
+     "all": 46,
+     "inFigure": 46,
+     "agreed": 46
+    }
+   }
+  },
+  "18163": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 204,
+    "inFigure": 204,
+    "agreed": 201,
+    "before": {
+     "all": 204,
+     "inFigure": 204,
+     "agreed": 201
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 206,
+    "inFigure": 206,
+    "agreed": 205,
+    "before": {
+     "all": 206,
+     "inFigure": 206,
+     "agreed": 205
+    }
+   }
+  },
+  "18164": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 189,
+    "inFigure": 189,
+    "agreed": 187,
+    "before": {
+     "all": 11,
+     "inFigure": 11,
+     "agreed": 11
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 198,
+    "inFigure": 12,
+    "agreed": 12,
+    "before": {
+     "all": 12,
+     "inFigure": 12,
+     "agreed": 12
+    }
+   }
+  },
+  "18166": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 359,
+    "inFigure": 359,
+    "agreed": 357,
+    "before": {
+     "all": 37,
+     "inFigure": 37,
+     "agreed": 37
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 372,
+    "inFigure": 20,
+    "agreed": 20,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 20
+    }
+   }
+  },
+  "18167": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 290,
+    "inFigure": 290,
+    "agreed": 287,
+    "before": {
+     "all": 290,
+     "inFigure": 290,
+     "agreed": 287
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 298,
+    "inFigure": 298,
+    "agreed": 298,
+    "before": {
+     "all": 298,
+     "inFigure": 298,
+     "agreed": 298
+    }
+   }
+  },
+  "18170": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 81,
+    "inFigure": 81,
+    "agreed": 65,
+    "before": {
+     "all": 9,
+     "inFigure": 9,
+     "agreed": 7
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 90,
+    "inFigure": 9,
+    "agreed": 8,
+    "before": {
+     "all": 9,
+     "inFigure": 9,
+     "agreed": 8
+    }
+   }
+  },
+  "18171": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 269,
+    "inFigure": 269,
+    "agreed": 268,
+    "before": {
+     "all": 159,
+     "inFigure": 159,
+     "agreed": 159
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 294,
+    "inFigure": 159,
+    "agreed": 159,
+    "before": {
+     "all": 159,
+     "inFigure": 159,
+     "agreed": 159
+    }
+   }
+  },
+  "18173": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 356,
+    "inFigure": 356,
+    "agreed": 355,
+    "before": {
+     "all": 216,
+     "inFigure": 216,
+     "agreed": 216
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 392,
+    "inFigure": 243,
+    "agreed": 242,
+    "before": {
+     "all": 243,
+     "inFigure": 243,
+     "agreed": 242
+    }
+   }
+  },
+  "18174": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 305,
+    "inFigure": 305,
+    "agreed": 297,
+    "before": {
+     "all": 212,
+     "inFigure": 212,
+     "agreed": 208
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 313,
+    "inFigure": 222,
+    "agreed": 217,
+    "before": {
+     "all": 222,
+     "inFigure": 222,
+     "agreed": 217
+    }
+   }
+  },
+  "18176": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 295,
+    "inFigure": 295,
+    "agreed": 293,
+    "before": {
+     "all": 213,
+     "inFigure": 213,
+     "agreed": 212
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 319,
+    "inFigure": 224,
+    "agreed": 223,
+    "before": {
+     "all": 224,
+     "inFigure": 224,
+     "agreed": 223
+    }
+   }
+  },
+  "18179": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 137,
+    "inFigure": 137,
+    "agreed": 137,
+    "before": {
+     "all": 137,
+     "inFigure": 137,
+     "agreed": 137
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 137,
+    "inFigure": 137,
+    "agreed": 137,
+    "before": {
+     "all": 137,
+     "inFigure": 137,
+     "agreed": 137
+    }
+   }
+  },
+  "18180": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 106,
+    "inFigure": 106,
+    "agreed": 83,
+    "before": {
+     "all": 9,
+     "inFigure": 9,
+     "agreed": 9
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 114,
+    "inFigure": 9,
+    "agreed": 9,
+    "before": {
+     "all": 9,
+     "inFigure": 9,
+     "agreed": 9
+    }
+   }
+  },
+  "18181": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 127,
+    "inFigure": 127,
+    "agreed": 124,
+    "before": {
+     "all": 127,
+     "inFigure": 127,
+     "agreed": 124
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 145,
+    "inFigure": 145,
+    "agreed": 142,
+    "before": {
+     "all": 145,
+     "inFigure": 145,
+     "agreed": 142
+    }
+   }
+  },
+  "18182": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 294,
+    "inFigure": 294,
+    "agreed": 290,
+    "before": {
+     "all": 294,
+     "inFigure": 294,
+     "agreed": 290
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 303,
+    "inFigure": 303,
+    "agreed": 300,
+    "before": {
+     "all": 303,
+     "inFigure": 303,
+     "agreed": 300
+    }
+   }
+  },
+  "18500": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 182,
+    "inFigure": 182,
+    "agreed": 181,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "not comparable",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18501": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 189,
+    "inFigure": 189,
+    "agreed": 187,
+    "before": {
+     "all": 188,
+     "inFigure": 188,
+     "agreed": 186
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 201,
+    "inFigure": 200,
+    "agreed": 199,
+    "before": {
+     "all": 200,
+     "inFigure": 200,
+     "agreed": 199
+    }
+   }
+  },
+  "18502": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 162,
+    "inFigure": 162,
+    "agreed": 161,
+    "before": {
+     "all": 25,
+     "inFigure": 25,
+     "agreed": 25
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 169,
+    "inFigure": 26,
+    "agreed": 26,
+    "before": {
+     "all": 26,
+     "inFigure": 26,
+     "agreed": 26
+    }
+   }
+  },
+  "18503": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 315,
+    "inFigure": 315,
+    "agreed": 314,
+    "before": {
+     "all": 25,
+     "inFigure": 25,
+     "agreed": 25
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 336,
+    "inFigure": 29,
+    "agreed": 29,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   }
+  },
+  "18504": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 237,
+    "inFigure": 237,
+    "agreed": 236,
+    "before": {
+     "all": 37,
+     "inFigure": 37,
+     "agreed": 37
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 239,
+    "inFigure": 37,
+    "agreed": 37,
+    "before": {
+     "all": 37,
+     "inFigure": 37,
+     "agreed": 37
+    }
+   }
+  },
+  "18505": {
+   "set": "exam 4",
+   "new": {
+    "status": "no passive reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18506": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 292,
+    "inFigure": 291,
+    "agreed": 280,
+    "before": {
+     "all": 53,
+     "inFigure": 53,
+     "agreed": 52
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 299,
+    "inFigure": 53,
+    "agreed": 53,
+    "before": {
+     "all": 53,
+     "inFigure": 53,
+     "agreed": 53
+    }
+   }
+  },
+  "18507": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 221,
+    "inFigure": 218,
+    "agreed": 217,
+    "before": {
+     "all": 220,
+     "inFigure": 217,
+     "agreed": 216
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 226,
+    "inFigure": 225,
+    "agreed": 224,
+    "before": {
+     "all": 225,
+     "inFigure": 225,
+     "agreed": 224
+    }
+   }
+  },
+  "18509": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 222,
+    "inFigure": 208,
+    "agreed": 207,
+    "before": {
+     "all": 221,
+     "inFigure": 207,
+     "agreed": 206
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 222,
+    "inFigure": 206,
+    "agreed": 206,
+    "before": {
+     "all": 221,
+     "inFigure": 206,
+     "agreed": 206
+    }
+   }
+  },
+  "18510": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 130,
+    "inFigure": 130,
+    "agreed": 129,
+    "before": {
+     "all": 12,
+     "inFigure": 12,
+     "agreed": 12
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 130,
+    "inFigure": 12,
+    "agreed": 12,
+    "before": {
+     "all": 12,
+     "inFigure": 12,
+     "agreed": 12
+    }
+   }
+  },
+  "18511": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 227,
+    "inFigure": 226,
+    "agreed": 210,
+    "before": {
+     "all": 15,
+     "inFigure": 15,
+     "agreed": 15
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 237,
+    "inFigure": 15,
+    "agreed": 15,
+    "before": {
+     "all": 15,
+     "inFigure": 15,
+     "agreed": 15
+    }
+   }
+  },
+  "18512": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 167,
+    "inFigure": 167,
+    "agreed": 167,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 168,
+    "inFigure": 29,
+    "agreed": 29,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   }
+  },
+  "18513": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 314,
+    "inFigure": 314,
+    "agreed": 306,
+    "before": {
+     "all": 221,
+     "inFigure": 221,
+     "agreed": 215
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 345,
+    "inFigure": 232,
+    "agreed": 229,
+    "before": {
+     "all": 232,
+     "inFigure": 232,
+     "agreed": 229
+    }
+   }
+  },
+  "18514": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 146,
+    "inFigure": 146,
+    "agreed": 139,
+    "before": {
+     "all": 134,
+     "inFigure": 134,
+     "agreed": 127
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 148,
+    "inFigure": 134,
+    "agreed": 129,
+    "before": {
+     "all": 134,
+     "inFigure": 134,
+     "agreed": 129
+    }
+   }
+  },
+  "18515": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 16,
+    "inFigure": 7,
+    "agreed": 3,
+    "before": {
+     "all": 8,
+     "inFigure": 6,
+     "agreed": 2
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 16,
+    "inFigure": 6,
+    "agreed": 2,
+    "before": {
+     "all": 8,
+     "inFigure": 6,
+     "agreed": 2
+    }
+   }
+  },
+  "18516": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 140,
+    "inFigure": 138,
+    "agreed": 130,
+    "before": {
+     "all": 10,
+     "inFigure": 9,
+     "agreed": 8
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 118,
+    "inFigure": 9,
+    "agreed": 8,
+    "before": {
+     "all": 10,
+     "inFigure": 9,
+     "agreed": 8
+    }
+   }
+  },
+  "18518": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 151,
+    "inFigure": 151,
+    "agreed": 148,
+    "before": {
+     "all": 36,
+     "inFigure": 36,
+     "agreed": 36
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 159,
+    "inFigure": 36,
+    "agreed": 36,
+    "before": {
+     "all": 36,
+     "inFigure": 36,
+     "agreed": 36
+    }
+   }
+  },
+  "18519": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 323,
+    "inFigure": 323,
+    "agreed": 322,
+    "before": {
+     "all": 229,
+     "inFigure": 229,
+     "agreed": 228
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 393,
+    "inFigure": 246,
+    "agreed": 243,
+    "before": {
+     "all": 248,
+     "inFigure": 246,
+     "agreed": 243
+    }
+   }
+  },
+  "18521": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 160,
+    "inFigure": 156,
+    "agreed": 132,
+    "before": {
+     "all": 18,
+     "inFigure": 18,
+     "agreed": 17
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 164,
+    "inFigure": 20,
+    "agreed": 19,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 19
+    }
+   }
+  },
+  "18522": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 342,
+    "inFigure": 342,
+    "agreed": 339,
+    "before": {
+     "all": 209,
+     "inFigure": 209,
+     "agreed": 207
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 389,
+    "inFigure": 209,
+    "agreed": 208,
+    "before": {
+     "all": 209,
+     "inFigure": 209,
+     "agreed": 208
+    }
+   }
+  },
+  "18527": {
+   "set": "exam 4",
+   "new": {
+    "status": "no passive reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18535": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 146,
+    "inFigure": 141,
+    "agreed": 141,
+    "before": {
+     "all": 145,
+     "inFigure": 140,
+     "agreed": 140
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 145,
+    "inFigure": 141,
+    "agreed": 141,
+    "before": {
+     "all": 144,
+     "inFigure": 141,
+     "agreed": 141
+    }
+   }
+  },
+  "18536": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 270,
+    "inFigure": 270,
+    "agreed": 265,
+    "before": {
+     "all": 251,
+     "inFigure": 251,
+     "agreed": 246
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 266,
+    "inFigure": 258,
+    "agreed": 254,
+    "before": {
+     "all": 258,
+     "inFigure": 258,
+     "agreed": 254
+    }
+   }
+  },
+  "18537": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 180,
+    "inFigure": 179,
+    "agreed": 178,
+    "before": {
+     "all": 25,
+     "inFigure": 25,
+     "agreed": 25
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 184,
+    "inFigure": 25,
+    "agreed": 25,
+    "before": {
+     "all": 25,
+     "inFigure": 25,
+     "agreed": 25
+    }
+   }
+  },
+  "18538": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 166,
+    "inFigure": 166,
+    "agreed": 160,
+    "before": {
+     "all": 24,
+     "inFigure": 24,
+     "agreed": 24
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 170,
+    "inFigure": 24,
+    "agreed": 24,
+    "before": {
+     "all": 24,
+     "inFigure": 24,
+     "agreed": 24
+    }
+   }
+  },
+  "18539": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 227,
+    "inFigure": 227,
+    "agreed": 227,
+    "before": {
+     "all": 227,
+     "inFigure": 227,
+     "agreed": 227
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 230,
+    "inFigure": 230,
+    "agreed": 225,
+    "before": {
+     "all": 230,
+     "inFigure": 230,
+     "agreed": 225
+    }
+   }
+  },
+  "18540": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 153,
+    "inFigure": 153,
+    "agreed": 133,
+    "before": {
+     "all": 10,
+     "inFigure": 10,
+     "agreed": 9
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 153,
+    "inFigure": 10,
+    "agreed": 9,
+    "before": {
+     "all": 10,
+     "inFigure": 10,
+     "agreed": 9
+    }
+   }
+  },
+  "18600": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 367,
+    "inFigure": 367,
+    "agreed": 357,
+    "before": {
+     "all": 47,
+     "inFigure": 47,
+     "agreed": 47
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 302,
+    "inFigure": 8,
+    "agreed": 8,
+    "before": {
+     "all": 33,
+     "inFigure": 8,
+     "agreed": 8
+    }
+   }
+  },
+  "18602": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 209,
+    "inFigure": 209,
+    "agreed": 201,
+    "before": {
+     "all": 14,
+     "inFigure": 14,
+     "agreed": 14
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 223,
+    "inFigure": 14,
+    "agreed": 14,
+    "before": {
+     "all": 14,
+     "inFigure": 14,
+     "agreed": 14
+    }
+   }
+  },
+  "18603": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 284,
+    "inFigure": 284,
+    "agreed": 283,
+    "before": {
+     "all": 284,
+     "inFigure": 284,
+     "agreed": 283
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 256,
+    "inFigure": 256,
+    "agreed": 256,
+    "before": {
+     "all": 256,
+     "inFigure": 256,
+     "agreed": 256
+    }
+   }
+  },
+  "18604": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 194,
+    "inFigure": 194,
+    "agreed": 192,
+    "before": {
+     "all": 194,
+     "inFigure": 194,
+     "agreed": 192
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 181,
+    "inFigure": 181,
+    "agreed": 180,
+    "before": {
+     "all": 181,
+     "inFigure": 181,
+     "agreed": 180
+    }
+   }
+  },
+  "18606": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 219,
+    "inFigure": 218,
+    "agreed": 211,
+    "before": {
+     "all": 219,
+     "inFigure": 218,
+     "agreed": 211
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 197,
+    "inFigure": 197,
+    "agreed": 193,
+    "before": {
+     "all": 197,
+     "inFigure": 197,
+     "agreed": 193
+    }
+   }
+  },
+  "18607": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 158,
+    "inFigure": 158,
+    "agreed": 154,
+    "before": {
+     "all": 158,
+     "inFigure": 158,
+     "agreed": 154
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 157,
+    "inFigure": 157,
+    "agreed": 157,
+    "before": {
+     "all": 157,
+     "inFigure": 157,
+     "agreed": 157
+    }
+   }
+  },
+  "18608": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 168,
+    "inFigure": 140,
+    "agreed": 136,
+    "before": {
+     "all": 168,
+     "inFigure": 140,
+     "agreed": 136
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 181,
+    "inFigure": 181,
+    "agreed": 178,
+    "before": {
+     "all": 181,
+     "inFigure": 181,
+     "agreed": 178
+    }
+   }
+  },
+  "18609": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 141,
+    "inFigure": 141,
+    "agreed": 140,
+    "before": {
+     "all": 141,
+     "inFigure": 141,
+     "agreed": 140
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 138,
+    "inFigure": 138,
+    "agreed": 138,
+    "before": {
+     "all": 138,
+     "inFigure": 138,
+     "agreed": 138
+    }
+   }
+  },
+  "18626": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 196,
+    "inFigure": 196,
+    "agreed": 195,
+    "before": {
+     "all": 24,
+     "inFigure": 24,
+     "agreed": 24
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 208,
+    "inFigure": 24,
+    "agreed": 24,
+    "before": {
+     "all": 24,
+     "inFigure": 24,
+     "agreed": 24
+    }
+   }
+  },
+  "18627": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 205,
+    "inFigure": 205,
+    "agreed": 197,
+    "before": {
+     "all": 27,
+     "inFigure": 27,
+     "agreed": 27
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 197,
+    "inFigure": 27,
+    "agreed": 27,
+    "before": {
+     "all": 27,
+     "inFigure": 27,
+     "agreed": 27
+    }
+   }
+  },
+  "18628": {
+   "set": "exam 5",
+   "new": {
+    "status": "other page state",
+    "all": 188,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "other page state",
+    "all": 179,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18630": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 161,
+    "inFigure": 124,
+    "agreed": 123,
+    "before": {
+     "all": 160,
+     "inFigure": 124,
+     "agreed": 123
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 153,
+    "inFigure": 153,
+    "agreed": 152,
+    "before": {
+     "all": 153,
+     "inFigure": 153,
+     "agreed": 152
+    }
+   }
+  },
+  "18631": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 187,
+    "inFigure": 187,
+    "agreed": 186,
+    "before": {
+     "all": 187,
+     "inFigure": 187,
+     "agreed": 186
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 183,
+    "inFigure": 183,
+    "agreed": 179,
+    "before": {
+     "all": 183,
+     "inFigure": 183,
+     "agreed": 179
+    }
+   }
+  },
+  "18632": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 113,
+    "inFigure": 113,
+    "agreed": 112,
+    "before": {
+     "all": 113,
+     "inFigure": 113,
+     "agreed": 112
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 115,
+    "inFigure": 115,
+    "agreed": 112,
+    "before": {
+     "all": 115,
+     "inFigure": 115,
+     "agreed": 112
+    }
+   }
+  },
+  "18633": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 296,
+    "inFigure": 295,
+    "agreed": 260,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 252,
+    "inFigure": 29,
+    "agreed": 29,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   }
+  },
+  "18634": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 226,
+    "inFigure": 135,
+    "agreed": 131,
+    "before": {
+     "all": 51,
+     "inFigure": 34,
+     "agreed": 34
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 181,
+    "inFigure": 29,
+    "agreed": 28,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 28
+    }
+   }
+  },
+  "18653": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 223,
+    "inFigure": 223,
+    "agreed": 189,
+    "before": {
+     "all": 31,
+     "inFigure": 31,
+     "agreed": 21
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 215,
+    "inFigure": 30,
+    "agreed": 24,
+    "before": {
+     "all": 30,
+     "inFigure": 30,
+     "agreed": 24
+    }
+   }
+  },
+  "18654": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 105,
+    "inFigure": 105,
+    "agreed": 104,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 99,
+    "inFigure": 28,
+    "agreed": 28,
+    "before": {
+     "all": 29,
+     "inFigure": 28,
+     "agreed": 28
+    }
+   }
+  },
+  "18657": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 336,
+    "inFigure": 330,
+    "agreed": 326,
+    "before": {
+     "all": 330,
+     "inFigure": 330,
+     "agreed": 326
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 279,
+    "inFigure": 272,
+    "agreed": 268,
+    "before": {
+     "all": 272,
+     "inFigure": 272,
+     "agreed": 268
+    }
+   }
+  },
+  "18659": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 190,
+    "inFigure": 190,
+    "agreed": 182,
+    "before": {
+     "all": 190,
+     "inFigure": 190,
+     "agreed": 182
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 192,
+    "inFigure": 192,
+    "agreed": 181,
+    "before": {
+     "all": 192,
+     "inFigure": 192,
+     "agreed": 181
+    }
+   }
+  },
+  "18660": {
+   "set": "exam 5",
+   "new": {
+    "status": "other page state",
+    "all": 246,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "other page state",
+    "all": 204,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18662": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 301,
+    "inFigure": 301,
+    "agreed": 293,
+    "before": {
+     "all": 301,
+     "inFigure": 301,
+     "agreed": 293
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 280,
+    "inFigure": 280,
+    "agreed": 272,
+    "before": {
+     "all": 280,
+     "inFigure": 280,
+     "agreed": 272
+    }
+   }
+  },
+  "18663": {
+   "set": "exam 5",
+   "new": {
+    "status": "other page state",
+    "all": 243,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "other page state",
+    "all": 213,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18676": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 338,
+    "inFigure": 338,
+    "agreed": 335,
+    "before": {
+     "all": 51,
+     "inFigure": 51,
+     "agreed": 51
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 271,
+    "inFigure": 30,
+    "agreed": 28,
+    "before": {
+     "all": 30,
+     "inFigure": 30,
+     "agreed": 28
+    }
+   }
+  },
+  "18678": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 324,
+    "inFigure": 324,
+    "agreed": 318,
+    "before": {
+     "all": 50,
+     "inFigure": 50,
+     "agreed": 50
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 261,
+    "inFigure": 27,
+    "agreed": 27,
+    "before": {
+     "all": 29,
+     "inFigure": 27,
+     "agreed": 27
+    }
+   }
+  },
+  "18679": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 360,
+    "inFigure": 360,
+    "agreed": 358,
+    "before": {
+     "all": 360,
+     "inFigure": 360,
+     "agreed": 358
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 316,
+    "inFigure": 316,
+    "agreed": 315,
+    "before": {
+     "all": 316,
+     "inFigure": 316,
+     "agreed": 315
+    }
+   }
+  },
+  "18685": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 272,
+    "inFigure": 270,
+    "agreed": 263,
+    "before": {
+     "all": 272,
+     "inFigure": 270,
+     "agreed": 263
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 214,
+    "inFigure": 214,
+    "agreed": 209,
+    "before": {
+     "all": 214,
+     "inFigure": 214,
+     "agreed": 209
+    }
+   }
+  },
+  "18686": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 321,
+    "inFigure": 318,
+    "agreed": 316,
+    "before": {
+     "all": 321,
+     "inFigure": 318,
+     "agreed": 316
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 259,
+    "inFigure": 250,
+    "agreed": 248,
+    "before": {
+     "all": 259,
+     "inFigure": 250,
+     "agreed": 248
+    }
+   }
+  },
+  "18688": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 334,
+    "inFigure": 334,
+    "agreed": 328,
+    "before": {
+     "all": 51,
+     "inFigure": 51,
+     "agreed": 50
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 274,
+    "inFigure": 30,
+    "agreed": 29,
+    "before": {
+     "all": 30,
+     "inFigure": 30,
+     "agreed": 29
+    }
+   }
+  },
+  "18689": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 358,
+    "inFigure": 351,
+    "agreed": 334,
+    "before": {
+     "all": 351,
+     "inFigure": 351,
+     "agreed": 334
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 291,
+    "inFigure": 291,
+    "agreed": 282,
+    "before": {
+     "all": 291,
+     "inFigure": 291,
+     "agreed": 282
+    }
+   }
+  },
+  "18702": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 224,
+    "inFigure": 224,
+    "agreed": 222,
+    "before": {
+     "all": 224,
+     "inFigure": 224,
+     "agreed": 222
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 213,
+    "inFigure": 213,
+    "agreed": 206,
+    "before": {
+     "all": 213,
+     "inFigure": 213,
+     "agreed": 206
+    }
+   }
+  },
+  "18704": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 224,
+    "inFigure": 224,
+    "agreed": 221,
+    "before": {
+     "all": 35,
+     "inFigure": 35,
+     "agreed": 35
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 227,
+    "inFigure": 36,
+    "agreed": 36,
+    "before": {
+     "all": 36,
+     "inFigure": 36,
+     "agreed": 36
+    }
+   }
+  },
+  "18705": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 243,
+    "inFigure": 243,
+    "agreed": 242,
+    "before": {
+     "all": 32,
+     "inFigure": 32,
+     "agreed": 32
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 206,
+    "inFigure": 31,
+    "agreed": 31,
+    "before": {
+     "all": 31,
+     "inFigure": 31,
+     "agreed": 31
+    }
+   }
+  },
+  "18706": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 180,
+    "inFigure": 180,
+    "agreed": 176,
+    "before": {
+     "all": 180,
+     "inFigure": 180,
+     "agreed": 176
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 152,
+    "inFigure": 152,
+    "agreed": 150,
+    "before": {
+     "all": 152,
+     "inFigure": 152,
+     "agreed": 150
+    }
+   }
+  },
+  "18708": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 239,
+    "inFigure": 239,
+    "agreed": 237,
+    "before": {
+     "all": 186,
+     "inFigure": 186,
+     "agreed": 185
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 186,
+    "inFigure": 168,
+    "agreed": 167,
+    "before": {
+     "all": 169,
+     "inFigure": 168,
+     "agreed": 167
+    }
+   }
+  },
+  "18709": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 117,
+    "inFigure": 117,
+    "agreed": 87,
+    "before": {
+     "all": 117,
+     "inFigure": 117,
+     "agreed": 87
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 102,
+    "inFigure": 102,
+    "agreed": 102,
+    "before": {
+     "all": 102,
+     "inFigure": 102,
+     "agreed": 102
+    }
+   }
+  },
+  "18710": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 282,
+    "inFigure": 282,
+    "agreed": 271,
+    "before": {
+     "all": 282,
+     "inFigure": 282,
+     "agreed": 271
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 256,
+    "inFigure": 256,
+    "agreed": 249,
+    "before": {
+     "all": 256,
+     "inFigure": 256,
+     "agreed": 249
+    }
+   }
+  },
+  "18712": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 165,
+    "inFigure": 162,
+    "agreed": 156,
+    "before": {
+     "all": 165,
+     "inFigure": 162,
+     "agreed": 156
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 153,
+    "inFigure": 153,
+    "agreed": 146,
+    "before": {
+     "all": 153,
+     "inFigure": 153,
+     "agreed": 146
+    }
+   }
+  }
+ },
+ "159.0.8154.6": {
+  "18100": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 171,
+    "inFigure": 171,
+    "agreed": 170,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "not comparable",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18101": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 123,
+    "inFigure": 123,
+    "agreed": 116,
+    "before": {
+     "all": 23,
+     "inFigure": 23,
+     "agreed": 23
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 140,
+    "inFigure": 37,
+    "agreed": 37,
+    "before": {
+     "all": 37,
+     "inFigure": 37,
+     "agreed": 37
+    }
+   }
+  },
+  "18102": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 187,
+    "inFigure": 187,
+    "agreed": 185,
+    "before": {
+     "all": 186,
+     "inFigure": 186,
+     "agreed": 184
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 191,
+    "inFigure": 190,
+    "agreed": 189,
+    "before": {
+     "all": 190,
+     "inFigure": 190,
+     "agreed": 189
+    }
+   }
+  },
+  "18103": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 203,
+    "inFigure": 202,
+    "agreed": 200,
+    "before": {
+     "all": 202,
+     "inFigure": 201,
+     "agreed": 199
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 205,
+    "inFigure": 204,
+    "agreed": 203,
+    "before": {
+     "all": 204,
+     "inFigure": 204,
+     "agreed": 203
+    }
+   }
+  },
+  "18104": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 150,
+    "inFigure": 149,
+    "agreed": 148,
+    "before": {
+     "all": 13,
+     "inFigure": 13,
+     "agreed": 13
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 165,
+    "inFigure": 18,
+    "agreed": 18,
+    "before": {
+     "all": 18,
+     "inFigure": 18,
+     "agreed": 18
+    }
+   }
+  },
+  "18105": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 65,
+    "inFigure": 58,
+    "agreed": 56,
+    "before": {
+     "all": 57,
+     "inFigure": 57,
+     "agreed": 55
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 65,
+    "inFigure": 57,
+    "agreed": 55,
+    "before": {
+     "all": 57,
+     "inFigure": 57,
+     "agreed": 55
+    }
+   }
+  },
+  "18106": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 202,
+    "inFigure": 202,
+    "agreed": 196,
+    "before": {
+     "all": 201,
+     "inFigure": 201,
+     "agreed": 195
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 208,
+    "inFigure": 207,
+    "agreed": 203,
+    "before": {
+     "all": 207,
+     "inFigure": 207,
+     "agreed": 203
+    }
+   }
+  },
+  "18107": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 330,
+    "inFigure": 326,
+    "agreed": 304,
+    "before": {
+     "all": 1,
+     "inFigure": 1,
+     "agreed": 1
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 335,
+    "inFigure": 1,
+    "agreed": 1,
+    "before": {
+     "all": 1,
+     "inFigure": 1,
+     "agreed": 1
+    }
+   }
+  },
+  "18108": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 183,
+    "inFigure": 183,
+    "agreed": 181,
+    "before": {
+     "all": 18,
+     "inFigure": 18,
+     "agreed": 18
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 186,
+    "inFigure": 20,
+    "agreed": 20,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 20
+    }
+   }
+  },
+  "18109": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 236,
+    "inFigure": 230,
+    "agreed": 226,
+    "before": {
+     "all": 18,
+     "inFigure": 17,
+     "agreed": 17
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 238,
+    "inFigure": 17,
+    "agreed": 17,
+    "before": {
+     "all": 18,
+     "inFigure": 17,
+     "agreed": 17
+    }
+   }
+  },
+  "18110": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 207,
+    "inFigure": 207,
+    "agreed": 205,
+    "before": {
+     "all": 207,
+     "inFigure": 207,
+     "agreed": 205
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 214,
+    "inFigure": 214,
+    "agreed": 214,
+    "before": {
+     "all": 214,
+     "inFigure": 214,
+     "agreed": 214
+    }
+   }
+  },
+  "18111": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 238,
+    "inFigure": 238,
+    "agreed": 238,
+    "before": {
+     "all": 238,
+     "inFigure": 238,
+     "agreed": 238
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 240,
+    "inFigure": 240,
+    "agreed": 240,
+    "before": {
+     "all": 240,
+     "inFigure": 240,
+     "agreed": 240
+    }
+   }
+  },
+  "18112": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 347,
+    "inFigure": 347,
+    "agreed": 130,
+    "before": {
+     "all": 35,
+     "inFigure": 35,
+     "agreed": 28
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 473,
+    "inFigure": 39,
+    "agreed": 39,
+    "before": {
+     "all": 39,
+     "inFigure": 39,
+     "agreed": 39
+    }
+   }
+  },
+  "18113": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 193,
+    "inFigure": 193,
+    "agreed": 193,
+    "before": {
+     "all": 193,
+     "inFigure": 193,
+     "agreed": 193
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 204,
+    "inFigure": 204,
+    "agreed": 204,
+    "before": {
+     "all": 204,
+     "inFigure": 204,
+     "agreed": 204
+    }
+   }
+  },
+  "18114": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 321,
+    "inFigure": 321,
+    "agreed": 318,
+    "before": {
+     "all": 174,
+     "inFigure": 174,
+     "agreed": 174
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 372,
+    "inFigure": 175,
+    "agreed": 174,
+    "before": {
+     "all": 176,
+     "inFigure": 175,
+     "agreed": 174
+    }
+   }
+  },
+  "18115": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 302,
+    "inFigure": 302,
+    "agreed": 296,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18116": {
+   "set": "development",
+   "new": {
+    "status": "other page state",
+    "all": 303,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "other page state",
+    "all": 314,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18117": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 359,
+    "inFigure": 357,
+    "agreed": 355,
+    "before": {
+     "all": 228,
+     "inFigure": 226,
+     "agreed": 225
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 428,
+    "inFigure": 260,
+    "agreed": 257,
+    "before": {
+     "all": 260,
+     "inFigure": 260,
+     "agreed": 257
+    }
+   }
+  },
+  "18118": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 264,
+    "inFigure": 264,
+    "agreed": 264,
+    "before": {
+     "all": 264,
+     "inFigure": 264,
+     "agreed": 264
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 283,
+    "inFigure": 283,
+    "agreed": 283,
+    "before": {
+     "all": 283,
+     "inFigure": 283,
+     "agreed": 283
+    }
+   }
+  },
+  "18120": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 144,
+    "inFigure": 144,
+    "agreed": 141,
+    "before": {
+     "all": 144,
+     "inFigure": 144,
+     "agreed": 141
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 158,
+    "inFigure": 158,
+    "agreed": 141,
+    "before": {
+     "all": 158,
+     "inFigure": 158,
+     "agreed": 141
+    }
+   }
+  },
+  "18121": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 120,
+    "inFigure": 120,
+    "agreed": 120,
+    "before": {
+     "all": 19,
+     "inFigure": 19,
+     "agreed": 19
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 120,
+    "inFigure": 19,
+    "agreed": 19,
+    "before": {
+     "all": 19,
+     "inFigure": 19,
+     "agreed": 19
+    }
+   }
+  },
+  "18122": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 149,
+    "inFigure": 149,
+    "agreed": 147,
+    "before": {
+     "all": 149,
+     "inFigure": 149,
+     "agreed": 147
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 159,
+    "inFigure": 159,
+    "agreed": 156,
+    "before": {
+     "all": 159,
+     "inFigure": 159,
+     "agreed": 156
+    }
+   }
+  },
+  "18123": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 329,
+    "inFigure": 329,
+    "agreed": 325,
+    "before": {
+     "all": 233,
+     "inFigure": 233,
+     "agreed": 230
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 368,
+    "inFigure": 237,
+    "agreed": 233,
+    "before": {
+     "all": 237,
+     "inFigure": 237,
+     "agreed": 233
+    }
+   }
+  },
+  "18124": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 144,
+    "inFigure": 144,
+    "agreed": 142,
+    "before": {
+     "all": 144,
+     "inFigure": 144,
+     "agreed": 142
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 158,
+    "inFigure": 158,
+    "agreed": 141,
+    "before": {
+     "all": 158,
+     "inFigure": 158,
+     "agreed": 141
+    }
+   }
+  },
+  "18125": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 143,
+    "inFigure": 143,
+    "agreed": 137,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 20
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 150,
+    "inFigure": 21,
+    "agreed": 21,
+    "before": {
+     "all": 21,
+     "inFigure": 21,
+     "agreed": 21
+    }
+   }
+  },
+  "18128": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 256,
+    "inFigure": 256,
+    "agreed": 250,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 20
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 272,
+    "inFigure": 26,
+    "agreed": 23,
+    "before": {
+     "all": 26,
+     "inFigure": 26,
+     "agreed": 23
+    }
+   }
+  },
+  "18129": {
+   "set": "development",
+   "new": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 132,
+    "inFigure": 15,
+    "agreed": 15,
+    "before": {
+     "all": 15,
+     "inFigure": 15,
+     "agreed": 15
+    }
+   }
+  },
+  "18130": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 158,
+    "inFigure": 158,
+    "agreed": 157,
+    "before": {
+     "all": 21,
+     "inFigure": 21,
+     "agreed": 21
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 184,
+    "inFigure": 29,
+    "agreed": 29,
+    "before": {
+     "all": 30,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   }
+  },
+  "18131": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 192,
+    "inFigure": 192,
+    "agreed": 189,
+    "before": {
+     "all": 192,
+     "inFigure": 192,
+     "agreed": 189
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 198,
+    "inFigure": 198,
+    "agreed": 196,
+    "before": {
+     "all": 198,
+     "inFigure": 198,
+     "agreed": 196
+    }
+   }
+  },
+  "18132": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 198,
+    "inFigure": 198,
+    "agreed": 196,
+    "before": {
+     "all": 114,
+     "inFigure": 114,
+     "agreed": 113
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 218,
+    "inFigure": 122,
+    "agreed": 122,
+    "before": {
+     "all": 122,
+     "inFigure": 122,
+     "agreed": 122
+    }
+   }
+  },
+  "18133": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 203,
+    "inFigure": 203,
+    "agreed": 199,
+    "before": {
+     "all": 10,
+     "inFigure": 10,
+     "agreed": 10
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 223,
+    "inFigure": 10,
+    "agreed": 10,
+    "before": {
+     "all": 10,
+     "inFigure": 10,
+     "agreed": 10
+    }
+   }
+  },
+  "18134": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 118,
+    "inFigure": 118,
+    "agreed": 117,
+    "before": {
+     "all": 118,
+     "inFigure": 118,
+     "agreed": 117
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 122,
+    "inFigure": 122,
+    "agreed": 121,
+    "before": {
+     "all": 122,
+     "inFigure": 122,
+     "agreed": 121
+    }
+   }
+  },
+  "18135": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 279,
+    "inFigure": 279,
+    "agreed": 255,
+    "before": {
+     "all": 156,
+     "inFigure": 156,
+     "agreed": 137
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 274,
+    "inFigure": 156,
+    "agreed": 136,
+    "before": {
+     "all": 156,
+     "inFigure": 156,
+     "agreed": 136
+    }
+   }
+  },
+  "18137": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 93,
+    "inFigure": 93,
+    "agreed": 93,
+    "before": {
+     "all": 93,
+     "inFigure": 93,
+     "agreed": 93
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 93,
+    "inFigure": 93,
+    "agreed": 93,
+    "before": {
+     "all": 93,
+     "inFigure": 93,
+     "agreed": 93
+    }
+   }
+  },
+  "18139": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 205,
+    "inFigure": 202,
+    "agreed": 191,
+    "before": {
+     "all": 22,
+     "inFigure": 19,
+     "agreed": 19
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 209,
+    "inFigure": 22,
+    "agreed": 22,
+    "before": {
+     "all": 22,
+     "inFigure": 22,
+     "agreed": 22
+    }
+   }
+  },
+  "18140": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 151,
+    "inFigure": 151,
+    "agreed": 143,
+    "before": {
+     "all": 17,
+     "inFigure": 17,
+     "agreed": 16
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 146,
+    "inFigure": 17,
+    "agreed": 16,
+    "before": {
+     "all": 17,
+     "inFigure": 17,
+     "agreed": 16
+    }
+   }
+  },
+  "18141": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 211,
+    "inFigure": 211,
+    "agreed": 209,
+    "before": {
+     "all": 38,
+     "inFigure": 38,
+     "agreed": 38
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 210,
+    "inFigure": 39,
+    "agreed": 38,
+    "before": {
+     "all": 39,
+     "inFigure": 39,
+     "agreed": 38
+    }
+   }
+  },
+  "18142": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 139,
+    "inFigure": 139,
+    "agreed": 138,
+    "before": {
+     "all": 139,
+     "inFigure": 139,
+     "agreed": 138
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 148,
+    "inFigure": 148,
+    "agreed": 147,
+    "before": {
+     "all": 148,
+     "inFigure": 148,
+     "agreed": 147
+    }
+   }
+  },
+  "18144": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 367,
+    "inFigure": 334,
+    "agreed": 332,
+    "before": {
+     "all": 159,
+     "inFigure": 159,
+     "agreed": 158
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 372,
+    "inFigure": 165,
+    "agreed": 158,
+    "before": {
+     "all": 165,
+     "inFigure": 165,
+     "agreed": 158
+    }
+   }
+  },
+  "18145": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 248,
+    "inFigure": 248,
+    "agreed": 244,
+    "before": {
+     "all": 248,
+     "inFigure": 248,
+     "agreed": 244
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 253,
+    "inFigure": 248,
+    "agreed": 246,
+    "before": {
+     "all": 253,
+     "inFigure": 248,
+     "agreed": 246
+    }
+   }
+  },
+  "18146": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 283,
+    "inFigure": 283,
+    "agreed": 275,
+    "before": {
+     "all": 201,
+     "inFigure": 201,
+     "agreed": 194
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 321,
+    "inFigure": 205,
+    "agreed": 203,
+    "before": {
+     "all": 205,
+     "inFigure": 205,
+     "agreed": 203
+    }
+   }
+  },
+  "18148": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 287,
+    "inFigure": 287,
+    "agreed": 286,
+    "before": {
+     "all": 193,
+     "inFigure": 193,
+     "agreed": 193
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 312,
+    "inFigure": 199,
+    "agreed": 199,
+    "before": {
+     "all": 199,
+     "inFigure": 199,
+     "agreed": 199
+    }
+   }
+  },
+  "18149": {
+   "set": "development",
+   "new": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18150": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 143,
+    "inFigure": 142,
+    "agreed": 140,
+    "before": {
+     "all": 143,
+     "inFigure": 142,
+     "agreed": 140
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 148,
+    "inFigure": 148,
+    "agreed": 145,
+    "before": {
+     "all": 148,
+     "inFigure": 148,
+     "agreed": 145
+    }
+   }
+  },
+  "18151": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 149,
+    "inFigure": 149,
+    "agreed": 148,
+    "before": {
+     "all": 22,
+     "inFigure": 22,
+     "agreed": 22
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 169,
+    "inFigure": 22,
+    "agreed": 22,
+    "before": {
+     "all": 22,
+     "inFigure": 22,
+     "agreed": 22
+    }
+   }
+  },
+  "18153": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 160,
+    "inFigure": 160,
+    "agreed": 155,
+    "before": {
+     "all": 160,
+     "inFigure": 160,
+     "agreed": 155
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 167,
+    "inFigure": 167,
+    "agreed": 161,
+    "before": {
+     "all": 167,
+     "inFigure": 167,
+     "agreed": 161
+    }
+   }
+  },
+  "18155": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 161,
+    "inFigure": 161,
+    "agreed": 161,
+    "before": {
+     "all": 161,
+     "inFigure": 161,
+     "agreed": 161
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 177,
+    "inFigure": 171,
+    "agreed": 167,
+    "before": {
+     "all": 177,
+     "inFigure": 171,
+     "agreed": 167
+    }
+   }
+  },
+  "18156": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 262,
+    "inFigure": 262,
+    "agreed": 259,
+    "before": {
+     "all": 35,
+     "inFigure": 35,
+     "agreed": 34
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 272,
+    "inFigure": 35,
+    "agreed": 35,
+    "before": {
+     "all": 35,
+     "inFigure": 35,
+     "agreed": 35
+    }
+   }
+  },
+  "18157": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 168,
+    "inFigure": 135,
+    "agreed": 133,
+    "before": {
+     "all": 167,
+     "inFigure": 135,
+     "agreed": 133
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 173,
+    "inFigure": 173,
+    "agreed": 170,
+    "before": {
+     "all": 173,
+     "inFigure": 173,
+     "agreed": 170
+    }
+   }
+  },
+  "18158": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 186,
+    "inFigure": 186,
+    "agreed": 186,
+    "before": {
+     "all": 186,
+     "inFigure": 186,
+     "agreed": 186
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 190,
+    "inFigure": 190,
+    "agreed": 190,
+    "before": {
+     "all": 190,
+     "inFigure": 190,
+     "agreed": 190
+    }
+   }
+  },
+  "18160": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 292,
+    "inFigure": 292,
+    "agreed": 288,
+    "before": {
+     "all": 40,
+     "inFigure": 40,
+     "agreed": 40
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 316,
+    "inFigure": 46,
+    "agreed": 46,
+    "before": {
+     "all": 46,
+     "inFigure": 46,
+     "agreed": 46
+    }
+   }
+  },
+  "18163": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 204,
+    "inFigure": 204,
+    "agreed": 201,
+    "before": {
+     "all": 204,
+     "inFigure": 204,
+     "agreed": 201
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 206,
+    "inFigure": 206,
+    "agreed": 205,
+    "before": {
+     "all": 206,
+     "inFigure": 206,
+     "agreed": 205
+    }
+   }
+  },
+  "18164": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 189,
+    "inFigure": 189,
+    "agreed": 187,
+    "before": {
+     "all": 11,
+     "inFigure": 11,
+     "agreed": 11
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 198,
+    "inFigure": 12,
+    "agreed": 12,
+    "before": {
+     "all": 12,
+     "inFigure": 12,
+     "agreed": 12
+    }
+   }
+  },
+  "18166": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 359,
+    "inFigure": 359,
+    "agreed": 357,
+    "before": {
+     "all": 37,
+     "inFigure": 37,
+     "agreed": 37
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 372,
+    "inFigure": 20,
+    "agreed": 20,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 20
+    }
+   }
+  },
+  "18167": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 290,
+    "inFigure": 290,
+    "agreed": 287,
+    "before": {
+     "all": 290,
+     "inFigure": 290,
+     "agreed": 287
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 298,
+    "inFigure": 298,
+    "agreed": 298,
+    "before": {
+     "all": 298,
+     "inFigure": 298,
+     "agreed": 298
+    }
+   }
+  },
+  "18170": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 81,
+    "inFigure": 81,
+    "agreed": 64,
+    "before": {
+     "all": 9,
+     "inFigure": 9,
+     "agreed": 7
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 90,
+    "inFigure": 9,
+    "agreed": 8,
+    "before": {
+     "all": 9,
+     "inFigure": 9,
+     "agreed": 8
+    }
+   }
+  },
+  "18171": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 269,
+    "inFigure": 269,
+    "agreed": 268,
+    "before": {
+     "all": 159,
+     "inFigure": 159,
+     "agreed": 159
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 294,
+    "inFigure": 159,
+    "agreed": 159,
+    "before": {
+     "all": 159,
+     "inFigure": 159,
+     "agreed": 159
+    }
+   }
+  },
+  "18173": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 356,
+    "inFigure": 356,
+    "agreed": 355,
+    "before": {
+     "all": 216,
+     "inFigure": 216,
+     "agreed": 216
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 392,
+    "inFigure": 243,
+    "agreed": 242,
+    "before": {
+     "all": 243,
+     "inFigure": 243,
+     "agreed": 242
+    }
+   }
+  },
+  "18174": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 305,
+    "inFigure": 305,
+    "agreed": 294,
+    "before": {
+     "all": 212,
+     "inFigure": 212,
+     "agreed": 208
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 313,
+    "inFigure": 222,
+    "agreed": 217,
+    "before": {
+     "all": 222,
+     "inFigure": 222,
+     "agreed": 217
+    }
+   }
+  },
+  "18176": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 295,
+    "inFigure": 295,
+    "agreed": 293,
+    "before": {
+     "all": 213,
+     "inFigure": 213,
+     "agreed": 212
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 319,
+    "inFigure": 224,
+    "agreed": 223,
+    "before": {
+     "all": 224,
+     "inFigure": 224,
+     "agreed": 223
+    }
+   }
+  },
+  "18179": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 137,
+    "inFigure": 137,
+    "agreed": 137,
+    "before": {
+     "all": 137,
+     "inFigure": 137,
+     "agreed": 137
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 137,
+    "inFigure": 137,
+    "agreed": 137,
+    "before": {
+     "all": 137,
+     "inFigure": 137,
+     "agreed": 137
+    }
+   }
+  },
+  "18180": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 106,
+    "inFigure": 106,
+    "agreed": 83,
+    "before": {
+     "all": 9,
+     "inFigure": 9,
+     "agreed": 9
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 114,
+    "inFigure": 9,
+    "agreed": 9,
+    "before": {
+     "all": 9,
+     "inFigure": 9,
+     "agreed": 9
+    }
+   }
+  },
+  "18181": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 127,
+    "inFigure": 127,
+    "agreed": 124,
+    "before": {
+     "all": 127,
+     "inFigure": 127,
+     "agreed": 124
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 145,
+    "inFigure": 145,
+    "agreed": 142,
+    "before": {
+     "all": 145,
+     "inFigure": 145,
+     "agreed": 142
+    }
+   }
+  },
+  "18182": {
+   "set": "development",
+   "new": {
+    "status": "comparable",
+    "all": 294,
+    "inFigure": 294,
+    "agreed": 291,
+    "before": {
+     "all": 294,
+     "inFigure": 294,
+     "agreed": 291
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 303,
+    "inFigure": 303,
+    "agreed": 300,
+    "before": {
+     "all": 303,
+     "inFigure": 303,
+     "agreed": 300
+    }
+   }
+  },
+  "18500": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 182,
+    "inFigure": 182,
+    "agreed": 181,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "not comparable",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18501": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 189,
+    "inFigure": 189,
+    "agreed": 187,
+    "before": {
+     "all": 188,
+     "inFigure": 188,
+     "agreed": 186
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 201,
+    "inFigure": 200,
+    "agreed": 199,
+    "before": {
+     "all": 200,
+     "inFigure": 200,
+     "agreed": 199
+    }
+   }
+  },
+  "18502": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 162,
+    "inFigure": 162,
+    "agreed": 161,
+    "before": {
+     "all": 25,
+     "inFigure": 25,
+     "agreed": 25
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 169,
+    "inFigure": 26,
+    "agreed": 26,
+    "before": {
+     "all": 26,
+     "inFigure": 26,
+     "agreed": 26
+    }
+   }
+  },
+  "18503": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 315,
+    "inFigure": 315,
+    "agreed": 314,
+    "before": {
+     "all": 25,
+     "inFigure": 25,
+     "agreed": 25
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 336,
+    "inFigure": 29,
+    "agreed": 29,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   }
+  },
+  "18504": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 237,
+    "inFigure": 237,
+    "agreed": 236,
+    "before": {
+     "all": 37,
+     "inFigure": 37,
+     "agreed": 37
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 239,
+    "inFigure": 37,
+    "agreed": 37,
+    "before": {
+     "all": 37,
+     "inFigure": 37,
+     "agreed": 37
+    }
+   }
+  },
+  "18505": {
+   "set": "exam 4",
+   "new": {
+    "status": "no passive reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18506": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 292,
+    "inFigure": 291,
+    "agreed": 285,
+    "before": {
+     "all": 53,
+     "inFigure": 53,
+     "agreed": 52
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 299,
+    "inFigure": 53,
+    "agreed": 53,
+    "before": {
+     "all": 53,
+     "inFigure": 53,
+     "agreed": 53
+    }
+   }
+  },
+  "18507": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 221,
+    "inFigure": 218,
+    "agreed": 217,
+    "before": {
+     "all": 220,
+     "inFigure": 217,
+     "agreed": 216
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 226,
+    "inFigure": 225,
+    "agreed": 225,
+    "before": {
+     "all": 225,
+     "inFigure": 225,
+     "agreed": 225
+    }
+   }
+  },
+  "18509": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 222,
+    "inFigure": 208,
+    "agreed": 207,
+    "before": {
+     "all": 221,
+     "inFigure": 207,
+     "agreed": 206
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 222,
+    "inFigure": 206,
+    "agreed": 204,
+    "before": {
+     "all": 221,
+     "inFigure": 206,
+     "agreed": 204
+    }
+   }
+  },
+  "18510": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 130,
+    "inFigure": 130,
+    "agreed": 130,
+    "before": {
+     "all": 12,
+     "inFigure": 12,
+     "agreed": 12
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 130,
+    "inFigure": 12,
+    "agreed": 12,
+    "before": {
+     "all": 12,
+     "inFigure": 12,
+     "agreed": 12
+    }
+   }
+  },
+  "18511": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 227,
+    "inFigure": 226,
+    "agreed": 211,
+    "before": {
+     "all": 15,
+     "inFigure": 15,
+     "agreed": 15
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 237,
+    "inFigure": 15,
+    "agreed": 15,
+    "before": {
+     "all": 15,
+     "inFigure": 15,
+     "agreed": 15
+    }
+   }
+  },
+  "18512": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 167,
+    "inFigure": 167,
+    "agreed": 167,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 168,
+    "inFigure": 29,
+    "agreed": 29,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   }
+  },
+  "18513": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 314,
+    "inFigure": 314,
+    "agreed": 306,
+    "before": {
+     "all": 221,
+     "inFigure": 221,
+     "agreed": 215
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 345,
+    "inFigure": 232,
+    "agreed": 229,
+    "before": {
+     "all": 232,
+     "inFigure": 232,
+     "agreed": 229
+    }
+   }
+  },
+  "18514": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 146,
+    "inFigure": 146,
+    "agreed": 139,
+    "before": {
+     "all": 134,
+     "inFigure": 134,
+     "agreed": 127
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 148,
+    "inFigure": 134,
+    "agreed": 129,
+    "before": {
+     "all": 134,
+     "inFigure": 134,
+     "agreed": 129
+    }
+   }
+  },
+  "18515": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 16,
+    "inFigure": 7,
+    "agreed": 3,
+    "before": {
+     "all": 8,
+     "inFigure": 6,
+     "agreed": 2
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 16,
+    "inFigure": 6,
+    "agreed": 2,
+    "before": {
+     "all": 8,
+     "inFigure": 6,
+     "agreed": 2
+    }
+   }
+  },
+  "18516": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 140,
+    "inFigure": 138,
+    "agreed": 130,
+    "before": {
+     "all": 10,
+     "inFigure": 9,
+     "agreed": 8
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 118,
+    "inFigure": 9,
+    "agreed": 8,
+    "before": {
+     "all": 10,
+     "inFigure": 9,
+     "agreed": 8
+    }
+   }
+  },
+  "18518": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 151,
+    "inFigure": 151,
+    "agreed": 149,
+    "before": {
+     "all": 36,
+     "inFigure": 36,
+     "agreed": 36
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 159,
+    "inFigure": 36,
+    "agreed": 36,
+    "before": {
+     "all": 36,
+     "inFigure": 36,
+     "agreed": 36
+    }
+   }
+  },
+  "18519": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 323,
+    "inFigure": 323,
+    "agreed": 322,
+    "before": {
+     "all": 229,
+     "inFigure": 229,
+     "agreed": 228
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 393,
+    "inFigure": 246,
+    "agreed": 243,
+    "before": {
+     "all": 248,
+     "inFigure": 246,
+     "agreed": 243
+    }
+   }
+  },
+  "18521": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 160,
+    "inFigure": 156,
+    "agreed": 132,
+    "before": {
+     "all": 18,
+     "inFigure": 18,
+     "agreed": 17
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 164,
+    "inFigure": 20,
+    "agreed": 19,
+    "before": {
+     "all": 20,
+     "inFigure": 20,
+     "agreed": 19
+    }
+   }
+  },
+  "18522": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 342,
+    "inFigure": 342,
+    "agreed": 339,
+    "before": {
+     "all": 209,
+     "inFigure": 209,
+     "agreed": 207
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 389,
+    "inFigure": 209,
+    "agreed": 208,
+    "before": {
+     "all": 209,
+     "inFigure": 209,
+     "agreed": 208
+    }
+   }
+  },
+  "18527": {
+   "set": "exam 4",
+   "new": {
+    "status": "no passive reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "no fleet reading",
+    "all": 0,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18535": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 146,
+    "inFigure": 141,
+    "agreed": 141,
+    "before": {
+     "all": 145,
+     "inFigure": 140,
+     "agreed": 140
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 145,
+    "inFigure": 141,
+    "agreed": 141,
+    "before": {
+     "all": 144,
+     "inFigure": 141,
+     "agreed": 141
+    }
+   }
+  },
+  "18536": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 270,
+    "inFigure": 270,
+    "agreed": 265,
+    "before": {
+     "all": 251,
+     "inFigure": 251,
+     "agreed": 246
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 266,
+    "inFigure": 258,
+    "agreed": 254,
+    "before": {
+     "all": 258,
+     "inFigure": 258,
+     "agreed": 254
+    }
+   }
+  },
+  "18537": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 180,
+    "inFigure": 179,
+    "agreed": 178,
+    "before": {
+     "all": 25,
+     "inFigure": 25,
+     "agreed": 25
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 184,
+    "inFigure": 25,
+    "agreed": 25,
+    "before": {
+     "all": 25,
+     "inFigure": 25,
+     "agreed": 25
+    }
+   }
+  },
+  "18538": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 166,
+    "inFigure": 166,
+    "agreed": 160,
+    "before": {
+     "all": 24,
+     "inFigure": 24,
+     "agreed": 24
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 170,
+    "inFigure": 24,
+    "agreed": 24,
+    "before": {
+     "all": 24,
+     "inFigure": 24,
+     "agreed": 24
+    }
+   }
+  },
+  "18539": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 227,
+    "inFigure": 227,
+    "agreed": 227,
+    "before": {
+     "all": 227,
+     "inFigure": 227,
+     "agreed": 227
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 230,
+    "inFigure": 230,
+    "agreed": 230,
+    "before": {
+     "all": 230,
+     "inFigure": 230,
+     "agreed": 230
+    }
+   }
+  },
+  "18540": {
+   "set": "exam 4",
+   "new": {
+    "status": "comparable",
+    "all": 153,
+    "inFigure": 153,
+    "agreed": 133,
+    "before": {
+     "all": 10,
+     "inFigure": 10,
+     "agreed": 9
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 153,
+    "inFigure": 10,
+    "agreed": 9,
+    "before": {
+     "all": 10,
+     "inFigure": 10,
+     "agreed": 9
+    }
+   }
+  },
+  "18600": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 367,
+    "inFigure": 367,
+    "agreed": 357,
+    "before": {
+     "all": 47,
+     "inFigure": 47,
+     "agreed": 47
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 302,
+    "inFigure": 8,
+    "agreed": 8,
+    "before": {
+     "all": 33,
+     "inFigure": 8,
+     "agreed": 8
+    }
+   }
+  },
+  "18602": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 209,
+    "inFigure": 209,
+    "agreed": 203,
+    "before": {
+     "all": 14,
+     "inFigure": 14,
+     "agreed": 14
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 223,
+    "inFigure": 14,
+    "agreed": 14,
+    "before": {
+     "all": 14,
+     "inFigure": 14,
+     "agreed": 14
+    }
+   }
+  },
+  "18603": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 284,
+    "inFigure": 284,
+    "agreed": 283,
+    "before": {
+     "all": 284,
+     "inFigure": 284,
+     "agreed": 283
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 256,
+    "inFigure": 256,
+    "agreed": 256,
+    "before": {
+     "all": 256,
+     "inFigure": 256,
+     "agreed": 256
+    }
+   }
+  },
+  "18604": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 194,
+    "inFigure": 194,
+    "agreed": 191,
+    "before": {
+     "all": 194,
+     "inFigure": 194,
+     "agreed": 191
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 181,
+    "inFigure": 181,
+    "agreed": 180,
+    "before": {
+     "all": 181,
+     "inFigure": 181,
+     "agreed": 180
+    }
+   }
+  },
+  "18606": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 219,
+    "inFigure": 218,
+    "agreed": 211,
+    "before": {
+     "all": 219,
+     "inFigure": 218,
+     "agreed": 211
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 197,
+    "inFigure": 197,
+    "agreed": 193,
+    "before": {
+     "all": 197,
+     "inFigure": 197,
+     "agreed": 193
+    }
+   }
+  },
+  "18607": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 158,
+    "inFigure": 158,
+    "agreed": 154,
+    "before": {
+     "all": 158,
+     "inFigure": 158,
+     "agreed": 154
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 157,
+    "inFigure": 157,
+    "agreed": 157,
+    "before": {
+     "all": 157,
+     "inFigure": 157,
+     "agreed": 157
+    }
+   }
+  },
+  "18608": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 168,
+    "inFigure": 140,
+    "agreed": 136,
+    "before": {
+     "all": 168,
+     "inFigure": 140,
+     "agreed": 136
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 181,
+    "inFigure": 181,
+    "agreed": 178,
+    "before": {
+     "all": 181,
+     "inFigure": 181,
+     "agreed": 178
+    }
+   }
+  },
+  "18609": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 141,
+    "inFigure": 141,
+    "agreed": 140,
+    "before": {
+     "all": 141,
+     "inFigure": 141,
+     "agreed": 140
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 138,
+    "inFigure": 138,
+    "agreed": 138,
+    "before": {
+     "all": 138,
+     "inFigure": 138,
+     "agreed": 138
+    }
+   }
+  },
+  "18626": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 196,
+    "inFigure": 196,
+    "agreed": 195,
+    "before": {
+     "all": 24,
+     "inFigure": 24,
+     "agreed": 24
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 208,
+    "inFigure": 24,
+    "agreed": 24,
+    "before": {
+     "all": 24,
+     "inFigure": 24,
+     "agreed": 24
+    }
+   }
+  },
+  "18627": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 205,
+    "inFigure": 205,
+    "agreed": 197,
+    "before": {
+     "all": 27,
+     "inFigure": 27,
+     "agreed": 27
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 197,
+    "inFigure": 27,
+    "agreed": 27,
+    "before": {
+     "all": 27,
+     "inFigure": 27,
+     "agreed": 27
+    }
+   }
+  },
+  "18628": {
+   "set": "exam 5",
+   "new": {
+    "status": "other page state",
+    "all": 188,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "other page state",
+    "all": 179,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18630": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 161,
+    "inFigure": 124,
+    "agreed": 123,
+    "before": {
+     "all": 160,
+     "inFigure": 124,
+     "agreed": 123
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 153,
+    "inFigure": 153,
+    "agreed": 151,
+    "before": {
+     "all": 153,
+     "inFigure": 153,
+     "agreed": 151
+    }
+   }
+  },
+  "18631": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 187,
+    "inFigure": 187,
+    "agreed": 186,
+    "before": {
+     "all": 187,
+     "inFigure": 187,
+     "agreed": 186
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 183,
+    "inFigure": 183,
+    "agreed": 183,
+    "before": {
+     "all": 183,
+     "inFigure": 183,
+     "agreed": 183
+    }
+   }
+  },
+  "18632": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 113,
+    "inFigure": 113,
+    "agreed": 112,
+    "before": {
+     "all": 113,
+     "inFigure": 113,
+     "agreed": 112
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 115,
+    "inFigure": 115,
+    "agreed": 112,
+    "before": {
+     "all": 115,
+     "inFigure": 115,
+     "agreed": 112
+    }
+   }
+  },
+  "18633": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 296,
+    "inFigure": 295,
+    "agreed": 260,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 252,
+    "inFigure": 29,
+    "agreed": 29,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   }
+  },
+  "18634": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 226,
+    "inFigure": 135,
+    "agreed": 131,
+    "before": {
+     "all": 51,
+     "inFigure": 34,
+     "agreed": 34
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 181,
+    "inFigure": 29,
+    "agreed": 28,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 28
+    }
+   }
+  },
+  "18653": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 223,
+    "inFigure": 223,
+    "agreed": 189,
+    "before": {
+     "all": 31,
+     "inFigure": 31,
+     "agreed": 21
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 215,
+    "inFigure": 30,
+    "agreed": 24,
+    "before": {
+     "all": 30,
+     "inFigure": 30,
+     "agreed": 24
+    }
+   }
+  },
+  "18654": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 105,
+    "inFigure": 105,
+    "agreed": 104,
+    "before": {
+     "all": 29,
+     "inFigure": 29,
+     "agreed": 29
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 99,
+    "inFigure": 28,
+    "agreed": 28,
+    "before": {
+     "all": 29,
+     "inFigure": 28,
+     "agreed": 28
+    }
+   }
+  },
+  "18657": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 336,
+    "inFigure": 330,
+    "agreed": 326,
+    "before": {
+     "all": 330,
+     "inFigure": 330,
+     "agreed": 326
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 279,
+    "inFigure": 272,
+    "agreed": 268,
+    "before": {
+     "all": 272,
+     "inFigure": 272,
+     "agreed": 268
+    }
+   }
+  },
+  "18659": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 190,
+    "inFigure": 190,
+    "agreed": 182,
+    "before": {
+     "all": 190,
+     "inFigure": 190,
+     "agreed": 182
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 192,
+    "inFigure": 192,
+    "agreed": 180,
+    "before": {
+     "all": 192,
+     "inFigure": 192,
+     "agreed": 180
+    }
+   }
+  },
+  "18660": {
+   "set": "exam 5",
+   "new": {
+    "status": "other page state",
+    "all": 246,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "other page state",
+    "all": 204,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18662": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 301,
+    "inFigure": 301,
+    "agreed": 297,
+    "before": {
+     "all": 301,
+     "inFigure": 301,
+     "agreed": 297
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 280,
+    "inFigure": 280,
+    "agreed": 276,
+    "before": {
+     "all": 280,
+     "inFigure": 280,
+     "agreed": 276
+    }
+   }
+  },
+  "18663": {
+   "set": "exam 5",
+   "new": {
+    "status": "other page state",
+    "all": 243,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   },
+   "old": {
+    "status": "other page state",
+    "all": 213,
+    "inFigure": 0,
+    "agreed": 0,
+    "before": {
+     "all": 0,
+     "inFigure": 0,
+     "agreed": 0
+    }
+   }
+  },
+  "18676": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 338,
+    "inFigure": 338,
+    "agreed": 334,
+    "before": {
+     "all": 51,
+     "inFigure": 51,
+     "agreed": 51
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 271,
+    "inFigure": 30,
+    "agreed": 28,
+    "before": {
+     "all": 30,
+     "inFigure": 30,
+     "agreed": 28
+    }
+   }
+  },
+  "18678": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 324,
+    "inFigure": 324,
+    "agreed": 323,
+    "before": {
+     "all": 50,
+     "inFigure": 50,
+     "agreed": 50
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 261,
+    "inFigure": 27,
+    "agreed": 27,
+    "before": {
+     "all": 29,
+     "inFigure": 27,
+     "agreed": 27
+    }
+   }
+  },
+  "18679": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 360,
+    "inFigure": 360,
+    "agreed": 358,
+    "before": {
+     "all": 360,
+     "inFigure": 360,
+     "agreed": 358
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 316,
+    "inFigure": 316,
+    "agreed": 314,
+    "before": {
+     "all": 316,
+     "inFigure": 316,
+     "agreed": 314
+    }
+   }
+  },
+  "18685": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 272,
+    "inFigure": 270,
+    "agreed": 269,
+    "before": {
+     "all": 272,
+     "inFigure": 270,
+     "agreed": 269
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 214,
+    "inFigure": 214,
+    "agreed": 213,
+    "before": {
+     "all": 214,
+     "inFigure": 214,
+     "agreed": 213
+    }
+   }
+  },
+  "18686": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 321,
+    "inFigure": 318,
+    "agreed": 316,
+    "before": {
+     "all": 321,
+     "inFigure": 318,
+     "agreed": 316
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 259,
+    "inFigure": 250,
+    "agreed": 247,
+    "before": {
+     "all": 259,
+     "inFigure": 250,
+     "agreed": 247
+    }
+   }
+  },
+  "18688": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 334,
+    "inFigure": 334,
+    "agreed": 332,
+    "before": {
+     "all": 51,
+     "inFigure": 51,
+     "agreed": 50
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 274,
+    "inFigure": 30,
+    "agreed": 29,
+    "before": {
+     "all": 30,
+     "inFigure": 30,
+     "agreed": 29
+    }
+   }
+  },
+  "18689": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 358,
+    "inFigure": 351,
+    "agreed": 340,
+    "before": {
+     "all": 351,
+     "inFigure": 351,
+     "agreed": 340
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 291,
+    "inFigure": 291,
+    "agreed": 280,
+    "before": {
+     "all": 291,
+     "inFigure": 291,
+     "agreed": 280
+    }
+   }
+  },
+  "18702": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 224,
+    "inFigure": 224,
+    "agreed": 222,
+    "before": {
+     "all": 224,
+     "inFigure": 224,
+     "agreed": 222
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 213,
+    "inFigure": 213,
+    "agreed": 212,
+    "before": {
+     "all": 213,
+     "inFigure": 213,
+     "agreed": 212
+    }
+   }
+  },
+  "18704": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 224,
+    "inFigure": 224,
+    "agreed": 221,
+    "before": {
+     "all": 35,
+     "inFigure": 35,
+     "agreed": 35
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 227,
+    "inFigure": 36,
+    "agreed": 36,
+    "before": {
+     "all": 36,
+     "inFigure": 36,
+     "agreed": 36
+    }
+   }
+  },
+  "18705": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 243,
+    "inFigure": 243,
+    "agreed": 242,
+    "before": {
+     "all": 32,
+     "inFigure": 32,
+     "agreed": 32
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 206,
+    "inFigure": 31,
+    "agreed": 31,
+    "before": {
+     "all": 31,
+     "inFigure": 31,
+     "agreed": 31
+    }
+   }
+  },
+  "18706": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 180,
+    "inFigure": 180,
+    "agreed": 177,
+    "before": {
+     "all": 180,
+     "inFigure": 180,
+     "agreed": 177
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 152,
+    "inFigure": 152,
+    "agreed": 150,
+    "before": {
+     "all": 152,
+     "inFigure": 152,
+     "agreed": 150
+    }
+   }
+  },
+  "18708": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 239,
+    "inFigure": 239,
+    "agreed": 237,
+    "before": {
+     "all": 186,
+     "inFigure": 186,
+     "agreed": 185
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 186,
+    "inFigure": 168,
+    "agreed": 168,
+    "before": {
+     "all": 169,
+     "inFigure": 168,
+     "agreed": 168
+    }
+   }
+  },
+  "18709": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 117,
+    "inFigure": 117,
+    "agreed": 87,
+    "before": {
+     "all": 117,
+     "inFigure": 117,
+     "agreed": 87
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 102,
+    "inFigure": 102,
+    "agreed": 102,
+    "before": {
+     "all": 102,
+     "inFigure": 102,
+     "agreed": 102
+    }
+   }
+  },
+  "18710": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 282,
+    "inFigure": 282,
+    "agreed": 271,
+    "before": {
+     "all": 282,
+     "inFigure": 282,
+     "agreed": 271
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 256,
+    "inFigure": 256,
+    "agreed": 249,
+    "before": {
+     "all": 256,
+     "inFigure": 256,
+     "agreed": 249
+    }
+   }
+  },
+  "18712": {
+   "set": "exam 5",
+   "new": {
+    "status": "comparable",
+    "all": 165,
+    "inFigure": 162,
+    "agreed": 156,
+    "before": {
+     "all": 165,
+     "inFigure": 162,
+     "agreed": 156
+    }
+   },
+   "old": {
+    "status": "comparable",
+    "all": 153,
+    "inFigure": 153,
+    "agreed": 146,
+    "before": {
+     "all": 153,
+     "inFigure": 153,
+     "agreed": 146
+    }
+   }
+  }
+ }
+}

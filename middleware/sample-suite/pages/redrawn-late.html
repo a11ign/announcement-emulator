@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Redrawn late</title></head>
+<body>
+<main id="shelf">
+  <h1>Shelf</h1>
+  <ul>
+    <li><a href="#1">Title 1</a></li><li><a href="#2">Title 2</a></li><li><a href="#3">Title 3</a></li><li><a href="#4">Title 4</a></li><li><a href="#5">Title 5</a></li>
+    <li><a href="#6">Title 6</a></li><li><a href="#7">Title 7</a></li><li><a href="#8">Title 8</a></li><li><a href="#9">Title 9</a></li><li><a href="#10">Title 10</a></li>
+  </ul>
+  <h2 id="last">More to read</h2>
+</main>
+<script>
+  // A page whose script fails to take over what was sent: it empties it, and draws it again a while later (A11-875). `?never` leaves it empty.
+  const shelf = document.getElementById("shelf");
+  const sent = shelf.innerHTML;
+  shelf.innerHTML = "<p>Loading</p>";
+  if (!location.search.includes("never")) setTimeout(() => { shelf.innerHTML = sent; }, 6000);
+</script>
+</body>
+</html>

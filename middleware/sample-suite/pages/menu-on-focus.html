@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Menu on focus</title>
+<style>#books ul { display: none } #books.open ul { display: block }</style></head>
+<body>
+<nav aria-label="Main">
+  <a href="#home">Home</a>
+  <div id="books">
+    <a href="#books-top">Books</a>
+    <ul><li><a href="#fiction">All Fiction</a></li><li><a href="#mystery">Mystery</a></li></ul>
+  </div>
+  <a href="#kids">Kids</a>
+</nav>
+<script>
+  // A submenu that opens 200 ms after its link takes the focus, as the menu of the saved page 18112 does (A11-875), and closes when the focus leaves it.
+  const books = document.getElementById("books");
+  let opening;
+  books.addEventListener("focusin", () => { clearTimeout(opening); opening = setTimeout(() => books.classList.add("open"), 200); });
+  books.addEventListener("focusout", (event) => { if (!books.contains(event.relatedTarget)) { clearTimeout(opening); books.classList.remove("open"); } });
+</script>
+</body>
+</html>
