@@ -74,4 +74,14 @@ The lean linux-x64 bundle gives the same bytes as the full layout over 144 repla
 
 ## Memory (A11-812)
 
-To be filled in from the last run: the two heaviest recordings, 45 page walks and more in one process, on both bundles.
+One reader process, recordings replayed (several fed to one predictor as one run), resident and swap at the start of each page. MB is 1024 KB. In every run the reader held one buffer at most, so A11-812's fix holds.
+
+| Recordings | Pages in one process | Peak, NVDA 2026.1.1 | Peak, NVDA 2026.3.2 |
+|---|---|---|---|
+| A11-812's own two (pass 31, 159.0.8154.6, `pages-000` then `pages-001`) | 32 | 253 MB | **256 MB** |
+| `pages-000` alone | 16 | 240 MB (A11-812) | 240 MB |
+| `pages-001` alone | 16 | 195 MB (A11-812) | 199 MB |
+| The two heaviest of pass `a809-4b` (160.0.8195.19, `pages-005` then `pages-002`) | 41 | 561 MB | 558 MB |
+
+* **The mark, 300 MB over 30 pages, is met on the pages it was set on**, with no steady growth: 254 to 256 MB from the 19th page to the 32nd.
+* **It is not met on the heaviest pages, by either version.** There the memory goes up in steps at some pages and stays (494 MB from the 19th page to the 34th). The move adds nothing to it. What holds it was not looked into.
