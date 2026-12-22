@@ -1,11 +1,12 @@
-# A11-876, step 1 of 3: score a few pages of any kept reading, before and after
+# A11-876, step 2 of 3: the replay takes a few pages, and a whole replay says why
 
-`middleware/agreement/only_pages.py` scores the pages asked for, and a small guard set, from a kept reading, against a named pass or the last full one. The report is headed "These pages only, not the figure" and writes no `dev-figure.json`, no `scored/` of a pass and no summed rate. `score_round.sh` is the scoring of one round, as `dev_loop.sh` does it.
+`replay_pass.sh <out> --only <ports | worst:n | cause:name>` replays the whole recordings that hold those pages and no others, and reports the pages before and after under "These pages only, not the figure". `replay_pass.sh <out> --full "<why>"` replays the whole set and writes the reason into `pass.json`. With neither, over a full recording, it prints both forms and exits 2.
 
-The commands need no browser, no NVDA source and no fleet.
+The tests need no browser, no NVDA source and no fleet.
 
 Acceptance:
 
 ```bash
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_replay_pass.py'
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_only_pages.py'
 ```
