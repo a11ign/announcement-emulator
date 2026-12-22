@@ -55,17 +55,17 @@ class TheNodeThatTakesTheFocus(unittest.TestCase):
 
 class TheNameOfAnElementThatHasTheFocus(unittest.TestCase):
     def test_a_node_the_tree_read_with_no_name_is_named_by_what_the_browser_said_of_the_element(self):
-        self.assertEqual(predict.named_on_focus(button(1, ''), {'axName': 'Featured Favourite this event'}), 'Featured Favourite this event')
+        self.assertEqual(predict.named_on_focus(None, button(1, ''), {'axName': 'Featured Favourite this event'}), 'Featured Favourite this event')
 
     def test_a_name_that_is_not_text_is_no_name(self):
-        self.assertIsNone(predict.named_on_focus(button(1, ''), {'axName': 7}))
+        self.assertIsNone(predict.named_on_focus(None, button(1, ''), {'axName': 7}))
 
     def test_a_node_the_tree_named_keeps_its_name(self):
-        self.assertIsNone(predict.named_on_focus(button(1, 'Save'), {'axName': 'Save as'}))
+        self.assertIsNone(predict.named_on_focus(None, button(1, 'Save'), {'axName': 'Save as'}))
 
     def test_a_browser_that_said_no_name_or_nothing_gives_none(self):
         for event in ({'axName': ''}, {'axName': '  '}, {}, {'axIgnored': ['notRendered']}, None):
-            self.assertIsNone(predict.named_on_focus(button(1, ''), event), event)
+            self.assertIsNone(predict.named_on_focus(None, button(1, ''), event), event)
 
 
 class TheTreesAroundAMove(unittest.TestCase):
