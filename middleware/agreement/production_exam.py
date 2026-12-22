@@ -186,7 +186,7 @@ def shown(record):
     """(the address, the page's title) a capture's browser showed, or None for one that failed."""
     if measure.fleet_channels(record) is None: return None
     capture = record['capture']
-    return capture.get('url'), page_title(next((e.get('title') for e in capture.get('diagnostics', []) if e.get('event') == 'documentReady'), None))
+    return capture.get('url'), page_title((measure.last_mark(capture, 'documentReady') or {}).get('title'))
 
 
 # Edge's error pages (A11-642): the document at an address of the browser's own, the walk's own tab named for a network error, or the error page's heading. A link or a paragraph saying so is a page's.

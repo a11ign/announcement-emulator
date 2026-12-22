@@ -69,10 +69,6 @@
      "1": "capture-host-18115-f5f9b956.f1.json",
      "2": "capture-host-18115-f5f9b956.f2.json"
     },
-    "http://capture-host:18116/": {
-     "1": "capture-host-18116-d90ca448.f1.json",
-     "2": "capture-host-18116-d90ca448.f2.json"
-    },
     "http://capture-host:18117/": {
      "1": "capture-host-18117-3e356c50.f1.json",
      "2": "capture-host-18117-3e356c50.f2.json"
@@ -279,6 +275,17 @@
     "http://capture-host:18149/": {
      "1": "capture-host-18149-94bd9ee5.f1.json",
      "2": "capture-host-18149-94bd9ee5.f2.json"
+    }
+   }
+  },
+  {
+   "job": "fj-20261222T204846Z-17ed24",
+   "label": "A11-872",
+   "submittedAt": "2026-12-22T20:48:46.382Z",
+   "names": {
+    "http://capture-host:18116/": {
+     "1": "capture-host-18116-d90ca448.f1.json",
+     "2": "capture-host-18116-d90ca448.f2.json"
     }
    }
   }

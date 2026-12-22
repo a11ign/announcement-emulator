@@ -28,11 +28,14 @@ def step_plan(record):
     was given. `forward` is, for each type whose backward walk ended `budget`, how its sweep went on (`sweep.forward`), whatever that says: a value this model does not walk is for `walks_forward` to refuse, not to hide. `head` is `{type: True}` for each type whose `sweep` mark has a `head`, whatever stop sent it to the top, and the plan has no such key where none has:
     a record made before A11-810 gives the plan it always gave."""
     diagnostics = (((record or {}).get('capture') or {}).get('diagnostics')) or []
-    marks = [e for e in diagnostics if isinstance(e, dict) and e.get('event') == 'sweepStepPlan' and e.get('fromCensus') is True and isinstance(e.get('caps'), dict)]
+    marks = [(at, e) for at, e in enumerate(diagnostics) if isinstance(e, dict) and e.get('event') == 'sweepStepPlan' and e.get('fromCensus') is True and isinstance(e.get('caps'), dict)]
     if not marks: return None
-    caps = {label: cap for label, cap in marks[0]['caps'].items() if whole(cap)}
+    planned_at, last_plan = marks[-1]
+    caps = {label: cap for label, cap in last_plan['caps'].items() if whole(cap)}
     if not caps: return None
-    sweeps = [e for e in diagnostics if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str)]
+    # the last attempt's sweeps only: a recovered capture can hold a discarded attempt's before them (A11-865). The worker marks `documentReady` before its sweeps and the plan after them.
+    began_at = max((at for at, e in enumerate(diagnostics[:planned_at]) if isinstance(e, dict) and e.get('event') == 'documentReady'), default=0)
+    sweeps = [e for e in diagnostics[began_at:] if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str)]
     forward = {}
     for e in sweeps:
         if e['type'] in caps and e.get('prevStop') == 'budget' and e['type'] not in forward and e.get('forward') is not None: forward[e['type']] = e['forward']

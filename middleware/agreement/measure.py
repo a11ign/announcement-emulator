@@ -153,12 +153,17 @@ def first_lap(stops):
 
 # ---- what each side said, as lists per channel
 
+def last_mark(capture, event):
+    """The capture's last diagnostic mark of this event, or None. A recovered capture can hold the discarded attempt's marks before the last attempt's (A11-865)."""
+    return next((e for e in reversed(capture.get('diagnostics', [])) if e.get('event') == event), None)
+
+
 def fleet_channels(record):
     """The oracle's lists, or None if the capture did not succeed."""
     cap = (record or {}).get('capture') or {}
     if (record or {}).get('status') != 200 or cap.get('error') or 'structure' not in cap: return None
     interaction, typed = cap.get('interaction') or {}, (cap.get('interaction') or {}).get('typedFeedback') or {}
-    title = next((e.get('title') for e in cap.get('diagnostics', []) if e.get('event') == 'documentReady'), None)
+    title = (last_mark(cap, 'documentReady') or {}).get('title')
     out = {'title': [title] if title else [], 'stops': list(interaction.get('focusOrder') or []), 'field': [typed['focusBefore']] if typed.get('typed') and typed.get('focusBefore') else [],
            'typed': (typed.get('echoed') or '').split() if typed.get('typed') else []}
     out.update({ch: list(cap['structure'].get(ch, [])) for ch in LISTS})
@@ -166,9 +171,8 @@ def fleet_channels(record):
 
 
 def fleet_census(record):
-    for e in ((record or {}).get('capture') or {}).get('diagnostics', []):
-        if e.get('event') == 'structureCensus': return {k: e.get(k) for k in ('heading', 'link')}
-    return None
+    census = last_mark((record or {}).get('capture') or {}, 'structureCensus')
+    return None if census is None else {k: census.get(k) for k in ('heading', 'link')}
 
 
 def left_open(record):

@@ -41,3 +41,5 @@ From the job's own report (`selfAgreement`, 38 pages). The old figure, 98.9% (47
 ## Pages left out
 
 None. `fleet-records.tar.gz` holds 76 records, two readings for each page.
+
+**Records replaced by A11-872 (2026-12-22):** 18628, 18660 and 18663 (both passes), with Osano blocked. The job table and the self-agreement figures above are of the records as A11-833 captured them. See [the write-up](../dev-loop/a11-872/README.md).
