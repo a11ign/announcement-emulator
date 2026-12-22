@@ -1,0 +1,12 @@
+{
+ "foresayCommit": "480ee91af467454767438704b7d7743db6e8a1a8",
+ "originMainAtNaming": "480ee91af467454767438704b7d7743db6e8a1a8",
+ "readThrough": "this branch's worktree, origin/main merged (0ce0b3d): emu/, q3/, pins.env and middleware/{runtime,src,bundle,sample-suite} are identical to the commit above; macOS reads that commit through the stamp",
+ "scorerCommit": "480ee91af467454767438704b7d7743db6e8a1a8",
+ "scorerFilesDifferFromFreeze": false,
+ "freezeObjectsThatDiffer": ["middleware/runtime", "middleware/src (both Foresay, moved by the A11-809 merge)"],
+ "namedAt": "2026-12-22T03:03:53Z",
+ "captureFinishedBefore": "2026-12-22T03:01:41Z (jobs fj-20261222T011541Z-2065db and fj-20261222T024626Z-3da2cd)",
+ "firstReadingStartsAfter": "2026-12-22T03:03:53Z",
+ "note": "a 160 reading started at 03:03:36Z before this file was written; it was stopped within a minute, kept nothing and was never scored"
+}

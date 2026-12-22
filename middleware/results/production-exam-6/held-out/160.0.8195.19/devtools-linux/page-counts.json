@@ -1,0 +1,150 @@
+{
+ "http://capture-host:18802/": {
+  "agreed": 31,
+  "units": 31
+ },
+ "http://capture-host:18804/": {
+  "agreed": 19,
+  "units": 20
+ },
+ "http://capture-host:18805/": {
+  "agreed": 300,
+  "units": 322
+ },
+ "http://capture-host:18806/": {
+  "agreed": 29,
+  "units": 29
+ },
+ "http://capture-host:18807/": {
+  "agreed": 31,
+  "units": 31
+ },
+ "http://capture-host:18808/": {
+  "agreed": 21,
+  "units": 21
+ },
+ "http://capture-host:18809/": {
+  "agreed": 12,
+  "units": 13
+ },
+ "http://capture-host:18825/": {
+  "agreed": 24,
+  "units": 24
+ },
+ "http://capture-host:18827/": {
+  "agreed": 104,
+  "units": 104
+ },
+ "http://capture-host:18828/": {
+  "agreed": 170,
+  "units": 172
+ },
+ "http://capture-host:18829/": {
+  "agreed": 248,
+  "units": 249
+ },
+ "http://capture-host:18830/": {
+  "agreed": 31,
+  "units": 33
+ },
+ "http://capture-host:18831/": {
+  "agreed": 31,
+  "units": 34
+ },
+ "http://capture-host:18832/": {
+  "agreed": 30,
+  "units": 30
+ },
+ "http://capture-host:18833/": {
+  "agreed": 238,
+  "units": 245
+ },
+ "http://capture-host:18850/": {
+  "agreed": 157,
+  "units": 157
+ },
+ "http://capture-host:18851/": {
+  "agreed": 259,
+  "units": 260
+ },
+ "http://capture-host:18853/": {
+  "agreed": 28,
+  "units": 28
+ },
+ "http://capture-host:18854/": {
+  "agreed": 1,
+  "units": 24
+ },
+ "http://capture-host:18856/": {
+  "agreed": 16,
+  "units": 32
+ },
+ "http://capture-host:18858/": {
+  "agreed": 29,
+  "units": 29
+ },
+ "http://capture-host:18859/": {
+  "agreed": 18,
+  "units": 21
+ },
+ "http://capture-host:18872/": {
+  "agreed": 215,
+  "units": 216
+ },
+ "http://capture-host:18874/": {
+  "agreed": 4,
+  "units": 8
+ },
+ "http://capture-host:18876/": {
+  "agreed": 30,
+  "units": 30
+ },
+ "http://capture-host:18877/": {
+  "agreed": 30,
+  "units": 30
+ },
+ "http://capture-host:18878/": {
+  "agreed": 37,
+  "units": 37
+ },
+ "http://capture-host:18880/": {
+  "agreed": 31,
+  "units": 31
+ },
+ "http://capture-host:18881/": {
+  "agreed": 25,
+  "units": 25
+ },
+ "http://capture-host:18895/": {
+  "agreed": 27,
+  "units": 27
+ },
+ "http://capture-host:18896/": {
+  "agreed": 207,
+  "units": 207
+ },
+ "http://capture-host:18897/": {
+  "agreed": 18,
+  "units": 18
+ },
+ "http://capture-host:18898/": {
+  "agreed": 86,
+  "units": 86
+ },
+ "http://capture-host:18900/": {
+  "agreed": 234,
+  "units": 235
+ },
+ "http://capture-host:18901/": {
+  "agreed": 111,
+  "units": 111
+ },
+ "http://capture-host:18902/": {
+  "agreed": 193,
+  "units": 195
+ },
+ "http://capture-host:18903/": {
+  "agreed": 230,
+  "units": 237
+ }
+}
