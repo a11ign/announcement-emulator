@@ -13,7 +13,7 @@ Anything else is a full read, which is always safe: a first read, a new document
 
 What an incremental read does not see, and keeps as it was until the next full read (a mutation, a box that moved, MAX_RUN reads): the look (colours, fonts) of an element outside the focus chain that a rule restyles
 because the focus moved or something was checked (a sibling of the focused element, `input:focus + .hint`; `input:checked + label`; `:visited`), or that CSS alone changes (a :hover rule, an animation); the text that a
-pseudo-element generates; a click listener the page adds with script after it has loaded; a closed shadow tree; and a node the browser makes later with no event and no change of the page. The last is why a document just come is read
+pseudo-element generates (an icon whose alternative text changed is a full read, A11-809); a click listener the page adds with script after it has loaded; a closed shadow tree; and a node the browser makes later with no event and no change of the page. The last is why a document just come is read
 whole until two reads agree (`settle`). None of the others is something NVDA says in the settings the emulator is run with. `verify` reads the page from scratch after each incremental read and says where the two trees differ.
 """
 import json, time
@@ -337,10 +337,15 @@ class Reader:
 
     def hold(self, node):
         """An AX node read again takes the place of the one held."""
-        page = self.page; page.ax[node['nodeId']] = node; self.touched.add(node['nodeId'])
+        page = self.page; self.refuse_a_changed_icon(page.ax.get(node['nodeId']), node)
+        page.ax[node['nodeId']] = node; self.touched.add(node['nodeId'])
         if 'backendDOMNodeId' in node: page.node_of.setdefault(node['backendDOMNodeId'], node['nodeId'])
         if focused(node): page.focused.add(node['nodeId'])
         else: page.focused.discard(node['nodeId'])
+
+    def refuse_a_changed_icon(self, old, node):
+        """An icon's glyph is the snapshot's (axtree.py `keep_icon_glyph`), which is not read again here: new words for it may come with a new glyph."""
+        if old and old.get('name') != node.get('name') and 'glyph' in self.page.dom.by_backend.get(node.get('backendDOMNodeId'), {}): raise Stale('the generated text of an icon changed')
 
     def shape(self, backend):
         """The shape of the tree below the AX node of a DOM node: each node with whether it is left out and which nodes it holds, as it is held."""
