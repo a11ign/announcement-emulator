@@ -130,6 +130,43 @@ Some pages draw different content from one capture to the next (A11-813, 2026-12
 
 A reading of these three taken before the server was updated is not comparable with one taken after. That includes the fleet records committed for this round, which `dev_loop.sh` scores against: for these three pages they are stale until the development set is captured again (A11-813 step 5). `set-timers` does not reach the two pages listed with their own timers mode. Two other pages also differed and are not listed, because no fix was found: walmart.com (which promo tiles are present; freezing its timers did not stop it) and abc.net.au/news (which images are present).
 
+### Pages the workers lost on every capture (A11-838, 2026-12-22)
+
+Five development pages gave no whole capture in one or both of two jobs on worker 0.26.0: the frozen-page mode job `fj-20261222T111137Z-195a1c` and the ordinary one `fj-20261222T130235Z-32be47`. Four are repaired in the copy, through `ONE_STATE_PAGES`, so the workers and Foresay read the same page.
+
+| page | cause | repair | what is not there any more |
+|---|---|---|---|
+| 18115 `businessinsider.com` | a callback that is not ready arms another one-second interval of itself on every tick, so the live intervals grow without end (348,846 after 17 s, measured locally) and the renderer passes the worker's 2048 MB limit | `max_intervals_per_callback`: a callback has at most 8 live intervals | intervals past the eighth of one callback, one the page shares on purpose included |
+| 18129 `fda.gov` recalls | focus on the search field sends a request for the table's rows that was never recorded; DataTables reports the 404 in an `alert` | `answers`: the request gets the ten rows of the page's own table | nothing. Once redrawn, the cells have no `class` or `headers` attribute, and a search, a filter or another page of the table shows the same ten rows |
+| 18143 `euronews.com` | the Ad-Shield loader, an inline script whose hosts are not in the snapshot, opens a `confirm` | `removed_inline_scripts`: the document is served without that script | the script. The headings (113), links (455) and text length are the same without it in a local Chromium, where the `confirm` does not open either way |
+| 18149 `regex101.com` | a host guard in the page's bundle sends the window to the live site when the host name is an IP address | `script_edits`: that branch of the guard returns, as it does for the site's own host | the redirect. The copy has the live load's title, headings (10) and links (15) |
+| 18116 `bostonglobe.com` | in frozen-page mode only: two `blob:` worker scripts never report as finished, so the worker's wait for a quiet network runs to its limit (`idle.waitedMs` 20097, `timedOut: true`), and the capture passes 520 s | none: the copy is as it was. In ordinary mode both captures are whole, ending at 475.6 s and 474.8 s, which leaves about 45 s | nothing |
+
+A repair that no longer finds what it names (a page recorded again without the script, the table or the text) stops the server as it starts, naming the page.
+
+<!-- FLEET RESULT -->
+
+**Why frozen-page mode held 18115's memory down:** not by blocking outside requests. Both of its captures there record `blocked.count: 0`. The mode also applies the worker's own limit of 8 live intervals for each callback (A11-700), which ordinary mode does not. With the same limit in the copy, a local Chromium's largest renderer peaked at 171 MB, against 732 MB without it in the same 40 s.
+
+### Should the development set be captured in frozen-page mode?
+
+**Not yet.** The two jobs above hold the same 65 pages, two passes each, on the same worker.
+
+| | frozen-page mode | ordinary mode |
+|---|---|---|
+| pages with two whole captures | 62 | 61 |
+| self-agreement on the 60 pages whole in both | 99.82% (12254 of 12276) | 99.60% (12317 of 12367) |
+| headings / landmarks / form fields, all pages compared | 99.91% / 99.71% / 99.88% | 99.45% / 97.26% / 99.24% |
+| graphics / links / lists / Tab stops, all pages compared | 99.25% / 99.83% / 99.66% / 99.91% | 99.12% / 99.65% / 98.30% / 99.94% |
+| median end of a whole capture | 296 s | 320 s |
+| lost in this mode alone | 18116 | 18115, 18149 |
+
+- **The gain in agreement is mostly one page.** `noaa.gov` (18157) holds 33 of ordinary mode's 50 differing units. Without it the two modes are within 0.1 point.
+- **The pages only ordinary mode lost are repaired in the copy,** and 18116 would be lost by the switch until the worker stops counting `blob:` requests.
+- **Foresay would read a different page.** The worker's mode holds `Date` at 2026-12-01 until `load`, seeds `Math.random` and `crypto` itself, and blocks other hosts. The served copy has its own clock and its own seed. The mode does change what some pages say: `utexas.edu` gives 130 units in it and 230 in ordinary mode, `walmart.com` 130 and 81. Foresay would need the same clock, seeds and blocking first, or those differences would count as its misses.
+
+Look again when the worker's wait leaves `blob:` requests out and Foresay can read with the mode's clock and seeds.
+
 ## The shared server
 
 The development pages are served by one **user service on the agents host**, `announcement-emulator-frozen-pages.service`, from port 18100. The fleet's quick checks and gates and Foresay's measure tickets read it, so no run owns its lifetime (A11-722). The block **18100-18299 is reserved to it**: it serves 84 pages today, to 18183.
