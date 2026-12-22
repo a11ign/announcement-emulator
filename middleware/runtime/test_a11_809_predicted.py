@@ -20,8 +20,8 @@ class NamedFromContentsAfterTheFocusMovedOn(unittest.TestCase):
     """Blink names a focusable list item from what it holds only while it has the focus. Where the browser was asked too late, the name is made of the tree."""
 
     def test_a_list_item_is_named_by_the_name_its_part_was_given(self):
-        snap = tree(node(0, 'listItem', kids=[1], focusable=True), node(1, 'genericContainer', 'Our Kits, 4 of 7', [2], 'attribute', 'block'), node(2, 'staticText', 'Our Kits', name_from='contents'))
-        self.assertEqual(predict.named_on_focus(snap, snap['nodes'][0], LATE), 'Our Kits, 4 of 7')
+        snap = tree(node(0, 'listItem', kids=[1], focusable=True), node(1, 'genericContainer', 'Second shelf, 2 of 7', [2], 'attribute', 'block'), node(2, 'staticText', 'Second shelf', name_from='contents'))
+        self.assertEqual(predict.named_on_focus(snap, snap['nodes'][0], LATE), 'Second shelf, 2 of 7')
 
     def test_the_text_of_blocks_is_set_apart_and_that_of_a_line_is_not(self):
         snap = tree(node(0, 'listItem', kids=[1, 4], focusable=True), node(1, 'genericContainer', kids=[2, 3], display='block'), node(2, 'staticText', 'Read '), node(3, 'staticText', 'more'),

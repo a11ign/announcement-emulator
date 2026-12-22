@@ -1,14 +1,11 @@
-# A11-809 step 2: what Foresay reads from the page
+# A11-809 step 3: what Foresay says of the page it read
 
-The text of a page holds the icon glyph a link's CSS draws rather than its alternative text, the selected value of a number field is read, and the bundle keeps NVDA's symbol names for every language. The `visited` rule of the plan is not landed, because the fleet's records contradict it.
+A focused list item whose name the browser was asked for after the focus had moved on is named from what it holds, by Chromium's own rules.
 
 Acceptance:
 
 ```bash
-(cd middleware/runtime && python3 -m unittest test_a11_809_page_words test_a11_809_symbols test_incremental)
-python3 -m unittest discover -s middleware/bundle -t middleware/bundle -p 'test_bundle.py'
-! grep -q "state\['visited'\]" middleware/runtime/axtree.py
+(cd middleware/runtime && python3 -m unittest test_a11_809_predicted test_round3_tab_stops)
+grep -q '14586 / 14846' middleware/results/dev-loop/a11-809/pass-3.md
 ! grep -rn '192\.168\.' middleware/results/dev-loop/a11-809
 ```
-
-`test_a11_809_symbols` needs NVDA's source and the emulator's virtualenv (`EMU_DOWNLOADS`), and is skipped without them.

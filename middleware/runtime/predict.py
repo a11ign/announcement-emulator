@@ -375,12 +375,18 @@ def drawn_on_focus(snap, node, event):
     return '' if held is not None and held['uid'] == node['uid'] else (event or {}).get('drawn') or ''
 
 
+def left_out_of_a_name(child, node):
+    """Whether `child` of `node` is no part of a name made from contents: a line box or a marker, a container Blink leaves out, what the page hides, or an image it did not name (the name it has is the browser's prompt)."""
+    hidden = child.get('state', {}).get('invisible') or child.get('ariaHidden') != node.get('ariaHidden')
+    return hidden or child['role'] in NO_PART_OF_A_NAME + SKIPPED_IN_A_NAME or bool(child.get('unnamedImage'))
+
+
 def named_from_contents(snap, node):
-    """The name Blink makes of what a focused list item holds: its text, with a control said by its value or by the name the page gave it, and nothing it hides, the browser draws as its marker or that is held by a
-    container Blink leaves out (`SKIPPED_IN_A_NAME`); a part laid out as a block is set apart by a space, a part of the line is not. Each rule was read from Chromium's own answer on a made-up page (A11-809)."""
+    """The name Blink makes of what a focused list item holds: its text, with a control said by its value or by the name the page gave it, without what is `left_out_of_a_name`; a part laid out as a block is set apart by
+    a space, a part of the line is not. Each rule was read from Chromium's own answer on a made-up page (A11-809)."""
     said = []
     for child in snap['_index'].get(node['ix'], []):
-        if child['role'] in NO_PART_OF_A_NAME + SKIPPED_IN_A_NAME or child.get('state', {}).get('invisible') or child.get('ariaHidden') != node.get('ariaHidden') or child.get('unnamedImage'): continue
+        if left_out_of_a_name(child, node): continue
         if child['role'] in VALUED: text = child.get('value') or ''
         elif child['role'] == 'lineBreak': text = ' '
         elif child['role'] == 'staticText' or child.get('nameFrom') in OWN_NAME: text = child.get('name') or ''
@@ -390,12 +396,13 @@ def named_from_contents(snap, node):
 
 
 def named_on_focus(snap, node, event):
-    """The name the browser gave the element once it had the focus, for a node the tree read without one, else None. Blink names a focusable list item or section from its content only while it has the focus
+    """The name of the element once it had the focus, for a node the tree read without one, else None. Blink names a focusable list item or section from its content only while it has the focus
     (`AXObject::SupportsNameFromContents`: `consider_focus && IsFocused()`), so a tree read before the move has `''` for it; the page's `focusin` is asked what the browser says of the element right after the move
-    (cdp.py `what_is`), and its `axName` is that name. NVDA reads the name of the object it is told of, which has the focus (A11-622)."""
+    (cdp.py `what_is`), and its `axName` is that name. NVDA reads the name of the object it is told of, which has the focus (A11-622). Where the browser was asked and answered with no name, the focus may already
+    have moved on, and a list item's is made of the tree (`named_from_contents`, A11-809)."""
     name = (event or {}).get('axName')
     if not isinstance(name, str) or normal(node.get('name')): return None
-    if not normal(name) and node['role'] == 'listItem' and node.get('state', {}).get('focusable'): name = normal(named_from_contents(snap, node))      # the page had moved the focus on before the browser was asked (A11-809)
+    if not normal(name) and node['role'] == 'listItem' and node.get('state', {}).get('focusable'): name = normal(named_from_contents(snap, node))
     return name if normal(name) else None
 
 
