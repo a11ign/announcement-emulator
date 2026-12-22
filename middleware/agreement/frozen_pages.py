@@ -73,8 +73,8 @@ ONE_STATE_PAGES = {
     'https://www.vitacost.com/': {'timers': 'frozen'},
     # A callback that is not ready arms another interval of itself on every tick, so the live intervals grow until the renderer passes the worker's memory limit.
     'https://www.businessinsider.com/': {'max_intervals_per_callback': MAX_INTERVALS_PER_CALLBACK},
-    # The Ad-Shield loader: its hosts are not in the snapshot, and without them it opens a `confirm`.
-    'https://www.euronews.com/': {'removed_inline_scripts': ('Please allow ads on this site',)},
+    # Ad-Shield, in two parts that each open a `confirm`: a loader inside the document, and the script it stands beside, recorded from the first of the loader's hosts.
+    'https://www.euronews.com/': {'removed_inline_scripts': ('Please allow ads on this site',), 'unserved_scripts': ('/gra7/Qgh79b/',)},
     # Focus on the search field asks for the table's rows again, a request the recording does not hold, and DataTables reports the 404 in an `alert`.
     'https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts': {'answers': {'/datatables/views/ajax': 'datatable'}},
     # The bundle sends the window to the live site when the host name is an IP address, which the server's is: it takes that host as it takes its own.

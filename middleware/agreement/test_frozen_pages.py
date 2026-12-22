@@ -632,7 +632,7 @@ class Serve(Base):
 
     def test_the_pages_the_fleet_lost_on_every_capture_are_listed(self):
         self.assertEqual(fp.ONE_STATE_PAGES['https://www.businessinsider.com/'], {'max_intervals_per_callback': 8})
-        self.assertEqual(fp.ONE_STATE_PAGES['https://www.euronews.com/'], {'removed_inline_scripts': ('Please allow ads on this site',)})
+        self.assertEqual(fp.ONE_STATE_PAGES['https://www.euronews.com/'], {'removed_inline_scripts': ('Please allow ads on this site',), 'unserved_scripts': ('/gra7/Qgh79b/',)})
         self.assertEqual(fp.ONE_STATE_PAGES['https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts'], {'answers': {'/datatables/views/ajax': 'datatable'}})
 
     def test_the_page_that_left_for_its_live_address_and_asked_before_a_reload_is_listed(self):
