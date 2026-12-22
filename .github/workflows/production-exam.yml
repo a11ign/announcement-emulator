@@ -163,7 +163,13 @@ jobs:
           ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST=http://127.0.0.1:8099 npx foresay install
       # The corpus project over this shard's pages, once. A test that fails is a reading too; a reading in another Chromium build, or in none, fails the job.
       - run: |
-          python3 middleware/agreement/shard_pages.py "middleware/results/${EXAM}/held-out-pages.json" "$SHARDS" "$RUNNER_TEMP/shards"
+          # A11-824: from the fifth exam on, held-out-pages.json names the agents host's copies (`capture-host`), which a runner cannot reach, and each page's live address beside it: the live ones are read
+          pages="middleware/results/${EXAM}/held-out-pages.json"
+          if grep -q '"live":' "$pages"; then
+            python3 middleware/agreement/frozen_pages.py live-pages "$pages" "$RUNNER_TEMP/live-pages.json"
+            pages="$RUNNER_TEMP/live-pages.json"
+          fi
+          python3 middleware/agreement/shard_pages.py "$pages" "$SHARDS" "$RUNNER_TEMP/shards"
           export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
           # A11-824: the fleet's step plan of each page, where the exam committed one; the earlier exams have none and read as before
           plans="$GITHUB_WORKSPACE/middleware/results/${EXAM}/sweep-plans.json"
