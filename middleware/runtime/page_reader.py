@@ -122,6 +122,7 @@ class PageProcess:
         def when_idle():
             self.idle.wait(READ_LIMIT)
             sweeper.end_children([self.child])
+            self.nodes = []      # `PageReaders.started` still names the process: the page's last tree does not stay with it
         threading.Thread(target=when_idle, daemon=True, name='page-reader-end').start()
 
 
