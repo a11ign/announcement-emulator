@@ -316,6 +316,11 @@ VALUED = ('textField', 'textFieldWithComboBox', 'searchBox', 'comboBoxSelect', '
 OWN_NAME = ('attribute', 'relatedElement', 'value')
 
 
+NUMBER = re.compile(r'[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?')      # what a number field's value can be, as the browser keeps it
+TAB_FOCUS_MS = 200      # a focus this soon after a Tab is the Tab's (the page tells it within some 20 ms)
+CHANGES_A_NUMBER = ('ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Backspace', 'Delete')      # keys that change a field's value and are not typed characters (`before_typing` reads back past those)
+
+
 def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
 def squashed(text): return re.sub(r'\s+', '', text or '')
 
@@ -333,6 +338,25 @@ def focused_on(snap, node, name=None, offscreen=False, described={}, shown=None)
             n = dict(n, state=state, **({'name': name} if want and name is not None else {}), **(described if want else {}))
         nodes.append(n)
     return dict(snap, focusIx=node['ix'], nodes=nodes)
+
+
+def with_number_selected(snap, uid):
+    """`snap` with the value of the number field `uid` selected, as the browser leaves it when a Tab moves the focus there (`tabbed_to`): its caret cannot be asked (`selectionStart` is null), and `PAGE_JS` reads the
+    document's selection only where the tree is read while the field still has the focus, which a test's next Tab seldom leaves time for (A11-809, P07). A value said in words (`aria-valuetext`) is not the digits selected."""
+    n = node_of(snap, uid)
+    value = str(n.get('value') or '')
+    if n.get('inputType') != 'number' or not NUMBER.fullmatch(value): return snap
+    return dict(snap, nodes=[dict(m, textSelStart=0, textSelEnd=len(value)) if m is n else m for m in snap['nodes']])
+
+
+def tabbed_to(heard, t):
+    """Whether the focus move at `t` was a Tab's, and the value it selected is still the field's. `heard` is the page's keys and focus moves as they arrived: the last key at `t` is a Tab (with no Ctrl, Alt or Meta) no more than
+    TAB_FOCUS_MS before, no other focus move came between them (a click, a handler that sends the focus on), and no key since has changed a number without typing it."""
+    keys = [e for e in heard if e['e'] == 'keydown']
+    last = max((e for e in keys if e['t'] <= t), key=lambda e: e['t'], default=None)
+    if last is None or last.get('key') != 'Tab' or last.get('ctrl') or last.get('alt') or last.get('meta') or t - last['t'] > TAB_FOCUS_MS: return False
+    if any(e['e'] == 'focusin' and last['t'] <= e['t'] < t for e in heard): return False
+    return not any(e['t'] > t and e.get('key') in CHANGES_A_NUMBER for e in keys)
 
 
 def named_while_focused(snap, uid, name):
@@ -672,7 +696,7 @@ class Predictor:
         nvda = self.nvda = boot_nvda()
         self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
         self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
-        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `unfound`: focus moves given up on, each with its cause, until they are reported
+        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.sweeps = sweeps; self.events = []; self.moves_heard = collections.deque(maxlen=64); self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `moves_heard`: the last keys and focus moves, as they arrived (`tabbed_to`); `unfound`: focus moves given up on, each with its cause, until they are reported
         self.heard = {}; self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0}
 
@@ -850,6 +874,7 @@ class Predictor:
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
         if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
         focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event), shown=shown_on_focus(event))
+        if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, node['uid'])
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         frame_document = event is not None and bool(event.get('frame'))
@@ -877,6 +902,7 @@ class Predictor:
         self.note_page_time(event['t'])
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
         note_typed(self.typed, event)
+        if event['e'] in ('focusin', 'keydown'): self.moves_heard.append(event)
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
             if page: page.quiet = None

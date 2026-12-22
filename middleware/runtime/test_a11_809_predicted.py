@@ -3,6 +3,9 @@ import os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import predict
+from test_focus_trees import Moving
+from test_lost_events import focus, key, page_tree
+from test_node_loss import node as page_node
 
 
 def node(ix, role, name=None, kids=(), name_from='none', display=None, **state):
@@ -64,6 +67,71 @@ class NamedFromContentsAfterTheFocusMovedOn(unittest.TestCase):
             self.assertIsNone(predict.named_on_focus(tree(other, text), other, LATE), (role, focusable))
         empty = node(0, 'listItem', focusable=True)
         self.assertIsNone(predict.named_on_focus(tree(empty), empty, LATE))
+
+
+class ANumberFieldTabbedPastBeforeItWasRead(Moving):
+    """P07: Tab selects a number field's value (NVDA: "selected 1"). The test presses the next Tab before the tree is read, so no tree has the field focused and none holds its selection."""
+    def say(self, cause, t, page, node, action, report=False, tree_at=None):
+        if cause == 'focus':
+            snap = self.predictor.doc.s.snap
+            field = next(n for n in snap['nodes'] if n['ix'] == snap['focusIx'])
+            self.told = (field.get('textSelStart'), field.get('textSelEnd'))
+        return super().say(cause, t, page, node, action, report=report, tree_at=tree_at)
+
+    def see(self, t, value, input_type):
+        snap = page_tree(t)
+        snap['nodes'].append(dict(page_node(7, 'spinButton', 'Quantity', backendId=7, htmlTag='input'), inputType=input_type, value=value, textSelStart=0, textSelEnd=0))
+        snap['nodes'][0]['childrenIx'].append(7)
+        self.predictor.on_snapshot(snap)
+
+    def number_focus(self, t): return focus(t, tag='input', names=['Quantity'], backendNodeId=7, axName='Quantity', axRole='spinButton')
+
+    def told_after(self, *events, value='12', input_type='number'):
+        """The selection the field is told with, where the page sends `events` between the tree before them and one read at 1400."""
+        self.see(1, value, input_type)
+        self.hear(*events)
+        self.see(1400, value, input_type)
+        self.predictor.finish()
+        return self.told
+
+    def tabbed(self, **field): return self.told_after(key(4, name='Tab'), self.number_focus(5), **field)
+
+    def test_the_value_is_selected(self):
+        self.assertEqual(self.tabbed(), (0, 2))
+
+    def test_shift_tab_selects_it_too(self):
+        self.assertEqual(self.told_after(key(4, name='Tab', shift=True), self.number_focus(5)), (0, 2))
+
+    def test_a_focus_that_no_tab_made_selects_nothing(self):
+        self.assertEqual(self.told_after(self.number_focus(5)), (0, 0))
+
+    def test_a_focus_long_after_the_tab_is_not_the_tabs(self):
+        self.assertEqual(self.told_after(key(4, name='Tab'), self.number_focus(900)), (0, 0))
+
+    def test_a_value_said_in_words_is_left_alone(self):
+        self.assertEqual(self.tabbed(value='two guests'), (0, 0))
+
+    def test_an_empty_field_has_nothing_to_select(self):
+        self.assertEqual(self.tabbed(value=''), (0, 0))
+
+    def test_a_spin_button_that_is_no_number_field_is_left_alone(self):
+        self.assertEqual(self.tabbed(input_type=''), (0, 0))
+
+    def test_a_key_after_the_tab_moved_the_focus_and_not_the_tab(self):
+        self.assertEqual(self.told_after(key(4, name='Tab'), key(60, name='Enter'), self.number_focus(100)), (0, 0))
+
+    def test_a_second_focus_after_the_tab_is_not_the_tabs(self):
+        """A click, or a handler on the Tab's own stop that sends the focus on."""
+        self.assertEqual(self.told_after(key(4, name='Tab'), focus(5, tag='button'), self.number_focus(100)), (0, 0))
+
+    def test_an_arrow_that_changed_the_value_before_the_tree_was_read_leaves_it_alone(self):
+        self.assertEqual(self.told_after(key(4, name='Tab'), self.number_focus(5), key(50, name='ArrowUp')), (0, 0))
+
+    def test_a_tab_with_control_or_alt_moves_no_focus(self):
+        for modifier in ('ctrl', 'alt', 'meta'):
+            with self.subTest(modifier):
+                self.setUp()
+                self.assertEqual(self.told_after(key(4, name='Tab', **{modifier: True}), self.number_focus(5)), (0, 0))
 
 
 if __name__ == '__main__': unittest.main()
