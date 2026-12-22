@@ -711,7 +711,7 @@ function put(root: string, path: string, content: string) {
 }
 
 /** A step's script run over a repository whose last commit changes these files, as a pull request's merge commit does against its first parent. Returns what it wrote to GITHUB_OUTPUT. */
-function askedOfChange(step: Step, changed: string[], env: Record<string, string> = {}): string {
+function askedOfChange(step: Step, changed: string[], env: Record<string, string> = {}, status = 0): string {
   return withDirectory((dir) => {
     const git = (...args: string[]) => assert.equal(spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: dir }).status, 0, args.join(" "));
     git("init", "-q");
@@ -724,8 +724,8 @@ function askedOfChange(step: Step, changed: string[], env: Record<string, string
     git("commit", "-qm", "change");
     const output = join(dir, "output");
     const ran = spawnSync("bash", ["-c", step.run!], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(dir, "summary"), ...env } });
-    assert.equal(ran.status, 0, ran.stderr);
-    return readFileSync(output, "utf8").trim();
+    assert.equal(ran.status, status, ran.stdout + ran.stderr);
+    return status === 0 ? readFileSync(output, "utf8").trim() : ran.stdout;
   });
 }
 
@@ -828,12 +828,13 @@ test("A11-836: a run that traced no macOS does not suggest refresh-keep.sh, whic
   assert.equal(stepOf(SPIKE, "trace", COMPARE_STEP).env?.MACOS_TRACED, "${{ contains(needs.mode.outputs.trace, 'darwin-arm64') }}");
 });
 
-test("A11-836: ci.yml's keep-lists waits on a pull request that changes a keep input, and passes at once on any other, a draft and a merge-queue entry", () => {
+test("A11-836: ci.yml's keep-lists waits on a pull request that changes a keep input, fails a draft that changes one, and passes at once on any other and on a merge-queue entry", () => {
   const ask = stepOf("ci.yml", "keep-lists", "ask");
   const pull = { EVENT_NAME: "pull_request", DRAFT: "false" };
   assert.equal(askedOfChange(ask, ["pins.env"], pull), "wait=true");
   assert.equal(askedOfChange(ask, ORDINARY_FILES, pull), "wait=false");
-  assert.equal(askedOfChange(ask, ["pins.env"], { ...pull, DRAFT: "true" }), "wait=false");
+  assert.match(askedOfChange(ask, ["pins.env"], { ...pull, DRAFT: "true" }, 1), /::error::this draft changes what decides the keep lists/);
+  assert.equal(askedOfChange(ask, ORDINARY_FILES, { ...pull, DRAFT: "true" }), "wait=false");
   assert.equal(askedOfChange(ask, ["pins.env"], { EVENT_NAME: "merge_group", DRAFT: "" }), "wait=false");
   const job = workflow("ci.yml").jobs!["keep-lists"]!;
   assert.deepEqual(job.permissions, { contents: "read", actions: "read", checks: "read" });
