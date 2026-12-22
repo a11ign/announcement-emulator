@@ -7,8 +7,33 @@ export const SCROLL_STEP = 0.9;
 export const SCROLL_MAX_STEPS = 40;
 export const SCROLL_PAUSE_MS = 250;
 
+// A page whose script fails to take over what was sent may empty it and draw it again, and its lower half comes seconds later (18112: 8,591 elements sent, about 2,200 after it emptied, 3,700, then 9,700; 8 to 20 s with a slow CPU, A11-875).
+// A page that holds fewer than REDRAW_SHARE of the elements its own HTML was sent with is waited for, REDRAW_CAP_MS at most, and scrolled once more. Neither an element count that stands still nor `networkidle` tells this:
+// the count stands for seconds at 3,750, and `networkidle` came before the page had emptied itself. `openPage` (open.ts) leaves the number of elements sent; a page that has none is not waited for.
+export const REDRAW_SHARE = 0.9;
+export const REDRAW_POLL_MS = 250;
+export const REDRAW_CAP_MS = 30_000;
+export const sentElements = new WeakMap<Page, number>();
+
+/** Waits while the page holds fewer elements than it was sent with (by REDRAW_SHARE), `capMs` at most. Gives whether it waited at all. */
+async function waitForRedraw(page: Page, capMs: number): Promise<boolean> {
+  const sent = sentElements.get(page);
+  if (sent === undefined) return false;
+  const isShort = async () => (await page.evaluate(() => document.getElementsByTagName("*").length)) < sent * REDRAW_SHARE;
+  if (!(await isShort())) return false;
+  const deadline = Date.now() + capMs;
+  while (Date.now() < deadline && (await isShort())) await page.waitForTimeout(REDRAW_POLL_MS);
+  return true;
+}
+
+/** Scrolls the page down and back to the top, and where it then holds less than it was sent with, waits for it to be drawn again and scrolls it once more. Gives the number of steps made. */
+export async function scrollThrough(page: Page, { redrawCapMs = REDRAW_CAP_MS }: { redrawCapMs?: number } = {}): Promise<number> {
+  const steps = await scrollPass(page);
+  return (await waitForRedraw(page, redrawCapMs)) ? steps + (await scrollPass(page)) : steps;
+}
+
 /** Scrolls down in steps until the bottom is reached and the page has not grown since the step before (or at the step cap), then back to the top. Gives the number of steps made. */
-export async function scrollThrough(page: Page): Promise<number> {
+async function scrollPass(page: Page): Promise<number> {
   let steps = 0;
   let lastHeight = -1;
   while (steps < SCROLL_MAX_STEPS) {

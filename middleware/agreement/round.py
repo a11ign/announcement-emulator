@@ -35,7 +35,7 @@ Z = 1.96            # the Wilson interval is the 95% one
 BAND = 0.6          # points: what the same pages moved with nothing changed but the run (middleware/results/tree-source/rule.md, A11-208's 80.8% and 81.4%)
 # the misses the oracle or the test made, and not the middleware or the emulator (rule.md, "Low confidence"); every other cause counts against the middleware
 ORACLE_CAUSES = ('page moved', 'oracle milestone', 'chromium build', 'network/runner', 'test blocked', 'page state')
-EXTRA_CAUSES = ('chromium build', 'test blocked', 'offscreen frame', 'page state')
+EXTRA_CAUSES = ('chromium build', 'one reading', 'test blocked', 'offscreen frame', 'page state')      # `one reading` may be the middleware's own fault, so it is no oracle cause (A11-875)
 FIGURE = 'middleware/results/agreement-round-1/{set}/{build}/{key}/'
 CHANNELS = cb.CHANNELS
 LISTED_FLAGS = 10   # how many low-confidence shapes the text names
