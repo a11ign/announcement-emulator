@@ -1,7 +1,7 @@
 # Production exam 6: 40 fresh pages on worker 0.23.11 (A11-824)
 
 **Verdict (Linux frozen): the 90% bar and the 2% class bar are both met, but the figure covers less than half of what the fleet said: Foresay reads 97.1% (build 160.0.8195.19) and 97.2% (build 159.0.8154.6) of the units compared, on 37 pages, and those are 3402 of the fleet's 8009 units (coverage 42.5%) on the exam's 40 pages.**
-**On macOS, reading the live pages, Foresay reads 94.3% (build 160.0.8195.19) and 94.0% (build 159.0.8154.6) of the units compared, on 35 and 36 pages, and those are 3115 and 3201 of the fleet's 8009 units (coverage 38.9% and 40.0%)** (A11-828, below; it does not change the Linux verdict). The figure is reported as it is scored: no Foresay, scorer or worker change was made, and no page was dropped after a reading started.
+**On macOS, reading the live pages, Foresay reads 94.3% (build 160.0.8195.19) and 94.0% (build 159.0.8154.6) of the units compared, on 35 and 36 pages, and those are 3115 and 3201 of the fleet's 8009 units (coverage 38.9% and 40.0%)** (A11-828, below; a second reading gave 94.0% and 93.6%; it does not change the Linux verdict). The figure is reported as it is scored: no Foresay, scorer or worker change was made, and no page was dropped after a reading started.
 
 * **Fixed before any reading** (pushed in this order): `rule.md`, the 56 pages and `freeze.json`; the capture on 2026-12-22 (jobs `fj-20261222T011541Z-2065db` and the one recapture `fj-20261222T024626Z-3da2cd`), the 40 in `held-out-pages.json` and their step plans; `freeze-readings.json`. Foresay and the scorer are both `origin/main` at `480ee91`. One 160 reading was started a minute before that file was pushed, was stopped, kept nothing and was never scored.
 * **Compared with exam 5:** its reading with step plans gave 97.8% / 98.3% (**not its published 93.9% / 94.2%**, which was made without them), with 59.8% coverage. Exam 6 reads 0.7 to 1.1 points lower and covers 17 points less. Different pages, so neither difference says Foresay changed.
@@ -48,6 +48,21 @@ Read after the Linux figure, with the same Foresay and scorer (`480ee91`; scored
 
 No class is above 2% of units. The raw misses are in `held-out/<build>/devtools-macos/misses.json`, and `bars.txt` and `causes.txt` now hold the macOS pages too. The set-aside patterns (`set-aside.json`) account for the Linux readings only.
 
+### A second macOS reading (run C)
+
+Run [50983905054](https://github.com/a11ign/announcement-emulator/actions/runs/50983905054), the same Foresay commit and pages, scored whole. GitHub gave no runner to 4 of its 8 shards, then to 3, and all 8 were read on the third attempt, with `macos_shards.py refill`; the shards already read kept their start times. No shard of one run is put with another's.
+
+| | build 160.0.8195.19 | build 159.0.8154.6 |
+|---|---|---|
+| figure, on counts (run B in brackets) | 94.0% (2916 of 3103) [94.3%] | 93.6% (2917 of 3115) [94.0%] |
+| 95% interval | 91.4% to 96.4% | 90.9% to 96.2% |
+| pages compared / in the exam | 34 / 40 | 35 / 40 |
+| coverage | 38.7% (3103 of 8009) | 38.9% (3115 of 8009) |
+| second reading of the fleet | 94.0% (2918 of 3105) | 93.6% (2919 of 3117) |
+| reading (UTC), all attempts | 05:52:43 to 06:43:42 | 06:07:26 to 06:43:39 |
+
+Its counts are in `held-out/<build>/devtools-macos/page-counts-run-c.json`. The other files there are run B's.
+
 **Run A, not scored.** Run [50967106739](https://github.com/a11ign/announcement-emulator/actions/runs/50967106739) (started when #218 merged) was to give this figure. It read 6 of its 8 shards and lost `159.0.8154.6` 2 and 4. GitHub accepted the re-run of those two at 04:15:36Z and then would neither queue it nor cancel it (cancel: "the run is completed"; force-cancel: "has not yet queued"). Runs are never mixed, so it stays unscored and the figure is run B's (50970096071), above ([A11-828, Decisions](https://linear.app/a11ign/issue/A11-828/the-macos-readings-have-failed-in-exams-5-and-6-because-jobs-never-got)).
 
-**Why the earlier runs lost shards.** GitHub drops a queued macOS job it has no runner for after about 15 minutes ("The job was not acquired by Runner of type hosted"). It was not the number of jobs: the workflow already ran at most 5 at once in every run that lost one. A lost shard is now asked for again with `agreement/macos_shards.py`. Run 50959646959 (with #218) lost 5 of its 8 shards this way.
+**Why the earlier runs lost shards.** GitHub drops a queued macOS job it has no runner for after about 15 minutes ("The job was not acquired by Runner of type hosted"). It was not the number of jobs: the workflow already ran at most 5 at once in every run that lost one. A lost shard is now asked for again with `agreement/macos_shards.py`. Run 50959646959 (with #218) lost 5 of its 8 shards this way. (The last comment line of `macos-run.txt`, which started run C, gives a purpose that was then dropped: run C is the second reading above, and fills nothing in run A. It is left as it is because any change to that file starts another reading.)
