@@ -6,7 +6,7 @@ a walk of Foresay's made under the same plan (middleware/runtime/sweeper.py `pla
     python3 sweep_plans.py pages <pages.json> <records dir> <out.json>      the step plan of each page, by the address the browser opens
     python3 sweep_plans.py counts <before agreement.json> <after agreement.json>      what became of the fleet's units between two scorings of the same readings
 
-Only the walk's CONDITIONS are read from a record: the steps each type was given (`sweepStepPlan.caps`) and where a walk that stopped on `budget` went on (`sweep.forward`). Never what the walk found: not a phrase, a step count, a count of
+Only the walk's CONDITIONS are read from a record: the steps each type was given (`sweepStepPlan.caps`), where a walk that stopped on `budget` went on (`sweep.forward`), and whether a walk from the top read the first element (the mark has a `head`, A11-810; its value is not read). Never what the walk found: not a phrase, a step count, a count of
 rows or a stop phrase. If Foresay's page runs out before the plan does, or its walk lands elsewhere, that is a real miss and stays one.
 
 The file `pages` writes is what AE_SWEEP_PLANS names for the run that reads the pages."""
@@ -24,17 +24,20 @@ def whole(n): return isinstance(n, int) and not isinstance(n, bool) and n >= 0
 
 
 def step_plan(record):
-    """`{caps, forward}` of the walk the fleet made of a page, or None where the record has no plan to say: no capture, no `sweepStepPlan` that was made from the page's census (`fromCensus`), or no caps. `caps` is the steps each type
-    was given. `forward` is, for each type whose backward walk ended `budget`, how its sweep went on (`sweep.forward`), whatever that says: a value this model does not walk is for `walks_forward` to refuse, not to hide."""
+    """`{caps, forward[, head]}` of the walk the fleet made of a page, or None where the record has no plan to say: no capture, no `sweepStepPlan` that was made from the page's census (`fromCensus`), or no caps. `caps` is the steps each type
+    was given. `forward` is, for each type whose backward walk ended `budget`, how its sweep went on (`sweep.forward`), whatever that says: a value this model does not walk is for `walks_forward` to refuse, not to hide. `head` is `{type: True}` for each type whose `sweep` mark has a `head`, whatever stop sent it to the top, and the plan has no such key where none has:
+    a record made before A11-810 gives the plan it always gave."""
     diagnostics = (((record or {}).get('capture') or {}).get('diagnostics')) or []
     marks = [e for e in diagnostics if isinstance(e, dict) and e.get('event') == 'sweepStepPlan' and e.get('fromCensus') is True and isinstance(e.get('caps'), dict)]
     if not marks: return None
     caps = {label: cap for label, cap in marks[0]['caps'].items() if whole(cap)}
     if not caps: return None
+    sweeps = [e for e in diagnostics if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str)]
     forward = {}
-    for e in diagnostics:
-        if isinstance(e, dict) and e.get('event') == 'sweep' and isinstance(e.get('type'), str) and e.get('type') in caps and e.get('prevStop') == 'budget' and e['type'] not in forward and e.get('forward') is not None: forward[e['type']] = e['forward']
-    return {'caps': caps, 'forward': forward}
+    for e in sweeps:
+        if e['type'] in caps and e.get('prevStop') == 'budget' and e['type'] not in forward and e.get('forward') is not None: forward[e['type']] = e['forward']
+    head = {e['type']: True for e in sweeps if 'head' in e}
+    return {'caps': caps, 'forward': forward, **({'head': head} if head else {})}
 
 
 def walks_forward(plan, channel, stops):

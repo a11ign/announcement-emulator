@@ -79,10 +79,10 @@ class Walker:
 class ActionError(Exception): pass
 
 
-def sweep_in_direction(w, key, out, seen_keys, on_item, deadline, limit=MAX_SWEEP_STEPS, end_stop="cap"):
-    """sweepInDirection. Returns {stop, steps, stopPhrase}. `limit` steps are taken at most, and a direction that takes them all ends as `end_stop` (`step_limit`)."""
+def sweep_in_direction(w, key, out, seen_keys, on_item, deadline, limit=MAX_SWEEP_STEPS, end_stop="cap", steps_taken=0, on_heard=None):
+    """sweepInDirection. Returns {stop, steps, stopPhrase}. `limit` steps are taken at most, `steps_taken` of them already, and a direction that takes them all ends as `end_stop` (`step_limit`). `on_heard` is told of each element heard, one listed already too."""
     prev, repeats, recoveries, seen = "", 0, 0, len(w.log)
-    for i in range(limit):
+    for i in range(steps_taken, limit):
         if time.time() > deadline: return {"stop": "deadline", "steps": i, "stopPhrase": prev}
         try:
             w.perform(key)
@@ -101,6 +101,7 @@ def sweep_in_direction(w, key, out, seen_keys, on_item, deadline, limit=MAX_SWEE
                 except ActionError: pass
             prev = ""
             continue
+        if on_heard: on_heard(phrase)
         k = dedupe_key(phrase)
         if k in seen_keys: continue
         seen_keys.add(k); out.append(phrase)
@@ -167,7 +168,7 @@ def press_quietly(w, key):
 
 def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline, plan=None):
     """walkSweep. A leaf sweep presses Control+End, walks backwards once, and follows with the walk `forward_walk_after` chooses: `tail` (Control+End, one unrecorded step back, then forward: one to three steps), `fromTop`
-    (Escape, Control+Home, then forward) or `fromHere`. A backward walk whose first step is silent, with nothing found, is retried once after Escape and the end anchor. A sweep that activates what it reads (`on_item`) keeps the
+    (Escape, Control+Home, the first element where `reads_first_element`, then forward) or `fromHere`. A backward walk whose first step is silent, with nothing found, is retried once after Escape and the end anchor. A sweep that activates what it reads (`on_item`) keeps the
     forward walk from where the caret is, as rows can appear below it mid-walk. Returns (prev, next, extra): the two walks' ends, and the diagnostics the capture's sweep mark carries beside them.
     Under a step `plan` (A11-805) each direction takes the plan's steps for this type and no more, and a walk back that ended `budget` goes on as the plan's `forward` for the type says (`planned_forward`): the record decides, not the date."""
     anchored = label in LEAF_SWEEP_TYPES
@@ -181,11 +182,38 @@ def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline, 
         recovery = {"tried": True, "recovered": prev["stop"] != "silent" or len(out) > 0}
     forward = forward_walk_after(label, prev["stop"], anchored and not on_item)
     if anchored and not on_item: forward = planned_forward(plan, label, prev["stop"]) or forward      # a container, and a sweep that activates what it reads, keep `fromHere` whatever the record says
-    prev_count = len(out)
+    prev_count, head = len(out), None
     if forward == "tail": press_quietly(w, "control+end"); press_quietly(w, prev_key)
-    elif forward == "fromTop": anchor_to_top(w)
-    nxt = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline, limit, end_stop)
-    return prev, nxt, {"forward": forward, "anchored": anchored, "prevCount": prev_count, **({"silentRecovery": recovery} if recovery else {})}
+    elif forward == "fromTop":
+        anchor_to_top(w)
+        if reads_first_element(plan, label): head = read_first_element(w, prev_key, next_key, out, seen_keys, deadline)
+    nxt = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline, limit, end_stop, steps_taken=1 if head == "read" else 0)      # the first element used one of the walk's steps
+    return prev, nxt, {"forward": forward, "anchored": anchored, "prevCount": prev_count, **({"head": head} if head else {}), **({"silentRecovery": recovery} if recovery else {})}
+
+
+def reads_first_element(plan, label):
+    """Whether the walk from the top reads the element it starts on (A11-810): under a step plan, only where the fleet's record says its walk of this type did (`head`), so a record made before is followed as it walked; with no plan, as the worker does now."""
+    return plan is None or label in plan.get("head", {})
+
+
+def one_step(w, key, out, seen_keys, deadline):
+    """oneStep: one quick-navigation step. (whether it heard an element, how it ended): a step of one ends `budget` whether it heard an element or only NVDA echoing the key."""
+    heard = []
+    end = sweep_in_direction(w, key, out, seen_keys, None, deadline, 1, "budget", on_heard=heard.append)
+    return bool(heard), end["stop"]
+
+
+def read_first_element(w, prev_key, next_key, out, seen_keys, deadline):
+    """startAtTop and readFirstElement, the caret at the top: quick navigation never reaches the element the caret is on, so one step forward, which records nothing, and one back, which records that element where it is
+    of this type. Where none was read the step off may have left the caret on the first of the type, so back to the top, unless the walk has no time left to take. Returns `read`, `notFirst` or `unknown`."""
+    heard, stop = one_step(w, next_key, [], set(), deadline)
+    head = "unknown"
+    if heard:
+        heard, stop = one_step(w, prev_key, out, seen_keys, deadline)
+        if heard: return "read"
+        if stop == "exhausted": head = "notFirst"
+    if stop != "deadline": anchor_to_top(w)
+    return head
 
 
 def anchor_to_top(w):

@@ -35,8 +35,22 @@ START=$(date +%s)
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 
 python3 "$HERE/replay_pass.py" check "$RECORDINGS" --out "$OUT" || exit 1
+# the step plans, made again from the committed records of the primary rounds as dev_loop.sh makes a reading's, so that a change to what a plan says reaches a replay. They name the server's address: under replay-work, never committed
+MW="$(dirname "$HERE")"; PRIMARY_DIRS=""
+while read -r dir rest; do
+  case "$dir" in ''|'#'*) continue ;; esac
+  case " $rest " in *" secondary "*) ;; *) PRIMARY_DIRS="$PRIMARY_DIRS $MW/$dir" ;; esac
+done < "$MW/results/dev-loop/rounds.txt"
+BIND="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("bind") or "")' "$RECORDINGS/recordings.json")"
+PLANS="$OUT/replay-work/sweep-plans.json"
+mkdir -p "$OUT/replay-work"; rm -f "${PLANS:?}"
+# shellcheck disable=SC2086
+python3 "$HERE/dev_loop.py" pages "$OUT/replay-work/pages.json" $PRIMARY_DIRS
+# shellcheck disable=SC2086
+python3 "$HERE/dev_loop.py" sweep-plans "$OUT/replay-work/pages.json" "$PLANS" $PRIMARY_DIRS ${BIND:+--bind "$BIND"}
+[ -f "$PLANS" ] || PLANS=""      # no record has one: the recorded copy is used
 stamp "replaying $RECORDINGS with ${JOBS:-all the} cores"
-python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$OUT" ${JOBS:+--jobs "$JOBS"}
+python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$OUT" ${JOBS:+--jobs "$JOBS"} ${PLANS:+--plans "$PLANS"}
 REPLAYED=$(date +%s)
 # the builds the pass was recorded in, as dev_loop.sh names them (<chromium build>=<@playwright/test version>)
 BUILDS="$(python3 -c 'import json, sys; print(" ".join(b + "=" + v["playwright"] for b, v in json.load(open(sys.argv[1]))["builds"].items()))' "$RECORDINGS/recordings.json")"

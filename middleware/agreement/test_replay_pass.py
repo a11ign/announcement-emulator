@@ -237,6 +237,11 @@ class ReplayEnvironment(unittest.TestCase):
             write_json(os.path.join(d, rp.SWEEP_PLANS), {})
             self.assertEqual(rp.replay_env('/bundle', d, {'AE_SWEEP_PLANS': '/another'})['AE_SWEEP_PLANS'], os.path.join(d, rp.SWEEP_PLANS))
 
+    def test_the_plans_built_for_this_replay_are_taken_over_the_recorded_ones(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_json(os.path.join(d, rp.SWEEP_PLANS), {}); built = write_json(os.path.join(d, 'built.json'), {})
+            self.assertEqual(rp.replay_env('/bundle', d, {}, plans=built)['AE_SWEEP_PLANS'], built)
+
     def test_a_recording_that_kept_none_replays_with_none(self):
         with tempfile.TemporaryDirectory() as d: self.assertNotIn('AE_SWEEP_PLANS', rp.replay_env('/bundle', d, {'AE_SWEEP_PLANS': '/another'}))
 
@@ -253,13 +258,14 @@ class Replayed(unittest.TestCase):
 
     def run_replay(self, d, bind):
         readings = self.recorded(d, bind); out = os.path.join(d, 'out'); calls = []
-        def replay_one(bundle, readings, path, to):
+        def replay_one(bundle, readings, path, to, plans):
+            self.plans_given = plans
             calls.append((os.path.basename(bundle), os.path.basename(path)))
             write_json(to, {'records': [{'kind': 'speech', 't': 1}], 'stats': {'snapshots': 4}}); return to
         def rebuild_batch(batch, folder, to):
             calls.append(('rebuilt', sorted(os.listdir(folder))))
             write_json(os.path.join(to, 'report.json'), {'suites': [{'title': f'http://{bind or "capture-host"}:18100/'}]}); write_json(os.path.join(to, 'run.json'), {'workers': [], 'tests': 1})
-        with mock.patch.object(rp, 'replay_one', replay_one), mock.patch.object(rp, 'rebuild_batch', rebuild_batch): rp.replay_command(readings, out, 2)
+        with mock.patch.object(rp, 'replay_one', replay_one), mock.patch.object(rp, 'rebuild_batch', rebuild_batch): rp.replay_command(readings, out, 2, '/built/plans.json')
         return out, calls
 
     def test_each_recording_is_replayed_with_the_bundle_of_its_build_and_its_records_and_totals_are_laid_beside_the_live_ones(self):
@@ -299,6 +305,26 @@ class IndexOfARecordedPass(unittest.TestCase):
             self.assertEqual(rp.read_index(d), index)
             self.assertEqual((index['commit'], index['bind'], index['capture'] == rp.fingerprint(root)['capture']), ('abc123', '10.1.2.3', True))
         self.assertEqual(index['builds'][BUILD], {'playwright': '1.66.0', 'batches': ['pages-000', 'pages-001']})
+
+
+class TheScriptBuildsItsPlans(unittest.TestCase):
+    """A11-869: replay_pass.sh makes the step plans again from the committed records and hands them to the replay. A stand-in python3 logs what it is asked, and writes the plans file where it is asked for one."""
+    SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'replay_pass.sh')
+
+    def test_the_plans_are_made_with_the_recorded_address_and_given_to_the_replay(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            log, out = os.path.join(tmp, 'calls.log'), os.path.join(tmp, 'out')
+            stub = write(os.path.join(tmp, 'bin', 'python3'), f'#!/bin/sh\n[ "$1" = -c ] && exec {sys.executable} "$@"\necho "$@" >> {log}\n[ "$2" != sweep-plans ] || echo "{{}}" > "$4"\n')
+            os.chmod(stub, 0o755)
+            write_json(os.path.join(tmp, 'readings', rp.RECORDINGS), {'bind': '10.1.2.3', 'builds': {}})
+            env = {'PATH': f'{tmp}/bin:/usr/bin:/bin', 'HOME': tmp, 'DEV_LOOP_HOME': tmp, 'ATOMAUT_BUDGET_JOBS': '2'}
+            subprocess.run(['sh', self.SCRIPT, out, '--recordings', os.path.join(tmp, 'readings')], env=env, capture_output=True, text=True, timeout=60)      # it ends at the scoring, which has no reading to score
+            with open(log) as f: calls = f.read().splitlines()
+        plans = os.path.join(os.path.realpath(out), 'replay-work', 'sweep-plans.json')
+        made = next(c for c in calls if ' sweep-plans ' in c); replayed = next(c for c in calls if ' replay ' in c)
+        self.assertIn(f' {plans} ', made); self.assertIn('production-exam-5', made); self.assertNotIn('agreement-round-4', made); self.assertTrue(made.endswith('--bind 10.1.2.3'), made)
+        self.assertTrue(replayed.endswith(f'--plans {plans}'), replayed)
 
 
 class TheScriptUnderABudget(unittest.TestCase):
@@ -367,7 +393,7 @@ class TheReplayPoolSizeComesFromTheBudget(unittest.TestCase):
     def jobs_with(self, env):
         seen = {}
         with mock.patch.dict(os.environ, env, clear=False), \
-             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs: seen.setdefault('jobs', jobs)):
+             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs, plans=None: seen.setdefault('jobs', jobs)):
             for k in [k for k in os.environ if k.endswith('BUDGET_JOBS') and k not in env]: os.environ.pop(k)
             rp.main(['replay', 'readings', 'out'])
         return seen['jobs']

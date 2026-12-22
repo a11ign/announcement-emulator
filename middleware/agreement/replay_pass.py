@@ -4,7 +4,7 @@
     python3 replay_pass.py meta <chromium build>                       the JSON dev_loop.sh gives the runtimes as AE_RECORD_META
     python3 replay_pass.py index <readings dir> <bind> <build=playwright> ...   writes <readings dir>/recordings.json for the recordings under <readings dir>/<build>/batches/
     python3 replay_pass.py check <readings dir>                        refuses (exit 1) when this tree's capture side is not the one the recordings were made with
-    python3 replay_pass.py replay <readings dir> <out dir> [--jobs n]  every recording through this tree's runtime/replay.py, and the readings it would have been: <out dir>/replayed/<build>/{report.json,run.json,times.json}
+    python3 replay_pass.py replay <readings dir> <out dir> [--jobs n] [--plans <file>]  every recording through this tree's runtime/replay.py, and the readings it would have been: <out dir>/replayed/<build>/{report.json,run.json,times.json}
     python3 replay_pass.py finish <out dir> <readings dir> <seconds> <replay seconds>   marks <out dir>/pass.json as a replay pass
     python3 replay_pass.py equal <live out dir> <replay out dir>       exit 0 only when the figure and every unit of the two passes are equal
     python3 replay_pass.py diff-records <records.json> <replayed records.json>   where two lists of records first differ, ignoring the times measured (`ms`)
@@ -23,7 +23,7 @@ import frozen_pages                # noqa: E402
 PREDICTOR_SIDE = ('predict.py', 'sweeper.py', 'flags.py', 'replay.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
 SKIPPED_DIRS = {'__pycache__', 'node_modules', 'test-results', 'playwright-report', 'dist', 'fixtures'}
 RECORDINGS = 'recordings.json'
-SWEEP_PLANS = 'sweep-plans.json'      # the step plans the recorded reading walked its budget lists under (dev_loop.sh plan_sweeps), kept beside recordings.json
+SWEEP_PLANS = 'sweep-plans.json'      # the step plans the recorded reading walked its budget lists under (dev_loop.sh plan_sweeps), kept beside recordings.json: replayed under where replay_pass.sh built none
 TIMES_IGNORED = ('ms', 'sweepMs')      # of a record: how long it took to make, measured in the sweeper and in the speech
 
 
@@ -169,31 +169,32 @@ def bundle_of(home, build):
     return found[0]
 
 
-def replay_env(bundle, readings, environ=os.environ):
-    """The environment of one replay: the bundle's, and the step plans the recorded reading had (A11-809), since a replay sweeps again. A recording that kept none replays with none, whatever the caller's shell holds."""
+def replay_env(bundle, readings, environ=os.environ, plans=None):
+    """The environment of one replay: the bundle's, and step plans, since a replay sweeps again: `plans`, the file made from the committed records as this working tree reads them (replay_pass.sh), else the one the recorded reading had (A11-809).
+    Where there is neither it replays with none, whatever the caller's shell holds."""
     env = {**environ, 'EMU_DOWNLOADS': bundle, 'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONUTF8': '1'}
     env.pop('AE_SWEEP_PLANS', None)
-    plans = os.path.join(readings, SWEEP_PLANS)
+    plans = plans or os.path.join(readings, SWEEP_PLANS)
     if os.path.exists(plans): env['AE_SWEEP_PLANS'] = plans
     return env
 
 
-def replay_one(bundle, readings, recording, out):
+def replay_one(bundle, readings, recording, out, plans=None):
     """One recording through this working tree's replay.py, with the bundle's Python and NVDA."""
-    env = replay_env(bundle, readings)
+    env = replay_env(bundle, readings, plans=plans)
     done = subprocess.run([os.path.join(bundle, 'python', 'bin', 'python3'), '-I', os.path.join(MW, 'runtime', 'replay.py'), recording, '--out', out], capture_output=True, text=True, env=env)
     if done.returncode: raise RuntimeError(f'the replay of {recording} exited {done.returncode}: {done.stderr[-2000:]}')
     return out
 
 
-def run_replays(jobs, work, tasks, bundles, readings):
+def run_replays(jobs, work, tasks, bundles, readings, plans=None):
     """Replays `tasks` ([(build, batch dir, worker, recording)]) `jobs` at a time; {task: output file}."""
     outputs = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {}
         for build, batch, worker, recording in tasks:
             folder = os.path.join(work, build, os.path.basename(os.path.normpath(batch))); os.makedirs(folder, exist_ok=True)
-            futures[pool.submit(replay_one, bundles[build], readings, recording, os.path.join(folder, f'replay-{worker}.json'))] = (build, batch, worker)
+            futures[pool.submit(replay_one, bundles[build], readings, recording, os.path.join(folder, f'replay-{worker}.json'), plans)] = (build, batch, worker)
         for future in concurrent.futures.as_completed(futures): outputs[futures[future]] = future.result()      # a failed replay raises here, and ends the pass
     return outputs
 
@@ -226,14 +227,14 @@ def rebuild_build(build, batches, outputs, work, results, index, readings):
     shutil.copy(os.path.join(readings, build, 'times.json'), os.path.join(results, 'times.json'))
 
 
-def replay_command(readings, out_dir, jobs):
+def replay_command(readings, out_dir, jobs, plans=None):
     index = read_index(readings); home = os.path.dirname(os.path.dirname(os.path.abspath(readings)))
     work = os.path.join(out_dir, 'replay-work'); replayed = os.path.join(out_dir, 'replayed')
     bundles = {build: bundle_of(home, build) for build in index['builds']}
     pairs = {build: {batch: pair(batch) for batch in batches_of(readings, build)} for build in index['builds']}
     tasks = [(build, batch, worker, recording) for build, batches in pairs.items() for batch, workers in batches.items() for worker, recording in workers.items()]
     tasks.sort(key=lambda task: -os.path.getsize(task[3]))      # the longest first: the pass ends when the last one does
-    outputs = run_replays(jobs, work, tasks, bundles, readings)
+    outputs = run_replays(jobs, work, tasks, bundles, readings, plans)
     for build, batches in pairs.items(): rebuild_build(build, batches, outputs, work, os.path.join(replayed, build), index, readings)
     return replayed
 
@@ -331,7 +332,7 @@ def main(argv):
     sub.add_parser('meta').add_argument('chromium')
     i = sub.add_parser('index'); i.add_argument('readings'); i.add_argument('bind'); i.add_argument('specs', nargs='+')
     c = sub.add_parser('check'); c.add_argument('readings'); c.add_argument('--out', default='<out>')
-    r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int, default=int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2))
+    r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int, default=int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2)); r.add_argument('--plans')
     n = sub.add_parser('finish'); n.add_argument('out'); n.add_argument('readings'); n.add_argument('seconds'); n.add_argument('replay_seconds')
     e = sub.add_parser('equal'); e.add_argument('live'); e.add_argument('replay')
     d = sub.add_parser('diff-records'); d.add_argument('live'); d.add_argument('replayed')
@@ -341,7 +342,7 @@ def main(argv):
     elif a.command == 'meta': print(json.dumps(record_meta(a.chromium), separators=(',', ':')))
     elif a.command == 'index': write_index(a.readings, a.bind, a.specs)
     elif a.command == 'check': return refuse_command(a.readings, a.out)
-    elif a.command == 'replay': replay_command(a.readings, a.out, max(1, a.jobs))
+    elif a.command == 'replay': replay_command(a.readings, a.out, max(1, a.jobs), a.plans)
     elif a.command == 'finish': finish_command(a.out, a.readings, a.seconds, a.replay_seconds)
     elif a.command == 'equal':
         lines = equal_command(a.live, a.replay)
