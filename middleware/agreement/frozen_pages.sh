@@ -8,7 +8,7 @@
 #     middleware/agreement/frozen_pages.sh serving                            exit 0 when the shared server (a user service on the agents host, A11-722) serves this FROZEN_HOME, else 1
 #     middleware/agreement/frozen_pages.sh service-install <bind address> [port]   install and start that service from a fixed checkout of main (run again: it moves to the current main)
 #     middleware/agreement/frozen_pages.sh service-uninstall
-#     (serve-start, serve-stop and record exit 3 while the service runs: a run never starts, stops or rewrites the shared server. `serve-start --own <address> <port>` and `serve-stop --own` are for a server of a run's own, on its own FROZEN_HOME and a port from 18300)
+#     (serve-start, serve-stop and record exit 3 while the service runs: a run never starts, stops or rewrites the shared server. `serve-start --own <address> <port>` and `serve-stop --own` are for a server of a run's own, on its own FROZEN_HOME and a port from 18300, but not one dev_loop.sh reads: results/dev-loop/README.md lists the ports to leave alone, A11-873)
 #     middleware/agreement/frozen_pages.sh collect     <fleet job ID>          fetch a finished capture job's records into $FROZEN_RECORDS_DIR (default $FROZEN_HOME/records; A11-644 collects into $FROZEN_HOME/records-1920x1080, so that A11-630's stay)
 #     middleware/agreement/frozen_pages.sh join        <frozen-pages.json>     the fleet half of the join check, after collect: exits 1 naming each page its captures refuse
 #     middleware/agreement/frozen_pages.sh read frozen                         Foresay reads the served pages in each build
