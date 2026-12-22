@@ -589,6 +589,28 @@ class Serve(Base):
         port, _, _ = self.serve_listed({}, self.TABLE)
         self.assertEqual(self.get(port, '/views/ajax?draw=2')[0], 404)
 
+    def serve_script_edit(self, edit, script='if (host !== own) leave(); start()', names=('app.1a2b.js',)):
+        page = har()
+        page['log']['entries'] += [entry(f'https://cdn.example.test/{name}', mime='text/javascript', body=f'{script}//{name}') for name in names]
+        out = self.path('snapshots', 'page-000')
+        fp.build(self.write('page-000.har', page), out, PAGE)
+        with mock.patch.dict(fp.ONE_STATE_PAGES, {PAGE: {'script_edits': edit}} if edit else {}): ((server, served),) = fp.servers_for(self.path('snapshots'), '127.0.0.1', 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        return served['port']
+
+    def test_a_listed_script_edit_changes_that_text_alone_and_only_for_the_page_that_lists_it(self):
+        edit = {'/app.': ('leave();', ';')}
+        port = self.serve_script_edit(edit)
+        self.assertEqual(self.get(port, '/__o/cdn.example.test/app.1a2b.js')[2], b'if (host !== own) ; start()//app.1a2b.js')
+        self.assertEqual(self.get(port, '/__o/cdn.example.test/site.css')[0], 200)
+        self.assertEqual(self.get(self.serve_script_edit(None), '/__o/cdn.example.test/app.1a2b.js')[2], b'if (host !== own) leave(); start()//app.1a2b.js')
+
+    def test_a_script_edit_whose_file_or_text_is_not_there_once_stops_the_server_naming_the_page(self):
+        edit = {'/app.': ('leave();', ';')}
+        for more, reason in (({'names': ()}, '0 recorded scripts'), ({'names': ('app.1.js', 'app.2.js')}, '2 recorded scripts'), ({'script': 'start()'}, '0 times'), ({'script': 'leave();leave();'}, '2 times')):
+            with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: .*{reason}'): self.serve_script_edit(edit, **more)
+
     def test_a_request_target_that_is_no_address_is_a_404_and_not_a_dropped_connection(self):
         port, _, _ = self.serve_listed({})
         with socket.create_connection(('127.0.0.1', port), timeout=5) as s:
@@ -603,6 +625,10 @@ class Serve(Base):
         self.assertEqual(fp.ONE_STATE_PAGES['https://www.businessinsider.com/'], {'max_intervals_per_callback': 8})
         self.assertEqual(fp.ONE_STATE_PAGES['https://www.euronews.com/'], {'removed_inline_scripts': ('Please allow ads on this site',)})
         self.assertEqual(fp.ONE_STATE_PAGES['https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts'], {'answers': {'/datatables/views/ajax': 'datatable'}})
+
+    def test_the_page_that_sent_the_window_to_its_live_address_is_listed(self):
+        ((path_part, (text, replacement)),) = fp.ONE_STATE_PAGES['https://regex101.com/']['script_edits'].items()
+        self.assertEqual((path_part, text, replacement), ('/static/bundle.', 'case"redirect":return void xe();', 'case"redirect":return;'))
 
     def test_every_interface_is_refused(self):
         self.built()

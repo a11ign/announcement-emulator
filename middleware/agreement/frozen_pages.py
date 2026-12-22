@@ -63,6 +63,7 @@ MAX_INTERVALS_PER_CALLBACK = 8
 #   timers                      the page's timers mode, whatever its index says (timers_script)
 #   max_intervals_per_callback  how many live intervals one callback may have (intervals_script)
 #   removed_inline_scripts      a text for each inline script the document is served without; exactly one script must hold it
+#   script_edits                {a part of a .js file's path: (a text it holds exactly once, what is served in its place)}; exactly one recorded file must match
 #   answers                     {request path: the id of the document's table whose rows answer it} (datatables_answer)
 ONE_STATE_PAGES = {
     # On a scroll this script replaces the products the server sent with its own tiles, so a capture reads one set or the other. Without it the page is the server's HTML.
@@ -76,6 +77,8 @@ ONE_STATE_PAGES = {
     'https://www.euronews.com/': {'removed_inline_scripts': ('Please allow ads on this site',)},
     # Focus on the search field asks for the table's rows again, a request the recording does not hold, and DataTables reports the 404 in an `alert`.
     'https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts': {'answers': {'/datatables/views/ajax': 'datatable'}},
+    # The bundle sends the window to the live site when the host name is an IP address, which the server's is. It takes that host as it takes its own.
+    'https://regex101.com/': {'script_edits': {'/static/bundle.': ('case"redirect":return void xe();', 'case"redirect":return;')}},
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
 REWRITTEN_TYPES = HTML_TYPES + ('text/css', 'text/javascript', 'application/javascript', 'application/x-javascript', 'application/json')
@@ -469,21 +472,41 @@ def datatables_answer(html, table_id):
     return json.dumps({'recordsTotal': int(total[1]), 'recordsFiltered': int(total[1]), 'data': rows}, ensure_ascii=False).encode('utf-8', 'surrogateescape')
 
 
+def edited_script(directory, index, path_part, edit):
+    """(file, bytes) of the one recorded .js file whose path holds `path_part`, with the edit's text replaced. Raises ValueError where the file or the text is not there exactly once."""
+    text, replacement = edit
+    paths = {key: urllib.parse.urlsplit(key.split(' ', 1)[1]).path for key in index['entries']}
+    files = {index['entries'][key]['file'] for key, path in paths.items() if path.endswith('.js') and path_part in path}
+    if len(files) != 1: raise ValueError(f'{len(files)} recorded scripts are at {path_part!r}, not 1')
+    (name,) = files
+    with open(os.path.join(directory, name), 'rb') as f: script = f.read()
+    if script.count(text.encode()) != 1: raise ValueError(f'the script at {path_part!r} holds {text!r} {script.count(text.encode())} times, not once')
+    return name, script.replace(text.encode(), replacement.encode())
+
+
+def document_of(directory, index):
+    """(file, HTML) of the page's own document."""
+    name = index['entries'][f'GET {index["origins"][0]}{index["path"]}']['file']
+    with open(os.path.join(directory, name), 'rb') as f: return name, f.read().decode('utf-8', 'surrogateescape')
+
+
 def cells_of(row): return [cell.strip() for cell in re.findall(r'<td\b[^>]*>(.*?)</td>', row, re.I | re.S)]
 
 
 def page_repairs(directory, index):
-    """{bodies: {file: the bytes served in its place}, answers: {request path: JSON bytes}} of one snapshot, from its page's `removed_inline_scripts` and `answers`. Raises ValueError naming the page where its document does not hold what they name."""
+    """{bodies: {file: the bytes served in its place}, answers: {request path: JSON bytes}} of one snapshot, from its page's `script_edits`, `removed_inline_scripts` and `answers`. Raises ValueError naming the page where its snapshot does not hold what they name."""
     listed = ONE_STATE_PAGES.get(index['address'], {})
     markers, tables = listed.get('removed_inline_scripts', ()), listed.get('answers', {})
-    if not markers and not tables: return {'bodies': {}, 'answers': {}}
-    document = index['entries'][f'GET {index["origins"][0]}{index["path"]}']['file']
-    with open(os.path.join(directory, document), 'rb') as f: html = f.read().decode('utf-8', 'surrogateescape')
+    bodies, answers = {}, {}
     try:
-        answers = {path: datatables_answer(html, table_id) for path, table_id in tables.items()}
-        for marker in markers: html = without_inline_script(html, marker)
+        bodies.update(edited_script(directory, index, path_part, edit) for path_part, edit in listed.get('script_edits', {}).items())
+        if markers or tables:
+            document, html = document_of(directory, index)
+            answers = {path: datatables_answer(html, table_id) for path, table_id in tables.items()}
+            for marker in markers: html = without_inline_script(html, marker)
+            bodies[document] = html.encode('utf-8', 'surrogateescape')
     except ValueError as e: raise ValueError(f'{index["address"]}: {e}') from None
-    return {'bodies': {document: html.encode('utf-8', 'surrogateescape')}, 'answers': answers}
+    return {'bodies': bodies, 'answers': answers}
 
 
 class SnapshotHandler(http.server.BaseHTTPRequestHandler):
