@@ -1,0 +1,8 @@
+# The guard set (A11-876): short saved pages that cover the common cases, read with every `--only`, so that a fix that breaks something plain is seen at once. One line a page: the port it is served on, and what it covers.
+# In pass owner-1 all six agreed on every unit in both builds; each is a page of a primary round in results/dev-loop/rounds.txt.
+18113 every channel but frames, many graphics
+18137 form fields on a small page
+18179 links and Tab stops, a text field
+18502 headings, landmarks, lists
+18510 form fields and landmarks
+18609 many headings
