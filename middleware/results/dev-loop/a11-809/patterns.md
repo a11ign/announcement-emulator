@@ -2,7 +2,7 @@
 
 Exam 5's pages joined the development set in this step. Its own folder, figure and patterns ([`../../production-exam-5/`](../../production-exam-5/README.md), A11-798) do not change. This is the same pages read again by the loop's baseline, pass `a809-1e`, with the budget lists walked as the fleet walked them (A11-805).
 
-A miss keeps the pattern exam 5 gave it. A miss exam 5 did not list, or listed under P01 (the budget lists) or P03, is placed by its shape alone: what is said on one side and not the other ([`regroup.py`](regroup.py) has the rules). That places it, and finds no cause. [`patterns.json`](patterns.json) names every miss by reading, page, channel and place, and holds none of the pages' words.
+A miss keeps the pattern exam 5 gave it. A miss exam 5 did not list, or listed under P01 (the budget lists) or P03, is placed by its shape: what is said on one side and not the other. One from P01 stays there unless its shape is that of P02, P04, P05, P06, P07 or P10 ([`regroup.py`](regroup.py) has the rules). That places it, and finds no cause. [`patterns.json`](patterns.json) names every miss by reading, page, channel and place, and holds none of the pages' words.
 
 ## By units in the figure
 

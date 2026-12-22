@@ -287,14 +287,16 @@ read_corpus() {
 }
 
 # ---- the fleet's step plan of each page (A11-805, A11-809): the runtime sweeps a page it names a second time under that plan, and the measure compares a list the fleet stopped on `budget` with that walk. Without it such a list leaves the
-# figure. The file is kept with the readings, where a replay takes it from: it names the server's address, as the recordings do, so it stays under $DEV_LOOP_HOME and not in the out dir.
+# figure. A replay takes the file from beside the recordings (keep_recordings): it names the server's address, as they do, so it stays under $DEV_LOOP_HOME and not in the out dir. It is not written into the pass's readings folder before
+# there is a reading, since that folder's being there says the pass was read.
 plan_sweeps() {
   unset AE_SWEEP_PLANS      # one the caller's shell holds is another run's
   [ -n "$PRIMARY_DIRS" ] || return 0
-  mkdir -p "$READINGS"; rm -f "${READINGS:?}/sweep-plans.json"
+  SWEEP_PLANS_FILE="$HOME_DIR/sweep-plans-of-the-reading.json"      # one reading at a time (the lock above), so one file
+  mkdir -p "$HOME_DIR"; rm -f "${SWEEP_PLANS_FILE:?}"
   # shellcheck disable=SC2086
-  python3 "$HERE/dev_loop.py" sweep-plans "$PAGES" "$READINGS/sweep-plans.json" $PRIMARY_DIRS ${BIND:+--bind "$BIND"} || exit 1
-  [ ! -f "$READINGS/sweep-plans.json" ] || export AE_SWEEP_PLANS="$READINGS/sweep-plans.json"
+  python3 "$HERE/dev_loop.py" sweep-plans "$PAGES" "$SWEEP_PLANS_FILE" $PRIMARY_DIRS ${BIND:+--bind "$BIND"} || exit 1
+  [ ! -f "$SWEEP_PLANS_FILE" ] || export AE_SWEEP_PLANS="$SWEEP_PLANS_FILE"
 }
 
 # ---- one reading of every page, in each build, in the order given
@@ -341,6 +343,7 @@ read_pages() {
 # The address of this host is in the recordings, as it is in what the browser was told: they stay under $DEV_LOOP_HOME with the reading and are never committed (ADR 0047). recordings.json names it, so that a replayed
 # reading is renamed as a live one is.
 keep_recordings() {
+  [ -z "${AE_SWEEP_PLANS:-}" ] || cp "$AE_SWEEP_PLANS" "$READINGS/sweep-plans.json" || return 1
   python3 "$HERE/replay_pass.py" index "$READINGS" "$BIND" $BUILDS || { echo "dev_loop.sh: the recordings were not indexed" >&2; return 1; }
   mkdir -p "$HOME_DIR/recordings"; ln -sfn "$READINGS" "$HOME_DIR/recordings/current"
   stamp "recordings kept in $READINGS"

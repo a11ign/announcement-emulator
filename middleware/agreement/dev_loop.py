@@ -152,7 +152,7 @@ def sum_readings(rounds):
             row['agreed'] += b['agreed']; row['units'] += b['units']; row['pages'] += b['pages']
             row['fleetDiffers'] += (b['fleetDiffers'] or {}).get('units', 0)
             row['unfinishedSweeps'] += (b.get('unfinishedSweeps') or {}).get('units', 0)      # a round made before A11-712's rule says none
-            row['rounds'][name] = {'agreed': b['agreed'], 'units': b['units'], 'pages': b['pages'], **({'allUnits': b['allUnits']} if 'allUnits' in b else {})}
+            row['rounds'][name] = {'agreed': b['agreed'], 'units': b['units'], 'pages': b['pages'], **all_units_field(b.get('allUnits'))}
             for c in b['classes']:
                 k = row['classes'].setdefault(c['group'], {'count': 0, 'pages': {}})
                 k['count'] += c['count']
@@ -219,7 +219,8 @@ def all_units_of(parts):
     return sum(counts) if counts and None not in counts else None
 
 
-def counted(total):
+def all_units_field(total):
+    """The `allUnits` entry of a row or a set, absent where there is no total to tell."""
     return {} if total is None else {'allUnits': total}
 
 
@@ -229,7 +230,7 @@ def reading_summary(row):
     units = row['units']
     over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
     over_production = [c for c in classes if 100 * c['count'] > PRODUCTION_CLASS_BAR * units]
-    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers', 'unfinishedSweeps')}, **counted(all_units_of(row['rounds'].values())), 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
+    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers', 'unfinishedSweeps')}, **all_units_field(all_units_of(row['rounds'].values())), 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
             'classes': classes, 'over': over, 'overProduction': over_production, 'classMet': not over, 'top': classes[:TOP_CAUSES]}
 
 
@@ -246,7 +247,7 @@ def with_sets(readings, set_of):
     for r in readings:
         grouped = {}
         for name, v in r['rounds'].items(): grouped.setdefault(set_of.get(name, DEVELOPMENT), []).append(v)
-        sets = {label: {**{k: sum(v[k] for v in parts) for k in ('agreed', 'units', 'pages')}, **counted(all_units_of(parts))} for label, parts in grouped.items()}
+        sets = {label: {**{k: sum(v[k] for v in parts) for k in ('agreed', 'units', 'pages')}, **all_units_field(all_units_of(parts))} for label, parts in grouped.items()}
         out.append({**r, 'sets': sets})
     return out
 
@@ -324,6 +325,7 @@ def keep_decision(before, after):
     reasons = [f'{k[0]} {k[1]} fell by {-m:.2f} points' for k, m in moves.items() if m < 0]
     reasons += [f'{k[0]} {k[1]}: the share of the fleet\'s units in the figure fell ({share(b[k]["units"], b[k]["allUnits"])} -> {share(a[k]["units"], a[k]["allUnits"])}, {b[k]["units"]} -> {a[k]["units"]} units)'
                 for k in shared if share_fell(b[k], a[k])]
+    reasons += [f'{k[0]} {k[1]}: fewer pages are compared ({b[k]["pages"]} -> {a[k]["pages"]}): the units of a page that is not compared are in neither number' for k in shared if a[k]['pages'] < b[k]['pages']]
     if not any(m > 0 for m in moves.values()): reasons.append('the figure rose on no Linux build')
     reasons += class_regressions(before, after)
     return not reasons, reasons

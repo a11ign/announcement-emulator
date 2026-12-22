@@ -654,6 +654,20 @@ class SweepPlans(unittest.TestCase):
             self.assertIsNone(self.command(d, [self.round_with(d, 'older', 'http://capture-host:18100/', [])]))
 
 
+class PlanSweeps(unittest.TestCase):
+    """dev_loop.sh's plan_sweeps, run alone: a pass whose readings folder is there was read, so a reading that fails must not have left one."""
+    def test_the_readings_folder_is_not_made_before_there_is_a_reading(self):
+        with open(SCRIPT, encoding='utf-8') as f: function = f.read().split('plan_sweeps() {', 1)[1].split('\n}\n', 1)[0]
+        with tempfile.TemporaryDirectory() as d:
+            here = os.path.join(d, 'here'); os.makedirs(here)
+            with open(os.path.join(here, 'dev_loop.py'), 'w') as f: f.write('import sys; open(sys.argv[3], "w").write("{}")\n')
+            script = f'plan_sweeps() {{{function}\n}}\nHERE={here}; HOME_DIR={d}/home; READINGS={d}/home/readings/pass-7; PRIMARY_DIRS=a; BIND=; PAGES=p\nplan_sweeps\necho "$AE_SWEEP_PLANS"'
+            done = subprocess.run(['sh', '-c', script], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertTrue(os.path.isfile(done.stdout.strip()), done.stdout)
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-7')))
+
+
 class Share(unittest.TestCase):
     """A11-809: the second number of a pass, the share of the fleet's units that are in the figure."""
     def agreement(self, held_out, build, reading, kinds):
@@ -693,6 +707,11 @@ class Share(unittest.TestCase):
         keep, reasons = dl.keep_decision(self.figures(90, 100, 200), self.figures(89, 95, 200))
         self.assertFalse(keep)
         self.assertEqual(reasons, ["160 devtools-linux: the share of the fleet's units in the figure fell (50.0% -> 47.5%, 100 -> 95 units)"])
+
+    def test_a_fix_that_loses_a_page_from_the_comparison_is_dropped(self):
+        before = self.figures(90, 100, 200); after = self.figures(89, 95, 190)
+        before[0]['pages'], after[0]['pages'] = 10, 9
+        self.assertEqual(dl.keep_decision(before, after), (False, ['160 devtools-linux: fewer pages are compared (10 -> 9): the units of a page that is not compared are in neither number']))
 
     def test_the_same_share_and_a_higher_figure_is_kept(self):
         self.assertEqual(dl.keep_decision(self.figures(90, 100, 200), self.figures(91, 100, 200)), (True, []))
