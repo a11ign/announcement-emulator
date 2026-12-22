@@ -51,3 +51,5 @@ From each job's own report (`selfAgreement`). The old column is A11-669's overal
 * **18143: not in `frozen-pages.json`, as before.** Both new passes failed on the page's `confirm()` about ads, so there is no reading of it.
 
 `fleet-records.tar.gz` holds 128 records, two for each of the 64 pages in `frozen-pages.json` (copied unchanged): 124 readings, and the failed captures of 18129 and 18149.
+
+**Records replaced by A11-872 (2026-12-22):** 18116 (both passes). The job table and the self-agreement figures above are of the records as A11-833 captured them. See [the write-up](../dev-loop/a11-872/README.md).
