@@ -2,7 +2,10 @@
 # Chromium, on `macos-latest` runners, with the DevTools tree. A runner cannot reach the agents host's snapshot server and the copies are never published (ADR 0047), so the frozen side is Linux's alone.
 # The pages are dealt into 4 shards (agreement/shard_pages.py) and at most 5 jobs run at once; agreement/merge_shards.py puts them together again.
 #
-# It is started by committing the exam's middleware/results/<exam>/macos-run.txt, once the fleet's captures are taken, or by hand with the exam's name. It never runs on the default branch.
+# A shard can be lost (A11-828): GitHub drops a queued macOS job it has no runner for after about 15 minutes ("The job was not acquired by Runner of type hosted"). It is GitHub's capacity, not the cap of 5 (set in every run
+# that lost jobs), so a lower cap would not help. Ask for the lost shards again with agreement/macos_shards.py (`status`, `fetch`, `refill`); the shards already read are kept.
+#
+# It is started by committing the exam's middleware/results/<exam>/macos-run.txt, once the fleet's captures are taken, or by hand with the exam's name. It never runs on the default branch, or on a merge queue's branch.
 #
 # Foresay is read from the branch's own tree unless a commit is named (A11-739: the exam reads #148's commit, and #148 may not be merged yet): the dispatch's `foresay` input, or a line `foresay: <40-hex commit>` in
 # the stamp. That commit is checked out into `foresay/` and the bundle, the package and the sample suite are built from there; the shards' pages and agreement/'s scripts are the branch's. With none named the job is what it was.
@@ -118,8 +121,8 @@ jobs:
           echo "reading Foresay from: ${foresay:-the own tree of the branch}"
   reading:
     needs: draft
-    # a measurement is made on a branch, soon after the fleet captures: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
-    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && needs.draft.outputs.draft != 'true')
+    # a measurement is made on a branch, soon after the fleet captures: merging the stamp, through the merge queue or to the default branch, must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
+    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && !startsWith(github.ref_name, 'gh-readonly-queue/') && needs.draft.outputs.draft != 'true')
     strategy:
       fail-fast: false
       max-parallel: 5
@@ -197,3 +200,5 @@ jobs:
           path: ${{ runner.temp }}/runs
           retention-days: 1
           if-no-files-found: error
+          # A11-828: a re-run of a shard that had already uploaded must not collide with its own artifact
+          overwrite: true
