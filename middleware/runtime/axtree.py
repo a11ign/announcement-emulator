@@ -706,6 +706,7 @@ class Converter:
         if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predict.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
+        if role == 'link' and self.refers_to_its_own_document(d.get('tag'), attrs): state['visited'] = True
         if role == 'genericContainer' and not d and parent_role in TEXT_FIELDS: out['htmlTag'] = 'div'; out['display'] = 'flow-root'      # the editor Chromium puts inside a text field is in a closed shadow root: not in the snapshot
         if (d.get('tag') == 'button' and attrs.get('type', 'submit') == 'submit') or (d.get('tag') == 'input' and out.get('inputType') in ('submit', 'image')): out['_submit'] = True
         out['state'] = state
@@ -721,6 +722,12 @@ class Converter:
         out['_props'] = props
         out['_dom'] = {'attrs': attrs, 'tag': d.get('tag'), 'form': d.get('form')}
         return out
+
+    @staticmethod
+    def refers_to_its_own_document(tag, attrs):
+        """Whether a link's `href` is written empty. Blink takes such a link for visited, whatever the history holds (`VisitedLinkState`), so NVDA says so. An `href` that resolves to the same address (`/`, the
+        full address) is not such a link (A11-866)."""
+        return tag in ('a', 'area') and 'href' in attrs and not attrs['href']
 
     @staticmethod
     def native_action(tag, attrs):
