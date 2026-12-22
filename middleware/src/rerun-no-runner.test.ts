@@ -18,12 +18,13 @@ const LATER = after(120);
 type Fake = { api: Api; reads: string[]; writes: { path: string; body?: unknown }[]; comments: Comment[] };
 
 /** GitHub as far as a sweep asks it, answering from recorded runs. Every write is kept, and a posted comment is there for the next read. */
-function fake(runs: Recorded[], over: { comments?: Comment[]; current?: Partial<Run>; broken?: number } = {}): Fake {
+function fake(runs: Recorded[], over: { comments?: Comment[]; current?: Partial<Run>; broken?: number; later?: Partial<Run>[] } = {}): Fake {
   const reads: string[] = [], writes: Fake["writes"] = [], comments = [...(over.comments ?? [])];
   const byId = (id: string) => runs.find((r) => String(r.run.id) === id) ?? assert.fail(`no run ${id}`);
   const answer = (path: string): unknown => {
     const [route, query = ""] = path.split("?") as [string, string?];
     let at: RegExpExecArray | null;
+    if (/^\/actions\/workflows\/\d+\/runs$/.test(route)) return { workflow_runs: [...(over.later ?? []), ...runs.map((r) => r.run)] };
     if (route === "/actions/runs") return { workflow_runs: runs.map((r) => r.run) };
     if ((at = /^\/actions\/runs\/(\d+)$/.exec(route))) return { ...byId(at[1]!).run, ...over.current };
     if ((at = /^\/actions\/runs\/(\d+)\/attempts\/\d+\/jobs$/.exec(route))) {
@@ -187,6 +188,34 @@ test("a run that was rerun while the sweep read it is not rerun again", async ()
     await sweep(github.api, LATER);
     assert.deepEqual(github.writes, []);
   }
+});
+
+test("a merge queue's run is left alone, though no pull request has its branch as head", async () => {
+  const one = recorded("noRunner");
+  one.run.head_branch = "gh-readonly-queue/main/pr-208-30bff";
+  one.pulls = [];
+  const github = fake([one]);
+  const result = await sweep(github.api, LATER);
+  assert.deepEqual(github.writes, []);
+  assert.match(result.lines[0]!, /leave: it is a merge queue's run/);
+});
+
+test("a run is not rerun over a later run that replaces it or that the rerun could cancel", async () => {
+  const { id, head_sha } = recorded("noRunner").run;
+  for (const later of [{ id: id + 1, head_sha, status: "completed" }, { id: id + 1, head_sha: "1".repeat(40), status: "in_progress" }]) {
+    const github = fake([recorded("noRunner")], { later: [later] });
+    const result = await sweep(github.api, LATER);
+    assert.deepEqual(github.writes, [], later.status);
+    assert.match(result.lines[0]!, /not rerun: a later run/);
+  }
+});
+
+test("a later run of another commit that has finished, and an earlier run of this one, do not stand in the way", async () => {
+  const { id, head_sha, workflow_id, event, head_branch } = recorded("noRunner").run;
+  const github = fake([recorded("noRunner")], { later: [{ id: id + 1, head_sha: "1".repeat(40), status: "completed" }, { id: id - 1, head_sha, status: "in_progress" }] });
+  await sweep(github.api, LATER);
+  assert.deepEqual(github.writes.map((w) => w.path), [RERUN]);
+  assert.ok(github.reads.includes(`/actions/workflows/${workflow_id}/runs?branch=${encodeURIComponent(head_branch)}&event=${event}&per_page=100`));
 });
 
 test("a marker in somebody else's comment does not count as said", async () => {

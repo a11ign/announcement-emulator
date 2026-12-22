@@ -19,7 +19,9 @@
     "owner": {
      "login": "a11ign"
     }
-   }
+   },
+   "workflow_id": 395173396,
+   "event": "workflow_dispatch"
   },
   "jobs": [
    {
@@ -134,7 +136,9 @@
     "owner": {
      "login": "a11ign"
     }
-   }
+   },
+   "workflow_id": 395173396,
+   "event": "pull_request"
   },
   "jobs": [
    {
@@ -287,7 +291,9 @@
     "owner": {
      "login": "a11ign"
     }
-   }
+   },
+   "workflow_id": 395173396,
+   "event": "pull_request"
   },
   "jobs": [
    {

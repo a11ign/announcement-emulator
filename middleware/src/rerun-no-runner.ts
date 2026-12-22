@@ -15,10 +15,12 @@ const RELEASE = ".github/workflows/release.yml";
 const NO_RUNNER = /not acquired by Runner/i;
 const PASSED = ["success", "skipped", "neutral"];
 const BOT = "github-actions[bot]";
+/** A merge queue's branch. No pull request has it as its head, so `superseded` cannot see that its pull request has moved on; the queue makes a new one instead (A11-828). */
+const QUEUE = "gh-readonly-queue/";
 
 export interface Run {
   id: number; name: string; path: string; status: string; conclusion: string | null; run_attempt: number; html_url: string;
-  head_sha: string; head_branch: string; head_repository: { owner: { login: string } } | null;
+  workflow_id: number; event: string; head_sha: string; head_branch: string; head_repository: { owner: { login: string } } | null;
 }
 export interface Job { id: number; name: string; conclusion: string | null; runner_id: number | null; labels: string[]; completed_at: string }
 export interface Pull { number: number; state: string; head: { sha: string } }
@@ -50,12 +52,15 @@ function gaveUp(run: Run, noRunner: BadJob[]): Decision {
   return { action: "say", kind: "gave-up", reason: `no runner for ${names(noRunner)} after ${run.run_attempt - 1} reruns`, comment };
 }
 
+const openAtHead = (run: Run, pulls: Pull[]) => pulls.find((pull) => pull.state === "open" && pull.head.sha === run.head_sha);
+
 /** Whether the run is for a commit its branch's pull request no longer wants: closed, or with another head. A branch that never had a pull request (a nightly, a stamp push) is not superseded. */
-const superseded = (run: Run, pulls: Pull[]) => pulls.length > 0 && !pulls.some((pull) => pull.state === "open" && pull.head.sha === run.head_sha);
+const superseded = (run: Run, pulls: Pull[]) => pulls.length > 0 && !openAtHead(run, pulls);
 
 /** What to do with a completed run, given its jobs that did not pass and its branch's pull requests. */
 export function decide(run: Run, bad: BadJob[], pulls: Pull[], now: Date): Decision {
   if (!bad.some(lacksRunner)) return { action: "ignore", reason: "no macOS job was left without a runner" };
+  if (run.head_branch.startsWith(QUEUE)) return { action: "leave", reason: "it is a merge queue's run" };
   if (superseded(run, pulls)) return { action: "leave", reason: "its pull request is closed or has a newer head" };
   const noRunner = bad.filter((job) => job.noRunner);
   const others = bad.filter((job) => !job.noRunner);
@@ -100,13 +105,24 @@ async function considered(api: Api, run: Run, now: Date): Promise<{ decision: De
   if (!bad.some(lacksRunner)) return { decision: decide(run, bad, [], now) };
   if (!run.head_repository) return { decision: { action: "leave", reason: "the repository of its head is gone" } };
   const pulls = await pullsOf(api, run);
-  return { decision: decide(run, bad, pulls, now), pull: pulls.find((pull) => pull.state === "open" && pull.head.sha === run.head_sha) };
+  return { decision: decide(run, bad, pulls, now), pull: openAtHead(run, pulls) };
+}
+
+/**
+ * Whether a later run of the same workflow, branch and event stands in the way: one for the same commit replaces this run, and one still to finish can be cancelled by this rerun, which joins its
+ * concurrency group. Newest come first, so the first page holds every later one.
+ */
+async function overtaken(api: Api, run: Run): Promise<boolean> {
+  const query = `branch=${encodeURIComponent(run.head_branch)}&event=${run.event}&per_page=100`;
+  const { workflow_runs } = (await api.get(`/actions/workflows/${run.workflow_id}/runs?${query}`)) as { workflow_runs: Run[] };
+  return workflow_runs.some((other) => other.id > run.id && (other.head_sha === run.head_sha || other.status !== "completed"));
 }
 
 /** A run that somebody else has rerun since it was read is left to them. */
 async function rerun(api: Api, run: Run, dryRun: boolean): Promise<string> {
   const current = (await api.get(`/actions/runs/${run.id}`)) as Run;
   if (current.status !== "completed" || current.run_attempt !== run.run_attempt) return "not rerun: it was rerun while this sweep read it";
+  if (await overtaken(api, run)) return "not rerun: a later run of this workflow on the branch replaces it or has still to finish";
   if (!dryRun) await api.post(`/actions/runs/${run.id}/rerun-failed-jobs`);
   return dryRun ? "would rerun" : "rerun";
 }
@@ -120,10 +136,16 @@ async function say(api: Api, run: Run, said: Extract<Decision, { action: "say" }
   return `${how.dryRun ? "would say it" : "said"} on #${how.pull.number}`;
 }
 
+/** Carries out a decision, and says what was done. */
+async function act(api: Api, run: Run, decision: Decision, how: { pull?: Pull; dryRun: boolean }): Promise<string> {
+  if (decision.action === "rerun") return rerun(api, run, how.dryRun);
+  if (decision.action === "say") return say(api, run, decision, how);
+  return decision.action;
+}
+
 async function handle(api: Api, run: Run, now: Date, dryRun: boolean): Promise<string> {
   const { decision, pull } = await considered(api, run, now);
-  const done = decision.action === "rerun" ? await rerun(api, run, dryRun) : decision.action === "say" ? await say(api, run, decision, { pull, dryRun }) : decision.action;
-  return `${done}: ${decision.reason}`;
+  return `${await act(api, run, decision, { pull, dryRun })}: ${decision.reason}`;
 }
 
 /** One pass over the last day's completed runs that did not pass. A run that cannot be handled is reported and does not stop the others. */
