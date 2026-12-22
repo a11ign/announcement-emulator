@@ -6,7 +6,7 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py build-all <har dir> <snapshots dir> [--clock <ISO>]     `build` for every page frozen_record.mjs recorded (<har dir>/census.json)
     python3 frozen_pages.py set-clock <snapshots dir> <ISO>                         the clock of every snapshot under the folder, bodies untouched (A11-754)
     python3 frozen_pages.py set-clock-from-records <snapshots dir> <serve.json> <records dir>  each snapshot's clock: the earliest capturedAt of the fleet's records of its page (A11-765)
-    python3 frozen_pages.py set-timers <snapshots dir> frozen|live                  whether the pages' own timers of 1 s or more run, for every snapshot under the folder, bodies untouched (A11-764)
+    python3 frozen_pages.py set-timers <snapshots dir> frozen|live                  whether the pages' own timers of 1 s or more run, for every snapshot under the folder but those ONE_STATE_PAGES sets itself, bodies untouched (A11-764)
     python3 frozen_pages.py serve     <snapshots dir> --bind <address> --base-port <port> --out <serve.json>     one server for each page, page i on base port + i, until SIGINT or SIGTERM
     python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
     python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>] [--records <records dir>]     the frozen pages file, its host written as `capture-host`; with the records of a capture, each page's `viewport` (capture_viewport.py)
@@ -416,13 +416,13 @@ def is_consent_script(url):
 
 
 def is_unserved_script(address, url):
-    """Whether one recorded address is a script its page is served without (ONE_STATE_PAGES): its path holds a listed name. It answers as one never recorded."""
+    """Whether one recorded address is a script its page is served without (ONE_STATE_PAGES): a .js file whose path holds a listed name. It answers as one never recorded."""
     path = urllib.parse.urlsplit(url).path
-    return any(name in path for name in ONE_STATE_PAGES.get(address, {}).get('unserved_scripts', ()))
+    return path.endswith('.js') and any(name in path for name in ONE_STATE_PAGES.get(address, {}).get('unserved_scripts', ()))
 
 
 def timers_of(index):
-    """The timers mode one snapshot is served with: its page's own in ONE_STATE_PAGES, else its index's."""
+    """The timers mode one snapshot is served with: its page's own in ONE_STATE_PAGES, else its index's, so `set-timers` does not reach a listed page."""
     return ONE_STATE_PAGES.get(index['address'], {}).get('timers') or index.get('timers')
 
 

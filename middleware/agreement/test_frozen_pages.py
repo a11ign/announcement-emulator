@@ -492,18 +492,19 @@ class Serve(Base):
 
     def test_a_page_listed_for_one_state_is_served_without_its_script_and_with_frozen_timers_and_no_other_page_is(self):
         out, index = self.built()
-        listed = {PAGE: {'unserved_scripts': ('logo.',), 'timers': 'frozen'}}
+        listed = {PAGE: {'unserved_scripts': ('app.',), 'timers': 'frozen'}}
         with mock.patch.dict(fp.ONE_STATE_PAGES, listed):
-            self.assertTrue(fp.is_unserved_script(PAGE, 'https://cdn.example.test/logo.png'))
+            self.assertTrue(fp.is_unserved_script(PAGE, 'https://cdn.example.test/app.1a2b.js'))
+            self.assertFalse(fp.is_unserved_script(PAGE, 'https://cdn.example.test/app.1a2b.css'))
             self.assertFalse(fp.is_unserved_script(PAGE, 'https://cdn.example.test/site.css'))
-            self.assertFalse(fp.is_unserved_script('https://other.test/', 'https://cdn.example.test/logo.png'))
+            self.assertFalse(fp.is_unserved_script('https://other.test/', 'https://cdn.example.test/app.1a2b.js'))
             self.assertEqual(fp.timers_of(index), 'frozen')
             self.assertEqual(fp.timers_of({**index, 'address': 'https://other.test/'}), index.get('timers'))
             ((server, page),) = fp.servers_for(self.path('snapshots'), '127.0.0.1', 0)
             threading.Thread(target=server.serve_forever, daemon=True).start()
             self.addCleanup(server.server_close)
             self.addCleanup(server.shutdown)
-            self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/logo.png')[::2], (404, b''))
+            self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/app.1a2b.js')[::2], (404, b''))
             self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/site.css')[0], 200)
             self.assertIn(fp.timers_script().encode(), self.get(page['port'], page['path'])[2])
 
