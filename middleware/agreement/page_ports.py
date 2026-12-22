@@ -45,14 +45,14 @@ def is_of_round_served_by(home, page):
 
 
 def needed_pages(home, pages_file, block):
-    """{port: snapshot folder} of the pages of `pages_file` that this home serves: those on a port of the block, and those of a round rounds.txt serves from this home, whatever their port. Raises Refused where a
+    """{port: snapshot folder} of the pages of `pages_file` that this home serves: those on a port of the block, and, whatever their port, those of a round rounds.txt serves from this home that it has a snapshot of. Raises Refused where a
     page's port is not the one a server of these snapshots from the block's first port gives it: serving on would read the wrong page."""
     directories = fp.snapshot_dirs(os.path.join(home, 'snapshots'))
     addresses = [fp.load(os.path.join(directory, 'index.json'))['address'] for directory in directories]
     needed = {}
     for page in fp.load(pages_file)['sample']:
         url = urllib.parse.urlsplit(page['address'])
-        if url.hostname != SERVER_NAME or (url.port not in block and not is_of_round_served_by(home, page)): continue
+        if url.hostname != SERVER_NAME or (url.port not in block and not (page['live'] in addresses and is_of_round_served_by(home, page))): continue
         at = url.port - block[0]
         if url.port not in block or not 0 <= at < len(addresses) or addresses[at] != page['live']:
             raise Refused(f'{home}/serve.json names ports {block[0]}-{block[-1]}, which do not serve {page["live"]} on port {url.port}, where the pages file has it: its recorded ports were changed')
