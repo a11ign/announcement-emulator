@@ -43,7 +43,14 @@ for label, focus_ix in (('noNode', -1), ('cutNode', 9999)):
 
 session.snap = nowhere(-1)
 doc.b.passThrough = True      # focus mode: Tab goes to the page and `press` delivers the focus itself
-out['tabInFocusMode'] = said(lambda: doc.press('tab'))
+out['tabInFocusMode'] = {'said': said(lambda: doc.press('tab')), 'inTheTreeReadLast': in_the_tree_read_last()}
+doc.b.passThrough = False
+
+# the node that had the focus changes in the read that finds the focus nowhere
+session.snap = focused; doc.settle()
+gone_focus = nowhere(-1)
+session.snap = dict(gone_focus, nodes=[dict(n, state=dict(n['state'], expanded=True)) if n['ix'] == focused['focusIx'] else n for n in gone_focus['nodes']])
+out['stateOfTheFormerFocus'] = said(doc.settle)
 
 # the focused object's node is gone and the new tree is too short to have its number: what a focus mode arrow reads after
 session.snap = focused; doc.refresh(); doc.gain_focus()
@@ -80,8 +87,11 @@ class WithNvda(unittest.TestCase):
         for label in ('noNode', 'cutNode'):
             with self.subTest(label): self.assertIn('Menu', self.found[label]['back'])
 
-    def test_a_tab_in_focus_mode_that_leaves_the_focus_nowhere_says_nothing(self):
-        self.assertEqual(self.found['tabInFocusMode'], '')
+    def test_a_tab_in_focus_mode_that_leaves_the_focus_nowhere_says_nothing_and_keeps_the_focus_object_in_the_tree_read_last(self):
+        self.assertEqual(self.found['tabInFocusMode'], {'said': '', 'inTheTreeReadLast': True})
+
+    def test_a_state_change_of_the_node_that_had_the_focus_is_still_said(self):
+        self.assertIn('expanded', self.found['stateOfTheFormerFocus'])
 
     def test_the_focused_object_of_a_node_that_is_gone_is_left_as_it_was(self):
         self.assertEqual(self.found['repointOfAGoneNode'], '')

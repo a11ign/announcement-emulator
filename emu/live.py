@@ -110,7 +110,7 @@ class LiveDoc:
         browser_keys = {'tab': ('Tab', 0), 'shift+tab': ('Tab', 8), 'enter': ('Enter', 0), 'space': ('Space', 0)}
         if key in ('tab', 'shift+tab', 'enter', 'space') and not self.b.passThrough: self.browse_mode_script_key(key)
         elif key in browser_keys and not self.b.passThrough or key in ('tab', 'shift+tab'):
-            name, mods = browser_keys[key]; self.s.key(name, mods); self.refresh(); self.gain_focus()
+            name, mods = browser_keys[key]; self.s.key(name, mods); self.settle(moves_focus=True)
         elif key in browser_keys:        # focus mode: the key goes to the page
             name, mods = browser_keys[key]; self.s.key(name, mods); self.settle()
         elif key in ARROWS and self.b.passThrough: self.focus_mode_arrow(key)
@@ -133,7 +133,8 @@ class LiveDoc:
         as the difference from what was last spoken."""
         old = globalVars.focusObject; before = self._focus_sig()
         self.refresh()
-        moved = self.focus_ix in self.world.by_ix and (moves_focus or self._focus_sig() != before)      # with no focus node, the chain below is pointed at the new tree as for a focus that stayed
+        after = self._focus_sig()      # None with no focus node: the focus chain is then treated as for a focus that stayed
+        moved = after is not None and (moves_focus or after != before)
         if moved: self.gain_focus()
         if acted or not moved:
             for o in [globalVars.focusObject] + list(globalVars.focusAncestors):
