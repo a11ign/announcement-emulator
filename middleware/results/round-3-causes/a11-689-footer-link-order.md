@@ -53,7 +53,7 @@ noaa.gov's first ten links, with the change, are the footer's: `NOAA on You Tube
 
 **Verdict A** by the plan's criteria: the scrolled state's sweep lists the links in the fleet's order (its list starts in the footer; noaa.gov's match rises from 36 to 68 of 73, **32 more, and the plan asked for at least 20 of the 24 `order`
 units**), and the load snapshot holds the link's DOM node in a form that is not rendered (`display: none`; or drawn, clear and `aria-hidden`) which the runtime's reading can use. justice.gov is **not this cause**: its link is drawn at load, is in
-every tree, and the sweep already ends on it (its 12 or 13 misses are another cause, not studied here).
+every tree, and the sweep already ends on it (its 12 or 13 misses are another cause, not studied here). **Settled by A11-822:** the live page's news list and featured story change; this read's own misses were not recorded, so 2 or 3 of the 13 are inferred (`a11-822-justice-gov-links.md`).
 
 ## What the change does
 
@@ -67,7 +67,7 @@ every tree, and the sweep already ends on it (its 12 or 13 misses are another ca
 
 - A link to the top with no graphic in it (text only), or one inside a container the page does not draw, is left out on purpose: what NVDA lists of one is not known to be this, and a hidden menu's link must not appear.
 - The link is placed by where it is in the document. A page whose script moves the link when it shows it (a clone appended elsewhere) is not this.
-- justice.gov's 12 or 13 link misses and epa.gov's other link units (`press`, `named in a tree, not listed`: `a11-620-units.json`) are other causes.
+- justice.gov's 12 or 13 link misses and epa.gov's other link units (`press`, `named in a tree, not listed`: `a11-620-units.json`) are other causes. **Settled for justice.gov by A11-822:** changing page content, not a sweep defect, with part of it inferred (`a11-822-justice-gov-links.md`).
 - A11-609 (scroll-grown content) is not touched: this is one element the page shows, not content the page grows.
 - A page with such a link and a reading that ended `repeatBottom` is read twice, so its sweep can take up to the reading's half of the budget twice (and the sweeps' whole budget after): 240 s at the default 120 s, against 180 s.
 - A `href="#"` link with a graphic that is not in the tree and sits in a drawn container (a carousel's arrow, say) is taken for a link to the top. The gate is narrow (a graphic, a name, a drawn container, a reading ended at the bottom), and no page of round 3 other than noaa.gov and epa.gov has one that is found.
