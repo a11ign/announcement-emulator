@@ -5,7 +5,7 @@ Layer 2 (Windows mapping): chrome.automation node -> what Chromium's AXPlatformN
     leaf, hypertext, value and state are ported from the same file / ax_node.cc / ax_platform_node_base.cc, with the C++ line
     each came from in the comment.
 Layer 3 (buffer builder): a port of NVDA's nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp fillVBuf and
-    nvdaHelper/vbufBase/storage.cpp (markup, offsets, line offsets), at release-2026.1.1.
+    nvdaHelper/vbufBase/storage.cpp (markup, offsets, line offsets), at release-2026.3.2.
 
 # NOT PORTED (each is marked where it would go): tables (table-*), aria details / error message, image maps, hyperlink
 # `makeHyperlinkGetter` index quirks, text attributes (IAccessibleText::attributes: bold, lang runs...), selection
@@ -21,6 +21,10 @@ XML_ROLES = {'article': 'article', 'figure': 'figure', 'region': 'region', 'swit
              'banner': 'banner', 'treeGrid': 'treegrid', 'gridCell': 'gridcell', 'complementary': 'complementary', 'contentInfo': 'contentinfo', 'form': 'form', 'search': 'search'}
 EMBED = '￼'
 EMPTY_TEXT = ' '
+NO_ACCESSIBLE_TEXT = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot', 'video')      # the roles whose platform node has no IAccessibleText (IsImageOrVideo, ax_role_properties.cc)
+
+
+def _is_worded(text): return any(c != EMBED and not c.isspace() for c in text or '')
 
 # ---------------------------------------------------------------- layer 2: Windows mapping
 
@@ -201,6 +205,13 @@ class PN:
     def description(self):
         return self.raw.get('description') or None
 
+    def has_accessible_text(self):
+        """Whether NVDA's getTextFromIAccessible (nvdaHelper/remote/textFromIAccessible.cpp) finds any text here: the node's own, then its children's but those with `live: off`, then its name or description. An image or
+        a video has no text of its own (NO_ACCESSIBLE_TEXT), so only its children and its name count."""
+        own = '' if self.role in NO_ACCESSIBLE_TEXT else self.hypertext()
+        if _is_worded(own) or any(k.has_accessible_text() for k in self.pkids if k.raw.get('liveStatus') != 'off'): return True
+        return _is_worded(self.name()) or _is_worded(self.description())
+
     # -- roles
     def ia2_role(self):
         """IAccessible2::role: IA2 role if the platform node has one, else the MSAA role (ax_platform_node_win.cc:2107)."""
@@ -288,16 +299,16 @@ class PN:
         NOT AVAILABLE from the API: xml-roles (author role string), and any attribute drawn from htmlAttributes."""
         a, raw = {}, self.raw
         # xml-roles is Chromium's kRole string (the role=... attribute; ax_platform_node_base.cc:1073). chrome.automation does NOT expose it
-        # (measured, Q1), so it is RECONSTRUCTED from the automation role for the roles NVDA reads it for (gecko_ia2.py:180-200, 474-535).
+        # (measured, Q1), so it is RECONSTRUCTED from the automation role for the roles NVDA reads it for (gecko_ia2.py:179-199, 482-550).
         # This over-reports where an element has the role natively and Chromium sets no kRole, and cannot see a role that differs. An article is the one role cut back to the attribute (below): a tree without `authorRole` (the old extension's) gives it none.
         xr = XML_ROLES.get(self.role)
         if self.role == 'article' and not raw.get('authorRole'): xr = None      # a native <article> has no role attribute, so Chromium sets no kRole and NVDA speaks the document (A11-781: the fleet's record of a focused feed item says `document, focused, read only`); only role="article" is an article to NVDA
-        if xr and raw.get('authorRole'): xr = raw['authorRole']      # the role attribute as the page wrote it (a tree read with the DOM has it): `role="secondary-navigation"` is a landmark of no kind to NVDA, which reads the words of this string (gecko_ia2.py:180-186), and `role="social navigation"` is a navigation
+        if xr and raw.get('authorRole'): xr = raw['authorRole']      # the role attribute as the page wrote it (a tree read with the DOM has it): `role="secondary-navigation"` is a landmark of no kind to NVDA, which reads the words of this string (gecko_ia2.py:179-185), and `role="social navigation"` is a navigation
         if xr: a['xml-roles'] = xr
         if self.role == 'layoutTable': a['layout-guess'] = 'true'      # ax_platform_node_base.cc:1342
         if raw.get('display'): a['display'] = raw['display']
         if raw.get('htmlTag'): a['tag'] = raw['htmlTag']
-        if raw.get('placeholder') and raw.get('nameFrom') != 'placeholder': a['placeholder'] = raw['placeholder']      # Chromium's Placeholder(name_from), ax_object.cc:1843: none where the placeholder is the name, else NVDA says it twice (ia2Web.py:178)
+        if raw.get('placeholder') and raw.get('nameFrom') != 'placeholder': a['placeholder'] = raw['placeholder']      # Chromium's Placeholder(name_from), ax_object.cc:1843: none where the placeholder is the name, else NVDA says it twice (ia2Web.py:183)
         if raw.get('roleDescription'): a['roledescription'] = raw['roleDescription']
         if raw.get('hierarchicalLevel'): a['level'] = str(raw['hierarchicalLevel'])
         size, position = self.size_and_position_in_set()
@@ -306,7 +317,7 @@ class PN:
         if raw.get('checked') is not None: a['checkable'] = 'true'
         if self.state.get('invisible'): a['hidden'] = 'true'
         if raw.get('ariaCurrentState') in ('false', 'true', 'page', 'step', 'location', 'date', 'time'): a['current'] = raw['ariaCurrentState']      # ax_platform_node_base.cc:1301
-        if self.role == 'image' and raw.get('url'): a['src'] = raw['url']      # ax_platform_node_base.cc:1459: IsImage(role) && kUrl; gecko_ia2.cpp:1264 names an unlabelled graphic from it
+        if self.role == 'image' and raw.get('url'): a['src'] = raw['url']      # ax_platform_node_base.cc:1459: IsImage(role) && kUrl; gecko_ia2.cpp:1273 names an unlabelled graphic from it
         if self.role in ('cell', 'gridCell', 'columnHeader', 'rowHeader', 'layoutTableCell'):      # ax_platform_node_base.cc:1349: aria-rowindex / aria-colindex, exposed only where they differ from the physical position
             ar, pr, ac, pc = raw.get('tableCellAriaRowIndex'), raw.get('tableCellRowIndex'), raw.get('tableCellAriaColumnIndex'), raw.get('tableCellColumnIndex')
             if ar is not None and pr is not None and ar - 1 != pr: a['rowindex'] = str(ar)
@@ -673,7 +684,7 @@ def find_by_attributes(buf, offset, direction, attribs, regexp):
         if not node.is_hidden and match_attributes(node, attribs, regexp): return node, bs, be
 
 
-# ---------------------------------------------------------------- layer 3: fillVBuf (gecko_ia2.cpp:526-1380)
+# ---------------------------------------------------------------- layer 3: fillVBuf (gecko_ia2.cpp:535-1389)
 
 class Builder:
     def __init__(self, root_pn, doc_handle=1):
@@ -733,15 +744,15 @@ class Builder:
         for k, v in pn.ia2_attrs().items(): a[f'IAccessible2::attribute_{k}'] = v
         role = pn.ia2_role()
         if role == C['ROLE_SYSTEM_OUTLINE'] and 'treegrid' in a.get('IAccessible2::attribute_xml-roles', '').split():
-            role = C['ROLE_SYSTEM_TABLE']      # gecko_ia2.cpp:604-610: an ARIA treegrid is forced from outline to table, early, so all the table logic applies
+            role = C['ROLE_SYSTEM_TABLE']      # gecko_ia2.cpp:613-619: an ARIA treegrid is forced from outline to table, early, so all the table logic applies
         a['IAccessible::role'] = str(role)
         states, ia2states = pn.msaa_state(), pn.ia2_state()
         for i in range(32):
             if states & (1 << i): a[f'IAccessible::state_{1 << i}'] = '1'
         for i in range(32):
             if ia2states & (1 << i): a[f'IAccessible2::state_{1 << i}'] = '1'
-        a['keyboardShortcut'] = pn.keyboard_shortcut() or ''      # gecko_ia2.cpp:672-679: IAccessible::accKeyboardShortcut
-        # block element? (gecko_ia2.cpp:660-698)
+        a['keyboardShortcut'] = pn.keyboard_shortcut() or ''      # gecko_ia2.cpp:681-688: IAccessible::accKeyboardShortcut
+        # block element? (gecko_ia2.cpp:669-707)
         disp = a.get('IAccessible2::attribute_display')
         if ia2states & C['IA2_STATE_MULTI_LINE']: block = True
         elif disp is not None: block = disp not in ('inline', 'inline-block', 'inline-flex')
@@ -783,14 +794,14 @@ class Builder:
             render_children = False
         # NOT PORTED: renderSelectedItemOnly for ROLE_SYSTEM_LIST (non-readonly) and ROLE_SYSTEM_OUTLINE
         # NOT PORTED: table information (IAccessibleTable2 / TableCell), presentational row/column attributes
-        # presentational table attributes (gecko_ia2.cpp:984-1002): what the page says (aria-rowindex, aria-colindex, aria-rowcount, aria-colcount) where Chromium
+        # presentational table attributes (gecko_ia2.cpp:993-1011): what the page says (aria-rowindex, aria-colindex, aria-rowcount, aria-colcount) where Chromium
         # exposes it, i.e. where it differs from the physical position; NVDA reports these and navigates by the physical table-rownumber and table-columnnumber.
         # Only the cell's rowindex and colindex are produced (ia2_attrs); a row's rowindex, a table's rowcount/colcount and the row-level propagation of
         # table-rownumber-presentational to cells are NOT ported.
         for ia2, buf_attr in (('rowindex', 'table-rownumber-presentational'), ('colindex', 'table-columnnumber-presentational')):
             v = a.get(f'IAccessible2::attribute_{ia2}')
             if v is not None: node.attrs[buf_attr] = v
-        # --- table cell and table information (gecko_ia2.cpp:906-1005); physical coordinates only
+        # --- table cell and table information (gecko_ia2.cpp:915-1014); physical coordinates only
         raw = pn.raw
         if pn.role in self.CELL_ROLES and raw.get('tableCellRowIndex') is not None:
             a['table-rownumber'] = str(raw['tableCellRowIndex'] + 1); a['table-columnnumber'] = str(raw['tableCellColumnIndex'] + 1)
@@ -820,9 +831,9 @@ class Builder:
         value = pn.value()
         if role == C['ROLE_SYSTEM_LINK'] and value is not None: a['IAccessible::value'] = value
         if not value: value = None
-        if interactive and not ign: ign = name is not None      # gecko_ia2.cpp:1034: an interactive node with a name makes the unlabelled graphics under it uninteresting
+        if interactive and not ign: ign = name is not None      # gecko_ia2.cpp:1043: an interactive node with a name makes the unlabelled graphics under it uninteresting
         if text and render_children:
-            # The loop of gecko_ia2.cpp:1067-1150: a chunk ends at the end of the text, at the end of an attribute run, or at an embedded
+            # The loop of gecko_ia2.cpp:1076-1159: a chunk ends at the end of the text, at the end of an attribute run, or at an embedded
             # object character; each chunk carries its run's text attributes.
             runs = pn.text_attr_runs()
             def run_at(k):
@@ -855,7 +866,7 @@ class Builder:
                 i += 1
         elif role == C['ROLE_SYSTEM_GRAPHIC'] and not name and 'IAccessible2::attribute_src' not in a and pn.is_pseudo_element_image_in_link():
             previous = self.add_text(node, previous, EMPTY_TEXT)      # NOT in gecko_ia2.cpp (A11-765): the image of `a:after { content: url() }` has no name and no source and the tree does not mark it linked; the fleet's NVDA keeps it, a graphic of no text, where the lines below would drop it
-        elif role == C['ROLE_SYSTEM_GRAPHIC']:      # gecko_ia2.cpp:1248
+        elif role == C['ROLE_SYSTEM_GRAPHIC']:      # gecko_ia2.cpp:1257
             if name:
                 previous = self.add_text(node, previous, name)
             elif name == '' or ign:
@@ -894,7 +905,7 @@ class Builder:
         return list(reverse_relation(self, r).get(pn.ix, ())) if r else []
 
     def _aria_details(self, pn, node, role_attr):
-        """GeckoVBufBackend_t::fillVBufAriaDetails (gecko_ia2.cpp:452-500): detailsRoles / hasDetails, looked for in both directions."""
+        """GeckoVBufBackend_t::fillVBufAriaDetails (gecko_ia2.cpp:461-509): detailsRoles / hasDetails, looked for in both directions."""
         def extend(n, role):
             n.attrs['detailsRoles'] = (n.attrs['detailsRoles'] + ',' + role) if 'detailsRoles' in n.attrs else role
         targets = self._relation_ids(pn, 'details')
@@ -908,15 +919,15 @@ class Builder:
             if on is not None: extend(on, role_attr)
 
     def _aria_error(self, pn, node):
-        """GeckoVBufBackend_t::fillVBufAriaError (gecko_ia2.cpp:503-525): the first aria-errormessage target's text."""
+        """GeckoVBufBackend_t::fillVBufAriaError (gecko_ia2.cpp:512-534): the first aria-errormessage target's text."""
         t = self._relation_ids(pn, 'error')
         if t and t[0] in self.by_ix:
             node.attrs['errorMessage'] = self.by_ix[t[0]].text_content() or self.by_ix[t[0]].raw.get('name', '')
 
     def _label_visible(self, pn):
-        """getLabelInfo: the control is labelled by a node that is itself in the rendered tree (not hidden)."""
-        lab = self.label_of.get(pn.ix)
-        return lab is not None and lab in self.by_ix and not self.by_ix[lab].state.get('invisible')
+        """getLabelInfo: the control is labelled by a node that is itself in the rendered tree (not hidden) and, since NVDA 2026.2 (#19409), has accessible text: a label of nothing but `aria-hidden` content has none."""
+        label = self.by_ix.get(self.label_of.get(pn.ix))
+        return label is not None and not label.state.get('invisible') and label.has_accessible_text()
 
     @staticmethod
     def _useful_content(node):

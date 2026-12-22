@@ -42,6 +42,9 @@ def scorings(out, readings):
         found.append(Scored(name, scored, os.path.join(out, 'work', name), [readings, *beside]))
     for scored in sorted(glob.glob(os.path.join(out, 'score', '*', 'round'))):
         side = os.path.basename(os.path.dirname(scored))
+        if not os.path.isdir(os.path.join(scored, 'held-out')):      # a side nobody read: an exam scored before A11-850 has its round folder all the same
+            print(f'left out: {side} (not scored)', file=sys.stderr)
+            continue
         found.append(Scored(side, scored, os.path.join(os.path.dirname(scored), 'work'), [os.path.join(readings, side)]))
     if not found: raise FileNotFoundError(2, 'no scored round', os.path.join(out, 'scored'))
     return found

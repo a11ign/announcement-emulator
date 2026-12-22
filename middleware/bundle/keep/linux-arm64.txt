@@ -57,6 +57,8 @@ nvda-src/source/autoSettingsUtils/autoSettings.py
 nvda-src/source/autoSettingsUtils/driverSetting.py
 nvda-src/source/autoSettingsUtils/utils.py
 nvda-src/source/baseObject.py
+nvda-src/source/brailleTables/__init__.py
+nvda-src/source/brailleTables/__tables.py
 nvda-src/source/browseMode.py
 nvda-src/source/buildVersion.py
 nvda-src/source/builtin.dic
@@ -67,6 +69,7 @@ nvda-src/source/config/__init__.py
 nvda-src/source/config/aggregatedSection.py
 nvda-src/source/config/configDefaults.py
 nvda-src/source/config/configFlags.py
+nvda-src/source/config/configSections.py
 nvda-src/source/config/configSpec.py
 nvda-src/source/config/featureFlag.py
 nvda-src/source/config/featureFlagEnums.py
@@ -127,7 +130,9 @@ nvda-src/source/speech/speech.py
 nvda-src/source/speech/speechWithoutPauses.py
 nvda-src/source/speech/types.py
 nvda-src/source/speechDictHandler/__init__.py
+nvda-src/source/speechDictHandler/definitions.py
 nvda-src/source/speechDictHandler/dictFormatUpgrade.py
+nvda-src/source/speechDictHandler/types.py
 nvda-src/source/speechViewer.py
 nvda-src/source/synthDriverHandler.py
 nvda-src/source/synthDrivers/__init__.py
@@ -136,6 +141,11 @@ nvda-src/source/systemUtils.py
 nvda-src/source/textInfos/__init__.py
 nvda-src/source/textInfos/offsets.py
 nvda-src/source/textUtils/__init__.py
+nvda-src/source/textUtils/_wordSeg/__init__.py
+nvda-src/source/textUtils/_wordSeg/wordSegStrategy.py
+nvda-src/source/textUtils/_wordSeg/wordSegmenter.py
+nvda-src/source/textUtils/icu.py
+nvda-src/source/textUtils/segFlag.py
 nvda-src/source/textUtils/uniscribe.py
 nvda-src/source/touchHandler.py
 nvda-src/source/touchTracker.py
@@ -277,6 +287,10 @@ python/lib/python3.13/site-packages/configobj/__init__.py
 python/lib/python3.13/site-packages/configobj/_version.py
 python/lib/python3.13/site-packages/configobj/validate.py
 python/lib/python3.13/site-packages/fast_diff_match_patch.cpython-313-aarch64-linux-gnu.so
+python/lib/python3.13/site-packages/regex/__init__.py
+python/lib/python3.13/site-packages/regex/_main.py
+python/lib/python3.13/site-packages/regex/_regex.cpython-313-aarch64-linux-gnu.so
+python/lib/python3.13/site-packages/regex/_regex_core.py
 python/lib/python3.13/site-packages/serial/__init__.py
 python/lib/python3.13/site-packages/serial/serialposix.py
 python/lib/python3.13/site-packages/serial/serialutil.py

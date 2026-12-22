@@ -25,7 +25,7 @@ const LIST: SupportedVersions = { builds: [
   { chromium: "153.0.8010.12", playwright: ["1.63.0"], measured: { "devtools-linux": figure(0.85, 1100, "devtools-linux", { figure: "middleware/results/round/153.0.8010.12/devtools-linux/" }) } },
 ] };
 const EDGE: Record<string, string[]> = { "middleware/results/round/156.0.8078.4/devtools-linux/": ["156.0.4314.42"] };
-const input = (list = LIST, edge = EDGE): NotesInput => ({ list, nvda: "release-2026.1.1", edgeOf: (f) => edge[f] ?? [] });
+const input = (list = LIST, edge = EDGE): NotesInput => ({ list, nvda: "release-2026.3.2", edgeOf: (f) => edge[f] ?? [] });
 
 test("the notes name every supported Playwright version, with the Chromium build each ships", () => {
   const notes = renderNotes(input());
@@ -66,7 +66,7 @@ test("the Edge version is the one the fleet readings recorded, and 'not recorded
 
 test("the notes name the NVDA release, say Windows is not measured, and say the speech is a prediction, advisory and never evidence", () => {
   const notes = renderNotes(input());
-  assert.match(notes, /NVDA release: release-2026\.1\.1/);
+  assert.match(notes, /NVDA release: release-2026\.3\.2/);
   assert.match(notes, /^Windows: not measured\./m);
   assert.ok(notes.includes(ADVISORY));
   assert.match(ADVISORY, /prediction.*advisory.*never evidence/);
@@ -98,7 +98,7 @@ test("the section ends the entry of its own version and no other, and a second r
 });
 
 test("pins.env's NVDA release is read, and a name it lacks is an error", () => {
-  assert.equal(pinValue("A=1\nNVDA_TAG=release-2026.1.1\nNVDA_REV=5d92  # tag\n", "NVDA_TAG"), "release-2026.1.1");
+  assert.equal(pinValue("A=1\nNVDA_TAG=release-2026.3.2\nNVDA_REV=5d92  # tag\n", "NVDA_TAG"), "release-2026.3.2");
   assert.throws(() => pinValue("A=1\n", "NVDA_TAG"), /no NVDA_TAG/);
 });
 

@@ -235,7 +235,7 @@ score() {
   READINGS="$HOME_DIR/readings$walk"; SCORE="$HOME_DIR/score$walk"
   rm -rf "${SCORE:?}"; mkdir -p "$out"
   sides="$(scored_sides "$READINGS")"
-  stamp "the sides"; python3 "$HERE/production_exam.py" sides "$pages" "$HOME_DIR/records" "$SCORE"
+  stamp "the sides"; python3 "$HERE/production_exam.py" sides "$pages" "$HOME_DIR/records" "$SCORE" "$sides"
   for side in $sides; do
     reading="$LINUX"; [ "$side" != macos ] || reading="$MACOS"
     stamp "$side"; score_side "$side" "$reading" "$READINGS/$side"

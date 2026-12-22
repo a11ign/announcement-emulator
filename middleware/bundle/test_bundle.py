@@ -17,14 +17,15 @@ def pins():
 
 
 class Pins(unittest.TestCase):
-    def test_the_revisions_are_the_ones_the_spike_was_measured_with(self):
+    def test_the_revisions_are_the_ones_the_write_ups_were_measured_with(self):
         p = pins()
-        self.assertEqual(p['NVDA_REV'], '5d92106f17e461dac62aa48257bbbf4183e033d0')
-        self.assertEqual(p['CLDR_REV'], '6d3ba86c3963f023550a4b1aa8160945e77ca423')
+        self.assertEqual(p['NVDA_REV'], '4bdd1e4cacb85f9c9d04bcfd465341abaa53cd42')
+        self.assertEqual(p['CLDR_REV'], '98f615984e19cfe94909ee414986e146982c2a79')
         self.assertEqual(p['CHROME'], '155.0.8059.84')
         self.assertEqual(p['PYTHON'], '3.13.16')
-        write_up = (ROOT / 'docs' / 'announcement-emulator-spike.md').read_text()
-        for pin in (p['NVDA_REV'][:8], p['CLDR_REV'][:8], p['CHROME']): self.assertIn(pin, write_up)
+        nvda_move = (ROOT / 'middleware' / 'results' / 'nvda-2026-3-2' / 'README.md').read_text()
+        for pin in (p['NVDA_REV'][:8], p['CLDR_REV'][:8]): self.assertIn(pin, nvda_move)
+        self.assertIn(p['CHROME'], (ROOT / 'docs' / 'announcement-emulator-spike.md').read_text())
 
     def test_the_two_scripts_read_the_pins_and_hold_none_of_their_own(self):
         names = ('NVDA_REV', 'CLDR_REV', 'ARIA_REV', 'CHROME', 'PYTHON')

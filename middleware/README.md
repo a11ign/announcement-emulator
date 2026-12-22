@@ -205,7 +205,7 @@ Two attachments on each test (the text and the JSON above), and three kinds of f
 
 ## Licence and credit
 
-This package is **Apache-2.0**. The runtime that `npx foresay install` downloads is a separate program under **GPL-3.0-or-later**, because it runs NVDA's own source code (GPL-2.0-or-later) at `release-2026.1.1`. The package starts it and talks to it over a pipe.
+This package is **Apache-2.0**. The runtime that `npx foresay install` downloads is a separate program under **GPL-3.0-or-later**, because it runs NVDA's own source code (GPL-2.0-or-later) at `release-2026.3.2`. The package starts it and talks to it over a pipe.
 
 Credit for that code belongs to NV Access and NVDA's contributors. The NV Access logo and the NVDA logo are registered trade marks of NV Access Limited, and neither is used here. Foresay is independent of NV Access: not affiliated with it and not endorsed by it.
 

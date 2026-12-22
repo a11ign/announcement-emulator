@@ -13,7 +13,7 @@ function bundle(): string {
   mkdirSync(join(dir, "python", "bin"), { recursive: true });
   writeFileSync(join(dir, "python", "bin", "python3"), "#!/bin/sh\necho 3.13.16\n");
   chmodSync(join(dir, "python", "bin", "python3"), 0o755);
-  writeFileSync(join(dir, "bundle.json"), JSON.stringify({ name: "b", platform: "linux-x64", nvda: { release: "release-2026.1.1", commit: "5d92106f" }, chromiumTables: "155.0.8059.84", python: "3.13.16", commit: "abc" }));
+  writeFileSync(join(dir, "bundle.json"), JSON.stringify({ name: "b", platform: "linux-x64", nvda: { release: "release-2026.3.2", commit: "4bdd1e4c" }, chromiumTables: "155.0.8059.84", python: "3.13.16", commit: "abc" }));
   return dir;
 }
 
