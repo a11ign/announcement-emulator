@@ -64,11 +64,14 @@ def started_runtime():
     return child, port
 
 
+def rows_of(name):
+    with gzip.open(FIXTURES / f'{name}.jsonl.gz', 'rt') as f: return [json.loads(line) for line in f]
+
+
 def tell(port, name):
     """What a recording holds, told to a runtime over its collector: the way the browser's side tells it."""
-    with gzip.open(FIXTURES / f'{name}.jsonl.gz', 'rt') as f:
-        for row in map(json.loads, f):
-            urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/{row["k"]}', data=json.dumps(row['body']).encode(), method='POST'), timeout=10).read()
+    for row in rows_of(name):
+        urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/{row["k"]}', data=json.dumps(row['body']).encode(), method='POST'), timeout=10).read()
 
 
 def end(child):
@@ -105,6 +108,33 @@ def all_devtools_recordings():
 def devtools_recordings(): return sorted(name for name in all_devtools_recordings() if name not in HELD_BY_THEIR_OWN_TESTS)
 
 
+OVERTAKEN_IN_CI = {'misses/devtools-frames': 11, 'misses/devtools-frames-scrolled-to': 1}      # the row of each recording that, taken after rows told later, gives the difference CI showed (A11-870)
+
+
+class SlowToTake(queue.Queue):
+    """An inbox that is slow to take one post, as a handler's thread that is not scheduled again at once is: its `put` waits for the next one, or half a second."""
+    def __init__(self, slow):
+        super().__init__(); self.slow = slow; self.reached = False; self.overtaken = threading.Event()
+
+    def put(self, item, *how):
+        if item[1] == self.slow: self.reached = True; self.overtaken.wait(0.5)
+        elif self.reached: self.overtaken.set()
+        super().put(item, *how)
+
+
+class PostsInOrder(unittest.TestCase):
+    """Needs no NVDA: the runtime's collector, told a recording, with nothing reading what it takes."""
+    def test_a_recording_told_one_answered_post_after_another_is_taken_in_its_order(self):
+        for name, row in OVERTAKEN_IN_CI.items():
+            with self.subTest(name):
+                bodies = [r['body'] for r in rows_of(name)]; inbox = SlowToTake(bodies[row])
+                server = main.Collector(('127.0.0.1', 0), main.make_handler(inbox)); threading.Thread(target=server.serve_forever, daemon=True).start()
+                try:
+                    tell(server.server_port, name)
+                    self.assertEqual([inbox.get(timeout=10)[1] for _ in bodies], bodies)
+                finally: server.shutdown(); server.server_close()
+
+
 class RecordingsAndTheirRecords(unittest.TestCase):
     """Needs only the files, so it runs where `RecordedDevtoolsSequences` is skipped (A11-851)."""
     def test_every_recording_has_its_records_and_no_record_is_for_a_recording_that_is_gone(self):
@@ -137,6 +167,8 @@ SWEPT_SINCE = {'misses/devtools-same-page-route': ('route', 'http://127.0.0.1:42
 class RecordedDevtoolsSequences(unittest.TestCase):
     """`fixtures/devtools-main-records.json.gz` is what `main.py` wrote for each recording through the DevTools port (`fixtures/**/devtools-*.jsonl.gz`) when the extension was still a tree source, the commit
     before it was removed (A11-229, step 3: e127a08, the merge of step 2, was the base). The extension's tree source, its fallback and the switch between them are gone, and the DevTools path writes the same records."""
+    maxDiff = None      # a failure prints the whole difference: CI's log is all there is of one that does not happen again (A11-870)
+
     @classmethod
     def setUpClass(cls):
         with gzip.open(GOLDEN, 'rt') as f: cls.golden = json.load(f)
