@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,8 +14,8 @@ const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
 const WORKFLOWS = join(REPOSITORY, ".github", "workflows");
 
 type Trigger = { paths?: string[]; types?: string[]; branches?: string[]; workflows?: string[] } | null;
-type Step = { id?: string; if?: string; uses?: string; run?: string; with?: { name?: string; identity?: string } };
-type Job = { if?: string; needs?: string | string[]; uses?: string; "runs-on"?: string; permissions?: Record<string, string>; concurrency?: Concurrency; steps?: Step[]; strategy?: { matrix?: string } };
+type Step = { "continue-on-error"?: boolean; id?: string; if?: string; uses?: string; run?: string; env?: Record<string, string>; "working-directory"?: string; with?: { name?: string; identity?: string } };
+type Job = { "continue-on-error"?: boolean; if?: string; needs?: string | string[]; uses?: string; "runs-on"?: string; permissions?: Record<string, string>; concurrency?: Concurrency; steps?: Step[]; strategy?: { matrix?: string } };
 type Concurrency = { group?: string; "cancel-in-progress"?: boolean | string };
 type Workflow = { name?: string; on?: Record<string, Trigger>; concurrency?: Concurrency; jobs?: Record<string, Job> };
 type Row = Record<string, string | boolean>;
@@ -355,7 +355,7 @@ test("gate needs only jobs that always run: ci.yml has no path filter and no job
   const ci = workflow("ci.yml");
   for (const trigger of Object.values(ci.on ?? {})) assert.equal(trigger?.paths, undefined);
   const needs = [ci.jobs!.gate!.needs ?? []].flat();
-  assert.deepEqual(needs.sort(), ["middleware", "python", "sample-suite"]);
+  assert.deepEqual(needs.sort(), ["middleware", "python", "runtime-nvda", "sample-suite"]);
   for (const name of needs) assert.equal(ci.jobs![name]!.if, name === "sample-suite" ? DRAFT : undefined, name);   // only the browser job has a condition: it is skipped on a draft, and the gate accepts that skip on a draft only
   assert.doesNotMatch(JSON.stringify(ci), /middleware-spike|release-dry-run|release-bundles|tree-source|playwright-versions/);
 });
@@ -382,6 +382,51 @@ test("gate accepts success only, so a heavy job added to its needs later that a 
   assert.match(script, /"\$sample_suite\$draft" != "skippedtrue"/, "a skip of the sample suite passes on a draft and nowhere else");
   assert.ok(workflow("ci.yml").on!.pull_request!.types!.includes("ready_for_review"), "a draft marked ready runs the sample suite");
   assert.equal(workflow("ci.yml").jobs!.gate!.if, "always() && !cancelled()");
+});
+
+/** The step of `runtime-nvda` that runs the suite, and its script run as Actions runs it (`bash -e`) over a directory of stand-in test modules. */
+const runtimeSuiteStep = (): Step => stepsOf(workflow("ci.yml").jobs!["runtime-nvda"]!).find((s) => /unittest/.test(s.run ?? "")) ?? assert.fail("runtime-nvda runs no unittest");
+
+function runRuntimeSuiteStep(modules: Record<string, string>): number | null {
+  const dir = mkdtempSync(join(tmpdir(), "ae-runtime-"));
+  try {
+    for (const [name, body] of Object.entries(modules)) writeFileSync(join(dir, name), `import unittest\nclass T(unittest.TestCase):\n    def test_it(self):\n        ${body}\n`);
+    return spawnSync("bash", ["-e", "-c", runtimeSuiteStep().run!], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH, TMPDIR: dir } }).status;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("A11-851: the gate holds the runtime suite with NVDA's source: runtime-nvda builds the full layout, runs middleware/runtime against it, and gate accepts only its success", () => {
+  const ci = workflow("ci.yml");
+  const builds = stepsOf(ci.jobs!["runtime-nvda"]!).map((s) => s.run ?? "");
+  assert.ok(builds.some((run) => /bundle\/build\.sh linux-x64 .*--full-dir "\$RUNNER_TEMP\/full" --layout-only/.test(run)), "the layout is not built");
+  assert.equal(runtimeSuiteStep().env?.EMU_DOWNLOADS, "${{ runner.temp }}/full");
+  assert.equal(runtimeSuiteStep()["working-directory"], "middleware/runtime");
+  assert.match(stepsOf(ci.jobs!.gate!)[0]!.run!, /for result in [^\n]*needs\['runtime-nvda'\]\.result[^\n]*; do/);
+});
+
+test("A11-851: runtime-nvda passes when every module passes, and fails on a failed module and on a test skipped for want of NVDA's source", () => {
+  const passes = { "test_a.py": "pass", "test_b.py": "pass" };
+  assert.equal(runRuntimeSuiteStep(passes), 0);
+  assert.equal(runRuntimeSuiteStep({ ...passes, "test_a.py": "self.fail()" }), 1);
+  assert.equal(runRuntimeSuiteStep({ ...passes, "test_a.py": `self.skipTest("needs the emulator's virtualenv and NVDA's source (setup.sh)")` }), 1);
+  assert.equal(runRuntimeSuiteStep({ ...passes, "test_a.py": `self.skipTest("playwright is not installed")` }), 0);
+});
+
+test("A11-851: nothing in runtime-nvda lets a failed or skipped suite pass for success: no step has a condition, and neither the job nor a step continues on an error", () => {
+  const job = workflow("ci.yml").jobs!["runtime-nvda"]!;
+  for (const part of [job, ...stepsOf(job)]) assert.equal(part["continue-on-error"], undefined);
+  for (const step of stepsOf(job)) assert.equal(step.if, undefined);
+});
+
+test("A11-851: every skip of a runtime test for want of NVDA says the words runtime-nvda fails on", () => {
+  const words = /grep -qF "([^"]+)"/.exec(runtimeSuiteStep().run!)?.[1] ?? assert.fail("the step greps for no skip reason");
+  const runtime = join(REPOSITORY, "middleware", "runtime");
+  const reasons = readdirSync(runtime).filter((file) => /^test_.*\.py$/.test(file))
+    .flatMap((file) => [...readFileSync(join(runtime, file), "utf8").matchAll(/(?:skipUnless\(HAVE, |not HAVE: raise unittest\.SkipTest\()"([^"]*)"/g)].map((found) => ({ file, reason: found[1]! })));
+  assert.ok(reasons.length > 0, "no skip for want of NVDA is found");
+  assert.deepEqual(reasons.filter(({ reason }) => !reason.includes(words)), []);
 });
 
 // ---- 7: auto-arm.yml arms through main's copy, and no workflow rides pull_request_target (A11-536) -------------------------------------------------------------------------
@@ -609,4 +654,29 @@ test("A11-536: no workflow declares pull_request_target, and the guard reads thi
   assert.ok(names.length >= MIN_WORKFLOWS && names.includes(AUTO_ARM), `expected the repository's workflows, read ${names.join(", ")}`);
   const offenders = offendersIn(names.map((name) => [name, readFileSync(join(WORKFLOWS, name), "utf8")]));
   assert.deepEqual(offenders, [], `GitHub never starts pull_request_target on a public repository, so these never run: ${offenders.join(", ")}. Relay it through \`pull_request\` and a dispatch of main's copy (auto-arm.yml), or use workflow_run of ci (dependabot-auto.yml).`);
+});
+
+// ---- 8: a macOS job that got no runner is rerun (A11-837) --------------------------------------------------------------------------------------------------------------------
+
+const RERUN = "rerun-no-runner.yml";
+
+test("A11-837: rerun-no-runner.yml watches every workflow with a macOS job that can start by itself, but release.yml", () => {
+  const watched = names.filter((name) => usesMacos(name) && name !== RELEASE && Object.keys(workflow(name).on ?? {}).some((event) => event !== "workflow_call"));
+  assert.ok(watched.includes(SPIKE) && !watched.includes("release-bundles.yml"), watched.join(", "));
+  assert.deepEqual([...(workflow(RERUN).on!.workflow_run!.workflows ?? [])].sort(), watched.map((name) => workflow(name).name!).sort());
+});
+
+test("A11-837: the rerun has the permissions it needs and no more, and runs only the default branch's code on a Linux runner", () => {
+  assert.deepEqual(Object.keys(workflow(RERUN).on!).sort(), ["schedule", "workflow_run"]);
+  assert.deepEqual((workflow(RERUN) as { permissions?: unknown }).permissions, {});
+  const jobs = jobsOf(RERUN);
+  assert.equal(jobs.length, 1);
+  const job = jobs[0]![1];
+  assert.deepEqual(job.permissions, { actions: "write", checks: "read", contents: "read", "pull-requests": "write" });
+  assert.equal(job["runs-on"], "ubuntu-latest");
+  const checkout = stepsOf(job).find((step) => step.uses?.startsWith("actions/checkout"))!.with as Record<string, unknown>;
+  assert.equal(checkout.ref, "${{ github.event.repository.default_branch }}");
+  assert.equal(checkout["persist-credentials"], false);
+  for (const step of stepsOf(job)) assert.doesNotMatch(step.run ?? "", /\$\{\{/, "no value of the event is put into a script");
+  assert.equal(workflow(RERUN).concurrency!["cancel-in-progress"], false);
 });

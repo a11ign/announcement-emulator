@@ -1,5 +1,6 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam.py'   (from the repository root)"""
 import fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import production_exam as pe
@@ -356,6 +357,40 @@ class ScoredSides(unittest.TestCase):
         done = self.sides(frozen=('160',), live=('160', '159'))
         self.assertNotEqual(done.returncode, 0)
         self.assertIn('no frozen reading of every build', done.stderr)
+
+
+class SidesMade(unittest.TestCase):
+    """Only the sides a score is made of get a folder: an empty one of a side nobody read stops the table of units (A11-850)."""
+    def made(self, sides):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(records, 'pack'), mock.patch.object(records, 'unpack'):
+            pages, source, score = os.path.join(d, 'frozen-pages.json'), os.path.join(d, 'records'), os.path.join(d, 'score')
+            pe.write_json(pages, {'sample': [{'url': 'http://copy.example/', 'address': 'http://copy.example/', 'live': 'https://p1.example/'}]})
+            os.makedirs(os.path.join(source, records.PENDING))
+            self.assertEqual(pe.main(['sides', pages, source, score, sides]), 0)
+            return [side for side in ('frozen', 'live', 'macos') if os.path.exists(os.path.join(score, side))]
+
+    def test_each_side_named_is_made_and_no_other(self):
+        self.assertEqual(self.made('frozen macos'), ['frozen', 'macos'])
+        self.assertEqual(self.made('frozen live'), ['frozen', 'live'])
+        self.assertEqual(self.made('frozen live macos'), ['frozen', 'live', 'macos'])
+
+    def test_the_frozen_side_is_made_whatever_is_named(self):
+        self.assertEqual(self.made('frozen'), ['frozen'])
+        self.assertEqual(self.made('macos'), ['frozen', 'macos'])
+
+    def test_a_score_makes_the_sides_it_is_going_to_score(self):
+        with tempfile.TemporaryDirectory() as home:
+            for side in ('frozen', 'macos'): pe.write_json(os.path.join(home, 'exam', 'readings', side, '160', 'report.json'), {})
+            log, stand_in = os.path.join(home, 'args'), os.path.join(home, 'bin', 'python3')
+            os.makedirs(os.path.dirname(stand_in))
+            with open(stand_in, 'w') as f: f.write(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{log}"\nexit 9\n')      # the score stops at its first python3
+            os.chmod(stand_in, 0o755)
+            pages = os.path.join(home, 'frozen-pages.json'); pe.write_json(pages, {})
+            done = subprocess.run(['sh', SCRIPT, 'score', pages, os.path.join(home, 'out')], capture_output=True, text=True, timeout=60,
+                                  env={**os.environ, 'HOME': home, 'FROZEN_HOME': os.path.join(home, 'exam'), 'EXAM': 'production-exam-4', 'DEV_LOOP_BUILDS': '160=1', 'PATH': f'{os.path.dirname(stand_in)}:{os.environ["PATH"]}'})
+            self.assertEqual(done.returncode, 9, done.stderr)
+            with open(log) as f: passed = f.read().splitlines()
+        self.assertEqual(passed[1:], ['sides', pages, os.path.join(home, 'exam', 'records'), os.path.join(home, 'exam', 'score'), 'frozen macos'])
 
 
 class OldWalk(unittest.TestCase):

@@ -6,7 +6,7 @@
     python3 production_exam.py sizing     [<meminfo>]                                                        "<MemoryHigh bytes> <workers>" for a reading that starts now
     python3 production_exam.py batches    <pages.json> <out dir>                                             batch-<i>.json of 25 pages each; prints how many
     python3 production_exam.py differing  <records dir> <pages.json> <out pages.json>                        the pages whose two captures show the same address and title; prints the others
-    python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir>                the frozen, live and macOS rounds round2_records.py reads
+    python3 production_exam.py sides      <frozen pages.json> <fleet records dir> <score dir> <sides>        the frozen round round2_records.py reads, and those of `live` and `macos` that <sides> names
     python3 production_exam.py alone      <round dir> <reading>                                             takes every other reading out of a scored round (a macOS one is scored beside Linux's)
     python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
     python3 production_exam.py exam-pages <frozen-48.json> <records dir> <out dir>                          the 40 of the exam: the lost pages out, a reserve in each one's place (A11-798)
@@ -311,13 +311,16 @@ def make_round(score, side, pages, source):
     records.unpack(round_dir, unpacked)
 
 
-def make_sides(pages_file, fleet_records, score):
+def make_sides(pages_file, fleet_records, score, sides):
+    """The frozen round always (`keep` and `verdict` read it), and each other side named in `sides`."""
     frozen = load(pages_file)
     make_round(score, 'frozen', frozen, fleet_records)
+    others = [side for side in ('live', 'macos') if side in sides.split()]
+    if not others: return
     moved = os.path.join(score, 'moved-records')
     move_records(frozen['sample'], fleet_records, moved)
     move_jobs(frozen['sample'], fleet_records, moved)
-    for side in ('live', 'macos'): make_round(score, side, frozen_pages.live_pages(frozen), moved)
+    for side in others: make_round(score, side, frozen_pages.live_pages(frozen), moved)
 
 
 # ---- what is committed
@@ -516,7 +519,7 @@ COMMANDS = {
     'take': (take_command, ('selection', 'gate', 'logins', 'dropped', 'out')),
     'batches': (lambda a: print(write_batches(load(a.pages), a.out)), ('pages', 'out')),
     'differing': (differing_command, ('records', 'pages', 'out')),
-    'sides': (lambda a: make_sides(a.pages, a.records, a.score), ('pages', 'records', 'score')),
+    'sides': (lambda a: make_sides(a.pages, a.records, a.score, a.sides), ('pages', 'records', 'score', 'sides')),
     'alone': (lambda a: alone(a.round, a.reading), ('round', 'reading')),
     'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
     'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),

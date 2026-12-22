@@ -48,7 +48,7 @@ jobs:
 
   # Every Python suite in the tree that runs without the fleet, one step per directory so that a failure names its directory. A suite
   # that needs NVDA's source, the emulator's virtualenv, Chrome or the fleet skips itself and prints why (`setup.sh` downloads them);
-  # on this plain runner those skip and the rest run.
+  # on this plain runner those skip and the rest run. The runtime suite's share that needs NVDA's source is run by `runtime-nvda`, below.
   python:
     runs-on: ubuntu-latest
     steps:
@@ -64,6 +64,30 @@ jobs:
       - run: python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_*.py' -v
       - run: python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_*.py' -v
       - run: python3 -m unittest discover -s middleware/bundle -t middleware/bundle -p 'test_*.py' -v
+
+  # The runtime suite with NVDA's source and the bundle's Python (A11-851): on `python`'s plain runner those tests skip, so what broke them reached main unseen. The full layout is what `build.sh` makes
+  # before it prunes it: it is enough for the suite, and needs no Chrome. One process for each module, as many at once as the runner has cores, each with its own log so that their lines do not mix.
+  # A test that skips for want of NVDA here means the layout is not where the tests look, so it fails the job.
+  runtime-nvda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the full layout
+        run: middleware/bundle/build.sh linux-x64 "$RUNNER_TEMP/bundle" --full-dir "$RUNNER_TEMP/full" --layout-only
+      - name: The runtime suite, with NVDA's source
+        working-directory: middleware/runtime
+        env:
+          EMU_DOWNLOADS: ${{ runner.temp }}/full
+        run: |
+          logs="$(mktemp -d)"
+          status=0
+          printf '%s\n' test_*.py | LOGS="$logs" xargs -P "$(nproc)" -n 1 sh -c 'python3 -m unittest -v "$1" > "$LOGS/$1.log" 2>&1' sh || status=1
+          cat "$logs"/*.log
+          if grep -qF "needs the emulator's virtualenv and NVDA's source" "$logs"/*.log; then
+            echo "::error::a test skipped for want of NVDA's source or the emulator's virtualenv"
+            status=1
+          fi
+          exit "$status"
 
   # The sample suite's own tests (A11-775): the `field` project, which is the one that runs on a local page with no middleware and no network (`base.config.ts`), so a change to the helpers the corpus walk
   # uses (`tests/corpus/field.ts`, `walk.ts`, `start.ts`) fails here. The projects that need the runtime bundle or a live site stay in `middleware-spike.yml` and by hand. Its types and lint are held by the
@@ -94,13 +118,13 @@ jobs:
   # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed; the step
   # accepts `success` ONLY, so a job that was skipped or cancelled fails the gate.
   gate:
-    needs: [middleware, python, sample-suite]
+    needs: [middleware, python, runtime-nvda, sample-suite]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
       - name: Every job ran, and ran clean
         run: |
-          for result in "${{ needs.middleware.result }}" "${{ needs.python.result }}"; do
+          for result in "${{ needs.middleware.result }}" "${{ needs.python.result }}" "${{ needs['runtime-nvda'].result }}"; do
             if [ "$result" != "success" ]; then
               echo "::error::a job reported '$result', not success"
               exit 1
