@@ -20,11 +20,11 @@ XML_ROLES = {'article': 'article', 'figure': 'figure', 'region': 'region', 'swit
              'header': 'banner', 'footer': 'contentinfo',      # Q3 (a11y-worker oracle, 2026-10-20): NVDA says "banner landmark" and "content info landmark" for a page-level <header> and <footer> with no role attribute, which chrome.automation reports as 'header' and 'footer'; a nested <header> is 'sectionHeader'. Inferred from the dev split's fleet transcripts, not read in Chromium's source.
              'banner': 'banner', 'treeGrid': 'treegrid', 'gridCell': 'gridcell', 'complementary': 'complementary', 'contentInfo': 'contentinfo', 'form': 'form', 'search': 'search'}
 EMBED = '￼'
-NO_ACCESSIBLE_TEXT = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot', 'video')
+EMPTY_TEXT = ' '
+NO_ACCESSIBLE_TEXT = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot', 'video')      # the roles whose platform node has no IAccessibleText (IsImageOrVideo, ax_role_properties.cc)
 
 
 def _is_worded(text): return any(c != EMBED and not c.isspace() for c in text or '')
-EMPTY_TEXT = ' '
 
 # ---------------------------------------------------------------- layer 2: Windows mapping
 
@@ -207,7 +207,7 @@ class PN:
 
     def has_accessible_text(self):
         """Whether NVDA's getTextFromIAccessible (nvdaHelper/remote/textFromIAccessible.cpp) finds any text here: the node's own, then its children's but those with `live: off`, then its name or description. An image or
-        a video has no IAccessibleText (IsImageOrVideo, ax_role_properties.cc), so only its children and its name count."""
+        a video has no text of its own (NO_ACCESSIBLE_TEXT), so only its children and its name count."""
         own = '' if self.role in NO_ACCESSIBLE_TEXT else self.hypertext()
         if _is_worded(own) or any(k.has_accessible_text() for k in self.pkids if k.raw.get('liveStatus') != 'off'): return True
         return _is_worded(self.name()) or _is_worded(self.description())

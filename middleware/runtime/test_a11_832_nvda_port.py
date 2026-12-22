@@ -9,9 +9,8 @@ SCRIPT = """import json, sys
 sys.path.insert(0, '.')
 import predict
 predict.boot_nvda()
-import driver, speech, speechDictHandler, speechDictHandler.definitions, stubs, textInfos, winBindings.icu
+import speech, speechDictHandler, speechDictHandler.definitions, stubs, winBindings.icu
 import textInfos.offsets as offsets
-from NVDAObjects.IAccessible.chromium import ChromeVBufTextInfo
 
 def raises(error, call):
     try: call()

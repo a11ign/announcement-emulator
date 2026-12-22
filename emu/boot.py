@@ -70,7 +70,7 @@ import winuser_standin; sys.modules['winUser'] = winuser_standin.m
 import kernel32_standin      # the locale calls of winBindings.kernel32 that NVDA's getLanguageDescription makes, answered from the table of Windows language names (emu/langnames)
 import winBindings; sys.modules['winBindings.kernel32'] = winBindings.kernel32 = kernel32_standin.m
 stubs.LEDGER.append('winBindings.kernel32')      # still a stub for every name but those two locale calls
-import icu_standin; sys.modules['winBindings.icu'] = winBindings.icu = icu_standin.m      # not a stub: it says that there is no ICU (NVDA 2026.1.1 never asks)
+import icu_standin; sys.modules['winBindings.icu'] = winBindings.icu = icu_standin.m      # not a stub: it says that there is no ICU
 import globalVars
 globalVars.appDir = str(app_dir(R)); globalVars.appArgs.configPath = tempfile.mkdtemp(prefix='nvda-cfg-'); import atexit, shutil; atexit.register(shutil.rmtree, globalVars.appArgs.configPath, True); globalVars.appArgs.disableAddons = True      # A11-279: removed when the process ends
 # The system tests' own NVDA settings (tests/system/nvdaSettingsFiles/standard-dontShowWelcomeDialog.ini, chromeTests.robot:32), unmodified:
