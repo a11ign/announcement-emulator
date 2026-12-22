@@ -546,16 +546,21 @@ class Serve(Base):
 <tr><td class="d" headers="a"><time datetime="2026-12-14">12/14/2026</time> </td><td><a href="/one">One &amp; co</a></td></tr>
 <tr><td>12/13/2026</td><td></td></tr></tbody></table>"""
 
-    def serve_listed(self, listed, added=''):
-        """The port and path of the made-up page with `added` in its body, listed in ONE_STATE_PAGES as `listed`, and its document as it was saved."""
-        page = har()
-        page['log']['entries'][1]['response']['content']['text'] = HTML.replace('</body>', added + '</body>')
+    def serve_har(self, page, listed):
+        """(port, path, snapshot directory) of the page recorded as `page`, served with `listed` in ONE_STATE_PAGES."""
         out = self.path('snapshots', 'page-000')
         fp.build(self.write('page-000.har', page), out, PAGE)
         with mock.patch.dict(fp.ONE_STATE_PAGES, listed): ((server, served),) = fp.servers_for(self.path('snapshots'), '127.0.0.1', 0)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
-        return served['port'], served['path'], self.body(out, fp.load(os.path.join(out, 'index.json')), 'GET https://www.example.test/guide/?lang=en')
+        return served['port'], served['path'], out
+
+    def serve_listed(self, listed, added=''):
+        """The port and path of the made-up page with `added` in its body, listed in ONE_STATE_PAGES as `listed`, and its document as it was saved."""
+        page = har()
+        page['log']['entries'][1]['response']['content']['text'] = HTML.replace('</body>', added + '</body>')
+        port, path, out = self.serve_har(page, listed)
+        return port, path, self.body(out, fp.load(os.path.join(out, 'index.json')), 'GET https://www.example.test/guide/?lang=en')
 
     def test_only_a_page_listed_with_a_limit_gets_the_intervals_script_after_the_clock_and_the_timers(self):
         script = fp.intervals_script(8)
@@ -590,14 +595,10 @@ class Serve(Base):
         self.assertEqual(self.get(port, '/views/ajax?draw=2')[0], 404)
 
     def serve_script_edit(self, edit, script='if (host !== own) leave(); start()', names=('app.1a2b.js',)):
+        """The port of the made-up page with a script of each of `names`, listed with `edit` where there is one."""
         page = har()
         page['log']['entries'] += [entry(f'https://cdn.example.test/{name}', mime='text/javascript', body=f'{script}//{name}') for name in names]
-        out = self.path('snapshots', 'page-000')
-        fp.build(self.write('page-000.har', page), out, PAGE)
-        with mock.patch.dict(fp.ONE_STATE_PAGES, {PAGE: {'script_edits': edit}} if edit else {}): ((server, served),) = fp.servers_for(self.path('snapshots'), '127.0.0.1', 0)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
-        return served['port']
+        return self.serve_har(page, {PAGE: {'script_edits': edit}} if edit else {})[0]
 
     def test_a_listed_script_edit_changes_that_text_alone_and_only_for_the_page_that_lists_it(self):
         edit = {'/app.': ('leave();', ';')}
