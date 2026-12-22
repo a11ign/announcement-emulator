@@ -113,6 +113,23 @@ def without_children(node, gone):
 
 def by_uid(snap): return {n['uid']: n for n in snap['nodes']}
 def focus_node(snap): return next((n for n in snap['nodes'] if n['ix'] == snap['focusIx']), None)
+def share_nodes(before, snap):
+    """Have `snap`, the tree read after `before` of the same page, hold `before`'s objects for what did not change. The predictor keeps several trees of a page, and most of their nodes are the same (A11-861): a node equal
+    to the one of its `uid` becomes that object, and a node that differs takes `before`'s lists, dicts and strings where they are equal and of the same type. This rests on a rule: a node of a tree, and what it holds, is
+    never changed in place once the predictor has it, but for this swap of a value for an equal one; whatever changes one copies it first (`focused_on`, `named_while_focused`, `focus_tree.graft`)."""
+    old = by_uid(before); nodes = snap['nodes']
+    for place, node in enumerate(nodes):
+        was = old.get(node['uid'])
+        if was is None or was is node: continue
+        if was == node: nodes[place] = was
+        else: share_values(was, node)
+
+
+def share_values(was, node):
+    for key, value in node.items():
+        if isinstance(value, (list, dict, str)) and type(was.get(key)) is type(value) and was[key] == value: node[key] = was[key]
+
+
 def index_children(snap):
     """Lookups the dump does not carry: node by ix, children by ix, parent by ix (the dump lists a node's children by the ix of each)."""
     pos = {n['ix']: n for n in snap['nodes']}
@@ -775,6 +792,8 @@ class Predictor:
     def on_snapshot(self, snap):
         self.stats['snapshots'] += 1
         self.hear(snap.get('page'), snap.get('t'), snap.get('url'))
+        known = self.pages.get(snap['page'])
+        if known is not None and known.last is not None: share_nodes(known.last, snap)      # before `index_children`, whose lookups are of the node objects
         index_children(snap)
         t = snap['t']
         self.note_page_time(t)
