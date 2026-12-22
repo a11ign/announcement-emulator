@@ -10,7 +10,8 @@ The two trees are numbered from the start, each by its own converter, and the DO
 
 FRAME_BASE = 1 << 40      # a frame's number times this is added to the uid and the DOM node of each of its nodes: no page has so many of either
 
-IX_LISTS = ('childrenIx', 'labelledByIx', 'detailsIx', 'labelForIx')      # the fields of a node that name other nodes by their place in the list
+RELATIONS = ('labelledByIx', 'detailsIx', 'labelForIx')      # the fields of a node that name other nodes by their place in the list, but `childrenIx`
+IX_LISTS = ('childrenIx', *RELATIONS)      # all of them
 
 
 def namespaced(backend, number):

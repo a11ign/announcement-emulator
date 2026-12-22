@@ -8,6 +8,7 @@ Nothing here reads a page. The tree it makes is the converter's own (`axtree.Con
 import zlib
 
 import axtree
+from frame_tree import RELATIONS
 
 FOCUS_TREE_LIMIT = 300      # the most AX nodes in the nearest list or menu that are taken: a page whose nearest list is most of the page is left to its trees
 
@@ -82,7 +83,7 @@ def capture(element, relatives, subtree, described):
         if n.get('backendId') in partial - {root}: n.pop('setSize', None)
     for n in nodes:
         n['childrenIx'] = [i - 1 for i in n.get('childrenIx', [])]
-        for key in ('labelledByIx', 'detailsIx', 'labelForIx'):
+        for key in RELATIONS:
             if key in n: n[key] = [i - 1 for i in n[key] if i > 0]
         if not n['childrenIx']: n.pop('childrenIx')
         n.pop('uid', None)
@@ -94,6 +95,13 @@ def numbered(node, parent_key, place):
     if node.get('backendId') is not None: return ('backend', node['backendId']), GRAFTED_BASE + node['backendId']
     key = ('child', parent_key, place)
     return key, UNNUMBERED_BASE + (zlib.crc32(repr(key).encode()) & 0x0FFFFFFF)
+
+
+def _renumber_relations(nodes, placed):
+    """Makes the relations of `nodes`, which name nodes by the focus tree's `ix`, name them by their `ix` in the new tree (`placed`). One to a node that is in neither is dropped."""
+    for node in nodes:
+        for key in RELATIONS:
+            if key in node: node[key] = [placed[i] for i in node[key] if i in placed]
 
 
 def graft(snap, event):
@@ -110,13 +118,14 @@ def graft(snap, event):
     by_ix = {n['ix']: n for n in ft['nodes']}
     top = [n for n in ft['nodes'] if n['depth'] == 0]
     out = {n['ix']: dict(n) for n in snap['nodes']}; order = [n['ix'] for n in snap['nodes']]
-    added = []
+    added = []; placed = {}      # the focus tree's `ix` of a node to its `ix` in the new tree
 
     def place(node, parent, parent_key, place_in):
         """Walks the focus tree: a node that is held, or at or above the anchor, is passed through, and what is below it goes under the held one."""
         backend = node.get('backendId')
         children = [by_ix[i] for i in node.get('childrenIx', []) if i in by_ix]
         if backend in skipped or backend in held:
+            if backend in held: placed[node['ix']] = held[backend]['ix']
             under = out[(held[backend] if backend in held else held[anchor])['ix']]
             for i, child in enumerate(children): place(child, under, ('backend', backend), i)
             return
@@ -126,12 +135,13 @@ def graft(snap, event):
         made['indexInParent'] = len(parent.get('childrenIx', []))
         parent['childrenIx'] = [*parent.get('childrenIx', []), number]; parent.pop('children', None)
         if not made.get('language'): made['language'] = parent.get('language', '')
-        out[number] = made; added.append(number)
+        out[number] = made; added.append(number); placed[node['ix']] = number
         for i, child in enumerate(children): place(child, made, key, i)
 
     root = out[held[anchor]['ix']]
     for i, node in enumerate(top): place(node, root, ('backend', anchor), i)
     if not added: return None
+    _renumber_relations([out[number] for number in added], placed)      # only now has every node its place: a relation may name a node placed after it
     grafted = {**snap, 'nodes': in_tree_order(out, order + added)}
     for key in ('_pos', '_index', '_parent'): grafted.pop(key, None)
     import predict
