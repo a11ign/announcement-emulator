@@ -56,7 +56,8 @@ CONSENT_MANAGEMENT = {
 }
 # The screenreader-worker's own runaway-interval rule (MAX_LIVE_INTERVALS_PER_CALLBACK in its src/page-memory-rule.ts, A11-700), which it applies in frozen-page mode alone. Restated, as a repository uses another only through its published package (ADR 0045).
 MAX_INTERVALS_PER_CALLBACK = 8
-# Pages whose recording does not replay as one page (A11-813), by the snapshot's own address: two captures of one of them drew different content, and self-agreement read the difference as the screen reader's. Extend the list here.
+# Pages whose recording does not replay as one page, by the snapshot's own address. Either two captures drew different content, and self-agreement read the difference as the screen reader's (A11-813), or the copy did what the page does not and the fleet
+# lost every capture of it (A11-838). Extend the list here.
 # Kept here, not in a snapshot's index.json, so that a page recorded again keeps it. What each key does:
 #   unserved_scripts            .js files answered as never recorded, by a part of their path
 #   timers                      the page's timers mode, whatever its index says (timers_script)
@@ -69,7 +70,6 @@ ONE_STATE_PAGES = {
     # carousels that turn by themselves: their timers are frozen, as `set-timers` does for a whole home
     'https://www.justice.gov/': {'timers': 'frozen'},
     'https://www.vitacost.com/': {'timers': 'frozen'},
-    # Pages the fleet lost on every capture (A11-838).
     # A callback that is not ready arms another interval of itself on every tick, so the live intervals grow until the renderer passes the worker's memory limit.
     'https://www.businessinsider.com/': {'max_intervals_per_callback': MAX_INTERVALS_PER_CALLBACK},
     # The Ad-Shield loader: its hosts are not in the snapshot, and without them it opens a `confirm`.
@@ -464,9 +464,12 @@ def datatables_answer(html, table_id):
     asked for, and drops one with an old number, which leaves "Loading..." on the page."""
     table = re.search(rf'<table\b[^>]*\sid="{re.escape(table_id)}"[^>]*>.*?<tbody\b[^>]*>(?P<body>.*?)</tbody>', html, re.I | re.S)
     total = re.search(r'"total_items":(\d+)', html)
-    rows = [[cell.strip() for cell in re.findall(r'<td\b[^>]*>(.*?)</td>', row, re.I | re.S)] for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>', table['body'], re.I | re.S)] if table else []
+    rows = [cells_of(row) for row in re.findall(r'<tr\b[^>]*>(.*?)</tr>', table['body'], re.I | re.S)] if table else []
     if not rows or not total: raise ValueError(f'the document has no table {table_id!r} with rows and a total')
     return json.dumps({'recordsTotal': int(total[1]), 'recordsFiltered': int(total[1]), 'data': rows}, ensure_ascii=False).encode('utf-8', 'surrogateescape')
+
+
+def cells_of(row): return [cell.strip() for cell in re.findall(r'<td\b[^>]*>(.*?)</td>', row, re.I | re.S)]
 
 
 def page_repairs(directory, index):
