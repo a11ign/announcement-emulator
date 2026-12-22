@@ -6,6 +6,12 @@ One run fixes, measures, and fixes again, against the fleet captures already com
 
 **Primary and secondary.** The frozen pages (`../frozen-pages/`, A11-630) are the development pages saved once and served as the same bytes to the fleet and to Foresay: nothing drifts, so they are what a fix is judged on, and their figure is told first. The live pages of rounds 4, 2 and 3 are reported beside it and never keep or drop a fix (the ticket's Decisions, A11-627): round 4's captures were the primary set until the frozen pages landed, and rounds 2 and 3 were hours old when the loop first read them. A line of `rounds.txt` that ends in `secondary` is such a round.
 
+## Page servers and ports (A11-873)
+
+**Leave these ports alone: 18500-18541 (exam 4, `production-exam-4-a11-765`) and 18600-18719 (exam 5, `production-exam-5`).** A run that serves those homes for work of its own takes ports from 19000-19999 (19500 and 19600, say) and passes `frozen_pages.py serve` an `--out` file of its own, so that the home's `serve.json` keeps the recorded ports. 20000 and up is not free: `dev_loop.sh` takes its download mirror's port there.
+
+A pass that finds a port of these held does not fail at once. A server that answers every recorded request of the pages the pass reads as the pass's working tree would (status, content type, content security policy, body) is borrowed, named, and left running: the browser gets the same bytes from the same address, so the figure is not changed. Anything else is waited for, 10 minutes for each home (`DEV_LOOP_PORT_WAIT`, in seconds), with its PID, command and systemd unit named; then the pass ends with exit 1 before any reading. A reading during which a borrowed server was replaced or stopped is not kept.
+
 ## One pass
 
 ```sh

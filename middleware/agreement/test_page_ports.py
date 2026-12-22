@@ -1,0 +1,260 @@
+"""python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
+
+A11-873: a port of an extra snapshot home that another run holds. Real servers on 127.0.0.1 and free ports the test finds, never the recorded ones."""
+import contextlib, http.server, io, json, os, random, signal, socket, subprocess, sys, tempfile, threading, time, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import frozen_pages as fp
+import page_ports
+import test_frozen_pages as fixtures
+
+BIND = '127.0.0.1'
+FOLDER = 'production-exam-9'
+
+
+def free_block(size):
+    """The first of `size` ports in a row that are free now, outside every block the repository serves from."""
+    while True:
+        first = random.randrange(19000, 19900)
+        if not any(page_ports.is_held(BIND, port) for port in range(first, first + size)): return first
+
+
+class Home(unittest.TestCase):
+    """A home of two snapshots under $HOME/.local/share/a11ign, its serve.json on a free block, and the pages file a pass makes."""
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.root = d.name
+        self.home = os.path.join(self.root, '.local', 'share', 'a11ign', FOLDER)
+        self.live = [f'{fixtures.PAGE}?page={i}' for i in range(2)]
+        for i, address in enumerate(self.live):
+            archive = os.path.join(self.root, f'page-{i:03}.har')
+            fp.write_json(archive, fixtures.har())
+            fp.build(archive, os.path.join(self.home, 'snapshots', f'page-{i:03}'), address)
+        self.port = free_block(len(self.live))
+        self.record(self.port)
+        self.pages = self.pages_file()
+        self.log = os.path.join(self.root, 'serve.log')
+        self.said = io.StringIO()
+        self.addCleanup(self.stop_own)
+
+    def record(self, first):
+        fp.write_json(os.path.join(self.home, 'serve.json'), {'bind': BIND, 'pages': [{'address': a, 'port': first + i} for i, a in enumerate(self.live)]})
+
+    def pages_file(self, which=(0, 1)):
+        path = os.path.join(self.root, 'pages.json')
+        urls = {i: f'http://capture-host:{self.port + i}/' for i in which}
+        fp.write_json(path, {'sample': [{'url': url, 'address': url, 'live': self.live[i]} for i, url in urls.items()] + [{'url': 'https://live.example/', 'address': 'https://live.example/'}]})
+        return path
+
+    def serve(self, first=None, patch='', snapshots=None):
+        """A server of another run: a process of its own, over the same snapshots. `patch` is what its frozen_pages.py does differently."""
+        first = first or self.port
+        code = (f'import sys; sys.path.insert(0, {HERE!r}); import frozen_pages as fp\n{patch}\n'
+                f'fp.serve({snapshots or os.path.join(self.home, "snapshots")!r}, {BIND!r}, {first}, {os.path.join(self.root, f"other-{first}.json")!r})')
+        process = subprocess.Popen([sys.executable, '-c', code], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.addCleanup(self.end, process)
+        self.assertTrue(process.stdout.readline().startswith('ready '))
+        return process
+
+    def end(self, process):
+        process.kill(); process.wait(); process.stdout.close()
+
+    def stop_own(self):
+        subprocess.run(['sh', page_ports.SCRIPT, 'serve-stop', '--own'], env={**os.environ, 'FROZEN_HOME': self.home}, capture_output=True)
+
+    def serve_home(self, wait=1, **options):
+        with contextlib.redirect_stderr(self.said):
+            return page_ports.serve_home(self.home, self.pages, BIND, self.log, wait=wait, look=0.1, **{'seconds': 2, **options})
+
+
+class Decision(Home):
+    def test_a_free_block_gets_a_server_of_the_passs_own(self):
+        self.assertEqual(self.serve_home(), ('own', {}))
+        self.assertTrue(page_ports.is_held(BIND, self.port + 1))
+
+    def test_a_server_of_the_same_snapshots_is_borrowed(self):
+        other = self.serve()
+        state, identities = self.serve_home()
+        self.assertEqual((state, sorted(identities), {pid for pid, _ in identities.values()}), ('borrowed', [str(self.port), str(self.port + 1)], {other.pid}))
+        self.assertIn(f'held by PID {other.pid} (', self.said.getvalue())
+
+    def test_a_server_whose_code_answers_differently_is_not_borrowed_and_the_path_is_named(self):
+        self.serve(patch="fp.CONSENT_MANAGEMENT['script_names'] += ('site.css',)")
+        with self.assertRaisesRegex(page_ports.Refused, rf'ran out.*port {self.port} answers GET /__o/cdn\.example\.test/site\.css differently from this working tree'):
+            self.serve_home()
+
+    def test_a_server_that_differs_is_compared_once(self):
+        self.serve(patch="fp.CONTENT_SECURITY_POLICY = 'default-src *'")      # the headers a page runs under count as what it is served
+        compared, real = [], page_ports.first_difference
+        page_ports.first_difference = lambda *a: compared.append(1) or real(*a)
+        self.addCleanup(setattr, page_ports, 'first_difference', real)
+        with self.assertRaisesRegex(page_ports.Refused, 'differently'): self.serve_home(wait=1)
+        self.assertEqual(len(compared), 1)
+
+    def test_only_a_later_port_held_is_found_and_waited_for(self):
+        with socket.create_server((BIND, self.port + 1)):
+            with self.assertRaisesRegex(page_ports.Refused, rf'port {self.port + 1} is held by PID {os.getpid()} .*port {self.port}, which the pass reads, is free'):
+                self.serve_home()
+
+    def test_a_listener_that_does_not_answer_yet_is_waited_for_and_borrowed_once_it_serves(self):
+        silent = [socket.create_server((BIND, self.port + i)) for i in range(2)]
+        def start():
+            time.sleep(1)
+            for listener in silent: listener.close()
+            self.serve()
+        later = threading.Thread(target=start); later.start()
+        try: state, _ = self.serve_home(wait=30, seconds=0.3)
+        finally: later.join()
+        self.assertEqual(state, 'borrowed')
+        self.assertIn('no answer yet', self.said.getvalue())
+
+    def test_held_ports_that_hold_no_page_of_the_pass_are_not_waited_for(self):
+        self.pages = self.pages_file(which=())
+        with socket.create_server((BIND, self.port)):
+            self.assertEqual(self.serve_home(wait=60), ('unneeded', {}))
+
+    def test_the_holder_is_found_where_the_bind_address_is_a_name(self):
+        with socket.create_server(('127.0.0.1', self.port)):
+            self.assertEqual(page_ports.listener_pid('localhost', self.port), os.getpid())
+
+    def test_a_listener_on_another_address_is_no_conflict(self):
+        with socket.create_server(('127.0.0.2', self.port)):
+            self.assertFalse(page_ports.is_held(BIND, self.port))
+
+    def test_a_serve_json_that_no_longer_names_the_recorded_ports_is_refused(self):
+        rounds = os.path.join(self.root, 'rounds.txt')
+        with open(rounds, 'w') as f: f.write(f'results/exam snapshots={FOLDER}\n')
+        self.addCleanup(setattr, page_ports, 'ROUNDS', page_ports.ROUNDS); page_ports.ROUNDS = rounds
+        listed = fp.load(self.pages)
+        fp.write_json(self.pages, {'sample': [{**page, 'round': 'exam'} for page in listed['sample']]})
+        for first in (self.port + 500, self.port + 1, self.port - 1):
+            self.record(first)
+            with self.assertRaisesRegex(page_ports.Refused, 'its recorded ports were changed', msg=first):
+                self.serve_home()
+
+    def test_a_page_of_another_round_with_the_same_live_address_is_not_this_homes(self):
+        fp.write_json(self.pages, {'sample': [{'address': 'http://capture-host:18100/', 'live': self.live[0], 'round': 'another'}]})
+        self.assertEqual(page_ports.needed_pages(self.home, self.pages, [self.port, self.port + 1]), {})
+
+    def test_the_passs_own_server_that_fails_with_no_port_held_ends_the_pass(self):
+        fp.write_json(os.path.join(self.home, 'snapshots', 'page-001', 'index.json'), {'address': self.live[1]})
+        with self.assertRaisesRegex(page_ports.Refused, 'did not start'): self.serve_home()
+
+    def test_the_address_is_printed_as_capture_host(self):
+        with contextlib.redirect_stderr(self.said): page_ports.say(BIND, f'on {BIND}:1')
+        self.assertEqual(self.said.getvalue(), 'dev_loop.sh: on capture-host:1\n')
+
+
+class AfterAReading(Home):
+    def setUp(self):
+        super().setUp()
+        self.other = self.serve()
+        self.borrowed = os.path.join(self.root, 'borrowed.jsonl')
+        printed = io.StringIO()
+        with contextlib.redirect_stderr(self.said), contextlib.redirect_stdout(printed):
+            self.assertEqual(page_ports.main(['serve', self.home, self.pages, BIND, self.borrowed, self.log]), 0)
+        self.assertEqual(printed.getvalue(), 'borrowed\n')
+
+    def check(self):
+        with contextlib.redirect_stderr(self.said): return page_ports.main(['check', BIND, self.borrowed])
+
+    def test_the_same_server_passes(self):
+        self.assertEqual(self.check(), 0)
+
+    def test_a_server_that_is_gone_fails_it(self):
+        self.end(self.other)
+        self.assertEqual(self.check(), 1)
+        self.assertIn(f'borrowed from PID {self.other.pid} is gone or replaced: port {self.port} is free', self.said.getvalue())
+
+    def test_a_server_that_was_replaced_fails_it(self):
+        self.end(self.other); replacement = self.serve()
+        self.assertEqual(self.check(), 1)
+        self.assertIn(f'held by PID {replacement.pid}', self.said.getvalue())
+
+
+class ShellSteps(Home):
+    def function(self, name): return subprocess.run(['sed', '-n', f'/^{name}()/,/^}}/p', os.path.join(HERE, 'dev_loop.sh')], capture_output=True, text=True, check=True).stdout
+
+    def shell(self, code, **env):
+        return subprocess.run(['sh', '-c', code], capture_output=True, text=True, timeout=90,
+                              env={**os.environ, 'HOME': self.root, 'ROOT': self.root, 'HERE': HERE, 'BIND': BIND, 'EXTRA_HOMES': FOLDER, **env})
+
+
+class AReadingOfABorrowedServer(ShellSteps):
+    """dev_loop.sh's read_pages, borrowing through its serve_extra_homes; the browsers' part is stubbed."""
+    BUILD = '1.2.3'
+
+    def read(self, during_the_reading):
+        project = os.path.join(self.root, 'loop', 'projects', self.BUILD); os.makedirs(project)
+        os.makedirs(os.path.join(self.root, 'out'))
+        reading = os.path.join(project, 'test-results', 'announcement-emulator')
+        run = json.dumps({'workers': [{'startup': {'chromium': self.BUILD}}]})
+        code = ('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; READINGS="$ROOT/readings"; OWN_HOMES=""; BORROWED=""\n'
+                f'BUILDS="{self.BUILD}=0"; LINUX=devtools-linux; ONLY=""; RECORD=""\n'
+                'serve_frozen() { serve_extra_homes; }; plan_sweeps() { :; }; stamp() { :; }\n'
+                'choose_shards() { SHARDS=2; SHARDS_FROM=stub; SHORT_LEASE=""; }\n'
+                f"read_corpus() {{ build_widest=1; mkdir -p '{reading}'; echo '{run}' > '{reading}/run.json'; echo '{{}}' > '{reading}/../report.json'; {during_the_reading}; }}\n"
+                + self.function('serve_extra_homes') + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
+        result = self.shell(code)
+        kept = os.path.exists(os.path.join(self.root, 'readings', self.BUILD, 'report.json'))
+        return result, kept
+
+    def test_a_reading_during_which_the_server_stayed_is_kept(self):
+        self.serve()
+        result, kept = self.read(':')
+        self.assertEqual((result.stdout, kept), ('status:0\n', True), result.stderr)
+        self.assertIn('is borrowed', result.stderr)
+
+    def test_a_reading_during_which_the_server_was_stopped_is_not_kept(self):
+        other = self.serve()
+        result, kept = self.read(f'kill {other.pid}; sleep 1')
+        self.assertEqual((result.stdout, kept), ('status:1\n', False), result.stderr)
+        self.assertIn(f'borrowed from PID {other.pid} is gone or replaced', result.stderr)
+        self.assertIn(f'the reading in {self.BUILD} may have read another server\'s pages, or none: not kept', result.stderr)
+
+
+class TheShellsOwnSteps(ShellSteps):
+    """dev_loop.sh's serve_extra_homes and stop_frozen, with the real frozen_pages.sh."""
+    def run_shell(self, **env):
+        os.makedirs(os.path.join(self.root, 'out'), exist_ok=True)
+        return self.shell('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; SERVED_PAGES="$ROOT/served.json"; STARTED_SERVER=0; OWN_HOMES=""\n'
+                          + self.function('serve_extra_homes') + self.function('stop_frozen') + 'trap stop_frozen EXIT\nserve_extra_homes\necho "own:$OWN_HOMES"\n', **env)
+
+    def test_a_port_held_by_a_server_of_the_same_snapshots_is_shared_and_left_running(self):
+        other = self.serve()
+        result = self.run_shell()
+        self.assertEqual((result.returncode, result.stdout), (0, 'own:\n'), result.stderr)
+        self.assertIn(f'{FOLDER} is borrowed, and left running', result.stderr)
+        self.assertIn(f'held by PID {other.pid} (', result.stderr)
+        self.assertIsNone(other.poll(), "the pass stopped another run's server")
+        self.assertTrue(page_ports.is_held(BIND, self.port))
+        self.assertTrue(os.path.getsize(os.path.join(self.root, 'out', 'borrowed-servers.jsonl')))
+
+    def stranger(self):
+        process = subprocess.Popen([sys.executable, '-m', 'http.server', str(self.port), '--bind', BIND], cwd=self.root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(lambda: (process.kill(), process.wait()))
+        for _ in range(100):
+            if page_ports.is_held(BIND, self.port): break
+            time.sleep(0.1)
+        return process
+
+    def test_a_port_held_by_something_else_ends_the_pass_and_names_the_holder(self):
+        other = self.stranger()
+        fp.write_json(os.path.join(self.home, 'serve.json'), {'bind': BIND, 'pages': [{'address': a, 'port': self.port + i} for i, a in enumerate(self.live)]})
+        self.pages = self.pages_file(which=(0,))
+        result = self.run_shell(DEV_LOOP_PORT_WAIT='1')
+        self.assertEqual((result.returncode, result.stdout), (1, ''), result.stderr)
+        self.assertIn(f'the wait of 1 s ran out: {FOLDER}: port {self.port} is held by PID {other.pid} (', result.stderr)
+        self.assertIn('-m http.server', result.stderr)
+        self.assertIsNone(other.poll())
+
+    def test_a_port_freed_during_the_wait_gets_a_server_of_the_passs_own(self):
+        other = self.stranger()
+        threading.Timer(2, other.kill).start()
+        result = self.run_shell(DEV_LOOP_PORT_WAIT='60')
+        self.assertEqual((result.returncode, result.stdout), (0, f'own: {FOLDER}\n'), result.stderr)
+        self.assertIn('waiting up to', result.stderr)
+        self.assertFalse(page_ports.is_held(BIND, self.port), "stop_frozen left the pass's own server")
+
+
+if __name__ == '__main__': unittest.main()

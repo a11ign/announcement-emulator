@@ -15,7 +15,7 @@
 # a Linux pass over the same rounds, whose measurement the figure's tables are read beside; DEV_LOOP_BUILDS limits it to the builds that were read elsewhere.
 #
 # A round of saved pages (a frozen-pages.json, A11-630) is read from frozen_pages.sh's snapshot server (the shared service where one runs, A11-722; else one a pass starts and stops): the snapshots are under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages),
-# and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has.
+# and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has. The homes of rounds.txt's `snapshots=` have servers of their own, shared or waited for where their ports are held (serve_extra_homes, A11-873).
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 8; under `atomaut budget run` no more than
@@ -207,17 +207,17 @@ serve_frozen() {
   serve_extra_homes
 }
 
-# A round with `snapshots=<folder>` (A11-761: the retired exam 4) is served from ~/.local/share/a11ign/<folder>, by a server of this run's own (`serve-start --own`: never on the shared server's home or its ports), on the address of the
-# first home and the ports that home's serve.json names. A server that already answers on its first port is somebody's, and is read as it is, never stopped.
+# A round with `snapshots=<folder>` (A11-761: the retired exam 4) is served from ~/.local/share/a11ign/<folder>, on the address of the first home and the ports that home's serve.json names, never the shared server's home or ports.
+# page_ports.py decides for each home (A11-873): where no port is held, a server of this run's own (`serve-start --own`), which it stops; where a server holds them and answers every recorded request of the pages this pass reads
+# as this working tree would, that server, which is never stopped; anything else is waited for (DEV_LOOP_PORT_WAIT seconds, 600) with its process named, and then ends the pass. A borrowed server is noted in
+# <out dir>/borrowed-servers.jsonl, and a reading during which it was replaced or gone is not kept.
 OWN_HOMES=""
+BORROWED=""
 serve_extra_homes() {
+  BORROWED="$OUT/borrowed-servers.jsonl"; rm -f "${BORROWED:?}"
   for folder in ${EXTRA_HOMES:-}; do
-    extra="$HOME/.local/share/a11ign/$folder"
-    [ -f "$extra/serve.json" ] || { echo "dev_loop.sh: no $extra/serve.json: the pages of $folder cannot be served" >&2; exit 1; }
-    port="$(python3 -c 'import json, sys; print(min(p["port"] for p in json.load(open(sys.argv[1]))["pages"]))' "$extra/serve.json")" || exit 1
-    if curl -s -o /dev/null --max-time 3 "http://$BIND:$port/"; then continue; fi
-    FROZEN_HOME="$extra" sh "$HERE/frozen_pages.sh" serve-start --own "$BIND" "$port" > "$OUT/serve-$folder.log" 9>&- || { echo "dev_loop.sh: the snapshot server of $folder did not start" >&2; exit 1; }
-    OWN_HOMES="$OWN_HOMES $folder"
+    state="$(python3 "$HERE/page_ports.py" serve "$HOME/.local/share/a11ign/$folder" "$PAGES" "$BIND" "$BORROWED" "$OUT/serve-$folder.log" 9>&-)" || exit 1
+    [ "$state" != own ] || OWN_HOMES="$OWN_HOMES $folder"
   done
 }
 
@@ -335,6 +335,9 @@ read_pages() {
     fi
     if ! python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2; then      # not copied, so that it cannot be scored
       echo "dev_loop.sh: the reading in $build is spoiled: read it again (with fewer WORKERS where they were killed for memory); its logs are $OUT/read-$build.log and $OUT/runtime-$build-*.log" >&2; status=1; continue
+    fi
+    if [ -f "${BORROWED:-}" ] && ! python3 "$HERE/page_ports.py" check "$BIND" "$BORROWED"; then      # A11-873: its owner stops a borrowed server
+      echo "dev_loop.sh: the reading in $build may have read another server's pages, or none: not kept" >&2; status=1; continue
     fi
     mkdir -p "$dest"
     [ -z "$ONLY" ] || echo "$ONLY" > "$READINGS/only.txt"      # written with the first build kept, so that a pass that gave up before one leaves its number free
