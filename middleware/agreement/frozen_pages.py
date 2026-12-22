@@ -499,7 +499,7 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         method = 'GET' if self.command == 'HEAD' else self.command
         urls = recorded_urls(self.index, self.path)
         if any(is_consent_script(url) or is_blocked_player(url) for url in urls): return self.answer_empty()
-        made = self.repairs['answers'].get(urllib.parse.urlsplit(self.path).path) if method == 'GET' else None
+        made = self.repairs['answers'].get(self.path.partition('?')[0]) if method == 'GET' else None
         if made is not None: return self.answer_with(200, 'application/json; charset=utf-8', made)
         unserved = any(is_unserved_script(self.index['address'], url) for url in urls)
         entry = None if unserved else next((e for e in (self.index['entries'].get(f'{method} {url}') for url in urls) if e), None)

@@ -589,6 +589,12 @@ class Serve(Base):
         port, _, _ = self.serve_listed({}, self.TABLE)
         self.assertEqual(self.get(port, '/views/ajax?draw=2')[0], 404)
 
+    def test_a_request_target_that_is_no_address_is_a_404_and_not_a_dropped_connection(self):
+        port, _, _ = self.serve_listed({})
+        with socket.create_connection(('127.0.0.1', port), timeout=5) as s:
+            s.sendall(b'GET http://[x HTTP/1.1\r\nHost: a.test\r\nConnection: close\r\n\r\n')
+            self.assertTrue(s.recv(100).startswith(b'HTTP/1.1 404 '))
+
     def test_a_listed_table_that_the_document_lacks_or_that_has_no_rows_or_total_stops_the_server_naming_the_page(self):
         for added in ('', self.TABLE.replace('"total_items":1142', ''), re.sub(r'<tbody>.*</tbody>', '<tbody></tbody>', self.TABLE, flags=re.S)):
             with self.assertRaisesRegex(ValueError, f'{re.escape(PAGE)}: the document has no table'): self.serve_listed({PAGE: {'answers': {'/views/ajax': 'datatable'}}}, added)
