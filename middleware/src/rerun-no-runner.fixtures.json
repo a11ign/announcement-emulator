@@ -1,0 +1,452 @@
+{
+ "about": [
+  "Answers of GitHub's REST API for a11ign/announcement-emulator, recorded 2026-12-22 and cut to the fields rerun-no-runner.ts reads.",
+  "noRunner: run 51062588657 attempt 1. realFailure: run 51060109524 attempt 1. mixed: run 50926347603 attempt 1. cancelledByNewerRun: job 157298716971.",
+  "Edited from the recording: mixed.pulls[0].state is 'open' (recorded 'closed', #213 has merged since); the warning annotation of cancelledByNewerRun is shortened; annotations are kept for the jobs that did not pass only."
+ ],
+ "noRunner": {
+  "run": {
+   "id": 51062588657,
+   "name": "middleware-spike",
+   "path": ".github/workflows/middleware-spike.yml",
+   "status": "completed",
+   "conclusion": "failure",
+   "run_attempt": 1,
+   "html_url": "https://github.com/a11ign/announcement-emulator/actions/runs/51062588657",
+   "head_sha": "83c4f09de4872021f8cace1c74e04c510bc9bf17",
+   "head_branch": "admin/a11-832-foresay-move-the-bundled-nvda-from-202611-to",
+   "head_repository": {
+    "owner": {
+     "login": "a11ign"
+    }
+   }
+  },
+  "jobs": [
+   {
+    "id": 157662463683,
+    "name": "mode",
+    "conclusion": "success",
+    "runner_id": 1000167273,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-22T12:54:25Z"
+   },
+   {
+    "id": 157662587737,
+    "name": "bundle (darwin-arm64, macos-latest)",
+    "conclusion": "cancelled",
+    "runner_id": 0,
+    "labels": [
+     "macos-latest"
+    ],
+    "completed_at": "2026-12-22T13:09:27Z"
+   },
+   {
+    "id": 157662587859,
+    "name": "bundle (linux-x64, ubuntu-latest)",
+    "conclusion": "success",
+    "runner_id": 1000167277,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-22T12:56:21Z"
+   },
+   {
+    "id": 157662587861,
+    "name": "bundle (linux-arm64, ubuntu-24.04-arm)",
+    "conclusion": "success",
+    "runner_id": 1000167276,
+    "labels": [
+     "ubuntu-24.04-arm"
+    ],
+    "completed_at": "2026-12-22T12:55:49Z"
+   },
+   {
+    "id": 157672880916,
+    "name": "transcripts",
+    "conclusion": "skipped",
+    "runner_id": null,
+    "labels": [],
+    "completed_at": "2026-12-22T13:09:28Z"
+   },
+   {
+    "id": 157672880949,
+    "name": "demo",
+    "conclusion": "skipped",
+    "runner_id": null,
+    "labels": [],
+    "completed_at": "2026-12-22T13:09:28Z"
+   },
+   {
+    "id": 157672881189,
+    "name": "bundle-format",
+    "conclusion": "skipped",
+    "runner_id": null,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-22T13:09:28Z"
+   },
+   {
+    "id": 157672882182,
+    "name": "trace",
+    "conclusion": "skipped",
+    "runner_id": null,
+    "labels": [],
+    "completed_at": "2026-12-22T13:09:28Z"
+   }
+  ],
+  "annotations": {
+   "157662587737": [
+    {
+     "annotation_level": "failure",
+     "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+    },
+    {
+     "annotation_level": "notice",
+     "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+    }
+   ]
+  },
+  "pulls": [
+   {
+    "number": 223,
+    "state": "open",
+    "head": {
+     "sha": "83c4f09de4872021f8cace1c74e04c510bc9bf17"
+    }
+   }
+  ]
+ },
+ "realFailure": {
+  "run": {
+   "id": 51060109524,
+   "name": "middleware-spike",
+   "path": ".github/workflows/middleware-spike.yml",
+   "status": "completed",
+   "conclusion": "failure",
+   "run_attempt": 1,
+   "html_url": "https://github.com/a11ign/announcement-emulator/actions/runs/51060109524",
+   "head_sha": "83c4f09de4872021f8cace1c74e04c510bc9bf17",
+   "head_branch": "admin/a11-832-foresay-move-the-bundled-nvda-from-202611-to",
+   "head_repository": {
+    "owner": {
+     "login": "a11ign"
+    }
+   }
+  },
+  "jobs": [
+   {
+    "id": 157653923137,
+    "name": "mode",
+    "conclusion": "success",
+    "runner_id": 1000167231,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-22T12:41:49Z"
+   },
+   {
+    "id": 157654026799,
+    "name": "bundle (linux-x64, ubuntu-latest)",
+    "conclusion": "success",
+    "runner_id": 1000167237,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-22T12:43:54Z"
+   },
+   {
+    "id": 157654027033,
+    "name": "bundle (linux-arm64, ubuntu-24.04-arm)",
+    "conclusion": "success",
+    "runner_id": 1000167236,
+    "labels": [
+     "ubuntu-24.04-arm"
+    ],
+    "completed_at": "2026-12-22T12:43:22Z"
+   },
+   {
+    "id": 157655439799,
+    "name": "bundle-format",
+    "conclusion": "success",
+    "runner_id": 1000167241,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-22T12:44:09Z"
+   },
+   {
+    "id": 157655439838,
+    "name": "trace (linux-arm64, ubuntu-24.04-arm, --with-deps)",
+    "conclusion": "failure",
+    "runner_id": 1000167245,
+    "labels": [
+     "ubuntu-24.04-arm"
+    ],
+    "completed_at": "2026-12-22T12:46:26Z"
+   },
+   {
+    "id": 157655439843,
+    "name": "transcripts (linux-x64, ubuntu-latest)",
+    "conclusion": "success",
+    "runner_id": 1000167242,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-22T12:45:41Z"
+   },
+   {
+    "id": 157655439851,
+    "name": "demo (darwin-arm64, macos-latest, 1.64.1, measured, 156.0.8078.4, true, true)",
+    "conclusion": "failure",
+    "runner_id": 1000167240,
+    "labels": [
+     "macos-latest"
+    ],
+    "completed_at": "2026-12-22T12:46:18Z"
+   },
+   {
+    "id": 157655439879,
+    "name": "transcripts (linux-arm64, ubuntu-24.04-arm)",
+    "conclusion": "failure",
+    "runner_id": 1000167246,
+    "labels": [
+     "ubuntu-24.04-arm"
+    ],
+    "completed_at": "2026-12-22T12:44:58Z"
+   },
+   {
+    "id": 157655439938,
+    "name": "demo (linux-x64, ubuntu-latest, 1.64.1, measured, 156.0.8078.4, --with-deps, true, false)",
+    "conclusion": "success",
+    "runner_id": 1000167244,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-22T12:57:00Z"
+   },
+   {
+    "id": 157655439948,
+    "name": "trace (linux-x64, ubuntu-latest, --with-deps)",
+    "conclusion": "success",
+    "runner_id": 1000167243,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-22T12:46:55Z"
+   }
+  ],
+  "annotations": {
+   "157655439838": [
+    {
+     "annotation_level": "failure",
+     "message": "Process completed with exit code 1."
+    }
+   ],
+   "157655439851": [
+    {
+     "annotation_level": "failure",
+     "message": "Process completed with exit code 1."
+    },
+    {
+     "annotation_level": "notice",
+     "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+    }
+   ],
+   "157655439879": [
+    {
+     "annotation_level": "failure",
+     "message": "Process completed with exit code 1."
+    }
+   ]
+  },
+  "pulls": [
+   {
+    "number": 223,
+    "state": "open",
+    "head": {
+     "sha": "83c4f09de4872021f8cace1c74e04c510bc9bf17"
+    }
+   }
+  ]
+ },
+ "mixed": {
+  "run": {
+   "id": 50926347603,
+   "name": "middleware-spike",
+   "path": ".github/workflows/middleware-spike.yml",
+   "status": "completed",
+   "conclusion": "failure",
+   "run_attempt": 1,
+   "html_url": "https://github.com/a11ign/announcement-emulator/actions/runs/50926347603",
+   "head_sha": "b09bd19805c0ff46528d9e5481926794e4fcd254",
+   "head_branch": "admin/a11-812-foresays-reader-runtime-grows-about-235-mb-per",
+   "head_repository": {
+    "owner": {
+     "login": "a11ign"
+    }
+   }
+  },
+  "jobs": [
+   {
+    "id": 157207339975,
+    "name": "mode",
+    "conclusion": "success",
+    "runner_id": 1000166345,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-21T23:34:25Z"
+   },
+   {
+    "id": 157207456689,
+    "name": "bundle (linux-x64, ubuntu-latest)",
+    "conclusion": "success",
+    "runner_id": 1000166347,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-21T23:35:59Z"
+   },
+   {
+    "id": 157207456909,
+    "name": "bundle (linux-arm64, ubuntu-24.04-arm)",
+    "conclusion": "success",
+    "runner_id": 1000166346,
+    "labels": [
+     "ubuntu-24.04-arm"
+    ],
+    "completed_at": "2026-12-21T23:35:54Z"
+   },
+   {
+    "id": 157208370017,
+    "name": "demo (darwin-arm64, macos-latest, 1.64.1, measured, 156.0.8078.4, true, true)",
+    "conclusion": "cancelled",
+    "runner_id": 0,
+    "labels": [
+     "macos-latest"
+    ],
+    "completed_at": "2026-12-21T23:51:01Z"
+   },
+   {
+    "id": 157208370063,
+    "name": "bundle-format",
+    "conclusion": "success",
+    "runner_id": 1000166354,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-21T23:36:14Z"
+   },
+   {
+    "id": 157208370094,
+    "name": "transcripts (linux-x64, ubuntu-latest)",
+    "conclusion": "failure",
+    "runner_id": 1000166355,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-21T23:38:57Z"
+   },
+   {
+    "id": 157208370099,
+    "name": "trace (linux-x64, ubuntu-latest, --with-deps)",
+    "conclusion": "success",
+    "runner_id": 1000166356,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-21T23:38:10Z"
+   },
+   {
+    "id": 157208370155,
+    "name": "demo (linux-x64, ubuntu-latest, 1.64.1, measured, 156.0.8078.4, --with-deps, true, false)",
+    "conclusion": "success",
+    "runner_id": 1000166357,
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "completed_at": "2026-12-21T23:48:21Z"
+   },
+   {
+    "id": 157208370173,
+    "name": "transcripts (linux-arm64, ubuntu-24.04-arm)",
+    "conclusion": "success",
+    "runner_id": 1000166359,
+    "labels": [
+     "ubuntu-24.04-arm"
+    ],
+    "completed_at": "2026-12-21T23:37:38Z"
+   },
+   {
+    "id": 157208370190,
+    "name": "trace (linux-arm64, ubuntu-24.04-arm, --with-deps)",
+    "conclusion": "success",
+    "runner_id": 1000166358,
+    "labels": [
+     "ubuntu-24.04-arm"
+    ],
+    "completed_at": "2026-12-21T23:38:13Z"
+   }
+  ],
+  "annotations": {
+   "157208370017": [
+    {
+     "annotation_level": "failure",
+     "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+    },
+    {
+     "annotation_level": "notice",
+     "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+    }
+   ],
+   "157208370094": [
+    {
+     "annotation_level": "failure",
+     "message": "Process completed with exit code 1."
+    }
+   ]
+  },
+  "pulls": [
+   {
+    "number": 213,
+    "state": "open",
+    "head": {
+     "sha": "b09bd19805c0ff46528d9e5481926794e4fcd254"
+    }
+   }
+  ]
+ },
+ "cancelledByNewerRun": {
+  "job": {
+   "id": 157298716971,
+   "name": "demo (darwin-arm64, macos-latest, 1.64.1, measured, 156.0.8078.4, true, true)",
+   "conclusion": "cancelled",
+   "runner_id": 1000166616,
+   "labels": [
+    "macos-latest"
+   ],
+   "completed_at": "2026-12-22T02:30:24Z"
+  },
+  "annotations": [
+   {
+    "annotation_level": "failure",
+    "message": "Canceling since a higher priority waiting request for middleware-spike-217 exists"
+   },
+   {
+    "annotation_level": "warning",
+    "message": "No files were found with the provided path (cut)"
+   },
+   {
+    "annotation_level": "failure",
+    "message": "The operation was canceled."
+   },
+   {
+    "annotation_level": "notice",
+    "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+   }
+  ]
+ }
+}

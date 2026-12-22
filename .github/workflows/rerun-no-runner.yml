@@ -1,0 +1,66 @@
+# GitHub cancels a macOS job after 15 minutes when it has no runner for it ("The job was not acquired by Runner of type hosted"), and nothing reruns it (A11-837). This reruns the failed jobs of such a run:
+# at once, then 15, 30, 60, 60 and 60 minutes after the last try was given up on, six reruns at most. A run is not rerun when another of its jobs really failed or was cancelled, or when its pull
+# request is closed or has a newer head. A mixed result, and the last try, are said once on the pull request (in the job summary where there is none).
+#
+# Both triggers do the same sweep of the last day's runs (middleware/src/rerun-no-runner.ts, which keeps no state): `workflow_run` gives the first try at once, and the schedule gives the later ones, so
+# no runner is held while they wait. A try can be 10 minutes late, or more when GitHub delays its schedule.
+#
+# ONLY THE DEFAULT BRANCH'S CODE RUNS, though the job holds write permissions: both triggers use the default branch's copy of this file, the checkout names that branch, and no value of the event is
+# put into a script.
+#
+# `workflows` is every workflow with a macOS job that can start by itself, without release.yml (rerunning it could publish a release hours later). middleware/src/ci-shape.test.ts holds the list.
+# Try it against the live repository, posting nothing: GITHUB_REPOSITORY=a11ign/announcement-emulator GITHUB_TOKEN=$(gh auth token) node middleware/src/rerun-no-runner.ts --dry-run
+name: rerun-no-runner
+
+on:
+  workflow_run:
+    workflows:
+      - agreement-round
+      - agreement-round-2
+      - agreement-round-3
+      - agreement-round-4
+      - devtools-source-agreement
+      - load-sweep-macos
+      - middleware-spike
+      - playwright-versions-agreement
+      - production-exam
+      - release-dry-run
+      - tab-stops-macos
+      - tree-source-agreement
+    types: [completed]
+  schedule:
+    - cron: "4,14,24,34,44,54 * * * *"
+
+permissions: {}
+
+# One sweep at a time, so that two never rerun the same run. GitHub may drop an older pending one, which the next one covers.
+concurrency:
+  group: rerun-no-runner
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    if: github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write # rerun the failed jobs
+      checks: read # a job's annotations say why it was cancelled
+      contents: read # check out the script
+      pull-requests: write # the comment on the pull request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            middleware/package.json
+            middleware/src/rerun-no-runner.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node middleware/src/rerun-no-runner.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

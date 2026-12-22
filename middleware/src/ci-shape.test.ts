@@ -610,3 +610,28 @@ test("A11-536: no workflow declares pull_request_target, and the guard reads thi
   const offenders = offendersIn(names.map((name) => [name, readFileSync(join(WORKFLOWS, name), "utf8")]));
   assert.deepEqual(offenders, [], `GitHub never starts pull_request_target on a public repository, so these never run: ${offenders.join(", ")}. Relay it through \`pull_request\` and a dispatch of main's copy (auto-arm.yml), or use workflow_run of ci (dependabot-auto.yml).`);
 });
+
+// ---- 8: a macOS job that got no runner is rerun (A11-837) --------------------------------------------------------------------------------------------------------------------
+
+const RERUN = "rerun-no-runner.yml";
+
+test("A11-837: rerun-no-runner.yml watches every workflow with a macOS job that can start by itself, but release.yml", () => {
+  const watched = names.filter((name) => usesMacos(name) && name !== RELEASE && Object.keys(workflow(name).on ?? {}).some((event) => event !== "workflow_call"));
+  assert.ok(watched.includes(SPIKE) && !watched.includes("release-bundles.yml"), watched.join(", "));
+  assert.deepEqual([...(workflow(RERUN).on!.workflow_run!.workflows ?? [])].sort(), watched.map((name) => workflow(name).name!).sort());
+});
+
+test("A11-837: the rerun has the permissions it needs and no more, and runs only the default branch's code on a Linux runner", () => {
+  assert.deepEqual(Object.keys(workflow(RERUN).on!).sort(), ["schedule", "workflow_run"]);
+  assert.deepEqual((workflow(RERUN) as { permissions?: unknown }).permissions, {});
+  const jobs = jobsOf(RERUN);
+  assert.equal(jobs.length, 1);
+  const job = jobs[0]![1];
+  assert.deepEqual(job.permissions, { actions: "write", checks: "read", contents: "read", "pull-requests": "write" });
+  assert.equal(job["runs-on"], "ubuntu-latest");
+  const checkout = stepsOf(job).find((step) => step.uses?.startsWith("actions/checkout"))!.with as Record<string, unknown>;
+  assert.equal(checkout.ref, "${{ github.event.repository.default_branch }}");
+  assert.equal(checkout["persist-credentials"], false);
+  for (const step of stepsOf(job)) assert.doesNotMatch(step.run ?? "", /\$\{\{/, "no value of the event is put into a script");
+  assert.equal(workflow(RERUN).concurrency!["cancel-in-progress"], false);
+});
