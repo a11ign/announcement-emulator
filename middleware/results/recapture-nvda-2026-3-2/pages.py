@@ -3,8 +3,8 @@
     python3 pages.py count <new dev_loop.sh out dir> <baseline out dir> <pages.json>      needs the two passes, which stay on the host
     python3 pages.py show <pages.json>                                                    the comparisons, from the committed counts
 
-`pages.json` is {build: {port: {"set", "new": side, "old": side}}}, a side being {"status", "all", "inFigure", "agreed"}, or null where the pass did not hold the page. Counts and ports only, never page text (ADR 0047)."""
-import glob, json, os, re, sys
+`pages.json` is {build: {port: {"set", "new": side, "old": side}}}, a side being {"status", "all", "inFigure", "agreed", "before"}, or null where the pass did not hold the page. Counts and ports only, never page text (ADR 0047)."""
+import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'agreement')]
@@ -18,23 +18,38 @@ def set_of(round_name):
     return next(name for prefix, name in SETS if round_name.startswith(prefix))
 
 
-def sides(out):
-    """{build: {port: (set, side)}} of a pass."""
+def pages_of(out):
+    """{build: {port: {"set", "status", "rows"}}} of a pass."""
     found = {}
     for reading, agreement in causes.agreements(out).items():
         build, round_name = reading.split('/')
         for address, status in agreement['status'].items():
             rows = [r for r in agreement['rows'] if r['address'] == address]
-            agreed, in_figure = sweep_plans.figure({'rows': rows}, every_unit=False)
-            side = {'status': status['status'], 'all': sum(r['kind'] in sweep_plans.UNIT_KINDS for r in rows), 'inFigure': in_figure, 'agreed': agreed}
-            found.setdefault(build, {})[re.search(r':(\d+)', address).group(1)] = (set_of(round_name), side)
+            found.setdefault(build, {})[re.search(r':(\d+)', address).group(1)] = {'set': set_of(round_name), 'status': status['status'], 'rows': rows}
     return found
 
 
+def counts_of(rows):
+    agreed, in_figure = sweep_plans.figure({'rows': rows}, every_unit=False)
+    return {'all': sum(r['kind'] in sweep_plans.UNIT_KINDS for r in rows), 'inFigure': in_figure, 'agreed': agreed}
+
+
+def side_of(page, scored_before):
+    """The counts of a page in one pass, and under `before` those of its lists that the baseline had in the figure."""
+    if page is None: return None
+    return {'status': page['status'], **counts_of(page['rows']), 'before': counts_of([r for r in page['rows'] if r['channel'] in scored_before])}
+
+
 def count(new_out, old_out):
-    new, old = sides(new_out), sides(old_out)
-    return {build: {port: {'set': (new[build].get(port) or old[build][port])[0], 'new': new[build].get(port, (None, None))[1], 'old': old[build].get(port, (None, None))[1]}
-                    for port in sorted(new[build].keys() | old[build].keys())} for build in sorted(new, reverse=True)}
+    new_pass, old_pass = pages_of(new_out), pages_of(old_out)
+    builds = {}
+    for build in sorted(new_pass, reverse=True):
+        builds[build] = {}
+        for port in sorted(new_pass[build].keys() | old_pass[build].keys()):
+            new, old = new_pass[build].get(port), old_pass[build].get(port)
+            scored_before = {r['channel'] for r in old['rows'] if r['kind'] == sweep_plans.IN_FIGURE} if old else set()
+            builds[build][port] = {'set': (new or old)['set'], 'new': side_of(new, scored_before), 'old': side_of(old, scored_before)}
+    return builds
 
 
 def total(pages, side):
@@ -52,6 +67,16 @@ def show(builds):
         groups['compared in both'] = [p for p in held if p['new'] and p['old'] and p['new']['inFigure'] and p['old']['inFigure']]
         for name, group in groups.items():
             for side in ('old', 'new'): print(f'{build}  {name:18} {side}  {total(list(group), side)}')
+        show_lists(build, groups['compared in both'])
+
+
+def show_lists(build, pages):
+    """The pages compared in both, by whether the baseline had the list in its figure."""
+    def summed(sides): return [sum(s[k] for s in sides) for k in ('agreed', 'inFigure')]
+    was, now, everything = summed([p['old']['before'] for p in pages]), summed([p['new']['before'] for p in pages]), summed([p['new'] for p in pages])
+    came_in = [every - before for every, before in zip(everything, now)]
+    for name, (agreed, units) in (('lists scored before, old', was), ('lists scored before, new', now), ('lists that came in, new', came_in)):
+        print(f'{build}  {name:24}  {agreed} / {units} = {100 * agreed / units:.1f}%')
 
 
 def main(argv):

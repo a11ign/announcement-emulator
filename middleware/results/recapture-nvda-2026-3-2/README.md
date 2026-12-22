@@ -20,7 +20,7 @@ Every figure here is a development figure on SEEN pages, never the production fi
 |---|---|---|
 | lists in the baseline's figure: baseline | 98.3% (14572 / 14831) | 98.5% (14604 / 14831) |
 | the same lists now | 98.3% (14672 / 14931) | 98.3% (14680 / 14931) |
-| lists that were outside the figure, now in it | 95.4% (9986 / 10473) | 94.8% (9933 / 10473) |
+| lists that were outside the figure, now in it | 95.3% (9986 / 10473) | 94.8% (9933 / 10473) |
 
 The worker, NVDA and Foresay's bundle all changed between the two readings, so this shows where the misses are and not which change moved them.
 
@@ -111,7 +111,7 @@ A sweep that stops on its step budget going back starts again from the top. The 
 | headings | 1 | 50 | 0 |
 | graphics | 3 | 21 | 0 |
 
-Each of the 76 `read` is a first element that the walk from the top used to miss. **71 of those rows are in the figure, and only 2 agree.** (Two are on a banner page and three have no scored row.)
+Counted by `first_elements.py`. Each of the 76 `read` is a first element that the walk from the top used to miss. **71 of those rows are in the figure, and only 2 agree.** (Two are on a banner page and three have no scored row.)
 
 **Why:** Foresay makes the older walk. `sweep_plans.py` gives it the record's `forward` and not its `head`, and `q3/sweep.py` goes to the top and presses the next key without reading the element there. So most of these elements, usually the page's skip link, are missing from its list. That is Foresay's to fix. The 69 misses are 0.26% of the units; three of them are the browser's own image-description prompt, which the fleet heard there.
 
@@ -123,4 +123,4 @@ A11-810 does not make a sweep finish, so none of the change in "ran out of time"
 * **Foresay:** `main` at f3bd4a7 with #223 (A11-832, the NVDA 2026.3.2 bundle) merged in at 3a839e14. `middleware/agreement/` was `main`'s, unchanged. #223 has merged since.
 * **The reading:** `dev_loop.sh <out> --pass a833-1 --primary-only --record`, one reading of each build, 115 min. The run was leased 8 jobs, but the script was told 1 when it asked again, so it read in batches with up to 3 workers and not in 8 shards. The baseline read 160 in shards and 159 in batches.
 * **Checks:** `silent_readings.py` lists none of the 252 page readings. `time_stops.py` finds no list and no reading that ended on `deadline`, and no sweep given up on, in 294 sweeps. No process was killed for memory.
-* **Counts:** `coverage.json` is `set_aside.py coverage`; `causes.py` names the cause of each unit left out; `pages.py show pages.json` prints the comparisons by set, with and without 18115, and on the pages compared both times.
+* **Counts:** `coverage.json` is `set_aside.py coverage`; `causes.py` names the cause of each unit left out; `pages.py show pages.json` prints the comparisons by set, with and without 18115, on the pages compared both times, and by whether the list was in the figure before; `first_elements.py` counts what A11-810 recovered.
