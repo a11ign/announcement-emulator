@@ -310,7 +310,8 @@ class Page:
 
 
 NO_PART_OF_A_NAME = ('inlineTextBox', 'listMarker')
-LANDMARKS = ('banner', 'complementary', 'contentInfo', 'form', 'main', 'navigation', 'region', 'search')
+SKIPPED_IN_A_NAME = ('alert', 'application', 'article', 'banner', 'blockquote', 'complementary', 'dialog', 'document', 'feed', 'figure', 'form', 'grid', 'group', 'header', 'listBox', 'log', 'main', 'menu', 'navigation',
+                     'radioGroup', 'sectionHeader', 'status', 'tabPanel', 'toolbar', 'tree')      # Blink leaves what these hold out of a name made from contents
 VALUED = ('textField', 'textFieldWithComboBox', 'searchBox', 'comboBoxSelect', 'comboBoxMenuButton', 'comboBoxGrouping', 'spinButton', 'slider')      # a control inside a name is said by its value
 OWN_NAME = ('attribute', 'relatedElement', 'value')
 
@@ -375,19 +376,15 @@ def drawn_on_focus(snap, node, event):
 
 
 def named_from_contents(snap, node):
-    """The name Blink makes of what a focused list item holds, or None where it gives none (the item holds a landmark). Its text, with a control said by its value or by the name the page gave it, and nothing it
-    hides or the browser draws as its marker; a part laid out as a block is set apart by a space, a part of the line is not. Each rule was read from Chromium's own answer on a made-up page (A11-809)."""
+    """The name Blink makes of what a focused list item holds: its text, with a control said by its value or by the name the page gave it, and nothing it hides, the browser draws as its marker or that is held by a
+    container Blink leaves out (`SKIPPED_IN_A_NAME`); a part laid out as a block is set apart by a space, a part of the line is not. Each rule was read from Chromium's own answer on a made-up page (A11-809)."""
     said = []
     for child in snap['_index'].get(node['ix'], []):
-        if child['role'] in NO_PART_OF_A_NAME or child.get('state', {}).get('invisible') or child.get('ariaHidden') != node.get('ariaHidden') or child.get('unnamedImage'): continue
-        if child['role'] in LANDMARKS: return None
+        if child['role'] in NO_PART_OF_A_NAME + SKIPPED_IN_A_NAME or child.get('state', {}).get('invisible') or child.get('ariaHidden') != node.get('ariaHidden') or child.get('unnamedImage'): continue
         if child['role'] in VALUED: text = child.get('value') or ''
         elif child['role'] == 'lineBreak': text = ' '
         elif child['role'] == 'staticText' or child.get('nameFrom') in OWN_NAME: text = child.get('name') or ''
-        else:
-            text = named_from_contents(snap, child)
-            if text is None: return None
-            text = text or (child.get('name') or '')      # a `title` names a part only where it holds no text
+        else: text = named_from_contents(snap, child) or child.get('name') or ''      # a `title` names a part only where it holds no text
         said.append(text if child.get('display', 'inline') == 'inline' else f' {text} ')
     return ''.join(said)
 

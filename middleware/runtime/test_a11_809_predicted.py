@@ -47,8 +47,13 @@ class NamedFromContentsAfterTheFocusMovedOn(unittest.TestCase):
         snap = tree(node(0, 'listItem', kids=[1, 3], focusable=True), node(1, 'genericContainer', 'More info', [2], 'title'), node(2, 'staticText', 'Price '), node(3, 'genericContainer', 'Tip', name_from='title'))
         self.assertEqual(predict.named_on_focus(snap, snap['nodes'][0], LATE), 'Price Tip')
 
-    def test_an_item_that_holds_a_landmark_has_no_name(self):
-        snap = tree(node(0, 'listItem', kids=[1], focusable=True), node(1, 'genericContainer', kids=[2], display='block'), node(2, 'navigation', kids=[3]), node(3, 'staticText', 'Words'))
+    def test_what_an_article_or_a_landmark_holds_is_left_out(self):
+        for role in ('article', 'navigation', 'group'):
+            snap = tree(node(0, 'listItem', kids=[1, 2], focusable=True), node(1, 'staticText', 'Lead'), node(2, role, kids=[3]), node(3, 'staticText', 'Inner'))
+            self.assertEqual(predict.named_on_focus(snap, snap['nodes'][0], LATE), 'Lead', role)
+
+    def test_an_item_that_holds_only_an_article_has_no_name(self):
+        snap = tree(node(0, 'listItem', kids=[1], focusable=True), node(1, 'article', kids=[2], display='block'), node(2, 'staticText', 'Words'))
         self.assertIsNone(predict.named_on_focus(snap, snap['nodes'][0], LATE))
 
     def test_no_name_is_made_where_the_browser_would_give_none(self):
