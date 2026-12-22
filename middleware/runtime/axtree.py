@@ -18,7 +18,7 @@ The write-up measures what that costs (docs/playwright-middleware-spike.md, Q2).
 A page is not converted whole at each change (A11-229, step 2): `convert(raw, retain=True)` keeps what `patch` needs to bring the node list it made up to date when only the focus, the look of some elements, the names of some
 nodes and the page's state changed, and incremental.py reads the nodes that can have changed. `patch` gives the list `convert` gives, or says it cannot (`Unpatchable`) and the page is converted whole.
 """
-import json, os, re
+import collections, json, os, re, unicodedata
 from urllib.parse import urljoin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -158,6 +158,7 @@ class Dom:
             lang = s(doc.get('contentLanguage', -1))
             layout = {}
             for row, node in enumerate(doc['layout']['nodeIndex']): layout[node] = row
+            texts = collections.Counter(node for node, text in zip(doc['layout']['nodeIndex'], doc['layout']['text']) if text >= 0)      # a pseudo-element has a box of its own, and one for each piece of text in it
             clickable = set(nodes.get('isClickable', {}).get('index', []))
             pseudos = {i for i, kind in zip(nodes.get('pseudoType', {}).get('index', []), nodes.get('pseudoType', {}).get('value', [])) if strings[kind] in ('before', 'after')}
             contents = dict(zip(nodes.get('contentDocumentIndex', {}).get('index', []), nodes.get('contentDocumentIndex', {}).get('value', [])))
@@ -178,7 +179,7 @@ class Dom:
                     values = [s(x) for x in doc['layout']['styles'][row]]
                     info['style'] = dict(zip(STYLES, values)) if values else {}
                     info['bounds'] = doc['layout']['bounds'][row]
-                    if parent >= 0 and i in pseudos: info['drawn'] = s(doc['layout']['text'][row]) or ''      # what a `::before` or `::after` puts on the screen, which its alternative text is not
+                    if parent >= 0 and i in pseudos and texts[i] == 1: info['drawn'] = s(doc['layout']['text'][row])
                 self.by_backend[backend] = info
             # the language a node is in is the nearest lang attribute above it, else the document's
             index_of = {i: backend for i, backend in enumerate(nodes['backendNodeId'])}
@@ -199,6 +200,7 @@ class Dom:
                 if i in pseudo: self.by_backend[backend]['pseudo'] = pseudo[i]      # 'before', 'after', 'marker': the pseudo-element this node is
             for i, backend in enumerate(nodes['backendNodeId']):
                 if nodes['parentIndex'][i] >= 0: self.by_backend[nodes['backendNodeId'][nodes['parentIndex'][i]]]['children'].append(backend)
+            for backend in nodes['backendNodeId']: self.keep_icon_glyph(backend)
             if number == 0: self.list_elements(nodes)
             def form_owner(i):      # the nearest <form> above an element: the scope of a radio button's group
                 i = nodes['parentIndex'][i]
@@ -208,6 +210,25 @@ class Dom:
                 return None
             for i, backend in enumerate(nodes['backendNodeId']):
                 if self.by_backend[backend]['tag'] == 'input': self.by_backend[backend]['form'] = form_owner(i)
+
+    def keep_icon_glyph(self, backend):
+        """`glyph` of a `::before` or `::after` that draws one icon glyph (a private-use character, in one box) in a link that has words: what NVDA reads in the page there, where the browser's tree has the content's
+        alternative text (A11-809, quebec.ca's external links). Other generated text is left as the tree has it: what NVDA says of it is not measured."""
+        element = self.by_backend[backend]; drawn = element.pop('drawn', None) or ''
+        if len(drawn) != 1 or unicodedata.category(drawn) != 'Co': return
+        above = element['up']
+        while above is not None and self.by_backend[above]['tag'] != 'a': above = self.by_backend[above]['up']
+        if above is not None and self.holds_words(above): element['glyph'] = drawn
+
+    def holds_words(self, backend):
+        """Whether an element has text of its own, a pseudo-element's apart."""
+        stack = list(self.by_backend[backend]['children'])
+        while stack:
+            node = self.by_backend[stack.pop()]
+            if 'pseudo' in node: continue
+            if node.get('text', '').strip(): return True
+            stack.extend(node['children'])
+        return False
 
     def list_elements(self, nodes):
         roots = {i for i, kind in zip(nodes.get('shadowRootType', {}).get('index', []), nodes.get('shadowRootType', {}).get('value', [])) if kind >= 0}
@@ -612,7 +633,7 @@ class Converter:
         attrs = d.get('attrs', {}); style = d.get('style', {})
         name = n.get('name', {}).get('value', '') if isinstance(n.get('name'), dict) else ''
         value = n.get('value', {}).get('value') if isinstance(n.get('value'), dict) else None
-        if role == 'staticText' and 'drawn' in d: name = d['drawn']      # the text node the browser hangs on the pseudo-element itself is its CSS alternative text (`content: "x" / "alt"`): a link's name has it, the text NVDA reads in the page does not (A11-809)
+        if role == 'staticText' and 'glyph' in d: name = d['glyph']      # the icon's text in the tree is its CSS alternative text (`content: "x" / "alt"`): a link's name has it, the text NVDA reads in the page does not (A11-809)
         if attrs.get('aria-valuetext') and role in RANGE_ROLES: value = attrs['aria-valuetext']      # a range's words (aria-valuetext) are what it holds, as chrome.automation's `value`: the protocol's own `valuetext` property is empty
         title = title_under_empty_label(n.get('name', {}).get('sources')) if not name and isinstance(n.get('name'), dict) else None
         if title: name = title      # the field's own title, which an empty wrapping <label> hid from the protocol's name
@@ -688,7 +709,8 @@ class Converter:
         if role == 'genericContainer' and not d and parent_role in TEXT_FIELDS: out['htmlTag'] = 'div'; out['display'] = 'flow-root'      # the editor Chromium puts inside a text field is in a closed shadow root: not in the snapshot
         if (d.get('tag') == 'button' and attrs.get('type', 'submit') == 'submit') or (d.get('tag') == 'input' and out.get('inputType') in ('submit', 'image')): out['_submit'] = True
         out['state'] = state
-        if state.get('focused') and page.get('caret') and role in TEXT_FIELDS: out['textSelStart'], out['textSelEnd'] = page['caret']
+        in_words = attrs.get('type') == 'number' and attrs.get('aria-valuetext')      # the field says words, and the digits selected in it are not a place in them
+        if state.get('focused') and page.get('caret') and role in TEXT_FIELDS and not in_words: out['textSelStart'], out['textSelEnd'] = page['caret']
         elif role in TEXT_FIELDS: out['textSelStart'] = out['textSelEnd'] = 0
         # live regions: the node's own, and the nearest above it
         if props.get('live') not in (None, 'off'): out['liveStatus'] = props['live']

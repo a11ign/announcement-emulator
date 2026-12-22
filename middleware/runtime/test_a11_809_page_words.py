@@ -33,6 +33,29 @@ class AlternativeText(unittest.TestCase):
         self.assertEqual(self.texts('Plain'), ('Plain words', ['Plain ', 'words']))
 
 
+class OtherGeneratedText(unittest.TestCase):
+    """Generated text with alternative text that is not one icon glyph beside words is left as the browser's tree has it: what NVDA says of it is not measured, and the snapshot holds one box of it, not all."""
+    def nodes(self): return axtree.Converter().convert(raw_of('generated-text'))['nodes']
+
+    def texts(self): return [n.get('name') for n in self.nodes() if n['role'] == 'staticText']
+
+    def test_a_page_whose_generated_text_draws_nothing_is_read(self):
+        self.assertIn('Decor', self.texts())
+
+    def test_text_of_several_parts_is_not_cut_to_its_last(self):
+        self.assertIn('step', self.texts())
+
+    def test_an_icon_with_no_words_beside_it_keeps_its_alternative(self):
+        self.assertIn('Close', self.texts())
+
+    def test_words_drawn_for_other_words_keep_the_alternative(self):
+        self.assertIn('Recently added', self.texts())
+
+    def test_a_number_field_that_says_its_value_in_words_has_no_selection_of_its_digits(self):
+        tree = axtree.Converter().convert(raw_of('generated-text')); field = tree['nodes'][tree['focusIx']]
+        self.assertEqual((field['value'], field['textSelStart'], field['textSelEnd']), ('five items', 0, 0))
+
+
 class Patched(unittest.TestCase):
     """A later read of a page that has not changed in shape is a patch of the last one (incremental.py): it says what a full conversion says."""
     def test_a_patched_tree_holds_the_drawn_text_and_the_number_fields_selection(self):
