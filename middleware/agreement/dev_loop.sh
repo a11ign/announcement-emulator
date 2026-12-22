@@ -3,10 +3,12 @@
 # measure (measure_round.sh, round.py, round2_records.py: unchanged), and the pass prints its DEVELOPMENT figure, the class table and the top miss causes. Never the production figure: that is a fresh held-out round.
 #
 #     middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only] [--record]
+#     middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only] --only <port,port,...>
 #     middleware/agreement/dev_loop.sh <out dir> [--primary-only] --score-only <readings dir> <reading>
 #
 # The default is a pass: it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
 # ANNOUNCEMENT_EMULATOR_PATH cache, as the rounds did), reads the pages with the corpus project, then scores. --no-build reads with the projects as the last pass left them (nothing of the runtime changed).
+# --only reads the saved pages on those ports alone (A11-868: a short pass, such as a check of the shards) and ends before scoring: it writes pass.json and no figure, and its readings are never scored.
 # --record also keeps what a reading is made of beside it (A11-646): each runtime's recording (AE_RECORD) and each batch's report.json, run.json and records-<i>.json, under readings/pass-<n>/<build>/batches/, and
 # readings/pass-<n>/recordings.json; $DEV_LOOP_HOME/recordings/current points at the pass. replay_pass.sh scores a pass that changes the predictor alone from them, in minutes (results/dev-loop/replay.md).
 # --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos). <out dir> is then that of
@@ -17,7 +19,7 @@
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 8; under `atomaut budget run` no more than
-# the jobs the board gives, asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). A11-786: under `atomaut budget run` a build is read in min(8, jobs) SHARDS by default (the opening line of each build says how many and why); SHARDS=<n> overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
+# the jobs leased, the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read in min(8, jobs) SHARDS by default (the opening line of each build says how many and why); SHARDS=<n> overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 set -eu
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
@@ -49,17 +51,19 @@ HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 LINUX=devtools-linux
 OUT="${1:?the output directory}"; shift
-SHARDS_ASKED="${SHARDS:-}"; SHARDS=1; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""
+SHARDS_ASKED="${SHARDS:-}"; SHARDS=1; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --pass) PASS="${2:?a number}"; shift 2 ;;
     --no-build) BUILD=""; shift ;;
     --primary-only) PRIMARY_ONLY=1; shift ;;      # read and score the primary rounds alone: a pass that judges a fix needs no more, and the secondary ones are read now and then
     --record) RECORD=1; shift ;;      # keep the recordings of the runtimes, so that a pass that changes the predictor alone is scored by replay_pass.sh
+    --only) ONLY="${2:?the ports, e.g. 18527,18505}"; shift 2 ;;
     --score-only) SCORE_ONLY="${2:?the readings directory}"; READING="${3:?the reading, e.g. devtools-macos}"; shift 3 ;;
     *) echo "dev_loop.sh: unknown option $1" >&2; exit 2 ;;
   esac
 done
+[ -z "$ONLY" ] || [ -z "$SCORE_ONLY$RECORD" ] || { echo "dev_loop.sh: --only reads a few pages: they are neither scored nor recorded" >&2; exit 2; }
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 START=$(date +%s)
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
@@ -93,6 +97,7 @@ done < "$MW/results/dev-loop/rounds.txt"
 mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"
 # shellcheck disable=SC2086
 python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
+[ -z "$ONLY" ] || python3 "$HERE/dev_loop.py" only "$PAGES" "$ONLY" || exit 2
 
 if [ -z "$SCORE_ONLY" ]; then
   # one reading at a time on this host, whatever DEV_LOOP_HOME it works in: the lock is held while this shell or a reading of its runs (the servers it starts close it)
@@ -103,6 +108,7 @@ if [ -z "$SCORE_ONLY" ]; then
   [ ! -d "$READINGS" ] || { echo "dev_loop.sh: $READINGS exists: a pass is read once (give --pass <n>, or remove it)" >&2; exit 2; }
 else
   READINGS="$(cd "$SCORE_ONLY" && pwd)"
+  [ ! -f "$READINGS/only.txt" ] || { echo "dev_loop.sh: $READINGS holds only the pages of --only $(cat "$READINGS/only.txt"): it is not scored" >&2; exit 2; }
   [ -z "$RECORD" ] || { echo "dev_loop.sh: --record is for a pass that reads (a score-only pass has no runtime to record)" >&2; exit 2; }
 fi
 
@@ -139,13 +145,21 @@ build_and_install() {
   kill "$mirror" 2>/dev/null || true; trap - EXIT
 }
 
+# ---- the board gave no job for too long (budget.sh, 75): nothing more is started, so that `atomaut budget run` ends and returns the lease (A11-868). A build already read stays in the readings folder.
+give_up() {
+  missing=""
+  for spec in $BUILDS; do [ -f "$READINGS/${spec%%=*}/report.json" ] || missing="$missing ${spec%%=*}"; done
+  echo "dev_loop.sh: the lease is given back; not read:$missing" >&2
+  exit 75
+}
+
 # ---- how many workers: one to each 4 GB of what the run may hold, at least 2 and never more than 8 (A11-738: the ticket asks for 8 shards whenever 8 are possible, and the scope's MemoryHigh slows the run before the host is
 # short), and no more than the jobs the board gives the run now (budget.sh: asked again each time, never past what `atomaut budget run` leased, $ATOMAUT_BUDGET_JOBS); WORKERS=<n> takes fewer
 pick_workers() {
   n=$(( $(cat "$CGROUP/memory.high") / (4 * GIB) ))
   [ "$n" -ge 2 ] || n=2
   [ "$n" -le 8 ] || n=8
-  jobs="$(budget_jobs)"
+  jobs="$(budget_jobs)" || return $?
   [ -z "$jobs" ] || [ "$jobs" -ge "$n" ] || n="$jobs"
   [ -z "${WORKERS:-}" ] || [ "$WORKERS" -ge "$n" ] || n="$WORKERS"
   echo "$n"
@@ -157,7 +171,7 @@ pick_workers() {
 choose_shards() {
   SHORT_LEASE=""      # set where the default is under 8 because the lease is: the opening line then says how to ask for a full one
   if [ "$SHARDS_ASKED" = 1 ]; then SHARDS=1; SHARDS_FROM="SHARDS=1"; return 0; fi      # the batch path asks the board itself, before each batch
-  jobs="$(budget_jobs)"
+  jobs="$(budget_jobs)" || give_up
   if [ -n "$SHARDS_ASKED" ]; then
     SHARDS="$SHARDS_ASKED"; SHARDS_FROM="SHARDS=$SHARDS_ASKED"
     if [ -n "$jobs" ] && [ "$jobs" -lt "$SHARDS" ]; then SHARDS="$jobs"; SHARDS_FROM="SHARDS=$SHARDS_ASKED, lowered to the $jobs jobs the board gives"; fi
@@ -242,17 +256,15 @@ read_batch() {
 }
 
 # A browser and the runtime that reads its tabs keep what they grew to for as long as the run lasts. So the pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with browsers and
-# runtimes of its own, and the runs are joined into the one report and run summary the rest of the loop reads. With SHARDS (A11-738) the pages are dealt into that many runs instead, read side by side,
+# runtimes of its own, and the runs are joined into the one report and run summary the rest of the loop reads. With SHARDS (A11-738) the pages are dealt into that many runs of near-equal size instead (never more runs than pages), read side by side,
 # one worker each, every one in a copy of the project of its own (a shard is a run: its browser and runtime are its own, and the scope's MemoryHigh slows them all before the host is short).
 read_corpus() {
   batches="$HOME_DIR/batches"; rm -rf "${batches:?}"; mkdir -p "$batches" || exit 1      # under the loop's home, as the reports are: the pages files hold the server's address
   : > "$OUT/read-$build.log"; kept=""; build_widest="$workers"
   [ "$SHARDS" -le 1 ] || build_widest=0      # shards: the count is of those launched, set below
-  size="${DEV_LOOP_BATCH:-$((5 * workers))}"
-  if [ "$SHARDS" -gt 1 ]; then
-    total=$(grep -o '"address"' "$SERVED_PAGES" | wc -l); [ "$total" -ge 1 ] || total=1; size=$(( (total + SHARDS - 1) / SHARDS ))
-  fi
-  files="$(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "$size" "$batches")" || return 1
+  size="${DEV_LOOP_BATCH:-$((5 * workers))}"; by_count=""
+  [ "$SHARDS" -le 1 ] || { size="$SHARDS"; by_count=--count; }      # shards: that many files of near-equal size, so that each has a worker (A11-868)
+  files="$(python3 "$HERE/dev_loop.py" batches "$SERVED_PAGES" "$size" "$batches" $by_count)" || return 1
   if [ "$SHARDS" -gt 1 ]; then
     pids=""; n=0
     for pages in $files; do
@@ -272,7 +284,7 @@ read_corpus() {
     first=1
     for pages in $files; do
       if [ -z "$first" ]; then      # between batches the board is asked again (A11-783); the batches themselves keep the size the first pick gave
-        again="$(pick_workers)"
+        again="$(pick_workers)" || give_up
         [ "$again" = "$workers" ] || stamp "workers: $workers -> $again (atomaut budget)" >> "$OUT/read-$build.log"
         workers="$again"; [ "$workers" -le "$build_widest" ] || build_widest="$workers"
       fi
@@ -310,7 +322,7 @@ read_pages() {
     build="${spec%%=*}"; project="$HOME_DIR/projects/$build"; dest="$READINGS/$build"
     choose_shards      # each build is a new ask
     if [ "$SHARDS" -gt 1 ]; then workers="$SHARDS"; stamp "reading in $build with $SHARDS shards ($SHARDS_FROM)"
-    else workers="$(pick_workers)"; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
+    else workers="$(pick_workers)" || give_up; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
     [ -z "$SHORT_LEASE" ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: \`atomaut budget run --jobs=8\` waits for a full lease"
     (cd "$project" && rm -rf test-results playwright-report)
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -325,6 +337,7 @@ read_pages() {
       echo "dev_loop.sh: the reading in $build is spoiled: read it again (with fewer WORKERS where they were killed for memory); its logs are $OUT/read-$build.log and $OUT/runtime-$build-*.log" >&2; status=1; continue
     fi
     mkdir -p "$dest"
+    [ -z "$ONLY" ] || echo "$ONLY" > "$READINGS/only.txt"      # written with the first build kept, so that a pass that gave up before one leaves its number free
     if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
     else cp "$project/test-results/report.json" "$dest/report.json"; fi
     cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
@@ -384,8 +397,17 @@ score() {
   python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS $SET_ARGS
 }
 
+# the pages of --only, read and no more: pass.json and no figure, so that a few pages are never taken for a pass
+read_only_some() {
+  read_status=0; read_pages || read_status=$?
+  printf '{ "pass": "%s", "only": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s" }\n' "${PASS:-}" "$ONLY" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$(( $(date +%s) - START ))" "$READINGS" > "$OUT/pass.json"
+  stamp "read the pages of --only with $(cat "$OUT/workers.txt" 2>/dev/null || echo 0) workers: not scored"
+  exit "$read_status"
+}
+
 if [ -z "$SCORE_ONLY" ]; then
   [ -z "$BUILD" ] || build_and_install
+  [ -z "$ONLY" ] || read_only_some
   read_pages || echo "dev_loop.sh: a reading was not kept; the figure below is of those that were" >&2
   printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
   # said and kept, so that a pass in which the cap killed something is not judged as if it had not

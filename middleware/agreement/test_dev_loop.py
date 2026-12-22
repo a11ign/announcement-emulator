@@ -254,7 +254,7 @@ class OneReadingHeldBack(unittest.TestCase):
             subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=60, env={**kernel_says(d), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/a-bus'})
             with open(seen) as f: self.assertEqual(f.read(), 'disabled:')
 
-    def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0, batches=2, kernel=None, **asked):
+    def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0, batches=2, kernel=None, args=(), **asked):
         """A whole pass inside its scope, with stand-ins that read nothing and score nothing. `npx` is run for each batch; by default it leaves a report, a summary and a runtime's log."""
         env = {**kernel_says(d, killed=killed, **(kernel or {})), **asked}
         real_node = shutil.which('node')      # the budget's answer is read by node (budget.sh); every other use of node in a pass is a stand-in
@@ -263,11 +263,11 @@ class OneReadingHeldBack(unittest.TestCase):
                                      'echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json'))
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
-        write_fake(d, 'python3', f'case "$2" in pages-file) echo /dev/null ;; batches) echo "$4" > {d}/batch-size; {batches} ;; '
+        write_fake(d, 'python3', f'case "$2" in pages-file) echo /dev/null ;; only) exit 0 ;; batches) echo "$4${{6:+ $6}}" > {d}/batch-size; {batches} ;; '
                                  'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
                                  'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
         for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
-        return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=120, env=env)
+        return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS, *args], capture_output=True, text=True, timeout=120, env=env)
 
     def test_a_pass_says_and_keeps_how_many_processes_the_cap_killed(self):
         with tempfile.TemporaryDirectory() as d:
@@ -295,7 +295,7 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(os.path.join(d, 'ran')) as f: ran = [line.split() for line in f]
             with open(os.path.join(d, 'out', 'workers.txt')) as f: self.assertEqual(f.read().strip(), '2')
-            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '1')      # one page, two shards: no shard of more than its share
+            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '2 --count')      # two shards, two files asked for
         self.assertEqual([w for w, _ in ran], ['1'] * 4)      # two shards in each of the two builds
         self.assertEqual(len({where for _, where in ran}), 2, 'each shard in a project of its own, made again for the next build')
         self.assertTrue(all('/project-' in where for _, where in ran))
@@ -358,35 +358,72 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 workers, in batches (default: no budget)')
             self.assertNotIn('--jobs=8', done.stdout)
 
-    def test_a_build_that_begins_under_pressure_does_not_narrow_the_next_and_the_pass_keeps_the_widest_count(self):
-        """A11-786: the count is chosen for each build; the board's answer of 0 is the one that lowers the lease, here for the first build alone."""
-        with tempfile.TemporaryDirectory() as d:
-            counter = os.path.join(d, 'asks')
-            write_fake(d, 'atomaut', f'echo x >> "{counter}"; [ "$(wc -l < "{counter}")" -le 9 ] && echo \'{{"jobs":0}}\' || echo \'{{"jobs":3}}\'')
-            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='11')
-            self.assertEqual(done.returncode, 0, done.stderr)
-            with open(os.path.join(d, 'out', 'workers.txt')) as f: widest = f.read().strip()
-            with open(os.path.join(d, 'home', 'readings', 'pass-1', A, 'times.json')) as f: first = json.load(f)['workers']
-            with open(os.path.join(d, 'home', 'readings', 'pass-1', B, 'times.json')) as f: second = json.load(f)['workers']
-        self.assertEqual(self.opening(done)[0], f'reading in {A} with 1 workers, in batches (default: min of 8 and 1 jobs)')
-        self.assertEqual(self.opening(done)[1], f'reading in {B} with 8 shards (default: min of 8 and 11 jobs)')
-        self.assertEqual((widest, first, second), ('8', 1, 8))
+    def pressed(self, d, *jobs):
+        """An `atomaut` whose n-th ask answers the n-th of `jobs`, and every later one the last; and a `sleep` that returns at once."""
+        counter = os.path.join(d, 'asks')
+        cases = ''.join(f'{n}) j={j} ;; ' for n, j in enumerate(jobs[:-1], 1))
+        write_fake(d, 'atomaut', f'echo x >> "{counter}"; case "$(($(wc -l < "{counter}")))" in {cases}*) j={jobs[-1]} ;; esac; echo "{{\\"jobs\\":$j,\\"reason\\":\\"under pressure\\"}}"')
+        write_fake(d, 'sleep', 'exit 0')
 
-    def test_the_board_is_asked_again_before_each_batch_and_the_pass_keeps_the_widest_count_it_used(self):
-        """A11-783: a pass that started while the host was calm narrows when the board's answer drops to none, and says so in the read log."""
+    def test_a_build_that_starts_under_pressure_waits_and_is_read_in_8_shards(self):
+        """A11-868: it was read with 1 worker in batches, while the pass kept its 8 jobs."""
         with tempfile.TemporaryDirectory() as d:
-            counter = os.path.join(d, 'asks')
-            write_fake(d, 'atomaut', f'echo x >> "{counter}"; [ "$(wc -l < "{counter}")" -le 1 ] && echo \'{{"jobs":4}}\' || echo \'{{"jobs":0}}\'')
-            done = self.whole_pass(d, pages_to_a_batch=('a', 'b', 'c', 'd'), batches=3, kernel={'high': str(40 * GIB), 'total': 64}, ATOMAUT_BUDGET_JOBS='4', SHARDS='1')
+            self.pressed(d, 0, 0, 3)
+            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='8')
             self.assertEqual(done.returncode, 0, done.stderr)
-            with open(os.path.join(d, 'workers')) as f: ran = f.read().split()
-            with open(os.path.join(d, 'out', 'workers.txt')) as f: widest = f.read().strip()
-            with open(os.path.join(d, 'out', f'read-{A}.log')) as f: read_log = f.read()
-            with open(os.path.join(d, 'home', 'readings', 'pass-1', A, 'times.json')) as f: recorded = json.load(f)['workers']
-            with open(os.path.join(d, 'out', 'pass.json')) as f: passed = json.load(f)['workers']
-        self.assertEqual(ran[:3], ['4', '1', '1'])
-        self.assertIn('workers: 4 -> 1 (atomaut budget)', read_log)
-        self.assertEqual((widest, recorded, passed), ('4', 4, 4))
+            with open(os.path.join(d, 'out', 'workers.txt')) as f: self.assertEqual(f.read().strip(), '8')
+            self.assertIn('waiting for the board', done.stderr)
+        self.assertEqual(self.opening(done), [f'reading in {b} with 8 shards (default: min of 8 and 8 jobs)' for b in (A, B)])
+
+    def test_a_host_that_never_calms_ends_the_pass_with_75_and_starts_no_browser(self):
+        for asked in ({}, {'SHARDS': '1'}):
+            with tempfile.TemporaryDirectory() as d:
+                self.pressed(d, 0)
+                done = self.whole_pass(d, ATOMAUT_BUDGET_JOBS='8', **asked)
+                self.assertEqual(done.returncode, 75, (asked, done.stdout, done.stderr))
+                self.assertFalse(os.path.exists(os.path.join(d, 'workers')))
+                self.assertIn(f'not read: {A} {B}', done.stderr)
+
+    def test_a_pass_that_gives_up_at_its_second_build_keeps_the_first_and_names_the_other(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.pressed(d, 8, 0)
+            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='8')
+            self.assertEqual(done.returncode, 75, done.stderr)
+            self.assertTrue(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-1', A, 'report.json')))
+            self.assertIn(f'not read: {B}\n', done.stderr)
+
+    def test_the_board_is_asked_again_before_each_batch_and_one_that_gives_no_job_stops_the_next_batch(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.pressed(d, 4, 0)
+            done = self.whole_pass(d, pages_to_a_batch=('a', 'b', 'c', 'd'), batches=3, kernel={'high': str(40 * GIB), 'total': 64}, ATOMAUT_BUDGET_JOBS='4', SHARDS='1')
+            self.assertEqual(done.returncode, 75, done.stderr)
+            with open(os.path.join(d, 'workers')) as f: self.assertEqual(f.read().split(), ['4'])
+
+    def test_only_reads_those_pages_and_prints_no_figure(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='8', args=['--only', '18527,18500'])
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(os.path.join(d, 'out', 'pass.json')) as f: saved = json.load(f)
+            self.assertEqual((saved['only'], saved['workers']), ('18527,18500', 8))
+            self.assertFalse(os.path.exists(os.path.join(d, 'out', 'dev-figure.json')))
+            self.assertNotIn('scoring', done.stdout)
+            again = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'again'), '--primary-only', '--score-only', saved['readings'], 'devtools-linux'],
+                                   capture_output=True, text=True, timeout=60, env=kernel_says(d))
+        self.assertEqual(again.returncode, 2, again.stderr)
+        self.assertIn('it is not scored', again.stderr)
+
+    def test_only_that_gives_up_before_a_build_is_read_leaves_its_pass_number_free(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.pressed(d, 0)
+            done = self.whole_pass(d, ATOMAUT_BUDGET_JOBS='8', args=['--only', '18527'])
+            self.assertEqual(done.returncode, 75, done.stderr)
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-1')))
+
+    def test_only_is_neither_recorded_nor_scored(self):
+        for args in (['--only', '18527', '--record'], ['--only', '18527', '--score-only', '.', 'devtools-linux']):
+            with tempfile.TemporaryDirectory() as d:
+                done = self.whole_pass(d, args=args)
+            self.assertEqual(done.returncode, 2, (args, done.stderr))
 
     def test_a_batch_that_leaves_no_reading_leaves_its_build_with_none(self):
         """The batches before it, and whatever files the failed one did leave, are not the reading of the build."""
@@ -522,6 +559,34 @@ class PagesReadAFewAtATime(unittest.TestCase):
             def addresses(name):
                 with open(name) as f: return [p['address'] for p in json.load(f)]
             self.assertEqual([addresses(n) for n in names], [['a', 'b'], ['c', 'd'], ['e']])
+
+    def test_the_pages_are_dealt_in_order_into_the_number_of_files_asked(self):
+        """A11-868: 10 pages in 8 shards were 5 files of 2, so 5 workers."""
+        with tempfile.TemporaryDirectory() as d:
+            pages = os.path.join(d, 'pages.json')
+            with open(pages, 'w') as f: json.dump({'sample': [{'address': a} for a in 'abcdefghij']}, f)
+            def dealt(count):
+                out = []
+                for name in dl.write_batches(pages, count, d, dl.dealt_into):
+                    with open(name) as f: out.append(''.join(p['address'] for p in json.load(f)))
+                return out
+            self.assertEqual(dealt(8), ['ab', 'cd', 'e', 'f', 'g', 'h', 'i', 'j'])
+            self.assertEqual(dealt(12), list('abcdefghij'))      # never more files than pages
+            with contextlib.redirect_stdout(io.StringIO()) as printed: dl.main(['batches', pages, '8', d, '--count'])
+            self.assertEqual(len(printed.getvalue().split()), 8)
+
+    def test_only_narrows_the_pages_to_the_ports_asked_and_refuses_a_port_the_set_does_not_hold(self):
+        with tempfile.TemporaryDirectory() as d:
+            pages = os.path.join(d, 'pages.json')
+            listed = {'sample': [{'address': f'http://capture-host:{port}/'} for port in (18500, 18505, 18527)] + [{'address': 'https://live/'}]}
+            def narrowed(ports):
+                with open(pages, 'w') as f: json.dump(listed, f)
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as said: status = dl.main(['only', pages, ports])
+                with open(pages) as f: return status, [p['address'][-6:-1] for p in json.load(f)['sample']], said.getvalue()
+            self.assertEqual(narrowed('18527,18500')[:2], (0, ['18500', '18527']))
+            status, kept, said = narrowed('18527,18999')
+            self.assertEqual((status, len(kept)), (2, 4))
+            self.assertIn('18999', said)
 
     def test_runs_are_joined_into_one_report_and_summary_and_a_failed_runtime_is_still_told(self):
         runs = [{'label': 'x', 'wallMs': 5, 'tests': 2, 'workers': [{'startup': 1}]}, {'label': 'x', 'wallMs': 7, 'tests': 1, 'workers': [{'failure': 'SIGKILL'}]}]
