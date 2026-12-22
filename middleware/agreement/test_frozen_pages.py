@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 frozen_pages.py on a HAR, a fleet job and censuses made up for the purpose (no third party's content): a page served the same twice, and what the two sides are made from."""
-import contextlib, glob, hashlib, io, json, os, re, shutil, signal, socket, subprocess, sys, tarfile, tempfile, unittest, urllib.error, urllib.request
+import contextlib, glob, hashlib, io, json, os, re, shutil, signal, socket, subprocess, sys, tarfile, tempfile, threading, unittest, urllib.error, urllib.request
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -489,6 +489,33 @@ class Serve(Base):
             self.assertEqual((status, body, headers['Content-Length'], headers['Content-Type']), (204, b'', None, None), path)
         out, index = self.path('snapshots', 'page-000'), fp.load(self.path('snapshots', 'page-000', 'index.json'))
         self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/site.css')[::2], (200, self.body(out, index, 'GET https://cdn.example.test/site.css').encode()))
+
+    def test_a_page_listed_for_one_state_is_served_without_its_script_and_with_frozen_timers_and_no_other_page_is(self):
+        out, index = self.built()
+        script = 'GET https://cdn.example.test/app.1a2b.js'
+        recorded = {**index['entries']['GET https://cdn.example.test/site.css'], 'contentType': 'text/javascript'}
+        index = {**index, 'entries': {**index['entries'], script: recorded}}
+        self.write('snapshots/page-000/index.json', index)      # recorded, so that only the list can make it a 404
+        listed = {PAGE: {'unserved_scripts': ('app.',), 'timers': 'frozen'}}
+        with mock.patch.dict(fp.ONE_STATE_PAGES, listed):
+            self.assertTrue(fp.is_unserved_script(PAGE, 'https://cdn.example.test/app.1a2b.js'))
+            self.assertFalse(fp.is_unserved_script(PAGE, 'https://cdn.example.test/app.1a2b.css'))
+            self.assertFalse(fp.is_unserved_script(PAGE, 'https://cdn.example.test/site.css'))
+            self.assertFalse(fp.is_unserved_script('https://other.test/', 'https://cdn.example.test/app.1a2b.js'))
+            self.assertEqual(fp.timers_of(index), 'frozen')
+            self.assertEqual(fp.timers_of({**index, 'address': 'https://other.test/'}), index.get('timers'))
+            ((server, page),) = fp.servers_for(self.path('snapshots'), '127.0.0.1', 0)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+            self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/app.1a2b.js')[::2], (404, b''))
+            self.assertEqual(self.get(page['port'], '/__o/cdn.example.test/site.css')[0], 200)
+            self.assertIn(fp.timers_script().encode(), self.get(page['port'], page['path'])[2])
+
+    def test_the_pages_captures_drew_in_two_states_are_listed(self):
+        self.assertTrue(fp.is_unserved_script('https://www.homedepot.com/', 'https://assets.thdstatic.com/experiences/my-homepage/HomepageMetadataContainer.8868abb7.js'))
+        for address in ('https://www.justice.gov/', 'https://www.vitacost.com/'):
+            self.assertEqual(fp.timers_of({'address': address}), 'frozen', address)
 
     def test_every_interface_is_refused(self):
         self.built()
