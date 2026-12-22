@@ -69,6 +69,14 @@ def predicted_lists(prediction):
     return lists, {channel: [speech[n] for n in places[channel]] for channel in ('stops', 'field', 'typed')}
 
 
+def scored_lists(lists, prediction, rows):
+    """The predicted lists as these rows were scored: a list the rows call `planned` was compared with the walk made under the fleet's step plan (measure.followed_lists, A11-805), not with the whole list."""
+    planned = {row['channel'] for row in rows if row.get('planned')}
+    if not planned: return lists
+    walked = measure.chosen_sweep(prediction)['planned']['lists']
+    return {**lists, **{channel: walked[channel] for channel in planned}}
+
+
 def standing(oracle, predicted):
     """{place in `oracle`: the place in `predicted` that stands against it}, by measure.alignment: the equal pairs, and inside each gap the n-th unmatched place against the n-th."""
     pairs, gaps = measure.alignment(oracle, predicted)
@@ -306,6 +314,7 @@ class Reading:
         own = [row for row in rows if row['kind'] != 'fleet-vs-fleet']
         prediction = self.predictions.get(address)
         lists, moves = predicted_lists(prediction)
+        lists = scored_lists(lists, prediction, own)
         places = places_of(own, lists)
         port = split.port_of(address) if address.startswith(FROZEN_HOST) else None
         page = Page(self.captures.get(address, {}), lists.get('stops', []), own, set(self.proof.get(port, [])), places, prediction)
