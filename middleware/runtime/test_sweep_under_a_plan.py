@@ -155,7 +155,7 @@ class TheSweepOfATree(unittest.TestCase):
         _, plain_calls, plain_reads = self.swept({})
         found, calls, reads = self.swept({sweeper.PLANS_FILE: self.plans_file({self.URL: self.PLAN})})
         self.assertEqual(calls, [None, self.PLAN]); self.assertEqual(len(reads), len(plain_reads) + 1)      # one reading more, of the tree the page's own sweep was made from (with the link to the top shown, as that was)
-        self.assertEqual(found['planned'], {'plan': self.PLAN, 'lists': {'links': ['planned, link']}, 'walks': {'link': {'forward': 'fromHere', 'prevStop': 'budget', 'nextStop': 'exhausted'}}, 'errors': []})
+        self.assertEqual(found['planned'], {'plan': self.PLAN, 'readThrough': {'stop': 'repeatBottom', 'steps': 0}, 'lists': {'links': ['planned, link']}, 'walks': {'link': {'forward': 'fromHere', 'prevStop': 'budget', 'nextStop': 'exhausted'}}, 'errors': []})
 
     def test_the_pages_own_lists_do_not_change_where_there_is_a_plan(self):
         plain, *_ = self.swept({}); planned, *_ = self.swept({sweeper.PLANS_FILE: self.plans_file({self.URL: self.PLAN})})

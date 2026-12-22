@@ -11,7 +11,7 @@
 """
 import argparse, collections, glob, json, os, re, sys
 
-CAUSES = ('sweep deadline', 'read-through deadline', 'state quiet', 'settle / await / late focus', 'drain limit', 'sweep wait', 'tree content', 'event order', 'lost snapshot', 'other')      # the plan's closed list (A11-740 step 1); a sweep's record does not say how its read-through ended, so 'read-through deadline' is never given until it does
+CAUSES = ('sweep deadline', 'read-through deadline', 'state quiet', 'settle / await / late focus', 'drain limit', 'sweep wait', 'tree content', 'event order', 'lost snapshot', 'other')      # the plan's closed list (A11-740 step 1); 'read-through deadline' is told from a sweep's `readThrough` (A11-816), which a record made before it does not have
 BROWSER_PAGE = ('tree content', 'page behaviour', 'tree in force', 'ignored element')      # the test browser's page and not Foresay's: the cause `tree content` (the browser told another tree), and the details beside an `other` (A11-740, the Owner's 22:30 decision: a cause outside the list is `other` and its detail goes beside it): the focus went to other elements, the trees around a move were read at other moments of a smooth scroll, the browser called an element ignored in one reading
 UNITS = os.path.join('units', 'units.jsonl')
 WORDS = ('foresay_text', 'fleet_text_1', 'fleet_text_2')      # of a unit: what each side says there
@@ -103,12 +103,20 @@ def of_kind(records, kind): return [r for r in records if r.get('kind') == kind]
 
 
 def marks_of(sweep):
-    """The reasons the sweep's walks ended (`stops`: the two ends of each channel's walk)."""
-    return [mark for ends in (sweep.get('stops') or {}).values() for mark in ends]
+    """The reasons the sweep's walks ended (`stops`: the two ends of each channel's walk), and those of its planned sweep's (`walks`), which the same clock ends."""
+    planned = (sweep.get('planned') or {}).get('walks') or {}
+    return [mark for ends in (sweep.get('stops') or {}).values() for mark in ends] + [walk.get(end) for walk in planned.values() for end in ('prevStop', 'nextStop')]
+
+
+def reading_ran_out(sweep):
+    """Whether the clock ended the reading of the page that the sweep, or its planned sweep, began from (`readThrough`)."""
+    return any((made.get('readThrough') or {}).get('stop') == 'deadline' for made in (sweep, sweep.get('planned') or {}))
 
 
 def deadline_of(sweeps):
-    """'sweep deadline' if a walk of a sweep of the list ended at its time guard, else None (a sweep does not say how its read-through ended, and none did in the readings of A11-738)."""
+    """'read-through deadline' if a sweep of the list began from a reading that ran out of time, else 'sweep deadline' if a walk of one ended at its time guard, else None. In that order: the two share one guard,
+    so a reading that runs out takes the sweeps with it."""
+    if any(map(reading_ran_out, sweeps)): return 'read-through deadline'
     return 'sweep deadline' if any(mark == 'deadline' for sweep in sweeps for mark in marks_of(sweep)) else None
 
 

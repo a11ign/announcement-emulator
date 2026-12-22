@@ -409,3 +409,10 @@ test("a run that records neither has a report without them", () => {
   assert.equal("focusGeometry" in (json.predictedSpeech as object[])[0], false);
   assert.equal("pageFacts" in json, false);
 });
+
+test("a sweep's row says how the reading of the page before it ended, and a record with none gives no `readThrough` (A11-816)", () => {
+  const readThrough = { stop: "deadline", steps: 90 };
+  const rows = describe(w("t", 1000, 2000), [{ ...swept(1100), readThrough }, swept(1200)], null).json.sweeps as Record<string, unknown>[];
+  assert.deepEqual(rows[0]!.readThrough, readThrough);
+  assert.ok(!("readThrough" in rows[1]!));
+});
