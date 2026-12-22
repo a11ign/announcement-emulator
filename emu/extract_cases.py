@@ -33,7 +33,7 @@ def namespace(tree):
 def cases():
     src = SRC.read_text(); tree = ast.parse(src); ns = namespace(tree)
     out = []
-    # The suite is the .robot file's test cases (47 at release-2026.1.1); each runs one function of chromeTests.py, not all named test_*.
+    # The suite is the .robot file's test cases (55 at release-2026.3.2); each runs one function of chromeTests.py, not all named test_*.
     robot = (SRC.parent / 'chromeTests.robot').read_text().split('*** Test Cases ***')[1].splitlines()
     names = [l.strip() for l in robot if l.startswith('\t') and l.strip() and not l.strip().startswith(('[', '#', '...'))]
     fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}

@@ -1,4 +1,4 @@
-"""Boot NVDA release-2026.1.1's own Python on Linux for stage 2: the stage-1 stub list MINUS the modules the stand-in now
+"""Boot NVDA release-2026.3.2's own Python on Linux for stage 2: the stage-1 stub list MINUS the modules the stand-in now
 supplies for real (NVDAHelper.localLib, oleacc constants, IA2 constants), so IAccessibleHandler's role/state tables are NVDA's."""
 import sys, os, types, ast, json, tempfile, builtins, pathlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,9 +10,10 @@ import stubs, standin
 builtins._ = lambda s: s; builtins.ngettext = lambda a, b, n: a if n == 1 else b
 builtins.pgettext = lambda c, s: s; builtins.npgettext = lambda c, a, b, n: a if n == 1 else b
 STUB = ('comInterfaces,winBindings,winKernel,easeOfAccess,louisHelper,objidl,oleTypes,JABHandler,braille,gui,tones,nvwave,vision,bdDetect,'
-        'brailleInput,brailleViewer,wasapi,mouseHandler,eventHandler,NVDAObjects.UIA,NVDAObjects.JAB,appModuleHandler,,winreg,winsound,comtypes,wx,UIAHandler,core,watchdog,pycaw,cffi,cryptography,NVDAObjects.UIA.wordDocument').split(',')
+        'brailleInput,brailleViewer,wasapi,mouseHandler,eventHandler,NVDAObjects.UIA,NVDAObjects.JAB,appModuleHandler,,winreg,winsound,comtypes,wx,UIAHandler,core,watchdog,pycaw,cffi,cryptography,NVDAObjects.UIA.wordDocument,'
+        'yaml,detect_secrets,_magnifier').split(',')      # NVDA 2026.3 (A11-832): `yaml` reads the settings sections add-ons register, from a file that is never there; `detect_secrets` hides secrets in NVDA's own log; `_magnifier` enlarges the screen
 stubs.install(STUB)
-# ui.message (ui.py:239-251) speaks through speech.speakMessage and then braille; braille is not modelled here.
+# ui.message (ui.py:166-178) speaks through speech.speakMessage and then braille; braille is not modelled here.
 _ui = types.ModuleType('ui')
 def _message(text, speechPriority=None, brailleText=None):
     import speech; speech.speakMessage(text, priority=speechPriority)
@@ -69,6 +70,7 @@ import winuser_standin; sys.modules['winUser'] = winuser_standin.m
 import kernel32_standin      # the locale calls of winBindings.kernel32 that NVDA's getLanguageDescription makes, answered from the table of Windows language names (emu/langnames)
 import winBindings; sys.modules['winBindings.kernel32'] = winBindings.kernel32 = kernel32_standin.m
 stubs.LEDGER.append('winBindings.kernel32')      # still a stub for every name but those two locale calls
+import icu_standin; sys.modules['winBindings.icu'] = winBindings.icu = icu_standin.m      # not a stub: it says that there is no ICU
 import globalVars
 globalVars.appDir = str(app_dir(R)); globalVars.appArgs.configPath = tempfile.mkdtemp(prefix='nvda-cfg-'); import atexit, shutil; atexit.register(shutil.rmtree, globalVars.appArgs.configPath, True); globalVars.appArgs.disableAddons = True      # A11-279: removed when the process ends
 # The system tests' own NVDA settings (tests/system/nvdaSettingsFiles/standard-dontShowWelcomeDialog.ini, chromeTests.robot:32), unmodified:

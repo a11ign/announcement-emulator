@@ -123,8 +123,8 @@ test("a report says its tree came through the DevTools port, and carries no reas
 });
 
 test("the emulator line names the Chromium the mapping tables were read from, and no browser of the bundle's", () => {
-  const manifest = { name: "b", platform: "linux-x64", nvda: { release: "release-2026.1.1", commit: "5d92106f17e461dac62aa48257bbbf4183e033d0" }, chromiumTables: "155.0.8059.84", python: "3.13.16", commit: "abc" };
-  assert.match(describe(w("t", 0, 1), [], manifest).text, /emulator: NVDA release-2026\.1\.1 \(5d92106f\), Chromium 155\.0\.8059\.84 mapping tables, bundle b/);
+  const manifest = { name: "b", platform: "linux-x64", nvda: { release: "release-2026.3.2", commit: "4bdd1e4cacb85f9c9d04bcfd465341abaa53cd42" }, chromiumTables: "155.0.8059.84", python: "3.13.16", commit: "abc" };
+  assert.match(describe(w("t", 0, 1), [], manifest).text, /emulator: NVDA release-2026\.3\.2 \(4bdd1e4c\), Chromium 155\.0\.8059\.84 mapping tables, bundle b/);
 });
 
 test("the build a worker ran in is the one its browser named when the runtime reached it", () => {

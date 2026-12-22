@@ -19,6 +19,7 @@ nvda-src/source/NVDAObjects/window/_msOfficeChart.py
 nvda-src/source/NVDAObjects/window/winword.py
 nvda-src/source/NVDAState.py
 nvda-src/source/RPCConstants.py
+nvda-src/source/SpeechSpySynthDriver
 nvda-src/source/XMLFormatting.py
 nvda-src/source/_remoteClient/__init__.py
 nvda-src/source/_remoteClient/bridge.py
@@ -58,6 +59,8 @@ nvda-src/source/autoSettingsUtils/autoSettings.py
 nvda-src/source/autoSettingsUtils/driverSetting.py
 nvda-src/source/autoSettingsUtils/utils.py
 nvda-src/source/baseObject.py
+nvda-src/source/brailleTables/__init__.py
+nvda-src/source/brailleTables/__tables.py
 nvda-src/source/browseMode.py
 nvda-src/source/buildVersion.py
 nvda-src/source/builtin.dic
@@ -68,6 +71,7 @@ nvda-src/source/config/__init__.py
 nvda-src/source/config/aggregatedSection.py
 nvda-src/source/config/configDefaults.py
 nvda-src/source/config/configFlags.py
+nvda-src/source/config/configSections.py
 nvda-src/source/config/configSpec.py
 nvda-src/source/config/featureFlag.py
 nvda-src/source/config/featureFlagEnums.py
@@ -90,6 +94,7 @@ nvda-src/source/displayModel.py
 nvda-src/source/documentBase.py
 nvda-src/source/driverHandler.py
 nvda-src/source/editableText.py
+nvda-src/source/espeak
 nvda-src/source/exceptions.py
 nvda-src/source/extensionPoints/__init__.py
 nvda-src/source/extensionPoints/util.py
@@ -129,7 +134,10 @@ nvda-src/source/speech/speech.py
 nvda-src/source/speech/speechWithoutPauses.py
 nvda-src/source/speech/types.py
 nvda-src/source/speechDictHandler/__init__.py
+nvda-src/source/speechDictHandler/definitions.py
 nvda-src/source/speechDictHandler/dictFormatUpgrade.py
+nvda-src/source/speechDictHandler/types.py
+nvda-src/source/speechDicts
 nvda-src/source/speechViewer.py
 nvda-src/source/synthDriverHandler.py
 nvda-src/source/synthDrivers/__init__.py
@@ -138,6 +146,11 @@ nvda-src/source/systemUtils.py
 nvda-src/source/textInfos/__init__.py
 nvda-src/source/textInfos/offsets.py
 nvda-src/source/textUtils/__init__.py
+nvda-src/source/textUtils/_wordSeg/__init__.py
+nvda-src/source/textUtils/_wordSeg/wordSegStrategy.py
+nvda-src/source/textUtils/_wordSeg/wordSegmenter.py
+nvda-src/source/textUtils/icu.py
+nvda-src/source/textUtils/segFlag.py
 nvda-src/source/textUtils/uniscribe.py
 nvda-src/source/touchHandler.py
 nvda-src/source/touchTracker.py
@@ -153,6 +166,8 @@ nvda-src/source/utils/urlUtils.py
 nvda-src/source/virtualBuffers/__init__.py
 nvda-src/source/virtualBuffers/gecko_ia2.py
 nvda-src/source/vkCodes.py
+nvda-src/source/voiceDicts.v1
+nvda-src/source/voiceDictsBackup.v0
 nvda-src/source/winAPI/__init__.py
 nvda-src/source/winAPI/_powerTracking.py
 nvda-src/source/winAPI/_wtsApi32.py
