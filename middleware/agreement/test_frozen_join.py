@@ -144,6 +144,17 @@ json.dump({'pages': found}, open(out, 'w'))
         self.assertEqual([p['live'] for p in fp.load(self.path('out.json'))['sample']], ['https://light.test/'])
 
 
+@unittest.skipUnless(fixtures.NODE, 'no node on this machine')
+class BrowserThatFails(fixtures.Base):
+    def test_a_browser_that_does_not_start_is_its_own_pages_error_and_every_page_is_answered(self):
+        self.write('node_modules/@playwright/test/package.json', {'main': 'index.js'})
+        with open(self.path('node_modules/@playwright/test/index.js'), 'w') as f: f.write('exports.chromium = { launch: async () => { throw new Error("no browser started"); } };')
+        pages = self.write('pages.json', {'pages': [{'address': name, 'url': 'http://127.0.0.1:9/'} for name in 'ab']})
+        subprocess.run([fixtures.NODE, os.path.join(HERE, 'frozen_join.mjs'), pages, self.path('out.json'), '--memory-limit', '1500'], cwd=self.root, check=True, timeout=60)
+        found = fp.load(self.path('out.json'))['pages']
+        self.assertEqual([(p['address'], fj.local_problem(p)) for p in found], [(name, 'could not be read: no browser started') for name in 'ab'])
+
+
 @unittest.skipUnless(fixtures.NODE and fixtures.playwright_project(), 'no project with @playwright/test on this machine (FROZEN_PROJECT names one)')
 class InABrowser(fixtures.Base):
     """frozen_join.mjs in a real Chromium, on pages that each do one thing the fleet loses a capture on."""
