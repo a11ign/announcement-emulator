@@ -1,0 +1,646 @@
+{
+ "rule": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sample": [
+  {
+   "url": "http://capture-host:18600/",
+   "address": "http://capture-host:18600/",
+   "candidate": "https://muenchen.de/",
+   "category": "gov",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 129,
+   "textFields": 1,
+   "title": "muenchen.de - Das offizielle Stadtportal für München - muenchen.de",
+   "live": "https://www.muenchen.de/"
+  },
+  {
+   "url": "http://capture-host:18608/",
+   "address": "http://capture-host:18608/",
+   "candidate": "https://manitoba.ca/",
+   "category": "gov",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "Province of Manitoba | Home Page",
+   "live": "https://manitoba.ca/"
+  },
+  {
+   "url": "http://capture-host:18633/",
+   "address": "http://capture-host:18633/",
+   "candidate": "https://valpo.edu/",
+   "category": "education",
+   "order": 24,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 115,
+   "textFields": 1,
+   "title": "Valparaiso University",
+   "live": "https://www.valpo.edu/"
+  },
+  {
+   "url": "http://capture-host:18662/",
+   "address": "http://capture-host:18662/",
+   "candidate": "https://hellofresh.com/",
+   "category": "commerce",
+   "order": 26,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 292,
+   "textFields": 1,
+   "title": "HelloFresh® Meal Kits | Free KitchenAid Go® Cordless Hand Blender + 10 Free Meals",
+   "live": "https://www.hellofresh.com:443/"
+  },
+  {
+   "url": "http://capture-host:18689/",
+   "address": "http://capture-host:18689/",
+   "candidate": "https://hollywoodreporter.com/",
+   "category": "news",
+   "order": 55,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 285,
+   "textFields": 1,
+   "title": "The Hollywood Reporter – Movie news, TV news, awards news, lifestyle news, business news and more from The Hollywood Reporter.",
+   "live": "https://www.hollywoodreporter.com/"
+  },
+  {
+   "url": "http://capture-host:18712/",
+   "address": "http://capture-host:18712/",
+   "candidate": "https://mural.co/",
+   "category": "app-like",
+   "order": 50,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "AI-powered visual workspace for team collaboration | Mural",
+   "live": "https://www.mural.co/"
+  },
+  {
+   "url": "http://capture-host:18609/",
+   "address": "http://capture-host:18609/",
+   "candidate": "https://columbusga.gov/",
+   "category": "gov",
+   "order": 23,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 61,
+   "textFields": 1,
+   "title": "Columbus Consolidated Government",
+   "live": "https://columbusga.gov/"
+  },
+  {
+   "url": "http://capture-host:18634/",
+   "address": "http://capture-host:18634/",
+   "candidate": "https://cuhk.edu.hk/",
+   "category": "education",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 196,
+   "textFields": 1,
+   "title": "Home | The Chinese University of Hong Kong",
+   "live": "https://cuhk.edu.hk/"
+  },
+  {
+   "url": "http://capture-host:18663/",
+   "address": "http://capture-host:18663/",
+   "candidate": "https://bigagnes.com/",
+   "category": "commerce",
+   "order": 30,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 62,
+   "textFields": 1,
+   "title": "Sleeping Bags, Tents, Pads & Outdoor Gear | Big Agnes",
+   "live": "https://www.bigagnes.com/"
+  },
+  {
+   "url": "http://capture-host:18702/",
+   "address": "http://capture-host:18702/",
+   "candidate": "https://fly.io/",
+   "category": "app-like",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 78,
+   "textFields": 2,
+   "title": "Fly.io | Deploy apps and agents on hardware-isolated VMs",
+   "live": "https://fly.io/"
+  },
+  {
+   "url": "http://capture-host:18602/",
+   "address": "http://capture-host:18602/",
+   "candidate": "https://grandrapidsmi.gov/",
+   "category": "gov",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 68,
+   "textFields": 1,
+   "title": "Home | City of Grand Rapids, MI",
+   "live": "https://www.grandrapidsmi.gov/"
+  },
+  {
+   "url": "http://capture-host:18626/",
+   "address": "http://capture-host:18626/",
+   "candidate": "https://nvcc.edu/",
+   "category": "education",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 84,
+   "textFields": 1,
+   "title": "Home | Northern Virginia Community College",
+   "live": "https://www.nvcc.edu/"
+  },
+  {
+   "url": "http://capture-host:18653/",
+   "address": "http://capture-host:18653/",
+   "candidate": "https://nemoequipment.com/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "NEMO Equipment",
+   "live": "https://www.nemoequipment.com/"
+  },
+  {
+   "url": "http://capture-host:18676/",
+   "address": "http://capture-host:18676/",
+   "candidate": "https://nbcdfw.com/",
+   "category": "news",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 307,
+   "textFields": 1,
+   "title": "NBC 5 DFW – Dallas-Fort Worth news, weather, breaking news",
+   "live": "https://www.nbcdfw.com/"
+  },
+  {
+   "url": "http://capture-host:18704/",
+   "address": "http://capture-host:18704/",
+   "candidate": "https://pipedrive.com/",
+   "category": "app-like",
+   "order": 27,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 85,
+   "textFields": 1,
+   "title": "Sales CRM & Pipeline Management Software | Pipedrive",
+   "live": "https://www.pipedrive.com/"
+  },
+  {
+   "url": "http://capture-host:18603/",
+   "address": "http://capture-host:18603/",
+   "candidate": "https://quebec.ca/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 147,
+   "textFields": 1,
+   "title": "Information et services du gouvernement du Québec | Gouvernement du Québec",
+   "live": "https://www.quebec.ca/"
+  },
+  {
+   "url": "http://capture-host:18627/",
+   "address": "http://capture-host:18627/",
+   "candidate": "https://wku.edu/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 76,
+   "textFields": 2,
+   "title": "WKU - Western Kentucky University",
+   "live": "https://www.wku.edu/"
+  },
+  {
+   "url": "http://capture-host:18654/",
+   "address": "http://capture-host:18654/",
+   "candidate": "https://vinebox.com/",
+   "category": "commerce",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 51,
+   "textFields": 3,
+   "title": "VINEBOX",
+   "live": "https://vinebox.com/"
+  },
+  {
+   "url": "http://capture-host:18678/",
+   "address": "http://capture-host:18678/",
+   "candidate": "https://nbcchicago.com/",
+   "category": "news",
+   "order": 17,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 276,
+   "textFields": 1,
+   "title": "NBC 5 Chicago – Local news, weather, breaking news",
+   "live": "https://www.nbcchicago.com/"
+  },
+  {
+   "url": "http://capture-host:18705/",
+   "address": "http://capture-host:18705/",
+   "candidate": "https://honeycomb.io/",
+   "category": "app-like",
+   "order": 29,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 52,
+   "textFields": 2,
+   "title": "Honeycomb: AI-Ready Observability Platform",
+   "live": "https://www.honeycomb.io/"
+  },
+  {
+   "url": "http://capture-host:18604/",
+   "address": "http://capture-host:18604/",
+   "candidate": "https://paris.fr/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 83,
+   "textFields": 1,
+   "title": "Paris.fr, site officiel de la Ville de Paris",
+   "live": "https://www.paris.fr:443/"
+  },
+  {
+   "url": "http://capture-host:18628/",
+   "address": "http://capture-host:18628/",
+   "candidate": "https://bsu.edu/",
+   "category": "education",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 88,
+   "textFields": 1,
+   "title": "Ball State University | Muncie, Indiana | We Fly | Ball State University",
+   "live": "https://bsu.edu/"
+  },
+  {
+   "url": "http://capture-host:18657/",
+   "address": "http://capture-host:18657/",
+   "candidate": "https://shoppersdrugmart.ca/",
+   "category": "commerce",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 38,
+   "textFields": 1,
+   "title": "Shop Cosmetics, Skin care and Fragrance Online | Shoppers Drug Mart™",
+   "live": "https://www.shoppersdrugmart.ca/"
+  },
+  {
+   "url": "http://capture-host:18679/",
+   "address": "http://capture-host:18679/",
+   "candidate": "https://wbur.org/",
+   "category": "news",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 203,
+   "textFields": 2,
+   "title": "WBUR",
+   "live": "https://www.wbur.org/"
+  },
+  {
+   "url": "http://capture-host:18706/",
+   "address": "http://capture-host:18706/",
+   "candidate": "https://webflow.com/",
+   "category": "app-like",
+   "order": 30,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 152,
+   "textFields": 6,
+   "title": "Webflow: The agentic web platform for modern businesses",
+   "live": "https://webflow.com/"
+  },
+  {
+   "url": "http://capture-host:18630/",
+   "address": "http://capture-host:18630/",
+   "candidate": "https://usask.ca/",
+   "category": "education",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 57,
+   "textFields": 2,
+   "title": "University of Saskatchewan",
+   "live": "https://www.usask.ca/"
+  },
+  {
+   "url": "http://capture-host:18659/",
+   "address": "http://capture-host:18659/",
+   "candidate": "https://stumptowncoffee.com/",
+   "category": "commerce",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 91,
+   "textFields": 7,
+   "title": "Craft Coffee Beans Online & In Shops | Stumptown Coffee Roasters",
+   "live": "https://www.stumptowncoffee.com/"
+  },
+  {
+   "url": "http://capture-host:18685/",
+   "address": "http://capture-host:18685/",
+   "candidate": "https://opb.org/",
+   "category": "news",
+   "order": 36,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 162,
+   "textFields": 2,
+   "title": "Oregon Public Broadcasting - OPB",
+   "live": "https://www.opb.org:443/"
+  },
+  {
+   "url": "http://capture-host:18708/",
+   "address": "http://capture-host:18708/",
+   "candidate": "https://headspace.com/",
+   "category": "app-like",
+   "order": 32,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 143,
+   "textFields": 1,
+   "title": "Mental Health App for Meditation & Sleep - Headspace",
+   "live": "https://www.headspace.com/"
+  },
+  {
+   "url": "http://capture-host:18606/",
+   "address": "http://capture-host:18606/",
+   "candidate": "https://coloradosprings.gov/",
+   "category": "gov",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 89,
+   "textFields": 1,
+   "title": "Home Page | City of Colorado Springs",
+   "live": "https://coloradosprings.gov/"
+  },
+  {
+   "url": "http://capture-host:18631/",
+   "address": "http://capture-host:18631/",
+   "candidate": "https://usm.edu/",
+   "category": "education",
+   "order": 20,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 59,
+   "textFields": 1,
+   "title": "The University of Southern Mississippi",
+   "live": "https://www.usm.edu/"
+  },
+  {
+   "url": "http://capture-host:18660/",
+   "address": "http://capture-host:18660/",
+   "candidate": "https://bobsredmill.com/",
+   "category": "commerce",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 121,
+   "textFields": 1,
+   "title": "Bob's Red Mill Natural Foods | Bob's Red Mill Natural Foods",
+   "live": "https://www.bobsredmill.com/"
+  },
+  {
+   "url": "http://capture-host:18686/",
+   "address": "http://capture-host:18686/",
+   "candidate": "https://deadline.com/",
+   "category": "news",
+   "order": 43,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 253,
+   "textFields": 1,
+   "title": "Deadline – Hollywood Entertainment Breaking News",
+   "live": "https://deadline.com/"
+  },
+  {
+   "url": "http://capture-host:18709/",
+   "address": "http://capture-host:18709/",
+   "candidate": "https://expensify.com/",
+   "category": "app-like",
+   "order": 36,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 69,
+   "textFields": 2,
+   "title": "Spend Management Software for Receipts & Expenses | Expensify",
+   "live": "https://www.expensify.com/"
+  },
+  {
+   "url": "http://capture-host:18607/",
+   "address": "http://capture-host:18607/",
+   "candidate": "https://thorntonco.gov/",
+   "category": "gov",
+   "order": 20,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 50,
+   "textFields": 1,
+   "title": "City of Thornton",
+   "live": "https://www.thorntonco.gov/"
+  },
+  {
+   "url": "http://capture-host:18632/",
+   "address": "http://capture-host:18632/",
+   "candidate": "https://smccd.edu/",
+   "category": "education",
+   "order": 22,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 46,
+   "textFields": 1,
+   "title": "Home | SMCCCD Home | San Mateo County Community College District",
+   "live": "https://smccd.edu/"
+  },
+  {
+   "url": "http://capture-host:18688/",
+   "address": "http://capture-host:18688/",
+   "candidate": "https://nbcwashington.com/",
+   "category": "news",
+   "order": 54,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 302,
+   "textFields": 1,
+   "title": "NBC4 Washington – DC, Maryland, Virginia local news and weather",
+   "live": "https://www.nbcwashington.com/"
+  },
+  {
+   "url": "http://capture-host:18710/",
+   "address": "http://capture-host:18710/",
+   "candidate": "https://bitwarden.com/",
+   "category": "app-like",
+   "order": 46,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 145,
+   "textFields": 1,
+   "title": "Best Password Manager for Business, Enterprise & Personal | Bitwarden | Bitwarden",
+   "live": "https://bitwarden.com/"
+  }
+ ]
+}

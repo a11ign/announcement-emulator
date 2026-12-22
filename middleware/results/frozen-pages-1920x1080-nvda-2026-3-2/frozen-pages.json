@@ -1,0 +1,1065 @@
+{
+ "rule": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sample": [
+  {
+   "url": "http://capture-host:18100/",
+   "address": "http://capture-host:18100/",
+   "category": "gov",
+   "order": 3,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 63,
+   "textFields": 2,
+   "title": "U.S. Department of the Interior",
+   "round": "agreement-round-4",
+   "live": "https://www.doi.gov/"
+  },
+  {
+   "url": "http://capture-host:18101/",
+   "address": "http://capture-host:18101/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 61,
+   "textFields": 2,
+   "title": "Home - Centers for Medicare & Medicaid Services | CMS",
+   "round": "agreement-round-4",
+   "live": "https://www.cms.gov/"
+  },
+  {
+   "url": "http://capture-host:18102/",
+   "address": "http://capture-host:18102/",
+   "category": "gov",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 82,
+   "textFields": 1,
+   "title": "U.S. Government Accountability Office (U.S. GAO)",
+   "round": "agreement-round-4",
+   "live": "https://www.gao.gov/"
+  },
+  {
+   "url": "http://capture-host:18103/",
+   "address": "http://capture-host:18103/",
+   "category": "gov",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 66,
+   "textFields": 1,
+   "title": "National Institute of Standards and Technology",
+   "round": "agreement-round-4",
+   "live": "https://www.nist.gov/"
+  },
+  {
+   "url": "http://capture-host:18104/",
+   "address": "http://capture-host:18104/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 55,
+   "textFields": 1,
+   "title": "Department of Energy",
+   "round": "agreement-round-4",
+   "live": "https://www.energy.gov/"
+  },
+  {
+   "url": "http://capture-host:18105/",
+   "address": "http://capture-host:18105/",
+   "category": "gov",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 39,
+   "textFields": 3,
+   "title": "HUD Home | HUD.gov / U.S. Department of Housing and Urban Development (HUD)",
+   "round": "agreement-round-4",
+   "live": "https://www.hud.gov/"
+  },
+  {
+   "url": "http://capture-host:18106/",
+   "address": "http://capture-host:18106/",
+   "category": "education",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 63,
+   "textFields": 1,
+   "title": "McGill University",
+   "round": "agreement-round-4",
+   "live": "https://www.mcgill.ca/"
+  },
+  {
+   "url": "http://capture-host:18107/",
+   "address": "http://capture-host:18107/",
+   "category": "education",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 136,
+   "textFields": 2,
+   "title": "Northwestern University",
+   "round": "agreement-round-4",
+   "live": "https://www.northwestern.edu/"
+  },
+  {
+   "url": "http://capture-host:18108/",
+   "address": "http://capture-host:18108/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 101,
+   "textFields": 1,
+   "title": "Homepage | Boston University",
+   "round": "agreement-round-4",
+   "live": "https://www.bu.edu/"
+  },
+  {
+   "url": "http://capture-host:18109/",
+   "address": "http://capture-host:18109/",
+   "category": "education",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 91,
+   "textFields": 1,
+   "title": "Purdue University",
+   "round": "agreement-round-4",
+   "live": "https://www.purdue.edu/"
+  },
+  {
+   "url": "http://capture-host:18110/",
+   "address": "http://capture-host:18110/",
+   "category": "education",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 80,
+   "textFields": 1,
+   "title": "University of Wisconsin\u2013Madison",
+   "round": "agreement-round-4",
+   "live": "https://www.wisc.edu/"
+  },
+  {
+   "url": "http://capture-host:18111/",
+   "address": "http://capture-host:18111/",
+   "category": "education",
+   "order": 16,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 50,
+   "textFields": 1,
+   "title": "The University of Texas at Austin",
+   "round": "agreement-round-4",
+   "live": "https://www.utexas.edu/"
+  },
+  {
+   "url": "http://capture-host:18112/",
+   "address": "http://capture-host:18112/",
+   "category": "commerce",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 745,
+   "textFields": 2,
+   "title": "Online Bookstore: Books, NOOK ebooks, Music, Movies & Toys | Barnes & Noble\u00ae",
+   "round": "agreement-round-4",
+   "live": "https://www.barnesandnoble.com/"
+  },
+  {
+   "url": "http://capture-host:18113/",
+   "address": "http://capture-host:18113/",
+   "category": "commerce",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 66,
+   "textFields": 1,
+   "title": "Adafruit Industries, Unique & fun DIY electronics and kits",
+   "round": "agreement-round-4",
+   "live": "https://www.adafruit.com/"
+  },
+  {
+   "url": "http://capture-host:18114/",
+   "address": "http://capture-host:18114/",
+   "category": "commerce",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 509,
+   "textFields": 1,
+   "title": "Vitamins, Supplements & Wellness Essentials | Vitacost",
+   "round": "agreement-round-4",
+   "live": "https://www.vitacost.com/"
+  },
+  {
+   "url": "http://capture-host:18115/",
+   "address": "http://capture-host:18115/",
+   "category": "news",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 209,
+   "textFields": 1,
+   "title": "Business Insider - Latest News in Tech, Markets, Economy & Innovation",
+   "round": "agreement-round-4",
+   "live": "https://www.businessinsider.com/"
+  },
+  {
+   "url": "http://capture-host:18116/",
+   "address": "http://capture-host:18116/",
+   "category": "news",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 232,
+   "textFields": 1,
+   "title": "The Boston Globe | New England news, weather and sports",
+   "round": "agreement-round-4",
+   "live": "https://www.bostonglobe.com/"
+  },
+  {
+   "url": "http://capture-host:18117/",
+   "address": "http://capture-host:18117/",
+   "category": "news",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 182,
+   "textFields": 3,
+   "title": "Mother Jones \u2013 Smart, fearless journalism",
+   "round": "agreement-round-4",
+   "live": "https://www.motherjones.com/"
+  },
+  {
+   "url": "http://capture-host:18118/",
+   "address": "http://capture-host:18118/",
+   "category": "news",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 89,
+   "textFields": 1,
+   "title": "Salon.com - News, Politics, Culture, Science & Food",
+   "round": "agreement-round-4",
+   "live": "https://www.salon.com/"
+  },
+  {
+   "url": "http://capture-host:18120/",
+   "address": "http://capture-host:18120/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 56,
+   "textFields": 1,
+   "title": "Meanings & Definitions of English Words | Dictionary.com",
+   "round": "agreement-round-4",
+   "live": "https://www.dictionary.com/"
+  },
+  {
+   "url": "http://capture-host:18121/",
+   "address": "http://capture-host:18121/",
+   "category": "app-like",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 52,
+   "textFields": 2,
+   "title": "Capture, organize, and tackle your to-dos from anywhere",
+   "round": "agreement-round-4",
+   "live": "https://trello.com/"
+  },
+  {
+   "url": "http://capture-host:18122/",
+   "address": "http://capture-host:18122/",
+   "category": "app-like",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "Where apps come to life | Netlify",
+   "round": "agreement-round-4",
+   "live": "https://www.netlify.com/"
+  },
+  {
+   "url": "http://capture-host:18123/",
+   "address": "http://capture-host:18123/",
+   "category": "app-like",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 182,
+   "textFields": 1,
+   "title": "W3Schools Online Web Tutorials",
+   "round": "agreement-round-4",
+   "live": "https://www.w3schools.com/"
+  },
+  {
+   "url": "http://capture-host:18124/",
+   "address": "http://capture-host:18124/",
+   "category": "app-like",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 56,
+   "textFields": 1,
+   "title": "Synonyms and Antonyms of Words | Thesaurus.com",
+   "round": "agreement-round-4",
+   "live": "https://www.thesaurus.com/"
+  },
+  {
+   "url": "http://capture-host:18125/",
+   "address": "http://capture-host:18125/",
+   "category": "gov",
+   "order": 26,
+   "reason": "coverage: tables",
+   "features": [
+    "tables",
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 60,
+   "textFields": 3,
+   "title": "Homepage | house.gov",
+   "round": "agreement-round-4",
+   "live": "https://www.house.gov/"
+  },
+  {
+   "url": "http://capture-host:18128/forms-instructions-and-publications",
+   "address": "http://capture-host:18128/forms-instructions-and-publications",
+   "category": "gov",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 114,
+   "textFields": 2,
+   "title": "Forms, instructions and publications | Internal Revenue Service",
+   "round": "agreement-round-2",
+   "live": "https://www.irs.gov/forms-instructions-and-publications"
+  },
+  {
+   "url": "http://capture-host:18129/safety/recalls-market-withdrawals-safety-alerts",
+   "address": "http://capture-host:18129/safety/recalls-market-withdrawals-safety-alerts",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 87,
+   "textFields": 2,
+   "title": "Recalls, Market Withdrawals, & Safety Alerts | FDA",
+   "round": "agreement-round-2",
+   "live": "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts"
+  },
+  {
+   "url": "http://capture-host:18130/findapark/index.htm",
+   "address": "http://capture-host:18130/findapark/index.htm",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 71,
+   "textFields": 4,
+   "title": "Find a Park (U.S. National Park Service)",
+   "round": "agreement-round-2",
+   "live": "https://www.nps.gov/findapark/index.htm"
+  },
+  {
+   "url": "http://capture-host:18131/en/services/taxes.html",
+   "address": "http://capture-host:18131/en/services/taxes.html",
+   "category": "gov",
+   "order": 11,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 84,
+   "textFields": 1,
+   "title": "Taxes - Canada.ca",
+   "round": "agreement-round-2",
+   "live": "https://www.canada.ca/en/services/taxes.html"
+  },
+  {
+   "url": "http://capture-host:18132/",
+   "address": "http://capture-host:18132/",
+   "category": "gov",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 139,
+   "textFields": 1,
+   "title": "Catalog - Data.gov",
+   "round": "agreement-round-2",
+   "live": "https://catalog.data.gov/dataset"
+  },
+  {
+   "url": "http://capture-host:18133/",
+   "address": "http://capture-host:18133/",
+   "category": "education",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 96,
+   "textFields": 2,
+   "title": "Home | UCB Class Search",
+   "round": "agreement-round-2",
+   "live": "https://classes.berkeley.edu/search/class"
+  },
+  {
+   "url": "http://capture-host:18134/programmes",
+   "address": "http://capture-host:18134/programmes",
+   "category": "education",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 44,
+   "textFields": 2,
+   "title": "Degree finder | The University of Edinburgh",
+   "round": "agreement-round-2",
+   "live": "https://www.ed.ac.uk/studying/undergraduate/degrees"
+  },
+  {
+   "url": "http://capture-host:18135/search/",
+   "address": "http://capture-host:18135/search/",
+   "category": "education",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 147,
+   "textFields": 2,
+   "title": "Search | MIT OpenCourseWare | Free Online Course Materials",
+   "round": "agreement-round-2",
+   "live": "https://ocw.mit.edu/search/"
+  },
+  {
+   "url": "http://capture-host:18137/ebooks/",
+   "address": "http://capture-host:18137/ebooks/",
+   "category": "education",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 40,
+   "textFields": 4,
+   "title": "Search | Project Gutenberg",
+   "round": "agreement-round-2",
+   "live": "https://www.gutenberg.org/ebooks/"
+  },
+  {
+   "url": "http://capture-host:18139/home.html",
+   "address": "http://capture-host:18139/home.html",
+   "category": "commerce",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 87,
+   "textFields": 3,
+   "title": "Train Tickets, Schedules & Routes | Amtrak",
+   "round": "agreement-round-2",
+   "live": "https://www.amtrak.com/home.html"
+  },
+  {
+   "url": "http://capture-host:18140/gb/en",
+   "address": "http://capture-host:18140/gb/en",
+   "category": "commerce",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 104,
+   "textFields": 3,
+   "title": "Official Ryanair website | Book direct for the lowest fares | Ryanair.com",
+   "round": "agreement-round-2",
+   "live": "https://www.ryanair.com/gb/en"
+  },
+  {
+   "url": "http://capture-host:18141/savings",
+   "address": "http://capture-host:18141/savings",
+   "category": "commerce",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 58,
+   "textFields": 2,
+   "title": "Savings and ISAs | Open a savings account | Nationwide",
+   "round": "agreement-round-2",
+   "live": "https://www.nationwide.co.uk/savings/"
+  },
+  {
+   "url": "http://capture-host:18142/",
+   "address": "http://capture-host:18142/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 202,
+   "textFields": 4,
+   "title": "AbeBooks | Shop for Books, Art & Collectibles",
+   "round": "agreement-round-2",
+   "live": "https://www.abebooks.co.uk/"
+  },
+  {
+   "url": "http://capture-host:18144/",
+   "address": "http://capture-host:18144/",
+   "category": "news",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 265,
+   "textFields": 2,
+   "title": "ABC News & Headlines \u2013 Australian Broadcasting Corporation",
+   "round": "agreement-round-2",
+   "live": "https://www.abc.net.au/news"
+  },
+  {
+   "url": "http://capture-host:18145/",
+   "address": "http://capture-host:18145/",
+   "category": "news",
+   "order": 11,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 103,
+   "textFields": 1,
+   "title": "VOA - Voice of America English News",
+   "round": "agreement-round-2",
+   "live": "https://www.voanews.com/"
+  },
+  {
+   "url": "http://capture-host:18146/newshour/",
+   "address": "http://capture-host:18146/newshour/",
+   "category": "news",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 203,
+   "textFields": 2,
+   "title": "PBS News: News, Analysis, Top Headlines, Live Coverage",
+   "round": "agreement-round-2",
+   "live": "https://www.pbs.org/newshour/"
+  },
+  {
+   "url": "http://capture-host:18148/worldclock/",
+   "address": "http://capture-host:18148/worldclock/",
+   "category": "app-like",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 218,
+   "textFields": 1,
+   "title": "The World Clock \u2014 Worldwide",
+   "round": "agreement-round-2",
+   "live": "https://www.timeanddate.com/worldclock/"
+  },
+  {
+   "url": "http://capture-host:18149/",
+   "address": "http://capture-host:18149/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 93,
+   "textFields": 3,
+   "title": "regex101: Online Regex Tester, Builder, Converter & Debugger",
+   "round": "agreement-round-2",
+   "live": "https://regex101.com/"
+  },
+  {
+   "url": "http://capture-host:18150/",
+   "address": "http://capture-host:18150/",
+   "category": "app-like",
+   "order": 3,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 59,
+   "textFields": 1,
+   "title": "Can I use... Support tables for HTML5, CSS3, etc",
+   "round": "agreement-round-2",
+   "live": "https://caniuse.com/"
+  },
+  {
+   "url": "http://capture-host:18151/search?q=parser",
+   "address": "http://capture-host:18151/search?q=parser",
+   "category": "app-like",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "Search Results for 'parser' - crates.io: Rust Package Registry",
+   "round": "agreement-round-2",
+   "live": "https://crates.io/search?q=parser"
+  },
+  {
+   "url": "http://capture-host:18153/",
+   "address": "http://capture-host:18153/",
+   "category": "gov",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 57,
+   "textFields": 1,
+   "title": "U.S. Environmental Protection Agency | US EPA",
+   "round": "agreement-round-3",
+   "live": "https://www.epa.gov/"
+  },
+  {
+   "url": "http://capture-host:18155/",
+   "address": "http://capture-host:18155/",
+   "category": "gov",
+   "order": 10,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 67,
+   "textFields": 1,
+   "title": "Department of Justice | Homepage | United States Department of Justice",
+   "round": "agreement-round-3",
+   "live": "https://www.justice.gov/"
+  },
+  {
+   "url": "http://capture-host:18156/",
+   "address": "http://capture-host:18156/",
+   "category": "gov",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 115,
+   "textFields": 1,
+   "title": "NSW Government",
+   "round": "agreement-round-3",
+   "live": "https://www.nsw.gov.au/"
+  },
+  {
+   "url": "http://capture-host:18157/",
+   "address": "http://capture-host:18157/",
+   "category": "gov",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 70,
+   "textFields": 1,
+   "title": "National Oceanic and Atmospheric Administration Home",
+   "round": "agreement-round-3",
+   "live": "https://www.noaa.gov/"
+  },
+  {
+   "url": "http://capture-host:18158/",
+   "address": "http://capture-host:18158/",
+   "category": "gov",
+   "order": 17,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 79,
+   "textFields": 1,
+   "title": "National Archives | Home",
+   "round": "agreement-round-3",
+   "live": "https://www.archives.gov/"
+  },
+  {
+   "url": "http://capture-host:18160/",
+   "address": "http://capture-host:18160/",
+   "category": "education",
+   "order": 4,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 108,
+   "textFields": 1,
+   "title": "A World Leader in Education and Research Excellence | UCLA",
+   "round": "agreement-round-3",
+   "live": "https://www.ucla.edu/"
+  },
+  {
+   "url": "http://capture-host:18163/",
+   "address": "http://capture-host:18163/",
+   "category": "education",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 77,
+   "textFields": 1,
+   "title": "King's College London",
+   "round": "agreement-round-3",
+   "live": "https://www.kcl.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:18164/",
+   "address": "http://capture-host:18164/",
+   "category": "education",
+   "order": 17,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 75,
+   "textFields": 1,
+   "title": "Cornell University",
+   "round": "agreement-round-3",
+   "live": "https://www.cornell.edu/"
+  },
+  {
+   "url": "http://capture-host:18166/",
+   "address": "http://capture-host:18166/",
+   "category": "commerce",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 150,
+   "textFields": 1,
+   "title": "The Home Depot",
+   "round": "agreement-round-3",
+   "live": "https://www.homedepot.com/"
+  },
+  {
+   "url": "http://capture-host:18167/",
+   "address": "http://capture-host:18167/",
+   "category": "commerce",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 89,
+   "textFields": 2,
+   "title": "M&S | Marks & Spencer | Fashion, Home, Beauty, Food & Gifts",
+   "round": "agreement-round-3",
+   "live": "https://www.marksandspencer.com/"
+  },
+  {
+   "url": "http://capture-host:18170/",
+   "address": "http://capture-host:18170/",
+   "category": "commerce",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 62,
+   "textFields": 1,
+   "title": "Walmart | Save Money. Live better.",
+   "round": "agreement-round-3",
+   "live": "https://www.walmart.com/"
+  },
+  {
+   "url": "http://capture-host:18171/",
+   "address": "http://capture-host:18171/",
+   "category": "news",
+   "order": 1,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 201,
+   "textFields": 1,
+   "title": "Hacker News",
+   "round": "agreement-round-3",
+   "live": "https://news.ycombinator.com/"
+  },
+  {
+   "url": "http://capture-host:18173/",
+   "address": "http://capture-host:18173/",
+   "category": "news",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 257,
+   "textFields": 1,
+   "title": "News | The Independent | Today's headlines and latest breaking news",
+   "round": "agreement-round-3",
+   "live": "https://www.independent.co.uk/"
+  },
+  {
+   "url": "http://capture-host:18174/",
+   "address": "http://capture-host:18174/",
+   "category": "news",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 201,
+   "textFields": 1,
+   "title": "Slashdot: News for nerds, stuff that matters, & software",
+   "round": "agreement-round-3",
+   "live": "https://slashdot.org/"
+  },
+  {
+   "url": "http://capture-host:18176/",
+   "address": "http://capture-host:18176/",
+   "category": "news",
+   "order": 27,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 144,
+   "textFields": 1,
+   "title": "Vox",
+   "round": "agreement-round-3",
+   "live": "https://www.vox.com/"
+  },
+  {
+   "url": "http://capture-host:18179/",
+   "address": "http://capture-host:18179/",
+   "category": "app-like",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 59,
+   "textFields": 1,
+   "title": "Calculator.net: Free Online Calculators - Math, Fitness, Finance, Science",
+   "round": "agreement-round-3",
+   "live": "https://www.calculator.net/"
+  },
+  {
+   "url": "http://capture-host:18180/",
+   "address": "http://capture-host:18180/",
+   "category": "app-like",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 66,
+   "textFields": 2,
+   "title": "JSFiddle - React, Tailwind, and code Playground",
+   "round": "agreement-round-3",
+   "live": "https://jsfiddle.net/"
+  },
+  {
+   "url": "http://capture-host:18181/",
+   "address": "http://capture-host:18181/",
+   "category": "app-like",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 69,
+   "textFields": 1,
+   "title": "Create LaTeX tables online \u2013 TablesGenerator.com",
+   "round": "agreement-round-3",
+   "live": "https://www.tablesgenerator.com/"
+  },
+  {
+   "url": "http://capture-host:18182/",
+   "address": "http://capture-host:18182/",
+   "category": "gov",
+   "order": 19,
+   "reason": "coverage: tables",
+   "features": [
+    "tables"
+   ],
+   "consent": false,
+   "tabStops": 108,
+   "textFields": 1,
+   "title": "Census.gov | U.S. Census Bureau Homepage",
+   "round": "agreement-round-3",
+   "live": "https://www.census.gov/"
+  }
+ ]
+}
