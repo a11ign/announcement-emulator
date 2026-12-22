@@ -31,3 +31,45 @@ Foresay patches no file of NVDA. It stubs modules, stands in for the native code
 **What the stubs were asked for** (`stubs.LEDGER`, both versions, after booting and running the driver). Only on 2026.1.1: `brailleInput`. Only on 2026.3.2: the submodules of `braille` (`constants`, `display`, `extensions`, `input`, `labels`, `regions` and theirs), `_magnifier`, and `yaml`. `winBindings.icu` is in neither.
 
 **The fleet's settings.** Its captures on 2026.3.2 carry the same three speech settings as on 2026.1.1, so `q3/nvda-fleet.ini` keeps its values.
+
+## The replays
+
+Pass `a809-4b` (80 recordings, two Chromium builds, 119 development pages; the fleet side is NVDA 2026.1.1), replayed at one commit of this repository, `c675e67`, with the bundle of each NVDA. Its stand-ins run on both versions.
+
+| Compared | Recordings | Records | Records that differ | Units that differ, in or out of the figure |
+|---|---|---|---|---|
+| `main` before the port against the port, both on 2026.1.1 | 80 | 43,527 | 0 | 0 |
+| The port on 2026.1.1 against the port on 2026.3.2 | 80 | 43,527 | 0 | 0 |
+
+The only field that differs is `speechMs`, a time measured. **No unit changed, so there is none to explain by the list.** The version each bundle ran was read from NVDA's own `buildVersion`.
+
+| Chromium | NVDA | Figure | Coverage |
+|---|---|---|---|
+| 159.0.8154.6 | 2026.1.1 | 14,619 of 14,846 units, 98.5% | 14,846 of 26,927 units, 55.1% |
+| 159.0.8154.6 | 2026.3.2 | the same | the same |
+| 160.0.8195.19 | 2026.1.1 | 14,587 of 14,846 units, 98.3% | 14,846 of 26,927 units, 55.1% |
+| 160.0.8195.19 | 2026.3.2 | the same | the same |
+
+**What this does not show.** It shows that the move changes nothing Foresay says on these pages. It does not show that the fleet says the same on both versions: item 10 of the list (alerts) is a change on the fleet's side that Foresay does not follow. That comparison needs the recaptured set (A11-813, step 5). The pages also may hold none of what items 1, 2, 4, 6, 8 and 9 change; `emu/gatefixes/test_label_text.py` holds item 1 by itself.
+
+**Sweeps end on their steps** (A11-816). In the 80 replays of each version no list and no reading ended on `deadline`, and the drain gave up on none (`agreement/time_stops.py`).
+
+## NVDA's own Chrome system tests
+
+`emu/run_cases.py`, the 44 tests in scope on both versions (NVDA has 47 on 2026.1.1 and 55 on 2026.3.2; the new ones use keys or settings the emulator does not have).
+
+| NVDA | Checks that pass |
+|---|---|
+| 2026.1.1 | 209 of 225 |
+| 2026.3.2 | 208 of 225 |
+
+* The one new miss is `test_ariaDescription_sayAll`: say all is cut by sentence now (item 12), and Foresay, with no ICU, still reads it by line. The words are the same.
+* The other 16 misses are the same on both. `emu/results-final.txt` records 215 of 227 at an older commit. The four since then that are not in it are native `<article>` elements NVDA's tests expect to hear of (`test_quickNavTargetReporting`, `test_focusTargetReporting`); they fail the same way on `main` at `aed5966`. They come from a change made on purpose, `.changeset/a-native-article-has-no-xml-roles.md`.
+
+## The bundle
+
+The lean linux-x64 bundle gives the same bytes as the full layout over 144 replays of 48 recordings. `regex` adds 0.65 MB to the archive (12.6 to 13.2 MB), with its licence.
+
+## Memory (A11-812)
+
+To be filled in from the last run: the two heaviest recordings, 45 page walks and more in one process, on both bundles.
