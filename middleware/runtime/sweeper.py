@@ -11,7 +11,8 @@ import atexit, json, os, queue, signal, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
-SWEEP_WAIT = 300      # seconds a sweep that was sent may take to answer before a drain stops waiting for it: its budget is 120 s, checked only between steps (`sweep_snapshot`), and the first sweep also waits for the sweeper's own NVDA to boot
+SWEEP_GUARD = 900      # seconds one sweep job (the reading, the sweeps and a planned sweep) may take before its clock ends it. A last resort, far above the longest complete sweep found (108 s): what ends a walk is its step limit, or the walk is as long as the machine is fast (A11-816)
+SWEEP_WAIT = SWEEP_GUARD + 60      # seconds a sweep that was sent may take to answer before a drain stops waiting for it: its guard, checked only between steps (`sweep_snapshot`), and the first sweep also waits for the sweeper's own NVDA to boot
 GONE = {'gone': True}      # the last result there is: the process has ended, or says what is no result
 
 
@@ -31,40 +32,40 @@ def plan_of(url, environ=os.environ):
     return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and isinstance(plan.get('forward', {}), dict) else None
 
 
-def sweep_snapshot(snap, modules, budget=120):
+def sweep_snapshot(snap, modules):
     """What a sweep of one tree finds: the worker's structure sweep over a page whose browser takes no key. `modules` has NVDA's side (`predict.boot_nvda`).
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md).
     A page that the read-through ended at its bottom (`repeatBottom`) and that has a link to its top that the page shows only once it is scrolled (`topLinks`, axtree.py) is read again with that link in the tree:
-    on the fleet NVDA's reading scrolled the page to its end, the page showed the link, and it is the last of what the sweeps began from (A11-689)."""
+    on the fleet NVDA's reading scrolled the page to its end, the page showed the link, and it is the last of what the sweeps began from (A11-689).
+    Every walk here ends on its step limit; all of them share one clock limit (`SWEEP_GUARD`), and `readThrough` says how the reading that the sweeps began from ended."""
     started = time.perf_counter()
-    session, doc, walker, reason = read_through_of(snap, modules, budget / 2)
-    if reason == 'repeatBottom' and snap.get('topLinks'): session, doc, walker, reason = read_through_of(with_top_links_shown(snap), modules, budget / 2)      # the reading has its time again, and the sweeps their whole budget after it
-    structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget, leaf_walks=True)
+    deadline = time.time() + SWEEP_GUARD
+    session, doc, walker, reading = read_through_of(snap, modules, deadline - time.time())
+    shown = snap      # the tree the sweeps are made from
+    if reading['stop'] == 'repeatBottom' and snap.get('topLinks'):
+        shown = with_top_links_shown(snap)
+        session, doc, walker, reading = read_through_of(shown, modules, deadline - time.time())
+    structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True)
     counts = {k: len(v) for k, v in structure.items()}
     census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
     plan = plan_of(snap.get('url'))
-    planned = planned_sweep(shown_or(snap, reason), modules, budget, plan) if plan else None      # from a read-through of its own: the whole-page sweep above has moved the caret and used the tree's state
+    planned = planned_sweep(shown, modules, deadline, plan) if plan else None      # from a read-through of its own: the whole-page sweep above has moved the caret and used the tree's state
     ms = (time.perf_counter() - started) * 1000
     return {'lists': structure, 'counts': counts, 'census': census, 'keys': walker.actions, 'errors': walker.errors,
-            'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'walks': {m['type']: walk_mark(m) for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms),
+            'readThrough': reading, 'stops': {m['type']: [m['prevStop'], m['nextStop']] for m in marks}, 'walks': {m['type']: walk_mark(m) for m in marks}, 'notDelivered': len(session.refused), 'ms': round(ms),
             **({'planned': planned} if planned else {})}
 
 
-def shown_or(snap, reason):
-    """The tree the whole-page sweep was made from: with the links to the page's top shown where that sweep was read again with them (`sweep_snapshot`)."""
-    return with_top_links_shown(snap) if reason == 'repeatBottom' and snap.get('topLinks') else snap
-
-
-def planned_sweep(snap, modules, budget, plan):
+def planned_sweep(snap, modules, deadline, plan):
     """The sweep the fleet's worker made, as its record says: the same tree read through again, and each type swept for the steps the page's step plan gave it (`caps`), going on as the record says after a stop on `budget`
     (`forward`). `plan` is what the sweep was made under, and `walks` how each walk ended, so that the measure can tell a walk made under another plan from this one (agreement/measure.py). A sweep that fails does not take the page's
     own with it: it is told as `error`."""
     held = {'caps': dict(plan['caps']), 'forward': dict(plan.get('forward') or {})}
     try:
-        _, _, walker, _ = read_through_of(snap, modules, budget / 2)
-        structure, marks = modules.sweep.structure_sweep(walker, time.time() + budget, leaf_walks=True, plan=held)
+        _, _, walker, reading = read_through_of(snap, modules, deadline - time.time())
+        structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, plan=held)
     except Exception as e: return {'plan': held, 'error': f'{type(e).__name__}: {e}'}
-    return {'plan': held, 'lists': structure, 'walks': {m['type']: walk_mark(m) for m in marks}, 'errors': walker.errors}
+    return {'plan': held, 'readThrough': reading, 'lists': structure, 'walks': {m['type']: walk_mark(m) for m in marks}, 'errors': walker.errors}
 
 
 def walk_mark(mark):
@@ -73,8 +74,7 @@ def walk_mark(mark):
 
 
 def read_through_of(snap, modules, time_for_the_reading):
-    """A page read from the top to where the worker's reading ends: the session of the tree, its document, the walker with the caret where the reading ended, and why it ended. The reading has a time of its own: the sweeps
-    have their whole budget after it, however long it took."""
+    """A page read from the top to where the worker's reading ends: the session of the tree, its document, the walker with the caret where the reading ended, and how it ended (`go_where_the_read_through_ends`)."""
     from predict import SweepSession      # predict.py imports this module
     session = SweepSession(snap)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
@@ -101,11 +101,14 @@ def with_top_links_shown(snap):
 
 def go_where_the_read_through_ends(walker, sweep, deadline):
     """The worker reads the page from the top, a line at a time, and its sweeps begin where that reading ended: a sweep goes back from there first and then on, so the order of its list follows from the
-    place. That is the bottom of most pages and not of one whose lines NVDA hears again, part of the way down (`wrap`). A reading not over by `deadline` is given up for the bottom. Why it ended is what it answers."""
+    place. That is the bottom of most pages and not of one whose lines NVDA hears again, part of the way down (`wrap`). A reading not over by `deadline` is given up for the bottom. It answers `{stop, steps}`: why the
+    reading ended (q3/sweep.py `read_through`) and the keys it pressed."""
     sweep.anchor_to_top(walker)
+    anchored = walker.actions
     _, reason = sweep.read_through(walker, deadline=deadline)
+    reading = {'stop': reason, 'steps': walker.actions - anchored}
     if reason in ('deadline', 'stepError'): walker.perform('control+end')
-    return reason
+    return reading
 
 
 class Sweeper:

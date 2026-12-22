@@ -92,6 +92,21 @@ class TheCause(unittest.TestCase):
     def test_a_sweep_that_ended_at_a_deadline_in_either_reading_is_a_sweep_deadline(self):
         self.assertEqual(self.cause([sweep(URL)], [sweep(URL, marks=('exhausted', 'deadline'))]), 'sweep deadline')
 
+    def test_a_reading_that_ran_out_of_time_in_either_reading_is_the_cause_before_the_sweeps_it_took_with_it(self):
+        ran_out = sweep(URL, marks=('deadline', 'deadline'), readThrough={'stop': 'deadline', 'steps': 90})
+        self.assertEqual(self.cause([sweep(URL)], [ran_out]), 'read-through deadline')
+        self.assertEqual(self.cause([ran_out], [sweep(URL)]), 'read-through deadline')
+
+    def test_the_reading_of_a_planned_sweep_that_ran_out_of_time_is_a_read_through_deadline(self):
+        self.assertEqual(self.cause([sweep(URL)], [sweep(URL, planned={'readThrough': {'stop': 'deadline', 'steps': 90}})]), 'read-through deadline')
+
+    def test_a_walk_of_a_planned_sweep_that_ended_at_a_deadline_is_a_sweep_deadline(self):
+        cut = sweep(URL, planned={'walks': {'link': {'prevStop': 'deadline', 'nextStop': 'exhausted'}}})
+        self.assertEqual(self.cause([sweep(URL)], [cut]), 'sweep deadline')
+
+    def test_a_reading_that_ended_on_its_steps_is_no_deadline(self):
+        self.assertEqual(self.cause([sweep(URL, readThrough={'stop': 'maxSteps', 'steps': 600})], [sweep(URL, marks=('exhausted', 'deadline'))]), 'sweep deadline')
+
     def test_a_state_that_ended_by_the_quiet_in_one_reading_and_at_the_end_in_the_other_is_the_state_quiet(self):
         self.assertEqual(self.cause([sweep(URL, 'quiet')], [sweep(URL, 'finish')]), 'state quiet')
 
