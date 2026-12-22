@@ -378,4 +378,17 @@ class TheView(Base):
         self.assertIn('No misses in this reading.', self.page(*exam_pass(self.root)))
 
 
+class PlannedList(unittest.TestCase):
+    PREDICTION = {'sweeps': [{'trigger': 'load', 'lists': {'headings': ['One', 'Two']}, 'planned': {'lists': {'headings': ['Two']}}}]}
+
+    def scored(self, **of_row):
+        lists = {'headings': ['One', 'Two'], 'links': ['Three']}
+        return build_units.scored_lists(lists, self.PREDICTION, [{'channel': 'headings', 'i': 0, **of_row}])
+
+    def test_a_list_scored_against_the_planned_walk_is_read_from_that_walk(self):
+        self.assertEqual(self.scored(planned=True), {'headings': ['Two'], 'links': ['Three']})
+
+    def test_a_list_scored_whole_is_left_whole(self):
+        self.assertEqual(self.scored(), {'headings': ['One', 'Two'], 'links': ['Three']})
+
 if __name__ == '__main__': unittest.main()
