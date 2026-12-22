@@ -511,7 +511,12 @@ def waits_for_scroll(trees, node, event):
     if event.get('backendNodeId') is None: return False
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     was = None if before is None else node_of(before, node['uid'])
-    return after is None and was is not None and bool(was.get('state', {}).get('offscreen') or was.get('clippedBy') is not None)
+    return after is None and was is not None and out_of_view(was)
+
+
+def out_of_view(node):
+    """Whether a node is off the screen, or clipped away by a box it is in: one the browser scrolls to when it takes the focus."""
+    return bool(node.get('state', {}).get('offscreen') or node.get('clippedBy') is not None)
 
 
 def node_of(snap, uid): return next((n for n in snap['nodes'] if n['uid'] == uid), None)
@@ -677,6 +682,18 @@ def before_typing(trees, snap, node, event, typed_at):
         found = node_of_element(earlier, event)
         if found is not None: return earlier, found
     return snap, node
+
+
+def not_yet_shut(trees, snap, node, event):
+    """(the tree and the node that tell a focus move) without the `disabled` that the element took after the focus. A move to an element that was off the screen waits for a tree of the scrolled page (`waits_for_scroll`), and by
+    that read the page may have shut the button the focus is on (a carousel that reached its last slide, A11-866): NVDA said what the button was when it took the focus. An element that was on the screen is told from `snap`, which
+    shows what the page's own focus handler did to it."""
+    if node.get('restriction') != 'disabled' or event.get('backendNodeId') is None: return snap, node
+    before = tree_in_force(trees, event['t'])
+    was = None if before is None else node_of(before, node['uid'])
+    if was is None or was.get('restriction') == 'disabled' or not out_of_view(was): return snap, node
+    told = {key: value for key, value in node.items() if key != 'restriction'}
+    return dict(snap, nodes=[told if other is node else other for other in snap['nodes']]), told
 
 
 def grafted_focus(page, event):
@@ -892,12 +909,14 @@ class Predictor:
         offscreen = judged is not None and stays_off_screen(page.trees, node, judged)
         geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
         if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
+        tree_at = None if snap is page.last else snap['t']
+        if judged is not None: snap, node = not_yet_shut(page.trees, snap, node, judged)
         focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event), shown=shown_on_focus(event))
         if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, node['uid'])
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         frame_document = event is not None and bool(event.get('frame'))
-        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=None if snap is page.last else snap['t'], **({'stop_if_silent': True} if frame_document else {}), **geometry)
+        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **({'stop_if_silent': True} if frame_document else {}), **geometry)
         self.read_from(page.last)
         page.focus_uid, page.focus_name = node['uid'], name
         return told
