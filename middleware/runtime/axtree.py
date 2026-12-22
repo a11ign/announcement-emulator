@@ -9,7 +9,7 @@ What the DevTools protocol does not say is worked out here from what it does:
   * the table model (where a cell is, what it spans, `aria-rowindex` / `aria-colindex`, its header cells), the position in a set and the size of one are worked out from the tree and the page's attributes by Chromium's own rules
     (AXTableInfo; AXTree::ComputeSetSizePosInSet, AXNode::GetOrderedSet), and not read from the AXNode that Chromium holds. A11-229 held each to the tree the companion extension gave for the same pages, recorded before the extension was removed (fixtures/structure);
   * the default action verb is Chromium's `AXObject::Action`: a page's own click listener (DOMSnapshot's `isClickable` less what the browser does itself, and, for a <label>, the console's `getEventListeners`) makes a node `click`;
-  * `visited` is known of one link only, the one to the page's own address (the page has just been visited, A11-809); `visited` of any other link, `default`, `offscreen` beyond the viewport, the document's text selection and the node's `nameFrom` beyond the first source are not known, or are guessed (each is marked below).
+  * `visited`, `default`, `offscreen` beyond the viewport, the document's text selection and the node's `nameFrom` beyond the first source are not known, or are guessed (each is marked below).
 Not forced, because the protocol does not give it (A11-229, listed with the units it costs in the write-up): ICU's word and sentence starts; the names of the parts inside a date or time field (the protocol computes "Day Day" where the extension has
 "Day When"); the value of a colour field and the file field's "No file chosen"; ARIA radio buttons outside a radio group (Chromium groups them); the `relevant` a live region has by default; a label's listener in a frame; and, for a node with no
 action at all, the extension's `none` where this says `clickAncestor` (a listener on the document is not one DOMSnapshot sees, and neither is spoken).
@@ -685,7 +685,6 @@ class Converter:
         if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predict.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
-        if role == 'link' and self.is_the_page(props.get('url'), page): state['visited'] = True
         if role == 'genericContainer' and not d and parent_role in TEXT_FIELDS: out['htmlTag'] = 'div'; out['display'] = 'flow-root'      # the editor Chromium puts inside a text field is in a closed shadow root: not in the snapshot
         if (d.get('tag') == 'button' and attrs.get('type', 'submit') == 'submit') or (d.get('tag') == 'input' and out.get('inputType') in ('submit', 'image')): out['_submit'] = True
         out['state'] = state
@@ -699,12 +698,6 @@ class Converter:
         out['_props'] = props
         out['_dom'] = {'attrs': attrs, 'tag': d.get('tag'), 'form': d.get('form')}
         return out
-
-    @staticmethod
-    def is_the_page(url, page):
-        """Whether a link's resolved address is exactly the address of the page it is on, which the browser has in its history because it is showing it (A11-809). A link that adds a fragment, an empty one too, is another address.
-        The page's own fragment is left out, so that a page that moves within itself does not change which links were visited."""
-        return bool(url) and url == page['url'].partition('#')[0]
 
     @staticmethod
     def native_action(tag, attrs):

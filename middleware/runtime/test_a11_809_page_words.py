@@ -10,28 +10,10 @@ def raw_of(name):
     with gzip.open(os.path.join(HERE, 'fixtures', 'a11-809', f'{name}.json.gz'), 'rt') as f: return json.load(f)
 
 
-class OwnAddress(unittest.TestCase):
-    """P04: NVDA says `visited` of a link to the page it is on, which the browser has just visited. The page is at http://a11-809.test/."""
-    def links(self, raw=None):
-        tree = axtree.Converter().convert(raw or raw_of('own-address-and-number'))
-        return {n.get('htmlId'): n['state'].get('visited', False) for n in tree['nodes'] if n['role'] == 'link'}
-
-    def test_a_link_to_the_pages_own_address_is_visited_and_no_other_is(self):
-        self.assertEqual(self.links(), {'own': True, 'root': True, 'part': False, 'hash': False, 'other': False, 'query': False})
-
-    def test_a_page_that_moved_within_itself_keeps_the_same_links_visited(self):
-        raw = raw_of('own-address-and-number'); raw['page']['url'] += '#part'
-        self.assertEqual({k for k, v in self.links(raw).items() if v}, {'own', 'root'})
-
-    def test_no_link_is_visited_on_a_page_at_another_address(self):
-        raw = raw_of('own-address-and-number'); raw['page']['url'] = 'http://a11-809.test/elsewhere'
-        self.assertEqual(set(self.links(raw).values()), {False})
-
-
 class NumberField(unittest.TestCase):
     """P07: Tab selects a number field's value, and the caret of that type cannot be asked."""
     def test_the_selected_value_of_a_number_field_is_known(self):
-        tree = axtree.Converter().convert(raw_of('own-address-and-number'))
+        tree = axtree.Converter().convert(raw_of('number-field'))
         field = tree['nodes'][tree['focusIx']]
         self.assertEqual((field['role'], field['textSelStart'], field['textSelEnd']), ('spinButton', 0, 1))
 
@@ -49,6 +31,16 @@ class AlternativeText(unittest.TestCase):
 
     def test_generated_text_with_no_alternative_is_as_it_was(self):
         self.assertEqual(self.texts('Plain'), ('Plain words', ['Plain ', 'words']))
+
+
+class Patched(unittest.TestCase):
+    """A later read of a page that has not changed in shape is a patch of the last one (incremental.py): it says what a full conversion says."""
+    def test_a_patched_tree_holds_the_drawn_text_and_the_number_fields_selection(self):
+        for name in ('number-field', 'alternative-text'):
+            raw = raw_of(name); converter = axtree.Converter(); first = converter.convert(raw, retain=True)
+            patched = converter.patch({n['nodeId']: n for n in raw['ax']}, [n['nodeId'] for n in raw['ax']], [], converter.context.dom, raw['page'], raw['viewport'])
+            self.assertEqual(patched, first, name)
+            self.assertEqual(patched, axtree.Converter().convert(raw_of(name)), name)
 
 
 if __name__ == '__main__': unittest.main()
