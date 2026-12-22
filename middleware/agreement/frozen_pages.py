@@ -83,6 +83,10 @@ ONE_STATE_PAGES = {
         ('case"redirect":return void xe();', 'case"redirect":return;'),
         ('(e=>{n()&&e.preventDefault()},[n])', '(e=>{},[n])'),
     )}},
+    # The "Subscribe Now" button opens the live subscription site on any key, so the Tab that should move past it sent the window away, and the rest of the walk read that site. Enter and Space still press it.
+    'https://www.bostonglobe.com/': {'script_edits': {'/pf/dist/components/combinations/default.js': (
+        ('onClick:i,onKeyDown:i,children:r', 'onClick:i,children:r'),
+    )}},
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
 REWRITTEN_TYPES = HTML_TYPES + ('text/css', 'text/javascript', 'application/javascript', 'application/x-javascript', 'application/json')

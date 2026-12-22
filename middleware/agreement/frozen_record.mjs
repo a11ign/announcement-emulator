@@ -13,7 +13,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-const VIEWPORT = { width: 1008, height: 729 };      // the corpus project's, which is the fleet's window
+export const VIEWPORT = { width: 1008, height: 729 };      // the corpus project's, which is the fleet's window
 const LOAD_TIMEOUT_MS = 60_000;
 const QUIET_TIMEOUT_MS = 30_000;
 const SETTLE_MS = 5_000;
@@ -50,9 +50,8 @@ const census = () => ({
   links: document.querySelectorAll("a[href], area[href], [role=link]").length,
 });
 
-/** Refuse every http request of `page` to a host other than `url`'s; the list returned fills with the addresses it tried to navigate itself to. The served policy stops what a page fetches, not where its script sends the window. */
-async function holdToServer(context, page, url) {
-  const left = [];
+/** Refuse every http request of `page` to a host other than `url`'s; `left` fills with the addresses it tried to navigate itself to. The served policy stops what a page fetches, not where its script sends the window. */
+export async function holdToServer(context, page, url, left) {
   const served = new URL(url).origin;
   await context.route(/^https?:/, (route) => {
     const request = route.request();
@@ -60,7 +59,6 @@ async function holdToServer(context, page, url) {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) left.push(request.url());
     return route.abort();
   });
-  return left;
 }
 
 /** Listen for the JavaScript dialogs `page` opens, from now on: each is dismissed (a page waits on it, and the load would stall) and its type kept in the list returned (A11-739: a page that opens one on load is no exam page; the frozen server blocking ad scripts made 18143 and 18321 open an anti-adblock `confirm()`). */
@@ -80,11 +78,11 @@ export async function readPage(browser, url, { har, held = false } = {}) {
     viewport: VIEWPORT, serviceWorkers: "block",      // a service worker would answer requests the HAR then lacks
     ...(har ? { recordHar: { path: har, content: "embed", mode: "full" } } : {}),
   });
-  let left = [];
+  const left = [];
   try {
     const page = await context.newPage();
     const dialogs = recordDialogs(page);
-    if (held) left = await holdToServer(context, page, url);
+    if (held) await holdToServer(context, page, url, left);
     const response = await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
     if (response && response.status() >= 400) return { error: `the page answered ${response.status()}` };
     await settle(page);

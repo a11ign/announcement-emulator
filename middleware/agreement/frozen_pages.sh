@@ -3,13 +3,14 @@
 #
 #     middleware/agreement/frozen_pages.sh record      <dev-pages.json>       save each page once and build its snapshot (--concurrency <n> goes to frozen_record.mjs)
 #     middleware/agreement/frozen_pages.sh serve-start <bind address> [port]  serve them (in the background) on that one address, from port 18100
-#     middleware/agreement/frozen_pages.sh gate        <dev-pages.json> <out frozen-pages.json>   the fidelity gate; writes the frozen pages file
+#     middleware/agreement/frozen_pages.sh gate        <dev-pages.json> <out frozen-pages.json>   the fidelity gate and the local half of the join check (frozen_join.py, about a minute a page); writes the frozen pages file
 #     middleware/agreement/frozen_pages.sh serve-stop
 #     middleware/agreement/frozen_pages.sh serving                            exit 0 when the shared server (a user service on the agents host, A11-722) serves this FROZEN_HOME, else 1
 #     middleware/agreement/frozen_pages.sh service-install <bind address> [port]   install and start that service from a fixed checkout of main (run again: it moves to the current main)
 #     middleware/agreement/frozen_pages.sh service-uninstall
 #     (serve-start, serve-stop and record exit 3 while the service runs: a run never starts, stops or rewrites the shared server. `serve-start --own <address> <port>` and `serve-stop --own` are for a server of a run's own, on its own FROZEN_HOME and a port from 18300)
 #     middleware/agreement/frozen_pages.sh collect     <fleet job ID>          fetch a finished capture job's records into $FROZEN_RECORDS_DIR (default $FROZEN_HOME/records; A11-644 collects into $FROZEN_HOME/records-1920x1080, so that A11-630's stay)
+#     middleware/agreement/frozen_pages.sh join        <frozen-pages.json>     the fleet half of the join check, after collect: exits 1 naming each page its captures refuse
 #     middleware/agreement/frozen_pages.sh read frozen                         Foresay reads the served pages in each build
 #     middleware/agreement/frozen_pages.sh read live   <frozen-pages.json>     the same pages at their live addresses, with the same installed package
 #     middleware/agreement/frozen_pages.sh score       <frozen-pages.json> <out dir>
@@ -109,7 +110,8 @@ gate() {
   dev="$(realpath "${1:?the development pages file}")"; out="$(realpath -m "${2:?the frozen pages file to write}")"
   serve_running || die "no server is running (serve-start first)"
   stamp "loading the snapshots"; browse census "$HOME_DIR/serve.json" "$HOME_DIR/snapshot-census.json"
-  python3 "$HERE/frozen_pages.py" check "$HOME_DIR/hars/census.json" "$HOME_DIR/snapshot-census.json" "$HOME_DIR/check.json"
+  python3 "$HERE/frozen_pages.py" check "$HOME_DIR/hars/census.json" "$HOME_DIR/snapshot-census.json" "$HOME_DIR/fidelity.json"
+  stamp "the join check"; (cd "$(first_project)" && python3 "$HERE/frozen_join.py" local "$HOME_DIR/serve.json" "$HOME_DIR/check.json" --check "$HOME_DIR/fidelity.json")
   # a page carries the viewport its records say where there are records of it: none at a first gate, the last capture's at a later one
   if [ -d "$FROZEN_RECORDS_DIR" ]; then
     python3 "$HERE/frozen_pages.py" pages "$dev" "$HOME_DIR/serve.json" "$out" --real "$HOME_DIR/frozen-pages-real.json" --check "$HOME_DIR/check.json" --records "$FROZEN_RECORDS_DIR"
@@ -131,6 +133,8 @@ collect() {
   fleet job fetch "$job" --to "$HOME_DIR/job"
   python3 "$HERE/frozen_pages.py" collect "$HOME_DIR/job/$job" "$FROZEN_RECORDS_DIR"
 }
+
+join() { python3 "$HERE/frozen_join.py" records "$FROZEN_RECORDS_DIR" "${1:?the frozen pages file}" "$HOME_DIR/join.json"; }
 
 # ---- one reading of every page of a side in each build, as dev_loop.sh's read_pages reads the development set
 read_side() {
@@ -260,7 +264,7 @@ service_uninstall() {
   echo "$SERVICE is removed (its checkout and $HOME_DIR stay)"
 }
 
-command="${1:?record, serve-start, gate, serve-stop, collect, read, score, serving, service-install or service-uninstall}"; shift
+command="${1:?record, serve-start, gate, serve-stop, collect, join, read, score, serving, service-install or service-uninstall}"; shift
 mkdir -p "$HOME_DIR"
 case "$command" in
   record) record "$@" ;;
@@ -271,6 +275,7 @@ case "$command" in
   service-uninstall) service_uninstall ;;
   gate) gate "$@" ;;
   collect) collect "$@" ;;
+  join) join "$@" ;;
   read) read_side "$@" ;;
   score) score "$@" ;;
   *) die "unknown command $command" ;;
