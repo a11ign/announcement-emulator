@@ -1,0 +1,1634 @@
+{
+ "readings": {
+  "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2": {
+   "inFigure": 12940,
+   "all": 13334,
+   "agreed": 12478,
+   "byKind": {
+    "fleet-differs": 51,
+    "not-reached": 34,
+    "page-state": 276,
+    "unfinished-sweep": 33
+   },
+   "byChannel": {
+    "field": 2,
+    "formFields": 14,
+    "frames": 3,
+    "graphics": 48,
+    "headings": 38,
+    "landmarks": 12,
+    "links": 109,
+    "lists": 8,
+    "stops": 153,
+    "title": 1,
+    "typed": 6
+   }
+  },
+  "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2": {
+   "inFigure": 12940,
+   "all": 13334,
+   "agreed": 12554,
+   "byKind": {
+    "fleet-differs": 51,
+    "not-reached": 34,
+    "page-state": 276,
+    "unfinished-sweep": 33
+   },
+   "byChannel": {
+    "field": 2,
+    "formFields": 14,
+    "frames": 3,
+    "graphics": 48,
+    "headings": 38,
+    "landmarks": 12,
+    "links": 109,
+    "lists": 8,
+    "stops": 153,
+    "title": 1,
+    "typed": 6
+   }
+  },
+  "159.0.8154.6/production-exam-4-nvda-2026-3-2": {
+   "inFigure": 5038,
+   "all": 5078,
+   "agreed": 4920,
+   "byKind": {
+    "fleet-differs": 30,
+    "not-reached": 10
+   },
+   "byChannel": {
+    "field": 2,
+    "graphics": 13,
+    "headings": 1,
+    "landmarks": 1,
+    "links": 14,
+    "stops": 3,
+    "typed": 6
+   }
+  },
+  "160.0.8195.19/production-exam-4-nvda-2026-3-2": {
+   "inFigure": 5038,
+   "all": 5078,
+   "agreed": 4912,
+   "byKind": {
+    "fleet-differs": 30,
+    "not-reached": 10
+   },
+   "byChannel": {
+    "field": 2,
+    "graphics": 13,
+    "headings": 1,
+    "landmarks": 1,
+    "links": 14,
+    "stops": 3,
+    "typed": 6
+   }
+  },
+  "159.0.8154.6/production-exam-5-nvda-2026-3-2": {
+   "inFigure": 8081,
+   "all": 8937,
+   "agreed": 7862,
+   "byKind": {
+    "fleet-differs": 173,
+    "page-state": 677,
+    "unfinished-sweep": 6
+   },
+   "byChannel": {
+    "field": 3,
+    "formFields": 47,
+    "frames": 4,
+    "graphics": 42,
+    "headings": 94,
+    "landmarks": 25,
+    "links": 309,
+    "lists": 22,
+    "stops": 289,
+    "title": 3,
+    "typed": 18
+   }
+  },
+  "160.0.8195.19/production-exam-5-nvda-2026-3-2": {
+   "inFigure": 8081,
+   "all": 8937,
+   "agreed": 7836,
+   "byKind": {
+    "fleet-differs": 173,
+    "page-state": 677,
+    "unfinished-sweep": 6
+   },
+   "byChannel": {
+    "field": 3,
+    "formFields": 47,
+    "frames": 4,
+    "graphics": 42,
+    "headings": 94,
+    "landmarks": 25,
+    "links": 309,
+    "lists": 22,
+    "stops": 289,
+    "title": 3,
+    "typed": 18
+   }
+  }
+ },
+ "groups": [
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18103/",
+   "channel": "frames",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18104/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18105/",
+   "channel": "field",
+   "kind": "not-reached",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18105/",
+   "channel": "typed",
+   "kind": "not-reached",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18107/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18107/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18107/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18107/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "field",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 8
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 10
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 32
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 95
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "stops",
+   "kind": "not-reached",
+   "units": 27
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 123
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18117/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18139/home.html",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18144/",
+   "channel": "graphics",
+   "kind": "unfinished-sweep",
+   "units": 33
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18150/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "frames",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 14
+  },
+  {
+   "reading": "159.0.8154.6/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18103/",
+   "channel": "frames",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18104/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18105/",
+   "channel": "field",
+   "kind": "not-reached",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18105/",
+   "channel": "typed",
+   "kind": "not-reached",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18107/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18107/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18107/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18107/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "field",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18109/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 8
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 10
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 32
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 95
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "stops",
+   "kind": "not-reached",
+   "units": 27
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 123
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18116/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18117/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18139/home.html",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18144/",
+   "channel": "graphics",
+   "kind": "unfinished-sweep",
+   "units": 33
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18150/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "frames",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 14
+  },
+  {
+   "reading": "160.0.8195.19/frozen-pages-1920x1080-nvda-2026-3-2",
+   "page": "http://capture-host:18157/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18506/",
+   "channel": "field",
+   "kind": "not-reached",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18507/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18507/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18507/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18509/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18509/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 8
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18511/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18515/",
+   "channel": "field",
+   "kind": "not-reached",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18515/",
+   "channel": "stops",
+   "kind": "not-reached",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18515/",
+   "channel": "typed",
+   "kind": "not-reached",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18516/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18516/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18521/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18535/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18535/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18537/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18506/",
+   "channel": "field",
+   "kind": "not-reached",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18507/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18507/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18507/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18509/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18509/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 8
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18511/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18515/",
+   "channel": "field",
+   "kind": "not-reached",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18515/",
+   "channel": "stops",
+   "kind": "not-reached",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18515/",
+   "channel": "typed",
+   "kind": "not-reached",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18516/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18516/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18521/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18535/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18535/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-4-nvda-2026-3-2",
+   "page": "http://capture-host:18537/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18606/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18608/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18608/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 21
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18608/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 74
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 81
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "frames",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 7
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 17
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18633/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 11
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 12
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 52
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18657/",
+   "channel": "graphics",
+   "kind": "unfinished-sweep",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 8
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 16
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 30
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 81
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 98
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 17
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 44
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 61
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 109
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18685/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18686/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18686/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18686/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18689/",
+   "channel": "field",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18689/",
+   "channel": "typed",
+   "kind": "fleet-differs",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18712/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18712/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18712/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18606/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18608/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18608/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 21
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18608/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 74
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 81
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18628/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "frames",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 7
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 17
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18630/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18633/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 11
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 12
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 52
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18634/",
+   "channel": "lists",
+   "kind": "fleet-differs",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18657/",
+   "channel": "graphics",
+   "kind": "unfinished-sweep",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 8
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 16
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 30
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 81
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 98
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18660/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 17
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 44
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 61
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 109
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18663/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18685/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18686/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18686/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18686/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18689/",
+   "channel": "field",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18689/",
+   "channel": "typed",
+   "kind": "fleet-differs",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18712/",
+   "channel": "formFields",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18712/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19/production-exam-5-nvda-2026-3-2",
+   "page": "http://capture-host:18712/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  }
+ ]
+}
