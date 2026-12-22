@@ -6,7 +6,7 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py build-all <har dir> <snapshots dir> [--clock <ISO>]     `build` for every page frozen_record.mjs recorded (<har dir>/census.json)
     python3 frozen_pages.py set-clock <snapshots dir> <ISO>                         the clock of every snapshot under the folder, bodies untouched (A11-754)
     python3 frozen_pages.py set-clock-from-records <snapshots dir> <serve.json> <records dir>  each snapshot's clock: the earliest capturedAt of the fleet's records of its page (A11-765)
-    python3 frozen_pages.py set-timers <snapshots dir> frozen|live                  whether the pages' own timers of 1 s or more run, for every snapshot under the folder, bodies untouched (A11-764)
+    python3 frozen_pages.py set-timers <snapshots dir> frozen|live                  whether the pages' own timers of 1 s or more run, for every snapshot under the folder but those ONE_STATE_PAGES sets itself, bodies untouched (A11-764)
     python3 frozen_pages.py serve     <snapshots dir> --bind <address> --base-port <port> --out <serve.json>     one server for each page, page i on base port + i, until SIGINT or SIGTERM
     python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
     python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>] [--records <records dir>]     the frozen pages file, its host written as `capture-host`; with the records of a capture, each page's `viewport` (capture_viewport.py)
@@ -53,6 +53,15 @@ CONSENT_MANAGEMENT = {
     ),
     # OneTrust served from the page's own origin: a path holding one of these is blocked on any host, case ignored
     'script_names': ('otSDKStub', 'otBannerSdk', 'OtAutoBlock', 'optanon'),
+}
+# Pages whose recording does not replay as one page (A11-813), by the snapshot's own address: two captures of one of them drew different content, and self-agreement read the difference as the screen reader's. Extend the list here.
+# Kept here, not in a snapshot's index.json, so that a page recorded again keeps it.
+ONE_STATE_PAGES = {
+    # On a scroll this script replaces the products the server sent with its own tiles, so a capture reads one set or the other. Without it the page is the server's HTML.
+    'https://www.homedepot.com/': {'unserved_scripts': ('HomepageMetadataContainer.',)},
+    # carousels that turn by themselves: their timers are frozen, as `set-timers` does for a whole home
+    'https://www.justice.gov/': {'timers': 'frozen'},
+    'https://www.vitacost.com/': {'timers': 'frozen'},
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
 REWRITTEN_TYPES = HTML_TYPES + ('text/css', 'text/javascript', 'application/javascript', 'application/x-javascript', 'application/json')
@@ -406,6 +415,17 @@ def is_consent_script(url):
     return any(name.lower() in path for name in CONSENT_MANAGEMENT['script_names'])
 
 
+def is_unserved_script(address, url):
+    """Whether one recorded address is a script its page is served without (ONE_STATE_PAGES): a .js file whose path holds a listed name. It answers as one never recorded."""
+    path = urllib.parse.urlsplit(url).path
+    return path.endswith('.js') and any(name in path for name in ONE_STATE_PAGES.get(address, {}).get('unserved_scripts', ()))
+
+
+def timers_of(index):
+    """The timers mode one snapshot is served with: its page's own in ONE_STATE_PAGES, else its index's, so `set-timers` does not reach a listed page."""
+    return ONE_STATE_PAGES.get(index['address'], {}).get('timers') or index.get('timers')
+
+
 class SnapshotHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -419,7 +439,8 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         method = 'GET' if self.command == 'HEAD' else self.command
         urls = recorded_urls(self.index, self.path)
         if any(is_consent_script(url) or is_blocked_player(url) for url in urls): return self.answer_empty()
-        entry = next((e for e in (self.index['entries'].get(f'{method} {url}') for url in urls) if e), None)
+        unserved = any(is_unserved_script(self.index['address'], url) for url in urls)
+        entry = None if unserved else next((e for e in (self.index['entries'].get(f'{method} {url}') for url in urls) if e), None)
         body = b''
         if entry:
             with open(os.path.join(self.snapshot, entry['file']), 'rb') as f: body = f.read()
@@ -433,8 +454,8 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         if self.command != 'HEAD': self.wfile.write(body)
 
     def with_scripts(self, body):
-        """The page's HTML with the clock script, then the timers script, first in its head: each only where the snapshot's index asks for it."""
-        scripts = (clock_script(self.index['clock']) if self.index.get('clock') else '') + (timers_script() if self.index.get('timers') == 'frozen' else '')
+        """The page's HTML with the clock script, then the timers script, first in its head: the clock where the snapshot's index holds one, the timers where `timers_of` says frozen."""
+        scripts = (clock_script(self.index['clock']) if self.index.get('clock') else '') + (timers_script() if timers_of(self.index) == 'frozen' else '')
         if not scripts: return body
         return insert_first_in_head(body.decode('utf-8', 'surrogateescape'), scripts).encode('utf-8', 'surrogateescape')
 
@@ -478,7 +499,7 @@ def serve(root, bind, base_port, out):
     for server, _ in found: threading.Thread(target=server.serve_forever, daemon=True).start()
     write_json(out, {'bind': bind, 'pages': [page for _, page in found]})
     indexes = [load(os.path.join(directory, 'index.json')) for directory in snapshot_dirs(root)]
-    with_a_clock, with_frozen_timers = sum(1 for index in indexes if index.get('clock')), sum(1 for index in indexes if index.get('timers') == 'frozen')
+    with_a_clock, with_frozen_timers = sum(1 for index in indexes if index.get('clock')), sum(1 for index in indexes if timers_of(index) == 'frozen')
     print(f'ready {len(found)} pages, {with_a_clock} with a clock, {with_frozen_timers} with frozen timers', flush=True)
     stop.wait()
     for server, _ in found: server.shutdown(); server.server_close()

@@ -121,6 +121,15 @@ Fixed, with the pages in [`frozen-pages.json`](frozen-pages.json), before the fi
 - **The live side** is the same pages at their live addresses, read by the same package in the same session, against the records their rounds committed.
 - **The measure** is unchanged: `measure_round.sh`, `round.py report`, `round2_records.py bars` and `causes`.
 
+## Pages served in one state
+
+Some pages draw different content from one capture to the next (A11-813, 2026-12-22), and self-agreement counts the difference against the screen reader. `ONE_STATE_PAGES` in `frozen_pages.py` lists the ones with a fix under which four passes of one release agreed, on each of two releases (the two releases still read a page differently from each other):
+
+- **homedepot.com** is served without its homepage script. On a scroll that script replaces the products the server sent with tiles of its own, so a capture read one set or the other. The page served now holds the server's products and lacks the tiles.
+- **justice.gov and vitacost.com** have their timers of a second or more frozen (A11-764), so their carousels do not turn.
+
+A reading of these three taken before the server was updated is not comparable with one taken after. That includes the fleet records committed for this round, which `dev_loop.sh` scores against: for these three pages they are stale until the development set is captured again (A11-813 step 5). `set-timers` does not reach the two pages listed with their own timers mode. Two other pages also differed and are not listed, because no fix was found: walmart.com (which promo tiles are present; freezing its timers did not stop it) and abc.net.au/news (which images are present).
+
 ## The shared server
 
 The development pages are served by one **user service on the agents host**, `announcement-emulator-frozen-pages.service`, from port 18100. The fleet's quick checks and gates and Foresay's measure tickets read it, so no run owns its lifetime (A11-722). The block **18100-18299 is reserved to it**: it serves 84 pages today, to 18183.
