@@ -2,13 +2,15 @@
 # A11-627: one pass of the development loop. The package of this working tree reads the development set (the pages of the committed agreement rounds: SEEN pages) on this host, the readings are scored with the current
 # measure (measure_round.sh, round.py, round2_records.py: unchanged), and the pass prints its DEVELOPMENT figure, the class table and the top miss causes. Never the production figure: that is a fresh held-out round.
 #
-#     middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only] [--record]
-#     middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only] --only <port,port,...>
+#     middleware/agreement/dev_loop.sh <out dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build] [--pass <n>]
+#     middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--record] [--primary-only] [--no-build] [--pass <n>]
 #     middleware/agreement/dev_loop.sh <out dir> [--primary-only] --score-only <readings dir> <reading>
 #
-# The default is a pass: it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
+# A pass (--full, after a batch of fixes; the reason is written into pass.json): it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
 # ANNOUNCEMENT_EMULATOR_PATH cache, as the rounds did), reads the pages with the corpus project, then scores. --no-build reads with the projects as the last pass left them (nothing of the runtime changed).
-# --only reads the saved pages on those ports alone (A11-868: a short pass, such as a check of the shards) and ends before scoring: it writes pass.json and no figure, and its readings are never scored.
+# --only (A11-876, after a fix) reads the saved pages asked for and the guard pages (guard-pages.txt) alone, and scores them BEFORE (the pass --before names, else the last full one on this host) and AFTER (only_pages.py:
+# these pages only, not the figure). It writes only-pages.txt, only-pages.json and pass.json, no dev-figure.json and no scored/, and the full scorer refuses its readings. With --record it keeps their recordings,
+# and leaves recordings/current where it is. A full pass that read and scored every build is named as the last one on this host.
 # --record also keeps what a reading is made of beside it (A11-646): each runtime's recording (AE_RECORD) and each batch's report.json, run.json and records-<i>.json, under readings/pass-<n>/<build>/batches/, and
 # readings/pass-<n>/recordings.json; $DEV_LOOP_HOME/recordings/current points at the pass. replay_pass.sh scores a pass that changes the predictor alone from them, in minutes (results/dev-loop/replay.md).
 # --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos). <out dir> is then that of
@@ -21,6 +23,47 @@
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 8; under `atomaut budget run` no more than
 # the jobs leased, the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read in min(8, jobs) SHARDS by default (the opening line of each build says how many and why); SHARDS=<n> overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 set -eu
+refused() { echo "dev_loop.sh: $*" >&2; exit 2; }
+forms() {
+  cat >&2 <<'FORMS'
+dev_loop.sh: name the pages, or say why the whole set is read:
+  dev_loop.sh <out> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build]
+      after a fix: the pages it is for, before and after
+  dev_loop.sh <out> --full "<why>" [--record] [--primary-only]
+      after a batch of fixes: the whole set, by the Owner or by a ticket that says so
+FORMS
+  exit 2
+}
+# the arguments are read and checked before the run takes a scope, the lock or a build, so that a wrong command costs nothing. In a function: its `shift` leaves the script's own arguments for the run in the scope
+OUT=""; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""; BEFORE=""; FULL=""; FULL_ASKED=""
+read_arguments() {
+  OUT="${1:?the output directory}"; shift
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --pass) PASS="${2:?a number}"; shift 2 ;;
+      --no-build) BUILD=""; shift ;;
+      --primary-only) PRIMARY_ONLY=1; shift ;;      # read and score the primary rounds alone: the secondary ones are read now and then
+      --record) RECORD=1; shift ;;      # keep the recordings of the runtimes, so that a change to the predictor alone is scored by replay_pass.sh
+      --only) ONLY="${2:?the ports (18527,18521), worst:<n> or cause:<name>}"; shift 2 ;;
+      --before) BEFORE="${2:?the out directory of a pass or a replay}"; shift 2 ;;
+      --full) [ $# -ge 2 ] || refused "--full takes the reason the whole set is read"
+        case "$2" in --*) refused "--full takes the reason the whole set is read, and $2 is an option" ;; esac
+        FULL="$2"; FULL_ASKED=1; shift 2 ;;
+      --score-only) SCORE_ONLY="${2:?the readings directory}"; READING="${3:?the reading, e.g. devtools-macos}"; shift 3 ;;
+      *) refused "unknown option $1" ;;
+    esac
+  done
+}
+IN_SCOPE=""; if [ "${1:-}" = --in-scope ]; then IN_SCOPE=1; shift; fi
+[ $# -gt 0 ] || forms
+read_arguments "$@"
+[ -z "$ONLY" ] || [ -z "$SCORE_ONLY" ] || refused "--only reads a few pages and scores them itself: the full scorer takes no few pages"
+[ -z "$ONLY" ] || [ -z "$FULL_ASKED" ] || refused "--only reads a few pages and --full the whole set: give one"
+[ -z "$FULL_ASKED" ] || [ -z "$SCORE_ONLY" ] || refused "--full is the reason of a pass that reads, and --score-only reads nothing"
+[ -z "$FULL_ASKED" ] || [ -n "$(printf '%s' "$FULL" | tr -d '[:space:]')" ] || refused "--full takes the reason the whole set is read"
+[ -n "$ONLY$FULL_ASKED$SCORE_ONLY" ] || forms
+[ -n "$ONLY" ] || [ -z "$BEFORE" ] || refused "--before is for --only: the whole set is judged by dev_loop.py keep"
+[ -z "$RECORD" ] || [ -z "$SCORE_ONLY" ] || refused "--record is for a pass that reads (a score-only pass has no runtime to record)"
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
 # The run always starts itself in a scope of its own: the caller's control group, however it is limited, is not the run's. Inside it (--in-scope) the kernel is asked whether it is held so, and a scope that is
@@ -34,12 +77,11 @@ held() {
   case "$high" in ''|*[!0-9]*) return 1 ;; esac
   [ "$max" = max ] && [ "$high" -le "$(less_headroom MemTotal)" ]
 }
-if [ "${1:-}" != --in-scope ]; then
+if [ -z "$IN_SCOPE" ]; then
   room="$(less_headroom MemAvailable)"
   [ "$room" -ge $((4 * GIB)) ] || { echo "dev_loop.sh: less than 4 GB is free beside the 8 GB left to the host: not read" >&2; exit 1; }
   exec systemd-run --user --scope --quiet -p MemoryHigh="$room" -p OOMPolicy=continue sh "$0" --in-scope "$@"
 fi
-shift
 held || { echo "dev_loop.sh: the scope did not hold the run's memory back: not read" >&2; exit 1; }
 # Chromium asks systemd, over the session bus, for a scope of its own for itself and its children: out of this one and of its cap. With no bus it stays.
 export DBUS_SESSION_BUS_ADDRESS=disabled:
@@ -50,23 +92,18 @@ HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 # round three's listed pair, until a later round lists others: <chromium build>=<@playwright/test version>
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 LINUX=devtools-linux
-OUT="${1:?the output directory}"; shift
-SHARDS_ASKED="${SHARDS:-}"; SHARDS=1; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --pass) PASS="${2:?a number}"; shift 2 ;;
-    --no-build) BUILD=""; shift ;;
-    --primary-only) PRIMARY_ONLY=1; shift ;;      # read and score the primary rounds alone: a pass that judges a fix needs no more, and the secondary ones are read now and then
-    --record) RECORD=1; shift ;;      # keep the recordings of the runtimes, so that a pass that changes the predictor alone is scored by replay_pass.sh
-    --only) ONLY="${2:?the ports, e.g. 18527,18505}"; shift 2 ;;
-    --score-only) SCORE_ONLY="${2:?the readings directory}"; READING="${3:?the reading, e.g. devtools-macos}"; shift 3 ;;
-    *) echo "dev_loop.sh: unknown option $1" >&2; exit 2 ;;
-  esac
-done
-[ -z "$ONLY" ] || [ -z "$SCORE_ONLY$RECORD" ] || { echo "dev_loop.sh: --only reads a few pages: they are neither scored nor recorded" >&2; exit 2; }
+SHARDS_ASKED="${SHARDS:-}"; SHARDS=1
+# the pages of --only are chosen, and their BEFORE found, before anything is built or read; worst:<n> and cause:<name> become ports here. BEFORE is held by its folder, so that a pass that ends meanwhile does not move it
+ASKED=""; GUARD=""
+if [ -n "$ONLY" ]; then
+  selected="$(python3 "$HERE/only_pages.py" select "$ONLY" --out "$OUT" ${BEFORE:+--before "$BEFORE"})" || exit 2
+  BEFORE="$(printf '%s\n' "$selected" | sed -n 1p)"; ASKED="$(printf '%s\n' "$selected" | sed -n 2p)"; GUARD="$(printf '%s\n' "$selected" | sed -n 3p)"
+fi
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 START=$(date +%s)
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
+# the commit that is built and read, taken before the build touches the tree
+COMMIT=""; [ -n "$SCORE_ONLY" ] || COMMIT="$(python3 "$HERE/replay_pass.py" commit)"
 
 # ---- the pages: the rounds listed in rounds.txt, as one file
 ROUND_DIRS=""
@@ -97,7 +134,7 @@ done < "$MW/results/dev-loop/rounds.txt"
 mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"
 # shellcheck disable=SC2086
 python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
-[ -z "$ONLY" ] || python3 "$HERE/dev_loop.py" only "$PAGES" "$ONLY" || exit 2
+[ -z "$ONLY" ] || python3 "$HERE/dev_loop.py" only "$PAGES" "$ASKED${GUARD:+,$GUARD}" || exit 2
 
 if [ -z "$SCORE_ONLY" ]; then
   # one reading at a time on this host, whatever DEV_LOOP_HOME it works in: the lock is held while this shell or a reading of its runs (the servers it starts close it)
@@ -109,8 +146,10 @@ if [ -z "$SCORE_ONLY" ]; then
 else
   READINGS="$(cd "$SCORE_ONLY" && pwd)"
   [ ! -f "$READINGS/only.txt" ] || { echo "dev_loop.sh: $READINGS holds only the pages of --only $(cat "$READINGS/only.txt"): it is not scored" >&2; exit 2; }
-  [ -z "$RECORD" ] || { echo "dev_loop.sh: --record is for a pass that reads (a score-only pass has no runtime to record)" >&2; exit 2; }
 fi
+# from here the run is not refused: what an earlier --only run left in this out dir must not stand for this one
+rm -f "${OUT:?}/only-pages.txt" "${OUT:?}/only-pages.json"; rm -rf "${OUT:?}/only"
+[ -z "$ONLY" ] || rm -f "${OUT:?}/pass.json"
 
 # ---- the package of the working tree, in one project for each build
 build_and_install() {
@@ -340,7 +379,7 @@ read_pages() {
       echo "dev_loop.sh: the reading in $build may have read another server's pages, or none: not kept" >&2; status=1; continue
     fi
     mkdir -p "$dest"
-    [ -z "$ONLY" ] || echo "$ONLY" > "$READINGS/only.txt"      # written with the first build kept, so that a pass that gave up before one leaves its number free
+    [ -z "$ONLY" ] || echo "$ASKED" > "$READINGS/only.txt"      # written with the first build kept, so that a pass that gave up before one leaves its number free
     if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
     else cp "$project/test-results/report.json" "$dest/report.json"; fi
     cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
@@ -361,8 +400,12 @@ read_pages() {
 keep_recordings() {
   [ -z "${AE_SWEEP_PLANS:-}" ] || cp "$AE_SWEEP_PLANS" "$READINGS/sweep-plans.json" || return 1
   python3 "$HERE/replay_pass.py" index "$READINGS" "$BIND" $BUILDS || { echo "dev_loop.sh: the recordings were not indexed" >&2; return 1; }
-  mkdir -p "$HOME_DIR/recordings"; ln -sfn "$READINGS" "$HOME_DIR/recordings/current"
-  stamp "recordings kept in $READINGS"
+  if [ -z "$ONLY" ]; then      # a full replay takes recordings/current: the recordings of a few pages are never it
+    mkdir -p "$HOME_DIR/recordings"; ln -sfn "$READINGS" "$HOME_DIR/recordings/current"
+    stamp "recordings kept in $READINGS"
+  else
+    stamp "recordings kept in $READINGS; replay them with: ${DEV_LOOP_HOME:+DEV_LOOP_HOME=$DEV_LOOP_HOME }middleware/agreement/replay_pass.sh <new out dir> --pass $PASS"
+  fi
 }
 
 # ---- scored round by round, as the committed tooling scores a round, then added up
@@ -373,45 +416,35 @@ score() {
     [ -f "$OUT/linux-readings.txt" ] || { echo "dev_loop.sh: score $READING into the out dir of a Linux pass over the same rounds" >&2; exit 2; }
     linux_readings="$(cat "$OUT/linux-readings.txt")"
   fi
+  builds=""; for spec in $BUILDS; do builds="$builds ${spec%%=*}"; done
   for round_dir in $ROUND_DIRS; do
-    round="$(basename "$round_dir")"; work="$OUT/work/$round"; scored="$OUT/scored/$round"
-    mkdir -p "$work" "$scored"
-    cp "$(python3 "$HERE/dev_loop.py" pages-file "$round_dir")" "$scored/held-out-pages.json"
-    cp "$round_dir/fleet-records.tar.gz" "$round_dir/fleet-records.sha256" "$scored/"
-    (cd "$MW" && python3 agreement/round2_records.py unpack "$round_dir" "$work/records" > /dev/null)
-    for spec in $BUILDS; do
-      build="${spec%%=*}"
-      [ -f "$READINGS/$build/report.json" ] || { echo "dev_loop.sh: no reading of $build under $READINGS" >&2; exit 1; }
-      [ ! -f "$READINGS/$build/run.json" ] || python3 "$HERE/dev_loop.py" whole "$READINGS/$build/run.json" >&2 || { echo "dev_loop.sh: the reading in $build is spoiled and is not scored" >&2; exit 1; }      # one made elsewhere, too
-      if [ ! -f "$READINGS/$build/times.json" ]; then
-        printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1 }\n' "$READING" "$build" > "$READINGS/$build/times.json"
-      fi
-      reading="${READING:-$LINUX}"
-      python3 "$HERE/dev_loop.py" split "$READINGS/$build/report.json" "$scored/held-out-pages.json" "$work/report-$build.json"      # this round's pages of the one report
-      (cd "$MW" && sh agreement/measure_round.sh "$scored/held-out-pages.json" "$work/records" "$work/held-out/$build" "$reading=$work/report-$build.json,$work/report-$build.json") > "$work/measure-$build.txt"
-    done
-    (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$scored" > /dev/null
-     python3 agreement/round2_records.py runs "$scored" "$reading=$READINGS" ${linux_readings:+"$LINUX=$linux_readings"} > /dev/null
-     python3 agreement/round2_records.py bars "$scored" > "$scored/bars.txt")
-    python3 "$HERE/dev_loop.py" units "$work/held-out" "$scored/all-units.json"
-    scored_args="$scored_args $round=$scored"
+    round="$(basename "$round_dir")"
+    pages="$(python3 "$HERE/dev_loop.py" pages-file "$round_dir")"
+    # shellcheck disable=SC2086
+    LINUX_READINGS="$linux_readings" sh "$HERE/score_round.sh" "$round_dir" "$pages" "$READINGS" "${READING:-$LINUX}" "$OUT" $builds
+    scored_args="$scored_args $round=$OUT/scored/$round"
   done
   # shellcheck disable=SC2086
   python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS $SET_ARGS
 }
 
-# the pages of --only, read and no more: pass.json and no figure, so that a few pages are never taken for a pass
-read_only_some() {
+# the pages of --only, read and then scored before and after: pass.json and no figure, so that a few pages are never taken for a pass. A build that was not kept is compared on neither side, and the run still ends with that failure
+read_and_score_pages() {
   read_status=0; read_pages || read_status=$?
-  printf '{ "pass": "%s", "only": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s" }\n' "${PASS:-}" "$ONLY" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$(( $(date +%s) - START ))" "$READINGS" > "$OUT/pass.json"
-  stamp "read the pages of --only with $(cat "$OUT/workers.txt" 2>/dev/null || echo 0) workers: not scored"
+  [ -f "$READINGS/only.txt" ] || exit "$read_status"      # no build was kept: there is nothing to score
+  printf '{ "pass": "%s", "only": "%s", "workers": %s, "readings": "%s" }\n' "${PASS:-}" "$ASKED" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$READINGS" > "$OUT/pass.json"
+  stamp "scoring these pages, before and after"
+  python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
+  wall=$(( $(date +%s) - START ))
+  python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --seconds "$wall"
+  echo "wall time: $((wall / 60)) min $((wall % 60)) s"
   exit "$read_status"
 }
 
 if [ -z "$SCORE_ONLY" ]; then
   [ -z "$BUILD" ] || build_and_install
-  [ -z "$ONLY" ] || read_only_some
-  read_pages || echo "dev_loop.sh: a reading was not kept; the figure below is of those that were" >&2
+  [ -z "$ONLY" ] || read_and_score_pages
+  ALL_READ=1; read_pages || { ALL_READ=""; echo "dev_loop.sh: a reading was not kept; the figure below is of those that were" >&2; }
   printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
   # said and kept, so that a pass in which the cap killed something is not judged as if it had not
   killed="$(cat "$CGROUP/memory.events" 2>/dev/null | awk '$1 == "oom_kill" {print $2}')"
@@ -420,7 +453,15 @@ fi
 stamp "scoring"
 score
 wall=$(( $(date +%s) - START ))
-printf '{ "pass": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s", "scoreOnly": %s, "memoryKills": %s }\n' "${PASS:-}" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$wall" "$READINGS" "$([ -n "$SCORE_ONLY" ] && echo true || echo false)" "${killed:-null}" > "$OUT/pass.json"
+# readings made elsewhere leave the Linux pass's pass.json as it is: `--only` takes its BEFORE readings from it, and they are never another platform's
+[ -n "$linux_readings" ] || printf '{ "pass": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s", "scoreOnly": %s, "memoryKills": %s }\n' "${PASS:-}" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$wall" "$READINGS" "$([ -n "$SCORE_ONLY" ] && echo true || echo false)" "${killed:-null}" > "$OUT/pass.json"
+if [ -n "$FULL" ]; then
+  python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --full "$FULL"
+  # the default BEFORE of --only: a pass of every build (not one of a chosen DEV_LOOP_BUILDS) that read and scored them all
+  if [ -n "$ALL_READ" ] && [ -z "${DEV_LOOP_BUILDS:-}" ]; then
+    python3 "$HERE/only_pages.py" remember "$OUT" || echo "dev_loop.sh: this pass is not named as the last full one" >&2
+  fi
+fi
 echo "wall time: $((wall / 60)) min $((wall % 60)) s ($(cat "$OUT/workers.txt" 2>/dev/null || echo 0) workers)"
 # the table of units and its pages (units/README.md), a debugging aid: the figure is what a pass is for, so a failure here is told and ends nothing
 sh "$HERE/units/units.sh" build "$OUT" "$READINGS" || echo "dev_loop.sh: the table of units was not built" >&2

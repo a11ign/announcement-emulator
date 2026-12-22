@@ -81,7 +81,7 @@ To read again, from the repository's root, with the snapshots under `$FROZEN_HOM
 
 ```sh
 FROZEN_RECORDS_DIR=$FROZEN_HOME/records-1920x1080 middleware/agreement/frozen_pages.sh collect <fleet job ID>   # a job's records
-middleware/agreement/dev_loop.sh <out dir> --pass <name> --primary-only                                            # reads and scores this folder's records
+middleware/agreement/dev_loop.sh <out dir> --pass <name> --primary-only --full "<why>"                             # reads and scores this folder's records
 ```
 
 ## A known departure from the live page: no consent banner (A11-727)
