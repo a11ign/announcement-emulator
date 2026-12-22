@@ -15,7 +15,7 @@ class FakeSocket:
 
 def reader():
     c = cdp.Cdp.__new__(cdp.Cdp)      # not connected: nothing is read from a browser
-    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.serving = set(); c.tree_threads = {}; c.page_numbers = {}; c.seq = 0; c.on_read_failed = lambda body: None; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.page_readers = None; c.ending = None; c.heard_load = {}; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock(); c.frames = {}; c.frame_count = {}; c.focus_frame = {}
+    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.serving = set(); c.tree_threads = {}; c.page_numbers = {}; c.seq = 0; c.on_read_failed = lambda body: None; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.page_readers = None; c.ending = None; c.heard_load = {}; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock(); c.frames = {}; c.frame_count = {}; c.focus_frame = {}; c.installed = set(); c.url_of = {}; c.facts_asked = {}
     return c
 
 
@@ -421,7 +421,7 @@ class Resolving(unittest.TestCase):
 
     def test_a_page_that_is_closed_before_the_browser_answers_is_told_on_as_the_page_sent_it_once(self):
         self.c._handle({'method': 'Target.detachedFromTarget', 'params': {'sessionId': 's'}})
-        self.assertEqual(len(self.told), 1); self.assertNotIn('backendNodeId', self.told[0])
+        self.assertEqual([e['e'] for e in self.told], ['focusin', 'closed']); self.assertNotIn('backendNodeId', self.told[0])
 
     def test_the_event_says_how_the_question_to_the_browser_ended_node(self):
         self.answer('Runtime.evaluate', {'result': {'objectId': 'obj-1'}})
