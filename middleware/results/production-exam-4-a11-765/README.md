@@ -12,7 +12,7 @@ The first capture of these pages (A11-739) read them from snapshots that ran the
 * `fleet-records.tar.gz` holds 52 of the 54 records (`capture-host-185NN-*.f1/f2.json`), the box's address written as `capture-host` as in every committed round (the repository refuses an IPv4 address). The two left out are the job's failed captures, each page's first pass: 18505 (the browser was showing another address, `portal.ehawaii.gov`, the page that redirects, as in the first capture) and 18527 (the calming style could not be applied to the page). Both pages have their second pass.
 * `frozen-pages.json` is the pages file the fleet was given; `held-out-pages.json` is the first exam's (live addresses).
 * The snapshots stay on the host: `~/.local/share/a11ign/production-exam-4-a11-765` (a copy of the first exam's home with the clocks of the first capture's records and frozen timers).
-* `rounds.txt` reads this folder with `snapshots=production-exam-4-a11-765`; the first exam's line is replaced and says why.
+* Until A11-833, which captured these pages again ([`../production-exam-4-nvda-2026-3-2`](../production-exam-4-nvda-2026-3-2/README.md)), `rounds.txt` read this folder with `snapshots=production-exam-4-a11-765`; the first exam's line is replaced and says why.
 
 ## The fleet against itself, before and after
 

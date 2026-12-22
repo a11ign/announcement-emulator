@@ -1,25 +1,19 @@
-# A11-833 step 1: the development set on NVDA 2026.3.2, and what is still outside the figure
+# A11-833 step 2: the development loop reads the NVDA 2026.3.2 captures
 
-95.3% of the fleet's units are now in Foresay's development figure (it was 55.1%), and the figure is 97.1% / 96.9% on Chromium 160 / 159 (`middleware/results/recapture-nvda-2026-3-2/README.md`). These are development figures on seen pages. The commands run anywhere; the readings themselves need the host's saved pages.
+`rounds.txt` names the three folders step 1 committed, in place of the three they replace. The block runs the tests that pin those lines, then builds the loop's page list from the committed file and checks that it holds the same pages as before. It reads no page: that needs the host's saved snapshots.
 
 Acceptance:
 
 ```bash
 set -eu
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_dev_loop.py -k SnapshotHomes
 out=$(mktemp -d)
-for set in frozen-pages-1920x1080 production-exam-4 production-exam-5; do
-  python3 middleware/agreement/round2_records.py unpack "middleware/results/$set-nvda-2026-3-2" "$out/$set"
-done
-python3 middleware/agreement/set_aside.py check middleware/results/recapture-nvda-2026-3-2
-python3 - <<'PY'
-import json
-readings = json.load(open('middleware/results/recapture-nvda-2026-3-2/coverage.json'))['readings']
-found = {}
-for name, r in readings.items():
-    total = found.setdefault(name.split('/')[0], [0, 0, 0])
-    for i, key in enumerate(('agreed', 'inFigure', 'all')): total[i] += r[key]
-print(found)
-assert found == {'160.0.8195.19': [25302, 26059, 27349], '159.0.8154.6': [25260, 26059, 27349]}
+grep -v '^#' middleware/results/dev-loop/rounds.txt | grep -v secondary | cut -d' ' -f1 | sed 's|^|middleware/|' | xargs python3 middleware/agreement/dev_loop.py pages "$out/now.json"
+python3 middleware/agreement/dev_loop.py pages "$out/before.json" middleware/results/frozen-pages-1920x1080-steady middleware/results/production-exam-4-a11-765 middleware/results/production-exam-5
+python3 - "$out" <<'PY'
+import json, sys
+now, before = ([p['address'] for p in json.load(open(f'{sys.argv[1]}/{name}.json'))['sample']] for name in ('now', 'before'))
+print(len(now), 'primary pages')
+assert now == before and len(now) == 129
 PY
-python3 middleware/results/recapture-nvda-2026-3-2/pages.py show middleware/results/recapture-nvda-2026-3-2/pages.json
 ```
