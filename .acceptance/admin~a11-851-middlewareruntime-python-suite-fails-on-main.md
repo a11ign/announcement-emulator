@@ -8,7 +8,7 @@ Acceptance:
 
 ```bash
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_*.py'
-(cd middleware && pnpm install --frozen-lockfile && pnpm run typecheck && pnpm run lint && pnpm exec rstest run src/ci-shape src/release-workflow)
+(cd middleware && pnpm install --frozen-lockfile && pnpm exec tsc --noEmit && pnpm exec eslint . && pnpm exec rstest run src/ci-shape src/release-workflow)
 ( set -eu
   repo="$(pwd)"; empty="$(mktemp -d)"
   script="$(cd middleware && node -e 'const {parse}=require("yaml");const ci=parse(require("fs").readFileSync("../.github/workflows/ci.yml","utf8"));process.stdout.write(ci.jobs["runtime-nvda"].steps.find(s=>s["working-directory"]).run)')"
