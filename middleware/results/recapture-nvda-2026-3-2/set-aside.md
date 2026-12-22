@@ -21,6 +21,8 @@ The worker's own mark says the banner was open when the page had settled (`dialo
 
 Pages: 18628, 18660, 18663.
 
+**2026-12-22 (A11-872), cause proven:** the worker's own first Escape dismissed Osano's non-modal banner. The pages are served without it and captured again: [the write-up](../dev-loop/a11-872/README.md).
+
 Raw examples (first capture):
 
 | page | list | index | record | the fleet's phrase |
@@ -36,6 +38,8 @@ At 18663's stop Foresay has the same button as `2 of 4`. 550 of the 677 units wo
 One page. The fleet's Tab walk reaches `ACCEPT ALL`; Foresay's browser shows no consent choice on the same saved copy. Why the copy opens the banner for one browser and not the other was not looked into.
 
 Pages: 18116.
+
+**2026-12-22 (A11-872), cause proven:** the saved copy had sent the fleet's window to the live site, whose banner this was (repaired by A11-838). The page is captured again: [the write-up](../dev-loop/a11-872/README.md).
 
 Raw examples (first capture):
 

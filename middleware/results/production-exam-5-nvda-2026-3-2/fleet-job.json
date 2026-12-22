@@ -37,10 +37,6 @@
      "1": "capture-host-18634-30ca6cf1.f1.json",
      "2": "capture-host-18634-30ca6cf1.f2.json"
     },
-    "http://capture-host:18663/": {
-     "1": "capture-host-18663-dae357a5.f1.json",
-     "2": "capture-host-18663-dae357a5.f2.json"
-    },
     "http://capture-host:18702/": {
      "1": "capture-host-18702-55a60fca.f1.json",
      "2": "capture-host-18702-55a60fca.f2.json"
@@ -89,10 +85,6 @@
      "1": "capture-host-18604-dc2dc606.f1.json",
      "2": "capture-host-18604-dc2dc606.f2.json"
     },
-    "http://capture-host:18628/": {
-     "1": "capture-host-18628-9078c39f.f1.json",
-     "2": "capture-host-18628-9078c39f.f2.json"
-    },
     "http://capture-host:18657/": {
      "1": "capture-host-18657-ab1d4e6e.f1.json",
      "2": "capture-host-18657-ab1d4e6e.f2.json"
@@ -129,10 +121,6 @@
      "1": "capture-host-18631-d2ac4900.f1.json",
      "2": "capture-host-18631-d2ac4900.f2.json"
     },
-    "http://capture-host:18660/": {
-     "1": "capture-host-18660-b27f5a6b.f1.json",
-     "2": "capture-host-18660-b27f5a6b.f2.json"
-    },
     "http://capture-host:18686/": {
      "1": "capture-host-18686-cce2d616.f1.json",
      "2": "capture-host-18686-cce2d616.f2.json"
@@ -156,6 +144,32 @@
     "http://capture-host:18710/": {
      "1": "capture-host-18710-91aa7ece.f1.json",
      "2": "capture-host-18710-91aa7ece.f2.json"
+    }
+   }
+  },
+  {
+   "job": "fj-20261222T204846Z-17ed24",
+   "label": "A11-872",
+   "submittedAt": "2026-12-22T20:48:46.382Z",
+   "names": {
+    "http://capture-host:18628/": {
+     "1": "capture-host-18628-9078c39f.f1.json",
+     "2": "capture-host-18628-9078c39f.f2.json"
+    },
+    "http://capture-host:18663/": {
+     "1": "capture-host-18663-dae357a5.f1.json",
+     "2": "capture-host-18663-dae357a5.f2.json"
+    }
+   }
+  },
+  {
+   "job": "fj-20261222T211101Z-001efa",
+   "label": "A11-872",
+   "submittedAt": "2026-12-22T21:11:01.001Z",
+   "names": {
+    "http://capture-host:18660/": {
+     "1": "capture-host-18660-b27f5a6b.f1.json",
+     "2": "capture-host-18660-b27f5a6b.f2.json"
     }
    }
   }
