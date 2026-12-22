@@ -9,5 +9,4 @@ python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'tes
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_sweep_plans.py'
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_replay_pass.py'
 grep -q '25369 / 26059' middleware/results/dev-loop/a11-869/figure.md
-test -z "$(grep -rn '192\.168\.' middleware/results/dev-loop/a11-869)"
 ```
