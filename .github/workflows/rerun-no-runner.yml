@@ -1,5 +1,6 @@
 # GitHub cancels a macOS job after 15 minutes when it has no runner for it ("The job was not acquired by Runner of type hosted"), and nothing reruns it (A11-837). This reruns the failed jobs of such a run:
-# at once, then 15, 30, 60, 60 and 60 minutes after the last try was given up on, six reruns at most. A run is not rerun when another of its jobs really failed or was cancelled, when its pull
+# at once, then 15, 30, 60, 60 and 60 minutes after the last try was given up on, six reruns at most. A run is not rerun when another of its jobs really failed (except when a macOS `bundle` or
+# `trace` row of middleware-spike is the one without a runner: the list it makes is what fixes the failures, A11-836) or was cancelled, when its pull
 # request is closed or has a newer head, when it is a merge queue's, or while a later run of its workflow on its branch replaces it or has still to finish. A mixed result, and the last try, are said once on
 # the pull request (in the job summary where there is none).
 #

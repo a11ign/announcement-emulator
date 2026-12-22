@@ -5,7 +5,8 @@
 # A job added later (a changeset check, a release dry run) goes into `gate`'s `needs` and nowhere else.
 #
 # `middleware-spike.yml` is not part of the gate: its bundle and demo jobs build on macOS and Linux for many minutes and are the spike's
-# evidence, not the merge gate.
+# evidence, not the merge gate. The one thing the gate takes from it is the keep lists (A11-836): on a pull request that changes what decides
+# them, `keep-lists` waits for that workflow's `trace` jobs. It reads their result and traces nothing itself, so the merge queue runs no macOS job.
 name: ci
 
 on:
@@ -115,16 +116,60 @@ jobs:
           path: middleware/sample-suite/playwright-report
           if-no-files-found: ignore
 
+  # The keep lists (middleware/bundle/keep/) are up to date (A11-836). A pull request that changes what decides them (keep_inputs.py) waits here for middleware-spike's three `trace` jobs, macOS included,
+  # and fails with the artifacts to commit; any other passes at once, as do a draft, on which the spike runs nothing, and a merge-queue entry. The job always runs, so `gate` needs no exception for a skip.
+  keep-lists:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350 # over wait-for-trace.ts's 330, so that it is the script that says what it waited for
+    permissions:
+      contents: read
+      actions: read # the spike's runs and their jobs
+      checks: read # a job's annotations say whether it got a runner
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 2 }
+      - id: ask
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          set -euo pipefail
+          wait=false
+          if [ "$EVENT_NAME" != pull_request ]; then
+            why="no wait: a $EVENT_NAME entry, and its pull request has waited"
+          elif [ "$DRAFT" = true ]; then
+            why="no wait: a draft, on which middleware-spike runs nothing"
+          else
+            inputs="$(git diff --no-renames --name-only HEAD^1 HEAD | python3 middleware/bundle/keep_inputs.py)"
+            if [ "$inputs" = true ]; then
+              wait=true; why="waiting for middleware-spike's traces: this pull request changes what decides the keep lists"
+            else
+              why="no wait: nothing that decides the keep lists changed"
+            fi
+          fi
+          echo "wait=$wait" >> "$GITHUB_OUTPUT"
+          echo "$why" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: steps.ask.outputs.wait == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - if: steps.ask.outputs.wait == 'true'
+        run: node middleware/src/wait-for-trace.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
   # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed; the step
   # accepts `success` ONLY, so a job that was skipped or cancelled fails the gate.
   gate:
-    needs: [middleware, python, runtime-nvda, sample-suite]
+    needs: [middleware, python, runtime-nvda, keep-lists, sample-suite]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
       - name: Every job ran, and ran clean
         run: |
-          for result in "${{ needs.middleware.result }}" "${{ needs.python.result }}" "${{ needs['runtime-nvda'].result }}"; do
+          for result in "${{ needs.middleware.result }}" "${{ needs.python.result }}" "${{ needs['runtime-nvda'].result }}" "${{ needs['keep-lists'].result }}"; do
             if [ "$result" != "success" ]; then
               echo "::error::a job reported '$result', not success"
               exit 1

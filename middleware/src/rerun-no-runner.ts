@@ -17,6 +17,9 @@ const PASSED = ["success", "skipped", "neutral"];
 const BOT = "github-actions[bot]";
 /** A merge queue's branch. No pull request has it as its head, so `superseded` cannot see that its pull request has moved on; the queue makes a new one instead (A11-828). */
 const QUEUE = "gh-readonly-queue/";
+/** The jobs of middleware-spike that make a keep list, by their row's platform (A11-836). */
+export const KEEP_ROW = /^(bundle|trace) \(([\w-]+)[,)]/;
+const SPIKE = ".github/workflows/middleware-spike.yml";
 
 export interface Run {
   id: number; name: string; path: string; status: string; conclusion: string | null; run_attempt: number; html_url: string;
@@ -37,7 +40,7 @@ export type Decision =
   | { action: "ignore" | "leave" | "wait" | "rerun"; reason: string }
   | { action: "say"; kind: "mixed" | "gave-up"; reason: string; comment: string };
 
-const lacksRunner = (job: BadJob) => job.noRunner && job.labels.some((label) => label.startsWith("macos"));
+export const lacksRunner = (job: BadJob) => job.noRunner && job.labels.some((label) => label.startsWith("macos"));
 const names = (jobs: Job[]) => jobs.map((job) => `\`${job.name.replace(/[`\r\n]/g, "")}\``).join(", ");
 const marker = (run: Run, kind: string) => `<!-- rerun-no-runner run=${run.id} kind=${kind} -->`;
 const link = (run: Run) => `[${run.name} run ${run.id}](${run.html_url})`;
@@ -46,6 +49,9 @@ function mixed(run: Run, noRunner: BadJob[], failed: BadJob[]): Decision {
   const comment = `${marker(run, "mixed")}\nGitHub had no runner for ${names(noRunner)} in ${link(run)}, but ${names(failed)} really failed, so nothing was rerun.`;
   return { action: "say", kind: "mixed", reason: `${names(failed)} failed beside ${names(noRunner)}, which got no runner`, comment };
 }
+
+/** A macOS job whose artifact is what fixes the jobs that failed beside it: a pull request that moves a pin fails the Linux traces, and its macOS list is still to be made (A11-836). */
+const makesKeepList = (run: Run, job: BadJob) => run.path.split("@")[0] === SPIKE && KEEP_ROW.test(job.name) && lacksRunner(job);
 
 function gaveUp(run: Run, noRunner: BadJob[]): Decision {
   const comment = `${marker(run, "gave-up")}\nGitHub had no runner for ${names(noRunner)} in ${link(run)} after ${run.run_attempt - 1} reruns. No more are made automatically; a person can still rerun the failed jobs.`;
@@ -65,8 +71,9 @@ export function decide(run: Run, bad: BadJob[], pulls: Pull[], now: Date): Decis
   const noRunner = bad.filter((job) => job.noRunner);
   const others = bad.filter((job) => !job.noRunner);
   const failed = others.filter((job) => job.conclusion !== "cancelled");
-  if (failed.length) return mixed(run, noRunner, failed);
-  if (others.length) return { action: "leave", reason: `${names(others)} was cancelled for another reason` };
+  if (failed.length && !noRunner.some((job) => makesKeepList(run, job))) return mixed(run, noRunner, failed);
+  const cancelled = others.filter((job) => job.conclusion === "cancelled");
+  if (cancelled.length) return { action: "leave", reason: `${names(cancelled)} was cancelled for another reason` };
   const made = run.run_attempt - 1;
   if (made >= WAITS.length) return gaveUp(run, noRunner);
   const due = Math.max(...noRunner.map((job) => Date.parse(job.completed_at))) + WAITS[made]! * 60_000;
@@ -75,7 +82,7 @@ export function decide(run: Run, bad: BadJob[], pulls: Pull[], now: Date): Decis
 }
 
 /** Every item of a paged list. `key` names the array where the answer is an object around it. */
-async function all<T>(api: Api, path: string, key?: string): Promise<T[]> {
+export async function all<T>(api: Api, path: string, key?: string): Promise<T[]> {
   const items: T[] = [];
   for (let page = 1; ; page++) {
     const answer = await api.get(`${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
@@ -87,11 +94,15 @@ async function all<T>(api: Api, path: string, key?: string): Promise<T[]> {
 
 async function badJobs(api: Api, run: Run): Promise<BadJob[]> {
   const jobs = await all<Job>(api, `/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`, "jobs");
-  return Promise.all(jobs.filter((job) => !PASSED.includes(job.conclusion ?? "")).map(async (job) => {
-    // A job that had a runner was not refused one, so its annotations are not asked for.
-    const annotations = job.runner_id ? [] : await all<{ message: string }>(api, `/check-runs/${job.id}/annotations`);
-    return { ...job, noRunner: annotations.some((annotation) => NO_RUNNER.test(annotation.message)) };
-  }));
+  return Promise.all(jobs.filter((job) => !PASSED.includes(job.conclusion ?? "")).map((job) => withNoRunner(api, job)));
+}
+
+/** The job, with whether GitHub had no runner for it. */
+export async function withNoRunner<T extends Job>(api: Api, job: T): Promise<T & { noRunner: boolean }> {
+  // A job that had a runner was not refused one, and a passed or unfinished one was not either: their annotations are not asked for.
+  const ask = !job.runner_id && job.conclusion !== null && !PASSED.includes(job.conclusion);
+  const annotations = ask ? await all<{ message: string }>(api, `/check-runs/${job.id}/annotations`) : [];
+  return { ...job, noRunner: annotations.some((annotation) => NO_RUNNER.test(annotation.message)) };
 }
 
 /** The pull requests of the run's head branch. The run's own `pull_requests` is empty for a closed one and for a fork's. */
