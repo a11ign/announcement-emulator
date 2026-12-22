@@ -51,8 +51,8 @@ jobs:
           echo "a pull request of ${BRANCH} is a draft: ${draft}"
   reading:
     needs: draft
-    # a measurement is made on a branch, inside a capture window: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
-    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && needs.draft.outputs.draft != 'true')
+    # a measurement is made on a branch, inside a capture window: merging the stamp, through the merge queue or to the default branch, must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
+    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && !startsWith(github.ref_name, 'gh-readonly-queue/') && needs.draft.outputs.draft != 'true')
     strategy:
       fail-fast: false
       matrix:

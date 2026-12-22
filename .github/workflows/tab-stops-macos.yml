@@ -3,7 +3,7 @@
 # tree source and two workers, as round three ran (agreement-round-3.yml). `middleware/agreement/rescore_pages.py` puts each page's rows in place of round three's for the listed macOS readings. A diagnostic on pages
 # round three has already measured, and no figure: round four's is A11-624's.
 #
-# It is started by committing middleware/results/round-3-causes/a11-622-tab-stops-macos-run.txt. Its `pages:` line names the pages file to run (default: a11-622-pages.json). It never runs on the default branch.
+# It is started by committing middleware/results/round-3-causes/a11-622-tab-stops-macos-run.txt. Its `pages:` line names the pages file to run (default: a11-622-pages.json). It never runs on the default branch, or on a merge queue's branch.
 #
 # The reports hold the predicted speech of third-party pages and this repository is public: they go to an artifact kept one day, are downloaded with `gh run download`, and the artifact is deleted once
 # downloaded. Only counts are committed or quoted.
@@ -49,8 +49,8 @@ jobs:
           echo "a pull request of ${BRANCH} is a draft: ${draft}"
   reading:
     needs: draft
-    # a measurement is made on a branch: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
-    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && needs.draft.outputs.draft != 'true')
+    # a measurement is made on a branch: merging the stamp, through the merge queue or to the default branch, must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
+    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && !startsWith(github.ref_name, 'gh-readonly-queue/') && needs.draft.outputs.draft != 'true')
     strategy:
       fail-fast: false
       matrix:

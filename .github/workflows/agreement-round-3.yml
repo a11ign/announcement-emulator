@@ -28,8 +28,8 @@ env:
 
 jobs:
   reading:
-    # a measurement is made on a branch, inside a capture window: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one)
-    if: github.event_name == 'workflow_dispatch' || github.ref_name != github.event.repository.default_branch
+    # a measurement is made on a branch, inside a capture window: merging the stamp, through the merge queue or to the default branch, must not run it again (a dispatch is somebody asking for one)
+    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && !startsWith(github.ref_name, 'gh-readonly-queue/'))
     strategy:
       fail-fast: false
       matrix:

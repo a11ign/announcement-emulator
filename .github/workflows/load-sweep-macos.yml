@@ -4,7 +4,7 @@
 # has already measured, and no figure.
 #
 # It is started by committing middleware/results/round-2-causes/load-sweep-macos-run.txt. Its `pages:` line names the pages file to run (default: load-sweep-macos-pages.json, the three pages that came back
-# empty; round two's own list is results/agreement-round-2/held-out-pages.json). It never runs on the default branch.
+# empty; round two's own list is results/agreement-round-2/held-out-pages.json). It never runs on the default branch, or on a merge queue's branch.
 #
 # The reports hold the predicted speech of third-party pages and this repository is public: they go to an artifact kept one day, are downloaded with `gh run download`, and the artifact is deleted once
 # downloaded. Only counts are committed or quoted.
@@ -51,8 +51,8 @@ jobs:
           echo "a pull request of ${BRANCH} is a draft: ${draft}"
   reading:
     needs: draft
-    # a measurement is made on a branch: merging the stamp to the default branch must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
-    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && needs.draft.outputs.draft != 'true')
+    # a measurement is made on a branch: merging the stamp, through the merge queue or to the default branch, must not run it again (a dispatch is somebody asking for one), and a draft pull request's branch does not run it
+    if: github.event_name == 'workflow_dispatch' || (github.ref_name != github.event.repository.default_branch && !startsWith(github.ref_name, 'gh-readonly-queue/') && needs.draft.outputs.draft != 'true')
     strategy:
       fail-fast: false
       matrix:
