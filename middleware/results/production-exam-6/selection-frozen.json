@@ -1,0 +1,1034 @@
+{
+ "rule": "results/production-exam-6/rule.md",
+ "sample": [
+  {
+   "url": "http://capture-host:18800/",
+   "address": "http://capture-host:18800/",
+   "candidate": "https://champaignil.gov/",
+   "category": "gov",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 67,
+   "textFields": 1,
+   "title": "Home - City of Champaign",
+   "live": "https://champaignil.gov/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18823/",
+   "address": "http://capture-host:18823/",
+   "candidate": "https://umassd.edu/",
+   "category": "education",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 110,
+   "textFields": 1,
+   "title": "UMass Dartmouth",
+   "live": "https://www.umassd.edu/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18847/",
+   "address": "http://capture-host:18847/",
+   "candidate": "https://carawayhome.com/",
+   "category": "commerce",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 103,
+   "textFields": 1,
+   "title": "Caraway Home® Official Site | Non-Toxic Cookware & Kitchenware | Caraway",
+   "live": "https://carawayhome.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18871/",
+   "address": "http://capture-host:18871/",
+   "candidate": "https://semafor.com/",
+   "category": "news",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": true,
+   "tabStops": 152,
+   "textFields": 1,
+   "title": "Semafor - An intelligent, transparent global news platform for breaking stories, analysis and video",
+   "live": "https://www.semafor.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18894/",
+   "address": "http://capture-host:18894/",
+   "candidate": "https://close.com/",
+   "category": "app-like",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 150,
+   "textFields": 2,
+   "title": "Close CRM | The CRM That Does the Work",
+   "live": "https://close.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18801/",
+   "address": "http://capture-host:18801/",
+   "candidate": "https://bryantx.gov/",
+   "category": "gov",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 51,
+   "textFields": 1,
+   "title": "Home | City of Bryan",
+   "live": "https://www.bryantx.gov/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18824/",
+   "address": "http://capture-host:18824/",
+   "candidate": "https://universityofgalway.ie/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": true,
+   "tabStops": 71,
+   "textFields": 1,
+   "title": "University of Galway - University of Galway",
+   "live": "https://universityofgalway.ie/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18849/",
+   "address": "http://capture-host:18849/",
+   "candidate": "https://kuat.com/",
+   "category": "commerce",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 71,
+   "textFields": 1,
+   "title": "Kuat Racks",
+   "live": "https://kuat.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18872/",
+   "address": "http://capture-host:18872/",
+   "candidate": "https://themarkup.org/",
+   "category": "news",
+   "order": 15,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 110,
+   "textFields": 2,
+   "title": "The Markup",
+   "live": "https://themarkup.org/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18895/",
+   "address": "http://capture-host:18895/",
+   "candidate": "https://tawk.to/",
+   "category": "app-like",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 109,
+   "textFields": 2,
+   "title": "tawk.to - Free Live Chat Software for Your Website",
+   "live": "https://www.tawk.to/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18802/",
+   "address": "http://capture-host:18802/",
+   "candidate": "https://linz.at/",
+   "category": "gov",
+   "order": 9,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 96,
+   "textFields": 2,
+   "title": "Stadt Linz - Offizielle Website | Stadt Linz",
+   "live": "https://www.linz.at/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18825/",
+   "address": "http://capture-host:18825/",
+   "candidate": "https://rowan.edu/",
+   "category": "education",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 63,
+   "textFields": 4,
+   "title": "Home | www.rowan.edu | Rowan University",
+   "live": "https://www.rowan.edu/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18850/",
+   "address": "http://capture-host:18850/",
+   "candidate": "https://vervecoffee.com/",
+   "category": "commerce",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 121,
+   "textFields": 1,
+   "title": "Order Coffee Online | Fresh Roasted Daily | Verve Coffee Roasters",
+   "live": "https://www.vervecoffee.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18874/",
+   "address": "http://capture-host:18874/",
+   "candidate": "https://bridgemi.com/",
+   "category": "news",
+   "order": 23,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 121,
+   "textFields": 2,
+   "title": "Michigan news, state, politics, jobs, education - Bridge Michigan",
+   "live": "https://bridgemi.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18896/",
+   "address": "http://capture-host:18896/",
+   "candidate": "https://gumroad.com/",
+   "category": "app-like",
+   "order": 9,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 128,
+   "textFields": 2,
+   "title": "Earn your first dollar online with Gumroad",
+   "live": "https://gumroad.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18803/",
+   "address": "http://capture-host:18803/",
+   "candidate": "https://kitchener.ca/",
+   "category": "gov",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 85,
+   "textFields": 1,
+   "title": "Home | City of Kitchener",
+   "live": "https://www.kitchener.ca/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18827/",
+   "address": "http://capture-host:18827/",
+   "candidate": "https://tntech.edu/",
+   "category": "education",
+   "order": 15,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 63,
+   "textFields": 1,
+   "title": "Tennessee Tech University",
+   "live": "https://www.tntech.edu/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18851/",
+   "address": "http://capture-host:18851/",
+   "candidate": "https://sunski.com/",
+   "category": "commerce",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 184,
+   "textFields": 1,
+   "title": "Sunski | Modern Sunglasses for Outdoor Enthusiasts",
+   "live": "https://sunski.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18876/",
+   "address": "http://capture-host:18876/",
+   "candidate": "https://texastribune.org/",
+   "category": "news",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 169,
+   "textFields": 2,
+   "title": "The Texas Tribune",
+   "live": "https://www.texastribune.org/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18897/",
+   "address": "http://capture-host:18897/",
+   "candidate": "https://mailgun.com/",
+   "category": "app-like",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 65,
+   "textFields": 1,
+   "title": "Transactional Email API Service For Developers | Mailgun",
+   "live": "https://www.mailgun.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18804/",
+   "address": "http://capture-host:18804/",
+   "candidate": "https://allentx.gov/",
+   "category": "gov",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 51,
+   "textFields": 1,
+   "title": "Home | Allen, Texas",
+   "live": "https://www.allentx.gov/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18828/",
+   "address": "http://capture-host:18828/",
+   "candidate": "https://eiu.edu/",
+   "category": "education",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 71,
+   "textFields": 1,
+   "title": "Eastern Illinois University | Official Website | EIU",
+   "live": "https://www.eiu.edu/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18852/",
+   "address": "http://capture-host:18852/",
+   "candidate": "https://awaytravel.com/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 241,
+   "textFields": 1,
+   "title": "Away: Built for modern travel",
+   "live": "https://www.awaytravel.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18877/",
+   "address": "http://capture-host:18877/",
+   "candidate": "https://restofworld.org/",
+   "category": "news",
+   "order": 27,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 211,
+   "textFields": 1,
+   "title": "Rest of World - Reporting Global Tech Stories",
+   "live": "https://restofworld.org/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18898/",
+   "address": "http://capture-host:18898/",
+   "candidate": "https://travis-ci.com/",
+   "category": "app-like",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 40,
+   "textFields": 1,
+   "title": "Simple, Flexible, Trustworthy CI/CD Tools - Travis CI",
+   "live": "https://www.travis-ci.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18805/",
+   "address": "http://capture-host:18805/",
+   "candidate": "https://dortmund.de/",
+   "category": "gov",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 110,
+   "textFields": 3,
+   "title": "Startseite | dortmund.de",
+   "live": "https://www.dortmund.de/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18829/",
+   "address": "http://capture-host:18829/",
+   "candidate": "https://rmit.edu.au/",
+   "category": "education",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 92,
+   "textFields": 1,
+   "title": "RMIT University: A world leader in technology, design & enterprise",
+   "live": "https://www.rmit.edu.au/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18853/",
+   "address": "http://capture-host:18853/",
+   "candidate": "https://muji.us/",
+   "category": "commerce",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 75,
+   "textFields": 2,
+   "title": "MUJI USA | Home Goods | Apparel | Stationery Store",
+   "live": "https://www.muji.us/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18878/",
+   "address": "http://capture-host:18878/",
+   "candidate": "https://sciencedaily.com/",
+   "category": "news",
+   "order": 28,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 214,
+   "textFields": 1,
+   "title": "ScienceDaily: Your source for the latest research news",
+   "live": "https://sciencedaily.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18900/",
+   "address": "http://capture-host:18900/",
+   "candidate": "https://resend.com/",
+   "category": "app-like",
+   "order": 50,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 88,
+   "textFields": 2,
+   "title": "Resend · Email for developers",
+   "live": "https://resend.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18806/",
+   "address": "http://capture-host:18806/",
+   "candidate": "https://independencemo.gov/",
+   "category": "gov",
+   "order": 17,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 70,
+   "textFields": 1,
+   "title": "City of Independence | City of Independence, MO",
+   "live": "https://www.independencemo.gov/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18830/",
+   "address": "http://capture-host:18830/",
+   "candidate": "https://iup.edu/",
+   "category": "education",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 105,
+   "textFields": 1,
+   "title": "Indiana University of Pennsylvania - IUP",
+   "live": "https://www.iup.edu/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18854/",
+   "address": "http://capture-host:18854/",
+   "candidate": "https://santacruzbicycles.com/",
+   "category": "commerce",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 61,
+   "textFields": 2,
+   "title": "Santa Cruz Bicycles | Quality Bicycles Since 1994",
+   "live": "https://www.santacruzbicycles.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18879/",
+   "address": "http://capture-host:18879/",
+   "candidate": "https://nautil.us/",
+   "category": "news",
+   "order": 29,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 142,
+   "textFields": 2,
+   "title": "Nautilus | Science Connected",
+   "live": "https://nautil.us/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18901/",
+   "address": "http://capture-host:18901/",
+   "candidate": "https://uptimerobot.com/",
+   "category": "app-like",
+   "order": 51,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 139,
+   "textFields": 1,
+   "title": "UptimeRobot: Free Website Monitoring Service",
+   "live": "https://uptimerobot.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18807/",
+   "address": "http://capture-host:18807/",
+   "candidate": "https://cityofwarren.org/",
+   "category": "gov",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 82,
+   "textFields": 2,
+   "title": "Home - City of Warren",
+   "live": "https://www.cityofwarren.org/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18831/",
+   "address": "http://capture-host:18831/",
+   "candidate": "https://uta.edu/",
+   "category": "education",
+   "order": 20,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 80,
+   "textFields": 1,
+   "title": "UT Arlington – UTA - The University of Texas at Arlington",
+   "live": "https://www.uta.edu/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18856/",
+   "address": "http://capture-host:18856/",
+   "candidate": "https://blackdiamondequipment.com/",
+   "category": "commerce",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 131,
+   "textFields": 1,
+   "title": "Black Diamond® Equipment | Climb. Ski. Run. Hike.",
+   "live": "https://blackdiamondequipment.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18880/",
+   "address": "http://capture-host:18880/",
+   "candidate": "https://ctmirror.org/",
+   "category": "news",
+   "order": 30,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 161,
+   "textFields": 2,
+   "title": "CT Mirror: Connecticut News and In-Depth Reporting",
+   "live": "https://ctmirror.org/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18902/",
+   "address": "http://capture-host:18902/",
+   "candidate": "https://vidyard.com/",
+   "category": "app-like",
+   "order": 54,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 88,
+   "textFields": 1,
+   "title": "Vidyard - Video Tools for Virtual Sales and Marketing Teams",
+   "live": "https://www.vidyard.com/",
+   "round": "production-exam-6",
+   "role": "exam"
+  },
+  {
+   "url": "http://capture-host:18808/",
+   "address": "http://capture-host:18808/",
+   "candidate": "https://cabq.gov/",
+   "category": "gov",
+   "order": 24,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 37,
+   "textFields": 2,
+   "title": "Homepage — City of Albuquerque",
+   "live": "https://www.cabq.gov/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18832/",
+   "address": "http://capture-host:18832/",
+   "candidate": "https://umkc.edu/",
+   "category": "education",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 75,
+   "textFields": 1,
+   "title": "University of Missouri-Kansas City",
+   "live": "https://www.umkc.edu/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18858/",
+   "address": "http://capture-host:18858/",
+   "candidate": "https://yoga.com/",
+   "category": "commerce",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 109,
+   "textFields": 1,
+   "title": "yoga.com | a place to unroll your mat.",
+   "live": "https://yoga.com/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18881/",
+   "address": "http://capture-host:18881/",
+   "candidate": "https://wdet.org/",
+   "category": "news",
+   "order": 31,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 141,
+   "textFields": 3,
+   "title": "WDET 101.9 FM - Detroit Public Radio",
+   "live": "https://wdet.org/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18903/",
+   "address": "http://capture-host:18903/",
+   "candidate": "https://adalo.com/",
+   "category": "app-like",
+   "order": 56,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 155,
+   "textFields": 2,
+   "title": "Adalo | AI No-Code App Builder for iOS, Android & Web",
+   "live": "https://www.adalo.com/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18809/",
+   "address": "http://capture-host:18809/",
+   "candidate": "https://stjohns.ca/",
+   "category": "gov",
+   "order": 26,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 54,
+   "textFields": 1,
+   "title": "Home | City of St. John's",
+   "live": "https://www.stjohns.ca/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18833/",
+   "address": "http://capture-host:18833/",
+   "candidate": "https://dur.ac.uk/",
+   "category": "education",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 105,
+   "textFields": 1,
+   "title": "Durham University",
+   "live": "https://dur.ac.uk/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18859/",
+   "address": "http://capture-host:18859/",
+   "candidate": "https://rideengine.com/",
+   "category": "commerce",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 53,
+   "textFields": 1,
+   "title": "Ride Engine",
+   "live": "https://rideengine.com/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18882/",
+   "address": "http://capture-host:18882/",
+   "candidate": "https://kffhealthnews.org/",
+   "category": "news",
+   "order": 36,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 208,
+   "textFields": 1,
+   "title": "KFF Health News",
+   "live": "https://kffhealthnews.org/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18904/",
+   "address": "http://capture-host:18904/",
+   "candidate": "https://matomo.org/",
+   "category": "app-like",
+   "order": 65,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 95,
+   "textFields": 6,
+   "title": "Privacy-first analytics you can trust - Analytics Platform - Matomo",
+   "live": "https://matomo.org/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18810/",
+   "address": "http://capture-host:18810/",
+   "candidate": "https://malmo.se/",
+   "category": "gov",
+   "order": 28,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 53,
+   "textFields": 1,
+   "title": "Startsidan - Malmö stad",
+   "live": "https://malmo.se/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18834/",
+   "address": "http://capture-host:18834/",
+   "candidate": "https://suu.edu/",
+   "category": "education",
+   "order": 26,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 76,
+   "textFields": 2,
+   "title": "Southern Utah University in Cedar City, UT - SUU",
+   "live": "https://www.suu.edu/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18861/",
+   "address": "http://capture-host:18861/",
+   "candidate": "https://gouletpens.com/",
+   "category": "commerce",
+   "order": 26,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 393,
+   "textFields": 2,
+   "title": "The Goulet Pen Company",
+   "live": "https://www.gouletpens.com/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18883/",
+   "address": "http://capture-host:18883/",
+   "candidate": "https://thebulwark.com/",
+   "category": "news",
+   "order": 37,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 11,
+   "textFields": 1,
+   "title": "The Bulwark | Substack",
+   "live": "https://www.thebulwark.com/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18905/",
+   "address": "http://capture-host:18905/",
+   "candidate": "https://document360.com/",
+   "category": "app-like",
+   "order": 74,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 162,
+   "textFields": 1,
+   "title": "AI Knowledge Base & Documentation Software | Document360",
+   "live": "https://document360.com/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18811/",
+   "address": "http://capture-host:18811/",
+   "candidate": "https://greshamoregon.gov/",
+   "category": "gov",
+   "order": 29,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 80,
+   "textFields": 2,
+   "title": "Home | City of Gresham",
+   "live": "https://www.greshamoregon.gov/",
+   "round": "production-exam-6",
+   "role": "reserve"
+  }
+ ]
+}
