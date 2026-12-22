@@ -14,7 +14,7 @@ Every figure here is a development figure on SEEN pages, never the production fi
 | coverage, baseline | 55.1% (14846 / 26927) | 55.1% (14846 / 26927) |
 | pages compared, now / baseline | 121 / 119 | 121 / 119 |
 
-**The figure fell because of the units that came in.** On the 118 pages compared both times, the lists that were already in the figure agree as they did. The rest of those pages' units were never scored before, and they agree less:
+**The figure fell because of the units that came in.** On the 118 pages compared both times, the lists that were already in the figure agree about as they did (the same on 160, 0.2 points lower on 159). The rest of those pages' units were never scored before, and they agree less:
 
 | units of the 118 pages | 160 | 159 |
 |---|---|---|
@@ -45,7 +45,7 @@ The baseline is the pass `a809-4s` ([`closing.md`](../dev-loop/a11-809/closing.m
 
 ## With and without 18115 and 18149
 
-The ticket's Decisions ask for both, because these two pages were captured again in frozen-page mode. **18149 failed there too and is in neither line, so the two lines differ by 18115 alone.** Neither page had units in the baseline, so "without" is the like-for-like line.
+The ticket's Decisions ask for both, because these two pages were captured again in frozen-page mode. **18149 failed there too and is in neither line, so the two lines differ by 18115 alone.** Neither page had units in the baseline. "Without" still holds other pages the baseline lacked (18100, 18500), so the like-for-like comparison is the table of the 118 pages above.
 
 | | figure 160 | figure 159 | coverage |
 |---|---|---|---|
@@ -54,7 +54,9 @@ The ticket's Decisions ask for both, because these two pages were captured again
 
 ## Classes over 1% of the units
 
-**None**, on either build. The largest is `no counterpart, stops`: 127 units, 0.49%; 95 of them are on one page, 18112. That page alone holds 139 of the 757 misses on 160 and 217 of the 799 on 159: the fleet's Tab walk goes through a menu's links that Foresay's does not.
+**None**, on either build. The largest in `dev-figure.json` is `no counterpart, stops`: 127 units, 0.49%; 95 of them are on one page, 18112. (That file counts a miss only one build makes under `chromium build`. With those put back in their own class the largest is `unexplained, stops`: 168 units, 0.64%, on 160 and 156, 0.60%, on 159.)
+
+18112 alone holds 139 of the 757 misses on 160 and 217 of the 799 on 159. Of these 125 and 127 are stops: the fleet's Tab walk goes through a menu's links that Foresay's does not. The other 90 on 159, mostly links (41) and graphics (38), have another cause, not looked into.
 
 ## What is still outside the figure
 
@@ -111,7 +113,7 @@ A sweep that stops on its step budget going back starts again from the top. The 
 | headings | 1 | 50 | 0 |
 | graphics | 3 | 21 | 0 |
 
-Counted by `first_elements.py`. Each of the 76 `read` is a first element that the walk from the top used to miss. **71 of those rows are in the figure, and only 2 agree.** (Two are on a banner page and three have no scored row.)
+A `read` is a first element that the walk from the top used to miss, unless the walk back had already listed it: that is so on 18112 and 18155. **70 of these new rows are in the figure, and only 1 agrees.** Of the 76 marks, the other six are those two, two on the banner page 18116, and two on pages with no scored rows (18129, 18505). `first_elements.py` counts them; it cannot tell 18112's case, so it prints 2 that agree.
 
 **Why:** Foresay makes the older walk. `sweep_plans.py` gives it the record's `forward` and not its `head`, and `q3/sweep.py` goes to the top and presses the next key without reading the element there. So most of these elements, usually the page's skip link, are missing from its list. That is Foresay's to fix. The 69 misses are 0.26% of the units; three of them are the browser's own image-description prompt, which the fleet heard there.
 

@@ -3,7 +3,8 @@
     python3 first_elements.py <dev_loop.sh out dir>      needs the pass, which stays on the host
 
 A sweep whose backward walk stopped on `budget` goes on `fromTop`, and its mark's `head` says whether the element there was read (`read`), was not one of the list's (`notFirst`) or is not known. A `read` one is the row at the
-mark's `prevCount`: the backward walk's rows come first. First captures only. Counts only, never page text (ADR 0047)."""
+mark's `prevCount`: the backward walk's rows come first. Not where the backward walk had listed the element already: the worker drops the repeat, the mark does not say so, and the row there is the next element or none (18112 and
+18155 in A11-833's pass). First captures only. Counts only, never page text (ADR 0047)."""
 import collections, glob, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,9 +42,9 @@ def fate(row):
 def main(argv):
     if len(argv) != 1: sys.exit(__doc__)
     found = list(marks(argv[0]))
-    for (channel, head), n in sorted(collections.Counter((channel, mark['head']) for _, channel, mark in found).items()): print(f'{n:4}  {channel}  {head}')
+    for (channel, head), n in sorted(collections.Counter((channel, mark.get('head', 'no head')) for _, channel, mark in found).items()): print(f'{n:4}  {channel}  {head}')
     for build, units in units_by_build(argv[0]).items():
-        fates = collections.Counter(fate(units.get((port, channel, mark['prevCount']))) for port, channel, mark in found if mark['head'] == 'read')
+        fates = collections.Counter(fate(units.get((port, channel, mark['prevCount']))) for port, channel, mark in found if mark.get('head') == 'read')
         for what, n in fates.most_common(): print(f'{build}  {n:4}  {what}')
 
 

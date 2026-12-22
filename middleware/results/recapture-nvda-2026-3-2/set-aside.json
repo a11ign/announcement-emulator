@@ -4,7 +4,7 @@
    "id": "banner-gone-for-the-fleet",
    "title": "The consent banner was gone for the fleet and open for Foresay",
    "owner": "workers (not established)",
-   "cause": "The worker's own mark says the banner was open when the page had settled (`dialogAtStart`, `open: true`, in the first capture of all three pages), and its reading then starts on a page without it. What closed it is not in the record. Foresay's browser never closes it, so the two sides read different pages.",
+   "cause": "The worker's own mark says the banner was open when the page had settled (`dialogAtStart`, `open: true`, in the first capture of all three pages), and its reading then starts on a page without it. What closed it on that first load is not in the record. One clue points at the worker: on a later load of 18663, in the same capture, the banner closes 0.3 s after it opened and the record gives a key press as the trigger. Foresay's browser never closes it, so the two sides read different pages.",
    "baselineUnits": 596,
    "match": [
     {
@@ -1348,7 +1348,7 @@
    "title": "The fleet's graphics sweep ran out of time in both directions (stop `deadline`)",
    "owner": "workers (not established)",
    "cause": "Channel graphics, one page. The sweep had 4 s left in the first capture and under 1 s in the second.",
-   "baselineUnits": 2010,
+   "baselineUnits": 64,
    "match": [
     {
      "reading": "159.0.8154.6/production-exam-5-nvda-2026-3-2",

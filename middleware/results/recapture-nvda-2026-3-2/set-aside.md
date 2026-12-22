@@ -9,15 +9,15 @@ Of 27349 units the fleet said on the pages both sides read, 1290 are in no figur
 | The fleet's two captures were told different things | 254 | 24 | 0.9% | 109 | page snapshots (not established) |
 | Foresay's test did not finish its walk of the page | 44 | 4 | 0.2% | 43 | Foresay (not established) |
 | The fleet's graphics sweep ran out of time going forward (stops `budget`, `deadline`) | 33 | 1 | 0.1% | 0 | workers (not established) |
-| The fleet's graphics sweep ran out of time in both directions (stop `deadline`) | 6 | 1 | 0.0% | 2010 | workers (not established) |
+| The fleet's graphics sweep ran out of time in both directions (stop `deadline`) | 6 | 1 | 0.0% | 64 | workers (not established) |
 
-The baseline's units are on Chromium 160. It also had 8901 units (48 pages) set aside for a menu the fleet left open, which is now 0, and 135 on one page whose sweep ended on `cap` and `deadline`. Its 2145 units of unfinished sweeps were in: links 1552, headings 285, form fields 149, graphics 64, landmarks 50, lists 45.
+The baseline's units are on Chromium 160. It also had 8901 units (48 pages) set aside for a menu the fleet left open, which is now 0. Its unfinished sweeps held 2145 units in all, where they hold 39 now: links 1552, headings 285, form fields 149, graphics 64, landmarks 50, lists 45.
 
 "Not established" means the likeliest owner is named and not proved.
 
 ## The consent banner was gone for the fleet and open for Foresay
 
-The worker's own mark says the banner was open when the page had settled (`dialogAtStart`, `open: true`, in the first capture of all three pages), and its reading then starts on a page without it. What closed it is not in the record. Foresay's browser never closes it, so the two sides read different pages.
+The worker's own mark says the banner was open when the page had settled (`dialogAtStart`, `open: true`, in the first capture of all three pages), and its reading then starts on a page without it. What closed it on that first load is not in the record. One clue points at the worker: on a later load of 18663, in the same capture, the banner closes 0.3 s after it opened and the record gives a key press as the trigger. Foresay's browser never closes it, so the two sides read different pages.
 
 Pages: 18628, 18660, 18663.
 
