@@ -5,7 +5,8 @@ runtime's own process that is time in which no tree is read, so a page that is c
 stdin:  {"id": n, "snap": {...}}                       one sweep a line
 stdout: {"id": n, "found": {...}} or {"id": n, "error": "..."}
 
-It boots an NVDA of its own, as the runtime does, and ends when its stdin does. `Sweeper` is the runtime's side of it.
+It boots an NVDA of its own, as the runtime does, and ends when its stdin does: after CHILD_END_WAIT seconds, even in the middle of a sweep, so that a runtime that was killed leaves no sweeper behind (`read_input`).
+`Sweeper` is the runtime's side of it.
 """
 import atexit, json, os, queue, signal, subprocess, sys, threading, time
 
@@ -13,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
 SWEEP_GUARD = 900      # seconds one sweep job (the reading, the sweeps and a planned sweep) may take before its clock ends it. A last resort, far above the longest complete sweep found (108 s): what ends a walk is its step limit, or the walk is as long as the machine is fast (A11-816)
 SWEEP_WAIT = SWEEP_GUARD + 60      # seconds a sweep that was sent may take to answer before a drain stops waiting for it: its guard, checked only between steps (`sweep_snapshot`), and the first sweep also waits for the sweeper's own NVDA to boot
+CHILD_END_WAIT = 1      # seconds a process of the runtime's (a sweeper, a page reader) whose input has ended is given to end by itself
 GONE = {'gone': True}      # the last result there is: the process has ended, or says what is no result
 
 
@@ -192,15 +194,28 @@ def leave(*_):
     os._exit(0)
 
 
+def read_input(take, ended, wait):
+    """Gives `take` each line of stdin from a thread of its own, so that the end of the input is heard whatever the process is doing. Then `ended` is called, and `wait` seconds later the process is ended (`leave`)
+    if it has not ended by itself: the end of the input is all that a process hears of a parent that was killed. A line that cannot be taken, such as one that the kill cut short, ends the reading the same way."""
+    def read():
+        try:
+            for line in sys.stdin: take(line)
+        finally:
+            timer = threading.Timer(wait, leave); timer.daemon = True; timer.start()      # a daemon: a process that ends by itself does not wait for it
+            ended()
+    threading.Thread(target=read, daemon=True, name='stdin').start()
+
+
 def main():
     signal.signal(signal.SIGTERM, leave)
     sys.path.insert(0, HERE)
     import import_trace; import_trace.install()      # first, as main.py does: what this process reads from the bundle is traced too
     protocol = os.fdopen(os.dup(1), 'w', buffering=1, encoding='utf-8'); os.dup2(2, 1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a result
+    inbox = queue.Queue(); read_input(inbox.put, lambda: inbox.put(None), CHILD_END_WAIT)      # before the boot: a runtime that is killed meanwhile is heard
     import predict
     modules = predict.boot_nvda()
     def answer(line): protocol.write(line); protocol.flush()
-    try: serve(sys.stdin, answer, lambda snap: sweep_snapshot(snap, modules))
+    try: serve(iter(inbox.get, None), answer, lambda snap: sweep_snapshot(snap, modules))
     except BrokenPipeError: leave()      # the runtime has gone: there is no one to tell
 
 
