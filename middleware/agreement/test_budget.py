@@ -19,13 +19,33 @@ def answers(jobs):
     return f'echo \'{{"jobs":{jobs},"memoryBytes":9158898176,"state":"calm","reason":"calm"}}\''
 
 
+def in_turn(directory, *bodies):
+    """An `atomaut` whose n-th ask runs the n-th of `bodies`, and every later one the last."""
+    counter = os.path.join(directory, 'asks')
+    cases = ''.join(f'{n}) {body} ;; ' for n, body in enumerate(bodies[:-1], 1))
+    fake_atomaut(directory, f'echo x >> "{counter}"; case "$(($(wc -l < "{counter}")))" in {cases}*) {bodies[-1]} ;; esac')
+
+
 def ask(function, directory, atomaut=True, **env):
-    """What `function` prints, with a PATH that has the fake `atomaut` first, or has none of its own."""
+    """What `function` prints."""
+    return run(function, directory, atomaut, **env).stdout.strip()
+
+
+def run(function, directory, atomaut=True, **env):
+    """`function` run with a PATH that has the fake `atomaut` first, or has none of its own, and a `sleep` that returns at once and notes what it was asked for."""
     clean = {k: v for k, v in os.environ.items() if not k.startswith('ATOMAUT_') and k != 'WORKERS'}
     without = os.pathsep.join(d for d in clean['PATH'].split(os.pathsep) if not os.path.exists(os.path.join(d, 'atomaut')))      # the host's own `atomaut` is never asked
-    path = os.path.join(directory, 'bin') + os.pathsep + without if atomaut else without
-    done = subprocess.run(['sh', '-c', f'. "{BUDGET}"; {function}'], capture_output=True, text=True, timeout=60, env={**clean, 'PATH': path, **env})
-    return done.stdout.strip()
+    fake_sleep = os.path.join(directory, 'sleeper'); os.makedirs(fake_sleep, exist_ok=True)
+    with open(os.path.join(fake_sleep, 'sleep'), 'w') as f: f.write(f'#!/bin/sh\necho "$1" >> "{directory}/slept"\n')
+    os.chmod(os.path.join(fake_sleep, 'sleep'), 0o755)
+    path = fake_sleep + os.pathsep + (os.path.join(directory, 'bin') + os.pathsep + without if atomaut else without)
+    return subprocess.run(['sh', '-c', f'. "{BUDGET}"; {function}'], capture_output=True, text=True, timeout=60, env={**clean, 'PATH': path, **env})
+
+
+def slept(directory):
+    path = os.path.join(directory, 'slept')
+    if not os.path.exists(path): return []
+    with open(path) as f: return f.read().split()
 
 
 class BudgetJobs(unittest.TestCase):
@@ -55,13 +75,37 @@ class BudgetJobs(unittest.TestCase):
 
     def test_the_answer_is_read_as_json_not_as_text(self):
         """A `jobs` in a nested object, or on another line, is not the board's answer."""
-        for body, jobs in ((r"""printf '{\n  "lease": {"jobs": 9},\n  "jobs": 0\n}\n'""", '1'), (r"""printf '{\n  "lease": {"jobs": 0},\n  "jobs": 2\n}\n'""", '6'), ("""echo '{"jobs":"4"}'""", '6'), ("""echo '{"jobs":2.5}'""", '6')):
+        nested_none = r"""printf '{\n  "lease": {"jobs": 9},\n  "jobs": 0\n}\n'"""
+        fake_atomaut(self.dir.name, nested_none)
+        done = run('budget_jobs', self.dir.name, ATOMAUT_BUDGET_JOBS='6', BUDGET_WAIT_SECONDS='0')
+        self.assertEqual((done.returncode, done.stdout), (75, ''))
+        for body, jobs in ((r"""printf '{\n  "lease": {"jobs": 0},\n  "jobs": 2\n}\n'""", '6'), ("""echo '{"jobs":"4"}'""", '6'), ("""echo '{"jobs":2.5}'""", '6')):
             fake_atomaut(self.dir.name, body)
             self.assertEqual(self.jobs(ATOMAUT_BUDGET_JOBS='6'), jobs, body)
 
-    def test_an_answer_of_no_jobs_is_one(self):
+    def test_an_answer_of_no_jobs_is_waited_out_and_then_the_whole_lease_is_given(self):
+        """A11-868: it gave 1, and a reading held 8 jobs while it used 1."""
+        in_turn(self.dir.name, answers(0), answers(0), answers(5))
+        done = run('budget_jobs', self.dir.name, ATOMAUT_BUDGET_JOBS='8')
+        self.assertEqual((done.returncode, done.stdout.strip(), slept(self.dir.name)), (0, '8', ['15', '15']))
+        self.assertEqual(done.stderr.count('waiting for the board'), 1, done.stderr)
+        self.assertIn('calm', done.stderr)      # the board's own reason
+
+    def test_a_board_that_gives_no_job_until_the_limit_gives_no_number_and_75(self):
         fake_atomaut(self.dir.name, answers(0))
-        self.assertEqual(self.jobs(ATOMAUT_BUDGET_JOBS='6'), '1')
+        done = run('budget_jobs', self.dir.name, ATOMAUT_BUDGET_JOBS='8', BUDGET_WAIT_SECONDS='45')
+        self.assertEqual((done.returncode, done.stdout, slept(self.dir.name)), (75, '', ['15'] * 3))
+
+    def test_the_limit_is_half_an_hour_unless_another_is_set(self):
+        fake_atomaut(self.dir.name, answers(0))
+        done = run('budget_jobs', self.dir.name, ATOMAUT_BUDGET_JOBS='8')
+        self.assertEqual((done.returncode, len(slept(self.dir.name))), (75, 120))
+
+    def test_an_ask_that_fails_while_waiting_is_no_answer(self):
+        """The host is under pressure, which is when an ask is likely to be slow: it must not start the work the board refused."""
+        in_turn(self.dir.name, answers(0), 'exit 1', answers(2))
+        done = run('budget_jobs', self.dir.name, ATOMAUT_BUDGET_JOBS='8')
+        self.assertEqual((done.stdout.strip(), slept(self.dir.name)), ('8', ['15', '15']))
 
 
 class BudgetWorkers(unittest.TestCase):
@@ -83,8 +127,25 @@ class BudgetWorkers(unittest.TestCase):
     def test_never_more_than_eight(self):
         self.assertEqual(self.workers(ATOMAUT_BUDGET_JOBS='16'), '8')
 
+    def test_a_board_that_gives_no_job_until_the_limit_ends_with_75_and_no_count(self):
+        fake_atomaut(self.dir.name, answers(0))
+        done = run('budget_workers', self.dir.name, ATOMAUT_BUDGET_JOBS='5', BUDGET_WAIT_SECONDS='0')
+        self.assertEqual((done.returncode, done.stdout), (75, ''))
+
     def test_a_count_the_caller_set_is_left_alone(self):
         self.assertEqual(self.workers(ATOMAUT_BUDGET_JOBS='5', WORKERS='1'), '')
+
+
+class RoundReaders(unittest.TestCase):
+    """A11-868: the round readers ask inside no subshell that would take the 75 and read on."""
+    def test_a_reader_the_board_gives_no_job_reads_nothing_and_ends_with_75(self):
+        for script, args in (('run_round_readings.sh', ['held.json', 'fitted.json', 'b=.']), ('run_round2_readings.sh', ['held.json', 'devtools-linux', 'b=.'])):
+            with tempfile.TemporaryDirectory() as d:
+                fake_atomaut(d, answers(0))
+                with open(os.path.join(d, 'bin', 'npx'), 'w') as f: f.write(f'#!/bin/sh\ntouch "{d}/read"\n')
+                os.chmod(os.path.join(d, 'bin', 'npx'), 0o755)
+                done = run(f'cd "{d}" && sh "{os.path.join(HERE, script)}" out {" ".join(args)}', d, ATOMAUT_BUDGET_JOBS='5', BUDGET_WAIT_SECONDS='0')
+                self.assertEqual((done.returncode, os.path.exists(os.path.join(d, 'read'))), (75, False), (script, done.stderr))
 
 
 if __name__ == '__main__': unittest.main()

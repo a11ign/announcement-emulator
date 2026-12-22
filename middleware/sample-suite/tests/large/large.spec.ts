@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
 import { scrollThrough } from "../corpus/settle.ts";
 import { startAtDocumentStart } from "../corpus/start.ts";
+import { openPage } from "../corpus/open.ts";
 import { reachField, expectTyped, TEXT_FIELD } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
 
@@ -13,8 +14,9 @@ import pages from "./pages.json" with { type: "json" };
 const TYPED = "123456";
 
 for (const { address } of pages) {
-  test(`keyboard walk of ${address}`, async ({ page }) => {
-    await page.goto(address, { waitUntil: "load" });
+  test(`keyboard walk of ${address}`, async ({ page: first }) => {
+    const { page, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
+    await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
     await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
     await page.waitForTimeout(2500);
     await startAtDocumentStart(page);

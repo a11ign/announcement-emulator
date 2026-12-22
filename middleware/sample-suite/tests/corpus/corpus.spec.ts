@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 import { tabThrough } from "./walk.ts";
 import { scrollThrough } from "./settle.ts";
 import { startAtDocumentStart } from "./start.ts";
+import { openPage } from "./open.ts";
 import { reachField, expectTyped, TEXT_FIELD } from "./field.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
@@ -23,8 +24,9 @@ test.beforeEach(async ({ page }, info) => {
 const TYPED = "123456";
 
 for (const { address } of pages) {
-  test(`keyboard walk of ${address}`, async ({ page }) => {
-    await page.goto(address, { waitUntil: "load" });
+  test(`keyboard walk of ${address}`, async ({ page: first }) => {
+    const { page, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
+    await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
     await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
     await page.waitForTimeout(2500);
     await startAtDocumentStart(page);
