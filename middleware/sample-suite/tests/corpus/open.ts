@@ -26,10 +26,10 @@ export async function openPage(page: Page, address: string): Promise<{ page: Pag
 }
 
 /** Leaves for `scrollThrough` how many elements the page's own HTML was sent with, read by a parser that runs no script. Where that cannot be told (no response, a body that cannot be read, a page that
- * refuses the parser), there is no number, and nothing is waited for. */
+ * refuses the parser), there is no number and nothing is waited for, and that is said in the run's output: a walk that misses a late redraw is then not silent about why. */
 async function countSent(page: Page, response: Response | null | undefined): Promise<void> {
   sentElements.delete(page);
-  if (!response) return;
+  if (!response) return notCounted(page, "there is no response");
   try {
     const sent = await page.evaluate((html) => {
       const parsed = new DOMParser().parseFromString(html, "text/html");
@@ -37,7 +37,11 @@ async function countSent(page: Page, response: Response | null | undefined): Pro
       return parsed.getElementsByTagName("*").length - parsed.querySelectorAll("noscript *").length;
     }, await response.text());
     sentElements.set(page, sent);
-  } catch {
-    // no number
+  } catch (error) {
+    notCounted(page, String(error));
   }
+}
+
+function notCounted(page: Page, why: string): void {
+  console.warn(`openPage: the elements ${page.url()} was sent with could not be counted, so a redraw of it is not waited for: ${why}`);
 }
