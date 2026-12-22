@@ -492,6 +492,10 @@ class Serve(Base):
 
     def test_a_page_listed_for_one_state_is_served_without_its_script_and_with_frozen_timers_and_no_other_page_is(self):
         out, index = self.built()
+        script = 'GET https://cdn.example.test/app.1a2b.js'
+        recorded = {**index['entries']['GET https://cdn.example.test/site.css'], 'contentType': 'text/javascript'}
+        index = {**index, 'entries': {**index['entries'], script: recorded}}
+        self.write('snapshots/page-000/index.json', index)      # recorded, so that only the list can make it a 404
         listed = {PAGE: {'unserved_scripts': ('app.',), 'timers': 'frozen'}}
         with mock.patch.dict(fp.ONE_STATE_PAGES, listed):
             self.assertTrue(fp.is_unserved_script(PAGE, 'https://cdn.example.test/app.1a2b.js'))
