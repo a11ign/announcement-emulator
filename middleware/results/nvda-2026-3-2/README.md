@@ -52,6 +52,8 @@ The only field that differs is `speechMs`, a time measured. **No unit changed, s
 
 **What this does not show.** It shows that the move changes nothing Foresay says on these pages. It does not show that the fleet says the same on both versions: item 10 of the list (alerts) is a change on the fleet's side that Foresay does not follow. That comparison needs the recaptured set (A11-813, step 5). The pages also may hold none of what items 1, 2, 4, 6, 8 and 9 change; `emu/gatefixes/test_label_text.py` holds item 1 by itself.
 
+**Two replays are the same.** The three largest recordings (160.0.8195.19, `pages-000`, `pages-001` and `pages-002`: 11,176 records) were replayed again on the 2026.3.2 bundle. `replay_pass.py diff-records` calls each pair equal but for the times measured.
+
 **Sweeps end on their steps** (A11-816). In the 80 replays of each version no list and no reading ended on `deadline`, and the drain gave up on none (`agreement/time_stops.py`).
 
 ## NVDA's own Chrome system tests
