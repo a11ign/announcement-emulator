@@ -13,7 +13,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-const VIEWPORT = { width: 1008, height: 729 };      // the corpus project's, which is the fleet's window
+export const VIEWPORT = { width: 1008, height: 729 };      // the corpus project's, which is the fleet's window
 const LOAD_TIMEOUT_MS = 60_000;
 const QUIET_TIMEOUT_MS = 30_000;
 const SETTLE_MS = 5_000;
@@ -50,14 +50,20 @@ const census = () => ({
   links: document.querySelectorAll("a[href], area[href], [role=link]").length,
 });
 
+/** Whether `request` sends the page's own window somewhere. The first request of a window the page opens has no frame yet, and Playwright throws where it is asked for one. */
+function movesWindow(request, page) {
+  if (!request.isNavigationRequest()) return false;
+  try { return request.frame() === page.mainFrame(); } catch { return false; }
+}
+
 /** Refuse every http request of `page` to a host other than `url`'s; the list returned fills with the addresses it tried to navigate itself to. The served policy stops what a page fetches, not where its script sends the window. */
-async function holdToServer(context, page, url) {
+export async function holdToServer(context, page, url) {
   const left = [];
   const served = new URL(url).origin;
   await context.route(/^https?:/, (route) => {
     const request = route.request();
     if (new URL(request.url()).origin === served) return route.continue();
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) left.push(request.url());
+    if (movesWindow(request, page)) left.push(request.url());
     return route.abort();
   });
   return left;

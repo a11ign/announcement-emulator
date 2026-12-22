@@ -639,6 +639,10 @@ class Serve(Base):
         self.assertEqual(fp.ONE_STATE_PAGES['https://regex101.com/'], {'script_edits': {'/static/bundle.': (
             ('case"redirect":return void xe();', 'case"redirect":return;'), ('(e=>{n()&&e.preventDefault()},[n])', '(e=>{},[n])'))}})
 
+    def test_the_page_whose_button_left_on_any_key_is_listed_and_still_answers_a_press(self):
+        (part, ((held, served),)), = fp.ONE_STATE_PAGES['https://www.bostonglobe.com/']['script_edits'].items()
+        self.assertEqual((part, held, served), ('/pf/dist/components/combinations/default.js', 'onClick:i,onKeyDown:i,children:r', 'onClick:i,children:r'))
+
     def test_every_interface_is_refused(self):
         self.built()
         for bind in ('0.0.0.0', '::', ''):

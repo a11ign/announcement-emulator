@@ -132,7 +132,7 @@ A reading of these three taken before the server was updated is not comparable w
 
 ### Pages the workers lost on every capture (A11-838, 2026-12-22)
 
-Five development pages gave no whole capture in one or both of two jobs on worker 0.26.0: the frozen-page mode job `fj-20261222T111137Z-195a1c` and the ordinary one `fj-20261222T130235Z-32be47`. Four are repaired in the copy, through `ONE_STATE_PAGES`, so the workers and Foresay read the same page.
+Five development pages gave no whole capture in one or both of two jobs on worker 0.26.0: the frozen-page mode job `fj-20261222T111137Z-195a1c` and the ordinary one `fj-20261222T130235Z-32be47`. All five are repaired in the copy, through `ONE_STATE_PAGES`, so the workers and Foresay read the same page.
 
 | page | cause | repair | what is not there any more |
 |---|---|---|---|
@@ -140,7 +140,7 @@ Five development pages gave no whole capture in one or both of two jobs on worke
 | 18129 `fda.gov` recalls | focus on the search field sends a request for the table's rows that was never recorded; DataTables reports the 404 in an `alert` | `answers`: the request gets the ten rows of the page's own table | nothing. Once redrawn, the cells have no `class` or `headers` attribute, and a search, a filter or another page of the table shows the same ten rows |
 | 18143 `euronews.com` | Ad-Shield, in two parts that each open a `confirm`: a loader inside the document, and the script beside it, recorded from `fit.antiquesbid.com`. With only the first left out, both captures of `fj-20261222T170918Z-1bbc03` still met the dialog | `removed_inline_scripts` for the loader, `unserved_scripts` for the recorded script | the two scripts. The headings (113), links (455) and text length are the same with and without the second one in a local Chromium, where the `confirm` does not open either way |
 | 18149 `regex101.com` | two things in the page's bundle: a host guard sends the window to the live site when the host name is an IP address, and once the walk has typed in the expression the page asks before a reload (a `beforeunload` dialog, both passes of `fj-20261222T155459Z-01c1dc`, about 295 s in) | `script_edits`: that branch of the guard returns, as it does for the site's own host, and the reload handler does nothing | the redirect, and the browser's question before a reload with unsaved text. The page's own "Unsaved Changes" dialog is still there. The copy has the live load's title, headings (10) and links (15) |
-| 18116 `bostonglobe.com` | in frozen-page mode only: two `blob:` worker scripts never report as finished, so the worker's wait for a quiet network runs to its limit (`idle.waitedMs` 20097, `timedOut: true`), and the capture passes 520 s | none: the copy is as it was. In ordinary mode both captures are whole, ending at 475.6 s and 474.8 s, which leaves about 45 s | nothing |
+| 18116 `bostonglobe.com` | two things. The "Subscribe Now" button opens `subscribe.bostonglobe.com` on any key, so the Tab that should move past it sent the window to the live site. And in frozen-page mode only, two `blob:` worker scripts never report as finished, so the worker's wait for a quiet network runs to its limit (`idle.waitedMs` 20097, `timedOut: true`), and the capture passes 520 s | `script_edits`: the button opens the site on a press, no longer on any key. Nothing for the second cause, which is the worker's: in ordinary mode the captures end at 474 s and 476 s, about 45 s inside the limit | the jump on any key. The button is still there, and Enter, Space and a click still press it |
 
 A repair that no longer finds what it names (a page recorded again without the script, the table or the text) stops the server as it starts, naming the page.
 
@@ -152,11 +152,32 @@ A repair that no longer finds what it names (a page recorded again without the s
 | 18129 | `fj-20261222T170918Z-1bbc03` | 182 of 182 | 323 s, 336 s | 203 MB |
 | 18143 | `fj-20261222T172604Z-01dd00` | 310 of 310 | 453 s, 456 s | 209 MB |
 | 18149 | `fj-20261222T170918Z-1bbc03` | 201 of 201 | 444 s, 441 s | 220 MB |
-| 18116, copy unchanged | `fj-20261222T130235Z-32be47` | 301 of 301 | 476 s, 475 s | not read here |
+| 18116 | `fj-20261222T181838Z-342763` | 301 of 301 | 474 s, 476 s | 304 MB |
 
-The five pages add 1,295 units. The four repaired ones were captured from a server of the ticket's own: the shared server serves the repairs once it is moved to a `main` that holds them (A11-838 step 2).
+The five pages add 1,295 units. They were captured from servers of the ticket's own: the shared server serves a repair once it is moved to a `main` that holds it.
+
+**Two whole captures that agree can still hold another page.** 18116 was first counted from `fj-20261222T130235Z-32be47`, whose captures were whole and agreed on 301 of 301 units. In both, the last 28 of the 150 Tab stops were the privacy banner of the live `subscribe.bostonglobe.com`: the worker's `focusEventLog` mark has that address as the walk's end. The figures above are from the repaired copy, whose walk ends on the page.
 
 **Why frozen-page mode held 18115's memory down:** not by blocking outside requests. Both of its captures there record `blocked.count: 0`. The mode also applies the worker's own limit of 8 live intervals for each callback (A11-700), which ordinary mode does not. With the same limit in the copy, a local Chromium's largest renderer peaked at 171 MB, against 732 MB without it in the same 40 s.
+
+### The check before a page joins (A11-838)
+
+`frozen_join.py` refuses a copy the fleet would lose, with the reason. A page joins only when it passes both stages.
+
+| refused | local stage (`gate` runs it) | fleet stage (`join`, after `collect`) |
+|---|---|---|
+| opens a dialog | on load, on scroll, on a Tab stop, on typing in a field, or on a reload after typing | the worker ended the capture for one, or could not watch for them |
+| memory | a renderer above 1500 MB | a process above 1500 MB, or a capture ended for its memory |
+| leaves its own address | its window goes to any other document | the page was not the one asked for, or the Tab walk ended elsewhere |
+| cannot finish | the load, or a walk of 150 Tab stops, has not ended after 120 s | the 520 s limit was passed, or a whole capture ended after 500 s |
+| cannot be read | the page or its memory could not be read | fewer than two captures, or any other failure |
+
+- **Why two stages:** 18143's `confirm` never opened in a local Chromium. Only the fleet stage refuses it.
+- **Why 500 s:** a page that ends in the last 20 s is lost to a small change in a worker release. 18116 went from about 443 s to 475 s in three days.
+- **What it does not refuse:** a page that opens another window (a popup), and one that rewrites its own address without loading another document.
+- **Cost:** the local stage takes about a minute a page, one page for each job of `$ATOMAUT_BUDGET_JOBS`. It reads memory from `/proc`, so it runs on Linux only.
+- **On the captures of `fj-20261222T130235Z-32be47`,** the fleet stage refuses the five pages above, each for its own cause, and lets the other 60 join. It lets all five repaired copies join.
+- **Pages already in the set stay in it** until it is gated again.
 
 ### Should the development set be captured in frozen-page mode?
 
@@ -205,6 +226,7 @@ middleware/agreement/frozen_pages.sh gate $FROZEN_HOME/dev-pages.json middleware
 python3 -c 'import json, sys; print(json.dumps([p["url"] for p in json.load(open(sys.argv[1]))["sample"]]))' $FROZEN_HOME/frozen-pages-real.json > $FROZEN_HOME/fleet-urls.json
 fleet capture submit --pages $FROZEN_HOME/fleet-urls.json --boxes ready --passes 2 --steps 600 --probe typing,dialog --label A11-630      # then wait for the job it names
 middleware/agreement/frozen_pages.sh collect <job ID>
+middleware/agreement/frozen_pages.sh join middleware/results/frozen-pages/frozen-pages.json      # exits 1 naming each page that should not join: take it out, or repair its copy and capture it again
 middleware/agreement/frozen_pages.sh read frozen
 middleware/agreement/frozen_pages.sh read live middleware/results/frozen-pages/frozen-pages.json
 middleware/agreement/frozen_pages.sh score middleware/results/frozen-pages/frozen-pages.json middleware/results/frozen-pages

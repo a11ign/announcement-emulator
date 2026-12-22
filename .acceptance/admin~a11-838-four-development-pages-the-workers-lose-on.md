@@ -1,12 +1,12 @@
-# A11-838, step 1 of 2: the served copies of four pages the fleet lost
+# A11-838, step 2 of 2: a check before a page joins a frozen set
 
-`ONE_STATE_PAGES` in `middleware/agreement/frozen_pages.py` gains four keys, each applied only to the page that lists it: a limit on the live intervals of one callback (18115), an inline script left out (18143, with the recorded script beside it left out by a key that was already there), a request answered from the page's own table (18129), and two edits in a script that sent the window to the live site and asked before a reload (18149). The causes, what was removed and the fleet's captures are in `middleware/results/frozen-pages/README.md`.
+`middleware/agreement/frozen_join.py` refuses a saved page the fleet would lose: one that opens a dialog, holds more than 1500 MB, leaves its own address or cannot finish inside the capture limit. `frozen_pages.sh gate` runs its local stage and `frozen_pages.sh join` its fleet stage. The check found that 18116 left for a live site during the Tab walk, so its copy gets one more edit in `ONE_STATE_PAGES`. The rules and the fleet's captures are in `middleware/results/frozen-pages/README.md`.
 
-The tests use made-up pages. Each repair's tests fail without it.
+The tests use made-up pages, readings and records. `InABrowser` needs a project with `@playwright/test` and its Chromium, and is skipped where there is none.
 
 Acceptance:
 
 ```bash
-(cd middleware/agreement && python3 -m unittest test_frozen_pages.IntervalsScript test_frozen_pages.Serve -v)
+(cd middleware/agreement && python3 -m unittest test_frozen_join -v)
 (cd middleware/agreement && python3 -m unittest test_frozen_pages)
 ```
