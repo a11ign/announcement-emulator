@@ -243,6 +243,16 @@ class Reading(unittest.TestCase):
         self.assertEqual((self.reader.cost['how'], self.reader.cost['patched']), ('incremental', True), self.reader.cost)
         self.assertSameAsFromScratch(tree)
 
+    def test_an_icon_that_changed_with_a_class_is_a_full_read(self):
+        """A11-809: the glyph a page's text holds is the snapshot's, which an incremental read keeps: a new alternative on the icon's text says it may be another glyph now."""
+        browser = Browser(load('alternative-text', 'a11-809')); reader = incremental.Reader()
+        for _ in range(2): tree = reader.read(browser.call_many, browser.context_of)
+        link = next(n for n in tree['nodes'] if n['role'] == 'link' and n['name'].startswith('Report it'))
+        icon = next(n for n in browser.ax.values() if n.get('name', {}).get('value') == 'Opens elsewhere.' and n.get('role', {}).get('value') == 'StaticText')
+        browser.set_attribute(link['backendId'], 'class', 'other'); icon['name'] = dict(icon['name'], value='Opens here.')
+        reader.read(browser.call_many, browser.context_of)
+        self.assertEqual(reader.cost['how'], 'full'); self.assertIn('generated text', reader.cost['reason'])
+
     def test_an_element_that_is_gone_is_a_full_read(self):
         self.browser.probe['soft'] = None
         self.reader.read(self.browser.call_many, self.browser.context_of)

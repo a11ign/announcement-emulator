@@ -217,6 +217,7 @@ def full_layout():
              f'{SITE}/fast_diff_match_patch.cpython-313-x86_64-linux-gnu.so': 'so', f'{SITE}/fast_diff_match_patch-2.1.0.dist-info/top_level.txt': 'fast_diff_match_patch\n',
              'nvda-src/copying.txt': 'GPL', 'nvda-src/source/speech/__init__.py': '# speech', 'nvda-src/source/speech/speech.py': '# speech', 'nvda-src/source/speech/unused.py': '# unused', 'nvda-src/source/unused.py': '# unused',
              'nvda-src/source/oleacc.py': '# read as text', 'nvda-src/source/locale/en/cldr.dic': 'nvda own', 'nvda-src/source/locale/en/symbols.dic': 'symbols', 'nvda-src/source/locale/de/symbols.dic': 'symbole',
+             'nvda-src/source/locale/pt_BR/symbols.dic': 'símbolos', 'nvda-src/source/locale/kmr/symbols.dic': 'nîşan', 'nvda-src/source/locale/de/gestures.ini': '[x]',
              'nvda-src/source/images/icon.png': 'png', 'nvda-src/source/documentation/en/userGuide.md': 'doc', 'nvda-src/source/appModules/chrome.py': '# chrome',
              'nvda-src/tests/system/libraries/SystemTestSpy/speechSpyGlobalPlugin.py': '# spy', 'nvda-src/tests/system/libraries/SystemTestSpy/blocking.py': '# blocking',
              'nvda-src/tests/system/nvdaSettingsFiles/standard-dontShowWelcomeDialog.ini': '[x]', 'nvda-src/tests/unit/test_y.py': '# unit',
@@ -268,9 +269,10 @@ class Lean(unittest.TestCase):
                          f'{SITE}/fast_diff_match_patch.cpython-313-x86_64-linux-gnu.so', f'{SITE}/fast_diff_match_patch-2.1.0.dist-info/top_level.txt', f'{SITE}/serial/__init__.py'} <= self.left)
         self.assertFalse(any(p.startswith((f'{SITE}/nh3', f'{SITE}/pip')) for p in self.left))
 
-    def test_nvda_is_one_tree_of_the_files_the_list_names_and_english(self):
+    def test_nvda_is_one_tree_of_the_files_the_list_names_english_and_the_symbols_of_every_language(self):
         nvda = {p for p in self.left if p.startswith('nvda-')}
-        self.assertEqual(nvda, {'nvda-src/copying.txt', 'nvda-src/source/speech/__init__.py', 'nvda-src/source/speech/speech.py', 'nvda-src/source/oleacc.py', 'nvda-src/source/locale/en/cldr.dic', 'nvda-src/source/locale/en/symbols.dic',
+        self.assertEqual(nvda, {'nvda-src/copying.txt', 'nvda-src/source/speech/__init__.py', 'nvda-src/source/speech/speech.py', 'nvda-src/source/oleacc.py', 'nvda-src/source/locale/en/cldr.dic', 'nvda-src/source/locale/en/symbols.dic', 'nvda-src/source/locale/de/symbols.dic',
+                                'nvda-src/source/locale/pt_BR/symbols.dic', 'nvda-src/source/locale/kmr/symbols.dic',
                                 'nvda-src/tests/system/libraries/SystemTestSpy/speechSpyGlobalPlugin.py', 'nvda-src/tests/system/nvdaSettingsFiles/standard-dontShowWelcomeDialog.ini'})
         for gone in ('nvda-appdir', 'cldr-src', 'chromium-src'): self.assertFalse((self.root / gone).exists(), gone)
 

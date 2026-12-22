@@ -230,6 +230,17 @@ class Records(unittest.TestCase):
         self.assertEqual(rp.diff_records([{'kind': 'speech'}, {'kind': 'speech'}], [{'kind': 'speech'}])[0], '2 records of the run, 1 of the replay')
 
 
+class ReplayEnvironment(unittest.TestCase):
+    """A11-809: a replay sweeps again, so it needs the step plans the recorded reading had, and no other run's."""
+    def test_the_plans_kept_with_the_recordings_are_the_ones_replayed_under(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_json(os.path.join(d, rp.SWEEP_PLANS), {})
+            self.assertEqual(rp.replay_env('/bundle', d, {'AE_SWEEP_PLANS': '/another'})['AE_SWEEP_PLANS'], os.path.join(d, rp.SWEEP_PLANS))
+
+    def test_a_recording_that_kept_none_replays_with_none(self):
+        with tempfile.TemporaryDirectory() as d: self.assertNotIn('AE_SWEEP_PLANS', rp.replay_env('/bundle', d, {'AE_SWEEP_PLANS': '/another'}))
+
+
 class Replayed(unittest.TestCase):
     """A replay pass built from canned replays: the readings it hands the scorer, in the layout of a reading, with the address of this host out of the report."""
     def recorded(self, d, bind):
@@ -242,7 +253,7 @@ class Replayed(unittest.TestCase):
 
     def run_replay(self, d, bind):
         readings = self.recorded(d, bind); out = os.path.join(d, 'out'); calls = []
-        def replay_one(bundle, path, to):
+        def replay_one(bundle, readings, path, to):
             calls.append((os.path.basename(bundle), os.path.basename(path)))
             write_json(to, {'records': [{'kind': 'speech', 't': 1}], 'stats': {'snapshots': 4}}); return to
         def rebuild_batch(batch, folder, to):

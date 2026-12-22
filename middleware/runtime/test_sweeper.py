@@ -13,7 +13,7 @@ CHILD = r"""
 import json, sys, time
 for line in sys.stdin:
     asked = json.loads(line); time.sleep(float(sys.argv[1]))
-    found = {'lists': {'links': [n['name'] for n in asked['snap']['nodes'] if n['role'] == 'link'], 'sent': sorted(asked['snap'])}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'stops': {}, 'walks': {}, 'notDelivered': 0, 'ms': 7}
+    found = {'lists': {'links': [n['name'] for n in asked['snap']['nodes'] if n['role'] == 'link'], 'sent': sorted(asked['snap'])}, 'counts': {}, 'census': {}, 'keys': 0, 'errors': [], 'readThrough': {}, 'stops': {}, 'walks': {}, 'notDelivered': 0, 'ms': 7}
     print(json.dumps({'id': asked['id'], 'found': found}), flush=True)
 """
 

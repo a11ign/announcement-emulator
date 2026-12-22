@@ -625,6 +625,98 @@ class SetsAndExcludedUnits(unittest.TestCase):
         self.assertIn('exam 4 90.0% (45/50, 2 pages)', text); self.assertEqual(sorted(saved['readings'][0]['sets']), ['development', 'exam 4'])
 
 
+class SweepPlans(unittest.TestCase):
+    """A11-809: a reading walks the lists the fleet stopped on `budget` under the step plan its record holds, or they leave the figure."""
+    PLAN = [{'event': 'sweepStepPlan', 'fromCensus': True, 'caps': {'link': 49}}, {'event': 'sweep', 'type': 'link', 'prevStop': 'budget', 'forward': 'fromHere'}]
+
+    def round_with(self, d, name, address, diagnostics):
+        folder = write_round(d, name, [address]); kept = os.path.join(d, name + '-records'); os.makedirs(os.path.join(kept, dl.records.PENDING))
+        for n in dl.records.names_of(address):
+            with open(os.path.join(kept, n), 'w') as f: json.dump({'status': 200, 'capture': {'diagnostics': diagnostics}}, f)
+        with open(os.path.join(kept, dl.records.PENDING, 'fj-20261217T000000Z-abc123.json'), 'w') as f: json.dump({'job': 'fj-20261217T000000Z-abc123', 'submittedAt': '2026-12-17T00:00:00Z', 'names': {address: dict(enumerate(dl.records.names_of(address)))}}, f)
+        dl.records.pack(kept, folder)
+        return folder
+
+    def command(self, d, rounds, *more):
+        pages = os.path.join(d, 'pages.json'); out = os.path.join(d, 'plans.json')
+        dl.write_json(pages, dl.dev_pages(rounds))
+        done = subprocess.run([sys.executable, os.path.join(os.path.dirname(SCRIPT), 'dev_loop.py'), 'sweep-plans', pages, out, *rounds, *more], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return dl.load(out) if os.path.exists(out) else None
+
+    def test_the_file_holds_the_plan_of_a_page_with_one_under_the_address_the_browser_opens(self):
+        with tempfile.TemporaryDirectory() as d:
+            rounds = [self.round_with(d, 'planned', 'http://capture-host:18600/', self.PLAN), self.round_with(d, 'older', 'http://capture-host:18100/', [])]
+            self.assertEqual(self.command(d, rounds, '--bind', '10.1.2.3'), {'http://10.1.2.3:18600/': {'caps': {'link': 49}, 'forward': {'link': 'fromHere'}}})
+
+    def test_no_file_is_written_for_rounds_with_no_plan(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(self.command(d, [self.round_with(d, 'older', 'http://capture-host:18100/', [])]))
+
+
+class PlanSweeps(unittest.TestCase):
+    """dev_loop.sh's plan_sweeps, run alone: a pass whose readings folder is there was read, so a reading that fails must not have left one."""
+    def test_the_readings_folder_is_not_made_before_there_is_a_reading(self):
+        with open(SCRIPT, encoding='utf-8') as f: function = f.read().split('plan_sweeps() {', 1)[1].split('\n}\n', 1)[0]
+        with tempfile.TemporaryDirectory() as d:
+            here = os.path.join(d, 'here'); os.makedirs(here)
+            with open(os.path.join(here, 'dev_loop.py'), 'w') as f: f.write('import sys; open(sys.argv[3], "w").write("{}")\n')
+            script = f'plan_sweeps() {{{function}\n}}\nHERE={here}; HOME_DIR={d}/home; READINGS={d}/home/readings/pass-7; PRIMARY_DIRS=a; BIND=; PAGES=p\nplan_sweeps\necho "$AE_SWEEP_PLANS"'
+            done = subprocess.run(['sh', '-c', script], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertTrue(os.path.isfile(done.stdout.strip()), done.stdout)
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-7')))
+
+
+class Share(unittest.TestCase):
+    """A11-809: the second number of a pass, the share of the fleet's units that are in the figure."""
+    def agreement(self, held_out, build, reading, kinds):
+        folder = os.path.join(held_out, build, reading); os.makedirs(folder)
+        dl.write_json(os.path.join(folder, 'agreement.json'), {'rows': [{'kind': k} for k in kinds]})
+
+    def test_every_kind_of_the_fleets_units_is_counted_once_and_no_other_row_is(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.agreement(d, 'b', 'devtools-linux', [*dl.sweep_plans.UNIT_KINDS, 'fleet-vs-fleet', 'passive-vs-passive'])
+            self.agreement(d, 'b', 'devtools-linux-second', ['fleet-vs-passive'] * 5)
+            self.assertEqual(dl.all_units(d), {'b': {'devtools-linux': 7}})
+
+    def scored(self, d, name, units, every):
+        folder = os.path.join(d, name); os.makedirs(folder)
+        dl.write_json(os.path.join(folder, dl.ALL_UNITS), {'b': {'devtools-linux': every}})
+        return dl.with_all_units([bar('b', 'devtools-linux', units, units)], folder)
+
+    def test_the_share_is_told_for_each_set_and_for_both_together(self):
+        with tempfile.TemporaryDirectory() as d:
+            rounds = [('dev', self.scored(d, 'dev', 60, 80)), ('exam', self.scored(d, 'exam', 40, 120))]
+            readings, _, text = dl.figures_of(rounds, set_of={'exam': 'exam'})
+        self.assertIn("100 of the fleet's 200 units = 50.0% in the figure", text)
+        self.assertIn("40 of the fleet's 120 units = 33.3% in the figure", text)
+        self.assertEqual((readings[0]['allUnits'], readings[0]['sets']['development']['allUnits']), (200, 80))
+
+    def test_a_sum_with_a_round_that_has_no_count_tells_no_share(self):
+        with tempfile.TemporaryDirectory() as d:
+            readings, _, text = dl.figures_of([('dev', self.scored(d, 'dev', 60, 80)), ('old', [bar('b', 'devtools-linux', 1, 1)])])
+        self.assertNotIn('allUnits', readings[0])
+        self.assertNotIn('in the figure', text)
+
+    def figures(self, agreed, units, every):
+        one = reading('160', agreed, units)
+        return [{**one, 'allUnits': every}]
+
+    def test_a_fix_that_raises_the_figure_by_taking_units_out_of_it_is_dropped(self):
+        keep, reasons = dl.keep_decision(self.figures(90, 100, 200), self.figures(89, 95, 200))
+        self.assertFalse(keep)
+        self.assertEqual(reasons, ["160 devtools-linux: the share of the fleet's units in the figure fell (50.0% -> 47.5%, 100 -> 95 units)"])
+
+    def test_a_fix_that_loses_a_page_from_the_comparison_is_dropped(self):
+        before = self.figures(90, 100, 200); after = self.figures(89, 95, 190)
+        before[0]['pages'], after[0]['pages'] = 10, 9
+        self.assertEqual(dl.keep_decision(before, after), (False, ['160 devtools-linux: fewer pages are compared (10 -> 9): the units of a page that is not compared are in neither number']))
+
+    def test_the_same_share_and_a_higher_figure_is_kept(self):
+        self.assertEqual(dl.keep_decision(self.figures(90, 100, 200), self.figures(91, 100, 200)), (True, []))
+
+
 class PrimaryAndSecondary(unittest.TestCase):
     ROUNDS = [('r4', [bar(A, 'devtools-linux', 90, 100)]), ('r2', [bar(A, 'devtools-linux', 50, 100)])]
 
