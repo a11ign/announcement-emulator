@@ -123,12 +123,12 @@ Fixed, with the pages in [`frozen-pages.json`](frozen-pages.json), before the fi
 
 ## Pages served in one state
 
-Four pages drew different content from one capture to the next (A11-813, 2026-12-22), and self-agreement counted the difference against the screen reader. `ONE_STATE_PAGES` in `frozen_pages.py` lists them:
+Some pages draw different content from one capture to the next (A11-813, 2026-12-22), and self-agreement counts the difference against the screen reader. `ONE_STATE_PAGES` in `frozen_pages.py` lists the ones with a fix that four passes on each of two releases agreed on:
 
 - **homedepot.com** is served without its homepage script. On a scroll that script replaces the products the server sent with tiles of its own, so a capture read one set or the other. The page served now holds the server's products and lacks the tiles.
-- **justice.gov, walmart.com and vitacost.com** have their timers of a second or more frozen (A11-764), so their carousels do not turn.
+- **justice.gov and vitacost.com** have their timers of a second or more frozen (A11-764), so their carousels do not turn.
 
-A reading of these four taken before the server was updated is not comparable with one taken after. abc.net.au/news also differed, in which images were present, and is not listed: the cause was not found.
+A reading of these three taken before the server was updated is not comparable with one taken after. Two other pages also differed and are not listed, because no fix was found: walmart.com (which promo tiles are present; freezing its timers did not stop it) and abc.net.au/news (which images are present).
 
 ## The shared server
 

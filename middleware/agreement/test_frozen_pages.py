@@ -509,7 +509,7 @@ class Serve(Base):
 
     def test_the_pages_captures_drew_in_two_states_are_listed(self):
         self.assertTrue(fp.is_unserved_script('https://www.homedepot.com/', 'https://assets.thdstatic.com/experiences/my-homepage/HomepageMetadataContainer.8868abb7.js'))
-        for address in ('https://www.justice.gov/', 'https://www.walmart.com/', 'https://www.vitacost.com/'):
+        for address in ('https://www.justice.gov/', 'https://www.vitacost.com/'):
             self.assertEqual(fp.timers_of({'address': address}), 'frozen', address)
 
     def test_every_interface_is_refused(self):

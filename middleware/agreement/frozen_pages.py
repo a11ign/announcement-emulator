@@ -61,7 +61,6 @@ ONE_STATE_PAGES = {
     'https://www.homedepot.com/': {'unserved_scripts': ('HomepageMetadataContainer.',)},
     # carousels that turn by themselves: their timers are frozen, as `set-timers` does for a whole home
     'https://www.justice.gov/': {'timers': 'frozen'},
-    'https://www.walmart.com/': {'timers': 'frozen'},
     'https://www.vitacost.com/': {'timers': 'frozen'},
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
