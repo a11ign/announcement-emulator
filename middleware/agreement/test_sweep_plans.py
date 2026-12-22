@@ -26,6 +26,15 @@ class TheStepPlanOfARecord(unittest.TestCase):
     def test_a_walk_that_did_not_stop_on_budget_has_no_forward_in_the_plan(self):
         self.assertEqual(sweep_plans.step_plan(record(marks=(('list', 'exhausted', 'fromHere'), ('graphic', 'cap', 'fromTop'))))['forward'], {})
 
+    def test_a_mark_with_a_head_says_so_whatever_it_found_and_whatever_stop_sent_it_to_the_top(self):
+        older = sweep_plans.step_plan(record(marks=MARKS))
+        self.assertNotIn('head', older)
+        for head in ('read', 'notFirst', 'unknown'):
+            given = record(marks=MARKS)
+            for mark in given['capture']['diagnostics']:
+                if mark.get('type') in ('link', 'graphic'): mark['head'] = head
+            self.assertEqual(sweep_plans.step_plan(given), {**older, 'head': {'link': True, 'graphic': True}}, head)
+
     def test_a_record_with_no_plan_from_the_census_has_none(self):
         for missing in (record(plan=False), record(from_census=False), record(caps={}), {}, None, {'capture': None}, {'capture': {'diagnostics': None}}): self.assertIsNone(sweep_plans.step_plan(missing), missing)
 
