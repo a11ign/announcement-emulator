@@ -106,7 +106,7 @@ class ThroughThePredictor(unittest.TestCase):
     """The predictor's own event path: `on_page_event` notes the keys, and `answer_focus` tells the move from what it noted."""
     def predictor(self, page):
         p = predict.Predictor.__new__(predict.Predictor)
-        p.events = []; p.typed = {}; p.pages = {}; p.page_time = None; p.report_focus = False; p.refused_events = set(); p.heard = {}
+        p.events = []; p.typed = {}; p.pages = {}; p.page_time = None; p.report_focus = False; p.refused_events = set(); p.heard = {}; p.moves_heard = []
         p.stats = {'focusEvents': 0, 'earlierTreeFocus': 0}; p.told = []
         p.move_focus = lambda page, snap, node, t, **more: p.told.append(snap) or True
         p.give_up = lambda e: None; p.record_lost = lambda e, cause: None
