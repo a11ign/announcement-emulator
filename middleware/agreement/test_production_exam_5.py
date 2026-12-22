@@ -50,13 +50,13 @@ class Registered(unittest.TestCase):
 
     def test_the_workflow_is_a_workflow_that_starts_on_each_exams_stamp_including_exam_5(self):
         triggers = self.workflow()[True]      # YAML reads the key `on` as true
-        self.assertEqual([p for p in triggers['push']['paths'] if p.endswith('macos-run.txt')], [f'middleware/results/{e}/macos-run.txt' for e in ('production-exam', 'production-exam-2', 'production-exam-3', 'production-exam-4', 'production-exam-5')])
+        self.assertEqual([p for p in triggers['push']['paths'] if p.endswith('macos-run.txt')], [f'middleware/results/{e}/macos-run.txt' for e in ('production-exam', 'production-exam-2', 'production-exam-3', 'production-exam-4', 'production-exam-5', 'production-exam-6')])
         self.assertIn('workflow_dispatch', triggers)
 
     def test_the_name_check_lets_exam_5_through_and_refuses_another_name(self):
         self.assertEqual(self.run_name_check('production-exam-5'), (0, 'exam=production-exam-5\n'))
         for exam in ('production-exam', 'production-exam-4'): self.assertEqual(self.run_name_check(exam)[0], 0, exam)
-        for exam in ('production-exam-6', 'production-exam-55', 'production-exam-5 production-exam-4'): self.assertEqual(self.run_name_check(exam)[0], 1, exam)
+        for exam in ('production-exam-7', 'production-exam-55', 'production-exam-5 production-exam-4'): self.assertEqual(self.run_name_check(exam)[0], 1, exam)
 
 
 def listed(n, role):

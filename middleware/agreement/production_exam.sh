@@ -141,7 +141,7 @@ read_shard() {
   copy="$work/projects/shard-$shard"
   rm -rf "${copy:?}"; mkdir -p "$work/projects"; cp -R "$project" "$copy"
   # each shard's config asks the system for a free port of its own (A11-654); a SAMPLE_SUITE_PORT pinned in this shell would give all shards one port, so it is cleared
-  agent-org budget run --name="a11-665-$side-$name-shard-$shard" --jobs="$workers" -- env -u SAMPLE_SUITE_PORT \
+  agent-org budget run --name="$EXAM-$side-$name-shard-$shard" --jobs="$workers" -- env -u SAMPLE_SUITE_PORT \
     sh "$0" read-one "$copy" "$name" "$work/pages/shard-$shard.json" "$work/shards/shard-$shard/held-out/$name/devtools-1" "$workers" "$work/shard-$shard.log"
   rm -rf "${copy:?}"
   stamp "shard $shard of $count read"

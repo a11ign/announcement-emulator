@@ -1,0 +1,56 @@
+[
+ {
+  "out": "http://capture-host:18800/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18800/', 'Taskbar') and ('http://capture-host:18800/', 'Program Manager')",
+  "in": "http://capture-host:18808/"
+ },
+ {
+  "out": "http://capture-host:18823/",
+  "role": "exam",
+  "why": "a capture of it failed twice or is missing",
+  "in": "http://capture-host:18832/"
+ },
+ {
+  "out": "http://capture-host:18847/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18847/', 'Caraway Home registered Official Site Non-Toxic Cookware and Kitchenware Caraway') and ('http://capture-host:18847/', 'Program Manager')",
+  "in": "http://capture-host:18858/"
+ },
+ {
+  "out": "http://capture-host:18871/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18871/', 'Semafor - An intelligent, transparent global news platform for breaking stories, analysis and video') and ('http://capture-host:18871/', 'Program Manager')",
+  "in": "http://capture-host:18881/"
+ },
+ {
+  "out": "http://capture-host:18894/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18894/', 'Close CRM The CRM That Does the Work') and ('http://capture-host:18894/', 'Program Manager')",
+  "in": "http://capture-host:18903/"
+ },
+ {
+  "out": "http://capture-host:18801/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18801/', 'Home City of Bryan') and ('http://capture-host:18801/', 'Program Manager')",
+  "in": "http://capture-host:18809/"
+ },
+ {
+  "out": "http://capture-host:18824/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18824/', 'University of Galway - University of Galway') and ('http://capture-host:18824/', 'Taskbar')",
+  "in": "http://capture-host:18833/"
+ },
+ {
+  "out": "http://capture-host:18849/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18849/', 'Kuat Racks') and ('http://capture-host:18849/', 'Taskbar')",
+  "in": "http://capture-host:18859/"
+ },
+ {
+  "out": "http://capture-host:18861/",
+  "role": "reserve",
+  "why": "differ between boxes: ('http://capture-host:18861/', 'The Goulet Pen Company') and ('http://capture-host:18861/', 'Program Manager')",
+  "in": null
+ }
+]

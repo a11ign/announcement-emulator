@@ -455,7 +455,7 @@ class Shards(unittest.TestCase):
     def test_the_script_reads_how_many_shards_it_is_asked_for_and_defaults_to_one(self):
         with open(SCRIPT, encoding='utf-8') as f: text = f.read()
         self.assertIn('SHARDS="${SHARDS:-1}"', text)
-        self.assertIn('agent-org budget run --name="a11-665-$side-$name-shard-$shard"', text)
+        self.assertIn('agent-org budget run --name="$EXAM-$side-$name-shard-$shard"', text)
         self.assertNotIn('4173', text)      # the suite's config names its own free port (A11-654): nothing here rewrites a fixed one
         self.assertIn('env -u SAMPLE_SUITE_PORT', text)      # a port pinned for the whole exam would put every shard on one port
 
@@ -500,7 +500,7 @@ class ShardedReading(unittest.TestCase):
         done, calls, configs = self.run_sharded(3)
         self.assertEqual(len(calls), 3, done.stderr)
         names = sorted(c.split('--name=')[1].split()[0] for c in calls)
-        self.assertEqual(names, [f'a11-665-frozen-160-shard-{n}' for n in (1, 2, 3)])
+        self.assertEqual(names, [f'production-exam-3-frozen-160-shard-{n}' for n in (1, 2, 3)])
         self.assertTrue(all('-u SAMPLE_SUITE_PORT' in c and 'PORT=' not in c for c in calls), calls)      # a port pinned in the exam's shell is not given to the shards
         self.assertTrue(all('--jobs=2' in c for c in calls), calls)      # 8 sized workers over 3 shards: 2 each
         self.assertEqual(len(configs), 3)
