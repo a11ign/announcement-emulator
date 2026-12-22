@@ -91,7 +91,7 @@ The frozen-pages server answers a request for a known consent-management script 
 The fleet and Foresay read the same server, so both see no banner. Records and figures made before this change was served include banners on these pages, so a figure from before and one from after are not comparable on them. A consent-management platform that is not in the list still shows its banner: extend the list, in that one place.
 
 
-A11-669 captured these pages again on the steadier fleet: [`../frozen-pages-1920x1080-steady`](../frozen-pages-1920x1080-steady/README.md) is the folder `dev-loop/rounds.txt` now reads. This folder stays as A11-644 left it.
+A11-669 captured these pages again on the steadier fleet: [`../frozen-pages-1920x1080-steady`](../frozen-pages-1920x1080-steady/README.md) is the folder `dev-loop/rounds.txt` read next, until A11-833 captured them once more ([`../frozen-pages-1920x1080-nvda-2026-3-2`](../frozen-pages-1920x1080-nvda-2026-3-2/README.md)). This folder stays as A11-644 left it.
 
 ## The clock (A11-754)
 

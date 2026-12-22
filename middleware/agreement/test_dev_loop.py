@@ -145,14 +145,26 @@ class SnapshotHomes(unittest.TestCase):
             out = [subprocess.run([sys.executable, os.path.join(os.path.dirname(SCRIPT), 'dev_loop.py'), 'snapshots', path, f'/r/results/{r}'], capture_output=True, text=True).stdout for r in 'ab']
         self.assertEqual(out, ['home-a\n', '\n'])
 
-    def committed_line(self):
-        with open(os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'dev-loop', 'rounds.txt')) as f: return [l.split() for l in f if l.strip() and not l.startswith('#')]
+    ROUNDS = os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'dev-loop', 'rounds.txt')
 
-    def test_the_committed_rounds_read_exam_4_as_a_primary_round_from_its_own_home(self):
-        lines = {l[0]: l[1:] for l in self.committed_line()}
-        self.assertEqual(lines['results/production-exam-4-a11-765'], ['snapshots=production-exam-4-a11-765'])      # primary: no `secondary`; A11-765: the recapture of the exam's pages, read from the home with frozen timers
-        self.assertNotIn('results/production-exam-4', lines)      # the first capture's folder stays committed, and is no longer read
-        self.assertEqual(dl.snapshot_home(os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'dev-loop', 'rounds.txt'), os.path.join(os.path.dirname(SCRIPT), '..', 'results', 'production-exam-4-a11-765')), 'production-exam-4-a11-765')
+    def committed_rounds(self):
+        """{round dir: the rest of its line's fields} of the committed rounds.txt."""
+        with open(self.ROUNDS, encoding='utf-8') as f: lines = [line.split() for line in f if line.strip() and not line.startswith('#')]
+        return {fields[0]: fields[1:] for fields in lines}
+
+    def test_the_committed_primary_rounds_are_the_nvda_2026_3_2_captures_and_each_exam_keeps_its_own_home(self):
+        primary = {folder: rest for folder, rest in self.committed_rounds().items() if 'secondary' not in rest}
+        self.assertEqual(primary, {      # A11-833: captured again, from the same snapshots
+            'results/frozen-pages-1920x1080-nvda-2026-3-2': [],      # served from FROZEN_HOME
+            'results/production-exam-4-nvda-2026-3-2': ['snapshots=production-exam-4-a11-765'],
+            'results/production-exam-5-nvda-2026-3-2': ['snapshots=production-exam-5'],
+        })
+        homes = [dl.snapshot_home(self.ROUNDS, f'/repo/middleware/{folder}') for folder in primary]
+        self.assertEqual(homes, [None, 'production-exam-4-a11-765', 'production-exam-5'])
+
+    def test_no_folder_that_a_recapture_replaced_is_still_read(self):
+        replaced = {'results/frozen-pages-1920x1080-steady', 'results/production-exam-4', 'results/production-exam-4-a11-765', 'results/production-exam-5'}
+        self.assertEqual(replaced & set(self.committed_rounds()), set())      # they stay committed
 
 
 class TwoSnapshotHomes(unittest.TestCase):
