@@ -454,7 +454,7 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         if self.command != 'HEAD': self.wfile.write(body)
 
     def with_scripts(self, body):
-        """The page's HTML with the clock script, then the timers script, first in its head: each only where the snapshot's index asks for it."""
+        """The page's HTML with the clock script, then the timers script, first in its head: the clock where the snapshot's index holds one, the timers where `timers_of` says frozen."""
         scripts = (clock_script(self.index['clock']) if self.index.get('clock') else '') + (timers_script() if timers_of(self.index) == 'frozen' else '')
         if not scripts: return body
         return insert_first_in_head(body.decode('utf-8', 'surrogateescape'), scripts).encode('utf-8', 'surrogateescape')
