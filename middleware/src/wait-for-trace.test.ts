@@ -68,7 +68,7 @@ test("a stale list: it fails and names each list, its artifact, the run and the 
   assert.equal(result.state, "fail");
   for (const platform of ["linux-arm64", "darwin-arm64"]) assert.match(result.reason, new RegExp(`keep/${platform}\\.txt is out of date: commit it from the artifact keep-${platform}`));
   assert.doesNotMatch(result.reason, /keep-linux-x64/);
-  assert.ok(result.reason.includes(RUN_URL));
+  assert.ok(result.reason.split("\n").includes(`Run: ${RUN_URL}`));
   assert.match(result.reason, /middleware\/bundle\/refresh-keep\.sh 7$/);
 });
 
@@ -77,7 +77,7 @@ test("a trace that failed in another step: it says the trace broke, links the jo
   const result = await wait({ jobs });
   assert.equal(result.state, "fail");
   assert.match(result.reason, /the trace itself broke/);
-  assert.ok(result.reason.includes(`trace (darwin-arm64, macos-latest): ${jobs[2]!.html_url}`));
+  assert.ok(result.reason.split("\n").includes(`trace (darwin-arm64, macos-latest): ${jobs[2]!.html_url}`));
   assert.doesNotMatch(result.reason, /keep-/);
 });
 
