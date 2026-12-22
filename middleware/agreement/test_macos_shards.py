@@ -66,6 +66,11 @@ class Status(Gh):
             f'{BUILD}/1 read attempt 1 started 2026-12-22T03:53:54Z', f'{BUILD}/2 no runner attempt 1', f'{BUILD}/3 failed attempt 1 started 2026-12-22T03:53:54Z', f'{BUILD}/4 waiting attempt 1', '1 of 4 read'])
 
 
+    def test_a_run_just_re_run_that_lists_no_job_yet_is_said_to_be_one(self):
+        self.given()
+        self.assertIn('just re-run', self.tool('status', '7').stderr)
+
+
 class Fetch(Gh):
     def test_only_the_read_shards_are_downloaded_in_the_layout_merge_shards_takes(self):
         self.given('read', 'no runner', 'failed', 'waiting')

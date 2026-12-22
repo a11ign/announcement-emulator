@@ -36,7 +36,7 @@ def shards_of(run):
     for job in api(f'actions/runs/{run}/jobs?filter=latest&per_page=100')['jobs']:
         name = SHARD_JOB.match(job['name'])
         if name: found[(name['build'], int(name['shard']))] = {**job, 'state': state_of(job)}
-    if not found: raise ValueError(f'run {run} has no reading shard: it is not a run of production-exam.yml, or its reading was skipped')
+    if not found: raise ValueError(f'run {run} has no reading shard: it is not a run of production-exam.yml, its reading was skipped, or it was just re-run and GitHub does not list the jobs yet')
     return found
 
 
