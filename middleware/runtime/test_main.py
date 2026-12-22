@@ -1,7 +1,7 @@
 """The runtime process, as the middleware starts it (main.py), with the DevTools port as its one tree source (A11-229, step 3): the records it writes for a browser that was reached, and that removing the extension changed
 nothing it writes for the sequences recorded through the DevTools port.
 
-The second needs the emulator's virtualenv and NVDA's source (`setup.sh`, or the bundle) in $EMU_DOWNLOADS; skipped without them."""
+Comparing what it writes needs the emulator's virtualenv and NVDA's source (`setup.sh`, or the bundle) in $EMU_DOWNLOADS; skipped without them."""
 import glob, gzip, json, os, pathlib, queue, socket, subprocess, sys, threading, unittest, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -98,9 +98,21 @@ def run_through_the_runtime(name):
 HELD_BY_THEIR_OWN_TESTS = {'misses/devtools-focus-invisible-159', 'misses/devtools-focus-invisible-160', 'misses/devtools-focus-state', 'misses/devtools-focus-within-menu'}      # recordings that `test_focus_invisible.py`, `test_focus_state.py` and `test_focus_tree.py` replay, with ticks and clocks that `tell` cannot send: they are no part of the golden
 
 
-def devtools_recordings():
-    found = (os.path.relpath(p, FIXTURES)[:-len('.jsonl.gz')] for p in glob.glob(str(FIXTURES / '**' / 'devtools-*.jsonl.gz'), recursive=True))
-    return sorted(name for name in found if name not in HELD_BY_THEIR_OWN_TESTS)
+def all_devtools_recordings():
+    return [os.path.relpath(p, FIXTURES)[:-len('.jsonl.gz')] for p in glob.glob(str(FIXTURES / '**' / 'devtools-*.jsonl.gz'), recursive=True)]
+
+
+def devtools_recordings(): return sorted(name for name in all_devtools_recordings() if name not in HELD_BY_THEIR_OWN_TESTS)
+
+
+class RecordingsAndTheirRecords(unittest.TestCase):
+    """Needs only the files, so it runs where `RecordedDevtoolsSequences` is skipped (A11-851)."""
+    def test_every_recording_has_its_records_and_no_record_is_for_a_recording_that_is_gone(self):
+        with gzip.open(GOLDEN, 'rt') as f: golden = json.load(f)
+        self.assertEqual(sorted(golden), devtools_recordings())
+
+    def test_every_recording_left_to_its_own_tests_exists(self):
+        self.assertEqual(HELD_BY_THEIR_OWN_TESTS - set(all_devtools_recordings()), set())
 
 
 SINCE_THE_GOLDEN = ('tree', 'fullest', 'last', 'trees', 'endedBy', 'retried', 'nearlyEmpty', 'treeAt')      # what a sweep's record says of the trees it was made from (A11-606), and when the tree it was made from was read (`treeAt`: a state is swept from the last tree before the test's first key, A11-740): the golden is of before, and what a sweep found in it is compared all the same
@@ -138,9 +150,6 @@ class RecordedDevtoolsSequences(unittest.TestCase):
         the golden is compared without them, and these were all empty."""
         self.assertTrue(self.emptied)
         self.assertEqual(set(self.emptied), {(None, None)})
-
-    def test_every_recording_has_its_records_and_no_record_is_for_a_recording_that_is_gone(self):
-        self.assertEqual(sorted(self.golden), devtools_recordings())
 
     def test_the_records_are_those_written_before_the_extension_was_removed(self):
         for name in devtools_recordings():
