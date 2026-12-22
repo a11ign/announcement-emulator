@@ -107,6 +107,7 @@ speech.speech._manager = SPY
 import speech.sayAll
 speech.sayAll.initialize(speech.speak, speech.speakObject, speech.getTextInfoSpeech, speech.SpeakTextInfoState)
 speech.filter_speechSequence.register(speech.getSpeechSequenceWithLangs)
+if hasattr(speech, '_setLastSpeechString'): speech.pre_speech.register(speech._setLastSpeechString)      # NVDA 2026.3 keeps what it last said, for the command that repeats it; 2026.1.1 has no such function
 speech.speech.cancelSpeech = lambda *a, **k: None
 
 
