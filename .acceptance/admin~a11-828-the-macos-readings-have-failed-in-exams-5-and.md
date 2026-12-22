@@ -7,4 +7,5 @@ Acceptance:
 ```bash
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_macos_shards.py'
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam*.py'
+for b in 160.0.8195.19 159.0.8154.6; do for f in page-counts.json page-counts-run-c.json; do python3 middleware/agreement/exam_interval.py "middleware/results/production-exam-6/held-out/$b/devtools-macos/$f" --seed 20261222; done; done
 ```
