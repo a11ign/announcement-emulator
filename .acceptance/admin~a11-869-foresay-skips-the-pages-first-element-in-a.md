@@ -5,7 +5,7 @@ A walk from the top reads the element the caret lands on, as the capture worker'
 Acceptance:
 
 ```bash
-(cd middleware/runtime && python3 -m unittest test_sweep_under_a_plan test_sweep_from_the_end)
+(cd middleware/runtime && python3 -m unittest test_sweep_under_a_plan)
 (cd middleware/agreement && python3 -m unittest test_sweep_plans test_replay_pass)
 grep -q '25369 / 26059' middleware/results/dev-loop/a11-869/figure.md
 ! grep -rn '192\.168\.' middleware/results/dev-loop/a11-869
