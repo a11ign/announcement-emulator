@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
-// How long the walk waits after each Tab. The corpus walk waits 100 ms (TAB_PACE_MS, tests/corpus/walk.ts); this page is read in about a second, and a Tab at 100 ms is answered after the browser has done with that read, so the walk waits a little longer
-// and leaves the browser room to answer the questions the middleware asks of each focus. The pace is measured in results/focus-within-menu-a11-663/README.md.
+// How long the walk waits after each Tab. This walk waits its own time, shorter than the corpus walk's (TAB_PACE_MS, tests/corpus/walk.ts): this page is read in about a second, and a Tab at 100 ms is answered after the browser has done with that read, so the walk waits a little longer
+// than that and leaves the browser room to answer the questions the middleware asks of each focus. The pace is measured in results/focus-within-menu-a11-663/README.md.
 const PACE_MS = 150;
 
 // A11-663: a sub-menu that the page draws only while the focus is in its item (`:focus-within`). Its four links are in the browser's tree only while one of them has the focus, so a tree read after the test has tabbed on
