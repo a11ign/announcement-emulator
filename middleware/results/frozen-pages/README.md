@@ -144,7 +144,17 @@ Five development pages gave no whole capture in one or both of two jobs on worke
 
 A repair that no longer finds what it names (a page recorded again without the script, the table or the text) stops the server as it starts, naming the page.
 
-<!-- FLEET RESULT -->
+**The repaired copies on the fleet** (2026-12-22, worker 0.26.0, NVDA 2026.3.2, ordinary mode, two passes a page, no dialog in any whole capture):
+
+| page | job | units, both captures the same | whole captures ended at | largest process |
+|---|---|---|---|---|
+| 18115 | `fj-20261222T170918Z-1bbc03` | 301 of 301 | 434 s, 434 s | 203 MB |
+| 18129 | `fj-20261222T170918Z-1bbc03` | 182 of 182 | 323 s, 336 s | 203 MB |
+| 18143 | `fj-20261222T172604Z-01dd00` | 310 of 310 | 453 s, 456 s | 209 MB |
+| 18149 | `fj-20261222T170918Z-1bbc03` | 201 of 201 | 444 s, 441 s | 220 MB |
+| 18116, copy unchanged | `fj-20261222T130235Z-32be47` | 301 of 301 | 476 s, 475 s | not read here |
+
+The five pages add 1,295 units. The four repaired ones were captured from a server of the ticket's own: the shared server serves the repairs once it is moved to a `main` that holds them (A11-838 step 2).
 
 **Why frozen-page mode held 18115's memory down:** not by blocking outside requests. Both of its captures there record `blocked.count: 0`. The mode also applies the worker's own limit of 8 live intervals for each callback (A11-700), which ordinary mode does not. With the same limit in the copy, a local Chromium's largest renderer peaked at 171 MB, against 732 MB without it in the same 40 s.
 
