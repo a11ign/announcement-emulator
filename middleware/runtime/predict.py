@@ -309,6 +309,9 @@ class Page:
         self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
 
 
+NAMED_WHILE_FOCUSED = ('listItem', 'genericContainer')      # the roles Blink names from their contents only while they have the focus
+
+
 def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
 def squashed(text): return re.sub(r'\s+', '', text or '')
 
@@ -368,12 +371,25 @@ def drawn_on_focus(snap, node, event):
     return '' if held is not None and held['uid'] == node['uid'] else (event or {}).get('drawn') or ''
 
 
-def named_on_focus(node, event):
+def named_from_contents(snap, node):
+    """The name Blink makes of what `node` holds: its text, with a part that the page named itself (`aria-label`, `title`) said by that name, and nothing of what it hides. A part laid out as a block is set apart by a space, a part of the line is not."""
+    said = []
+    for child in snap['_index'].get(node['ix'], []):
+        if child['role'] == 'inlineTextBox' or child.get('state', {}).get('invisible') or child.get('ariaHidden') != node.get('ariaHidden') or child.get('unnamedImage'): continue
+        own = child['role'] == 'staticText' or child.get('nameFrom') in ('attribute', 'title', 'relatedElement')
+        text = (child.get('name') or '') if own else named_from_contents(snap, child)
+        said.append(text if child.get('display', 'inline') == 'inline' else f' {text} ')
+    return ''.join(said)
+
+
+def named_on_focus(snap, node, event):
     """The name the browser gave the element once it had the focus, for a node the tree read without one, else None. Blink names a focusable list item or section from its content only while it has the focus
     (`AXObject::SupportsNameFromContents`: `consider_focus && IsFocused()`), so a tree read before the move has `''` for it; the page's `focusin` is asked what the browser says of the element right after the move
     (cdp.py `what_is`), and its `axName` is that name. NVDA reads the name of the object it is told of, which has the focus (A11-622)."""
     name = (event or {}).get('axName')
-    return name if isinstance(name, str) and not normal(node.get('name')) and normal(name) else None
+    if not isinstance(name, str) or normal(node.get('name')): return None
+    if not normal(name) and node['role'] in NAMED_WHILE_FOCUSED and node.get('state', {}).get('focusable'): name = normal(named_from_contents(snap, node))      # the page had moved the focus on before the browser was asked (A11-809)
+    return name if normal(name) else None
 
 
 def described_on_focus(node, event):
@@ -813,7 +829,7 @@ class Predictor:
         """NVDA's own event_gainFocus for `node`, as the focus of `snap`: the newest tree of the page, or an earlier one that still has the element. `event` is the page's `focusin` that told of the move, where it did:
         what it says of the element once it had the focus (its name, and whether the browser could scroll it to) is what a tree read before the move does not."""
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
-        name = named_on_focus(node, event)
+        name = named_on_focus(snap, node, event)
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
         judged = event or judged_at      # `judged_at`: the time of the browser's own focus move, for a node NVDA's Tab focused that the browser's focus never reached: it has no `focusin` of its own, and the trees around that time say whether the browser could have scrolled to it
         offscreen = judged is not None and stays_off_screen(page.trees, node, judged)
