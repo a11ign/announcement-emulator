@@ -50,6 +50,7 @@ CONSENT_MANAGEMENT = {
         'privacy-center.org', 'didomi.io',                                                                                        # Didomi
         'cmp.quantcast.com', 'quantcast.mgr.consensu.org', 'cmp.inmobi.com',                                                      # Quantcast Choice (InMobi Choice)
         'usercentrics.eu', 'usercentrics.com',                                                                                    # Usercentrics
+        'osano.com',                                                                                                              # Osano
     ),
     # OneTrust served from the page's own origin: a path holding one of these is blocked on any host, case ignored
     'script_names': ('otSDKStub', 'otBannerSdk', 'OtAutoBlock', 'optanon'),
