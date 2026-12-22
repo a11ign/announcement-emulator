@@ -49,11 +49,14 @@ def start_sweeper(sweeps, inbox):
     return sweeper.Sweeper(lambda result: inbox.put(('swept', result, time.time())))
 
 
+BUSY_HOLD = 10      # seconds a tree being read may hold a state open past its quiet (A11-875): a page that keeps a read wanted would otherwise be swept by the drain alone, and get no late sweep
+
+
 def idle(predictor, cdp_busy, held, now):
     """What the runtime does when nothing has come: it answers what has waited long enough, and runs or sends one sweep, between two events. Nothing is answered while the browser's side still has something to give:
     the tree being read may hold the element that the one before it does not."""
     if not (held or cdp_busy): predictor.settle_events(now)
-    if not held: predictor.settle_states(now)
+    if not held: predictor.settle_states(now - BUSY_HOLD if cdp_busy else now)      # a tree being read may show that the page had not stopped (A11-875: the full page's read began 1.6 s before it arrived)
     if may_sweep(cdp_busy, predictor.awaiting_tree(now), held): predictor.run_sweep()
 
 

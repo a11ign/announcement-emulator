@@ -20,6 +20,7 @@ test("a blur alone leaves the walk inside the editor's ring (the cause)", async 
 });
 
 test("after startAtDocumentStart the first stop is the page's first link, then the rest in document order", async ({ page }) => {
+  test.setTimeout(120_000);      // 160 Tabs at the walk's pace are 48 seconds of waiting
   await startAtDocumentStart(page);
 
   const { stops } = await tabThrough(page);

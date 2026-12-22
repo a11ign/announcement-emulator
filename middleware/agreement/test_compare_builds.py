@@ -2,7 +2,7 @@
 
 The rule of middleware/results/playwright-versions/rule.md applied to readings made up for the purpose: the cause that is a difference between the builds, that every miss still ends with one cause, and the list the
 measurement fills."""
-import json, os, sys, tempfile, unittest
+import json, os, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -77,6 +77,45 @@ class ChromiumBuild(unittest.TestCase):
             for ms in build.values():
                 for m in ms: self.assertTrue(cs.is_cause(m['cause']) or m['cause'] == 'chromium build', m['cause'])
         self.assertEqual(sum(len(ms) for b in attributed.values() for ms in b.values()), 2 * 1 + 2 * 2)      # NEW: one miss each source; OLD: two misses each source
+
+
+class OneRun(unittest.TestCase):
+    """A11-875: the development loop reads each build once and hands measure_round.sh that report twice."""
+    def scored(self, one_run):
+        """The causes of a unit the builds predict differently."""
+        builds, second = pair([('links', 0, 'a, link', 'a, link')], [('links', 0, 'a, link', 'x, link')])
+        for build in second:
+            for reading_ in second[build].values(): reading_.one_run = one_run
+        return causes(cb.attribute_builds(builds, second), OLD, 'devtools-linux')
+
+    def test_one_run_of_each_build_is_one_reading_and_not_the_build(self):
+        self.assertEqual(self.scored(True), ['one reading'])
+
+    def test_two_runs_that_agree_are_still_the_builds(self):
+        self.assertEqual(self.scored(False), ['chromium build'])
+
+    def test_measure_round_marks_the_second_reading_of_one_report_given_twice(self):
+        for reports, marked in (('r.json,r.json', True), ('r.json,s.json', False)):
+            with tempfile.TemporaryDirectory() as root:
+                bin_dir, work = os.path.join(root, 'bin'), os.path.join(root, 'work')
+                os.makedirs(bin_dir)
+                for name in ('devtools-linux', 'devtools-linux-second'): os.makedirs(os.path.join(work, name))
+                mark = os.path.join(work, 'devtools-linux-second', cb.ONE_RUN)
+                open(mark, 'w').close()      # left by an earlier scoring into the same folder
+                with open(os.path.join(work, 'devtools-linux', 'agreement.txt'), 'w') as f: f.write('all channels 1 of 1\n')
+                with open(os.path.join(bin_dir, 'python3'), 'w') as f: f.write('#!/bin/sh\n')      # the measure itself is not what is asked of
+                os.chmod(os.path.join(bin_dir, 'python3'), 0o755)
+                subprocess.run(['sh', os.path.join(HERE, 'measure_round.sh'), 'pages.json', 'fleet', work, f'devtools-linux={reports}'], check=True, capture_output=True, env={**os.environ, 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
+                self.assertEqual(os.path.exists(mark), marked, reports)
+
+    def test_the_mark_is_read_back_from_the_work_folder(self):
+        with tempfile.TemporaryDirectory() as work:
+            for name in ('devtools-linux', 'devtools-linux-second'):
+                os.makedirs(os.path.join(work, NEW, name))
+                with open(os.path.join(work, NEW, name, 'agreement.json'), 'w') as f: json.dump({'status': {}, 'rows': []}, f)
+            open(os.path.join(work, NEW, 'devtools-linux-second', cb.ONE_RUN), 'w').close()
+            builds, second = cb.load_builds(work)
+            self.assertEqual((builds[NEW]['devtools-linux'].one_run, second[NEW]['devtools-linux'].one_run), (False, True))
 
 
 class Loaded(unittest.TestCase):

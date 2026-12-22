@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test";
+import type { Page, Response } from "@playwright/test";
+import { sentElements } from "./settle.ts";
 
 // Chromium stops itself on a failed check of its own while it loads one saved page (18527), in about one open of five to one of two, with no Foresay attached (A11-868: results/dev-loop/a11-868/page-18527.md).
 // So the corpus walk opens a crashed page again. Only the first open, before any key is pressed, and only for that crash: every other failure is the test's.
@@ -12,7 +13,8 @@ export async function openPage(page: Page, address: string): Promise<{ page: Pag
   let current = page;
   for (let opens = 1; ; opens++) {
     try {
-      await current.goto(address, { waitUntil: "load" });
+      const response = await current.goto(address, { waitUntil: "load" });
+      await countSent(current, response);
       return { page: current, opens };
     } catch (error) {
       if (opens === MAX_OPENS || !CRASHED.test(String(error))) throw error;
@@ -20,5 +22,22 @@ export async function openPage(page: Page, address: string): Promise<{ page: Pag
     await current.close();
     current = await context.newPage();
     if (viewport) await current.setViewportSize(viewport);
+  }
+}
+
+/** Leaves for `scrollThrough` how many elements the page's own HTML was sent with, read by a parser that runs no script. Where that cannot be told (no response, a body that cannot be read, a page that
+ * refuses the parser), there is no number, and nothing is waited for. */
+async function countSent(page: Page, response: Response | null | undefined): Promise<void> {
+  sentElements.delete(page);
+  if (!response) return;
+  try {
+    const sent = await page.evaluate((html) => {
+      const parsed = new DOMParser().parseFromString(html, "text/html");
+      // with no script, what a `noscript` holds is elements; in the page it is text
+      return parsed.getElementsByTagName("*").length - parsed.querySelectorAll("noscript *").length;
+    }, await response.text());
+    sentElements.set(page, sent);
+  } catch {
+    // no number
   }
 }
