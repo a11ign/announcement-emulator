@@ -13,7 +13,7 @@ import driver, sweep, kernel32_standin
 ap = argparse.ArgumentParser(); ap.add_argument('url'); ap.add_argument('out'); ap.add_argument('--port', type=int, default=8765)
 ap.add_argument('--history', help='JSON list of addresses the fleet browser has visited'); ap.add_argument('--budget', type=int, default=420, help='seconds, the worker captures within 420 (DEFAULT_BUDGET_MS)')
 a = ap.parse_args()
-t0 = time.time(); res = {'url': a.url, 'startedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'emulator': {'nvda': '2026.1.1', 'chrome': '155.0.8059.84'}}
+t0 = time.time(); res = {'url': a.url, 'startedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'emulator': {'nvda': '2026.3.2', 'chrome': '155.0.8059.84'}}
 d = None
 try:
     d = LivePage(url=a.url, port=a.port, history=json.load(open(a.history)) if a.history else None)

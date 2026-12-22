@@ -101,7 +101,7 @@ function snapshot(root: string): Map<string, string> {
 function fakeBundle(): string {
   const bundle = mkdtempSync(join(tmpdir(), "ae-nocopy-bundle-"));
   const files: Record<string, string> = {
-    "bundle.json": JSON.stringify({ name: "b", platform: "linux-x64", license: "GPL-3.0-or-later", nvda: { release: "release-2026.1.1", commit: "5d92106f" }, chromiumTables: "155.0.8059.84", python: "3.13.16", commit: "abc" }),
+    "bundle.json": JSON.stringify({ name: "b", platform: "linux-x64", license: "GPL-3.0-or-later", nvda: { release: "release-2026.3.2", commit: "4bdd1e4c" }, chromiumTables: "155.0.8059.84", python: "3.13.16", commit: "abc" }),
     "LICENSE": "GNU GENERAL PUBLIC LICENSE, as the bundle ships it",
     "NOTICES": "the notices of this bundle",
     "nvda-src/copying.txt": "NVDA's licence file",

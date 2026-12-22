@@ -131,7 +131,7 @@ LISTENER = r"""(() => {
   };
 
   // Live regions. The tree is read some tens of milliseconds after the page changes, and a test that ends on the change closes the page first; the page's own change does not wait.
-  // These are the rules of nvdaHelper/remote/ia2LiveRegions.cpp (NVDA 2026.1.1, winEventProcHook, :147-189 and :233-255) on the DOM that Chromium's events are made from.
+  // These are the rules of nvdaHelper/remote/ia2LiveRegions.cpp (NVDA 2026.3.2, winEventProcHook, :147-189 and :233-255) on the DOM that Chromium's events are made from.
   const IMPLIED = {alert: 'assertive', status: 'polite', log: 'polite'};
   const liveOf = el => {      // container-live: the nearest ancestor-or-self that sets it; "off" ends the search
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) {

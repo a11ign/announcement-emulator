@@ -1,4 +1,4 @@
-"""Boot NVDA release-2026.1.1's own Python on Linux for stage 2: the stage-1 stub list MINUS the modules the stand-in now
+"""Boot NVDA release-2026.3.2's own Python on Linux for stage 2: the stage-1 stub list MINUS the modules the stand-in now
 supplies for real (NVDAHelper.localLib, oleacc constants, IA2 constants), so IAccessibleHandler's role/state tables are NVDA's."""
 import sys, os, types, ast, json, tempfile, builtins, pathlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +13,7 @@ STUB = ('comInterfaces,winBindings,winKernel,easeOfAccess,louisHelper,objidl,ole
         'brailleInput,brailleViewer,wasapi,mouseHandler,eventHandler,NVDAObjects.UIA,NVDAObjects.JAB,appModuleHandler,,winreg,winsound,comtypes,wx,UIAHandler,core,watchdog,pycaw,cffi,cryptography,NVDAObjects.UIA.wordDocument,'
         'yaml,detect_secrets,_magnifier').split(',')      # NVDA 2026.3 (A11-832): `yaml` reads the settings sections add-ons register, from a file that is never there; `detect_secrets` hides secrets in NVDA's own log; `_magnifier` enlarges the screen
 stubs.install(STUB)
-# ui.message (ui.py:239-251) speaks through speech.speakMessage and then braille; braille is not modelled here.
+# ui.message (ui.py:166-178) speaks through speech.speakMessage and then braille; braille is not modelled here.
 _ui = types.ModuleType('ui')
 def _message(text, speechPriority=None, brailleText=None):
     import speech; speech.speakMessage(text, priority=speechPriority)

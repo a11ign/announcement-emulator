@@ -15,7 +15,7 @@ class EmuBuffer(chromium.ChromeVBuf):
         import baseObject; baseObject.ScriptableObject.__init__(self)   # builds _gestureMap from the class's __gestures, as NVDA does
         self.VBufHandle = handle; self._emuUrl = url; self._emuTitle = title
         self._passThrough = False
-        # attributes that BrowseModeDocumentTreeInterceptor.__init__ / VirtualBuffer.__init__ set (browseMode.py:1609-1624, virtualBuffers/__init__.py:520-526)
+        # attributes that BrowseModeDocumentTreeInterceptor.__init__ / VirtualBuffer.__init__ set (browseMode.py:1828-1843, virtualBuffers/__init__.py:524-531)
         self.backendName = 'gecko_ia2'; self.isLoading = False
         self._lastProgrammaticScrollTime = None; self._lastCachedDocumentConstantIdentifier = url
         self._lastFocusObj = None; self._objPendingFocusBeforeActivate = None
@@ -103,11 +103,11 @@ synthDriverHandler._curSynth = _synth
 _synth.initSettings()
 speech.speech.initialize()
 speech.speech._manager = SPY
-# the rest of speech.initialize() (speech/__init__.py:156-168) that does not need a live synth: say-all and the language filter
+# the rest of speech.initialize() (speech/__init__.py:159-171) that does not need a live synth: say-all and the language filter
 import speech.sayAll
 speech.sayAll.initialize(speech.speak, speech.speakObject, speech.getTextInfoSpeech, speech.SpeakTextInfoState)
 speech.filter_speechSequence.register(speech.getSpeechSequenceWithLangs)
-if hasattr(speech, '_setLastSpeechString'): speech.pre_speech.register(speech._setLastSpeechString)      # NVDA 2026.3 keeps what it last said, for the command that repeats it; 2026.1.1 has no such function
+speech.pre_speech.register(speech._setLastSpeechString)      # NVDA 2026.3 keeps what it last said, for the command that repeats it
 speech.speech.cancelSpeech = lambda *a, **k: None
 
 
