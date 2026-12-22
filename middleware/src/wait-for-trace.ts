@@ -16,6 +16,8 @@ const POLL_MS = 60_000;
 const GRACE_MINUTES = 10;
 /** The longest wait: rerun-no-runner's waits are 225 minutes, and each of its tries takes up to 15 more. */
 export const MAX_MINUTES = 330;
+/** rerun-no-runner reruns the spike's run and never this one, so a wait that failed for want of a runner stays failed. */
+const RERUN_THIS = "Once the traces have passed, rerun this `keep-lists` job: nothing else does.";
 const MAX_API_ERRORS = 5;
 
 export type TraceJob = BadJob & { html_url: string; steps?: { name: string; conclusion: string | null }[] };
@@ -41,7 +43,7 @@ export function judge(run: Run, jobs: TraceJob[], minutes: number): Verdict {
   if (ran.filter((job) => job.conclusion === "success").length === PLATFORMS.length) return { state: "pass", reason: `all three keep lists are up to date: ${run.html_url}` };
   const unrun = jobs.filter((job) => KEEP_ROW.test(job.name) && lacksRunner(job));
   if (unrun.length) {
-    if (run.status === "completed" && run.run_attempt > WAITS.length) return { state: "fail", reason: `no macOS runner after ${run.run_attempt - 1} reruns, so rerun the failed jobs by hand: ${run.html_url}` };
+    if (run.status === "completed" && run.run_attempt > WAITS.length) return { state: "fail", reason: `no macOS runner after ${run.run_attempt - 1} reruns, so rerun the failed jobs by hand: ${run.html_url}\n${RERUN_THIS}` };
     return { state: "wait", reason: `no macOS runner for ${unrun.map((job) => job.name).join(", ")}: rerun-no-runner starts it again` };
   }
   if (ran.length === PLATFORMS.length) return failedTraces(run, ran);
@@ -83,7 +85,7 @@ export async function waitForTrace(api: Api, sha: string, clock: Clock = CLOCK, 
       verdict = { state: ++errors >= MAX_API_ERRORS ? "fail" : "wait", reason: `GitHub's API: ${(error as Error).message}` };
     }
     if (verdict.state !== "wait") return verdict;
-    if (minutes >= MAX_MINUTES) return { state: "fail", reason: `gave up after ${MAX_MINUTES} minutes, ${verdict.reason}` };
+    if (minutes >= MAX_MINUTES) return { state: "fail", reason: `gave up after ${MAX_MINUTES} minutes, ${verdict.reason}\n${RERUN_THIS}` };
     if (verdict.reason !== said) log(verdict.reason);
     said = verdict.reason;
     await clock.sleep(POLL_MS);

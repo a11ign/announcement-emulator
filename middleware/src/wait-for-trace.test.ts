@@ -95,6 +95,7 @@ test("after the last rerun there is still no runner: it fails", async () => {
   const result = await wait({ runs: [run({ run_attempt: 7 })], jobs: traces("passed", "passed", "norunner") });
   assert.equal(result.state, "fail");
   assert.match(result.reason, /no macOS runner after 6 reruns/);
+  assert.match(result.reason, /rerun this `keep-lists` job/);
 });
 
 test("the run ended and a trace never ran for another reason: it fails and says so, once a newer run has had time to appear", async () => {
@@ -130,6 +131,7 @@ test("it gives up after 330 minutes and says what it was waiting for", async () 
   assert.equal(result.state, "fail");
   assert.equal(result.minutes, 330);
   assert.match(result.reason, /gave up after 330 minutes, waiting for `trace` of linux-x64, linux-arm64, darwin-arm64/);
+  assert.match(result.reason, /rerun this `keep-lists` job/);
 });
 
 test("an API error is retried, and five in a row end the wait", async () => {
