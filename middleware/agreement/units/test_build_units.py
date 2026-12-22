@@ -342,6 +342,27 @@ class AnExamHome(Base):
         self.assertEqual((found['round'], found['verdict'], found['foresay_index'], found['banner_state']), ('live', 'agree', 0, 'fleet none / foresay open'))
         self.assertEqual({found[name] for name in build_units.COLUMNS if name.startswith(('before_', 'after_', 'scroll_', 'viewport_', 'page_viewport_'))}, {None})
 
+    def unscored(self, home, side):
+        os.makedirs(os.path.join(home, 'score', side, 'round'))      # the folder an exam scored before A11-850 has of a side nobody read
+
+    def test_a_side_that_was_not_scored_is_left_out_and_said(self):
+        home, readings = exam_pass(self.root)
+        self.unscored(home, 'macos')
+        with contextlib.redirect_stderr(io.StringIO()) as said: found = self.units(home, readings)
+        self.assertEqual({unit['round'] for unit in found.values()}, {'live'})
+        self.assertEqual(said.getvalue(), 'left out: macos (not scored)\n')
+
+    def test_a_home_with_no_scored_side_is_refused_and_leaves_no_table(self):
+        home = os.path.join(self.root, 'exam')
+        for side in ('frozen', 'live'): self.unscored(home, side)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaisesRegex(SystemExit, 'no scored round'): self.units(home, os.path.join(home, 'readings'))
+        self.assertEqual(os.listdir(os.path.join(home, 'units')), [])
+
+    def test_a_pass_round_without_a_scoring_still_stops_the_build(self):
+        out = os.path.join(self.root, 'pass')
+        os.makedirs(os.path.join(out, 'scored', 'round-1'))
+        with self.assertRaisesRegex(SystemExit, 'cannot read .*round-1'): self.units(out, os.path.join(self.root, 'readings'))
+
 
 class TheView(Base):
     def page(self, out, readings):

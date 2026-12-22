@@ -9,7 +9,7 @@ node agreement/units/units.mjs query <out> smooth-scroll                 # a sav
 node agreement/units/units.mjs query <out> "SELECT whose, count(*) FROM units WHERE verdict = 'miss' GROUP BY ALL"
 ```
 
-`<out>` is `dev_loop.sh`'s out folder or the production exam's home; `<readings>` is where its readings are (`~/.local/share/a11ign/dev-loop/readings/pass-<n>`, or the exam's `readings`). The table and the pages hold what was
+`<out>` is `dev_loop.sh`'s out folder or the production exam's home; `<readings>` is where its readings are (`~/.local/share/a11ign/dev-loop/readings/pass-<n>`, or the exam's `readings`). An exam side that was not scored is left out of the table, and the build says which. The table and the pages hold what was
 said of third parties' pages: **they stay on this host, and are never committed or published** (ADR 0047). The exam's pages stay unread by development work: of an exam's table, quote counts only.
 
 ## Saved queries
