@@ -713,7 +713,8 @@ class Converter:
         if state.get('focused') and page.get('caret') and role in TEXT_FIELDS and not in_words: out['textSelStart'], out['textSelEnd'] = page['caret']
         elif role in TEXT_FIELDS: out['textSelStart'] = out['textSelEnd'] = 0
         # live regions: the node's own, and the nearest above it
-        if props.get('live') not in (None, 'off'): out['liveStatus'] = props['live']
+        live = props.get('live') or ('off' if (attrs.get('aria-live') or '').strip().lower() == 'off' else None)      # the protocol gives `live` for an active region only; NVDA on Windows gets `off` too (A11-845)
+        if live: out['liveStatus'] = live
         if props.get('atomic'): out['liveAtomic'] = True
         if props.get('relevant'): out['liveRelevant'] = props['relevant']
         if props.get('busy'): out['liveBusy'] = True
@@ -948,10 +949,10 @@ class Converter:
             nd['lineStartOffsets'] = lines
 
     def containers(self, nodes, parent_of):
-        """The live region a node is in: the nearest ancestor-or-self that sets one."""
+        """The live region a node is in: the nearest ancestor-or-self that sets one. A node that is `off` sets none."""
         region = []      # the node that is the live region each node is in: itself if it sets one, else the one its parent is in (a parent comes before its children)
         for i, nd in enumerate(nodes):
-            a = i if nd.get('liveStatus') else (region[parent_of[i]] if parent_of[i] >= 0 else None)
+            a = i if nd.get('liveStatus') not in (None, 'off') else (region[parent_of[i]] if parent_of[i] >= 0 else None)
             region.append(a)
             if a is not None:
                 nd['containerLiveStatus'] = nodes[a]['liveStatus']; nd['containerLiveAtomic'] = bool(nodes[a].get('liveAtomic')); nd['containerLiveBusy'] = bool(nodes[a].get('liveBusy'))
