@@ -1,5 +1,5 @@
 """A11-809: what Foresay reads from the page that exam 5 showed it did not. The fixtures are trees and DOMSnapshots of small pages made for these tests (no third party's text), read with Playwright's Chromium."""
-import gzip, json, os, unittest
+import gzip, json, os, shutil, subprocess, unittest
 
 import axtree
 
@@ -16,6 +16,23 @@ class NumberField(unittest.TestCase):
         tree = axtree.Converter().convert(raw_of('number-field'))
         field = tree['nodes'][tree['focusIx']]
         self.assertEqual((field['role'], field['textSelStart'], field['textSelEnd']), ('spinButton', 0, 1))
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
+class NumberFieldAsked(unittest.TestCase):
+    """What the page is asked (PAGE_JS), run here on a stand-in for a page whose focused field has no caret to ask."""
+    def caret(self, value, selected):
+        page = f"""const document = {{ activeElement: {{ tagName: 'INPUT', value: {json.dumps(value)}, selectionStart: null, selectionEnd: null }}, title: '', readyState: 'complete', documentElement: {{ lang: '' }} }};
+const location = {{ href: 'http://a11-809.test/' }}; const getSelection = () => {json.dumps(selected)};
+console.log({axtree.PAGE_JS});"""
+        out = subprocess.run(['node', '-e', page], capture_output=True, text=True, check=True, timeout=60)
+        return json.loads(out.stdout)['caret']
+
+    def test_a_value_that_is_all_selected_is_the_caret(self):
+        self.assertEqual(self.caret('12', '12'), [0, 2])
+
+    def test_a_part_of_a_value_and_an_unselected_value_are_left_unknown(self):
+        self.assertEqual(self.caret('12', '1'), [None, None]); self.assertEqual(self.caret('12', ''), [None, None])
 
 
 class AlternativeText(unittest.TestCase):
