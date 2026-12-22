@@ -1,0 +1,2684 @@
+{
+ "readings": {
+  "160.0.8195.19": {
+   "inFigure": 3115,
+   "all": 8009,
+   "agreed": 2938,
+   "byKind": {
+    "fleet-differs": 17,
+    "page-state": 4821,
+    "unfinished-sweep": 56
+   },
+   "byChannel": {
+    "field": 20,
+    "formFields": 402,
+    "frames": 4,
+    "graphics": 265,
+    "headings": 81,
+    "landmarks": 26,
+    "links": 1398,
+    "lists": 116,
+    "stops": 2458,
+    "title": 5,
+    "typed": 119
+   }
+  },
+  "159.0.8154.6": {
+   "inFigure": 3201,
+   "all": 8009,
+   "agreed": 3010,
+   "byKind": {
+    "fleet-differs": 17,
+    "page-state": 4735,
+    "unfinished-sweep": 56
+   },
+   "byChannel": {
+    "field": 19,
+    "formFields": 380,
+    "frames": 4,
+    "graphics": 264,
+    "headings": 72,
+    "landmarks": 24,
+    "links": 1372,
+    "lists": 115,
+    "stops": 2441,
+    "title": 4,
+    "typed": 113
+   }
+  }
+ },
+ "groups": [
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 11
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 29
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 60
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 133
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://ctmirror.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://ctmirror.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 8
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://ctmirror.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://ctmirror.org/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://ctmirror.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 56
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://ctmirror.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://ctmirror.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://ctmirror.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://nautil.us/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://nautil.us/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://nautil.us/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 24
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://nautil.us/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://nautil.us/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 47
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://nautil.us/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://nautil.us/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://nautil.us/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://restofworld.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://restofworld.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 9
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://restofworld.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://restofworld.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 51
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://restofworld.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://restofworld.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://restofworld.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://rideengine.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 11
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://rideengine.com/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://rideengine.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 15
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://rideengine.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 44
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://rideengine.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://rideengine.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 52
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://sciencedaily.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 22
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://sciencedaily.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://sciencedaily.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 55
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://sciencedaily.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://sciencedaily.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://uptimerobot.com/",
+   "channel": "formFields",
+   "kind": "unfinished-sweep",
+   "units": 15
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://uptimerobot.com/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://wdet.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://wdet.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 12
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://wdet.org/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://wdet.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://wdet.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 54
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://wdet.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://wdet.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 123
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://wdet.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.adalo.com/",
+   "channel": "formFields",
+   "kind": "unfinished-sweep",
+   "units": 41
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.allentx.gov/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 9
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.allentx.gov/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.allentx.gov/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.allentx.gov/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 59
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.allentx.gov/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.allentx.gov/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cabq.gov/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cabq.gov/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cabq.gov/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 12
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cabq.gov/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 55
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cabq.gov/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cabq.gov/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 57
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cabq.gov/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 8
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 50
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.eiu.edu/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 10
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.independencemo.gov/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.independencemo.gov/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.independencemo.gov/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.independencemo.gov/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 61
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.independencemo.gov/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.independencemo.gov/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 70
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.independencemo.gov/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.iup.edu/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.iup.edu/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 12
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.iup.edu/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 12
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.iup.edu/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 55
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.iup.edu/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.iup.edu/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 71
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.iup.edu/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 10
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 53
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 85
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.kitchener.ca/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.linz.at/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.linz.at/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 18
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.linz.at/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.linz.at/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 59
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.linz.at/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.linz.at/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 96
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.linz.at/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 14
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 17
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 13
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 55
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 70
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.mailgun.com/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.muji.us/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.muji.us/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 14
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.muji.us/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.muji.us/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.muji.us/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 59
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.muji.us/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 132
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.muji.us/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.rowan.edu/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.rowan.edu/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 14
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.rowan.edu/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 10
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.rowan.edu/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 60
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.rowan.edu/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.rowan.edu/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 74
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.rowan.edu/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 22
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 65
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 66
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.stjohns.ca/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.stjohns.ca/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 17
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.stjohns.ca/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 23
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.stjohns.ca/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 50
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.stjohns.ca/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.stjohns.ca/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.stjohns.ca/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.tawk.to/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.tawk.to/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 34
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.tawk.to/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 20
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.tawk.to/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 46
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.tawk.to/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.tawk.to/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 22
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.tawk.to/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.texastribune.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.texastribune.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.texastribune.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.texastribune.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 56
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.texastribune.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.texastribune.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.texastribune.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 22
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 9
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 26
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 17
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.travis-ci.com/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.umkc.edu/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.umkc.edu/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.umkc.edu/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.umkc.edu/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 11
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.umkc.edu/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 63
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.umkc.edu/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.umkc.edu/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 81
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.umkc.edu/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.uta.edu/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.uta.edu/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 21
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.uta.edu/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 9
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.uta.edu/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 52
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.uta.edu/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.uta.edu/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 90
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.uta.edu/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.vidyard.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 25
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.vidyard.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 26
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.vidyard.com/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 23
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.vidyard.com/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.vidyard.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 59
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.vidyard.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.vidyard.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 53
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://www.vidyard.com/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://yoga.com/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://yoga.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://yoga.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 24
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://yoga.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 48
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://yoga.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 113
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "https://yoga.com/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 11
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 29
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 60
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://blackdiamondequipment.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 133
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://ctmirror.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://ctmirror.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 8
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://ctmirror.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://ctmirror.org/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://ctmirror.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 56
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://ctmirror.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://ctmirror.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://ctmirror.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://nautil.us/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://nautil.us/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://nautil.us/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 24
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://nautil.us/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://nautil.us/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 47
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://nautil.us/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://nautil.us/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://nautil.us/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://restofworld.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://restofworld.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 9
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://restofworld.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://restofworld.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 51
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://restofworld.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://restofworld.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://restofworld.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://rideengine.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 11
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://rideengine.com/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://rideengine.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 15
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://rideengine.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 44
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://rideengine.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://rideengine.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 52
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://sciencedaily.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 22
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://sciencedaily.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://sciencedaily.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 55
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://sciencedaily.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://sciencedaily.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://uptimerobot.com/",
+   "channel": "formFields",
+   "kind": "unfinished-sweep",
+   "units": 15
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://uptimerobot.com/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://wdet.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://wdet.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 12
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://wdet.org/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://wdet.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://wdet.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 54
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://wdet.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://wdet.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 123
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://wdet.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.adalo.com/",
+   "channel": "formFields",
+   "kind": "unfinished-sweep",
+   "units": 41
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.allentx.gov/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 9
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.allentx.gov/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.allentx.gov/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.allentx.gov/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 59
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.allentx.gov/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.allentx.gov/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cabq.gov/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cabq.gov/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cabq.gov/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 12
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cabq.gov/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 55
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cabq.gov/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cabq.gov/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 57
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cabq.gov/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 8
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 50
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.cityofwarren.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.eiu.edu/",
+   "channel": "graphics",
+   "kind": "fleet-differs",
+   "units": 10
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.independencemo.gov/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.independencemo.gov/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.independencemo.gov/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.independencemo.gov/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 61
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.independencemo.gov/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.independencemo.gov/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 70
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.independencemo.gov/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.iup.edu/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.iup.edu/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 12
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.iup.edu/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 12
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.iup.edu/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 55
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.iup.edu/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.iup.edu/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 71
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.iup.edu/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 10
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 53
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 85
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.kitchener.ca/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.linz.at/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.linz.at/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 18
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.linz.at/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 3
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.linz.at/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 59
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.linz.at/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.linz.at/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 96
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.linz.at/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 5
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 14
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 17
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 13
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 55
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 70
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.mailgun.com/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.muji.us/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.muji.us/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 14
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.muji.us/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.muji.us/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.muji.us/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 59
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.muji.us/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 132
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.muji.us/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.rowan.edu/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.rowan.edu/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 14
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.rowan.edu/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 10
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.rowan.edu/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 60
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.rowan.edu/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.rowan.edu/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 74
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.rowan.edu/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 22
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 65
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 66
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.santacruzbicycles.com/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.stjohns.ca/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.stjohns.ca/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 17
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.stjohns.ca/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 23
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.stjohns.ca/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 50
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.stjohns.ca/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.stjohns.ca/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.stjohns.ca/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.tawk.to/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.tawk.to/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 34
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.tawk.to/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 20
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.tawk.to/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 46
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.tawk.to/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.tawk.to/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 22
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.tawk.to/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.texastribune.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.texastribune.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.texastribune.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.texastribune.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 56
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.texastribune.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.texastribune.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 150
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.texastribune.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.umkc.edu/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.umkc.edu/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.umkc.edu/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.umkc.edu/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 11
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.umkc.edu/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 63
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.umkc.edu/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.umkc.edu/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 81
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.umkc.edu/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.uta.edu/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.uta.edu/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 21
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.uta.edu/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 9
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.uta.edu/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 52
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.uta.edu/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.uta.edu/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 90
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.uta.edu/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.vidyard.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 25
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.vidyard.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 26
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.vidyard.com/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 23
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.vidyard.com/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.vidyard.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 59
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.vidyard.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.vidyard.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 53
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://www.vidyard.com/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://yoga.com/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://yoga.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 7
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://yoga.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 24
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://yoga.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 48
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://yoga.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 113
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "https://yoga.com/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  }
+ ]
+}
