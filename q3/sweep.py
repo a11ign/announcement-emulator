@@ -80,7 +80,7 @@ class ActionError(Exception): pass
 
 
 def sweep_in_direction(w, key, out, seen_keys, on_item, deadline, limit=MAX_SWEEP_STEPS, end_stop="cap", steps_taken=0, on_heard=None):
-    """sweepInDirection. Returns {stop, steps, stopPhrase}. `limit` steps are taken at most, `steps_taken` of them already, and a direction that takes them all ends as `end_stop` (`step_limit`). `on_heard` is told of each element heard, one listed already too."""
+    """sweepInDirection. Returns {stop, steps, stopPhrase}. `limit` steps are taken at most, `steps_taken` of them already, and a direction that takes them all ends as `end_stop` (`step_limit`). `on_heard` is told of each element heard, one listed already too, with the number of rows listed by then; where it answers True the direction ends `met`."""
     prev, repeats, recoveries, seen = "", 0, 0, len(w.log)
     for i in range(steps_taken, limit):
         if time.time() > deadline: return {"stop": "deadline", "steps": i, "stopPhrase": prev}
@@ -101,11 +101,11 @@ def sweep_in_direction(w, key, out, seen_keys, on_item, deadline, limit=MAX_SWEE
                 except ActionError: pass
             prev = ""
             continue
-        if on_heard: on_heard(phrase)
         k = dedupe_key(phrase)
-        if k in seen_keys: continue
-        seen_keys.add(k); out.append(phrase)
-        if on_item: on_item(phrase)
+        if k not in seen_keys:
+            seen_keys.add(k); out.append(phrase)
+            if on_item: on_item(phrase)
+        if on_heard and on_heard(phrase, len(out)): return {"stop": "met", "steps": i + 1}
     return {"stop": end_stop, "steps": limit}
 
 
@@ -166,6 +166,55 @@ def press_quietly(w, key):
     except ActionError: pass
 
 
+# ---- where the walk from the top meets the walk back (screenreader-worker `src/sweep-meeting.ts`, A11-804): a re-implementation, not an import (ADR 0045)
+LONG_RUN_STEPS, LONG_RUN_NAMES = 10, 8      # a run this long, with this many different names, proves the meeting on its own
+SHORT_RUN_STEPS, SHORT_RUN_NAMES = 4, 4      # a shorter one only where the page's census count of the type agrees
+CENSUS_TOLERANCE = 1
+
+
+def same_element(a, b):
+    """The announcements are equal, or one ends with ", " and the other: NVDA puts container words in front of an announcement, and which ones differs with the direction."""
+    x, y = a.strip(), b.strip()
+    return x == y or x.endswith(f", {y}") or y.endswith(f", {x}")
+
+
+def distinct_names(names):
+    kept = []
+    for name in names:
+        if not any(same_element(other, name) for other in kept): kept.append(name)
+    return len(kept)
+
+
+def walks_met(backward, forward, census):
+    """findMeeting: the place in `forward` where a run that follows `backward` upwards, one for one, proves that the walk from the top has reached the walk back, or None."""
+    top = len(backward) - 1
+    if top < 0: return None
+    for start, phrase in enumerate(forward):
+        if not same_element(phrase, backward[top]): continue
+        run = 0
+        while run <= top and start + run < len(forward) and same_element(forward[start + run], backward[top - run]): run += 1
+        names = distinct_names(forward[start:start + run])
+        if run >= LONG_RUN_STEPS and names >= LONG_RUN_NAMES: return start
+        if run >= SHORT_RUN_STEPS and names >= SHORT_RUN_NAMES and census is not None and abs(start + len(backward) - census) <= CENSUS_TOLERANCE: return start
+    return None
+
+
+class Meeting:
+    """watchMeeting: one forward walk from the top. `hear` is told of each element heard and answers True once the walks have met; `settle` then takes out of the list the rows the run listed, which the walk back holds."""
+    def __init__(self, backward, census, listed):
+        self.backward, self.census, self.forward, self.listed_before, self.listed, self.start = backward, census, [], [], listed, None
+
+    def hear(self, phrase, listed):
+        """`listed` is how many rows the list holds once this element has been heard."""
+        self.listed_before.append(self.listed); self.listed = listed
+        self.forward.append(phrase)
+        self.start = walks_met(self.backward, self.forward, self.census)
+        return self.start is not None
+
+    def settle(self, out):
+        if self.start is not None: del out[self.listed_before[self.start]:]
+
+
 def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline, plan=None):
     """walkSweep. A leaf sweep presses Control+End, walks backwards once, and follows with the walk `forward_walk_after` chooses: `tail` (Control+End, one unrecorded step back, then forward: one to three steps), `fromTop`
     (Escape, Control+Home, the first element where `reads_first_element`, then forward) or `fromHere`. A backward walk whose first step is silent, with nothing found, is retried once after Escape and the end anchor. A sweep that activates what it reads (`on_item`) keeps the
@@ -173,12 +222,15 @@ def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline, 
     Under a step `plan` (A11-805) each direction takes the plan's steps for this type and no more, and a walk back that ended `budget` goes on as the plan's `forward` for the type says (`planned_forward`): the record decides, not the date."""
     anchored = label in LEAF_SWEEP_TYPES
     limit, end_stop = step_limit(plan, label)
+    heard_backward, meeting = [], None
+    hear_backward = lambda phrase, rows: heard_backward.append(phrase)
     if anchored: press_quietly(w, "control+end")
-    prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline, limit, end_stop)
+    prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline, limit, end_stop, on_heard=hear_backward)
     recovery = None
     if anchored and should_recover_silence(prev["stop"], prev["steps"], len(out)):
         press_quietly(w, "escape"); press_quietly(w, "control+end")
-        prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline, limit, end_stop)
+        heard_backward.clear()
+        prev = sweep_in_direction(w, prev_key, out, seen_keys, on_item, deadline, limit, end_stop, on_heard=hear_backward)
         recovery = {"tried": True, "recovered": prev["stop"] != "silent" or len(out) > 0}
     forward = forward_walk_after(label, prev["stop"], anchored and not on_item)
     if anchored and not on_item: forward = planned_forward(plan, label, prev["stop"]) or forward      # a container, and a sweep that activates what it reads, keep `fromHere` whatever the record says
@@ -186,8 +238,10 @@ def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline, 
     if forward == "tail": press_quietly(w, "control+end"); press_quietly(w, prev_key)
     elif forward == "fromTop":
         anchor_to_top(w)
-        if reads_first_element(plan, label): head = read_first_element(w, prev_key, next_key, out, seen_keys, deadline)
-    nxt = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline, limit, end_stop, steps_taken=1 if head == "read" else 0)      # the first element used one of the walk's steps
+        if label in (plan or {}).get("meet", {}): meeting = Meeting(heard_backward, plan["meet"][label], len(out))      # before the step back: a forward step's number is its place on the page
+        if reads_first_element(plan, label): head = read_first_element(w, prev_key, next_key, out, seen_keys, deadline, meeting and meeting.hear)
+    nxt = sweep_in_direction(w, next_key, out, seen_keys, on_item, deadline, limit, end_stop, steps_taken=1 if head == "read" else 0, on_heard=meeting and meeting.hear)      # the first element used one of the walk's steps
+    if meeting: meeting.settle(out)
     return prev, nxt, {"forward": forward, "anchored": anchored, "prevCount": prev_count, **({"head": head} if head else {}), **({"silentRecovery": recovery} if recovery else {})}
 
 
@@ -196,20 +250,23 @@ def reads_first_element(plan, label):
     return plan is None or label in plan.get("head", {})
 
 
-def one_step(w, key, out, seen_keys, deadline):
+def one_step(w, key, out, seen_keys, deadline, on_heard=None):
     """oneStep: one quick-navigation step. (whether it heard an element, how it ended): a step of one ends `budget` whether it heard an element or only NVDA echoing the key."""
     heard = []
-    end = sweep_in_direction(w, key, out, seen_keys, None, deadline, 1, "budget", on_heard=heard.append)
+    def hear(phrase, rows):
+        heard.append(phrase)
+        return on_heard and on_heard(phrase, rows)
+    end = sweep_in_direction(w, key, out, seen_keys, None, deadline, 1, "budget", on_heard=hear)
     return bool(heard), end["stop"]
 
 
-def read_first_element(w, prev_key, next_key, out, seen_keys, deadline):
+def read_first_element(w, prev_key, next_key, out, seen_keys, deadline, on_heard=None):
     """startAtTop and readFirstElement, the caret at the top: quick navigation never reaches the element the caret is on, so one step forward, which records nothing, and one back, which records that element where it is
     of this type. Where none was read the step off may have left the caret on the first of the type, so back to the top, unless the walk has no time left to take. Returns `read`, `notFirst` or `unknown`."""
     heard, stop = one_step(w, next_key, [], set(), deadline)
     head = "unknown"
     if heard:
-        heard, stop = one_step(w, prev_key, out, seen_keys, deadline)
+        heard, stop = one_step(w, prev_key, out, seen_keys, deadline, on_heard)
         if heard: return "read"
         if stop == "exhausted": head = "notFirst"
     if stop != "deadline": anchor_to_top(w)

@@ -33,8 +33,13 @@ class OffScreen(unittest.TestCase):
         self.assertTrue(is_off(self.tree, 'Empty'))
         self.assertTrue(predict.is_point(named(self.tree, 'Empty')))
 
-    def test_an_inline_link_whose_box_clips_what_it_holds_is_still_off_the_screen(self):
-        self.assertTrue(is_off(self.tree, 'Shut away'))
+    def test_an_inline_link_whose_box_clips_what_it_holds_is_not_judged_by_what_is_clipped(self):
+        """Of the box this rule judges it by: `shown_by_children` (A11-865), which runs after, reads the tree's children and is left as it is."""
+        dom = axtree.Dom(recorded()['dom']); link = named(self.tree, 'Shut away')['backendId']
+        self.assertEqual(dom.screen_box(link, True)[2:], [0, 0])
+
+    def test_a_picture_in_a_link_of_no_size_does_not_put_a_moved_header_back_on_the_screen(self):
+        self.assertTrue(is_off(self.tree, 'Moved picture'))
 
     def test_a_fixed_box_moved_above_the_scrolled_window_is_off_the_screen(self):
         self.assertTrue(is_off(self.tree, 'Moved away'))

@@ -9,6 +9,10 @@ Read with `dev_loop.sh --only 18116,18511,18167,18540,18689,18659 --primary-only
 * **18116, a wrong `off screen`.** An inline link round a block of floats has a box of 0x0 of its own, and so has the block. The plan's `Dom.extent` stops at that block, so the runtime looks through boxes of no size that do not clip for what the link holds.
 * **18511, a missing `off screen`.** A `position: fixed` header moved above the window was judged against the top of the document.
 
+## A11-865's rule, merged during this step
+
+`shown_by_children` (A11-865) places a node of 0x0 where its accessibility-tree children are. It does not reach 18116's floats: on `main` without this change all 24 point links of 18116 are still `off screen` on a snapshot at load. Both rules are kept, and `shown_by_children` is now told where the box is fixed, so that it does not put a moved header back on the screen.
+
 ## Before and after, first round (agreed / units)
 
 | page | 159 before | 159 after | 160 before | 160 after |

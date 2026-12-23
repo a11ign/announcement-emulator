@@ -16,8 +16,8 @@ def element(parent, role, tag, attrs=None, name='', **properties):
     return {'parent': parent, 'role': role, 'tag': tag, 'attrs': attrs or {}, 'name': name, 'properties': properties}
 
 
-def convert(*elements):
-    """The nodes of a page of `elements`, numbered from 1 below the document (0): the raw answers in the shape the DevTools protocol gives them."""
+def convert(*elements, boxes=None, viewport=None):
+    """The nodes of a page of `elements`, numbered from 1 below the document (0): the raw answers in the shape the DevTools protocol gives them. `boxes` is the box of each element that is laid out, by its number."""
     strings = []
 
     def s(text):
@@ -32,8 +32,10 @@ def convert(*elements):
            **({'parentId': str(row['parent'])} if i else {})} for i, row in enumerate(rows)]
     nodes = {'parentIndex': [row['parent'] for row in rows], 'nodeName': [s(row['tag']) for row in rows], 'nodeType': [{'#document': 9, '#text': 3}.get(row['tag'], 1) for row in rows],
              'backendNodeId': list(range(len(rows))), 'attributes': [[s(x) for pair in row['attrs'].items() for x in pair] for row in rows]}
-    dom = {'strings': strings, 'documents': [{'baseURL': -1, 'nodes': nodes, 'layout': {'nodeIndex': [], 'styles': [], 'bounds': [], 'text': []}}]}
-    return axtree.Converter().convert({'ax': ax, 'dom': dom, 'viewport': {}, 'page': {'url': 'http://x/', 'title': '', 'readyState': 'complete', 'lang': 'en'}})['nodes']
+    boxes = boxes or {}
+    layout = {'nodeIndex': list(boxes), 'styles': [[] for _ in boxes], 'bounds': list(boxes.values()), 'text': [-1 for _ in boxes]}
+    dom = {'strings': strings, 'documents': [{'baseURL': -1, 'nodes': nodes, 'layout': layout}]}
+    return axtree.Converter().convert({'ax': ax, 'dom': dom, 'viewport': viewport or {}, 'page': {'url': 'http://x/', 'title': '', 'readyState': 'complete', 'lang': 'en'}})['nodes']
 
 
 def labelled(attrs, role='genericContainer'):

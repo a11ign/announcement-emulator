@@ -16,12 +16,12 @@ Items 1, 3, 6, 7, 8 and 9 were corrected against the source after an independent
 | 6 | White-on-black circled letters (all of A to Z) and squared letters (all but A, B, O and P, which are emoji) become Latin letters when Unicode normalization is on, which it is by default. NVDA's release notes also name regional indicators; the code has none | `textUtils/__init__.py`, `_buildSupplementaryNormalizationTable` | #19608 |
 | 8 | Symbol names: Finnish, Simplified and Traditional Chinese changed, Bengali is new. The Chinese character descriptions changed too (spelling only). **English and every other language are unchanged** | `locale/*/symbols.dic`, `locale/zh_*/characterDescriptions.dic` | |
 | 9 | Language names: a Windows locale number is resolved by Windows and not by Python's table. Only text whose language comes as a number is affected | `languageHandler.py` | #20589 |
+| 10 | `role="alert"` also speaks the headings, lists, list items and paragraphs inside it (#14990) | `NVDAObjects/IAccessible`, `event_alert`. Followed since A11-891: Foresay runs it when an alert appears ([alerts.md](../dev-loop/a11-891/alerts.md)). No scored unit holds what is spoken when a page changes | #14990 |
 
 ## Changed, but not reached by what Foresay models or scores today
 
 | # | What changed | Why it is not reached |
 |---|---|---|
-| 10 | `role="alert"` also speaks the headings, lists, list items and paragraphs inside it (#14990) | Foresay speaks an alert from the page's live-region events, not from `event_alert`. **The fleet changes here and Foresay does not** |
 | 11 | Words are cut by ICU where Windows has it (#20343, #20494), so a full stop is no longer part of the word before it | The sweeps and the Tab stops speak no word moves. Foresay reports ICU as missing, and NVDA uses Uniscribe as before |
 | 12 | Say all reads by sentence by default (#13420) | The fleet has say all at page load off |
 | 13 | `alt+up` and `alt+down` also move by sentence (#20751, #20810) | Foresay speaks no sentence moves |

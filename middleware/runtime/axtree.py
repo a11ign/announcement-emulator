@@ -63,6 +63,18 @@ def union(boxes):
     return [left, top, max(box[0] + box[2] for box in boxes) - left, max(box[1] + box[3] for box in boxes) - top]
 
 
+def shown_by_children(node, element, children, viewport, pinned=False):
+    """Whether a box of neither width nor height is on the screen through what it holds: Blink places a node with an empty box where its children are (`AXTree::RelativeToTreeBoundsInternal`, the union of their boxes, Chromium
+    159 and 160), so a link of 0x0 around an image is where the image is, and is not off screen. A node whose children have no box either is left as `is_offscreen` says of it, and so is one whose own element
+    (`element`, of DOMSnapshot) cuts off what it holds: the visually hidden button of 0x0 with its overflow hidden (A11-740). A `pinned` node's children are judged as it is (`is_offscreen`)."""
+    box = node.get('location')
+    if not box or box['width'] > 0 or box['height'] > 0 or clips(element): return False
+    boxes = [b for b in (child.get('location') for child in children) if b and b['width'] > 0 and b['height'] > 0]
+    if not boxes: return False
+    left, top = min(b['left'] for b in boxes), min(b['top'] for b in boxes)
+    return not is_offscreen([left, top, max(b['left'] + b['width'] for b in boxes) - left, max(b['top'] + b['height'] for b in boxes) - top], viewport, pinned=pinned)
+
+
 def passes_by(position, style):
     """Whether an element positioned `position` is placed past a box of the style `style` above it, which then neither holds nor clips it: an absolute one passes a box that is neither positioned nor transformed."""
     return position == 'absolute' and style.get('position') in (None, 'static') and style.get('transform') in (None, 'none')
@@ -578,6 +590,9 @@ class Converter:
         self.offer_image_description(nodes)
         self.counts(nodes, kids, roles)
         self.defaults(nodes, parent_of)
+        for i, nd in enumerate(nodes):
+            backend = order[i][0].get('backendDOMNodeId')
+            if nd['state'].get('offscreen') and shown_by_children(nd, dom.get(backend), [nodes[k] for k in kids.get(i, ())], viewport, dom.is_pinned(backend)): del nd['state']['offscreen']
         for i, nd in enumerate(nodes):      # a node with no box of its own (a line of text, a pseudo-element) is where its parent is
             if 'location' not in nd and parent_of[i] >= 0 and nodes[parent_of[i]]['state'].get('offscreen'): nd['state']['offscreen'] = True
         self.text_marks(nodes, kids, roles)
@@ -680,10 +695,13 @@ class Converter:
 
     @staticmethod
     def scroll(c, nodes, ax, dom, viewport):
-        """The page was scrolled: which nodes are off the screen again. A node is when its own box is, and a node with no box of its own (a line of text, a pseudo-element) when its parent is."""
+        """The page was scrolled: which nodes are off the screen again. A node is when its own box is (or, where that is empty, its children's: `shown_by_children`), and a node with no box of its own (a line of text, a pseudo-element) when its parent is."""
+        kids = {}
+        for i, p in c.parent_of.items(): kids.setdefault(p, []).append(i)
         for i, node in enumerate(nodes):
             backend = c.order[i][0].get('backendDOMNodeId')
             off = dom.is_offscreen(backend, viewport, bool(node['state'].get('focusable'))) if backend is not None else False
+            if off and shown_by_children(node, dom.get(backend), [nodes[k] for k in kids.get(i, ())], viewport, dom.is_pinned(backend)): off = False
             if 'location' not in node and c.parent_of[i] >= 0 and nodes[c.parent_of[i]]['state'].get('offscreen'): off = True
             if bool(node['state'].get('offscreen')) != off:
                 nodes[i] = node = dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'} | ({'offscreen': True} if off else {}))
