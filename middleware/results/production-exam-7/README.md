@@ -77,11 +77,11 @@ Foresay is `3542d93`, as on Linux, scored with the scorer as it stood for the Li
 
 The two builds' figures are on different pages, so they are not a comparison of the builds. No class is above 2% of units. The raw misses are in `held-out/<build>/devtools-macos/misses.json` and by cause in `causes.txt`, under `macos pages`; each page's figure is in `pages.md`.
 
-**Units not in the figure** (`coverage-macos.json`, whose `all` counts only the pages that were read):
+**Units not in the figure** (`coverage-macos.json`, whose `all` counts only the pages that were compared or in another page state):
 
 * **159.0.8154.6 shard 1, never run** (no macOS runner in any of four attempts): sligococo.ie, svgomg.net, floodlightnews.org, risingkashmir.com, firemountaingems.com, medicinehat.ca, finexusa.com, nextcloud.com, boody.com, colgate.edu.
 * **explainshell.com, both builds, 43 units:** not comparable. The runner was given a `Just a moment...` page.
-* **sligococo.ie, build 160, 289 units:** nothing was predicted, the page closed before Foresay had read its tree.
+* **sligococo.ie, build 160, 289 units:** nothing was predicted. The runner's load of the live page timed out (`net::ERR_TIMED_OUT`).
 * **floodlightnews.org and boody.com, build 160, 360 units:** `other page state`, a banner dismissed for the fleet and open for Foresay.
 * 5 units the fleet's two captures disagree on and 1 of an unfinished sweep, in each build.
 
