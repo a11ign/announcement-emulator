@@ -1,6 +1,8 @@
 """A11-646: a development-loop pass scored by replaying recorded sessions, and the check that a replay is the same measure as a reading. The commands the shell script (replay_pass.sh) and dev_loop.sh order; this file reads no browser.
 
     python3 replay_pass.py fingerprint [--files]                       the capture side's fingerprint of this working tree (and, with --files, of each file)
+    python3 replay_pass.py commit                                      the commit of this working tree (with +changes when it is not what was committed)
+    python3 replay_pass.py note <pass.json> [--commit c] [--seconds n] [--full <why>]   adds these to a pass's pass.json (A11-876: a reason can hold quotes, so a JSON writer adds it)
     python3 replay_pass.py meta <chromium build>                       the JSON dev_loop.sh gives the runtimes as AE_RECORD_META
     python3 replay_pass.py index <readings dir> <bind> <build=playwright> ...   writes <readings dir>/recordings.json for the recordings under <readings dir>/<build>/batches/
     python3 replay_pass.py check <readings dir>                        refuses (exit 1) when this tree's capture side is not the one the recordings were made with
@@ -77,6 +79,12 @@ def record_meta(chromium, root=MW):
     return {'commit': commit(root), 'capture': fingerprint(root)['capture'], 'chromium': chromium}
 
 
+def note_pass(path, commit=None, seconds=None, full=None):
+    """Adds to the pass.json at `path` what dev_loop.sh knows of the pass beside what scored it; what is not given is left as it is."""
+    told = {'commit': commit, 'wallSeconds': seconds, 'full': full}
+    loop.write_json(path, {**loop.load(path), **{name: value for name, value in told.items() if value not in (None, '')}})
+
+
 # ---- the recordings of a pass
 
 def batches_of(readings, build):
@@ -114,7 +122,7 @@ def refusal(index, root=MW):
 def refuse_command(readings, out_dir, root=MW):
     lines = refusal(read_index(readings), root)
     for line in lines: print(f'replay_pass: {line}', file=sys.stderr)
-    if lines: print(f're-record: dev_loop.sh {out_dir} --record', file=sys.stderr)
+    if lines: print(f're-record: dev_loop.sh {out_dir} --only <pages> --record (or --full "<why>" --record for the whole set)', file=sys.stderr)
     return 1 if lines else 0
 
 
@@ -399,6 +407,8 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     f = sub.add_parser('fingerprint'); f.add_argument('--files', action='store_true')
     sub.add_parser('meta').add_argument('chromium')
+    sub.add_parser('commit')
+    t = sub.add_parser('note'); t.add_argument('path'); t.add_argument('--commit'); t.add_argument('--seconds', type=int); t.add_argument('--full')
     i = sub.add_parser('index'); i.add_argument('readings'); i.add_argument('bind'); i.add_argument('specs', nargs='+')
     c = sub.add_parser('check'); c.add_argument('readings'); c.add_argument('--out', default='<out>')
     r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int, default=int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2)); r.add_argument('--plans'); r.add_argument('--only', type=lambda text: [int(p) for p in text.split(',')])
@@ -410,6 +420,8 @@ def main(argv):
     a = ap.parse_args(argv)
     if a.command == 'fingerprint': print(json.dumps(fingerprint() if a.files else fingerprint()['capture'], indent=1 if a.files else None))
     elif a.command == 'meta': print(json.dumps(record_meta(a.chromium), separators=(',', ':')))
+    elif a.command == 'commit': print(commit())
+    elif a.command == 'note': note_pass(a.path, a.commit, a.seconds, a.full)
     elif a.command == 'index': write_index(a.readings, a.bind, a.specs)
     elif a.command == 'check': return refuse_command(a.readings, a.out)
     elif a.command == 'replay': replay_command(a.readings, a.out, max(1, a.jobs), a.plans, a.only)

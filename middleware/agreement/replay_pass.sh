@@ -10,7 +10,7 @@
 # --full, after a batch of fixes: replays everything and scores it with dev_loop.sh --score-only, so that the figure, the classes and the per-unit rows are made exactly as a reading's are.
 # Results: <out dir>/{dev-figure.json,dev-figure.txt,pass.json,scored/}. The reason is written into pass.json.
 # Recordings of an `--only --record` reading (only.txt beside them) are never the whole set: they need neither, and refuse --full.
-# --recordings is the readings folder of the recorded pass (default: $DEV_LOOP_HOME/recordings/current, which dev_loop.sh --record points at the last one); --pass <n> names it by its number. A working tree whose
+# --recordings is the readings folder of the recorded pass (default: $DEV_LOOP_HOME/recordings/current, which dev_loop.sh --full --record points at the last one); --pass <n> names it by its number. A working tree whose
 # capture side is not the one the recordings were made with is refused, with the command that records again. Run under `agent-org budget run`, which gives the pool its size ($ATOMAUT_BUDGET_JOBS; the older $AGENT_ORG_BUDGET_JOBS is read too).
 # How a change is decided by it, and what it was proved against: middleware/results/dev-loop/replay.md.
 set -eu
@@ -61,7 +61,7 @@ if [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
     if command -v "$tool" > /dev/null 2>&1; then REPLAY_PASS_BUDGETED=1; export REPLAY_PASS_BUDGETED; exec "$tool" budget run --name=replay-pass -- sh "$0" "$@"; fi
   done
 fi
-[ -d "$RECORDINGS" ] || { echo "replay_pass.sh: no recordings at $RECORDINGS (read a pass with dev_loop.sh <out> --record)" >&2; exit 2; }
+[ -d "$RECORDINGS" ] || { echo "replay_pass.sh: no recordings at $RECORDINGS (read them with dev_loop.sh <out> --only <pages> --record, or --full \"<why>\" --record)" >&2; exit 2; }
 RECORDINGS="$(cd "$RECORDINGS" && pwd -P)"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 if [ -n "$FEW" ] && [ -z "$ONLY" ]; then ASKED="$(python3 "$HERE/replay_pass.py" only-recorded "$RECORDINGS")"; else ASKED="$ONLY"; fi

@@ -33,7 +33,8 @@ def kernel_says(directory, high=str(12 * GIB), max='max', killed=0, total=30, av
     return {**inherited, 'PATH': directory + os.pathsep + path_without_atomaut(), 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
 
 
-A_PASS = ['--pass', '1', '--no-build', '--primary-only']
+HOW = ['--pass', '1', '--no-build', '--primary-only']
+A_PASS = [*HOW, '--full', 'a test']
 
 
 def write_round(directory, name, addresses):
@@ -254,7 +255,7 @@ class OneReadingHeldBack(unittest.TestCase):
             subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=60, env={**kernel_says(d), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/a-bus'})
             with open(seen) as f: self.assertEqual(f.read(), 'disabled:')
 
-    def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0, batches=2, kernel=None, args=(), **asked):
+    def whole_pass(self, d, npx=None, pages_to_a_batch=('a',), killed=0, batches=2, kernel=None, args=(), how=A_PASS, **asked):
         """A whole pass inside its scope, with stand-ins that read nothing and score nothing. `npx` is run for each batch; by default it leaves a report, a summary and a runtime's log."""
         env = {**kernel_says(d, killed=killed, **(kernel or {})), **asked}
         real_node = shutil.which('node')      # the budget's answer is read by node (budget.sh); every other use of node in a pass is a stand-in
@@ -263,11 +264,39 @@ class OneReadingHeldBack(unittest.TestCase):
                                      'echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json'))
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
-        write_fake(d, 'python3', f'case "$2" in pages-file) echo /dev/null ;; only) exit 0 ;; batches) echo "$4${{6:+ $6}}" > {d}/batch-size; {batches} ;; '
+        # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
+        real = f'*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note) exec "{sys.executable}" "$@" ;;'
+        stood_in = f'*/only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
+        figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
+        write_fake(d, 'python3', f'case "$1 $2" in {real} {stood_in} esac\n'
+                                 f'case "$2" in pages-file) echo /dev/null ;; only) echo "$4" > {d}/narrowed ;; batches) echo "$4${{6:+ $6}}" > {d}/batch-size; {batches} ;; meta) echo "{{}}" ;; '
+                                 f"index) echo '{{}}' > \"$3/recordings.json\" ;; figure) echo '{figure}' > \"$3/dev-figure.json\" ;; "
                                  'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
                                  'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
         for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
-        return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS, *args], capture_output=True, text=True, timeout=120, env=env)
+        return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *how, *args], capture_output=True, text=True, timeout=120, env=env)
+
+    def a_before(self, d, figure=None):
+        """A full pass on the host to be BEFORE: named as the last one, with a reading of each build."""
+        out, readings = os.path.join(d, 'before'), os.path.join(d, 'before-readings')
+        for build in (A, B):
+            os.makedirs(os.path.join(readings, build))
+            with open(os.path.join(readings, build, 'report.json'), 'w') as f: f.write('{}')
+        os.makedirs(out); os.makedirs(os.path.join(d, '.local', 'share', 'a11ign'), exist_ok=True)
+        with open(os.path.join(out, 'pass.json'), 'w') as f: json.dump({'pass': 'b', 'readings': readings}, f)
+        if figure:
+            with open(os.path.join(out, 'dev-figure.json'), 'w') as f: json.dump(figure, f)
+        with open(os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-last-full.json'), 'w') as f: json.dump({'out': out}, f)
+        return out
+
+    def only_pass(self, d, *args, **asked):
+        return self.whole_pass(d, how=HOW, batches=asked.pop('batches', 8), args=args, ATOMAUT_BUDGET_JOBS='8', **asked)
+
+    def said(self, d, *path):
+        with open(os.path.join(d, *path)) as f: return f.read()
+
+    def guard(self):
+        return [line.split()[0] for line in self.said(os.path.dirname(SCRIPT), 'guard-pages.txt').splitlines() if line and not line.startswith('#')]
 
     def test_a_pass_says_and_keeps_how_many_processes_the_cap_killed(self):
         with tempfile.TemporaryDirectory() as d:
@@ -399,31 +428,149 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(done.returncode, 75, done.stderr)
             with open(os.path.join(d, 'workers')) as f: self.assertEqual(f.read().split(), ['4'])
 
-    def test_only_reads_those_pages_and_prints_no_figure(self):
+    def test_only_reads_the_pages_and_the_guard_and_scores_them_before_and_after_with_no_figure(self):
         with tempfile.TemporaryDirectory() as d:
-            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='8', args=['--only', '18527,18500'])
+            before = self.a_before(d)
+            done = self.only_pass(d, '--only', '18527,18521')
             self.assertEqual(done.returncode, 0, done.stderr)
-            with open(os.path.join(d, 'out', 'pass.json')) as f: saved = json.load(f)
-            self.assertEqual((saved['only'], saved['workers']), ('18527,18500', 8))
+            readings = os.path.join(d, 'home', 'readings', 'pass-1')
+            self.assertEqual(self.said(d, 'narrowed').strip(), ','.join(['18527', '18521', *self.guard()]))
+            self.assertEqual(self.said(d, 'scored-with').split('\n')[:-1], [os.path.join(d, 'out'), '--readings', readings, '--only', '18527,18521', '--before', before])
+            saved = json.loads(self.said(d, 'out', 'pass.json'))
+            self.assertEqual((saved['only'], saved['workers'], saved['readings'], saved['commit']), ('18527,18521', 8, readings, 'abc123'))
+            self.assertIsInstance(saved['wallSeconds'], int)
             self.assertFalse(os.path.exists(os.path.join(d, 'out', 'dev-figure.json')))
-            self.assertNotIn('scoring', done.stdout)
-            again = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'again'), '--primary-only', '--score-only', saved['readings'], 'devtools-linux'],
+            self.assertFalse(os.path.exists(os.path.join(d, 'out', 'scored')))
+            self.assertEqual(json.loads(self.said(d, '.local', 'share', 'a11ign', 'dev-loop-last-full.json')), {'out': before})      # an --only run is never the last full pass
+            again = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'again'), '--primary-only', '--score-only', readings, 'devtools-linux'],
                                    capture_output=True, text=True, timeout=60, env=kernel_says(d))
         self.assertEqual(again.returncode, 2, again.stderr)
         self.assertIn('it is not scored', again.stderr)
 
+    def test_only_takes_the_worst_pages_of_the_last_full_pass(self):
+        figure = {'readings': [{'reading': 'devtools-linux', 'classes': [{'group': 'unexplained, stops', 'pages': {'http://capture-host:18527/': 9, 'http://capture-host:18521/': 5, 'http://capture-host:18112/': 1}}]}]}
+        with tempfile.TemporaryDirectory() as d:
+            self.a_before(d, figure)
+            done = self.only_pass(d, '--only', 'worst:2')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.said(d, 'home', 'readings', 'pass-1', 'only.txt').strip(), '18527,18521')
+        self.assertIn('2 pages asked for', done.stderr)
+
+    def test_only_with_no_pass_to_be_before_ends_before_the_build(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, how=['--primary-only'], args=['--only', '18527'])
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertIn('give --before <out dir>', done.stderr)
+            self.assertNotIn('bundle', done.stdout)
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'readings')))
+
+    def test_only_into_the_out_dir_of_a_pass_with_a_figure_ends_before_the_build(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.a_before(d)
+            os.makedirs(os.path.join(d, 'out', 'scored'))
+            done = self.whole_pass(d, how=['--primary-only'], args=['--only', '18527'])
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertIn('holds a pass with a figure', done.stderr)
+            self.assertNotIn('bundle', done.stdout)
+
+    def test_only_scores_the_build_that_was_kept_and_still_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.a_before(d)
+            one_build = 'mkdir -p test-results/announcement-emulator; echo {} > test-results/announcement-emulator/run.json; case "$PWD" in */' + B + '*) ;; *) echo {} > test-results/report.json ;; esac'
+            done = self.only_pass(d, '--only', '18527', npx=one_build, SHARDS='1')
+            self.assertEqual(done.returncode, 1, done.stdout)
+            self.assertTrue(os.path.exists(os.path.join(d, 'scored-with')))
+
     def test_only_that_gives_up_before_a_build_is_read_leaves_its_pass_number_free(self):
         with tempfile.TemporaryDirectory() as d:
+            self.a_before(d)
             self.pressed(d, 0)
-            done = self.whole_pass(d, ATOMAUT_BUDGET_JOBS='8', args=['--only', '18527'])
+            done = self.only_pass(d, '--only', '18527')
             self.assertEqual(done.returncode, 75, done.stderr)
             self.assertFalse(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-1')))
 
-    def test_only_is_neither_recorded_nor_scored(self):
-        for args in (['--only', '18527', '--record'], ['--only', '18527', '--score-only', '.', 'devtools-linux']):
+    def test_a_run_that_is_refused_leaves_the_out_dir_as_it_was(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.a_before(d)
+            os.makedirs(os.path.join(d, 'home', 'readings', 'pass-1')); os.makedirs(os.path.join(d, 'out'))
+            for name in ('pass.json', 'only-pages.txt'):
+                with open(os.path.join(d, 'out', name), 'w') as f: f.write('earlier')
+            done = self.only_pass(d, '--only', '18527')      # HOW names pass 1, which was read
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertEqual([self.said(d, 'out', name) for name in ('pass.json', 'only-pages.txt')], ['earlier', 'earlier'])
+
+    def test_readings_made_elsewhere_leave_the_linux_passs_pass_json_as_it_is(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.whole_pass(d).returncode, 0)
+            linux = self.said(d, 'out', 'pass.json')
+            elsewhere = os.path.join(d, 'mac')
+            for build in (A, B):
+                os.makedirs(os.path.join(elsewhere, build))
+                with open(os.path.join(elsewhere, build, 'report.json'), 'w') as f: f.write('{}')
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), '--score-only', elsewhere, 'devtools-macos'], capture_output=True, text=True, timeout=120, env=kernel_says(d))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.said(d, 'out', 'pass.json'), linux)
+
+    RECORDING = ('mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json; echo "[]" > test-results/announcement-emulator/records-0.json; '
+                 'echo "{}" > "$(echo "$AE_RECORD" | sed s/%p/42/)"')
+
+    def test_only_with_record_keeps_the_recordings_of_the_pages_and_never_moves_the_current_ones(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.a_before(d)
+            os.makedirs(os.path.join(d, 'home', 'recordings')); os.symlink('/the/full/one', os.path.join(d, 'home', 'recordings', 'current'))
+            done = self.only_pass(d, '--only', '18527', '--record', npx=self.RECORDING, batches=1, SHARDS='1')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            readings = os.path.join(d, 'home', 'readings', 'pass-1')
+            self.assertEqual(self.said(readings, 'only.txt').strip(), '18527')
+            self.assertEqual(sorted(os.listdir(os.path.join(readings, A, 'batches', 'pages-000'))), ['recording-42.jsonl.gz', 'records-0.json', 'report.json', 'run.json'])
+            self.assertTrue(os.path.exists(os.path.join(readings, 'recordings.json')))
+            self.assertEqual(os.readlink(os.path.join(d, 'home', 'recordings', 'current')), '/the/full/one')
+            self.assertIn(f'replay_pass.sh <new out dir> --pass 1', done.stdout)
+
+    def last_full(self, d): return os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-last-full.json')
+
+    def test_a_full_pass_keeps_its_reason_and_is_named_as_the_last_one_on_the_host(self):
+        reason = 'the batch of "links" and \\ fields'
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, how=HOW, args=['--full', reason])
+            self.assertEqual(done.returncode, 0, done.stderr)
+            saved = json.loads(self.said(d, 'out', 'pass.json'))
+            self.assertEqual((saved['full'], saved['commit']), (reason, 'abc123'))
+            named = json.loads(self.said(self.last_full(d)))
+            self.assertEqual((named['out'], named['reason'], named['commit']), (os.path.join(d, 'out'), reason, 'abc123'))
+
+    def test_a_pass_of_a_chosen_build_is_not_the_last_full_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, DEV_LOOP_BUILDS=f'{A}=1.66.0')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertFalse(os.path.exists(self.last_full(d)))
+
+    def test_a_pass_with_a_build_that_was_not_kept_is_not_the_last_full_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            one_build = 'mkdir -p test-results/announcement-emulator; echo {} > test-results/announcement-emulator/run.json; case "$PWD" in */' + B + '*) ;; *) echo {} > test-results/report.json ;; esac'
+            done = self.whole_pass(d, npx=one_build)
+            self.assertNotEqual(done.returncode, 0)
+            self.assertFalse(os.path.exists(self.last_full(d)))
+
+    def test_with_no_form_named_the_forms_are_printed_and_nothing_is_started(self):
+        for scope in ([], ['--in-scope']):
             with tempfile.TemporaryDirectory() as d:
-                done = self.whole_pass(d, args=args)
-            self.assertEqual(done.returncode, 2, (args, done.stderr))
+                write_fake(d, 'systemd-run', f'touch {d}/asked')
+                done = subprocess.run(['sh', SCRIPT, *scope, os.path.join(d, 'out'), *HOW], capture_output=True, text=True, timeout=60, env=kernel_says(d))
+                self.assertEqual(done.returncode, 2, (scope, done.stderr))
+                self.assertIn('--only <ports | worst:<n> | cause:<name>>', done.stderr)
+                self.assertIn('--full "<why>"', done.stderr)
+                for name in ('asked', 'out', 'home', '.local'): self.assertFalse(os.path.exists(os.path.join(d, name)), name)
+
+    def test_a_reason_that_is_missing_and_forms_that_do_not_go_together_are_refused(self):
+        for args, why in ((['--full', ''], 'takes the reason'), (['--full', '  '], 'takes the reason'), (['--full'], 'takes the reason'), (['--full', '--record'], 'is an option'),
+                          (['--only', '18527', '--full', 'why'], 'give one'), (['--only', '18527', '--score-only', '.', 'devtools-linux'], 'takes no few pages'),
+                          (['--full', 'why', '--score-only', '.', 'devtools-linux'], 'reads nothing'), (['--full', 'why', '--before', '.'], '--before is for --only')):
+            with tempfile.TemporaryDirectory() as d:
+                done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *HOW, *args], capture_output=True, text=True, timeout=60, env=kernel_says(d), cwd=d)
+                self.assertEqual(done.returncode, 2, (args, done.stderr))
+                self.assertIn(why, done.stderr, args)
+                self.assertFalse(os.path.exists(os.path.join(d, 'out')), args)
 
     def test_a_batch_that_leaves_no_reading_leaves_its_build_with_none(self):
         """The batches before it, and whatever files the failed one did leave, are not the reading of the build."""
@@ -490,7 +637,7 @@ class SpoiledReading(unittest.TestCase):
                 os.makedirs(os.path.join(d, 'readings', build))
                 for name in ('report.json', 'run.json'):
                     with open(os.path.join(d, 'readings', build, name), 'w') as f: f.write('{}')
-            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS, '--score-only', os.path.join(d, 'readings'), 'devtools-linux'], capture_output=True, text=True, timeout=60, env=env, cwd=d)
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *HOW, '--score-only', os.path.join(d, 'readings'), 'devtools-linux'], capture_output=True, text=True, timeout=60, env=env, cwd=d)
         self.assertNotEqual(done.returncode, 0)
         self.assertNotIn('SCORED', done.stdout)
         self.assertIn('is spoiled and is not scored', done.stderr)
@@ -545,7 +692,7 @@ class RecordedPass(unittest.TestCase):
 
     def test_a_pass_that_only_scores_has_no_runtime_to_record_and_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
-            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS, '--record', '--score-only', d, 'devtools-linux'], capture_output=True, text=True, timeout=60, env=kernel_says(d), cwd=d)
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *HOW, '--record', '--score-only', d, 'devtools-linux'], capture_output=True, text=True, timeout=60, env=kernel_says(d), cwd=d)
         self.assertEqual(done.returncode, 2); self.assertIn('--record is for a pass that reads', done.stderr)
 
 
