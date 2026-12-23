@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { tabThrough } from "./walk.ts";
+import { asCaptured } from "./as-captured.ts";
 import { scrollThrough } from "./settle.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { openPage } from "./open.ts";
@@ -27,6 +28,7 @@ for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page: first }) => {
     const { page, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
+    await asCaptured(page);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
     await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
     await page.waitForTimeout(2500);
     await startAtDocumentStart(page);
