@@ -77,6 +77,14 @@ class Exams(A11ignHome):
         self.assertEqual(self.there(home, GOES), list(GOES))
         self.assertIn(f'in use by process {process.pid} (', out)
 
+    def test_a_home_marked_after_the_list_was_made_is_left(self):
+        home = self.an_exam()
+        listing = tidy_exams.listing
+        def and_then_marked(plan): write(os.path.join(home, 'keep')); return listing(plan)
+        with mock.patch.object(tidy_exams, 'listing', and_then_marked): out = self.run_tidy(*APPLY)
+        self.assertEqual(self.there(home, GOES), list(GOES), out)
+        self.assertIn('left    production-exam-9  marked to keep', out)
+
     def test_a_keep_file_at_the_top_keeps_the_home_and_in_a_part_keeps_that_part(self):
         home = self.an_exam(files=('bundle/b', 'cache/c', 'bundle/keep'))
         self.run_tidy(*APPLY)

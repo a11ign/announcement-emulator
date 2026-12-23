@@ -1,7 +1,9 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_tidy_tickets.py'   (from the repository root)"""
 import json, os, unittest
+from unittest import mock
 
 from tidy_test_home import A11ignHome, OLD, age, git, merged, opened, tree, write
+import tidy_tickets
 
 APPLY = ('--apply', '--area', 'tickets')
 
@@ -74,6 +76,14 @@ class Tickets(A11ignHome):
         os.remove(os.path.join(folders[1], 'keep')); age(folders[1], OLD)
         os.makedirs(os.path.join(self.base, 'other')); os.symlink(os.path.join(folders[0], 'sub'), os.path.join(self.base, 'other', 'link'))
         self.assert_all_kept(folders, 'linked to by other/link')
+
+    def test_a_folder_marked_after_the_list_was_made_is_left(self):
+        folder = self.folder('a11-801'); self.github(merged=[merged('Closes A11-801')])
+        listing = tidy_tickets.listing
+        def and_then_marked(*plan): write(os.path.join(folder, 'keep')); return listing(*plan)
+        with mock.patch.object(tidy_tickets, 'listing', and_then_marked): out = self.run_tidy(*APPLY)
+        self.assertTrue(os.path.exists(os.path.join(folder, 'sub', 'file')), out)
+        self.assertIn('left    ~/.local/share/a11ign/a11-801  marked to keep', out)
 
     def test_a_checkout_with_work_that_is_nowhere_else_stays_and_the_rest_goes(self):
         folder = self.folder('dev-loop-a11-801'); self.github(merged=[merged('Closes A11-801')])

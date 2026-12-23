@@ -443,7 +443,7 @@ def after_pass_home(home):
     """A home with something to remove and no first removal made by hand is left as it is; so is what the limit would take until that too was made by hand."""
     plan = plan_of(home, time.time())
     if not os.path.exists(os.path.join(home, TIDIED)):
-        if not (plan.doomed or plan.under_the_limit_rule()): mark_tidied(home); return 0
+        if not (plan.doomed or plan.under_the_limit_rule() or tidy_keeps.Keeps().unknown): mark_tidied(home); return 0
         print(f'dev_loop.py tidy: {size_text(plan.size())} of older passes can go, and nothing was removed: the first `dev_loop.py tidy --apply` in {home} is made by hand')
         return 0
     limited = LIMITED in tidied_marks(home)

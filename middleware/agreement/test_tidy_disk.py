@@ -1,9 +1,11 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_tidy_disk.py'   (from the repository root)"""
-import os, unittest
+import json, os, subprocess, sys, unittest
 from unittest import mock
 
-from tidy_test_home import A11ignHome, OLD, age, tree, write
+from tidy_test_home import A11ignHome, OLD, age, merged, passes, tree, write
 import tidy_disk
+import tidy_exams
+import tidy_keeps
 import tidy_passes as tp
 
 GB = tp.GB
@@ -31,6 +33,20 @@ class Gentle(A11ignHome):
         folder, waits = self.files(5), []
         with mock.patch.object(tidy_disk, 'BATCH_FILES', 2): tidy_disk.Remover(sleep=waits.append).remove(folder, [])
         self.assertEqual(waits, [tidy_disk.PAUSE_S] * 3)
+
+    def test_a_batch_ends_at_its_byte_limit_too(self):
+        folder, waits = self.files(3), []
+        with mock.patch.object(tidy_disk, 'BATCH_BYTES', 1): tidy_disk.Remover(sleep=waits.append).remove(folder, [])
+        self.assertEqual(waits, [tidy_disk.PAUSE_S] * 4)      # between each two of the 3 files and their 2 folders, which take blocks too
+
+    def test_the_command_runs_at_idle_disk_priority_and_nice_19(self):
+        """`ionice` is stood in: it records what it was asked, and the nice of the process it was asked about."""
+        asked = os.path.join(self.d, 'asked'); fake = os.path.join(self.d, 'bin', 'ionice')
+        write(fake, f'#!/bin/sh\necho "$@" $(cut -d" " -f19 /proc/$3/stat) >> {asked}\n'); os.chmod(fake, 0o755)
+        process = subprocess.Popen([sys.executable, passes.DEV_LOOP, 'tidy'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        _, err = process.communicate(timeout=60)
+        self.assertEqual(process.returncode, 0, err)
+        with open(asked) as f: self.assertEqual(f.read().split(), ['-c3', '-p', str(process.pid), '19'])
 
     def test_it_stops_when_the_time_ends_and_goes_on_next_time_with_the_folder_as_old_as_before(self):
         folder = self.files(5); age(folder, OLD)
@@ -63,6 +79,47 @@ class Gentle(A11ignHome):
         before = tree(outside)
         tidy_disk.Remover().remove(folder, [])
         self.assertEqual((os.path.exists(folder), tree(outside)), (False, before))
+
+
+class UnknownKeeps(A11ignHome):
+    """A file that says what to keep, and cannot be read: nothing of any area goes."""
+    def an_old_of_each_area(self):
+        kept = [os.path.join(self.home, 'readings', 'pass-1', 'recordings.json'), os.path.join(self.folder('a11-801'), 'sub', 'file'), os.path.join(self.folder('production-exam-9', 'bundle'), 'sub', 'file')]
+        write(kept[0]); age(self.at('readings', 'pass-1'), OLD)
+        self.github(merged=[merged('Closes A11-801')])
+        return kept
+
+    def assert_nothing_goes(self, kept, path):
+        patch = mock.patch.object(tidy_exams, 'merged', lambda name: True); patch.start(); self.addCleanup(patch.stop)
+        out = ''.join(self.run_tidy(*flags) for flags in (('--apply',), ('--apply', '--area', 'tickets'), ('--apply', '--area', 'exams')))
+        self.assertEqual([os.path.exists(k) for k in kept], [True] * len(kept), out)
+        self.assertEqual(out.count(f'cannot read {path}, so what it keeps is not known'), 3, out)
+
+    def last_full(self): return os.path.join(self.base, 'dev-loop-last-full.json')
+
+    def test_a_malformed_last_full_file(self):
+        for text in ('not json', '[]'):
+            with self.subTest(text):
+                kept = self.an_old_of_each_area(); write(self.last_full(), text)
+                self.assert_nothing_goes(kept, self.last_full())
+
+    def test_a_malformed_pass_json_of_the_last_full_pass(self):
+        kept = self.an_old_of_each_area()
+        out = os.path.join(self.d, 'full'); write(os.path.join(out, 'pass.json'), 'not json'); write(self.last_full(), json.dumps({'out': out}))
+        self.assert_nothing_goes(kept, os.path.join(out, 'pass.json'))
+
+    def test_a_rounds_file_that_is_not_there(self):
+        kept = self.an_old_of_each_area(); missing = os.path.join(self.d, 'no-rounds.txt')
+        with mock.patch.object(tidy_keeps, 'ROUNDS', missing): self.assert_nothing_goes(kept, missing)
+
+    def test_an_env_file_of_the_frozen_pages_service_that_cannot_be_read(self):
+        kept = self.an_old_of_each_area(); env = os.path.join(self.d, tidy_keeps.SERVICE_ENV); os.makedirs(env)      # a folder where the file is to be
+        self.assert_nothing_goes(kept, env)
+
+    def test_the_end_of_a_pass_does_not_take_it_for_a_home_with_nothing_to_remove(self):
+        kept = self.an_old_of_each_area(); write(self.last_full(), 'not json')
+        self.run_tidy('--after-pass')
+        self.assertTrue(os.path.exists(kept[0])); self.assertFalse(os.path.exists(self.at(tp.TIDIED)))
 
 
 class Limit(A11ignHome):
