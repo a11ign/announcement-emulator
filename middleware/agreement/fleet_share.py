@@ -16,12 +16,18 @@ LEFT_OPEN, UNFINISHED, OUTSIDE, DIFFER, COMPARABLE = 'left open', 'sweep not fin
 LINES = (LEFT_OPEN, UNFINISHED, OUTSIDE, DIFFER, COMPARABLE)
 
 
+def unwalkable(record):
+    """The lists that stopped on `budget` whose forward walk the model does not make: measure.py sets them aside whatever Foresay reads."""
+    plan = measure.sweep_plans.step_plan(record)
+    return [channel for channel, stops in measure.budget_sweeps(record, plan).items() if not measure.sweep_plans.walks_forward(plan, channel, stops)]
+
+
 def channel_counts(record, first, second):
     """{channel: Counter of line: units} of the first capture's lists. `first` and `second` are its and the second capture's `fleet_channels` (`second` None where that capture failed)."""
     walk = measure.FleetWalk(first['stops'])
     first = {**first, 'stops': walk.phrases()}
     if second is not None: second = {**second, 'stops': measure.FleetWalk(second['stops']).phrases()}
-    open_disclosures, unfinished = measure.left_open(record), measure.unfinished_sweeps(record)
+    open_disclosures, unfinished = measure.left_open(record), {*measure.unfinished_sweeps(record), *unwalkable(record)}
     found = {}
     for channel in measure.CHANNELS:
         units, counts = first[channel], collections.Counter()

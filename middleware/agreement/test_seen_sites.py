@@ -43,6 +43,23 @@ class Excluded(unittest.TestCase):
         self.assertEqual(found['saved.example'], '~/.local/share/a11ign/dev-loop/dev-pages.json')
 
 
+class Written(unittest.TestCase):
+    def test_an_address_is_found_however_it_is_written(self):
+        for text in ('"see https://seen.example, then"', '"HTTPS://seen.example/"', '"https:\\/\\/seen.example\\/"', '"(https://seen.example]"', 'https://www.seen.example; more'):
+            self.assertIn('seen.example', seen.hosts_in(text), text)
+        self.assertIn('m\u00fcller.example', seen.hosts_in('"https://m\\u00fcller.example/"'))
+
+    def test_an_earlier_exams_list_still_excludes_its_bare_hosts(self):
+        root, home = tempfile.mkdtemp(prefix='ae-seen-'), tempfile.mkdtemp(prefix='ae-home-')
+        for path in seen.rounds.FITTED_ON: write(os.path.join(root, path), [])
+        write(os.path.join(root, 'middleware/agreement/banner_state.py'), '')
+        write(os.path.join(root, 'middleware/results/production-exam-7/excluded-hosts.json'), {'tidied.example': '~/somewhere'})
+        self.assertIn('tidied.example', seen.excluded(root, os.path.join(root, 'middleware/results/production-exam-8'), home))
+
+    def test_a_saved_homes_folder_that_is_not_there_is_refused(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit): seen.main(['write', 'x', os.path.join(tempfile.mkdtemp(), 'o.json'), '--home', '/no/such/folder'])
+
+
 class Check(unittest.TestCase):
     def run_check(self, urls):
         d = tempfile.mkdtemp(prefix='ae-check-')
@@ -57,6 +74,9 @@ class Check(unittest.TestCase):
     def test_another_host_of_an_excluded_site_fails(self):
         status, said = self.run_check(['https://www.seen.example/'])
         self.assertEqual(status, 1); self.assertIn('shop.seen.example', said)
+
+    def test_a_candidate_with_no_host_to_read_fails(self):
+        self.assertEqual(self.run_check(['seen.example/page'])[0], 1)
 
     def test_two_candidates_of_one_site_fail(self):
         status, said = self.run_check(['https://a.one.example/', 'https://b.one.example/'])

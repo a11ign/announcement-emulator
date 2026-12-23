@@ -33,12 +33,29 @@ class Lines(unittest.TestCase):
         first = record(headings=['one, heading'], stop={'next': 'cap'})
         self.assertEqual(self.units(counted(first, first)), {share.UNFINISHED: 1})
 
+    def test_a_budget_list_whose_forward_walk_is_not_modelled_is_not_finished(self):
+        def budgeted(forward):
+            found = record(headings=['one, heading'], stop={'prev': 'budget', 'next': 'budget'})
+            found['capture']['diagnostics'] = [{'event': 'sweep', 'type': 'heading', 'prevStop': 'budget', 'forward': forward}, {'event': 'sweepStepPlan', 'fromCensus': True, 'caps': {'heading': 5}}]
+            return found
+        self.assertEqual(self.units(counted(budgeted('somethingNew'), budgeted('somethingNew'))), {share.UNFINISHED: 1})
+        self.assertEqual(self.units(counted(budgeted('fromHere'), budgeted('fromHere'))), {share.COMPARABLE: 1})
+
     def test_a_walk_that_leaves_the_page_counts_those_stops_outside(self):
         first = record(stops=['a, link', 'Search tabs, button, focused, collapsed'])
         self.assertEqual(self.units(counted(first, first)), {share.OUTSIDE: 1, share.COMPARABLE: 1})
 
     def test_a_page_with_no_first_capture_is_refused(self):
         with self.assertRaises(ValueError): share.count(['a'], lambda address, k: None)
+
+
+class Table(unittest.TestCase):
+    def test_each_line_gives_its_units_share_and_pages_side_by_side(self):
+        first = record(headings=['one, heading'])
+        found = share.count(['a'], lambda address, k: first)
+        said = share.table({'one': found, 'two': found}).splitlines()
+        self.assertEqual(said[2], '| all units | 1, 1 pages | 1, 1 pages |')
+        self.assertIn('| comparable | 1 (100.0%), 1 pages | 1 (100.0%), 1 pages |', said)
 
 
 class ExamSix(unittest.TestCase):
@@ -49,7 +66,7 @@ class ExamSix(unittest.TestCase):
         found = share.count(addresses, share.records_in_dir(folder))
         self.assertEqual(found['units'], 8009)
         self.assertEqual({line: (v['units'], v['pages']) for line, v in found['lines'].items() if v['units']},
-                         {share.COMPARABLE: (3512, found['lines'][share.COMPARABLE]['pages']), share.LEFT_OPEN: (4409, 23), share.UNFINISHED: (56, 2), share.DIFFER: (32, 6)})
+                         {share.COMPARABLE: (3512, 40), share.LEFT_OPEN: (4409, 23), share.UNFINISHED: (56, 2), share.DIFFER: (32, 6)})
 
 
 if __name__ == '__main__': unittest.main()

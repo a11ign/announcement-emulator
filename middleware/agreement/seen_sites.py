@@ -6,7 +6,7 @@
 `write` gives {host: the first place found} from every JSON file under middleware/results/ (except the exam's own folder) and q3/results/, the other sources `select_round_pages.excluded_hosts` reads, and the pages files under
 `--home` (default ~/.local/share/a11ign; the exam's own saved home is left out). `check` fails when a candidate is on the site (registrable domain) of an excluded host, or when two candidates are on one site. Where the
 registrable domain is in doubt the shorter one is taken, which excludes more. IP addresses and this network's own names are no site."""
-import argparse, collections, fnmatch, glob, ipaddress, json, os, sys
+import argparse, collections, fnmatch, glob, ipaddress, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -14,6 +14,8 @@ import banner_state       # noqa: E402
 import select_round_pages as rounds       # noqa: E402
 
 ROOT = rounds.ROOT
+ADDRESS = re.compile(rounds.ADDRESS.pattern, re.I)
+EXCLUDED = 'excluded-hosts.json'
 PAGES_FILES = ('*pages*.json', '*candidates*.json', '*selection*.json')
 SKIPPED_FOLDERS = ('node_modules', 'projects')
 # the second-level labels under a two-letter country domain that make the site three labels long (bbc.co.uk)
@@ -39,13 +41,31 @@ def site_of(host):
     return '.'.join(labels[-keep:])
 
 
+def strings_in(node):
+    """Every string of a decoded JSON value, keys among them."""
+    if isinstance(node, str): yield node
+    elif isinstance(node, list):
+        for item in node: yield from strings_in(item)
+    elif isinstance(node, dict):
+        for key, value in node.items(): yield key; yield from strings_in(value)
+
+
 def hosts_in(text):
-    """Every host of every address written in a file, keys and `final` addresses among them: an exclusion may take too much, never too little."""
+    """Every host of every address written in a file, keys and `final` addresses among them: an exclusion may take too much, never too little. A JSON file is read both as written and decoded (`\\/`, `\\u00fc`)."""
+    try: decoded = list(strings_in(json.loads(text)))
+    except ValueError: decoded = []
     found = []
-    for address in rounds.ADDRESS.findall(text):
-        try: found.append(rounds.host_of(address).rstrip('.'))
-        except ValueError: continue      # not an address after all (a bracket in a phrase)
+    for address in (a for written in (text, *decoded) for a in ADDRESS.findall(written)):
+        try: host = rounds.host_of(address).rstrip('.,;:]}')
+        except ValueError:
+            host = address.split('//', 1)[1].split('/', 1)[0].rstrip('.,;:]}')      # a bracket or the like after the host: the host is still one
+        found.append(host.removeprefix('www.'))
     return found
+
+
+def earlier_exclusions(text):
+    """The hosts an earlier exam's `excluded-hosts.json` lists: they are bare, and some were in saved homes that are since tidied."""
+    return list(json.loads(text))
 
 
 def pages_files(home, own):
@@ -75,7 +95,8 @@ def excluded(root, exam_dir, home):
         except FileNotFoundError:
             if not name.startswith('~'): raise      # a saved home is tidied while others run; a committed source is not
             continue
-        for host in hosts_in(text): found.setdefault(host, name)
+        listed = earlier_exclusions(text) if os.path.basename(path) == EXCLUDED else hosts_in(text)
+        for host in listed: found.setdefault(host, name)
     for address in banner_state.BANNER_PAGES: found.setdefault(rounds.host_of(address), 'middleware/agreement/banner_state.py')
     return {host: found[host] for host in sorted(found) if not no_site(host)}
 
@@ -84,8 +105,10 @@ def problems(candidates, hosts):
     """Why the candidates are not all of unseen, distinct sites, one line each."""
     seen = {}
     for host, where in hosts.items(): seen.setdefault(site_of(host), f'{host}, {where}')
-    sites = collections.Counter(site_of(rounds.host_of(c['url'])) for c in candidates)
-    found = [f"{c['url']}: its site is excluded ({seen[site_of(rounds.host_of(c['url']))]})" for c in candidates if site_of(rounds.host_of(c['url'])) in seen]
+    listed = [(c['url'], site_of(rounds.host_of(c['url']))) for c in candidates]
+    found = [f'{url}: no host can be read from it' for url, site in listed if not site]
+    found += [f'{url}: its site is excluded ({seen[site]})' for url, site in listed if site in seen]
+    sites = collections.Counter(site for _, site in listed if site)
     return found + [f'{site}: {n} candidates are on this site' for site, n in sorted(sites.items()) if n > 1]
 
 
@@ -99,6 +122,7 @@ def main(argv):
     check = sub.add_parser('check'); check.add_argument('candidates'); check.add_argument('excluded')
     a = ap.parse_args(argv)
     if a.command == 'write':
+        if not os.path.isdir(a.home): ap.error(f'no folder of saved homes at {a.home}')
         found = excluded(ROOT, a.exam, a.home)
         with open(a.out, 'w', encoding='utf-8') as f: json.dump(found, f, indent=0, ensure_ascii=False); f.write('\n')
         print(f'{len(found)} hosts excluded, on {len({site_of(h) for h in found})} sites')
