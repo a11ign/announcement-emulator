@@ -651,6 +651,7 @@ class TheFormsOfTheScript(unittest.TestCase):
         self.assertEqual(len(calls), 1, calls)
         self.assertIn('--in-scope TMP/out --only 18001 --before /a/pass --recordings TMP/readings', calls[0])
         self.assertIn('MemoryHigh=12884901888', calls[0])
+        self.assertIn('--slice-inherit', calls[0])
 
 
 class TheReasonOfAWholeReplay(ARecordedPass):

@@ -63,7 +63,7 @@ read_arguments "$@"
 JOBS="${ATOMAUT_BUDGET_JOBS:-${AGENT_ORG_BUDGET_JOBS:-}}"
 if [ -z "$IN_SCOPE" ] && [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
   for tool in agent-org atomaut; do
-    if command -v "$tool" > /dev/null 2>&1; then REPLAY_PASS_BUDGETED=1; export REPLAY_PASS_BUDGETED; exec "$tool" budget run --name=replay-pass -- sh "$0" "$@"; fi
+    if command -v "$tool" > /dev/null 2>&1; then REPLAY_PASS_BUDGETED=1; PASS_SCOPE_CALLER=$$; export REPLAY_PASS_BUDGETED PASS_SCOPE_CALLER; exec "$tool" budget run --name=replay-pass -- sh "$0" "$@"; fi
   done
 fi
 [ -d "$RECORDINGS" ] || { echo "replay_pass.sh: no recordings at $RECORDINGS (read them with dev_loop.sh <out> --only <pages> --record, or --full \"<why>\" --record)" >&2; exit 2; }
@@ -81,7 +81,7 @@ stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 
 python3 "$HERE/replay_pass.py" check "$RECORDINGS" --out "$OUT" || exit 1
 WORK="$OUT.unfinished"; rm -rf "${WORK:?}"; mkdir -p "$WORK"
-trap '[ ! -d "$WORK" ] || echo "replay_pass.sh: not finished: what it wrote is in $WORK, and the results in $OUT are as they were" >&2' EXIT
+trap '[ ! -d "$WORK" ] || echo "replay_pass.sh: not finished: what it wrote is in $WORK, and $OUT holds no new result" >&2' EXIT
 trap 'exit 130' INT TERM
 # the step plans, made again from the committed records of the primary rounds as dev_loop.sh makes a reading's, so that a change to what a plan says reaches a replay. They name the server's address: under replay-work, never committed
 MW="$(dirname "$HERE")"; PRIMARY_DIRS=""

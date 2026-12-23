@@ -1,5 +1,6 @@
 # A11-874: sourced by the scripts that run a pass. A pass starts itself again in a systemd scope of its own, under pass_scope.py, which leaves nothing of it running however it ends. Every step is an `exec`, so the
-# process the caller holds is the pass's supervisor: killing it ends the pass. HERE is the folder of the sourcing script.
+# process the caller holds is the pass's supervisor: killing it ends the pass. A script that first put itself under another process (`budget run`) names that one in PASS_SCOPE_CALLER, and the pass ends with it too.
+# HERE is the folder of the sourcing script.
 GIB=1073741824
 # the bytes of a line of /proc/meminfo, less the 8 GB left to the rest of the host
 less_headroom() { awk -v field="$1:" -v gib="$GIB" '$1 == field { printf "%.0f", $2 * 1024 - 8 * gib }' "${MEMINFO:-/proc/meminfo}"; }
@@ -7,8 +8,10 @@ less_headroom() { awk -v field="$1:" -v gib="$GIB" '$1 == field { printf "%.0f",
 # exec_in_pass_scope <systemd-run arguments for the scope's properties, one word> <command>...
 exec_in_pass_scope() {
   properties="$1"; shift
+  caller="${PASS_SCOPE_CALLER:-}"; unset PASS_SCOPE_CALLER
+  # --slice-inherit: the pass stays in the slice its caller is in, so that what holds or counts the caller still does the pass
   # shellcheck disable=SC2086
-  exec systemd-run --user --scope --quiet --collect $properties python3 "$HERE/pass_scope.py" run -- "$@"
+  exec systemd-run --user --scope --quiet --collect --slice-inherit $properties python3 "$HERE/pass_scope.py" run ${caller:+--with "$caller"} -- "$@"
 }
 
 # the kernel slows the run once it holds what was free as it started less 8 GB, and never kills it for that (dev_loop.sh's rule)

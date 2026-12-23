@@ -286,6 +286,20 @@ class Promote(unittest.TestCase):
         got = sorted(os.path.relpath(os.path.join(f, n), self.target) for f, _, names in os.walk(self.target) for n in names)
         self.assertEqual(got, ['replayed/new', 'rule.md'])
         self.assertFalse(os.path.exists(os.path.join(self.target, 'only')))
+    def test_a_signal_does_not_stop_the_command_part_way(self):
+        for name in ('a', 'b', 'pass.json'): write(os.path.join(self.source, name), 'new')
+        real = pass_scope.move_into
+        def signalled(source, target): os.kill(os.getpid(), signal.SIGTERM); real(source, target)
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP): self.addCleanup(signal.signal, sig, signal.getsignal(sig))
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit('stopped'))
+        with mock.patch.object(pass_scope, 'move_into', signalled): pass_scope.main(['promote', self.source, self.target, '--last', 'pass.json'])
+        self.assertEqual(sorted(os.listdir(self.target)), ['a', 'b', 'pass.json'])
+
+    def test_a_copy_that_does_not_end_is_never_under_the_files_name(self):
+        write(os.path.join(self.source, 'bars.txt'), 'the whole of it')
+        def half(source, target): write(target, 'the'); raise OSError('no space left')
+        with mock.patch.object(pass_scope.shutil, 'move', half), self.assertRaises(OSError): pass_scope.promote(self.source, self.target, ['bars.txt'])
+        self.assertFalse(os.path.exists(os.path.join(self.target, 'bars.txt')))
 
 
 EXAM = os.path.join(HERE, 'production_exam.sh')
@@ -431,7 +445,7 @@ class Replay(Scoped):
         write(os.path.join(self.home, 'meminfo'), f'MemTotal: {64 * GIB_KB} kB\nMemAvailable: {20 * GIB_KB} kB\n')
         write(os.path.join(self.out, 'pass.json'), 'an earlier pass'); write(os.path.join(self.out, 'by-hand.md'), 'mine')
 
-    def replay(self, replaying, form=('--full', 'after a batch')):
+    def replay(self, replaying, form=('--full', 'after a batch'), budgeted=True):
         write(os.path.join(self.bin, 'python3'), f'''#!/bin/sh
 case "$1" in
   */pass_scope.py|*/only_pages.py|-c) exec "{sys.executable}" "$@" ;;
@@ -442,7 +456,7 @@ case "$1" in
     esac ;;
 esac
 ''', 0o755)
-        env = {'HOME': self.home, 'DEV_LOOP_HOME': self.home, 'ATOMAUT_BUDGET_JOBS': '2', 'MEMINFO': os.path.join(self.home, 'meminfo'), 'PATH': f'{self.bin}:{os.environ["PATH"]}'}
+        env = {'HOME': self.home, 'DEV_LOOP_HOME': self.home, 'ATOMAUT_BUDGET_JOBS': '2' if budgeted else '', 'AGENT_ORG_BUDGET_JOBS': '', 'REPLAY_PASS_BUDGETED': '', 'MEMINFO': os.path.join(self.home, 'meminfo'), 'PATH': f'{self.bin}:{os.environ["PATH"]}'}
         return self.start(['sh', os.path.join(self.folder, 'replay_pass.sh'), self.out, *form, '--recordings', self.recordings], env)
 
     def files_of_out(self): return {os.path.relpath(os.path.join(f, n), self.out): read(os.path.join(f, n)) for f, _, names in os.walk(self.out) for n in names}
@@ -452,11 +466,9 @@ esac
         self.assertEqual(read(os.path.join(self.out, 'by-hand.md')), 'mine')
         self.assertFalse(os.path.exists(self.out + '.unfinished'))
         self.assertEqual([name for name, text in self.files_of_out().items() if '.unfinished' in text], [])
-        self.assertEqual(read(os.path.join(self.home, 'high')).strip() if os.path.exists(os.path.join(self.home, 'high')) else '', '' if not self.full else str(12 * 1024 ** 3))      # what was free less 8 GB
         self.assert_nothing_is_left()
 
     def test_a_whole_replay_that_ends_well_is_in_place_names_the_final_folder_and_leaves_no_process(self):
-        self.full = True
         write(os.path.join(self.out, 'replayed', 'only.txt'), 'of an earlier --only run'); write(os.path.join(self.out, 'only-pages.txt'), 'of an earlier --only run')
         done = self.replay(':')
         self.assertEqual(done.wait(60), 0, self.output())
@@ -465,14 +477,24 @@ esac
         self.assertFalse(os.path.exists(os.path.join(self.out, 'replayed', 'only.txt')))
         self.assertFalse(os.path.exists(os.path.join(self.out, 'only-pages.txt')))
         self.assertEqual(read(os.path.join(self.home, 'units')).split(), ['build', self.out, os.path.join(self.out, 'replayed')])
+        self.assertEqual(read(os.path.join(self.home, 'high')).strip(), str(12 * 1024 ** 3))      # the pass's scope is slowed at what was free less 8 GB
 
     def test_a_replay_of_a_few_pages_that_ends_well_is_in_place_and_leaves_no_process(self):
-        self.full = False
         done = self.replay(':', ('--only', '1'))
         self.assertEqual(done.wait(60), 0, self.output())
         self.assert_in_place()
         self.assertEqual(read(os.path.join(self.out, 'only-pages.txt')).strip(), os.path.join(self.out, 'replayed'))
         self.assertFalse(os.path.exists(os.path.join(self.home, 'units')))
+
+    def test_a_kill_of_the_budget_tool_the_script_put_itself_under_ends_the_pass(self):
+        # as `atomaut budget run` does: the command as a child of the process the caller holds, with its jobs said
+        write(os.path.join(self.bin, 'atomaut'), '#!/bin/sh\nwhile [ "$1" != -- ]; do shift; done; shift\nATOMAUT_BUDGET_JOBS=2 "$@" &\nwait $!\n', 0o755)
+        done = self.replay(f'touch "{self.home}/ready"; sleep 300', budgeted=False)
+        self.wait_for('replay', lambda: os.path.exists(os.path.join(self.home, 'ready')))
+        done.kill()
+        self.assertEqual(done.wait(30), -9, self.output())
+        self.assert_nothing_is_left()
+        self.assertEqual(self.files_of_out(), {'pass.json': 'an earlier pass', 'by-hand.md': 'mine'})
 
     def test_a_replay_that_is_killed_leaves_no_process_and_the_results_as_they_were(self):
         for form in (('--full', 'after a batch'), ('--only', '1')):

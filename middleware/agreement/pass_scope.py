@@ -131,8 +131,12 @@ def move_into(source, target):
         for name in os.listdir(source): move_into(os.path.join(source, name), os.path.join(target, name))
         os.rmdir(source)
         return
+    # a move between filesystems is a copy: it is made under another name, so that a copy that was stopped is never taken for the file
+    moving = target + '.moving'
+    remove(moving)
+    shutil.move(source, moving)
     remove(target)
-    shutil.move(source, target)
+    os.rename(moving, target)
 
 
 def promote(source, target, last, replace=()):
@@ -150,6 +154,8 @@ def main(argv):
     p = sub.add_parser('promote'); p.add_argument('source'); p.add_argument('target'); p.add_argument('--last', nargs='+', required=True); p.add_argument('--replace', nargs='+', default=[])
     a = ap.parse_args(argv)
     if a.command == 'run': return run(a.words, a.with_pid)
+    # a pass that is stopped while its results are moved in finishes the move: they are whole, and half of them is not
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP): signal.signal(sig, signal.SIG_IGN)
     promote(a.source, a.target, a.last, a.replace)
     return 0
 
