@@ -682,9 +682,10 @@ def stood_still(before, after, was, now):
 
 
 def is_point(node):
-    """Whether the node's box has neither width nor height (a visually hidden button of 0x0): no scroll brings it onto the screen, and the browser says `off screen` of it still after one (A11-740)."""
+    """Whether the node's box has neither width nor height (a visually hidden button of 0x0): no scroll brings it onto the screen, and the browser says `off screen` of it still after one (A11-740). An inline element
+    that is a point round boxes of its own is not one (`axtree.Dom.screen_box`)."""
     box = node.get('location') or {}
-    return box.get('width') == 0 and box.get('height') == 0
+    return box.get('width') == 0 and box.get('height') == 0 and not node.get('boxFromContents')
 
 
 def focus_geometry(trees, node, event, stays):

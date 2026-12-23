@@ -587,7 +587,13 @@ class Recorded(unittest.TestCase):
             script = list(row['conversation'])
             def call_many(commands, script=script):
                 expected, answers = script.pop(0)
-                self.assertEqual(json.loads(json.dumps(commands)), expected)
+                sent = json.loads(json.dumps(commands))
+                for (method, params), (_, recorded) in zip(sent, expected):
+                    if method != 'DOMSnapshot.captureSnapshot': continue
+                    had = recorded['computedStyles']
+                    self.assertEqual(params['computedStyles'][:len(had)], had)      # styles asked for since the recording come after its own, so its answers are read as they were (A11-902)
+                    params['computedStyles'] = had
+                self.assertEqual(sent, expected)
                 return copy_of(answers)
             for nodes in row['told']['hints']: reader.updated(nodes)
             reader.visited(row['told']['visits'])
