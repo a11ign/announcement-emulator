@@ -107,3 +107,26 @@ for (const [name, page, why] of [
     assert.match(said[0] ?? "", why);
   });
 }
+
+test("a page is not at rest while a navigation of its main frame is under way, however long ago it was asked for", async () => {
+  const frame = {};
+  const heard = new Map<string, (event: unknown) => void>();
+  const page = {
+    ...sent(null),
+    on(name: string, listener: (event: unknown) => void) { heard.set(name, listener); return this; },
+    mainFrame: () => frame,
+  } as unknown as Page;
+  const request = { isNavigationRequest: () => true, frame: () => frame };
+  let returned = false;
+
+  await warnings(async () => {
+    const done = openPage(page, "/a", { restMs: 50 }).then(() => { returned = true; });
+    heard.get("request")?.(request);
+    await new Promise((later) => setTimeout(later, 300));
+    assert.equal(returned, false);
+    heard.get("requestfinished")?.(request);
+    await done;
+  });
+
+  assert.equal(returned, true);
+});
