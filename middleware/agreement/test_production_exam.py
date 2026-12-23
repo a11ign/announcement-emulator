@@ -146,6 +146,13 @@ class Differing(unittest.TestCase):
         self.assertEqual({page: why.split(':')[0] for page, why in found.items()}, {'https://two.example/': 'differ between boxes', 'https://moved.example/': 'a capture failed for a URL mismatch'})
 
 
+class WindowWordsBetweenCaptures(unittest.TestCase):
+    """A11-914: the two captures of a page are compared on the page's title, not the window's."""
+    def test_two_windows_that_differ_only_after_the_title_show_the_same_page(self):
+        def record(title): return {'status': 200, 'capture': {'url': 'https://one.example/', 'structure': {}, 'diagnostics': [{'event': 'documentReady', 'title': title}]}}
+        self.assertIsNone(pe.out_for([record('One - Profile 1 - Microsoft\u200b Edge'), record('One and 1 more page - Profile 2 - Microsoft\u200b Edge')]))
+
+
 class ErrorPage(unittest.TestCase):
     """A11-641's `space.com`: both captures walked Edge's "Network error" page at the copy's own address."""
     def record(self, address='http://capture-host:18300/', focus=(), headings=(), walked=None):
