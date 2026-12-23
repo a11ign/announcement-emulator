@@ -5,12 +5,12 @@ and an access key is announced. Each one's expected strings are read from the ev
 
 What builds the platform tree and the buffer runs without anything built. What runs the emulator over a page (`pages/`, each shaped like the evidence's page, with the scripts the evidence quotes)
 needs the emulator's virtualenv and Chrome (`setup.sh` builds them into $EMU_DOWNLOADS) and is skipped without them."""
-import concurrent.futures, contextlib, functools, http.server, json, pathlib, random, socket, subprocess, sys, tempfile, threading, unittest
+import concurrent.futures, contextlib, functools, http.server, json, pathlib, random, socket, subprocess, sys, tempfile, threading, types, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-sys.path[:0] = [str(ROOT / 'emu')]
-import standin
+sys.path[:0] = [str(ROOT / 'emu'), str(HERE)]
+import probe_live, standin
 from paths import DOWNLOADS
 
 VENV_PYTHON = DOWNLOADS / 'q2' / 'venv' / 'bin' / 'python'
@@ -116,6 +116,26 @@ def lines_of(buffer):
             for kid in node.kids: walk(kid, base); base += kid.length
     walk(buffer.root, 0)
     return out
+
+
+class Removal(unittest.TestCase):
+    """The scroll probe's wait for a removed node (A11-897), over a document whose reads are scripted: Chrome's tree can still hold the node on the first read after the removal."""
+    def document(self, *reads):
+        """Each `refresh` moves on to the next read, given as the uids in it; the last one repeats."""
+        d = types.SimpleNamespace(count=0)
+        def refresh():
+            uids = reads[min(d.count, len(reads) - 1)]; d.count += 1
+            d.world = types.SimpleNamespace(by_ix={ix: types.SimpleNamespace(uid=uid) for ix, uid in enumerate(uids)})
+        d.refresh = refresh
+        return d
+
+    def test_the_tree_is_read_again_until_the_node_has_left_it(self):
+        d = self.document([25, 26], [25, 26], [25])
+        probe_live.read_until_gone(d, 26, pause=0)
+        self.assertEqual(d.count, 3)
+
+    def test_a_node_that_never_leaves_the_tree_is_an_error_that_says_so(self):
+        with self.assertRaisesRegex(RuntimeError, 'never left the tree'): probe_live.read_until_gone(self.document([26]), 26, limit=0)
 
 
 class AnchorWithNoHref(unittest.TestCase):
