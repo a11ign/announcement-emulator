@@ -4,7 +4,7 @@ Each rule is fixed here, with the window it waits in, and was fixed before any c
 speech lacks, never what NVDA said (ADR 0047, Decision 2).
 
     focus-without-name   focus landed on an element that has no accessible name, and what is predicted for it has no name in it.
-    silent-dialog        a dialog opened and nothing was predicted for it: no focus move into it and no live-region speech, from LAG_MS before it to WINDOW_MS after.
+    silent-dialog        a dialog opened and nothing was predicted for it: no focus move into it and no live-region or alert speech, from LAG_MS before it to WINDOW_MS after.
     unheard-error        an error message appeared for a field and its words are in none of the speech predicted in that window.
 """
 import re
@@ -26,9 +26,9 @@ def derive_flags(records):
         if r['cause'] == 'focus' and unnamed_control(r): flags.append(flag('focus-without-name', r, f"focus landed on a {r['node']['role']} with no accessible name; predicted: {r['text']!r}"))
     for o in (r for r in records if r['kind'] == 'observe'):
         window = [s for s in speech if o['t'] - LAG_MS <= s['t'] <= o['t'] + WINDOW_MS and s.get('page') == o.get('page')]
-        about_dialog = [s for s in window if s['cause'] == 'live' or (s.get('node') or {}).get('inDialog')]      # the control that opened it takes the focus first, and is not the dialog being heard
+        about_dialog = [s for s in window if s['cause'] in ('live', 'alert') or (s.get('node') or {}).get('inDialog')]      # the control that opened it takes the focus first, and is not the dialog being heard
         if o['what'] == 'dialog' and not about_dialog:
-            flags.append(flag('silent-dialog', o, f"a dialog{' named ' + repr(o['node']['name']) if o['node'].get('name') else ''} opened and nothing was predicted for it (no focus into it, no live-region speech) from {LAG_MS} ms before it to {WINDOW_MS} ms after"))
+            flags.append(flag('silent-dialog', o, f"a dialog{' named ' + repr(o['node']['name']) if o['node'].get('name') else ''} opened and nothing was predicted for it (no focus into it, no live-region or alert speech) from {LAG_MS} ms before it to {WINDOW_MS} ms after"))
         elif o['what'] == 'error' and not said(o['text'], window):
             flags.append(flag('unheard-error', o, f"the error message {o['text']!r} for {o['node'].get('name') or 'a field'!r} is in none of the speech predicted from {LAG_MS} ms before it to {WINDOW_MS} ms after"))
     return sorted(flags, key=lambda f: f['t'])

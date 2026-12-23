@@ -160,6 +160,16 @@ LISTENER = r"""(() => {
     for (const entry of said.values()) send({e: 'live', politeness: entry.politeness, text: entry.atomic ? words(entry.atomic.textContent) : entry.parts.join(' ')});
   }).observe(document, {childList: true, subtree: true, characterData: true});
 
+  // The alerts that are shown, so that one that appears is told with its words at once: NVDA's alert handler answers from the tree (predict.py `alert_the_new`), and a test that ends on the change closes
+  // the page before the tree is read. An alert the page already had when this ran is not one that appears, and text put into a shown one is the live-region rules'.
+  const shownAlerts = () => new Set([...document.querySelectorAll('[role="alert"]')].filter(el => visible(el) && !el.closest('[aria-hidden="true"]')));
+  let alerts = shownAlerts();
+  const tellAlerts = () => {
+    const now = shownAlerts();
+    for (const el of now) if (!alerts.has(el) && words(el.textContent)) send({e: 'alert', text: words(el.textContent)});
+    alerts = now;
+  };
+
   // The page's dialogs by the fleet's own rule (screenreader-worker dialog-watch.ts), for the `DialogEvent`s of dialog_events.py: the same elements, the same name, role and modal flag, and the same 250 ms guess at the trigger. The top
   // document's are told as `shared`; those of a frame are told as `frameDialogs`, for the worker's watch does not see into a frame, and an event from a scope it cannot see would be called page drift.
   const TRIGGER_WINDOW = 250, NEVER = -1e9, last = {focusin: NEVER, tab: NEVER, key: NEVER, scroll: NEVER};
@@ -207,6 +217,7 @@ LISTENER = r"""(() => {
   // Dialogs that are open, and fields with an error message. The flags are made from what appeared; they are reported when the set changes.
   let digest = '';
   const observe = () => {
+    tellAlerts();
     const top = window === window.top, found = sharedSync();
     const shared = top ? {open: found, closed: closedSince} : null;
     const overlay = top ? frameOverlay() : null;
