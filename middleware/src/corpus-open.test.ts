@@ -6,6 +6,13 @@ import { sentElements } from "../sample-suite/tests/corpus/settle.ts";
 
 const CRASH = "page.goto: Page crashed";
 
+/** What `openPage` watches a page by, of a page that makes no further navigation and is loaded. */
+const atRest = {
+  on() { return this; },
+  off() { return this; },
+  mainFrame: () => null,
+};
+
 /** A context whose pages fail their `goto` with `failures`, in turn, and then load; `made` holds each page's history. */
 function context(...failures: string[]) {
   const made: string[][] = [];
@@ -13,6 +20,8 @@ function context(...failures: string[]) {
     const did: string[] = [];
     made.push(did);
     return {
+      ...atRest,
+      evaluate: async () => true,
       context: () => ({ newPage }),
       viewportSize: () => ({ width: 800, height: 600 }),
       setViewportSize: async (size: { width: number; height: number }) => { did.push(`size ${size.width}x${size.height}`); },
@@ -57,11 +66,13 @@ test("any other failure is not opened again", async () => {
 /** A page that loads with `response`, and whose parser gives 40 elements or refuses with `refusal`. */
 function sent(response: unknown, refusal?: string): Page {
   return {
+    ...atRest,
     context: () => ({}),
     viewportSize: () => null,
     url: () => "http://x/page",
     goto: async () => response,
-    evaluate: async () => { if (refusal) throw new Error(refusal); return 40; },
+    // with no argument it is asked whether it is loaded; with the sent HTML, how many elements that holds
+    evaluate: async (_count: unknown, html?: string) => { if (html === undefined) return true; if (refusal) throw new Error(refusal); return 40; },
   } as unknown as Page;
 }
 

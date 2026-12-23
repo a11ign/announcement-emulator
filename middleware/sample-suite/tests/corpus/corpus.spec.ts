@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
-import { test, expect } from "@playwright/test";
+import { test } from "@playwright/test";
 import { tabThrough } from "./walk.ts";
 import { asCaptured } from "./as-captured.ts";
 import { scrollThrough } from "./settle.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { openPage } from "./open.ts";
-import { reachField, expectTyped, TEXT_FIELD } from "./field.ts";
+import { reachField, typeInto, walkField } from "./field.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
 // A page may carry the `viewport` its fleet records say it was captured in (agreement/capture_viewport.py, A11-644): it is read at that size. One that carries none is read at the project's, which is Foresay's own default, the fleet's.
@@ -35,18 +35,17 @@ for (const { address } of pages) {
 
     const { stops, ended } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
-    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended }), contentType: "application/json" });
-    expect(stops.filter(Boolean).length).toBeGreaterThan(0);
+    // A walk in which no Tab moved the focus goes on: the fleet's probes still press Escape and type (A11-902). It is said here, so that it is not silent.
+    const noStop = !stops.some(Boolean);
+    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop }), contentType: "application/json" });
+    if (noStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
 
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
 
-    const field = page.locator(TEXT_FIELD).filter({ visible: true }).first();
+    const field = walkField(page);
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
-    if (reach.reached !== "none") {
-      await page.keyboard.type(TYPED);
-      await expectTyped(field, TYPED);
-    }
+    if (reach.reached !== "none") await typeInto(field, TYPED);
   });
 }

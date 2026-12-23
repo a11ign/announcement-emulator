@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>A page that swallows Tab</title>
+<body>
+<a href="#a">A link</a>
+<input type="text" id="name" aria-label="Name">
+<script>addEventListener("keydown", (event) => { if (event.key === "Tab") event.preventDefault(); }, true);</script>
+</body>
