@@ -80,7 +80,8 @@ for await (const line of rl) {
     else if (c.cmd === 'key') { await key(c.key, c.mods || 0); await sleep(c.wait || 400); console.log(JSON.stringify({ok: true})); }
     else if (c.cmd === 'navigate') {      // the page was opened by the command line (so the browser puts focus in it, as it does on the fleet); wait for it to load
       let ready = false; const t0 = Date.now();
-      while (Date.now() - t0 < (c.timeout || 40000)) { const r = await cdp('Runtime.evaluate', {expression: 'document.readyState', returnByValue: true}); if (r.result?.result?.value === 'complete') { ready = true; break; } await sleep(250); }
+      // until the server answers, the tab holds its initial about:blank document, which is already 'complete' (A11-897): taken for the page, it became the target and no dump found a web area
+      while (Date.now() - t0 < (c.timeout || 40000)) { const r = await cdp('Runtime.evaluate', {expression: "location.href === 'about:blank' ? 'blank' : document.readyState", returnByValue: true}); if (r.result?.result?.value === 'complete') { ready = true; break; } await sleep(250); }
       await sleep(c.settle || 2500);
       const href = (await cdp('Runtime.evaluate', {expression: 'location.href', returnByValue: true})).result?.result?.value || c.url;
       target = href.split('#')[0]; console.log(JSON.stringify({ok: true, loaded: ready, href}));

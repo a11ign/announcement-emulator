@@ -5,7 +5,7 @@
     <emulator python> -I probe_live.py uids <address of any page> <port>
 
 Prints one JSON object."""
-import json, os, sys
+import json, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [os.path.join(ROOT, 'emu'), os.path.join(ROOT, 'q3')]
 os.environ.setdefault('EMU_NVDA_INI', os.path.join(ROOT, 'q3', 'nvda-fleet.ini')); os.environ.setdefault('EMU_FLEET_VOICES', '1')
@@ -17,6 +17,16 @@ def facade():
     node = lambda **extra: standin.PN({'depth': 0, 'ix': 1, 'role': 'link', 'state': {}, **extra}, None)
     world = objlayer.World(node())
     return {'with': objlayer.Facade(node(accessKey='m'), world).accKeyboardShortcut(0), 'without': objlayer.Facade(node(), world).accKeyboardShortcut(0)}
+
+
+def read_until_gone(d, uid, limit=10.0, pause=0.25):
+    """Reads the tree again until the node `uid` is no longer in it. One read is not enough: Chrome updates its accessibility tree some time after the DOM changes, and `eval` does not wait."""
+    deadline = time.monotonic() + limit
+    while True:
+        d.refresh()
+        if all(n.uid != uid for n in d.world.by_ix.values()): return
+        if time.monotonic() >= deadline: raise RuntimeError('the removed node (uid %s) never left the tree in %g s' % (uid, limit))
+        time.sleep(pause)
 
 
 def scroll(url, port):
@@ -33,7 +43,7 @@ def scroll(url, port):
         again = d.deliver_pending_scroll()
         back_to_top(); asked = d._pending_scroll is not None; d.refresh()
         survived = {'asked': asked, 'pending': d._pending_scroll is not None, 'delivered': d.deliver_pending_scroll(), 'scrollY': y()}
-        back_to_top(); d.s.eval("document.querySelector('footer').remove()"); d.refresh()
+        back_to_top(); uid = d._pending_scroll; d.s.eval("document.querySelector('footer').remove()"); read_until_gone(d, uid)
         gone = {'delivered': d.deliver_pending_scroll(), 'scrollY': y()}
         return {'before': before, 'delivered': delivered, 'after': after, 'again': again, 'survived': survived, 'gone': gone}
     finally: d.close()
