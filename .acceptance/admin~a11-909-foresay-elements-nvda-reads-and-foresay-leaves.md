@@ -1,11 +1,11 @@
-# A11-909, step 1 of 4: a Tab that moves nothing is a stop
+# A11-909, step 2 of 4: the lists are read from the page as it is at its end
 
-The fleet records a stop for each Tab press, and Foresay recorded one only for a `focusin`. In the agreement measure's mode a Tab with no `focusin` is now told from the tree read after it: the document, or the element that had the focus. The replayed before and after are in `middleware/results/dev-loop/a11-909/step-1.md`.
+The fleet's NVDA scrolls the page as it reads and lists the page as the reading left it; Foresay swept the page at its top. The sweep of a page's load now also has the back-to-top control, fixed bar or box after the footer that the tree read further down shows. The replayed before and after are in `middleware/results/dev-loop/a11-909/step-2.md`.
 
-The command needs Python alone: no NVDA, no browser and no fleet. On the base nine of its thirteen tests fail. The four that pass there hold what is kept: a late `focusin`, a `focusin` that waits for its tree, a reload, and a test's own report.
+The command needs Python alone: no NVDA, no browser and no fleet.
 
 Acceptance:
 
 ```bash
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_909_silent_tab.py' -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_909_scrolled_tree.py' -v
 ```

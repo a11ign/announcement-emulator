@@ -85,20 +85,14 @@ def read_through_of(snap, modules, time_for_the_reading):
 
 
 def with_top_links_shown(snap):
-    """The tree with the links to the top of the page that the page shows once it is scrolled (`topLinks` of axtree.py `Converter.top_links`) in it, each under the node it was made for and before the sibling it goes before. The
-    nodes are numbered after the tree's own, so that no number of a node in it moves; the tree it is made from is not changed."""
-    nodes = list(snap['nodes'])
+    """The tree with the links to the top of the page that the page shows once it is scrolled (`topLinks` of axtree.py `Converter.top_links`) in it, each under the node it was made for and before the sibling it goes before
+    (`predict.py with_parts`); the tree it is made from is not changed."""
+    from predict import with_parts      # predict.py imports this module
+    parts = {}
     for found in snap['topLinks']:
-        link = found['nodes'][0]
-        kids = list(nodes[found['parentIx']].get('childrenIx', []))
-        place = kids.index(found['before']) if found['before'] in kids else len(kids)
-        kids.insert(place, link['ix'])
-        nodes[found['parentIx']] = {k: v for k, v in nodes[found['parentIx']].items() if k != 'children'} | {'childrenIx': kids}
-        for later in range(place + 1, len(kids)):
-            if kids[later] < len(nodes): nodes[kids[later]] = {**nodes[kids[later]], 'indexInParent': later}
-        assert link['ix'] == len(nodes), 'the nodes of a top link are numbered after the tree\'s own, in the order they were found'
-        nodes.extend([{**link, 'indexInParent': place}, *found['nodes'][1:]])
-    return {k: v for k, v in snap.items() if k != 'topLinks'} | {'nodes': nodes}
+        nodes = {node['ix']: node for node in found['nodes']}
+        parts.setdefault(found['parentIx'], []).append((found['before'], nodes, found['nodes'][0]['ix']))
+    return {k: v for k, v in with_parts(snap, parts).items() if k != 'topLinks'}
 
 
 def go_where_the_read_through_ends(walker, sweep, deadline):

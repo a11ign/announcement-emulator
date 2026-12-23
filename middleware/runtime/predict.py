@@ -121,6 +121,124 @@ def without_children(node, gone):
     return {**node, 'childrenIx': [kid for kid in node['childrenIx'] if kid not in gone]}
 
 
+def with_parts(snap, parts):
+    """`snap` with more nodes in it. `parts` is, by the ix of a node of `snap`, the parts to put under it in turn: `(before, nodes, root)`, where `before` is the ix of the child of `snap`'s they go before (None: after
+    the last), `root` the ix of the part's top node, and `nodes` the part's nodes by their ix, which are of a numbering of their own. The nodes are listed and numbered anew in the depth-first order the buffer is built
+    from (emu/standin.py `build_platform_tree`), every reference to a node with them; `snap` and the parts are not changed."""
+    if not parts: return snap
+    own = {n['ix']: n for n in snap['nodes']}
+    ix_of_uid = {n['uid']: n['ix'] for n in snap['nodes']}
+    order = []      # (where a node is from, the node, its depth, where its children are from and their ix)
+    def walk(source, ix, depth):
+        node = source[ix]
+        kids = [(source, k) for k in node.get('childrenIx', []) if k in source]
+        for before, part, root in parts.get(ix, ()) if source is own else ():
+            place = next((i for i, (from_, k) in enumerate(kids) if from_ is own and k == before), len(kids))
+            kids.insert(place, (part, root))
+        order.append((source, node, depth, kids))
+        for from_, kid in kids: walk(from_, kid, depth + 1)
+    walk(own, snap['nodes'][0]['ix'], snap['nodes'][0]['depth'])
+    number = {(id(source), node['ix']): i for i, (source, node, _, _) in enumerate(order)}
+    def renumbered(source, ix):
+        """The new number of the node a reference names, or None where that node is not in the tree."""
+        if (id(source), ix) in number: return number[id(source), ix]
+        uid = source.get(ix, {}).get('uid')      # a reference of a part's to a node that `snap` has its own of
+        return number.get((id(own), ix_of_uid.get(uid)))
+    out = []
+    for i, (source, node, depth, kids) in enumerate(order):
+        new = dict(node, ix=i, depth=depth)
+        for key, value in node.items():
+            if not key.endswith('Ix') or key == 'childrenIx': continue
+            if isinstance(value, list): new[key] = [-1 if found is None else found for found in (renumbered(source, ix) for ix in value)]      # -1: a target that is in no tree, as frame_tree.py keeps it
+        if kids: new['childrenIx'] = [number[id(from_), k] for from_, k in kids]; new.pop('children', None)
+        elif new.pop('childrenIx', None): new['children'] = []      # all it held is elsewhere in the tree
+        out.append(new)
+    for new in out:
+        for place, kid in enumerate(new.get('childrenIx', [])): out[kid]['indexInParent'] = place
+    focus = number.get((id(own), snap.get('focusIx')), -1)
+    return dict({k: v for k, v in snap.items() if not k.startswith('_')}, nodes=out, focusIx=focus)      # not `index_children`'s lookups, which are of the nodes as they were
+
+
+def stays_in_the_window(node, low, other):
+    """Whether `node` of the tree `low` is fixed in the window and on screen there: the tree `other`, read at another depth, has it at the same place in the window. A recorded tree says nothing of an element's
+    `position`, and this is what it shows of it."""
+    def in_window(tree, found):
+        box = (found or {}).get('location')
+        return None if box is None else box['top'] - scrolled_to(tree)
+    if other is None or scrolled_to(other) == scrolled_to(low): return False
+    here, there = in_window(low, node), in_window(other, node_of(other, node['uid']))
+    if here is None or there is None or abs(here - there) > SAME_PLACE: return False
+    return here + node['location'].get('height', 0) > 0 and here < low['viewport'].get('clientHeight', float('inf'))      # a header slid above the window is not shown
+
+
+def repeats_navigation(root, low_at, listed):
+    """Whether the part of `low` under `root` is a navigation landmark all of whose links are among `listed`, names of links: a copy of the page's menu that follows the window. The fleet lists no second copy (18634 of the
+    development set, A11-909)."""
+    if root['role'] != 'navigation': return False
+    links = []; waiting = [root]
+    while waiting:
+        node = waiting.pop()
+        if node['role'] == 'link': links.append(node.get('name'))
+        waiting.extend(low_at[k] for k in node.get('childrenIx', []))
+    return bool(links) and listed.issuperset(links)
+
+
+def parts_shown_by_scrolling(snap, low, other):
+    """The parts of `low` that are added to `snap` (`with_what_scrolling_shows`), as `with_parts` takes them."""
+    ix_of_uid = {n['uid']: n['ix'] for n in snap['nodes']}
+    backends = {n['backendId'] for n in snap['nodes'] if 'backendId' in n}
+    links = {n.get('name') for n in snap['nodes'] if n['role'] == 'link'}
+    holds = {n['uid']: set(n.get('childrenIx', [])) for n in snap['nodes']}
+    at_the_end = with_ancestors(snap['nodes'], snap['nodes'][-1]['ix'])      # the last node and what holds it: a part after all their children is after everything
+    low_at = {n['ix']: n for n in low['nodes']}
+    def is_new(node): return node['uid'] not in ix_of_uid and node.get('backendId') not in backends
+
+    def as_added(node):
+        """A node of `low` as it is added: not off the screen, and holding only what `snap` has not."""
+        return dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'}, childrenIx=[k for k in node.get('childrenIx', []) if is_new(low_at[k])])
+
+    source = {ix: as_added(node) if is_new(node) else node for ix, node in low_at.items()}      # one for all the parts, so that a reference from one finds its node in another, or `snap`'s own of it
+    parts = {}
+    for node in low['nodes']:
+        if node['uid'] not in ix_of_uid: continue
+        under = ix_of_uid[node['uid']]
+        kids = [low_at[k] for k in node.get('childrenIx', [])]
+        for place, kid in enumerate(kids):
+            if not (is_new(kid) and 'backendId' in kid): continue
+            before = next((ix_of_uid[later['uid']] for later in kids[place + 1:] if ix_of_uid.get(later['uid']) in holds[node['uid']]), None)      # one that has moved elsewhere says nothing of the place
+            after_everything = before is None and under in at_the_end
+            if (after_everything or stays_in_the_window(kid, low, other)) and not repeats_navigation(source[kid['ix']], source, links):
+                parts.setdefault(under, []).append((before, source, kid['ix']))
+    return parts
+
+
+def top_links_of(snap, merged):
+    """`snap`'s `topLinks` as `merged`, made from it by `with_parts`, has them: their places are numbers of nodes. A link that `merged` has is left out."""
+    number = {n['uid']: n['ix'] for n in merged['nodes']}
+    shown = {n.get('backendId') for n in merged['nodes']}
+    def renumbered(ix): return None if ix is None else number[snap['nodes'][ix]['uid']]
+    return [dict(found, parentIx=renumbered(found['parentIx']), before=renumbered(found['before'])) for found in snap['topLinks'] if found['nodes'][0].get('backendId') not in shown]
+
+
+def with_what_scrolling_shows(snap, low, other=None):
+    """`snap` with what `low`, a tree of the same document read further down, shows and it lacks, each part at its place (A11-909). The fleet's NVDA scrolls the page as it reads and lists the page as the reading left
+    it, so a button a page shows only once it is scrolled, or a box it draws after its footer, is in the lists. Nothing is taken away: what a page hides on the way down, NVDA reads on its way back up.
+    A part is an element the browser holds (`backendId`) that `snap` has no node for, under an element that it has; what has only moved is not added twice. Only what is fixed in the window (`stays_in_the_window`,
+    told with `other`, a tree read at another depth) or stands after everything in `snap` is added: what else a tree read on the way down has and `snap` has not is mostly what the page has since taken away or drawn
+    anew, such as the items of a carousel. Nor is a second copy of a menu (`repeats_navigation`). An added node is not `off screen`, and only the sweeps read one."""
+    parts = parts_shown_by_scrolling(snap, low, other)
+    if not parts: return snap
+    merged = with_parts(snap, parts)
+    if snap.get('topLinks'): merged['topLinks'] = top_links_of(snap, merged)
+    return merged
+
+
+SAME_PLACE = 3      # how many pixels a fixed element's place in the window may differ between two trees: whole pixels, as the browser rounds them
+
+
+def scrolled_to(snap): return (snap.get('viewport') or {}).get('pageY', 0)
+
+
 def by_uid(snap): return {n['uid']: n for n in snap['nodes']}
 def focus_node(snap): return next((n for n in snap['nodes'] if n['ix'] == snap['focusIx']), None)
 def share_nodes(before, snap):
@@ -362,10 +480,14 @@ def read_for_a_key(snap):
 MODIFIER_KEYS = frozenset(('Shift', 'Control', 'Alt', 'Meta'))
 
 
+def keys_pressed(heard, page_uid, since, t):
+    """The keys the test pressed on the page (a modifier alone is none) between the start of its state (`since`) and the start of a tree's read (`t`)."""
+    return [e for e in heard if e['e'] == 'keydown' and e.get('page') == page_uid and e.get('key') not in MODIFIER_KEYS and since <= e['t'] < t]
+
+
 def two_keys_pressed(heard, page_uid, since, t):
     """Whether the test had pressed two keys on the page (a modifier alone is none) between the start of its state (`since`) and the start of a tree's read (`t`)."""
-    keys = [e for e in heard if e['e'] == 'keydown' and e.get('page') == page_uid and e.get('key') not in MODIFIER_KEYS and since <= e['t'] < t]
-    return len(keys) >= 2
+    return len(keys_pressed(heard, page_uid, since, t)) >= 2
 
 
 def opened_at_the_focus(snap, before):
@@ -475,6 +597,8 @@ class Page:
         self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None
         self.dialogs = DialogLog()      # the dialogs the page opened and closed while it was walked, as the fleet's capture records them (dialog_events.py); told when the document or the run ends
         self.later_sweeps = 0      # the walks scheduled for states other than a load, against PAGE_SWEEP_LIMIT
+        self.passed = None      # a tree of the same load read scrolled to another depth than `low`: what both have at one place in the window is fixed in it (`stays_in_the_window`)
+        self.low = None      # the loaded tree of the document's `load` read furthest down the page before the test's first key: the sweep of the `load` adds what it shows (`with_what_scrolling_shows`)
         self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
         self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS
         self.trees = []      # the loaded trees of the current document that a focus move may still be answered from, in the order they were read
@@ -1009,7 +1133,7 @@ class Predictor:
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.reports_focus = False; page.heard_doc = None; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.reports_focus = False; page.heard_doc = None; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         page.url = address_of(snap)
         loaded = root.get('docLoaded', True)
@@ -1032,6 +1156,7 @@ class Predictor:
             if page.first_read_end is None: page.first_read_end = snap['t'] + snap.get('ms', 0)
         keyed = loaded and read_for_a_key(snap)      # the test pressed a key
         if keyed: page.quiet = None      # a page that went quiet is not opened again by what the test does to it
+        if loaded and not keyed: self.keep_scrolled_trees(page, snap)
         if page.state and keyed and page.state['trigger'] == 'load' and self.opened_by_the_keys(page, snap): page.state['acted'] = True
         if page.state and loaded and not page.state.get('acted'):
             if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before
@@ -1481,6 +1606,24 @@ class Predictor:
         page.quiet = None      # a later tree is of this state's page, and not of the load's
         page.state = {'trigger': trigger, 'snap': snap, 't': t, 'seen': time.time(), 'trees': 0, 'fullest': snap, 'last': snap}
 
+    def keep_scrolled_trees(self, page, snap):
+        """Keep, of the trees of the page's `load` read scrolled before the test's first key, the one furthest down (`Page.low`) and one of another depth (`Page.passed`) (A11-909)."""
+        state = page.state
+        loading = state and state['trigger'] == 'load' and not state.get('acted') and not keys_pressed(self.moves_heard, page.uid, state['t'], snap['t'])
+        depth = scrolled_to(snap)
+        if not ((loading or page.quiet) and depth > 0) or behind_a_modal_dialog(snap): return
+        if page.low is None or depth >= scrolled_to(page.low):      # of two at one place the later: it has what the page drew on getting there
+            if page.low is not None and depth != scrolled_to(page.low): page.passed = page.low
+            page.low = snap
+        elif page.passed is None: page.passed = snap
+
+    def walked_for(self, page, snap, trigger):
+        """The tree that is walked, and that `Page.swept` knows a sweep by, where `snap` is asked for by `trigger`: a `load` with what the tree read furthest down shows beside it (`with_what_scrolling_shows`), so that
+        a state that lists something only once that is added is not one that was swept without it. A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
+        low = page.low
+        if trigger != 'load' or low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap) or behind_a_modal_dialog(snap): return snap
+        return with_what_scrolling_shows(snap, low, page.passed)
+
     def opened_by_the_keys(self, page, snap):
         """Whether a tree read for a key shows what the test's own keys opened, and not the page as it loaded: two keys had been pressed when its read began, and it shows something at the focus that the state's last
         tree did not. The first key's own read is still the page as it loaded (A11-740), and so is a page that only draws late, but a slow read after several Tabs shows the menu they walked into (A11-889). A state with no
@@ -1503,7 +1646,7 @@ class Predictor:
         state, page.state = page.state, None
         if not state: return
         late = state.get('late')
-        made_before = late and sweep_key(state['snap']) in page.swept      # a page that changed and changed back lists what it did, and is not swept again: it keeps its one late sweep
+        made_before = late and sweep_key(self.walked_for(page, state['snap'], state['trigger'])) in page.swept      # a page that changed and changed back lists what it did, and is not swept again: it keeps its one late sweep
         self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
         if late and not made_before: page.late_sweeps += 1
         if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and (page.quiet if late else True) and not (late and made_before):
@@ -1534,7 +1677,8 @@ class Predictor:
     def schedule_sweep(self, page, snap, t, trigger, state=None, ended_by=None, about=None, fallback=None):
         """`state` is the state of the page that ended, for a `load` or a route, and `ended_by` what ended it; `about` and `fallback` are given where a request is made again over another tree (`retried`)."""
         if not self.sweeps: return
-        key = sweep_key(snap)
+        walked = self.walked_for(page, snap, trigger)
+        key = sweep_key(walked)
         if about is None: about = about_state(state, snap, ended_by) if state else {}
         request = Request(trigger, t, snap['t'], about)
         if key in page.swept:
@@ -1542,13 +1686,13 @@ class Predictor:
             if walk is None:
                 if trigger != 'load': return
             elif not walk.owes(trigger): return
-            elif walk.digest == tree_digest(snap): self.share_walk(walk, request); return
+            elif walk.digest == tree_digest(walked): self.share_walk(walk, request); return
         if trigger != 'load':
             if page.later_sweeps >= PAGE_SWEEP_LIMIT:
                 self.refuse_sweep(page, key, snap, request); return
             page.later_sweeps += 1
         fuller = state['fullest'] if state and trigger == 'load' and state['fullest'] is not snap else None
-        page.swept[key] = walk = Walk(page, snap, request, key, fuller, fallback)
+        page.swept[key] = walk = Walk(page, walked, request, key, fuller, fallback)
         self.pending_sweeps.append(walk)
 
     def refuse_sweep(self, page, key, snap, request):
@@ -1647,7 +1791,7 @@ class Predictor:
         page, request = walk.page, walk.requests[0]
         if fullest is None or len(walk.requests) != 1 or request.trigger != 'load': return False
         if not nearly_empty(walk.found, request.about) or tree_digest(fullest) == walk.digest: return False
-        taken = page.swept.get(sweep_key(fullest))
+        taken = page.swept.get(sweep_key(self.walked_for(page, fullest, 'load')))
         if taken is not None and not taken.owes('load'): return False      # the fuller tree has been swept for a state, and a request of a `load` is not told over it (`schedule_sweep`)
         if page.swept.get(walk.key) is walk: del page.swept[walk.key]      # the tree it was for is no longer swept
         swept = {'sweptNodes': walk.tree['content'], 'treeNodes': content_nodes(fullest)}
@@ -1685,7 +1829,7 @@ class Predictor:
         reason = f'the runtime failed before this state was swept: {error}'
         for page in self.pages.values():
             state, page.state = page.state, None
-            if state and sweep_key(state['snap']) not in page.swept: self.guarded(self.skip_state, page, state, reason)      # a tree that has a walk is told by it
+            if state and sweep_key(self.walked_for(page, state['snap'], state['trigger'])) not in page.swept: self.guarded(self.skip_state, page, state, reason)      # a tree that has a walk is told by it
         for walk in [*self.sweeping.values(), *self.pending_sweeps]:
             if walk.found is None and walk.not_made is None: self.stats['failedSweeps'] += 1; self.guarded(self.fail_walk, walk, reason)
         self.sweeping.clear(); self.pending_sweeps.clear()
