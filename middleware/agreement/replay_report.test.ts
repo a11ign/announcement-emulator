@@ -88,7 +88,7 @@ test("a record belongs to the test whose window holds its page's first record, a
 });
 
 test("the run summary takes the predictor's totals from the replay and keeps what the browser's side counted", () => {
-  const totals = { snapshots: 12, speechMs: 5, sweepMs: [2, 3], keys: 4, focusEvents: 5, unresolvedFocus: 1, earlierTreeFocus: 0, skippedSweeps: 0, lostSnapshots: 2, lostEvents: 3, failedSweeps: 0, drawnUnread: 0 };
+  const totals = { snapshots: 12, speechMs: 5, sweepMs: [2, 3], keys: 4, focusEvents: 5, unresolvedFocus: 1, earlierTreeFocus: 0, skippedSweeps: 0, lostSnapshots: 2, lostEvents: 3, failedSweeps: 0, drawnUnread: 0, untoldTabs: 1 };
   const summary = made(live, recordsOfRun, { 0: totals }).run;
   assert.deepEqual({ ...summary.workers[0] }, { ...run.workers[0], ...totals });
   assert.deepEqual(summary.workers[1], run.workers[1], "a worker with no totals is as it was");

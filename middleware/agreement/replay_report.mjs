@@ -14,7 +14,7 @@ import { annotationsFor, assign, attachments, describe } from "../src/format.ts"
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 /** What of a runtime's totals is the predictor's: the replay's answer replaces them, and what the browser's side counted (`treeReads`, `bootMs`, `startup`) stays. */
-export const PREDICTOR_STATS = ["snapshots", "speechMs", "sweepMs", "keys", "focusEvents", "unresolvedFocus", "earlierTreeFocus", "skippedSweeps", "lostEvents", "failedSweeps", "drawnUnread", "lostSnapshots"];
+export const PREDICTOR_STATS = ["snapshots", "speechMs", "sweepMs", "keys", "focusEvents", "unresolvedFocus", "earlierTreeFocus", "skippedSweeps", "lostEvents", "failedSweeps", "drawnUnread", "untoldTabs", "lostSnapshots"];
 
 /** Every test result of a Playwright report, with the test it belongs to. */
 export function* resultsOf(report) {
