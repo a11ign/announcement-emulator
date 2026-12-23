@@ -54,7 +54,7 @@ serving() { service_active && service_home_is_this; }
 first_project() { set -- $BUILDS; echo "$HOME_DIR/projects/${1%%=*}"; }
 
 # frozen_record.mjs inside a project, so that it loads that project's Playwright
-browse() { project="$(first_project)"; [ -d "$project/node_modules/@playwright" ] || die "no project at $project: run dev_loop.sh with DEV_LOOP_HOME=$HOME_DIR first"; (cd "$project" && node "$HERE/frozen_record.mjs" "$@"); }
+browse() { project="$(first_project)"; [ -d "$project/node_modules/@playwright" ] || die "no project at $project: run dev_loop.sh <out> --only <pages> with DEV_LOOP_HOME=$HOME_DIR first (and --before <out dir of a pass> where no full pass is named on this host)"; (cd "$project" && node "$HERE/frozen_record.mjs" "$@"); }
 
 record() {
   dev="$(realpath "${1:?the development pages file}")"; shift

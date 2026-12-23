@@ -121,7 +121,8 @@ class Retag(unittest.TestCase):
         self.assertEqual(rnd.retag({**m, 'channel': 'links'}, 'ext-linux', set())['cause'], 'tree: node')
 
     def test_both_new_causes_are_in_the_closed_list_and_an_invented_one_is_not(self):
-        for c in ('test blocked', 'offscreen frame', 'chromium build', 'page moved', 'conversion: name', 'macos: state'): self.assertTrue(rnd.is_closed(c), c)
+        for c in ('test blocked', 'offscreen frame', 'chromium build', 'one reading', 'page moved', 'conversion: name', 'macos: state'): self.assertTrue(rnd.is_closed(c), c)
+        self.assertNotIn('one reading', rnd.ORACLE_CAUSES)      # it may be the middleware's own fault (A11-875)
         for c in ('bad luck', 'conversion', 'oracle'): self.assertFalse(rnd.is_closed(c), c)
 
 
