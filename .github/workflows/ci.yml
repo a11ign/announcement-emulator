@@ -109,6 +109,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:sample-suite
+      # A runtime test that drives a real browser through Playwright skips in `python` and `runtime-nvda`, which install neither. It runs here, where both are, and a skip fails the step (A11-902).
+      - name: The runtime's srcdoc frame test, in a real Chromium
+        run: |
+          log="$(mktemp)"
+          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_902_srcdoc_frame.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
+          cat "$log"
+          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

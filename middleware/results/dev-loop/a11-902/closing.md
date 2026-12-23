@@ -2,6 +2,10 @@
 
 Every figure here is a development figure on seen pages, never the production figure, and fills no evidence field (ADR 0047). The detail is in `step-1.md` to `step-4.md`. Agreed units / units, or the mean of the rounds where the step read more than once; each step compares with its own base, so the rows are not one reading of one commit.
 
+## Reading time: over the budget
+
+The ticket gives 45 minutes of readings in all. The passes' own `wallSeconds` add up to 204 minutes: 65 in step 1, 94 in step 2, 17 in step 3, 28 in step 4. One pass recorded no time, so this is a floor. Replays are not counted.
+
 ## Each page, before and after
 
 | page | step | 159 before → after | 160 before → after |

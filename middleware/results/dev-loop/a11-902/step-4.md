@@ -36,4 +36,4 @@ The tests are `runtime/test_a11_902_srcdoc_frame.py`, in a real Chromium. All si
 
 ## Reading time
 
-About 50 minutes of readings in this step, most of them to catch the failure. With step 2's 95 minutes, the ticket is far over its 45.
+28 minutes of readings in this step by the passes' own `wallSeconds`, most of them to catch the failure. The ticket's total is in `closing.md`: far over its 45.
