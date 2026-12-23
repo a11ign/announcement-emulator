@@ -19,6 +19,8 @@
 # A round of saved pages (a frozen-pages.json, A11-630) is read from frozen_pages.sh's snapshot server (the shared service where one runs, A11-722; else one a pass starts and stops): the snapshots are under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages),
 # and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has. The homes of rounds.txt's `snapshots=` have servers of their own, shared or waited for where their ports are held (serve_extra_homes, A11-873).
 #
+# At its end a pass tidies the passes before it (A11-904, `dev_loop.py tidy`; results/dev-loop/README.md), and before it reads it says where the drive is low.
+#
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 8; under `atomaut budget run` no more than
 # the jobs leased, the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read in min(8, jobs) SHARDS by default (the opening line of each build says how many and why); SHARDS=<n> overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
@@ -355,6 +357,7 @@ read_pages() {
   widest=0
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1      # no consent banner is dismissed, as every round was read
   status=0
+  python3 "$HERE/dev_loop.py" free-space || true
   serve_frozen
   plan_sweeps
   for spec in $BUILDS; do
@@ -428,6 +431,11 @@ score() {
   python3 "$HERE/dev_loop.py" figure "$OUT" $scored_args $SECONDARY_ARGS $SET_ARGS
 }
 
+# the passes before this one keep what tidy_passes.py says (A11-904), under the lock this run holds; a --score-only run holds none. A failure is told and ends nothing
+tidy_older_passes() {
+  python3 "$HERE/dev_loop.py" tidy --after-pass || echo "dev_loop.sh: the older passes were not tidied" >&2
+}
+
 # the pages of --only, read and then scored before and after: pass.json and no figure, so that a few pages are never taken for a pass. A build that was not kept is compared on neither side, and the run still ends with that failure
 read_and_score_pages() {
   read_status=0; read_pages || read_status=$?
@@ -438,6 +446,7 @@ read_and_score_pages() {
   wall=$(( $(date +%s) - START ))
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --seconds "$wall"
   echo "wall time: $((wall / 60)) min $((wall % 60)) s"
+  tidy_older_passes
   exit "$read_status"
 }
 
@@ -465,3 +474,4 @@ fi
 echo "wall time: $((wall / 60)) min $((wall % 60)) s ($(cat "$OUT/workers.txt" 2>/dev/null || echo 0) workers)"
 # the table of units and its pages (units/README.md), a debugging aid: the figure is what a pass is for, so a failure here is told and ends nothing
 sh "$HERE/units/units.sh" build "$OUT" "$READINGS" || echo "dev_loop.sh: the table of units was not built" >&2
+[ -n "$SCORE_ONLY" ] || tidy_older_passes
