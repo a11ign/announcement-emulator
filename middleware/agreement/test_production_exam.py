@@ -386,7 +386,7 @@ class SidesMade(unittest.TestCase):
             with open(stand_in, 'w') as f: f.write(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{log}"\nexit 9\n')      # the score stops at its first python3
             os.chmod(stand_in, 0o755)
             pages = os.path.join(home, 'frozen-pages.json'); pe.write_json(pages, {})
-            done = subprocess.run(['sh', SCRIPT, 'score', pages, os.path.join(home, 'out')], capture_output=True, text=True, timeout=60,
+            done = subprocess.run(['sh', SCRIPT, 'in-scope-score', pages, os.path.join(home, 'out')], capture_output=True, text=True, timeout=60,
                                   env={**os.environ, 'HOME': home, 'FROZEN_HOME': os.path.join(home, 'exam'), 'EXAM': 'production-exam-4', 'DEV_LOOP_BUILDS': '160=1', 'PATH': f'{os.path.dirname(stand_in)}:{os.environ["PATH"]}'})
             self.assertEqual(done.returncode, 9, done.stderr)
             with open(log) as f: passed = f.read().splitlines()
@@ -490,7 +490,7 @@ class Shards(unittest.TestCase):
     def test_the_script_reads_how_many_shards_it_is_asked_for_and_defaults_to_one(self):
         with open(SCRIPT, encoding='utf-8') as f: text = f.read()
         self.assertIn('SHARDS="${SHARDS:-1}"', text)
-        self.assertIn('agent-org budget run --name="$EXAM-$side-$name-shard-$shard"', text)
+        self.assertIn('"$budget" budget run --name="$EXAM-$side-$name-shard-$shard"', text)
         self.assertNotIn('4173', text)      # the suite's config names its own free port (A11-654): nothing here rewrites a fixed one
         self.assertIn('env -u SAMPLE_SUITE_PORT', text)      # a port pinned for the whole exam would put every shard on one port
 
@@ -512,7 +512,7 @@ SUITE_CONFIG = 'const port = process.env.SAMPLE_SUITE_PORT ?? await freePort(); 
 
 
 class ShardedReading(unittest.TestCase):
-    """The sharded path of `in-scope`, run for real with a stub `agent-org` that only records what it was asked to run: each shard gets a budget run of its own name and its own copy of the project, run with a pinned SAMPLE_SUITE_PORT cleared (A11-665, A11-654)."""
+    """The sharded path of `in-scope`, run for real with a stub `atomaut` that only records what it was asked to run: each shard gets a budget run of its own name and its own copy of the project, run with a pinned SAMPLE_SUITE_PORT cleared (A11-665, A11-654)."""
     def run_sharded(self, shards):
         with tempfile.TemporaryDirectory() as home:
             exam, bin_dir = os.path.join(home, 'exam'), os.path.join(home, 'bin')
@@ -520,11 +520,11 @@ class ShardedReading(unittest.TestCase):
             os.makedirs(os.path.join(project, 'node_modules', '@playwright')); os.makedirs(bin_dir)
             with open(os.path.join(project, 'base.config.ts'), 'w') as f: f.write(SUITE_CONFIG + '\n')
             pe.write_json(os.path.join(exam, 'frozen-pages-real.json'), {'sample': [page(n) for n in range(6)]})
-            log = os.path.join(home, 'agent-org.log'); copies = os.path.join(home, 'copies.log')
-            with open(os.path.join(bin_dir, 'agent-org'), 'w') as f:
+            log = os.path.join(home, 'atomaut.log'); copies = os.path.join(home, 'copies.log')
+            with open(os.path.join(bin_dir, 'atomaut'), 'w') as f:
                 f.write(f'#!/bin/sh\necho "$*" >> "{log}"\nfor a in "$@"; do case "$a" in /*/projects/shard-*) cat "$a/base.config.ts" >> "{copies}" ;; esac; done\n')
-            os.chmod(os.path.join(bin_dir, 'agent-org'), 0o755)
-            clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR')}
+            os.chmod(os.path.join(bin_dir, 'atomaut'), 0o755)
+            clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR', 'PASS_SCOPE_MAIN')}
             done = subprocess.run(['sh', SCRIPT, 'in-scope', 'frozen', '160', '8'], capture_output=True, text=True, timeout=60,
                                   env={**clean, 'HOME': home, 'FROZEN_HOME': exam, 'EXAM': 'production-exam-3', 'SHARDS': str(shards), 'SAMPLE_SUITE_PORT': '4173', 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
             with open(log) as f: calls = f.read().splitlines()

@@ -315,12 +315,12 @@ def replay_command(readings, out_dir, jobs, plans=None, only=None):
     return replayed
 
 
-def finish_command(out_dir, readings, seconds, replay_seconds, full=None):
-    """pass.json of a replay pass: the scorer's, marked as a replay, with the recordings' pass, its time, the commit that replayed and, for a whole set, why (A11-876)."""
+def finish_command(out_dir, readings, seconds, replay_seconds, full=None, final=None):
+    """pass.json of a replay pass: the scorer's, marked as a replay, with the recordings' pass, its time, the commit that replayed and, for a whole set, why (A11-876). `final` is the folder the out folder is moved into."""
     path = os.path.join(out_dir, 'pass.json'); scored = loop.load(path)
     index = read_index(readings)
-    loop.write_json(path, {**scored, 'replay': True, 'recordings': readings, 'recordedAt': index['commit'], 'wallSeconds': int(seconds), 'replaySeconds': int(replay_seconds), 'scoreSeconds': scored.get('wallSeconds'), 'readings': os.path.join(out_dir, 'replayed'),
-                           'commit': commit(), **({'full': full} if full else {})})
+    loop.write_json(path, {**scored, 'replay': True, 'recordings': readings, 'recordedAt': index['commit'], 'wallSeconds': int(seconds), 'replaySeconds': int(replay_seconds), 'scoreSeconds': scored.get('wallSeconds'), 'readings': os.path.join(final or out_dir, 'replayed'),
+                            'commit': commit(), **({'full': full} if full else {})})
 
 
 # ---- the equality of two passes
@@ -413,7 +413,7 @@ def main(argv):
     c = sub.add_parser('check'); c.add_argument('readings'); c.add_argument('--out', default='<out>')
     r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int, default=int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2)); r.add_argument('--plans'); r.add_argument('--only', type=lambda text: [int(p) for p in text.split(',')])
     sub.add_parser('only-recorded').add_argument('readings')
-    n = sub.add_parser('finish'); n.add_argument('out'); n.add_argument('readings'); n.add_argument('seconds'); n.add_argument('replay_seconds'); n.add_argument('--full')
+    n = sub.add_parser('finish'); n.add_argument('out'); n.add_argument('readings'); n.add_argument('seconds'); n.add_argument('replay_seconds'); n.add_argument('--full'); n.add_argument('--final')
     e = sub.add_parser('equal'); e.add_argument('live'); e.add_argument('replay')
     d = sub.add_parser('diff-records'); d.add_argument('live'); d.add_argument('replayed')
     b = sub.add_parser('rebuild-check'); b.add_argument('readings'); b.add_argument('work')
@@ -426,7 +426,7 @@ def main(argv):
     elif a.command == 'check': return refuse_command(a.readings, a.out)
     elif a.command == 'replay': replay_command(a.readings, a.out, max(1, a.jobs), a.plans, a.only)
     elif a.command == 'only-recorded': print(','.join(map(str, only_recorded(a.readings))))
-    elif a.command == 'finish': finish_command(a.out, a.readings, a.seconds, a.replay_seconds, a.full)
+    elif a.command == 'finish': finish_command(a.out, a.readings, a.seconds, a.replay_seconds, a.full, a.final)
     elif a.command == 'equal':
         lines = equal_command(a.live, a.replay)
         print('\n'.join(lines) if lines else 'equal: the figure and every unit of the two passes are the same')

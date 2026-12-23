@@ -9,10 +9,13 @@
 # Then `frozen_pages.sh serve-start --own <address> 18300` (A11-722: --own, since the shared server runs as a service), and `serve-stop --own` when the last frozen reading ends. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/$EXAM): third parties' pages and
 # speech are never committed (ADR 0047). The reading takes the host-wide lock dev_loop.sh takes, and waits LOCK_WAIT_SECONDS (1200) for it.
 # A frozen reading reads each page at the viewport its own fleet records say (A11-665; A11-644's way in frozen_pages.sh), from FROZEN_RECORDS_DIR (default $FROZEN_HOME/records), and Foresay's default where there is none.
-# SHARDS (default 1) deals the pages into that many shards, each its own `playwright test` side by side under `agent-org budget run`, and puts them together as a CI reading's shards are (A11-665: 8 for a Linux reading).
+# build, read and score each run in a systemd scope of their own under pass_scope.py (A11-874): nothing of theirs is left running however they end, and what a `read` or a `score` that failed wrote is never where a
+# finished one's results are. A `build` that was stopped is refused by `read`.
+# SHARDS (default 1) deals the pages into that many shards, each its own `playwright test` side by side under `atomaut budget run`, and puts them together as a CI reading's shards are (A11-665: 8 for a Linux reading).
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MW="$(cd "$HERE/.." && pwd)"
+. "$HERE/pass_scope.sh"
 export EXAM="${EXAM:-production-exam}"
 export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/$EXAM}"
 # The corpus walk before #103 (it stopped once the focus came round): the commit it is read from, and the blob it must be.
@@ -23,6 +26,7 @@ HOME_DIR="$FROZEN_HOME"
 FROZEN_RECORDS_DIR="${FROZEN_RECORDS_DIR:-$HOME_DIR/records}"
 SHARDS="${SHARDS:-1}"
 BATCH_PAGES=25
+UNFINISHED_BUILD="$HOME_DIR/build.unfinished"      # there while a build runs, and after one that was stopped
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
 LOCK="$HOME/.local/share/a11ign/dev-loop-reading.lock"
 MEMINFO="${MEMINFO:-/proc/meminfo}"
@@ -59,6 +63,7 @@ old_walk_project() {
 # ---- the package of the working tree, in one project for each build (dev_loop.sh's build_and_install, under the exam's home)
 build() {
   mkdir -p "$HOME_DIR/bundle" "$HOME_DIR/pack" "$HOME_DIR/projects" "$HOME_DIR/mirror"
+  touch "$UNFINISHED_BUILD"
   rm -f "${HOME_DIR:?}"/bundle/*.xz "${HOME_DIR:?}"/bundle/*.sha256 "${HOME_DIR:?}"/bundle/pin-*.json "${HOME_DIR:?}"/pack/*.tgz
   stamp "bundle"; sh "$MW/bundle/build.sh" linux-x64 "$HOME_DIR/bundle" > "$HOME_DIR/build.log" 2>&1
   stamp "package"
@@ -81,12 +86,13 @@ build() {
     (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$cache" ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST="http://127.0.0.1:$port" npx foresay install) >> "$HOME_DIR/build.log" 2>&1
     old_walk_project "$project" "$project$(walk_suffix old-walk)"
   done
+  rm -f "${UNFINISHED_BUILD:?}"
   stamp "built"
 }
 
 # ---- one reading
 # The kill at MemoryMax is what spoils a reading, so there is none: MemoryHigh slows what outgrows it.
-scope_args() { echo "--user --scope --quiet -p MemoryHigh=$1 -p MemorySwapMax=0"; }
+scope_args() { echo "-p MemoryHigh=$1 -p MemorySwapMax=0"; }
 
 sized() { python3 "$HERE/production_exam.py" sizing "$MEMINFO"; }
 
@@ -100,11 +106,11 @@ read_locked() {
   wait="${LOCK_WAIT_SECONDS:-1200}"
   mkdir -p "$(dirname "$LOCK")"; exec 9> "$LOCK"
   flock -w "$wait" 9 || die "another reading held the lock for $wait s: $(holder)"
+  [ ! -f "$UNFINISHED_BUILD" ] || die "the last build was stopped part way: what it installed is not the tree's package (build again)"
   [ -d "$HOME_DIR/projects/$name$walk/node_modules/@playwright" ] || die "no project at $HOME_DIR/projects/$name$walk (build first)"
   answer="$(sized)"; high="${answer% *}"; workers="${answer#* }"
   stamp "reading $side in $name$walk: MemoryHigh=$high, $workers workers"
-  # shellcheck disable=SC2046
-  systemd-run $(scope_args "$high") sh "$0" in-scope "$side" "$name" "$workers" "$walk"
+  exec_in_pass_scope "$(scope_args "$high")" sh "$0" in-scope "$side" "$name" "$workers" "$walk"
 }
 
 pages_of_side() {
@@ -135,13 +141,16 @@ read_one() {
   (cd "$project" && rm -rf test-results playwright-report)
 }
 
-# One shard of a sharded reading: its own copy of the project (a run writes test-results beside its config, so two runs in one project would spoil each other), read under `agent-org budget run`, which waits until the host can take it.
+# One shard of a sharded reading: its own copy of the project (a run writes test-results beside its config, so two runs in one project would spoil each other), read under `atomaut budget run`, which waits until the host can take it.
+# The budget tool may put the command in a scope of its own, out of the pass's: `pass_scope.py run --with` ends it when the pass ends.
 read_shard() {
   project="$1"; name="$2"; shard="$3"; work="$4"; workers="$5"; side="$6"; count="$7"
   copy="$work/projects/shard-$shard"
   rm -rf "${copy:?}"; mkdir -p "$work/projects"; cp -R "$project" "$copy"
+  budget=atomaut; command -v atomaut > /dev/null 2>&1 || budget=agent-org
   # each shard's config asks the system for a free port of its own (A11-654); a SAMPLE_SUITE_PORT pinned in this shell would give all shards one port, so it is cleared
-  agent-org budget run --name="$EXAM-$side-$name-shard-$shard" --jobs="$workers" -- env -u SAMPLE_SUITE_PORT \
+  "$budget" budget run --name="$EXAM-$side-$name-shard-$shard" --jobs="$workers" -- env -u SAMPLE_SUITE_PORT \
+    ${PASS_SCOPE_MAIN:+python3 "$HERE/pass_scope.py" run --with "$PASS_SCOPE_MAIN" --} \
     sh "$0" read-one "$copy" "$name" "$work/pages/shard-$shard.json" "$work/shards/shard-$shard/held-out/$name/devtools-1" "$workers" "$work/shard-$shard.log"
   rm -rf "${copy:?}"
   stamp "shard $shard of $count read"
@@ -180,13 +189,14 @@ read_batches() {
     done
   fi
   python3 "$HERE/merge_shards.py" "$work/shards" "$work/merged" --pages "$pages" --shards "$count" > /dev/null
-  mkdir -p "$dest"
+  whole="$work/reading"; mkdir -p "$whole" "$(dirname "$dest")"      # renamed to $dest once it holds everything
   merged="$work/merged/held-out/$name/devtools-1"
   if [ "$side" = frozen ]; then
     host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
-    python3 "$HERE/frozen_pages.py" name-report "$merged/report.json" "$host" "$dest/report.json"
-  else cp "$merged/report.json" "$dest/report.json"; fi
-  cp "$merged/run.json" "$merged/times.json" "$dest/"
+    python3 "$HERE/frozen_pages.py" name-report "$merged/report.json" "$host" "$whole/report.json"
+  else cp "$merged/report.json" "$whole/report.json"; fi
+  cp "$merged/run.json" "$merged/times.json" "$whole/"
+  mv "$whole" "$dest"
   stamp "read $side in $name$walk"
 }
 
@@ -235,17 +245,19 @@ score() {
   READINGS="$HOME_DIR/readings$walk"; SCORE="$HOME_DIR/score$walk"
   rm -rf "${SCORE:?}"; mkdir -p "$out"
   sides="$(scored_sides "$READINGS")"
+  results="$SCORE/results"; mkdir -p "$results"      # moved into $out once the score is whole
   stamp "the sides"; python3 "$HERE/production_exam.py" sides "$pages" "$HOME_DIR/records" "$SCORE" "$sides"
   for side in $sides; do
     reading="$LINUX"; [ "$side" != macos ] || reading="$MACOS"
     stamp "$side"; score_side "$side" "$reading" "$READINGS/$side"
   done
-  case " $sides " in *" live "*) python3 "$HERE/frozen_pages.py" figures "$pages" "$SCORE" "$out/figures.json" > "$HOME_DIR/figures$walk.md" ;; esac      # the two sides' figures need both
-  python3 "$HERE/production_exam.py" keep "$SCORE" "$out"
+  case " $sides " in *" live "*) python3 "$HERE/frozen_pages.py" figures "$pages" "$SCORE" "$results/figures.json" > "$HOME_DIR/figures$walk.md" ;; esac      # the two sides' figures need both
+  python3 "$HERE/production_exam.py" keep "$SCORE" "$results"
   # the old walk is scored on the same fleet records, which the tree's own walk's folder keeps
-  [ -z "$walk" ] || rm -f "${out:?}/fleet-records.tar.gz" "${out:?}/fleet-records.sha256" "${out:?}/fleet-job.json"
+  [ -z "$walk" ] || rm -f "${results:?}/fleet-records.tar.gz" "${results:?}/fleet-records.sha256" "${results:?}/fleet-job.json"
   host="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$HOME_DIR/serve.json")"
-  python3 "$HERE/frozen_pages.py" refuse-address "$out" "$host"
+  for folder in "$results" "$out"; do python3 "$HERE/frozen_pages.py" refuse-address "$folder" "$host"; done      # what is moved in, and what is there already
+  python3 "$HERE/pass_scope.py" promote "$results" "$out" --last bars.txt
   stamp "scored: $sides"
   # the table of units and its pages (units/README.md) of the tree's own walk; the old walk's scores are not in the folder the builder reads
   [ -n "$walk" ] || sh "$HERE/units/units.sh" build "$HOME_DIR" "$READINGS" || echo "production_exam.sh: the table of units was not built" >&2
@@ -253,7 +265,8 @@ score() {
 
 command="${1:?build, read or score}"; shift
 case "$command" in
-  build) build ;;
+  build) exec_in_pass_scope "" sh "$0" in-scope-build ;;
+  in-scope-build) build ;;
   read) read_locked "$@" ;;
   in-scope) read_batches "$@" ;;
   read-one) read_one "$@" ;;
@@ -261,6 +274,7 @@ case "$command" in
   old-walk-project) old_walk_project "$@" ;;
   scored-sides) scored_sides "$@" ;;
   scope-args) answer="$(sized)"; scope_args "${answer% *}" ;;
-  score) score "$@" ;;
+  score) exec_in_pass_scope "" sh "$0" in-scope-score "$@" ;;
+  in-scope-score) score "$@" ;;
   *) die "unknown command $command" ;;
 esac
