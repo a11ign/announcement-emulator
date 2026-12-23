@@ -454,6 +454,9 @@ class PlannedList(unittest.TestCase):
     def test_a_list_scored_against_the_planned_walk_is_read_from_that_walk(self):
         self.assertEqual(self.scored(planned=True), {'headings': ['Two'], 'links': ['Three']})
 
+    def test_a_list_compared_with_the_walk_its_own_stop_did_not_ask_for_is_read_from_it_too(self):
+        self.assertEqual(self.scored(moved=True), {'headings': ['Two'], 'links': ['Three']})
+
     def test_a_list_scored_whole_is_left_whole(self):
         self.assertEqual(self.scored(), {'headings': ['One', 'Two'], 'links': ['Three']})
 

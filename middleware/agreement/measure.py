@@ -61,7 +61,8 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             `planned` sweep that was made under that very plan (`planned.plan`, middleware/runtime/sweeper.py `planned_sweep`, run with AE_SWEEP_PLANS), the list is compared with `planned.lists` and stays in the figure. Its rows say
             `planned`, and the status `plannedSweeps: {list: {prev, next}}`. Where a run holds no such sweep, or one made under another plan, or the record's `forward` after the `budget` stop is a walk the model does not make, the list is
             kept under `unfinished-sweep` as a `cap` or `deadline` list is. A list that also ended on `cap` or `deadline` either way stays `unfinished-sweep`. The record decides, not the date or the worker's version. A record with no step
-            plan is compared exactly as before. Only the conditions of the walk come from the record: if Foresay's page runs out before the plan does, that is a miss. Figures published before A11-805 keep the figures they were measured with.
+            plan is compared exactly as before. From A11-909 the landmarks, which the worker walks from where the heading walk left the caret, are compared with `planned.lists` also where the headings ended `budget` and they did
+            not: the rows say `moved` and the status `movedSweeps: ['landmarks']`. This changes what a figure measures, so one from before it is not comparable with one from after. Only the conditions of the walk come from the record: if Foresay's page runs out before the plan does, that is a miss. Figures published before A11-805 keep the figures they were measured with.
   window    from A11-914, the words the browser's window adds after the page's title are not the page's, and come off the fleet's `title` before it is compared (`page_title`): the count of other tabs, the
             profile and the browser's name, at the end only and once. The predicted title is not changed. Figures published before A11-914 keep the figures they were measured with.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
@@ -275,6 +276,17 @@ def budget_walks(record, predictions, counted):
     plan = sweep_plans.step_plan(record)
     budgeted = {ch: stops for ch, stops in budget_sweeps(record, plan).items() if counted(ch)}
     return budgeted, followed_lists(budgeted, plan, predictions)
+
+
+def moved_landmarks(record, plan, predictions, counted):
+    """{'landmarks': [its planned list in each of `predictions`]} where the fleet walked the landmarks after its heading walk stopped on `budget`, and their own walk did not (A11-909). The landmarks are walked from where
+    the headings left the caret (sweep.structure_sweep: the lists and frames are anchored to the top, and the leaf lists to an end), so only the walk made under the plan begins where the fleet's did. Empty where the
+    heading walk went on in a way the model does not make, the landmarks' own walk gave up on a limit, any run holds no walk of the plan, or the record has no plan: they are compared as they always were."""
+    stopped = budget_sweeps(record, plan)
+    if not counted('landmarks') or 'headings' not in stopped or 'landmarks' in stopped or 'landmarks' in unfinished_sweeps(record): return {}
+    if not sweep_plans.walks_forward(plan, 'headings', stopped['headings']): return {}
+    runs = [planned_lists(run, plan) for run in predictions]
+    return {'landmarks': [r['landmarks'] for r in runs]} if all(r is not None and 'landmarks' in r for r in runs) else {}
 
 
 def passive_channels(prediction):
@@ -593,10 +605,13 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         unfinished = {ch: stops for ch, stops in unfinished_sweeps(f1).items() if counted(ch)}
         budgeted, followed = budget_walks(f1, [preds[0]] + ([preds[1]] if p2 is not None else []), counted)
         unfinished.update({ch: stops for ch, stops in budgeted.items() if ch not in followed})      # a `budget` list with no walk of the plan to be compared with is the fleet's partial walk of the page, as a `cap` or `deadline` one is
-        p1 = {**p1, **{ch: lists[0] for ch, lists in followed.items()}}
-        if p2 is not None: p2 = {**p2, **{ch: lists[1] for ch, lists in followed.items()}}
+        moved = moved_landmarks(f1, sweep_plans.step_plan(f1), [preds[0]] + ([preds[1]] if p2 is not None else []), counted)
+        walked = {**followed, **moved}      # the lists compared with the walk made under the fleet's plan
+        p1 = {**p1, **{ch: lists[0] for ch, lists in walked.items()}}
+        if p2 is not None: p2 = {**p2, **{ch: lists[1] for ch, lists in walked.items()}}
         if unfinished: status[address]['unfinishedSweeps'] = unfinished
         if followed: status[address]['plannedSweeps'] = {ch: budgeted[ch] for ch in followed}
+        if moved: status[address]['movedSweeps'] = list(moved)      # their own walk did not stop on `budget`: the heading walk did
         finished = preds[0].get('finished', True)      # the oracle side's run; an input that does not say finished one that did
         both_finished = finished and (len(preds) < 2 or (preds[1] or {}).get('finished', True))
         walk, walk2 = FleetWalk(c1['stops']), FleetWalk(c2['stops']) if c2 is not None else None
@@ -621,7 +636,7 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
             if not stable and not include_unstable: continue
             against_fleet = renumbered(compare(ch, c1[ch], c2[ch])) if c2 is not None and not aside and not sweep_unfinished else []
             differs = {r['i'] for r in against_fleet if not r['ok']}      # the units the fleet's two captures disagree on, by the same index as the unit's row against the passive run
-            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished), 'stable': stable, **({'planned': True} if ch in followed else {}), **r})
+            for r in renumbered(compare(ch, c1[ch], p1[ch])): rows.append({'address': address, 'kind': kind_of(aside, r['i'] in differs, sweep_unfinished), 'stable': stable, **({'planned': True} if ch in followed else {}), **({'moved': True} if ch in moved else {}), **r})
             if aside or sweep_unfinished: continue
             for r in against_fleet: rows.append({'address': address, 'kind': 'fleet-vs-fleet', 'stable': stable, **r})
             if p2 is not None:
@@ -703,6 +718,7 @@ def report(rows, status, top=10, stable_only=True):
         elif s['status'] != 'comparable': out(f"  {s['status']}: {a} {s.get('problems', '')}")
         else:
             if s.get('setAside'): out(f"  {', '.join(s['setAside'])} set aside on {a}: {s['reason']}: {not_compared(a)}")
+            if s.get('movedSweeps'): out(f"  walked from where the heading sweep stopped on its step budget, and so compared with the walk made under the same plan, on {a}: {', '.join(s['movedSweeps'])}")
             if s.get('plannedSweeps'): out(f"  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on {a}: " + ', '.join(f"{ch} ({v['prev']}/{v['next']})" for ch, v in s['plannedSweeps'].items()))
             if s.get('unfinishedSweeps'): out(f"  sweeps the fleet did not finish on {a}: " + ', '.join(f"{ch} ({v['prev']}/{v['next']})" for ch, v in s['unfinishedSweeps'].items()))
             if s['unstable']: out(f"  unstable channels on {a}: {', '.join(u['channel'] for u in s['unstable'])}")

@@ -84,11 +84,11 @@ def predicted_lists(prediction):
 
 
 def scored_lists(lists, prediction, rows):
-    """The predicted lists as these rows were scored: a list the rows call `planned` was compared with the walk made under the fleet's step plan (measure.followed_lists, A11-805), not with the whole list."""
-    planned = {row['channel'] for row in rows if row.get('planned')}
-    if not planned: return lists
+    """The predicted lists as these rows were scored: a list the rows call `planned` was compared with the walk made under the fleet's step plan (measure.followed_lists, A11-805), not with the whole list. So was one they call `moved` (measure.moved_landmarks, A11-909)."""
+    walked_for = {row['channel'] for row in rows if row.get('planned') or row.get('moved')}
+    if not walked_for: return lists
     walked = measure.chosen_sweep(prediction)['planned']['lists']
-    return {**lists, **{channel: walked[channel] for channel in planned}}
+    return {**lists, **{channel: walked[channel] for channel in walked_for}}
 
 
 def standing(oracle, predicted):
