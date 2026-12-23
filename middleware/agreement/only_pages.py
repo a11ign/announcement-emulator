@@ -3,7 +3,7 @@ dev-figure.json, no scored/ of a pass and no rate summed over the pages.
 
     python3 only_pages.py select   <ports | worst:<n> | cause:<name>> [--before <out dir>] [--out <out dir>]   three lines: the BEFORE pass's out dir, the ports asked for, the guard ports beside them
     python3 only_pages.py select   <selector> --replay <recordings dir> [--before <out dir>] [--out <out dir>]   one line: the ports asked for, checked before anything is replayed
-    python3 only_pages.py score    <out dir> --readings <dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--replay <recordings dir>]
+    python3 only_pages.py score    <out dir> --readings <dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--replay <recordings dir>] [--final <out dir>]
     python3 only_pages.py remember <out dir>                                     names a full pass as the last one on this host, the default BEFORE
 
 `score` reads nothing: both sides are scored now, by this working tree, from their readings (score_round.sh), over the pages asked for and the guard pages (guard-pages.txt). It writes <out dir>/only-pages.txt,
@@ -423,8 +423,8 @@ def chosen_of_a_replay(readings, selector, named_before, recordings):
     return before, asked, guard, builds, warnings
 
 
-def score(out_dir, readings, selector, named_before=None, recordings=None):
-    """Scores both sides, writes the report under `out_dir` and returns its text. `recordings` marks the readings as a replay of them."""
+def score(out_dir, readings, selector, named_before=None, recordings=None, final=None):
+    """Scores both sides, writes the report under `out_dir` and returns its text. `recordings` marks the readings as a replay of them. `final` is the folder `out_dir` is moved into (A11-874): the report names the readings where they will be."""
     out_dir, readings = os.path.abspath(out_dir), os.path.abspath(readings)
     refuse_a_pass_folder(out_dir)
     before, asked, guard, builds, warnings = chosen_of_a_replay(readings, selector, named_before, recordings) if recordings else chosen_to_score(readings, selector, named_before)
@@ -443,7 +443,8 @@ def score(out_dir, readings, selector, named_before=None, recordings=None):
     for address, why in ({} if recorded else changed_records(before['out'], rounds)).items():
         for build in builds: sides['before'][build, address] = {'not': why}
     earlier = not_main_warnings(before['commit']) if recorded else []
-    result = {'note': HEADING, 'before': before, 'after': readings, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings],
+    named = os.path.join(os.path.abspath(final), os.path.relpath(readings, out_dir)) if final else readings
+    result = {'note': HEADING, 'before': before, 'after': named, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings],
               'asked': compare_pages({port: builds for port in asked}, addresses, sides), 'guard': compare_pages({port: guard_builds[port] for port in guard}, addresses, sides), 'guardNotRead': guard_not_read}
     return write_report(out_dir, result)
 
@@ -489,6 +490,7 @@ def command_line():
     s = sub.add_parser('select'); s.add_argument('selector'); s.add_argument('--before'); s.add_argument('--replay'); s.add_argument('--out')
     c = sub.add_parser('score'); c.add_argument('out'); c.add_argument('--readings', required=True); c.add_argument('--only', required=True); c.add_argument('--before')
     c.add_argument('--replay', help='the recordings that the readings are a replay of')
+    c.add_argument('--final', help='the folder the out folder is moved into')
     sub.add_parser('remember').add_argument('out')
     return ap
 
@@ -505,7 +507,7 @@ def main(argv):
             if a.out: refuse_out_dir(os.path.abspath(a.out), before)
             print(f'--only: {len(asked)} pages asked for, {len(guard)} guard pages beside them', file=sys.stderr)
             print('\n'.join([before['out'], ','.join(map(str, asked)), ','.join(map(str, guard))]))
-        elif a.command == 'score': print(score(a.out, a.readings, a.only, a.before, a.replay))
+        elif a.command == 'score': print(score(a.out, a.readings, a.only, a.before, a.replay, a.final))
         else: print(remember(a.out))
     except (Refused, OSError, ValueError) as refused:      # ValueError: a file that is not the JSON it should be
         print(f'only_pages.py: {refused}', file=sys.stderr)

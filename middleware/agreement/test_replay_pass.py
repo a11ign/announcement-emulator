@@ -321,9 +321,9 @@ class TheScriptBuildsItsPlans(unittest.TestCase):
             os.chmod(stub, 0o755)
             write_json(os.path.join(tmp, 'readings', rp.RECORDINGS), {'bind': '10.1.2.3', 'builds': {}})
             env = {'PATH': f'{tmp}/bin:/usr/bin:/bin', 'HOME': tmp, 'DEV_LOOP_HOME': tmp, 'ATOMAUT_BUDGET_JOBS': '2'}
-            subprocess.run(['sh', self.SCRIPT, out, '--full', 'after a batch', '--recordings', os.path.join(tmp, 'readings')], env=env, capture_output=True, text=True, timeout=60)      # it ends at the scoring, which has no reading to score
+            subprocess.run(['sh', self.SCRIPT, '--in-scope', out, '--full', 'after a batch', '--recordings', os.path.join(tmp, 'readings')], env=env, capture_output=True, text=True, timeout=60)      # it ends at the scoring, which has no reading to score
             with open(log) as f: calls = f.read().splitlines()
-        plans = os.path.join(os.path.realpath(out), 'replay-work', 'sweep-plans.json')
+        plans = os.path.join(os.path.realpath(out) + '.unfinished', 'replay-work', 'sweep-plans.json')
         made = next(c for c in calls if ' sweep-plans ' in c); replayed = next(c for c in calls if ' replay ' in c)
         self.assertIn(f' {plans} ', made); self.assertIn('production-exam-5', made); self.assertNotIn('agreement-round-4', made); self.assertTrue(made.endswith('--bind 10.1.2.3'), made)
         self.assertTrue(replayed.endswith(f'--plans {plans}'), replayed)
@@ -580,17 +580,20 @@ class TheRecordedReadingIsNotMain(unittest.TestCase):
 
 
 class TheFormsOfTheScript(unittest.TestCase):
-    """The script with a stand-in for every tool: python3 logs what it is asked, atomaut logs that a lease was asked for, and the scope the scorer starts itself in does nothing."""
-    def run_script(self, *args, few=None, budgeted=True):
+    """The script with a stand-in for every tool: python3 logs what it is asked, atomaut logs that a lease was asked for, and the scope the script starts itself again in is logged and does nothing. What runs in that scope is run here by its own form, `--in-scope` (A11-874)."""
+    def run_script(self, *args, few=None, budgeted=True, in_scope=False):
         with tempfile.TemporaryDirectory() as tmp:
             log, out = os.path.join(tmp, 'calls.log'), os.path.join(tmp, 'out')
-            stubs = {'python3': f'[ "$1" = -c ] && exec {sys.executable} "$@"\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; esac\n',
-                     'atomaut': f'echo lease >> {log}\n', 'systemd-run': 'exit 0\n'}
+            stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; esac\n',
+                     'atomaut': f'echo lease >> {log}\n', 'systemd-run': f'case "$*" in *" true") exit 0 ;; esac\necho "scope $*" >> {log}\n',      # `true` is the script asking what systemd-run takes
+                     # the scoring asks the kernel whether it is in the pass's scope, which it is not here: it and the table of units are logged and not run
+                     'sh': f'case "$1" in */dev_loop.sh|*/units.sh) echo "$(basename "$1") $*" >> {log}; exit 0 ;; esac\nexec /bin/sh "$@"\n'}
             for name, body in stubs.items(): os.chmod(write(os.path.join(tmp, 'bin', name), '#!/bin/sh\n' + body), 0o755)
             write_json(os.path.join(tmp, 'readings', rp.RECORDINGS), {'bind': '', 'builds': {}})
             if few: write(os.path.join(tmp, 'readings', rp.ONLY), few)
-            env = {'PATH': f'{tmp}/bin:/usr/bin:/bin', 'HOME': tmp, 'DEV_LOOP_HOME': tmp, **({'ATOMAUT_BUDGET_JOBS': '2'} if budgeted else {})}
-            done = subprocess.run(['sh', SCRIPT, out, *args, '--recordings', os.path.join(tmp, 'readings')], env=env, capture_output=True, text=True, timeout=60)
+            write(os.path.join(tmp, 'meminfo'), 'MemTotal: 67108864 kB\nMemAvailable: 20971520 kB\n')
+            env = {'PATH': f'{tmp}/bin:/usr/bin:/bin', 'HOME': tmp, 'DEV_LOOP_HOME': tmp, 'MEMINFO': os.path.join(tmp, 'meminfo'), **({'ATOMAUT_BUDGET_JOBS': '2'} if budgeted else {})}
+            done = subprocess.run(['sh', SCRIPT, *(['--in-scope'] if in_scope else []), out, *args, '--recordings', os.path.join(tmp, 'readings')], env=env, capture_output=True, text=True, timeout=60)
             calls = []
             if os.path.exists(log):
                 with open(log) as f: calls = f.read().replace(os.path.realpath(tmp), 'TMP').replace(tmp, 'TMP').splitlines()
@@ -617,29 +620,38 @@ class TheFormsOfTheScript(unittest.TestCase):
         self.assertEqual(self.run_script('--only', '18001', budgeted=False)[1], ['lease'])
 
     def test_only_replays_and_scores_the_pages_and_the_full_scorer_is_not_run(self):
-        code, calls, err, _ = self.run_script('--only', 'worst:2')
+        code, calls, err, _ = self.run_script('--only', 'worst:2', in_scope=True)
         self.assertEqual(code, 0, err)
         by = {' '.join(c.split()[:2]): c for c in calls}
-        self.assertEqual(by['only_pages.py select'], 'only_pages.py select worst:2 --replay TMP/readings --out TMP/out')
+        self.assertEqual(by['only_pages.py select'], 'only_pages.py select worst:2 --replay TMP/readings --out TMP/out')      # the choice is checked against the real out dir
         self.assertTrue(by['replay_pass.py replay'].endswith('--only 18527,18521'), calls)
-        self.assertEqual(by['only_pages.py score'], 'only_pages.py score TMP/out --readings TMP/out/replayed --only 18527,18521 --replay TMP/readings')
-        self.assertNotIn('dev_loop.py figure', by); self.assertNotIn('--full', by['replay_pass.py finish'])
+        self.assertEqual(by['only_pages.py score'], 'only_pages.py score TMP/out.unfinished --readings TMP/out.unfinished/replayed --only 18527,18521 --replay TMP/readings --final TMP/out')
+        self.assertFalse(any(c.startswith('dev_loop.sh ') for c in calls), calls); self.assertNotIn('--full', by['replay_pass.py finish'])
 
     def test_before_is_handed_to_the_choice_and_to_the_scoring(self):
-        _, calls, _, _ = self.run_script('--only', '18001', '--before', '/a/pass')
-        self.assertEqual(sum(c.endswith('--before /a/pass') for c in calls), 2, calls)
+        _, calls, _, _ = self.run_script('--only', '18001', '--before', '/a/pass', in_scope=True)
+        self.assertEqual(sum('--before /a/pass' in c for c in calls), 2, calls)
 
     def test_the_recordings_of_an_only_reading_need_no_flag_and_are_replayed_whole(self):
-        code, calls, err, _ = self.run_script(few='18001\n')
+        code, calls, err, _ = self.run_script(few='18001\n', in_scope=True)
         self.assertEqual(code, 0, err)
         self.assertNotIn('--only', next(c for c in calls if c.startswith('replay_pass.py replay ')))
         self.assertTrue(any(c.startswith('only_pages.py score ') for c in calls), calls)
 
     def test_full_hands_its_reason_to_the_pass_file(self):
-        code, calls, err, _ = self.run_script('--full', 'after the "tables" batch')
+        code, calls, err, _ = self.run_script('--full', 'after the "tables" batch', in_scope=True)
         self.assertEqual(code, 0, err)
-        self.assertTrue(next(c for c in calls if c.startswith('replay_pass.py finish ')).endswith('--full after the "tables" batch'), calls)
+        self.assertTrue(next(c for c in calls if c.startswith('replay_pass.py finish ')).endswith('--full after the "tables" batch --final TMP/out'), calls)
         self.assertFalse(any(c.startswith('only_pages.py') for c in calls), calls)
+        self.assertIn('--in-scope TMP/out.unfinished --score-only TMP/out.unfinished/replayed devtools-linux', next(c for c in calls if c.startswith('dev_loop.sh ')))
+
+    def test_the_script_starts_itself_in_a_scope_with_the_callers_own_arguments(self):
+        code, calls, err, _ = self.run_script('--only', '18001', '--before', '/a/pass')
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(calls), 1, calls)
+        self.assertIn('--in-scope TMP/out --only 18001 --before /a/pass --recordings TMP/readings', calls[0])
+        self.assertIn('MemoryHigh=12884901888', calls[0])
+        self.assertIn('--slice-inherit', calls[0])
 
 
 class TheReasonOfAWholeReplay(ARecordedPass):
