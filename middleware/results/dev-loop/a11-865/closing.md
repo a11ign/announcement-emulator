@@ -9,7 +9,7 @@ Every figure here is a development figure on seen pages, never the production fi
 | The page rewrites its address on each typed character, and the characters after the first matched no page | 18633 | a key is matched to the page by its document, once it waits no longer (`predict.py`) |
 | A focused `section` or generic element has a name from its contents only while focused, and a tree read after the focus moved had none | 18685 | the name is made from the tree (`predict.py`, Chromium's `SupportsNameFromContents`) |
 | The fleet's walk of headings from the top ends where it meets the walk back; Foresay's took every step, so the walk of landmarks after it started elsewhere | 18653 | the planned walk ends at the meeting (`q3/sweep.py`, the plan's `meet`) |
-| A link of 0x0 around an image was `off screen`. Blink places an empty box where its children are | 18689, and `One-time` on 18659 | the same, unless the element cuts off what it holds (`axtree.py`) |
+| A link of 0x0 around an image was `off screen`. Blink places an empty box where its children are | 18689 | the same, unless the element cuts off what it holds (`axtree.py`) |
 
 The names rule was checked against every focused `section` and generic element with no name in the readings of `owner-2`, both builds: it names 18685's and no other. The bare ones of 18657 stay unnamed (their element is off screen and holds no text).
 
@@ -28,7 +28,7 @@ The names rule was checked against every focused `section` and generic element w
 | 18112 | 5 -> 3 | 5 -> 3 |
 | 18132, 18174 | 1 -> 0, 5 -> 4 | 1 -> 0, 5 -> 4 |
 
-@@LIVE@@
+The `axtree.py` change was read live: `dev_loop.sh --only 18689,18659,18505` and their guard pages, both builds, one reading, against the replay of `main` above. **18689: 10 -> 2 on 160 and 8 -> 2 on 159** of 351 units. 18659 (8 / 8), 18505 (2 on 160) and the guard pages (18113, 18137, 18179, 18502, 18510, 18609: none) are as they were.
 
 The share of the figure these pages hold is not measured here: no full pass was run (the ticket's Decisions). The Owner's next pass gives the figure.
 
@@ -46,7 +46,7 @@ Misses are those of the replay above (160 / 159).
 | 18180 | 9 / 9 | 4 graphics: unnamed images that are all a link holds, which Foresay's graphics walk does not list (NVDA's rule for them is not established). 3 links whose text differs by an empty part, 2 editor stops | a later ticket |
 | 18521 | 2 / 2 | one landmark and one link Foresay's walk does not reach the same way. Not established | a later ticket |
 | 18709 | 1 (step 3) | the first typed character | none |
-| 18659 | the help button and its frame | a third party's widget that the saved page does not build: page state | none |
+| 18659 | 8 / 8 | the help button and its frame (3): a third party's widget that the saved page does not build, page state. 5 stops on a radio button of 0x0 that holds nothing, which Foresay says is `off screen` (A11-740's rule) and the fleet does not: what tells it from A11-740's hidden button is not established | a later ticket on `off screen` |
 | 18712 | 5 / 5 | the player's frame fails to load from the saved page: page state | none |
 | 18630 | 1 / 1 | the fleet's focus is in another field: page state | none |
 | 18702 | 0 / 1 | one Tab stop, in one reading only | none |
