@@ -795,6 +795,29 @@ test("A11-836: the bundle job packs and uploads the full layout when the build f
   });
 });
 
+test("A11-836: trace with no layout to trace ends without tracing and not red, unless every bundle row passed", () => {
+  const steps = stepsOf(workflow(SPIKE).jobs!.trace!) as (Step & { name?: string; "continue-on-error"?: boolean })[];
+  const download = steps.find((s) => s.uses?.startsWith("actions/download-artifact@"))!;
+  assert.equal(download["continue-on-error"], true);
+  const layout = stepOf(SPIKE, "trace", "layout");
+  assert.equal(layout.env?.BUNDLE, "${{ needs.bundle.result }}");
+  for (const after of [steps.find((s) => s.run?.includes("trace.sh"))!, stepOf(SPIKE, "trace", COMPARE_STEP)]) assert.equal(after.if, "steps.layout.outputs.written == 'true'");
+  const unpacked = (written: boolean, bundle: string) => withDirectory((dir) => {
+    if (written) {
+      put(dir, "full/bundle.json", "{}");
+      mkdirSync(join(dir, "full-tar"));
+      assert.equal(spawnSync("tar", ["-cf", join(dir, "full-tar", "full-linux-x64.tar"), "-C", dir, "full"]).status, 0);
+    }
+    const output = join(dir, "output");
+    writeFileSync(output, "");
+    const ran = spawnSync("bash", ["-e", "-c", layout.run!.replaceAll("${{ matrix.platform }}", "linux-x64")], { encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: dir, GITHUB_OUTPUT: output, BUNDLE: bundle } });
+    return { status: ran.status, output: readFileSync(output, "utf8").trim() };
+  });
+  assert.deepEqual(unpacked(true, "failure"), { status: 0, output: "written=true" });
+  assert.deepEqual(unpacked(false, "failure"), { status: 0, output: "" });
+  assert.deepEqual(unpacked(false, "success"), { status: 1, output: "" });
+});
+
 /** The comparison step of `trace`, over a committed list, the list the trace made and the files of the full layout. */
 function compared(committed: string[], made: string[], layout: string[], macosTraced = true) {
   const step = stepOf(SPIKE, "trace", COMPARE_STEP);

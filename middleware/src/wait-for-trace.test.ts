@@ -8,13 +8,13 @@ import type { Api, Run } from "./rerun-no-runner.ts";
 const SHA = "a".repeat(40);
 const RUN_URL = "https://github.com/o/r/actions/runs/7";
 
-type Row = "passed" | "stale" | "broken" | "running" | "norunner" | "cancelled" | "skipped";
+type Row = "passed" | "stale" | "broken" | "running" | "norunner" | "cancelled" | "skipped" | "nolayout";
 const NAMES = { "linux-x64": "trace (linux-x64, ubuntu-latest, --with-deps)", "linux-arm64": "trace (linux-arm64, ubuntu-24.04-arm, --with-deps)", "darwin-arm64": "trace (darwin-arm64, macos-latest)" };
-const CONCLUSION: Record<Row, string | null> = { passed: "success", stale: "failure", broken: "failure", running: null, norunner: "cancelled", cancelled: "cancelled", skipped: "skipped" };
+const CONCLUSION: Record<Row, string | null> = { passed: "success", stale: "failure", broken: "failure", running: null, norunner: "cancelled", cancelled: "cancelled", skipped: "skipped", nolayout: "success" };
 
 let ids = 0;
 function job(name: string, row: Row): TraceJob {
-  const steps = [{ name: "Run middleware/bundle/trace.sh", conclusion: row === "broken" ? "failure" : "success" }, { name: COMPARE_STEP, conclusion: row === "broken" ? "skipped" : row === "stale" ? "failure" : "success" }];
+  const steps = [{ name: "Run middleware/bundle/trace.sh", conclusion: row === "broken" ? "failure" : "success" }, { name: COMPARE_STEP, conclusion: row === "broken" ? "skipped" : row === "stale" ? "failure" : row === "nolayout" ? "skipped" : "success" }];
   return { id: ++ids, name, conclusion: CONCLUSION[row], runner_id: row === "norunner" || row === "skipped" ? 0 : 5, labels: [name.includes("darwin") ? "macos-latest" : "ubuntu-latest"], completed_at: "", noRunner: false, html_url: `${RUN_URL}/job/${ids}`, steps };
 }
 
@@ -89,6 +89,17 @@ test("a macOS `bundle` or `trace` without a runner: it keeps waiting, through th
     assert.equal(result.state, "pass");
     assert.match(result.said[0]!, /no macOS runner for .*darwin-arm64.*rerun-no-runner starts it again/);
   }
+});
+
+test("a `trace` that succeeded with no layout is no trace: it waits for the runner its `bundle` lacks, and fails when none is lacking", async () => {
+  const noLayout = traces("passed", "passed", "nolayout");
+  const unrun = { jobs: [...noLayout, job("bundle (darwin-arm64, macos-latest)", "norunner")] };
+  const rerun = await wait(unrun, unrun, { jobs: traces("passed", "passed", "passed") });
+  assert.equal(rerun.state, "pass");
+  assert.equal(rerun.minutes, 2);
+  const lasting = await wait({ jobs: noLayout });
+  assert.equal(lasting.state, "fail");
+  assert.match(lasting.reason, /`trace` never ran for darwin-arm64/);
 });
 
 test("after the last rerun there is still no runner: it fails", async () => {

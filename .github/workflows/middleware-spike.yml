@@ -243,15 +243,32 @@ jobs:
         with: { package_json_file: middleware/package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # A `bundle` row that got no runner, or failed before it wrote its layout, leaves nothing to trace. This job then ends without tracing and not red: its `bundle` row is the red one, and
+      # rerun-no-runner.yml reruns nothing beside a job that really failed. `keep-lists` does not take such a job for a trace, since the comparison below did not run.
+      - continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "full-${{ matrix.platform }}", path: "${{ runner.temp }}/full-tar" }
-      - run: tar -xf "$RUNNER_TEMP/full-tar/full-${{ matrix.platform }}.tar" -C "$RUNNER_TEMP"
-      - run: |
+      - id: layout
+        env:
+          BUNDLE: ${{ needs.bundle.result }}
+        run: |
+          tar="$RUNNER_TEMP/full-tar/full-${{ matrix.platform }}.tar"
+          if [ -f "$tar" ]; then
+            tar -xf "$tar" -C "$RUNNER_TEMP"
+            echo "written=true" >> "$GITHUB_OUTPUT"
+          elif [ "$BUNDLE" = success ]; then
+            echo "::error::every bundle row passed, and full-${{ matrix.platform }} could not be downloaded"; exit 1
+          else
+            echo "::warning::not traced: there is no full-${{ matrix.platform }}, because its bundle row did not write one"
+          fi
+      - if: steps.layout.outputs.written == 'true'
+        run: |
           cp "middleware/bundle/keep/${{ matrix.platform }}.txt" "$RUNNER_TEMP/committed.txt" 2>/dev/null || : > "$RUNNER_TEMP/committed.txt"
           PLAYWRIGHT_DEPS="${{ matrix.deps }}" middleware/bundle/trace.sh ${{ matrix.platform }} --full-dir "$RUNNER_TEMP/full" --traces "$RUNNER_TEMP/traces"
           cp "middleware/bundle/keep/${{ matrix.platform }}.txt" "$RUNNER_TEMP/keep-${{ matrix.platform }}.txt"
       # ci.yml's `keep-lists` job tells a stale list from a broken trace by this step's name (middleware/src/wait-for-trace.ts).
       - name: The committed list is the one this trace makes
+        if: steps.layout.outputs.written == 'true'
         env:
           PLATFORM: ${{ matrix.platform }}
           RUN_ID: ${{ github.run_id }}

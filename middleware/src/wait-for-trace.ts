@@ -25,12 +25,17 @@ export type Verdict = { state: "pass" | "fail" | "wait"; reason: string };
 
 const platformOf = (job: Job) => KEEP_ROW.exec(job.name)?.[2] ?? "";
 
+const compared = (job: TraceJob) => job.steps?.find((step) => step.name === COMPARE_STEP)?.conclusion;
+
+/** Whether the job ran to an end with something to say. A job that succeeded without comparing had no layout to trace. */
+const traced = (job: TraceJob) => (job.conclusion === "success" ? compared(job) === "success" : ["failure", "timed_out"].includes(job.conclusion ?? ""));
+
 const staleList = (job: Job) => `keep/${platformOf(job)}.txt is out of date: commit it from the artifact keep-${platformOf(job)}`;
 
 /** The verdict on three traces that all ran to an end and did not all succeed. */
 function failedTraces(run: Run, traces: TraceJob[]): Verdict {
   const failed = traces.filter((job) => job.conclusion !== "success");
-  const broken = failed.filter((job) => !job.steps?.some((step) => step.name === COMPARE_STEP && step.conclusion === "failure"));
+  const broken = failed.filter((job) => compared(job) !== "failure");
   if (broken.length) return { state: "fail", reason: `the trace itself broke, so there is no list to commit:\n${broken.map((job) => `${job.name}: ${job.html_url}`).join("\n")}` };
   const reason = `${failed.map(staleList).join("\n")}\nRun: ${run.html_url}\nAll three lists in one step: middleware/bundle/refresh-keep.sh ${run.id}`;
   return { state: "fail", reason };
@@ -39,7 +44,7 @@ function failedTraces(run: Run, traces: TraceJob[]): Verdict {
 /** The verdict on a run whose latest attempt has these jobs, `minutes` into the wait. */
 export function judge(run: Run, jobs: TraceJob[], minutes: number): Verdict {
   const traces = PLATFORMS.map((platform) => jobs.find((job) => job.name.startsWith("trace (") && platformOf(job) === platform));
-  const ran = traces.filter((job): job is TraceJob => job !== undefined && ["success", "failure", "timed_out"].includes(job.conclusion ?? ""));
+  const ran = traces.filter((job): job is TraceJob => job !== undefined && traced(job));
   if (ran.filter((job) => job.conclusion === "success").length === PLATFORMS.length) return { state: "pass", reason: `all three keep lists are up to date: ${run.html_url}` };
   const unrun = jobs.filter((job) => KEEP_ROW.test(job.name) && lacksRunner(job));
   if (unrun.length) {
