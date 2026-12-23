@@ -359,6 +359,52 @@ def read_for_a_key(snap):
     return not KEY_READS.isdisjoint(why) and LOAD_READS.isdisjoint(why)
 
 
+MODIFIER_KEYS = frozenset(('Shift', 'Control', 'Alt', 'Meta'))
+
+
+def two_keys_pressed(heard, page_uid, since, t):
+    """Whether the test had pressed two keys on the page (a modifier alone is none) between the start of its state (`since`) and the start of a tree's read (`t`)."""
+    keys = [e for e in heard if e['e'] == 'keydown' and e.get('page') == page_uid and e.get('key') not in MODIFIER_KEYS and since <= e['t'] < t]
+    return len(keys) >= 2
+
+
+def opened_at_the_focus(snap, before):
+    """Whether `snap` shows something the tree `before` did not where the focus is: the node with the focus or one that holds it, or a part of that node or of what holds it directly, as the menu a button opens is when
+    the Tab comes to it (A11-889: 18702). What the page adds to its top level beside the focus is the page drawing itself, and is not this."""
+    node = focus_node(snap)
+    if node is None: return False
+    holder = snap['_parent'].get(node['ix'])
+    beside = snap['_index'].get(holder['ix'], []) if holder is not None and holder['ix'] in snap['_parent'] else []      # not of the root: a page draws its late parts there
+    at_the_focus = [*holding(snap, node), *snap['_index'].get(node['ix'], []), *beside]
+    shown = {n['uid'] for n in before['nodes'] if not is_invisible(n)}
+    return any(n['uid'] not in shown and not is_invisible(n) for n in at_the_focus)
+
+
+def is_invisible(node): return bool(node.get('state', {}).get('invisible'))
+
+
+def holding(snap, node):
+    """`node` and every node that holds it, up to the root."""
+    while node is not None:
+        yield node
+        node = snap['_parent'].get(node['ix'])
+
+
+def read_over_the_move(snap, event):
+    """Whether `snap` was being read when the page told the focus move `event`, and has the focus on the very element that took it: it shows the page after the move, though it is dated before it. Waiting for a tree
+    dated after the move would tell it from one read after the test's next key, by which the page may have taken back what it showed on focus (A11-889)."""
+    if event['e'] != 'focusin' or event.get('backendNodeId') is None or not snap['t'] <= event['t'] <= snap['t'] + snap.get('ms', 0): return False
+    focused = focus_node(snap)
+    return focused is not None and focused.get('backendId') == event['backendNodeId']
+
+
+def tree_has_come(page, event, t, behind):
+    """Whether the tree that answers `event` is there, by the trees read up to `t`: the first dated at or after it, or for a focus move with none of the page's events waiting ahead of it (`behind`) the one being read
+    as it happened (`read_over_the_move`)."""
+    if event['t'] <= t and event['t'] <= page.last['t']: return True
+    return not behind and read_over_the_move(page.last, event)
+
+
 def about_state(state, swept, ended_by):
     """What the record of a state's sweep says of the state (A11-606): the fullest of its trees, how many it had, what ended it, and its last tree where that is not the one swept."""
     about = {'fullest': describe_tree(state['fullest']), 'trees': state['trees'], 'endedBy': ended_by}
@@ -527,7 +573,9 @@ def drawn_on_focus(snap, node, event):
     """What the element showed drawn as it took the focus, for a tree that may not show it: '' where `snap` itself was read with the focus on `node`, and so has what the page drew once it had it, the page's own
     handlers of the focus included, which run after the listener asked."""
     held = focus_node(snap)
-    return '' if held is not None and held['uid'] == node['uid'] else (event or {}).get('drawn') or ''
+    moved = (event or {}).get('t')
+    began_before = moved is not None and snap['t'] < moved      # a read that began before the move may have had the characters before the focus changed them (A11-889)
+    return '' if held is not None and held['uid'] == node['uid'] and not began_before else (event or {}).get('drawn') or ''
 
 
 def left_out_of_a_name(child, node):
@@ -658,8 +706,16 @@ def stays_off_screen(trees, node, event):
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False
     if stays_clipped(was, now): return True
+    if seen_on_screen(trees, node['uid'], event['t'], after['t']): return False
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
     return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now)
+
+
+def seen_on_screen(trees, uid, since, until):
+    """Whether a tree read after the focus move (`since`: its read ended no earlier) and dated before the tree taken as after it (`until`) has the node on the screen. The browser brought it there, and the keys the test pressed next scrolled the
+    page on: where they scrolled it back to where it was before the move, the two trees look like a page that did not scroll (A11-889)."""
+    between = (node_of(snap, uid) for snap in trees if snap['t'] < until and snap['t'] + snap.get('ms', 0) >= since)
+    return any(node is not None and not node.get('state', {}).get('offscreen') for node in between)
 
 
 def shut_in(node):
@@ -972,6 +1028,7 @@ class Predictor:
             if page.first_read_end is None: page.first_read_end = snap['t'] + snap.get('ms', 0)
         keyed = loaded and read_for_a_key(snap)      # the test pressed a key
         if keyed: page.quiet = None      # a page that went quiet is not opened again by what the test does to it
+        if page.state and keyed and page.state['trigger'] == 'load' and self.opened_by_the_keys(page, snap): page.state['acted'] = True
         if page.state and loaded and not page.state.get('acted'):
             if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before
             else:
@@ -1148,11 +1205,13 @@ class Predictor:
 
     def events_until(self, t, final=False):
         """Answer the page's events that happened by `t` (all of them at the end), each against the newest tree of its page. A focus the tree does not have yet is tried again with the next tree."""
-        waiting, scrolling = [], set()
+        waiting, scrolling, behind = [], set(), set()      # `behind`: the pages with an event still waiting: a move is not told before what happened ahead of it
         for e in self.events:
             page = self.page_of(e) or self.page_left(e) or (self.page_typed_on(e) if final else None)
             needs_tree = e['e'] in ('focusin', 'keydown')
-            if page is None or (needs_tree and not final and (e['t'] > t or e['t'] > page.last['t'])) or page.uid in scrolling:
+            unread = page is not None and needs_tree and not final and not tree_has_come(page, e, t, page.uid in behind)
+            if page is None or unread or page.uid in scrolling:
+                if page is not None: behind.add(page.uid)
                 waiting.append(e); continue      # what happens after a focus move that waits for the browser's scroll waits too: NVDA is told a page's events in the order they happened (a key typed after the Tab is typed into the field the Tab came to)
             told = self.answer(page, e, final)
             if told is SCROLLING: waiting.append(dict(e, counted=True)); scrolling.add(page.uid)
@@ -1386,6 +1445,13 @@ class Predictor:
         self.end_state(page, 'route' if trigger == 'route' else 'document')
         page.quiet = None      # a later tree is of this state's page, and not of the load's
         page.state = {'trigger': trigger, 'snap': snap, 't': t, 'seen': time.time(), 'trees': 0, 'fullest': snap, 'last': snap}
+
+    def opened_by_the_keys(self, page, snap):
+        """Whether a tree read for a key shows what the test's own keys opened, and not the page as it loaded: two keys had been pressed when its read began, and it shows something at the focus that the state's last
+        tree did not. The first key's own read is still the page as it loaded (A11-740), and so is a page that only draws late, but a slow read after several Tabs shows the menu they walked into (A11-889). A state with no
+        tree since its first (the count holds that one) is taken as it comes: that read may be all there is of what it loaded."""
+        state = page.state
+        return state['trees'] > 1 and two_keys_pressed(self.moves_heard, page.uid, state['t'], snap['t']) and opened_at_the_focus(snap, state['last'])
 
     def keep_in_state(self, page, snap):
         """A loaded tree of the page's state. The state is swept from the last of them, what a page has loaded by the time the test has moved on, unless that is a page behind a modal dialog and the one it would
