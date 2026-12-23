@@ -18,11 +18,11 @@ CHILD_END_WAIT = 1      # seconds a process of the runtime's (a sweeper, a page 
 GONE = {'gone': True}      # the last result there is: the process has ended, or says what is no result
 
 
-PLANS_FILE = 'AE_SWEEP_PLANS'      # a file `{address: {caps, forward[, head]}}` of the fleet's step plan for each page (agreement/sweep_plans.py, A11-805): where it names the page, the page is swept a second time under that plan
+PLANS_FILE = 'AE_SWEEP_PLANS'      # a file `{address: {caps, forward[, head, meet]}}` of the fleet's step plan for each page (agreement/sweep_plans.py, A11-805): where it names the page, the page is swept a second time under that plan
 
 
 def plan_of(url, environ=os.environ):
-    """The fleet's step plan `{caps, forward[, head]}` for the page at `url`, from the file AE_SWEEP_PLANS names, or None where there is no file, it does not hold the page, or it cannot be read. The address is looked for as it
+    """The fleet's step plan `{caps, forward[, head, meet]}` for the page at `url`, from the file AE_SWEEP_PLANS names, or None where there is no file, it does not hold the page, or it cannot be read. The address is looked for as it
     is and then without its fragment. A normal run has no such file and is swept as it always was."""
     path = environ.get(PLANS_FILE)
     if not path or not url: return None
@@ -31,7 +31,7 @@ def plan_of(url, environ=os.environ):
     except (OSError, ValueError): return None
     if not isinstance(plans, dict): return None
     plan = plans.get(url) or plans.get(url.partition('#')[0])
-    return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and all(isinstance(plan.get(k, {}), dict) for k in ('forward', 'head')) else None
+    return plan if isinstance(plan, dict) and isinstance(plan.get('caps'), dict) and all(isinstance(plan.get(k, {}), dict) for k in ('forward', 'head', 'meet')) else None
 
 
 def sweep_snapshot(snap, modules):
@@ -62,7 +62,7 @@ def planned_sweep(snap, modules, deadline, plan):
     """The sweep the fleet's worker made, as its record says: the same tree read through again, and each type swept for the steps the page's step plan gave it (`caps`), going on as the record says after a stop on `budget`
     (`forward`), from the top reading the first element where the record's walk did (`head`). `plan` is what the sweep was made under, and `walks` how each walk ended, so that the measure can tell a walk made under another plan from this one (agreement/measure.py). A sweep that fails does not take the page's
     own with it: it is told as `error`."""
-    held = {'caps': dict(plan['caps']), 'forward': dict(plan.get('forward') or {}), **({'head': dict(plan['head'])} if 'head' in plan else {})}      # no `head` stays no key: the measure compares the two plans for equality
+    held = {'caps': dict(plan['caps']), 'forward': dict(plan.get('forward') or {}), **{k: dict(plan[k]) for k in ('head', 'meet') if k in plan}}      # no `head` or `meet` stays no key: the measure compares the two plans for equality
     try:
         _, _, walker, reading = read_through_of(snap, modules, deadline - time.time())
         structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, plan=held)

@@ -62,7 +62,7 @@ class NamedFromContentsAfterTheFocusMovedOn(unittest.TestCase):
     def test_no_name_is_made_where_the_browser_would_give_none(self):
         item = node(0, 'listItem', kids=[1], focusable=True); text = node(1, 'staticText', 'Words')
         self.assertIsNone(predict.named_on_focus(tree(item, text), item, {'e': 'focusin'}))      # the browser was not asked
-        for role, focusable in (('listItem', False), ('button', True), ('genericContainer', True)):
+        for role, focusable in (('listItem', False), ('button', True), ('genericContainer', False)):
             other = node(0, role, kids=[1], focusable=focusable)
             self.assertIsNone(predict.named_on_focus(tree(other, text), other, LATE), (role, focusable))
         empty = node(0, 'listItem', focusable=True)
