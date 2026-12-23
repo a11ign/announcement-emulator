@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 // The page as the fleet's walk finds it: drawn all the way down. A page that keeps its lower part out of its accessibility tree until it is scrolled near (18419: a load swept at 1.5 s of quiet read 684 nodes and 15 headings,
 // and the same page scrolled 2,103 nodes and 43; the fleet's records have 43) is read in whichever state the host's load left it in at the first quiet. So the walk scrolls the page down once, in steps of 90% of the window
 // (as the worker's `scrollPass` does, screenreader-worker `src/frozen-page.ts`), and back to the top, before the quiet that the load is swept at (A11-761). Nothing here knows about a screen reader.
+// The way back is made in the same steps (the worker jumps): a page may hide its header on a scroll down and show it on a scroll up, and judges that from each scroll event, so one jump to the top left the menu hidden for the whole walk (18540, A11-902).
 export const SCROLL_STEP = 0.9;
 export const SCROLL_MAX_STEPS = 40;
 export const SCROLL_PAUSE_MS = 250;
@@ -32,7 +33,7 @@ export async function scrollThrough(page: Page, { redrawCapMs = REDRAW_CAP_MS }:
   return (await waitForRedraw(page, redrawCapMs)) ? steps + (await scrollPass(page)) : steps;
 }
 
-/** Scrolls down in steps until the bottom is reached and the page has not grown since the step before (or at the step cap), then back to the top. Gives the number of steps made. */
+/** Scrolls down in steps until the bottom is reached and the page has not grown since the step before (or at the step cap), then back to the top in steps. Gives the number of steps made on the way down. */
 async function scrollPass(page: Page): Promise<number> {
   let steps = 0;
   let lastHeight = -1;
@@ -48,6 +49,21 @@ async function scrollPass(page: Page): Promise<number> {
     if (where.atBottom && where.height === lastHeight) break;
     lastHeight = where.height;
   }
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await scrollBack(page);
   return steps;
+}
+
+/** Scrolls up in steps to the top, `SCROLL_MAX_STEPS` at most, and then puts the page at 0 whatever is left (a page taller than the cap, or one that moved itself). */
+async function scrollBack(page: Page): Promise<void> {
+  for (let steps = 0; steps < SCROLL_MAX_STEPS; steps += 1) {
+    const atTop = await page.evaluate((step) => {
+      const doc = document.scrollingElement ?? document.documentElement;
+      const to = Math.max(0, doc.scrollTop - Math.max(1, Math.floor(window.innerHeight * step)));
+      window.scrollTo(0, to);
+      return to === 0;
+    }, SCROLL_STEP);
+    await page.waitForTimeout(SCROLL_PAUSE_MS);
+    if (atTop) return;
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
 }
