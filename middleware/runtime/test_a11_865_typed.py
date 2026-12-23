@@ -39,4 +39,21 @@ class CharactersTypedAtAnAddressNoTreeWasReadAt(Predicting):
         self.assertEqual(self.lost_events(), [(3, 'keydown', 'no-tree'), (4, 'keydown', 'no-tree')])
 
 
+class WhileATreeOfTheNewAddressMayStillCome(Predicting):
+    def setUp(self):
+        super().setUp()
+        self.keys = []
+        self.predictor.on_key = lambda page, event: self.keys.append((event['key'], page.last['t']))
+        self.predictor.on_snapshot(page_tree(1))
+        self.hear(typed(2, 'http://x/', '1'), typed(30, 'http://x/search?q=a', 'a'))
+
+    def test_the_runtime_still_waits_for_that_tree(self):
+        self.assertTrue(self.predictor.awaiting_tree(0.03))
+
+    def test_the_character_is_told_against_that_tree_and_not_the_one_left(self):
+        self.predictor.on_snapshot(page_tree(40, url='http://x/search?q=a'))
+        self.predictor.finish()
+        self.assertEqual(self.keys, [('1', 1), ('a', 40)])
+
+
 if __name__ == '__main__': unittest.main()

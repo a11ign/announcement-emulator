@@ -14,19 +14,25 @@ def box(left, top, width, height): return {'location': {'left': left, 'top': top
 POINT = box(1337, 3407, 0, 0)
 
 
+def shown(node, children, **style): return axtree.shown_by_children(node, {'tag': 'a', 'style': style}, children, VIEW)
+
+
 class APointThatHoldsSomething(unittest.TestCase):
     def test_a_child_with_a_box_in_the_viewport_puts_it_on_the_screen(self):
-        self.assertTrue(axtree.shown_by_children(POINT, [box(1337, 3407, 177, 102)], VIEW))
+        self.assertTrue(shown(POINT, [box(1337, 3407, 177, 102)]))
 
     def test_a_child_away_from_the_viewport_does_not(self):
-        self.assertFalse(axtree.shown_by_children(POINT, [box(1337, 5000, 177, 102)], VIEW))
+        self.assertFalse(shown(POINT, [box(1337, 5000, 177, 102)]))
 
     def test_no_child_with_a_box_of_its_own_leaves_it_as_it_was(self):
         for children in ([], [{}], [box(1337, 3407, 0, 0)], [box(1337, 3407, 10, 0)]):
-            self.assertFalse(axtree.shown_by_children(POINT, children, VIEW), children)
+            self.assertFalse(shown(POINT, children), children)
 
     def test_a_box_with_a_size_of_its_own_is_not_placed_by_its_children(self):
-        self.assertFalse(axtree.shown_by_children(box(1337, 5000, 5, 5), [box(1337, 3407, 177, 102)], VIEW))
+        self.assertFalse(shown(box(1337, 5000, 5, 5), [box(1337, 3407, 177, 102)]))
+
+    def test_a_box_that_cuts_off_what_it_holds_is_not_placed_by_it(self):
+        self.assertFalse(shown(POINT, [box(1337, 3407, 120, 18)], display='block', **{'overflow-x': 'hidden'}))
 
 
 class TheConvertedTree(unittest.TestCase):

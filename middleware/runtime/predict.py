@@ -1077,11 +1077,12 @@ class Predictor:
 
     def page_of(self, event):
         """The page an event happened on. cdp.py numbers it (`page`), so that the events of a page that was never read are not told to the next one at the same address, which is another test's; a recording of before says only the address."""
-        return self.page_at(event.get('pageUrl'), event.get('page')) or self.page_at(event.get('url'), event.get('page')) or self.page_typed_on(event)
+        return self.page_at(event.get('pageUrl'), event.get('page')) or self.page_at(event.get('url'), event.get('page'))
 
     def page_typed_on(self, event):
         """The page of a character typed at an address no tree of it was read at (a search box that writes each key into the address, and a test that ends before the next tree): the event's own page, where its document
-        is the one that page's last key or focus move came from. Another document is another page, and an event that does not say its document is not guessed at."""
+        is the one that page's last key or focus move came from. Another document is another page, and an event that does not say its document is not guessed at. Asked only when the event is to wait no longer
+        (`events_until`, `final`): until then a tree at the new address may still come, and what happened there is told against it."""
         page = self.pages.get(event.get('page'))
         if not page or not page.spoke_load or page.last is None or not is_typing(event) or event.get('doc') is None: return None
         return page if event['doc'] == page.heard_doc else None
@@ -1095,7 +1096,7 @@ class Predictor:
         """Answer the page's events that happened by `t` (all of them at the end), each against the newest tree of its page. A focus the tree does not have yet is tried again with the next tree."""
         waiting, scrolling = [], set()
         for e in self.events:
-            page = self.page_of(e) or self.page_left(e)
+            page = self.page_of(e) or self.page_left(e) or (self.page_typed_on(e) if final else None)
             needs_tree = e['e'] in ('focusin', 'keydown')
             if page is None or (needs_tree and not final and (e['t'] > t or e['t'] > page.last['t'])) or page.uid in scrolling:
                 waiting.append(e); continue      # what happens after a focus move that waits for the browser's scroll waits too: NVDA is told a page's events in the order they happened (a key typed after the Tab is typed into the field the Tab came to)
