@@ -24,6 +24,8 @@
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
 # ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 8; under `atomaut budget run` no more than
 # the jobs leased, the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read in min(8, jobs) SHARDS by default (the opening line of each build says how many and why); SHARDS=<n> overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB and never capped, and one reading runs at a time (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
+# The scope runs under pass_scope.py (A11-874): however the pass ends, nothing it started is left running. It works in <out dir>.unfinished, moved into <out dir> once it is finished, and reads into readings/unfinished/,
+# renamed to readings/pass-<n> once every build was read. A pass that failed leaves what <out dir> holds as it was. No script deletes unfinished readings.
 set -eu
 refused() { echo "dev_loop.sh: $*" >&2; exit 2; }
 forms() {
@@ -70,24 +72,21 @@ read_arguments "$@"
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
 # The run always starts itself in a scope of its own: the caller's control group, however it is limited, is not the run's. Inside it (--in-scope) the kernel is asked whether it is held so, and a scope that is
 # not ends the run.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+. "$HERE/pass_scope.sh"
 CGROUP="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)"
-GIB=1073741824
-# the bytes of a line of /proc/meminfo, less the 8 GB left to the rest of the host
-less_headroom() { cat /proc/meminfo | awk -v field="$1:" -v gib="$GIB" '$1 == field { printf "%.0f", $2 * 1024 - 8 * gib }'; }
 held() {
   high="$(cat "$CGROUP/memory.high" 2>/dev/null || true)"; max="$(cat "$CGROUP/memory.max" 2>/dev/null || true)"
   case "$high" in ''|*[!0-9]*) return 1 ;; esac
   [ "$max" = max ] && [ "$high" -le "$(less_headroom MemTotal)" ]
 }
 if [ -z "$IN_SCOPE" ]; then
-  room="$(less_headroom MemAvailable)"
-  [ "$room" -ge $((4 * GIB)) ] || { echo "dev_loop.sh: less than 4 GB is free beside the 8 GB left to the host: not read" >&2; exit 1; }
-  exec systemd-run --user --scope --quiet -p MemoryHigh="$room" -p OOMPolicy=continue sh "$0" --in-scope "$@"
+  properties="$(memory_rule)" || { echo "dev_loop.sh: not read" >&2; exit 1; }
+  exec_in_pass_scope "$properties" sh "$0" --in-scope "$@"
 fi
 held || { echo "dev_loop.sh: the scope did not hold the run's memory back: not read" >&2; exit 1; }
 # Chromium asks systemd, over the session bus, for a scope of its own for itself and its children: out of this one and of its cap. With no bus it stays.
 export DBUS_SESSION_BUS_ADDRESS=disabled:
-HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/budget.sh"
 MW="$(cd "$HERE/.." && pwd)"
 HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
@@ -101,7 +100,9 @@ if [ -n "$ONLY" ]; then
   selected="$(python3 "$HERE/only_pages.py" select "$ONLY" --out "$OUT" ${BEFORE:+--before "$BEFORE"})" || exit 2
   BEFORE="$(printf '%s\n' "$selected" | sed -n 1p)"; ASKED="$(printf '%s\n' "$selected" | sed -n 2p)"; GUARD="$(printf '%s\n' "$selected" | sed -n 3p)"
 fi
-mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+mkdir -p "$OUT"; RESULTS="$(cd "$OUT" && pwd)"
+# from here $OUT is where the pass works: it is moved into $RESULTS, the out dir asked for, when the pass is finished (finish)
+OUT="$RESULTS.unfinished"
 START=$(date +%s)
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 # the commit that is built and read, taken before the build touches the tree
@@ -132,30 +133,61 @@ while read -r dir rest; do
   case " $rest " in *" secondary "*) ;; *) PRIMARY_DIRS="$PRIMARY_DIRS $MW/$dir" ;; esac
 done < "$MW/results/dev-loop/rounds.txt"
 [ -n "$ROUND_DIRS" ] || { echo "dev_loop.sh: no round to read or score (--primary-only leaves none that was read elsewhere)" >&2; exit 2; }
-# the run's own list: results/dev-loop/dev-pages.json is the committed list of the live pages, which the macOS workflow reads, and no run writes it
-mkdir -p "$OUT"; PAGES="$OUT/dev-pages.json"
-# shellcheck disable=SC2086
-python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
-[ -z "$ONLY" ] || python3 "$HERE/dev_loop.py" only "$PAGES" "$ASKED${GUARD:+,$GUARD}" || exit 2
 
+UNFINISHED_BUILD="$HOME_DIR/build.unfinished"      # there while a build runs, and after one that was stopped
+FINISHED_READINGS=""      # the name a reading that reads every build is given
 if [ -z "$SCORE_ONLY" ]; then
   # one reading at a time on this host, whatever DEV_LOOP_HOME it works in: the lock is held while this shell or a reading of its runs (the servers it starts close it)
   mkdir -p "$HOME/.local/share/a11ign"; exec 9> "$HOME/.local/share/a11ign/dev-loop-reading.lock"
   flock -n 9 || { echo "dev_loop.sh: another reading is running: one at a time" >&2; exit 2; }
+  [ -n "$BUILD" ] || [ ! -f "$UNFINISHED_BUILD" ] || { echo "dev_loop.sh: the last build was stopped part way ($UNFINISHED_BUILD): run without --no-build" >&2; exit 2; }
   : "${PASS:=$(ls "$HOME_DIR/readings" 2>/dev/null | sed -n 's/^pass-//p' | sort -n | tail -1 | awk '{print $1 + 1}')}"; : "${PASS:=0}"
-  READINGS="$HOME_DIR/readings/pass-$PASS"
-  [ ! -d "$READINGS" ] || { echo "dev_loop.sh: $READINGS exists: a pass is read once (give --pass <n>, or remove it)" >&2; exit 2; }
+  FINISHED_READINGS="$HOME_DIR/readings/pass-$PASS"
+  [ ! -d "$FINISHED_READINGS" ] || { echo "dev_loop.sh: $FINISHED_READINGS exists: a pass is read once (give --pass <n>, or remove it)" >&2; exit 2; }
+  READINGS="$HOME_DIR/readings/unfinished/pass-$PASS-$(date -u +%Y%m%dT%H%M%SZ)-$$"
 else
   READINGS="$(cd "$SCORE_ONLY" && pwd)"
   [ ! -f "$READINGS/only.txt" ] || { echo "dev_loop.sh: $READINGS holds only the pages of --only $(cat "$READINGS/only.txt"): it is not scored" >&2; exit 2; }
 fi
-# from here the run is not refused: what an earlier --only run left in this out dir must not stand for this one
-rm -f "${OUT:?}/only-pages.txt" "${OUT:?}/only-pages.json"; rm -rf "${OUT:?}/only"
-[ -z "$ONLY" ] || rm -f "${OUT:?}/pass.json"
+# readings made elsewhere are scored beside the Linux pass that filled the out dir, from its tables: that pass's out dir is what this one starts from
+[ -z "$ELSEWHERE" ] || [ -f "$RESULTS/linux-readings.txt" ] || { echo "dev_loop.sh: score $READING into the out dir of a Linux pass over the same rounds" >&2; exit 2; }
+# from here the run is not refused
+rm -rf "${OUT:?}"
+mkdir -p "$OUT"
+[ -z "$ELSEWHERE" ] || cp -a "$RESULTS/." "$OUT"      # `/.`: an out dir that is a symlink is copied, not linked to
+rm -f "${OUT:?}/only-pages.txt" "${OUT:?}/only-pages.json"; rm -rf "${OUT:?}/only"      # of the copy: an earlier --only run's must not stand for this one
+
+# ---- however the pass ends: what it serves is stopped and it says where an unfinished one left its files. What else it started, pass_scope.py kills
+MIRROR=""; SERVERS_UP=""
+on_exit() {
+  [ -z "$MIRROR" ] || kill "$MIRROR" 2>/dev/null || true
+  [ -z "$SERVERS_UP" ] || stop_frozen
+  # the folder is gone once the pass's files are moved, also where a signal ends the script before it has said so
+  [ ! -d "$OUT" ] || [ "$OUT" = "$RESULTS" ] || echo "dev_loop.sh: not finished: what it wrote is in $OUT, and $RESULTS holds no new result" >&2
+  [ ! -d "$OUT" ] || [ "$OUT" = "$RESULTS" ] || [ -z "$FINISHED_READINGS" ] || [ ! -d "$READINGS" ] || echo "dev_loop.sh: its readings are in $READINGS" >&2
+}
+trap on_exit EXIT
+trap 'exit 130' INT TERM
+
+# ---- what the pass wrote, moved into the out dir asked for. The files that say a pass is whole go last; units/ and only/ are made anew
+finish() {
+  if [ -n "$SERVERS_UP" ]; then stop_frozen; SERVERS_UP=""; fi      # before the move: it takes this host's address out of the logs
+  borrowed=borrowed-servers.jsonl; [ -z "$SCORE_ONLY" ] || borrowed=""      # a pass that only scores borrowed nothing: the reading pass's record stays
+  # shellcheck disable=SC2086
+  python3 "$HERE/pass_scope.py" promote "$OUT" "$RESULTS" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace only units $borrowed
+  OUT="$RESULTS"
+}
+
+# the run's own list: results/dev-loop/dev-pages.json is the committed list of the live pages, which the macOS workflow reads, and no run writes it
+PAGES="$OUT/dev-pages.json"
+# shellcheck disable=SC2086
+python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
+[ -z "$ONLY" ] || python3 "$HERE/dev_loop.py" only "$PAGES" "$ASKED${GUARD:+,$GUARD}" || exit 2
 
 # ---- the package of the working tree, in one project for each build
 build_and_install() {
   mkdir -p "$HOME_DIR/bundle" "$HOME_DIR/pack" "$HOME_DIR/projects"
+  : > "$UNFINISHED_BUILD"
   rm -f "$HOME_DIR"/bundle/*.xz "$HOME_DIR"/bundle/*.sha256 "$HOME_DIR"/bundle/pin-*.json "$HOME_DIR"/pack/*.tgz
   stamp "bundle"; sh "$MW/bundle/build.sh" linux-x64 "$HOME_DIR/bundle" > "$OUT/build.log" 2>&1
   stamp "package"
@@ -166,9 +198,7 @@ build_and_install() {
   mkdir -p "$HOME_DIR/mirror"; ln -sfn "$HOME_DIR/bundle" "$HOME_DIR/mirror/v$version"      # a mirror lays a Release out as <host>/v<version>/<file>
   port=$((20000 + $$ % 20000))
   (cd "$HOME_DIR/mirror" && exec python3 -m http.server "$port" --bind 127.0.0.1 > /dev/null 2>&1) 9>&- &
-  mirror=$!
-  trap 'kill "$mirror" 2>/dev/null || true' EXIT
-  trap 'exit 130' INT TERM
+  MIRROR=$!
   sleep 1
   stamp "projects"
   for spec in $BUILDS; do
@@ -183,7 +213,8 @@ build_and_install() {
     rm -rf "${cache:?}"      # the bundle is re-installed: a cache that holds an older one of the same version is not read
     (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$cache" ANNOUNCEMENT_EMULATOR_DOWNLOAD_HOST="http://127.0.0.1:$port" npx foresay install) >> "$OUT/build.log" 2>&1
   done
-  kill "$mirror" 2>/dev/null || true; trap - EXIT
+  kill "$MIRROR" 2>/dev/null || true; MIRROR=""
+  rm -f "${UNFINISHED_BUILD:?}"
 }
 
 # ---- the board gave no job for too long (budget.sh, 75): nothing more is started, so that `atomaut budget run` ends and returns the lease (A11-868). A build already read stays in the readings folder.
@@ -228,14 +259,14 @@ choose_shards() {
 # ---- a round of saved pages (it has a frozen-pages.json) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
 # The snapshots stay on this host (they are third parties' pages, never committed): $FROZEN_HOME/snapshots, as `frozen_pages.sh record` made them. The server binds the address the fleet was given
 # (FROZEN_BIND, else the one in $FROZEN_HOME/serve.json), so that a page is as secure or not for this browser as it was for the fleet's. SERVED_PAGES is the pages file the browser reads: it holds the address,
-# so it is a temporary file, and the logs of the out dir are written again without it. `read_pages` is called where `set -e` is off, so each step here ends the script itself.
+# so it is a file under the loop's home (one file, as one reading runs at a time), which the next pass writes over, and the logs of the out dir are written again without it. `read_pages` is called where `set -e` is off, so each step here ends the script itself.
 serve_frozen() {
   SERVED_PAGES="$PAGES"; BIND=""
   grep -q '"http://capture-host:' "$PAGES" || return 0
   export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/frozen-pages}"
   BIND="${FROZEN_BIND:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$FROZEN_HOME/serve.json")}" || exit 1
   [ -n "$BIND" ] || { echo "dev_loop.sh: no address to serve the saved pages on (FROZEN_BIND)" >&2; exit 1; }
-  SERVED_PAGES="$(mktemp)" || exit 1
+  mkdir -p "$HOME_DIR" || exit 1; SERVED_PAGES="$HOME_DIR/served-pages.json"
   sed "s/\/\/capture-host:/\/\/$BIND:/g" "$PAGES" > "$SERVED_PAGES" || exit 1
   # the shared server (A11-722) is a service no run owns: it is read as it is, and never started or stopped here. Where none runs (CI, another host) this run serves its own, as before.
   STARTED_SERVER=0
@@ -243,8 +274,7 @@ serve_frozen() {
     sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log" 9>&- || { rm -f "${SERVED_PAGES:?}"; echo "dev_loop.sh: the snapshot server did not start (is another running? see middleware/results/frozen-pages/README.md)" >&2; exit 1; }
     STARTED_SERVER=1
   fi
-  trap stop_frozen EXIT
-  trap 'exit 130' INT TERM
+  SERVERS_UP=1
   serve_extra_homes
 }
 
@@ -403,6 +433,13 @@ read_pages() {
 keep_recordings() {
   [ -z "${AE_SWEEP_PLANS:-}" ] || cp "$AE_SWEEP_PLANS" "$READINGS/sweep-plans.json" || return 1
   python3 "$HERE/replay_pass.py" index "$READINGS" "$BIND" $BUILDS || { echo "dev_loop.sh: the recordings were not indexed" >&2; return 1; }
+}
+
+# ---- every build was read: the reading is given its finished name, and its recordings are pointed at
+name_reading() {
+  mv -T "$READINGS" "$FINISHED_READINGS" || exit 1
+  READINGS="$FINISHED_READINGS"
+  [ -n "$RECORD" ] || return 0
   if [ -z "$ONLY" ]; then      # a full replay takes recordings/current: the recordings of a few pages are never it
     mkdir -p "$HOME_DIR/recordings"; ln -sfn "$READINGS" "$HOME_DIR/recordings/current"
     stamp "recordings kept in $READINGS"
@@ -416,7 +453,6 @@ score() {
   scored_args=""
   linux_readings=""      # readings made elsewhere are scored beside the Linux pass that filled this out dir
   if [ -n "$SCORE_ONLY" ] && [ "${READING:-$LINUX}" != "$LINUX" ]; then
-    [ -f "$OUT/linux-readings.txt" ] || { echo "dev_loop.sh: score $READING into the out dir of a Linux pass over the same rounds" >&2; exit 2; }
     linux_readings="$(cat "$OUT/linux-readings.txt")"
   fi
   builds=""; for spec in $BUILDS; do builds="$builds ${spec%%=*}"; done
@@ -440,11 +476,13 @@ tidy_older_passes() {
 read_and_score_pages() {
   read_status=0; read_pages || read_status=$?
   [ -f "$READINGS/only.txt" ] || exit "$read_status"      # no build was kept: there is nothing to score
+  [ "$read_status" -ne 0 ] || name_reading      # a build that was not read leaves the reading, and what is scored of it, unfinished
   printf '{ "pass": "%s", "only": "%s", "workers": %s, "readings": "%s" }\n' "${PASS:-}" "$ASKED" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$READINGS" > "$OUT/pass.json"
   stamp "scoring these pages, before and after"
   python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
   wall=$(( $(date +%s) - START ))
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --seconds "$wall"
+  [ "$read_status" -ne 0 ] || finish
   echo "wall time: $((wall / 60)) min $((wall % 60)) s"
   tidy_older_passes
   exit "$read_status"
@@ -453,11 +491,17 @@ read_and_score_pages() {
 if [ -z "$SCORE_ONLY" ]; then
   [ -z "$BUILD" ] || build_and_install
   [ -z "$ONLY" ] || read_and_score_pages
-  ALL_READ=1; read_pages || { ALL_READ=""; echo "dev_loop.sh: a reading was not kept; the figure below is of those that were" >&2; }
-  printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
+  read_status=0; read_pages || read_status=$?
   # said and kept, so that a pass in which the cap killed something is not judged as if it had not
   killed="$(cat "$CGROUP/memory.events" 2>/dev/null | awk '$1 == "oom_kill" {print $2}')"
   echo "processes killed at the memory cap: ${killed:-unknown}"
+  [ "$read_status" -eq 0 ] || { echo "dev_loop.sh: a reading was not kept, so the pass is not scored" >&2; exit "$read_status"; }
+  name_reading
+  printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
+fi
+# a reading of this loop, scored again (its scoring failed, say): the out dir names it as the reading pass would have, for the scoring of the macOS ones beside it
+if [ -n "$SCORE_ONLY" ] && [ "$READING" = "$LINUX" ]; then
+  case "$READINGS" in "$HOME_DIR"/readings/*) printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt" ;; esac
 fi
 stamp "scoring"
 score
@@ -466,10 +510,10 @@ wall=$(( $(date +%s) - START ))
 [ -n "$linux_readings" ] || printf '{ "pass": "%s", "workers": %s, "wallSeconds": %s, "readings": "%s", "scoreOnly": %s, "memoryKills": %s }\n' "${PASS:-}" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$wall" "$READINGS" "$([ -n "$SCORE_ONLY" ] && echo true || echo false)" "${killed:-null}" > "$OUT/pass.json"
 if [ -n "$FULL" ]; then
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --full "$FULL"
-  # the default BEFORE of --only: a pass of every build (not one of a chosen DEV_LOOP_BUILDS) that read and scored them all
-  if [ -n "$ALL_READ" ] && [ -z "${DEV_LOOP_BUILDS:-}" ]; then
-    python3 "$HERE/only_pages.py" remember "$OUT" || echo "dev_loop.sh: this pass is not named as the last full one" >&2
-  fi
+fi
+finish
+if [ -n "$FULL" ] && [ -z "${DEV_LOOP_BUILDS:-}" ]; then      # the default BEFORE of --only: a pass of every build (not one of a chosen DEV_LOOP_BUILDS), which is here only if it read them all
+  python3 "$HERE/only_pages.py" remember "$OUT" || echo "dev_loop.sh: this pass is not named as the last full one" >&2
 fi
 echo "wall time: $((wall / 60)) min $((wall % 60)) s ($(cat "$OUT/workers.txt" 2>/dev/null || echo 0) workers)"
 # the table of units and its pages (units/README.md), a debugging aid: the figure is what a pass is for, so a failure here is told and ends nothing

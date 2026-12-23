@@ -405,7 +405,8 @@ def scored_sides(out_dir, readings_of, rounds, builds):
 
 def refuse_out_dir(out_dir, before):
     refuse_a_pass_folder(out_dir)
-    if os.path.realpath(out_dir) == os.path.realpath(before['out']): raise Refused(f'{out_dir} is the BEFORE pass itself: give an out dir of its own, so that nothing of BEFORE is written over')
+    # <out dir>.unfinished is where a run into <out dir> works (A11-874): it is removed as the run starts
+    if os.path.realpath(before['out']) in (os.path.realpath(out_dir), os.path.realpath(out_dir + '.unfinished')): raise Refused(f'{out_dir} is the BEFORE pass itself: give an out dir of its own, so that nothing of BEFORE is written over')
 
 
 def chosen_to_score(readings, selector, named_before):

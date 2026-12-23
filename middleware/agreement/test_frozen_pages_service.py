@@ -154,7 +154,8 @@ class RunsReadTheService(unittest.TestCase):
         pages = os.path.join(self.root, 'pages.json'); open(pages, 'w').write('{"url": "http://capture-host:18100/"}')
         out = os.path.join(self.root, 'out'); os.makedirs(out)
         code = ('set -eu\nHERE="$ROOT"; PAGES="$ROOT/pages.json"; OUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; FROZEN_BIND=127.0.0.1; FROZEN_HOME="$ROOT/home"\n'
-                + self.function('dev_loop.sh', '^serve_frozen()', '^}') + self.function('dev_loop.sh', '^serve_extra_homes()', '^}') + self.function('dev_loop.sh', '^stop_frozen()', '^}') + 'serve_frozen\n')
+                + self.function('dev_loop.sh', '^serve_frozen()', '^}') + self.function('dev_loop.sh', '^serve_extra_homes()', '^}') + self.function('dev_loop.sh', '^stop_frozen()', '^}')
+                + self.function('dev_loop.sh', '^on_exit()', '^}') + 'MIRROR=""; SERVERS_UP=""; RESULTS="$OUT"; FINISHED_READINGS=""\ntrap on_exit EXIT\nserve_frozen\n')      # the server is stopped as the pass ends
         return subprocess.run(['sh', '-c', code], env={**os.environ, 'ROOT': self.root, 'SERVING': '1' if serving else '0'}, capture_output=True, text=True, timeout=60)
 
     def test_dev_loop_on_live_pages_serves_nothing_and_needs_no_serve_json_in_a_private_home(self):
