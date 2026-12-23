@@ -48,3 +48,12 @@ NVDA's objects had no children in the emulator (`winUser.isDescendantWindow` was
 ## Before and after
 
 **The kept readings, replayed** by `main`'s predictor and by this one (the same browser input): 21,711 records before and 21,723 after. The differences are 12 `alert` speech records and the wording of 62 `silent-dialog` flags, whose number is the same. No load, focus, typed or sweep record differs.
+
+**The affected pages in both browsers:** `dev_loop.sh --only` over the 23 pages above and the guard pages, one reading, against pass `owner-2` (commit `6a5f16df`).
+
+| Chromium | Units agreeing on the 23 pages, before | After | Of |
+|---|---|---|---|
+| 160.0.8195.19 | 5,439 | 5,433 | 5,528 |
+| 159.0.8154.6 | 5,438 | 5,449 | 5,528 |
+
+The guard pages gained no miss. Units moved both ways (18128, 18139, 18141, 18170): a `selected` or `expanded` state, a `clickable`, a carousel's link. **None is this change's**: the new readings, replayed by `main`'s predictor and by this one, give the same load, focus, typed and sweep records in both browsers, and differ only in 25 `alert` records and the wording of 15 `silent-dialog` flags. They are the live page differing between two readings.
