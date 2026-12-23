@@ -156,10 +156,10 @@ mkdir -p "$OUT"
 rm -f "${OUT:?}/only-pages.txt" "${OUT:?}/only-pages.json"; rm -rf "${OUT:?}/only"      # of the copy: an earlier --only run's must not stand for this one
 
 # ---- however the pass ends: what it serves is stopped and it says where an unfinished one left its files. What else it started, pass_scope.py kills
-MIRROR=""; SERVING=""
+MIRROR=""; SERVERS_UP=""
 on_exit() {
   [ -z "$MIRROR" ] || kill "$MIRROR" 2>/dev/null || true
-  [ -z "$SERVING" ] || stop_frozen
+  [ -z "$SERVERS_UP" ] || stop_frozen
   # the folder is gone once the pass's files are moved, also where a signal ends the script before it has said so
   [ ! -d "$OUT" ] || [ "$OUT" = "$RESULTS" ] || echo "dev_loop.sh: not finished: what it wrote is in $OUT, and $RESULTS holds no new result" >&2
   [ ! -d "$OUT" ] || [ "$OUT" = "$RESULTS" ] || [ -z "$FINISHED_READINGS" ] || [ ! -d "$READINGS" ] || echo "dev_loop.sh: its readings are in $READINGS" >&2
@@ -169,7 +169,7 @@ trap 'exit 130' INT TERM
 
 # ---- what the pass wrote, moved into the out dir asked for. The files that say a pass is whole go last; units/ and only/ are made anew
 finish() {
-  if [ -n "$SERVING" ]; then stop_frozen; SERVING=""; fi      # before the move: it takes this host's address out of the logs
+  if [ -n "$SERVERS_UP" ]; then stop_frozen; SERVERS_UP=""; fi      # before the move: it takes this host's address out of the logs
   borrowed=borrowed-servers.jsonl; [ -z "$SCORE_ONLY" ] || borrowed=""      # a pass that only scores borrowed nothing: the reading pass's record stays
   # shellcheck disable=SC2086
   python3 "$HERE/pass_scope.py" promote "$OUT" "$RESULTS" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace only units $borrowed
@@ -272,7 +272,7 @@ serve_frozen() {
     sh "$HERE/frozen_pages.sh" serve-start "$BIND" 18100 > "$OUT/serve.log" 9>&- || { rm -f "${SERVED_PAGES:?}"; echo "dev_loop.sh: the snapshot server did not start (is another running? see middleware/results/frozen-pages/README.md)" >&2; exit 1; }
     STARTED_SERVER=1
   fi
-  SERVING=1
+  SERVERS_UP=1
   serve_extra_homes
 }
 
