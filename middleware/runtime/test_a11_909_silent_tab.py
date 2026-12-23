@@ -1,8 +1,9 @@
 """A11-909: the fleet records a stop for each Tab press of its walk, and Foresay only for a `focusin`. A Tab that moves the focus to no new element (to the document, or an editor or combo box that keeps it) was a stop the
 agreement measure found missing. It is told from the tree read after the Tab, with what NVDA+Tab says of it and no utterance.
 
-No NVDA: the predictor runs on the stand-ins of `test_node_loss.py`, which say nothing; NVDA+Tab is stood in for too."""
-import unittest
+No NVDA: the predictor runs on the stand-ins of `test_node_loss.py`, which say nothing; NVDA+Tab is stood in for too, and so is `shapes`, which reads NVDA's source."""
+import sys, types, unittest
+from unittest import mock
 
 import predict
 from test_lost_events import Predicting, focus, key, page_tree
@@ -27,6 +28,7 @@ class Telling(Predicting):
 
     def setUp(self):
         super().setUp()
+        patch = mock.patch.dict(sys.modules, {'shapes': types.SimpleNamespace(shape_of=lambda phrase: ())}); patch.start(); self.addCleanup(patch.stop)      # `speak` imports it for a record
         self.predictor = predict.Predictor(self.records.append, report_focus=self.REPORT_FOCUS)
         self.predictor.repeat_focus = lambda: 'what NVDA+Tab says'
 
