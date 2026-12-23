@@ -1,0 +1,154 @@
+tree source: devtools
+pages 40: no passive reading 10, comparable 29, not comparable 1
+  no passive reading: https://sligococo.ie/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.merrimack.edu/: headings (budget/budget), links (budget/budget), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.richmondhill.ca/: landmarks (exhausted/budget), links (budget/met), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://sahanjournal.com/: headings (budget/budget), landmarks (budget/budget), links (budget/budget)
+  no passive reading: https://svgomg.net/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://owu.edu/: headings (budget/budget), landmarks (exhausted/budget), links (budget/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://saddlebackleather.com/: graphics (budget/met), links (budget/met), lists (exhausted/budget)
+  unstable channels on https://saddlebackleather.com/: typed
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.primalkitchen.com/: landmarks (budget/budget), graphics (budget/met), links (budget/budget), lists (exhausted/budget)
+  no passive reading: https://floodlightnews.org/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.otterbein.edu/: headings (budget/met), links (budget/met), lists (exhausted/budget)
+  no passive reading: https://risingkashmir.com/ 
+  not comparable: https://explainshell.com/ {'title': ['explainshell com match command line argu', 'just a moment'], 'heading': [1, 2], 'link': [13, 2]}
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.barrie.ca/: landmarks (budget/budget), links (budget/met), lists (exhausted/budget)
+  no passive reading: https://www.firemountaingems.com/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.peterborough.ca/: links (budget/met), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://wvpublic.org/: headings (budget/met), links (budget/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://formatter.org/: headings (budget/met), links (budget/budget), lists (exhausted/budget)
+  no passive reading: https://www.medicinehat.ca/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.regis.edu/: lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.augustana.edu/: headings (budget/met), landmarks (budget/budget), links (budget/budget)
+  no passive reading: https://www.finexusa.com/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.jcu.edu/: headings (budget/exhausted), landmarks (budget/budget), graphics (budget/budget), links (budget/met), lists (exhausted/budget)
+  unstable channels on https://www.jcu.edu/: headings
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://mountainstatespotlight.org/: landmarks (budget/budget), links (budget/met)
+  no passive reading: https://nextcloud.com/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://pflugervilletx.gov/: links (budget/met), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.holycross.edu/: links (budget/met), lists (exhausted/budget)
+  no passive reading: https://boody.com/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.cambridgeday.com/: headings (budget/budget), landmarks (budget/budget), links (budget/budget), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.thunderbay.ca/: landmarks (budget/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://mta.ca/: landmarks (budget/budget), links (budget/met), lists (exhausted/budget)
+  unstable channels on https://mta.ca/: landmarks, links
+  no passive reading: https://www.colgate.edu/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://beadaholique.com/: headings (budget/budget), landmarks (budget/budget), formFields (budget/exhausted), links (budget/budget)
+  sweeps the fleet did not finish on https://beadaholique.com/: graphics (deadline/deadline)
+  unstable channels on https://beadaholique.com/: graphics
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.gardeners.com/: headings (budget/budget), formFields (budget/budget), graphics (budget/budget), links (budget/budget)
+  unstable channels on https://www.gardeners.com/: stops
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.concordmonitor.com/: headings (budget/budget), landmarks (budget/budget), formFields (budget/exhausted), links (budget/budget), lists (exhausted/budget)
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      0 / 29      0.0% |    29 / 29    100.0% |    29 / 29    100.0%  title
+   2105 / 2293   91.8% |  2293 / 2293  100.0% |  4401 / 4401  100.0%  stops
+     14 / 15     93.3% |    15 / 15    100.0% |    28 / 28    100.0%  field
+     84 / 84    100.0% |    84 / 84    100.0% |   162 / 162   100.0%  typed
+    563 / 623    90.4% |   623 / 623   100.0% |   624 / 624   100.0%  headings
+    139 / 183    76.0% |   183 / 183   100.0% |   192 / 192   100.0%  landmarks
+    277 / 321    86.3% |   321 / 321   100.0% |   452 / 452   100.0%  formFields
+    224 / 258    86.8% |   258 / 258   100.0% |   271 / 271   100.0%  graphics
+   1607 / 1752   91.7% |  1752 / 1752  100.0% |  1766 / 1766  100.0%  links
+    128 / 144    88.9% |   144 / 144   100.0% |   144 / 144   100.0%  lists
+      0 / 9       0.0% |     9 / 9     100.0% |    25 / 25    100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+   1522 / 1620   94.0% |  1620 / 1620  100.0% |  2756 / 2756  100.0%  NAME + ROLE + STATE + STATE
+   1017 / 1090   93.3% |  1090 / 1090  100.0% |  1118 / 1118  100.0%  NAME + ROLE
+    250 / 283    88.3% |   283 / 283   100.0% |   264 / 264   100.0%  NAME + ROLE + ROLE + LEVEL
+    223 / 239    93.3% |   239 / 239   100.0% |   227 / 227   100.0%  NAME + ROLE + LEVEL
+    170 / 185    91.9% |   185 / 185   100.0% |   506 / 506   100.0%  NAME + ROLE + STATE
+    140 / 156    89.7% |   156 / 156   100.0% |   269 / 269   100.0%  NAME + ROLE + STATE + STATE + NAME
+    117 / 121    96.7% |   121 / 121   100.0% |   121 / 121   100.0%  NAME + ROLE + NAME
+    115 / 118    97.5% |   118 / 118   100.0% |   116 / 116   100.0%  NAME + ROLE + ROLE
+     86 / 115    74.8% |   115 / 115   100.0% |   193 / 193   100.0%  NAME
+     67 / 95     70.5% |    95 / 95    100.0% |    86 / 86    100.0%  ROLE + NAME + ROLE
+
+all channels: 5141 of 5711 units agreed = 90.0%
+with the 0 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 5141 of 5711 units agreed = 90.0%
+of those, 2232 units are of lists the fleet's sweep stopped on its step budget, compared with Foresay's walk made under the same plan (planned): 2024 agreed = 90.7%
+the 10 commonest shapes: 3707 of 4022 = 92.2%
+
+misses by cause (all channels): unexplained 379, no counterpart 156, order 24, prompt 7, history 4
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 40: no passive reading 10, comparable 29, not comparable 1
+  no passive reading: https://sligococo.ie/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.merrimack.edu/: headings (budget/budget), links (budget/budget), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.richmondhill.ca/: landmarks (exhausted/budget), links (budget/met), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://sahanjournal.com/: headings (budget/budget), landmarks (budget/budget), links (budget/budget)
+  no passive reading: https://svgomg.net/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://owu.edu/: headings (budget/budget), landmarks (exhausted/budget), links (budget/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://saddlebackleather.com/: graphics (budget/met), links (budget/met), lists (exhausted/budget)
+  unstable channels on https://saddlebackleather.com/: typed
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.primalkitchen.com/: landmarks (budget/budget), graphics (budget/met), links (budget/budget), lists (exhausted/budget)
+  no passive reading: https://floodlightnews.org/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.otterbein.edu/: headings (budget/met), links (budget/met), lists (exhausted/budget)
+  no passive reading: https://risingkashmir.com/ 
+  not comparable: https://explainshell.com/ {'title': ['explainshell com match command line argu', 'just a moment'], 'heading': [1, 2], 'link': [13, 2]}
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.barrie.ca/: landmarks (budget/budget), links (budget/met), lists (exhausted/budget)
+  no passive reading: https://www.firemountaingems.com/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.peterborough.ca/: links (budget/met), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://wvpublic.org/: headings (budget/met), links (budget/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://formatter.org/: headings (budget/met), links (budget/budget), lists (exhausted/budget)
+  no passive reading: https://www.medicinehat.ca/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.regis.edu/: lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.augustana.edu/: headings (budget/met), landmarks (budget/budget), links (budget/budget)
+  no passive reading: https://www.finexusa.com/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.jcu.edu/: headings (budget/exhausted), landmarks (budget/budget), graphics (budget/budget), links (budget/met), lists (exhausted/budget)
+  unstable channels on https://www.jcu.edu/: headings
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://mountainstatespotlight.org/: landmarks (budget/budget), links (budget/met)
+  no passive reading: https://nextcloud.com/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://pflugervilletx.gov/: links (budget/met), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.holycross.edu/: links (budget/met), lists (exhausted/budget)
+  no passive reading: https://boody.com/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.cambridgeday.com/: headings (budget/budget), landmarks (budget/budget), links (budget/budget), lists (exhausted/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.thunderbay.ca/: landmarks (budget/budget)
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://mta.ca/: landmarks (budget/budget), links (budget/met), lists (exhausted/budget)
+  unstable channels on https://mta.ca/: landmarks, links
+  no passive reading: https://www.colgate.edu/ 
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://beadaholique.com/: headings (budget/budget), landmarks (budget/budget), formFields (budget/exhausted), links (budget/budget)
+  sweeps the fleet did not finish on https://beadaholique.com/: graphics (deadline/deadline)
+  unstable channels on https://beadaholique.com/: graphics
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.gardeners.com/: headings (budget/budget), formFields (budget/budget), graphics (budget/budget), links (budget/budget)
+  unstable channels on https://www.gardeners.com/: stops
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on https://www.concordmonitor.com/: headings (budget/budget), landmarks (budget/budget), formFields (budget/exhausted), links (budget/budget), lists (exhausted/budget)
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+      0 / 29      0.0% |    29 / 29    100.0% |    29 / 29    100.0%  title
+   2254 / 2442   92.3% |  2442 / 2443  100.0% |  4562 / 4562  100.0%  stops
+     14 / 15     93.3% |    15 / 15    100.0% |    28 / 28    100.0%  field
+     89 / 89    100.0% |    89 / 89    100.0% |   168 / 168   100.0%  typed
+    580 / 650    89.2% |   650 / 652    99.7% |   646 / 646   100.0%  headings
+    145 / 189    76.7% |   189 / 190    99.5% |   199 / 199   100.0%  landmarks
+    277 / 321    86.3% |   321 / 321   100.0% |   452 / 452   100.0%  formFields
+    224 / 258    86.8% |   258 / 258   100.0% |   271 / 271   100.0%  graphics
+   1663 / 1810   91.9% |  1810 / 1811   99.9% |  1825 / 1825  100.0%  links
+    128 / 144    88.9% |   144 / 144   100.0% |   144 / 144   100.0%  lists
+      0 / 9       0.0% |     9 / 9     100.0% |    25 / 25    100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+   1650 / 1748   94.4% |  1748 / 1748  100.0% |  2885 / 2885  100.0%  NAME + ROLE + STATE + STATE
+   1056 / 1129   93.5% |  1129 / 1129  100.0% |  1159 / 1159  100.0%  NAME + ROLE
+    255 / 289    88.2% |   289 / 290    99.7% |   270 / 270   100.0%  NAME + ROLE + ROLE + LEVEL
+    225 / 242    93.0% |   242 / 242   100.0% |   229 / 229   100.0%  NAME + ROLE + LEVEL
+    178 / 193    92.2% |   193 / 193   100.0% |   520 / 520   100.0%  NAME + ROLE + STATE
+    140 / 156    89.7% |   156 / 156   100.0% |   269 / 269   100.0%  NAME + ROLE + STATE + STATE + NAME
+    117 / 121    96.7% |   121 / 121   100.0% |   121 / 121   100.0%  NAME + ROLE + NAME
+     91 / 120    75.8% |   120 / 120   100.0% |   199 / 199   100.0%  NAME
+    115 / 118    97.5% |   118 / 118   100.0% |   116 / 116   100.0%  NAME + ROLE + ROLE
+     68 / 96     70.8% |    96 / 96    100.0% |    87 / 87    100.0%  ROLE + NAME + ROLE
+
+all channels: 5374 of 5956 units agreed = 90.2%
+with the 5 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 5377 of 5961 units agreed = 90.2%
+  fleet-differs on https://www.jcu.edu/: headings 2
+  fleet-differs on https://mta.ca/: landmarks 1, links 1
+  fleet-differs on https://www.gardeners.com/: stops 1
+of those, 2323 units are of lists the fleet's sweep stopped on its step budget, compared with Foresay's walk made under the same plan (planned): 2103 agreed = 90.5%
+figure with the 1 units of lists the fleet's sweep did not finish (unfinished-sweep, in no figure) counted too: 5375 of 5957 units agreed = 90.2%
+  unfinished sweep on https://beadaholique.com/: graphics 1
+the 10 commonest shapes: 3895 of 4212 = 92.5%
+
+misses by cause (all channels): unexplained 382, no counterpart 163, order 24, prompt 9, history 4

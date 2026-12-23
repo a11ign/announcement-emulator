@@ -210,5 +210,222 @@
     "http://capture-host:18924/"
    ]
   }
+ },
+ "macos": {
+  "devtools-macos/159.0.8154.6": {
+   "reading": "devtools-macos",
+   "set": "held-out",
+   "chromium": "159.0.8154.6",
+   "run": 1,
+   "startedAt": "2026-12-23T12:35:58Z",
+   "finishedAt": "2026-12-23T14:11:35Z",
+   "workers": [
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    },
+    {
+     "chromium": "159.0.8154.6",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 159.0.8154.6 (Playwright 1.65.1, 1.65.2), devtools: 87.4% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/159.0.8154.6/devtools-macos/)"
+    }
+   ],
+   "shards": 3,
+   "playwright": "1.65.2",
+   "where": "devtools-macos",
+   "tests": 30,
+   "wallMs": 651226,
+   "lostEvents": {
+    "total": 56,
+    "byCause": {
+     "ignored": 28,
+     "same-node": 1
+    },
+    "pages": {
+     "https://webhook.site/": 6,
+     "https://explainshell.com/": 23
+    }
+   },
+   "sweeps": {
+    "skipped": 0,
+    "noSweep": [],
+    "emptyLoad": []
+   },
+   "stops": {
+    "https://www.merrimack.edu/": 158,
+    "https://owu.edu/": 158,
+    "https://webhook.site/": 146,
+    "https://explainshell.com/": 68,
+    "https://www.peterborough.ca/": 159,
+    "https://www.regis.edu/": 158,
+    "https://reddeer.ca/": 156,
+    "https://markdownlivepreview.com/": 9,
+    "https://www.cambridgeday.com/": 158,
+    "https://beadaholique.com/": 159,
+    "https://www.richmondhill.ca/": 159,
+    "https://saddlebackleather.com/": 159,
+    "https://orebro.se/": 162,
+    "https://cdnjs.com/": 154,
+    "https://wvpublic.org/": 158,
+    "https://www.surefire.com/": 158,
+    "https://www.jcu.edu/": 159,
+    "https://pflugervilletx.gov/": 284,
+    "https://www.thunderbay.ca/": 159,
+    "https://www.gardeners.com/": 161,
+    "https://sahanjournal.com/": 160,
+    "https://www.primalkitchen.com/": 160,
+    "https://www.otterbein.edu/": 158,
+    "https://www.barrie.ca/": 157,
+    "https://formatter.org/": 159,
+    "https://www.augustana.edu/": 158,
+    "https://mountainstatespotlight.org/": 157,
+    "https://www.holycross.edu/": 158,
+    "https://mta.ca/": 159,
+    "https://www.concordmonitor.com/": 162
+   },
+   "unfinished": [
+    "https://orebro.se/"
+   ]
+  },
+  "devtools-macos/160.0.8195.19": {
+   "reading": "devtools-macos",
+   "set": "held-out",
+   "chromium": "160.0.8195.19",
+   "run": 1,
+   "startedAt": "2026-12-23T13:42:46Z",
+   "finishedAt": "2026-12-23T14:35:58Z",
+   "workers": [
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    },
+    {
+     "chromium": "160.0.8195.19",
+     "treeSource": "devtools",
+     "agreement": "agreement measured for Chromium 160.0.8195.19 (Playwright 1.66.0), devtools: 88.2% of 3214 units on 22 held-out pages, 2026-12-17; two NVDA readings of the same pages agree on 96.7% (middleware/results/production-exam-3/held-out/160.0.8195.19/devtools-macos/)"
+    }
+   ],
+   "shards": 4,
+   "playwright": "1.66.0",
+   "where": "devtools-macos",
+   "tests": 40,
+   "wallMs": 582939,
+   "lostEvents": {
+    "total": 67,
+    "byCause": {
+     "ignored": 32
+    },
+    "pages": {
+     "https://nextcloud.com/": 2,
+     "https://webhook.site/": 6,
+     "https://explainshell.com/": 24
+    }
+   },
+   "sweeps": {
+    "skipped": 0,
+    "noSweep": [
+     "https://sligococo.ie/"
+    ],
+    "emptyLoad": []
+   },
+   "stops": {
+    "https://sligococo.ie/": 0,
+    "https://svgomg.net/": 157,
+    "https://floodlightnews.org/": 154,
+    "https://risingkashmir.com/": 160,
+    "https://www.firemountaingems.com/": 166,
+    "https://www.medicinehat.ca/": 160,
+    "https://www.finexusa.com/": 161,
+    "https://nextcloud.com/": 158,
+    "https://boody.com/": 161,
+    "https://www.colgate.edu/": 158,
+    "https://www.merrimack.edu/": 158,
+    "https://owu.edu/": 158,
+    "https://webhook.site/": 146,
+    "https://explainshell.com/": 66,
+    "https://www.peterborough.ca/": 159,
+    "https://www.regis.edu/": 158,
+    "https://reddeer.ca/": 156,
+    "https://markdownlivepreview.com/": 9,
+    "https://www.cambridgeday.com/": 158,
+    "https://beadaholique.com/": 159,
+    "https://www.richmondhill.ca/": 159,
+    "https://saddlebackleather.com/": 158,
+    "https://orebro.se/": 162,
+    "https://cdnjs.com/": 154,
+    "https://wvpublic.org/": 158,
+    "https://www.surefire.com/": 158,
+    "https://www.jcu.edu/": 159,
+    "https://pflugervilletx.gov/": 284,
+    "https://www.thunderbay.ca/": 159,
+    "https://www.gardeners.com/": 161,
+    "https://sahanjournal.com/": 160,
+    "https://www.primalkitchen.com/": 165,
+    "https://www.otterbein.edu/": 158,
+    "https://www.barrie.ca/": 157,
+    "https://formatter.org/": 159,
+    "https://www.augustana.edu/": 158,
+    "https://mountainstatespotlight.org/": 157,
+    "https://www.holycross.edu/": 158,
+    "https://mta.ca/": 159,
+    "https://www.concordmonitor.com/": 162
+   },
+   "unfinished": [
+    "https://sligococo.ie/",
+    "https://orebro.se/"
+   ]
+  }
  }
 }
