@@ -1,0 +1,801 @@
+{
+ "https://beadaholique.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 92,
+   "link": 213
+  }
+ },
+ "https://boody.com/": {
+  "caps": {
+   "formField": 39,
+   "frame": 6,
+   "graphic": 28,
+   "heading": 150,
+   "landmark": 6,
+   "link": 52,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 67
+  }
+ },
+ "https://cdnjs.com/": {
+  "caps": {
+   "formField": 150,
+   "frame": 13,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 13
+  },
+  "forward": {}
+ },
+ "https://explainshell.com/": {
+  "caps": {
+   "formField": 150,
+   "frame": 17,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 17
+  },
+  "forward": {}
+ },
+ "https://floodlightnews.org/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 150,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 52
+  }
+ },
+ "https://formatter.org/": {
+  "caps": {
+   "formField": 38,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 150,
+   "link": 51,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 26,
+   "link": 240
+  }
+ },
+ "https://markdownlivepreview.com/": {
+  "caps": {
+   "formField": 150,
+   "frame": 16,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 16
+  },
+  "forward": {}
+ },
+ "https://mountainstatespotlight.org/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 52
+  }
+ },
+ "https://mta.ca/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 60
+  }
+ },
+ "https://nextcloud.com/": {
+  "caps": {
+   "formField": 37,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 23,
+   "landmark": 150,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 87
+  }
+ },
+ "https://orebro.se/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {},
+  "head": {
+   "graphic": true
+  },
+  "meet": {
+   "graphic": 3
+  }
+ },
+ "https://owu.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 53,
+   "link": 97
+  }
+ },
+ "https://pflugervilletx.gov/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 55
+  }
+ },
+ "https://reddeer.ca/": {
+  "caps": {
+   "formField": 38,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 6
+  },
+  "forward": {}
+ },
+ "https://risingkashmir.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 25,
+   "heading": 23,
+   "landmark": 150,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 433,
+   "link": 789
+  }
+ },
+ "https://saddlebackleather.com/": {
+  "caps": {
+   "formField": 38,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 150,
+   "landmark": 150,
+   "link": 50,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 47,
+   "link": 71
+  }
+ },
+ "https://sahanjournal.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 62,
+   "link": 123
+  }
+ },
+ "https://sligococo.ie/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 41,
+   "link": 117
+  }
+ },
+ "https://svgomg.net/": {
+  "caps": {
+   "formField": 150,
+   "frame": 11,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 11
+  },
+  "forward": {}
+ },
+ "https://webhook.site/": {
+  "caps": {
+   "formField": 47,
+   "frame": 8,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 8
+  },
+  "forward": {}
+ },
+ "https://wvpublic.org/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 150,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 28,
+   "link": 106
+  }
+ },
+ "https://www.augustana.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 25,
+   "link": 112
+  }
+ },
+ "https://www.barrie.ca/": {
+  "caps": {
+   "formField": 39,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 52,
+   "list": 6
+  },
+  "forward": {
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 56
+  }
+ },
+ "https://www.cambridgeday.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 49,
+   "link": 98
+  }
+ },
+ "https://www.colgate.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 62
+  }
+ },
+ "https://www.concordmonitor.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 80,
+   "link": 202
+  }
+ },
+ "https://www.finexusa.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 27,
+   "link": 78
+  }
+ },
+ "https://www.firemountaingems.com/": {
+  "caps": {
+   "formField": 150,
+   "frame": 17,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 150,
+   "list": 17
+  },
+  "forward": {},
+  "head": {
+   "graphic": true
+  },
+  "meet": {
+   "graphic": 51
+  }
+ },
+ "https://www.gardeners.com/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "graphic": "fromTop",
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 117,
+   "heading": 59,
+   "link": 134
+  }
+ },
+ "https://www.holycross.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 65
+  }
+ },
+ "https://www.jcu.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 127,
+   "heading": 42,
+   "link": 91
+  }
+ },
+ "https://www.medicinehat.ca/": {
+  "caps": {
+   "formField": 40,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 54,
+   "list": 6
+  },
+  "forward": {
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 98
+  }
+ },
+ "https://www.merrimack.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 150,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 54,
+   "link": 105
+  }
+ },
+ "https://www.otterbein.edu/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 26,
+   "link": 88
+  }
+ },
+ "https://www.peterborough.ca/": {
+  "caps": {
+   "formField": 41,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 55,
+   "list": 7
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 71
+  }
+ },
+ "https://www.primalkitchen.com/": {
+  "caps": {
+   "formField": 39,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 150,
+   "landmark": 6,
+   "link": 51,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 104,
+   "link": 109
+  }
+ },
+ "https://www.regis.edu/": {
+  "caps": {
+   "formField": 40,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 6
+  },
+  "forward": {}
+ },
+ "https://www.richmondhill.ca/": {
+  "caps": {
+   "formField": 41,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 54,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 56
+  }
+ },
+ "https://www.surefire.com/": {
+  "caps": {
+   "formField": 37,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 150,
+   "list": 6
+  },
+  "forward": {}
+ },
+ "https://www.thunderbay.ca/": {
+  "caps": {
+   "formField": 42,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 150,
+   "list": 7
+  },
+  "forward": {
+   "landmark": "fromHere"
+  }
+ }
+}

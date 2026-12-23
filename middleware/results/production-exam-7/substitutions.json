@@ -1,0 +1,116 @@
+[
+ {
+  "out": "http://capture-host:18968/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18968/', 'Restore pages') and ('http://capture-host:18968/', 'Duluth Kitchen Co - Duluth Kitchen Co')",
+  "in": "http://capture-host:18932/"
+ },
+ {
+  "out": "http://capture-host:18922/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18922/', 'Homepage Stad Leuven') and ('http://capture-host:18922/', 'Restore pages')",
+  "in": "http://capture-host:18953/"
+ },
+ {
+  "out": "http://capture-host:18945/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18945/', 'Restore pages') and ('http://capture-host:18945/', 'Liberal Arts College Appleton, WI')",
+  "in": "http://capture-host:18978/"
+ },
+ {
+  "out": "http://capture-host:18971/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18971/', 'Tecovas Cowboy Boots, Work Boots and Western Wear for Men, Women and Kids Tecovas') and ('http://capture-host:18971/', 'Restore pages')",
+  "in": "http://capture-host:19000/"
+ },
+ {
+  "out": "http://capture-host:18994/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18994/', 'Restore pages') and ('http://capture-host:18994/', 'Charlottesville Tomorrow')",
+  "in": "http://capture-host:19026/"
+ },
+ {
+  "out": "http://capture-host:18947/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18947/', 'Loras College Catholic Liberal Arts College Dubuque, Iowa Catholic, Liberal Arts Dubuque, IA') and ('http://capture-host:18947/', 'Restore pages')",
+  "in": "http://capture-host:18980/"
+ },
+ {
+  "out": "http://capture-host:18972/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18972/', 'Restore pages') and ('http://capture-host:18972/', 'Outerknown Born In The Ocean To Feel Better Everywhere')",
+  "in": "http://capture-host:18934/"
+ },
+ {
+  "out": "http://capture-host:18996/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18996/', 'Ricochet Media') and ('http://capture-host:18996/', 'Restore pages')",
+  "in": "http://capture-host:18955/"
+ },
+ {
+  "out": "http://capture-host:19020/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:19020/', 'Restore pages') and ('http://capture-host:19020/', 'Straw Poll – Create a straw poll in seconds')",
+  "in": "http://capture-host:18983/"
+ },
+ {
+  "out": "http://capture-host:18974/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18974/', 'Frank And Oak Essential Clothing Designed for Better Living') and ('http://capture-host:18974/', 'Restore pages')",
+  "in": "http://capture-host:19003/"
+ },
+ {
+  "out": "http://capture-host:18997/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18997/', 'Restore pages') and ('http://capture-host:18997/', 'Daily Hampshire Gazette - Key source of news and information. - Daily Hampshire Gazette')",
+  "in": "http://capture-host:19028/"
+ },
+ {
+  "out": "http://capture-host:19022/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:19022/', 'Dotpe Restaurant POS, online ordering and management software') and ('http://capture-host:19022/', 'Restore pages')",
+  "in": "http://capture-host:18935/"
+ },
+ {
+  "out": "http://capture-host:18931/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18931/', 'Restore pages') and ('http://capture-host:18931/', 'Startseite bonn dot de Bundesstadt Bonn')",
+  "in": "http://capture-host:18956/"
+ },
+ {
+  "out": "http://capture-host:18999/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:18999/', 'The Local Germany - News and practical guides in English') and ('http://capture-host:18999/', 'Restore pages')",
+  "in": "http://capture-host:18984/"
+ },
+ {
+  "out": "http://capture-host:19025/",
+  "role": "exam",
+  "why": "differ between boxes: ('http://capture-host:19025/', 'Restore pages') and ('http://capture-host:19025/', 'Noco DB — The no-code platform for databases, apps, automations and agents')",
+  "in": "http://capture-host:19004/"
+ },
+ {
+  "out": "http://capture-host:18933/",
+  "role": "reserve",
+  "why": "differ between boxes: ('http://capture-host:18933/', 'Home - Novi dot Org') and ('http://capture-host:18933/', 'Restore pages')",
+  "in": null
+ },
+ {
+  "out": "http://capture-host:18954/",
+  "role": "reserve",
+  "why": "differ between boxes: ('http://capture-host:18954/', 'Restore pages') and ('http://capture-host:18954/', \"Indiana's First Private College Hanover College\")",
+  "in": null
+ },
+ {
+  "out": "http://capture-host:19002/",
+  "role": "reserve",
+  "why": "a capture of it failed twice or is missing",
+  "in": null
+ },
+ {
+  "out": "http://capture-host:19027/",
+  "role": "reserve",
+  "why": "a capture of it failed twice or is missing",
+  "in": null
+ }
+]
