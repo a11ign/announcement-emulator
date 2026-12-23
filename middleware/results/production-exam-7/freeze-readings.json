@@ -1,0 +1,13 @@
+{
+ "foresayCommit": "3542d93fb26311d8d0278c26961401d16b160f27",
+ "namedBy": "A11-908's Decisions (the owner): https://linear.app/a11ign/issue/A11-908/exam-7-foresay-on-40-fresh-pages-with-worker-0300-capture-now-read",
+ "originMainAtNaming": "3c234c26197d701ea65c4f1df68328f61c21f42f",
+ "readThrough": "this branch's worktree with 3542d93 merged: emu/, q3/, pins.env and middleware/{runtime,src,bundle,sample-suite} are identical to the commit above; macOS reads that commit through the stamp",
+ "scorerCommit": "3542d93fb26311d8d0278c26961401d16b160f27",
+ "scorerFilesDifferFromFreeze": false,
+ "freezeObjectsThatDiffer": ["middleware/runtime (Foresay: A11-902, merged after the freeze)"],
+ "nvdaTag": "release-2026.3.2",
+ "namedAt": "2026-12-23T12:02:35Z",
+ "captureFinishedBefore": "2026-12-23T12:01:09Z (jobs fj-20261223T102139Z-2611ce and fj-20261223T112714Z-3692b9)",
+ "firstReadingStartsAfter": "2026-12-23T12:02:35Z"
+}
