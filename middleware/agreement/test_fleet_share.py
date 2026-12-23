@@ -1,9 +1,11 @@
 """A11-908. python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_fleet_share.py'   (from the repository root)"""
 import json, os, sys, tempfile, unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fleet_share as share
+import measure
 import round2_records as records
 
 EXAM_6 = os.path.join(HERE, '..', 'results', 'production-exam-6')
@@ -12,6 +14,13 @@ EXAM_6 = os.path.join(HERE, '..', 'results', 'production-exam-6')
 def record(stops=(), headings=(), left_open=(), stop=None):
     observed = {'focusOrder': {'leftOpen': list(left_open)}, 'headings': {'stop': stop or {}}}
     return {'status': 200, 'capture': {'structure': {'headings': list(headings)}, 'interaction': {'focusOrder': list(stops)}, 'observed': observed, 'diagnostics': []}}
+
+
+def setUpModule():
+    """`measure.compare` labels each unit's shape from NVDA's source, which CI's runner does not have. No count here reads a shape."""
+    patcher = mock.patch.object(measure, 'shape_of', return_value=())
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
 
 
 def counted(first, second):
