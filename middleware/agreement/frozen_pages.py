@@ -484,7 +484,7 @@ def timers_of(index):
 
 def without_inline_script(html, marker):
     """The document without its one inline script that holds `marker`. Raises ValueError where none does, or more than one: the list no longer describes the page."""
-    found = [script for script in re.finditer(r'<script\b(?P<attributes>[^>]*)>(?P<text>.*?)</script\s*>', html, re.I | re.S)
+    found = [script for script in re.finditer(r'<script\b(?P<attributes>[^>]*)>(?P<text>.*?)</script\b[^>]*>', html, re.I | re.S)
              if marker in script['text'] and not re.search(r'\ssrc\s*=', script['attributes'], re.I)]
     if len(found) != 1: raise ValueError(f'{len(found)} inline scripts hold {marker!r}, not 1')
     return html[:found[0].start()] + html[found[0].end():]
