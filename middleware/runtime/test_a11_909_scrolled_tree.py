@@ -1,12 +1,13 @@
 """A11-909: the fleet's NVDA scrolls the page as it reads, and lists the page as the reading left it: a button a page shows only once it is scrolled, or a box it draws after its footer, is in its lists. The tree a
 `load` is swept from is the page at its top. It now has, besides, what the tree read furthest down before the test's first key shows and it lacks.
 
-No NVDA: the trees are made by hand, and the predictor runs on the stand-ins of `test_node_loss.py`; what a sweep would walk is what the predictor holds for it."""
-import copy, sys, types, unittest
+The trees are made by hand, and the predictor runs on the stand-ins of `test_node_loss.py`; what a sweep would walk is what the predictor holds for it. `WithNvda` alone sweeps with NVDA, and is skipped without it."""
+import copy, json, os, subprocess, sys, types, unittest
 from unittest import mock
 
 import predict, sweeper
 from test_lost_events import Predicting, key
+from test_replay import DOWNLOADS, HAVE, PYTHON
 
 
 def page(t, *parts, y=0, why=('mutation',)):
@@ -145,7 +146,11 @@ class TheLoadsSweep(Predicting):
         self.assertEqual(self.swept(*trees), [['body', 'box']])
 
     def test_a_page_that_is_not_scrolled_is_swept_as_it_was(self):
-        self.assertEqual(self.swept(page(1, BODY), page(2, BODY, BOX)), [['body', 'box']])
+        """The first tree has a box after everything, which a tree read further down would add: with both read at the top, the box the page has since taken away stays away."""
+        last = page(2, BODY)
+        self.assertEqual(self.swept(page(1, BODY, BOX), last), [['body']])
+        self.assertIs(self.predictor.pending_sweeps[0].snap, last)
+        self.assertIsNone(self.predictor.pages[1].low)      # nothing was read further down
 
     def test_a_button_fixed_in_the_window_is_told_from_two_depths_of_the_scroll(self):
         self.assertEqual(self.swept(page(1, HEADER), page(2, TOP_BUTTON, HEADER, y=400), page(3, TOP_BUTTON, HEADER, y=900), page(4, HEADER)), [['back to top', 'arrow', 'head', 'home']])
@@ -168,3 +173,33 @@ class TheLoadsSweep(Predicting):
 
     def test_a_tree_read_for_a_key_adds_nothing(self):
         self.assertEqual(self.swept(page(1, BODY), page(2, BODY, MENU), page(6, BODY, BOX, y=900, why=('keyup',))), [['body', 'menu', 'shop']])
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+# the made-up harbour page (fixtures/scrolled-top-link), swept at its top, and with what a tree read further down shows: a clickable box of one icon after the footer, as the scroll-up control of 18513 is
+BOX_AFTER_THE_FOOTER = """import copy, gzip, json, sys
+sys.path.insert(0, '.')
+import axtree, predict, sweeper
+with gzip.open('fixtures/scrolled-top-link/tree.json.gz', 'rt') as f: top = axtree.Converter().convert(json.load(f))
+modules = predict.boot_nvda()      # after the file is read: NVDA's boot changes the working directory
+del top['topLinks']
+low = copy.deepcopy(top); low['viewport'] = dict(low['viewport'], pageY=900)
+nodes = low['nodes']; n = len(nodes)
+def like(kind, **changed): return dict(next(node for node in top['nodes'] if node['role'] == kind), **changed)
+box = like('paragraph', ix=n, uid=9000, backendId=9000, depth=2, role='genericContainer', htmlTag='div', childrenIx=[n + 1], defaultActionVerb='click')
+text = like('staticText', ix=n + 1, uid=9001, depth=3, name=chr(0xf0aa), childrenIx=[n + 2], defaultActionVerb='clickAncestor')
+line = like('inlineTextBox', ix=n + 2, uid=9002, depth=4, name=chr(0xf0aa), defaultActionVerb='clickAncestor', wordStarts=[0], wordEnds=[1], sentenceStarts=[0], sentenceEnds=[1])
+for node in (text, line): node.pop('backendId', None)
+nodes += [box, text, line]; nodes[1]['childrenIx'] = nodes[1]['childrenIx'] + [n]
+links = lambda snap: sweeper.sweep_snapshot(dict(snap, sel=None, t=0), modules)['lists']['links']
+print(json.dumps({'top': links(top), 'shown': links(predict.with_what_scrolling_shows(top, low))}))"""
+
+
+@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
+class WithNvda(unittest.TestCase):
+    def test_an_empty_box_after_the_footer_makes_the_first_link_say_its_landmark(self):
+        out = subprocess.run([str(PYTHON), '-I', '-c', BOX_AFTER_THE_FOOTER], cwd=HERE, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        found = json.loads(out.stdout.splitlines()[-1])
+        self.assertEqual(found['shown'][0], 'content info landmark, Accessibility, link')
+        self.assertNotIn('content info', ' '.join(found['top']))
