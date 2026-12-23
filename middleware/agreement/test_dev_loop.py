@@ -28,9 +28,11 @@ def path_without_atomaut():
 def kernel_says(directory, high=str(12 * GIB), max='max', killed=0, total=30, available=22):
     """An environment in which the run's control group and the host's memory (in GiB) read as given: a `cat` that answers for their files, first on the PATH."""
     write_fake(directory, 'cat', f'case "$1" in */memory.high) echo {high} ;; */memory.max) echo {max} ;; */memory.events) printf "oom 9\\noom_kill {killed}\\n" ;; '
-               f'/proc/meminfo) printf "MemTotal: {total * 1024 ** 2} kB\\nMemAvailable: {available * 1024 ** 2} kB\\n" ;; *) exec /bin/cat "$@" ;; esac')
+               f'*) exec /bin/cat "$@" ;; esac')
+    meminfo = os.path.join(directory, 'meminfo')
+    with open(meminfo, 'w') as f: f.write(f'MemTotal: {total * 1024 ** 2} kB\nMemAvailable: {available * 1024 ** 2} kB\n')
     inherited = {k: v for k, v in os.environ.items() if not k.startswith('ATOMAUT_') and k not in ('SHARDS', 'WORKERS')}      # A11-786: a suite that runs under `atomaut budget run` must not change the shard count of these passes
-    return {**inherited, 'PATH': directory + os.pathsep + path_without_atomaut(), 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen')}
+    return {**inherited, 'PATH': directory + os.pathsep + path_without_atomaut(), 'HOME': directory, 'DEV_LOOP_HOME': os.path.join(directory, 'home'), 'FROZEN_HOME': os.path.join(directory, 'frozen'), 'MEMINFO': meminfo}
 
 
 HOW = ['--pass', '1', '--no-build', '--primary-only']
@@ -199,7 +201,7 @@ class TwoSnapshotHomes(unittest.TestCase):
         port = self.free_port()
         with tempfile.TemporaryDirectory() as d:
             done, home = self.run_pass(d, {'bind': '127.0.0.1', 'pages': [{'address': 'https://exam.test/', 'port': port, 'path': '/', 'url': f'http://127.0.0.1:{port}/'}]})
-            with open(os.path.join(d, 'out', f'serve-{self.HOME}.log')) as f: started = f.read()
+            with open(os.path.join(d, 'out.unfinished', f'serve-{self.HOME}.log')) as f: started = f.read()      # no page is read, so the pass is not finished
         self.assertIn('ready 1 pages', started)
         with self.assertRaises(OSError): urllib.request.urlopen(f'http://127.0.0.1:{port}/', timeout=3)      # the run's own server is gone with the run
         self.assertFalse(os.path.exists(os.path.join(home, 'serve.pid')))
@@ -220,7 +222,8 @@ class OneReadingHeldBack(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             done, args = self.started(d, kernel_says(d, high='max', available=22))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(args, ['--user', '--scope', '--quiet', '-p', f'MemoryHigh={14 * GIB}', '-p', 'OOMPolicy=continue', 'sh', SCRIPT, '--in-scope', 'out', *A_PASS])
+        supervisor = os.path.join(os.path.dirname(SCRIPT), 'pass_scope.py')
+        self.assertEqual(args, ['--user', '--scope', '--quiet', '--collect', '--slice-inherit', '-p', f'MemoryHigh={14 * GIB}', '-p', 'OOMPolicy=continue', 'python3', supervisor, 'run', '--', 'sh', SCRIPT, '--in-scope', 'out', *A_PASS])
 
     def test_a_host_with_no_room_beside_its_8_gb_is_not_read(self):
         with tempfile.TemporaryDirectory() as d:
@@ -265,7 +268,7 @@ class OneReadingHeldBack(unittest.TestCase):
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
-        real = f'*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note) exec "{sys.executable}" "$@" ;;'
+        real = f'*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note) exec "{sys.executable}" "$@" ;;'
         stood_in = f'*/only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
         write_fake(d, 'python3', f'case "$1 $2" in {real} {stood_in} esac\n'
@@ -418,7 +421,9 @@ class OneReadingHeldBack(unittest.TestCase):
             self.pressed(d, 8, 0)
             done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='8')
             self.assertEqual(done.returncode, 75, done.stderr)
-            self.assertTrue(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-1', A, 'report.json')))
+            kept, = os.listdir(os.path.join(d, 'home', 'readings', 'unfinished'))
+            self.assertTrue(os.path.exists(os.path.join(d, 'home', 'readings', 'unfinished', kept, A, 'report.json')))
+            self.assertFalse(os.path.exists(os.path.join(d, 'home', 'readings', 'pass-1')))
             self.assertIn(f'not read: {B}\n', done.stderr)
 
     def test_the_board_is_asked_again_before_each_batch_and_one_that_gives_no_job_stops_the_next_batch(self):
@@ -435,7 +440,7 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             readings = os.path.join(d, 'home', 'readings', 'pass-1')
             self.assertEqual(self.said(d, 'narrowed').strip(), ','.join(['18527', '18521', *self.guard()]))
-            self.assertEqual(self.said(d, 'scored-with').split('\n')[:-1], [os.path.join(d, 'out'), '--readings', readings, '--only', '18527,18521', '--before', before])
+            self.assertEqual(self.said(d, 'scored-with').split('\n')[:-1], [os.path.join(d, 'out.unfinished'), '--readings', readings, '--only', '18527,18521', '--before', before])
             saved = json.loads(self.said(d, 'out', 'pass.json'))
             self.assertEqual((saved['only'], saved['workers'], saved['readings'], saved['commit']), ('18527,18521', 8, readings, 'abc123'))
             self.assertIsInstance(saved['wallSeconds'], int)
@@ -678,8 +683,9 @@ class RecordedPass(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.pass_with(d)
             with open(os.path.join(d, 'indexed')) as f: readings, first, second = f.read().split()
-            self.assertEqual(readings, os.path.join(d, 'home', 'readings', 'pass-1')); self.assertEqual((first, second), (f'{A}=1.66.0', f'{B}=1.65.2'))
-            self.assertEqual(os.path.realpath(os.path.join(d, 'home', 'recordings', 'current')), os.path.realpath(readings))
+            self.assertRegex(readings, r'/home/readings/unfinished/pass-1-[^/]+$'); self.assertEqual((first, second), (f'{A}=1.66.0', f'{B}=1.65.2'))
+            readings = os.path.join(d, 'home', 'readings', 'pass-1')      # linked once the reading has its name
+            self.assertEqual(os.readlink(os.path.join(d, 'home', 'recordings', 'current')), readings)
             self.assertTrue(os.path.exists(os.path.join(readings, 'recordings.json')))
 
     def test_a_pass_without_record_records_nothing_and_keeps_no_batch(self):

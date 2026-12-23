@@ -198,6 +198,13 @@ class WhatIsNotOverwritten(Made):
         with self.assertRaisesRegex(op.Refused, 'is the BEFORE pass itself'): op.score(out, self.readings('again'), str(ONE), out)
         self.assertEqual(read(os.path.join(out, 'only-pages.json')), report)
 
+    def test_the_before_out_dir_is_refused_as_the_working_folder_of_the_out_dir(self):
+        out, _, _ = self.score(str(ONE), self.a_pass(), self.readings('after'))
+        report = read(os.path.join(out, 'only-pages.json'))
+        working = out + '.unfinished'; os.makedirs(working)
+        with self.assertRaisesRegex(op.Refused, 'is the BEFORE pass itself'): op.refuse_out_dir(out, {'out': working})
+        self.assertEqual(read(os.path.join(out, 'only-pages.json')), report)
+
     def test_a_run_that_is_refused_leaves_no_earlier_report_behind(self):
         before = self.a_pass()
         out, _, _ = self.score(str(ONE), before, self.readings('after'))
