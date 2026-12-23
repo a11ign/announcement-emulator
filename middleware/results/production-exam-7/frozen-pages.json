@@ -1,0 +1,704 @@
+{
+ "rule": "results/production-exam-7/rule.md",
+ "sample": [
+  {
+   "url": "http://capture-host:18920/",
+   "address": "http://capture-host:18920/",
+   "candidate": "https://sligococo.ie/",
+   "category": "gov",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 126,
+   "textFields": 1,
+   "title": "Home",
+   "live": "https://sligococo.ie/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18944/",
+   "address": "http://capture-host:18944/",
+   "candidate": "https://merrimack.edu/",
+   "category": "education",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 82,
+   "textFields": 1,
+   "title": "Merrimack College | Private College Near Boston, MA",
+   "live": "https://www.merrimack.edu/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18932/",
+   "address": "http://capture-host:18932/",
+   "candidate": "https://richmondhill.ca/",
+   "category": "gov",
+   "order": 18,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 56,
+   "textFields": 1,
+   "title": "Home | Richmond Hill",
+   "live": "https://www.richmondhill.ca/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18991/",
+   "address": "http://capture-host:18991/",
+   "candidate": "https://sahanjournal.com/",
+   "category": "news",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 122,
+   "textFields": 2,
+   "title": "Minnesota news for immigrants and communities of color — Sahan Journal",
+   "live": "https://sahanjournal.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19015/",
+   "address": "http://capture-host:19015/",
+   "candidate": "https://svgomg.net/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 65,
+   "textFields": 1,
+   "title": "SVGOMG - Optimize and minify SVG images",
+   "live": "https://svgomg.net/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18953/",
+   "address": "http://capture-host:18953/",
+   "candidate": "https://owu.edu/",
+   "category": "education",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 114,
+   "textFields": 1,
+   "title": "Ohio Wesleyan University",
+   "live": "https://owu.edu/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18978/",
+   "address": "http://capture-host:18978/",
+   "candidate": "https://saddlebackleather.com/",
+   "category": "commerce",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 110,
+   "textFields": 2,
+   "title": "Saddleback Leather Co.",
+   "live": "https://saddlebackleather.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18969/",
+   "address": "http://capture-host:18969/",
+   "candidate": "https://primalkitchen.com/",
+   "category": "commerce",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 271,
+   "textFields": 1,
+   "title": "Primal Kitchen: Shop Dressings, Sauces, Supplements & More",
+   "live": "https://www.primalkitchen.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18992/",
+   "address": "http://capture-host:18992/",
+   "candidate": "https://floodlightnews.org/",
+   "category": "news",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 88,
+   "textFields": 2,
+   "title": "Floodlight",
+   "live": "https://floodlightnews.org/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19016/",
+   "address": "http://capture-host:19016/",
+   "candidate": "https://webhook.site/",
+   "category": "app-like",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 49,
+   "textFields": 1,
+   "title": "Webhook.site - Test, transform and automate Web requests and emails",
+   "live": "https://webhook.site/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18924/",
+   "address": "http://capture-host:18924/",
+   "candidate": "https://orebro.se/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 63,
+   "textFields": 1,
+   "title": "Välkommen till Örebro kommun - orebro.se",
+   "live": "https://orebro.se/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18946/",
+   "address": "http://capture-host:18946/",
+   "candidate": "https://otterbein.edu/",
+   "category": "education",
+   "order": 6,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 95,
+   "textFields": 1,
+   "title": "Otterbein University | Ohio College Near Me | Top Liberal Arts University",
+   "live": "https://www.otterbein.edu/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19000/",
+   "address": "http://capture-host:19000/",
+   "candidate": "https://risingkashmir.com/",
+   "category": "news",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 571,
+   "textFields": 3,
+   "title": "Rising Kashmir: Breaking News, Regional Updates, and Analysis",
+   "live": "https://risingkashmir.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19026/",
+   "address": "http://capture-host:19026/",
+   "candidate": "https://explainshell.com/",
+   "category": "app-like",
+   "order": 22,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 16,
+   "textFields": 1,
+   "title": "explainshell.com - match command-line arguments to their help text",
+   "live": "https://explainshell.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19017/",
+   "address": "http://capture-host:19017/",
+   "candidate": "https://cdnjs.com/",
+   "category": "app-like",
+   "order": 7,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 26,
+   "textFields": 1,
+   "title": "cdnjs",
+   "live": "https://cdnjs.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18925/",
+   "address": "http://capture-host:18925/",
+   "candidate": "https://barrie.ca/",
+   "category": "gov",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 69,
+   "textFields": 1,
+   "title": "City of Barrie",
+   "live": "https://www.barrie.ca/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18980/",
+   "address": "http://capture-host:18980/",
+   "candidate": "https://firemountaingems.com/",
+   "category": "commerce",
+   "order": 20,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 95,
+   "textFields": 2,
+   "title": "Wholesale Beads and Jewelry Making Supplies - Fire Mountain Gems and Beads",
+   "live": "https://www.firemountaingems.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18934/",
+   "address": "http://capture-host:18934/",
+   "candidate": "https://peterborough.ca/",
+   "category": "gov",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 80,
+   "textFields": 1,
+   "title": "Home | City of Peterborough",
+   "live": "https://www.peterborough.ca/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18995/",
+   "address": "http://capture-host:18995/",
+   "candidate": "https://wvpublic.org/",
+   "category": "news",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 169,
+   "textFields": 3,
+   "title": "West Virginia Public Broadcasting - TV, Radio & News",
+   "live": "https://wvpublic.org/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19018/",
+   "address": "http://capture-host:19018/",
+   "candidate": "https://formatter.org/",
+   "category": "app-like",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 489,
+   "textFields": 1,
+   "title": "Online Code Formatter & Code Beautifier | 200+ Free Online Tools",
+   "live": "https://formatter.org/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18926/",
+   "address": "http://capture-host:18926/",
+   "candidate": "https://medicinehat.ca/",
+   "category": "gov",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 94,
+   "textFields": 1,
+   "title": "Home | City of Medicine Hat",
+   "live": "https://www.medicinehat.ca/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18948/",
+   "address": "http://capture-host:18948/",
+   "candidate": "https://regis.edu/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 62,
+   "textFields": 1,
+   "title": "Regis University | Jesuit Catholic University in Denver, Colorado",
+   "live": "https://www.regis.edu/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18973/",
+   "address": "http://capture-host:18973/",
+   "candidate": "https://surefire.com/",
+   "category": "commerce",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 64,
+   "textFields": 1,
+   "title": "SureFire",
+   "live": "https://www.surefire.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18955/",
+   "address": "http://capture-host:18955/",
+   "candidate": "https://augustana.edu/",
+   "category": "education",
+   "order": 31,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 117,
+   "textFields": 1,
+   "title": "Augustana College - A leading liberal arts and sciences college in Illinois",
+   "live": "https://www.augustana.edu/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18983/",
+   "address": "http://capture-host:18983/",
+   "candidate": "https://finexusa.com/",
+   "category": "commerce",
+   "order": 24,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 99,
+   "textFields": 2,
+   "title": "FINEX Cast Iron Cookware Co.",
+   "live": "https://www.finexusa.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18927/",
+   "address": "http://capture-host:18927/",
+   "candidate": "https://reddeer.ca/",
+   "category": "gov",
+   "order": 12,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 46,
+   "textFields": 1,
+   "title": "Home Page - The City of Red Deer",
+   "live": "https://reddeer.ca/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18949/",
+   "address": "http://capture-host:18949/",
+   "candidate": "https://jcu.edu/",
+   "category": "education",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 138,
+   "textFields": 1,
+   "title": "John Carroll University | Jesuit Education. Real-World Results.",
+   "live": "https://www.jcu.edu/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19003/",
+   "address": "http://capture-host:19003/",
+   "candidate": "https://mountainstatespotlight.org/",
+   "category": "news",
+   "order": 26,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 65,
+   "textFields": 2,
+   "title": "Mountain State Spotlight: West Virginia News and Reporting",
+   "live": "https://mountainstatespotlight.org/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19028/",
+   "address": "http://capture-host:19028/",
+   "candidate": "https://nextcloud.com/",
+   "category": "app-like",
+   "order": 33,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 84,
+   "textFields": 1,
+   "title": "Nextcloud - Open source content collaboration platform",
+   "live": "https://nextcloud.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19021/",
+   "address": "http://capture-host:19021/",
+   "candidate": "https://markdownlivepreview.com/",
+   "category": "app-like",
+   "order": 14,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 10,
+   "textFields": 1,
+   "title": "Markdown Live Preview",
+   "live": "https://markdownlivepreview.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18930/",
+   "address": "http://capture-host:18930/",
+   "candidate": "https://pflugervilletx.gov/",
+   "category": "gov",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 77,
+   "textFields": 1,
+   "title": "Pflugerville, TX - Official Website | Official Website",
+   "live": "https://pflugervilletx.gov/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18950/",
+   "address": "http://capture-host:18950/",
+   "candidate": "https://holycross.edu/",
+   "category": "education",
+   "order": 14,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 82,
+   "textFields": 4,
+   "title": "College of the Holy Cross",
+   "live": "https://www.holycross.edu/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18975/",
+   "address": "http://capture-host:18975/",
+   "candidate": "https://boody.com/",
+   "category": "commerce",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 108,
+   "textFields": 2,
+   "title": "Comfortable & Sustainable Bamboo Clothes – Boody US",
+   "live": "https://boody.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18998/",
+   "address": "http://capture-host:18998/",
+   "candidate": "https://cambridgeday.com/",
+   "category": "news",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 109,
+   "textFields": 2,
+   "title": "Home New Cambridge Day - Cambridge Day",
+   "live": "https://www.cambridgeday.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18935/",
+   "address": "http://capture-host:18935/",
+   "candidate": "https://thunderbay.ca/",
+   "category": "gov",
+   "order": 26,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 47,
+   "textFields": 1,
+   "title": "Home | City of Thunder Bay",
+   "live": "https://www.thunderbay.ca/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18956/",
+   "address": "http://capture-host:18956/",
+   "candidate": "https://mta.ca/",
+   "category": "education",
+   "order": 32,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 120,
+   "textFields": 2,
+   "title": "Welcome to Mount Allison University",
+   "live": "https://mta.ca/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18951/",
+   "address": "http://capture-host:18951/",
+   "candidate": "https://colgate.edu/",
+   "category": "education",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 67,
+   "textFields": 1,
+   "title": "Colgate University - Leading Liberal Arts Education",
+   "live": "https://www.colgate.edu/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18976/",
+   "address": "http://capture-host:18976/",
+   "candidate": "https://beadaholique.com/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 500,
+   "textFields": 55,
+   "title": "Beads & Jewelry-Making Supplies | Beadaholique",
+   "live": "https://beadaholique.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:18984/",
+   "address": "http://capture-host:18984/",
+   "candidate": "https://gardeners.com/",
+   "category": "commerce",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 171,
+   "textFields": 1,
+   "title": "Gardening Supplies, Planters, Raised Beds & More | Gardener’s Supply",
+   "live": "https://www.gardeners.com/",
+   "round": "production-exam-7"
+  },
+  {
+   "url": "http://capture-host:19004/",
+   "address": "http://capture-host:19004/",
+   "candidate": "https://concordmonitor.com/",
+   "category": "news",
+   "order": 27,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 216,
+   "textFields": 1,
+   "title": "Concord Monitor - Key source of news and information for Concord, NH. - Concord Monitor",
+   "live": "https://www.concordmonitor.com/",
+   "round": "production-exam-7"
+  }
+ ]
+}
