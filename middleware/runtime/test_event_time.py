@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cdp, main, predict
 from test_cdp import reader
-from test_main import FIXTURES, HAVE, PYTHON, end, started_runtime
+from test_main import FIXTURES, HAVE, PYTHON, ask_to_quit, end, started_runtime
 from paths import DOWNLOADS      # test_main puts the emulator's `emu` directory on the path
 from test_lost_events import Predicting, key, focus, page_tree
 from test_node_loss import StandInNvda
@@ -253,7 +253,7 @@ def through_the_runtime(rows):
             if messages[-1]['type'] == 'drained': break
         else: messages.append(None)      # the process ended without answering
         returncode = None
-        try: child.stdin.write(json.dumps({'cmd': 'quit'}) + '\n'); child.stdin.close(); returncode = child.wait(10)
+        try: ask_to_quit(child); returncode = child.wait(10)
         except (OSError, ValueError, subprocess.TimeoutExpired): pass
         return messages, returncode
     finally: end(child)

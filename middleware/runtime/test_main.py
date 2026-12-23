@@ -2,7 +2,7 @@
 nothing it writes for the sequences recorded through the DevTools port.
 
 Comparing what it writes needs the emulator's virtualenv and NVDA's source (`setup.sh`, or the bundle) in $EMU_DOWNLOADS; skipped without them."""
-import glob, gzip, json, os, pathlib, queue, socket, subprocess, sys, threading, unittest, urllib.request
+import contextlib, glob, gzip, json, os, pathlib, queue, socket, subprocess, sys, threading, unittest, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -77,10 +77,16 @@ def tell(port, name):
 def end(child):
     """Asked to quit, and killed only if it does not: a runtime that is killed leaves NVDA's configuration directory behind (A11-279)."""
     try:
-        child.stdin.write(json.dumps({'cmd': 'quit'}) + '\n'); child.stdin.close()
+        ask_to_quit(child)
         child.wait(10)
     except (OSError, ValueError, subprocess.TimeoutExpired): child.kill(); child.wait()
+    with contextlib.suppress(OSError): child.stdin.close()
     child.stdout.close()
+
+
+def ask_to_quit(child):
+    """Its input is left open, as the middleware leaves it: the end of it would end a runtime that hangs on the quit (A11-871)."""
+    child.stdin.write(json.dumps({'cmd': 'quit'}) + '\n'); child.stdin.flush()
 
 
 def run_through_the_runtime(name):
