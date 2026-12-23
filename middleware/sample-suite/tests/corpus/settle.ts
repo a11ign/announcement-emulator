@@ -53,17 +53,18 @@ async function scrollPass(page: Page): Promise<number> {
   return steps;
 }
 
-/** Scrolls up in steps to the top, `SCROLL_MAX_STEPS` at most, and then puts the page at 0 whatever is left (a page taller than the cap, or one that moved itself). */
+/** Scrolls up in steps, then once halfway up what is left, and then to 0: a page one step long is otherwise left in one jump. After `SCROLL_MAX_STEPS` (a page taller than the cap, or one that moved itself) it goes to 0 from where it is. */
 async function scrollBack(page: Page): Promise<void> {
   for (let steps = 0; steps < SCROLL_MAX_STEPS; steps += 1) {
-    const atTop = await page.evaluate((step) => {
+    const wasHalfway = await page.evaluate((step) => {
       const doc = document.scrollingElement ?? document.documentElement;
-      const to = Math.max(0, doc.scrollTop - Math.max(1, Math.floor(window.innerHeight * step)));
-      window.scrollTo(0, to);
-      return to === 0;
+      const size = Math.max(1, Math.floor(window.innerHeight * step));
+      const isWithinStep = doc.scrollTop <= size;
+      window.scrollTo(0, isWithinStep ? Math.floor(doc.scrollTop / 2) : doc.scrollTop - size);
+      return isWithinStep;
     }, SCROLL_STEP);
     await page.waitForTimeout(SCROLL_PAUSE_MS);
-    if (atTop) return;
+    if (wasHalfway) break;
   }
   await page.evaluate(() => window.scrollTo(0, 0));
 }
