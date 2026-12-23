@@ -422,6 +422,7 @@ class Page:
         self.first_read_end = None      # when the read of the current document's first tree ended: from then on a tree of it was in force, whether or not it is still kept
         self.held = []      # the trees whose focus is the document's first, held back (`sampled_focus`) until the page's own event answers it: (tree, time), one for each focus they show
         self.tab_target = None      # the node NVDA's Tab sends the focus to from its caret (`tab_from_the_caret`), `{'uid', 't'}`, until the browser's focus move for that Tab arrives
+        self.heard_doc = None      # the document (`doc`, cdp.py) of the last key or focus move that was answered on this page (`page_typed_on`)
         self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
 
 
@@ -430,6 +431,7 @@ SKIPPED_IN_A_NAME = ('alert', 'application', 'article', 'banner', 'blockquote', 
                      'radioGroup', 'sectionHeader', 'status', 'tabPanel', 'toolbar', 'tree')      # Blink leaves what these hold out of a name made from contents
 VALUED = ('textField', 'textFieldWithComboBox', 'searchBox', 'comboBoxSelect', 'comboBoxMenuButton', 'comboBoxGrouping', 'spinButton', 'slider')      # a control inside a name is said by its value
 OWN_NAME = ('attribute', 'relatedElement', 'value')
+NAMED_WHILE_FOCUSED = ('listItem', 'genericContainer', 'section')
 
 
 NUMBER = re.compile(r'[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?')      # what a number field's value can be, as the browser keeps it
@@ -539,11 +541,19 @@ def named_on_focus(snap, node, event):
     """The name of the element once it had the focus, for a node the tree read without one, else None. Blink names a focusable list item or section from its content only while it has the focus
     (`AXObject::SupportsNameFromContents`: `consider_focus && IsFocused()`), so a tree read before the move has `''` for it; the page's `focusin` is asked what the browser says of the element right after the move
     (cdp.py `what_is`), and its `axName` is that name. NVDA reads the name of the object it is told of, which has the focus (A11-622). Where the browser was asked and answered with no name, the focus may already
-    have moved on, and a list item's is made of the tree (`named_from_contents`, A11-809)."""
+    have moved on, and the name of a list item or section is made of the tree (`named_from_contents`, A11-809)."""
     name = (event or {}).get('axName')
     if not isinstance(name, str) or normal(node.get('name')): return None
-    if not normal(name) and node['role'] == 'listItem' and node.get('state', {}).get('focusable'): name = normal(named_from_contents(snap, node))
+    if not normal(name) and named_by_contents_when_focused(node): name = normal(named_from_contents(snap, node))
     return name if normal(name) else None
+
+
+def named_by_contents_when_focused(node):
+    """Whether Blink names `node` from what it holds while it has the focus, of the roles asked about here (`AXObject::SupportsNameFromContents`, Chromium 159.0.8154.6 and 160.0.8195.19): a focusable list item or
+    section, but not one that is typed into (`IsEditable`), and not the page's `body` or root. Blink also leaves out one with `aria-activedescendant`, which the tree does not carry."""
+    state = node.get('state', {})
+    if node['role'] not in NAMED_WHILE_FOCUSED or not state.get('focusable'): return False
+    return not (state.get('editable') or node.get('htmlTag') in ('body', 'html'))
 
 
 def described_on_focus(node, event):
@@ -925,7 +935,7 @@ class Predictor:
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.reports_focus = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.reports_focus = False; page.heard_doc = None; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         page.url = address_of(snap)
         loaded = root.get('docLoaded', True)
@@ -1067,7 +1077,14 @@ class Predictor:
 
     def page_of(self, event):
         """The page an event happened on. cdp.py numbers it (`page`), so that the events of a page that was never read are not told to the next one at the same address, which is another test's; a recording of before says only the address."""
-        return self.page_at(event.get('pageUrl'), event.get('page')) or self.page_at(event.get('url'), event.get('page'))
+        return self.page_at(event.get('pageUrl'), event.get('page')) or self.page_at(event.get('url'), event.get('page')) or self.page_typed_on(event)
+
+    def page_typed_on(self, event):
+        """The page of a character typed at an address no tree of it was read at (a search box that writes each key into the address, and a test that ends before the next tree): the event's own page, where its document
+        is the one that page's last key or focus move came from. Another document is another page, and an event that does not say its document is not guessed at."""
+        page = self.pages.get(event.get('page'))
+        if not page or not page.spoke_load or page.last is None or not is_typing(event) or event.get('doc') is None: return None
+        return page if event['doc'] == page.heard_doc else None
 
     def page_left(self, event):
         """The page of a focus move that is told after the page has gone to another address (cdp.py held it while the tree there was read), where a tree the page keeps has the element's own node."""
@@ -1179,6 +1196,7 @@ class Predictor:
 
     def answer(self, page, e, final, may_wait=True):
         """Tell an event of a page. False for a focus move that a later tree may yet have the element of, `SCROLLING` for one that waits for the browser's scroll (unless `may_wait` is off: the page is leaving the address, and no later tree is of it)."""
+        if e['e'] in ('focusin', 'keydown') and e.get('doc') is not None: page.heard_doc = e['doc']
         if e['e'] == 'focusin': return self.answer_focus(page, e, final, may_wait)
         if e['e'] == 'live': self.speak('live', e['t'], page, None, lambda: self.speak_live(e['text'], e['politeness']))
         elif e['e'] == 'observe': self.observed(page, e)
