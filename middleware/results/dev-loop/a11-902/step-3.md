@@ -6,7 +6,7 @@ Read with `dev_loop.sh --only 18540,18112,18135 --primary-only`, which adds the 
 
 ## Cause
 
-18540 hides its main menu on a scroll down and shows it on a scroll up. `scrollPass` went back to the top in one jump, and the menu stayed hidden for the whole walk. It now goes back in the steps it went down with. The test is `tests/fixtures/a11-902-scroll-back.spec.ts`; it fails on the base.
+18540 hides its main menu on a scroll down and shows it on a scroll up. `scrollPass` went back to the top in one jump, and the menu stayed hidden for the whole walk. It now goes back in the steps it went down with, then halfway up what is left, then to 0. The halfway stop is for a page one step long, which steps alone still left in one jump. The test is `tests/fixtures/a11-902-scroll-back.spec.ts`, on a long page and on a short one; both fail on the base.
 
 ## Before and after (agreed / units)
 
