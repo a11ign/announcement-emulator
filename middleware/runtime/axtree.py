@@ -37,14 +37,44 @@ REQUIRABLE_TAGS = ('input', 'select', 'textarea')      # the elements the `requi
 UNREQUIRABLE_INPUTS = ('hidden', 'range', 'color', 'submit', 'button', 'reset', 'image')      # and the kinds of <input> it means nothing to
 
 
-def is_offscreen(bounds, viewport, focusable=False):
-    """Whether a box (DOMSnapshot's, in page coordinates) lies wholly outside the viewport the page is scrolled to, or, for a node that can take the focus, is a point: a box of neither width nor height (a visually hidden button of 0x0 is off screen wherever it stands; the fleet does not say it of a box that has one side, and nothing is known of a node the focus cannot reach, A11-740)."""
-    return bool(bounds and viewport and (focusable and bounds[2] <= 0 and bounds[3] <= 0 or bounds[1] + bounds[3] < 0 or bounds[1] > viewport.get('pageY', 0) + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < 0 or bounds[0] > viewport.get('pageX', 0) + viewport.get('clientWidth', 1e9)))
+MOVING_STYLES, FILTER_STYLES = ('transform', 'translate', 'rotate', 'scale', 'perspective'), ('filter', 'backdrop-filter')      # a value of one of these makes an element hold the fixed boxes in it (`holds_fixed`)
+HOLDING_CONTAINMENTS = {'layout', 'paint', 'strict', 'content'}      # and so does `contain` with one of these
+
+
+def is_point_box(bounds):
+    """Whether a box has neither width nor height."""
+    return bounds[2] <= 0 and bounds[3] <= 0
+
+
+def is_offscreen(bounds, viewport, focusable=False, pinned=False):
+    """Whether a box (DOMSnapshot's, in page coordinates) lies wholly outside the viewport the page is scrolled to, or, for a node that can take the focus, is a point: a box of neither width nor height (a visually hidden button of 0x0 is off screen wherever it stands; the fleet does not say it of a box that has one side, and nothing is known of a node the focus cannot reach, A11-740).
+    Above and left of the viewport is judged by the page's start: a box there is off the screen. A `pinned` box, which no scroll moves (`Dom.is_pinned`), is judged by the window the page is scrolled to on all four sides (A11-902)."""
+    if not (bounds and viewport): return False
+    if focusable and is_point_box(bounds): return True
+    page_x, page_y = viewport.get('pageX', 0), viewport.get('pageY', 0)
+    left, top = (page_x, page_y) if pinned else (0, 0)
+    return bounds[1] + bounds[3] < top or bounds[1] > page_y + viewport.get('clientHeight', 1e9) or bounds[0] + bounds[2] < left or bounds[0] > page_x + viewport.get('clientWidth', 1e9)
+
+
+def union(boxes):
+    """The box round the boxes, or None where there are none."""
+    if not boxes: return None
+    left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
+    return [left, top, max(box[0] + box[2] for box in boxes) - left, max(box[1] + box[3] for box in boxes) - top]
 
 
 def passes_by(position, style):
     """Whether an element positioned `position` is placed past a box of the style `style` above it, which then neither holds nor clips it: an absolute one passes a box that is neither positioned nor transformed."""
     return position == 'absolute' and style.get('position') in (None, 'static') and style.get('transform') in (None, 'none')
+
+
+def holds_fixed(element):
+    """Whether an element is what the `position: fixed` boxes inside it are placed in, in place of the window, so that they scroll with it. A filter on <html> does not make it one."""
+    style = element.get('style', {})
+    placing = MOVING_STYLES if element.get('tag') == 'html' else MOVING_STYLES + FILTER_STYLES
+    if any(style.get(name) not in (None, 'none') for name in placing): return True
+    if set((style.get('contain') or '').split()) & HOLDING_CONTAINMENTS: return True
+    return bool(set(re.split(r'[,\s]+', style.get('will-change') or '')) & set(MOVING_STYLES + FILTER_STYLES))
 
 
 def clips(element):
@@ -70,7 +100,8 @@ def role_of(ax):
     number = (ax.get('chromeRole') or {}).get('value')
     return ROLES.get(number) or ADDED_ROLES.get((number, (ax.get('role') or {}).get('value')), 'unknown')
 
-STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility', 'overflow-x', 'overflow-y', 'position', 'transform']
+STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility', 'overflow-x', 'overflow-y', 'position', 'transform',
+          'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change']      # these, and `transform`, say whether an element holds the fixed boxes in it (`holds_fixed`)
 # What is asked of the page in the same moment as the two trees: where it is, how loaded, and the caret of the field that has the focus.
 # A field of a type with no caret to ask (`number`, `email`: `selectionStart` is null) still has the text it selected when Tab reached it, which the document's selection gives: where that is the field's whole value, the value is
 # selected (A11-809: NVDA says "selected 1" on a number field). A part of such a value cannot be placed, and is left unknown.
@@ -262,17 +293,48 @@ class Dom:
         element = self.get(backend); boxes = [element.get('bounds')]
         if element.get('style', {}).get('display') == 'inline' or not element.get('bounds'):
             boxes += [self.extent(child) for child in element.get('children', []) if self.get(child).get('style', {}).get('position') not in ('absolute', 'fixed')]
-        boxes = [box for box in boxes if box and box[2] and box[3]]
-        if not boxes: return None
-        left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
-        return [left, top, max(box[0] + box[2] for box in boxes) - left, max(box[1] + box[3] for box in boxes) - top]
+        return union([box for box in boxes if box and box[2] and box[3]])
+
+    def held_boxes(self, backend):
+        """The boxes of what is laid out inside an element: of each element below it that has a width and a height, looked for through those that have not and do not clip (a block that holds only floats has no
+        height). What is positioned out of the line is not counted, as in `extent`."""
+        boxes = []
+        for child in self.get(backend).get('children', []):
+            element = self.get(child); box = element.get('bounds')
+            if element.get('style', {}).get('position') in ('absolute', 'fixed'): continue
+            if box and box[2] and box[3]: boxes.append(box)
+            elif not clips(element): boxes += self.held_boxes(child)
+        return boxes
+
+    def screen_box(self, backend, focusable):
+        """The box an element is on or off the screen by: its own, but for an inline element the focus can reach whose own box is a point, the box round what it holds, where it holds any (a link round blocks, A11-902)."""
+        element = self.get(backend); box = element.get('bounds')
+        if not (focusable and box and is_point_box(box) and element.get('style', {}).get('display') == 'inline') or clips(element): return box      # an <svg> of 0x0 is inline and shows nothing of what it holds
+        return union(self.held_boxes(backend)) or box
+
+    def is_pinned(self, backend):
+        """Whether no scroll of the page moves the element: it is `position: fixed`, or inside such a box, and no element above that box holds it (`holds_fixed`), which would scroll with it. Only of the main
+        document: the boxes of a frame's are the frame's own, which the page's scroll says nothing of."""
+        element = self.get(backend)
+        if 'seq' not in element: return False
+        pinned = False
+        while element:
+            style = element.get('style', {})
+            if holds_fixed(element): pinned = False
+            if style.get('position') == 'fixed': pinned = True
+            element = self.get(element.get('up'))
+        return pinned
+
+    def is_offscreen(self, backend, viewport, focusable):
+        """Whether the element of a node is off the screen (`is_offscreen`, of the box and the pinning it has)."""
+        return is_offscreen(self.screen_box(backend, focusable), viewport, focusable, self.is_pinned(backend))
 
     def clipped_by(self, backend):
         """The box that wholly cuts off the element's, or None: one of the boxes that contain it and clip what they hold, such as a drawer of no height or a sub-menu that is shut. Chromium calls such an object off screen
         wherever in the viewport its own box is (`AXTree::RelativeToTreeBounds`). The boxes that contain it are not all those above it: a positioned element leaves the ones that do not place it, and one in the top layer
         (`popover`) leaves them all."""
-        element = self.get(backend); box = self.extent(backend)
-        if not box or 'popover' in element.get('attrs', {}): return None
+        element = self.get(backend); box = self.extent(backend) or self.screen_box(backend, True)      # a link round floats has no extent: what it holds is what a box above it cuts off
+        if not box or not (box[2] and box[3]) or 'popover' in element.get('attrs', {}): return None
         left, top, right, bottom = box[0], box[1], box[0] + box[2], box[1] + box[3]
         position = element.get('style', {}).get('position'); above = element.get('up')
         while above is not None and position != 'fixed':
@@ -621,7 +683,7 @@ class Converter:
         """The page was scrolled: which nodes are off the screen again. A node is when its own box is, and a node with no box of its own (a line of text, a pseudo-element) when its parent is."""
         for i, node in enumerate(nodes):
             backend = c.order[i][0].get('backendDOMNodeId')
-            off = is_offscreen(dom.get(backend).get('bounds'), viewport, bool(node['state'].get('focusable'))) if backend is not None else False
+            off = dom.is_offscreen(backend, viewport, bool(node['state'].get('focusable'))) if backend is not None else False
             if 'location' not in node and c.parent_of[i] >= 0 and nodes[c.parent_of[i]]['state'].get('offscreen'): off = True
             if bool(node['state'].get('offscreen')) != off:
                 nodes[i] = node = dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'} | ({'offscreen': True} if off else {}))
@@ -701,7 +763,9 @@ class Converter:
         if role == 'menuListOption':
             out['display'] = 'block'
             if not out.get('selected'): state['invisible'] = True
-        if is_offscreen(b, viewport, bool(state.get('focusable'))): state['offscreen'] = True
+        focusable = bool(state.get('focusable'))
+        if dom.is_offscreen(backend, viewport, focusable): state['offscreen'] = True
+        if dom.screen_box(backend, focusable) != b: out['boxFromContents'] = True      # its own box is a point, and a scroll still brings it onto the screen (predict.py `is_point`)
         clipper = dom.clipped_by(backend) if state.get('focusable') else None
         if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predict.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)

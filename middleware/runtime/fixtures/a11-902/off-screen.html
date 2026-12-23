@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Off screen</title>
+<style>
+body { margin: 0; height: 4000px; }
+.row { position: absolute; left: 0; width: 800px; }
+.row figure { float: right; position: relative; margin: 0; width: 200px; height: 100px; background: #ddd; }
+.row h2 { float: left; margin: 0; width: 400px; }
+.bar { position: fixed; top: 0; width: 100px; height: 40px; }
+#point { width: 0; height: 0; padding: 0; border: 0; overflow: hidden; }
+.shut { display: block; height: 0; overflow: hidden; }
+#kept, #transformed { position: absolute; top: 40px; }
+#transformed { transform: translateX(0); left: 300px; width: 200px; height: 60px; }
+#held { position: fixed; top: 0; left: 0; }
+.holder { position: absolute; top: 40px; left: 600px; width: 100px; height: 40px; }
+.holder > a { position: fixed; top: 0; left: 0; }
+</style></head><body>
+<div class="row" style="top: 1100px"><a href="/story"><div><figure></figure><h2>Harbour at dawn</h2></div></a></div>
+<div class="row" style="top: 2400px"><a href="/below"><div><figure></figure><h2>Lighthouse</h2></div></a></div>
+<div class="row" style="top: 1300px"><button id="point" aria-label="Empty"></button></div>
+<div class="row" style="top: 1350px"><a href="/shut"><span class="shut"><span style="float: left">Shut away</span></span></a></div>
+<div class="bar" style="top: -87px; left: 0"><a href="/moved">Moved away</a></div>
+<div class="bar" style="left: 150px"><a href="/shown">Shown</a></div>
+<div class="bar" style="top: 200px; left: -700px"><a href="/side">Left of the window</a></div>
+<a id="kept" href="/kept">Above the scroll</a>
+<div id="transformed"><a id="held" href="/held">Placed by a transform</a></div>
+<div class="holder" style="filter: blur(0px)"><a href="/filter">Held by a filter</a></div>
+<div class="holder" style="contain: paint"><a href="/contain">Held by containment</a></div>
+<div class="holder" style="will-change: transform"><a href="/will">Held by will-change</a></div>
+<div class="holder" style="translate: 1px"><a href="/translate">Held by a translation</a></div>
+<div class="row shut" style="top: 1600px"><a href="/drawer"><div><span style="float: left">In the drawer</span></div></a></div>
+<div class="row" style="top: 1650px"><svg tabindex="0" role="img" aria-label="Sprite" width="0" height="0"><rect width="100" height="100"/></svg></div>
+<iframe style="position: absolute; top: 1500px" width="300" height="100" srcdoc="<a href='/inner' style='position: fixed; top: 0'>Framed</a>"></iframe>
+</body></html>

@@ -1,13 +1,13 @@
-# A11-902, step 1 of 4: the walk types where the fleet types, and waits for a page that moves on
+# A11-902, step 2 of 4: `off screen` for an inline link round blocks, and for a fixed box above the window
 
-The corpus walk's field is the first visible text field outside `[inert]` and `[aria-hidden="true"]`. A read-only field must keep its value, and a formatted value (`123,456`) is accepted. A walk in which no Tab moved the focus goes on to Escape and typing. `openPage` waits, for at most 10 s, until the main frame has come to rest. The pages' counts before and after are in `middleware/results/dev-loop/a11-902/step-1.md`.
+A focusable inline element whose own box is a point is judged by the boxes of what it holds. A `position: fixed` box, or one inside it, is judged against the scrolled window on all four sides, unless an element above it holds it (a transform, a filter, containment, `will-change`). The whole read and the incremental one use one rule. The pages' counts before and after are in `middleware/results/dev-loop/a11-902/step-2.md`.
 
-The first command needs Playwright's Chromium; none needs the NVDA source or the fleet.
+The test reads a made-up page's snapshot, taken in Chromium 160.0.8195.19 (`middleware/runtime/fixtures/a11-902/`). No browser, NVDA source or fleet is needed.
 
 Acceptance:
 
 ```bash
-pnpm -C middleware run test:sample-suite
-pnpm -C middleware exec rstest run corpus-open
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_*_walk.py'
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_902_off_screen.py'
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_incremental.py'
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_axtree.py'
 ```
