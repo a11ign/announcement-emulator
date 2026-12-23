@@ -1,15 +1,26 @@
 """A11-904: what a development-loop home keeps of its passes, and the removal of the rest. `dev_loop.py tidy` is the command; dev_loop.sh calls it at the end of a pass.
+A11-907 added the limit on what a home keeps, and the command's other areas: ticket folders (tidy_tickets.py) and exam homes (tidy_exams.py).
 
 A pass is a reading (`readings/pass-<n>`) with the out folders that name it, or either one alone. A kept pass is left whole, for every reason that holds. From any other pass only the names the tools write as
 recordings, working files and logs are removed (`removable`): the figures, `pass.json`, `scored/` and anything unknown stay. Symlinks are never followed."""
 import collections, contextlib, dataclasses, datetime, fcntl, glob, json, os, re, shutil, stat, sys, time
 
+import tidy_disk
+import tidy_keeps
 from only_pages import last_full_file
 
 KEEP_DAYS = 3
 LOW_SPACE_GB = 60
 GB = 10 ** 9
 DAY = 86400
+RECENT = f'ended less than {KEEP_DAYS} days ago'
+LIMIT_GB = 30      # what the passes a home keeps may hold together
+LIMIT_FLOOR_DAYS = 1      # a pass younger than this is never taken for the limit
+BUILD_FOLDERS = ('cache', 'projects')
+BUILDS_KEPT = 2
+AFTER_PASS_BUDGET_S = 5 * 60      # the reading lock is held meanwhile
+AREAS = ('home', 'tickets', 'exams')
+LIMITED = 'limitAt'      # the key of a home's tidy.json once its first removal for the limit was made by hand
 FULL_PASSES_KEPT = ('the last full pass', 'the full pass before it')
 NOT_OUT_FOLDERS = ('out', 'readings', 'frozen', 'snap', 'cache', 'projects', 'bundle')      # directly under a home, and never a pass's out folder
 OUT_MARKS = ('pass.json', 'dev-pages.json')      # the second marks a pass that stopped before it was scored
@@ -155,6 +166,7 @@ class Process:
     command: str
     paths: list      # its working folder, open files and arguments, resolved
     replayed: list   # the numbers it gives replay_pass.sh as --pass
+    cwd: str = None
 
 
 def link_target(path):
@@ -184,7 +196,7 @@ def process_at(folder):
     replays = any(os.path.basename(a) == REPLAY_SCRIPT for a in arguments)
     replayed = [n for option, n in zip(arguments, arguments[1:]) if replays and option == '--pass']
     command = os.path.basename(arguments[0]) if arguments else '?'
-    return Process(int(os.path.basename(folder)), command, paths, replayed)
+    return Process(int(os.path.basename(folder)), command, paths, replayed, cwd)
 
 
 def processes():
@@ -222,10 +234,12 @@ def keep_reasons(home, passes, now):
     for one in passes:
         if holds(one, current): reasons[one.name].append('recordings/current points at it')
     for one in named_as_last_full(passes): reasons[one.name].append(f'named in {os.path.basename(last_full_file())}')
-    running = processes()
+    running, keeps = processes(), tidy_keeps.Keeps()
     for one in passes:
         reasons[one.name] += use_of(one, running) + list(marks_of(one))
-        if now - ends[one.name] < KEEP_DAYS * DAY: reasons[one.name].append(f'ended less than {KEEP_DAYS} days ago')
+        held = [why for folder in one.folders() for why in keeps.of(folder, home)]
+        reasons[one.name] += [why for why in dict.fromkeys(held) if why not in reasons[one.name]]
+        if now - ends[one.name] < KEEP_DAYS * DAY: reasons[one.name].append(RECENT)
     return reasons, ends
 
 
@@ -284,6 +298,30 @@ def not_passes_line(home, passes):
     return f"not a pass's, left alone: {len(found)} folders under readings/ and out/, {size_text(sum(map(size_of, found)))}"
 
 
+# ---- the builds and mirror links that a home no longer needs
+
+def version(path): return [int(n) for n in re.findall(r'\d+', os.path.basename(path))]
+
+
+def old_builds(home):
+    """The build folders of cache/ and projects/ past the newest two, and the version links of mirror/ past the newest."""
+    found = []
+    for name in BUILD_FOLDERS:
+        found += sorted((f for f in real_folders(os.path.join(home, name)) if BUILD_NAME.fullmatch(os.path.basename(f))), key=version)[:-BUILDS_KEPT]
+    mirror = os.path.join(home, 'mirror')
+    if is_real_folder(mirror): found += sorted((e.path for e in os.scandir(mirror) if e.is_symlink() and e.name.startswith('v')), key=version)[:-1]
+    return found
+
+
+def unused_builds(home):
+    old = old_builds(home)
+    if not old: return []
+    running, keeps = processes(), tidy_keeps.Keeps()
+    return [path for path in old
+            if not any(held == path or inside(held, os.path.realpath(path)) for p in running for held in p.paths) and not os.path.lexists(os.path.join(path, KEEP_FILE))
+            and not keeps.of(path, home) and inside(os.path.realpath(os.path.dirname(path)), home)]
+
+
 # ---- the command
 
 @dataclasses.dataclass
@@ -293,8 +331,26 @@ class Plan:
     kept: list        # [(pass, size, reasons)], largest first
     empty: int        # passes with no reason to be kept and nothing left to remove
     others: str
+    over: list = dataclasses.field(default_factory=list)      # as doomed: recent passes that go for the limit alone, oldest first
+    builds: list = dataclasses.field(default_factory=list)      # [(path, size)]
+    unmet: int = 0      # what is still kept above the limit once `over` is gone
 
-    def size(self): return sum(size for _, _, size, _ in self.doomed)
+    def size(self): return sum(size for _, _, size, _ in self.doomed + self.over) + sum(size for _, size in self.builds)
+
+    def under_the_limit_rule(self): return sum(size for _, _, size, _ in self.over) + sum(size for _, size in self.builds)
+
+
+def over_the_limit(home, kept, ends, now):
+    """(what goes for the limit, oldest first; the kept entries that stay; bytes still above it)."""
+    total = sum(size for _, size, _ in kept)
+    over, staying = [], []
+    for one, size, reasons in sorted(kept, key=lambda k: ends[k[0].name]):
+        age = (now - ends[one.name]) / DAY
+        targets = removable(one, home) if total > LIMIT_GB * GB and reasons == [RECENT] and age >= LIMIT_FLOOR_DAYS else []
+        if not targets: staying.append((one, size, reasons)); continue
+        freed = sum(size_of(path) for path, _ in targets)
+        over.append((one, targets, freed, age)); total -= freed
+    return over, staying, max(0, total - LIMIT_GB * GB)
 
 
 def plan_of(home, now):
@@ -308,46 +364,67 @@ def plan_of(home, now):
         targets = removable(one, home)
         if not targets: empty += 1; continue
         doomed.append((one, targets, sum(size_of(path) for path, _ in targets), (now - ends[one.name]) / DAY))
-    return Plan(home, sorted(doomed, key=lambda d: -d[2]), sorted(kept, key=lambda k: -k[1]), empty, not_passes_line(home, passes))
+    over, kept, unmet = over_the_limit(home, kept, ends, now)
+    builds = [(path, size_of(path)) for path in unused_builds(home)]
+    return Plan(home, sorted(doomed, key=lambda d: -d[2]), sorted(kept, key=lambda k: -k[1]), empty, not_passes_line(home, passes), over, builds, unmet)
 
 
 def listing(plan):
-    lines = [f'remove  {one.name}  {size_text(size)}  {age:.1f} days old  {names_text(plan.home, targets)}' for one, targets, size, age in plan.doomed]
-    lines.append(f'to remove: {size_text(plan.size())} from {len(plan.doomed)} passes')
+    def line(one, targets, size, age): return f'remove  {one.name}  {size_text(size)}  {age:.1f} days old  {names_text(plan.home, targets)}'
+    lines = [line(*d) for d in plan.doomed] + [f'{line(*d)}  (over the {LIMIT_GB} GB limit)' for d in plan.over]
+    lines += [f'remove  {os.path.relpath(path, plan.home)}  {size_text(size)}  an older build' for path, size in plan.builds]
+    lines.append(f'to remove: {size_text(plan.size())} from {len(plan.doomed) + len(plan.over)} passes')
     lines += [f"keep    {one.name}  {size_text(size)}  {'; '.join(reasons)}" for one, size, reasons in plan.kept]
+    if plan.unmet: lines.append(f'the limit of {LIMIT_GB} GB cannot be met: {size_text(plan.unmet)} more than it is kept for the reasons above')
     return lines + [plan.others, f'{plan.empty} passes have nothing left to remove']
 
 
+REMOVER = tidy_disk.Remover()
+
+
 def delete(path, failed):
-    """Removes `path`; each part that cannot be removed is added to `failed`, and the rest goes on."""
-    def note(_function, part, error): failed.append(f'{part}: {error[1].strerror}')
-    if is_real_folder(path): shutil.rmtree(path, onerror=note); return
-    try: os.remove(path)
-    except OSError as error: failed.append(f'{path}: {error.strerror}')
+    """Removes `path` gently; each part that cannot be removed is added to `failed`, and the rest goes on."""
+    REMOVER.remove(path, failed)
 
 
-def remove(plan):
-    """(bytes removed, passes removed from, what could not be removed). Every keep reason is asked again before each pass, since removing takes a while: one that has one by now is left, and said."""
-    removed, count, failed = 0, 0, []
-    for one, targets, size, _ in plan.doomed:
+def remove(plan, failed, limited=True):
+    """The number of passes removed from. Every keep reason is asked again before each pass, since removing takes a while: one that has one by now is left, and said."""
+    count = 0
+    for entry in plan.doomed + (plan.over if limited else []):
+        one, targets = entry[0], entry[1]
         since = keep_reasons(plan.home, find_passes(plan.home), time.time())[0][one.name]
+        if entry in plan.over and since == [RECENT]: since = []
         if since: print(f"left    {one.name}  {'; '.join(since)}"); continue
         for path, folder in targets:
             if may_remove(path, folder, plan.home): delete(path, failed)
-        removed += size - sum(size_of(path) for path, _ in targets)
         count += 1
-    return removed, count, failed
+    if limited:
+        still = set(unused_builds(plan.home))
+        for path, _ in plan.builds:
+            if path in still: delete(path, failed)
+    return count
 
 
-def remove_and_say(plan):
-    removed, count, failed = remove(plan)
+def say_removed(removing, what):
+    """Runs `removing(failed)`, which returns how many of `what` it removed from, and says what went: the exit status."""
+    failed, before, count, stopped = [], REMOVER.bytes, None, False
+    try: count = removing(failed)
+    except tidy_disk.OutOfTime: stopped = True
     for failure in failed: print(f'dev_loop.py tidy: not removed: {failure}', file=sys.stderr)
-    print(f'removed {size_text(removed)} from {count} passes')
+    gone = size_text(REMOVER.bytes - before)
+    print(f'the time for this pass ended after {gone} of {what}: the next pass goes on' if stopped else f'removed {gone} from {count} {what}')
     return 1 if failed else 0
 
 
-def mark_tidied(home):
-    with open(os.path.join(home, TIDIED), 'w', encoding='utf-8') as f: json.dump({'tidiedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')}, f); f.write('\n')
+def tidied_marks(folder): return read_object(os.path.join(folder, TIDIED)) or {}
+
+
+def mark_tidied(folder, *keys):
+    marks = tidied_marks(folder)
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+    marks.update({key: now for key in keys or ('tidiedAt',)})
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, TIDIED), 'w', encoding='utf-8') as f: json.dump(marks, f); f.write('\n')
 
 
 @contextlib.contextmanager
@@ -361,33 +438,97 @@ def reading_lock():
         else: yield True
 
 
-def after_pass(home):
-    """The tidy at the end of a pass, under the lock its script holds. A home with something to remove and no first removal made by hand is left as it is."""
+def after_pass_home(home):
+    """A home with something to remove and no first removal made by hand is left as it is; so is what the limit would take until that too was made by hand."""
     plan = plan_of(home, time.time())
-    if os.path.exists(os.path.join(home, TIDIED)): return remove_and_say(plan)
-    if not plan.doomed: mark_tidied(home); return 0
-    print(f'dev_loop.py tidy: {size_text(plan.size())} of older passes can go, and nothing was removed: the first `dev_loop.py tidy --apply` in {home} is made by hand')
-    return 0
+    if not os.path.exists(os.path.join(home, TIDIED)):
+        if not (plan.doomed or plan.under_the_limit_rule()): mark_tidied(home); return 0
+        print(f'dev_loop.py tidy: {size_text(plan.size())} of older passes can go, and nothing was removed: the first `dev_loop.py tidy --apply` in {home} is made by hand')
+        return 0
+    limited = LIMITED in tidied_marks(home)
+    if not limited and plan.under_the_limit_rule():
+        print(f'dev_loop.py tidy: {size_text(plan.under_the_limit_rule())} in {home} is over the limit, and stays until `dev_loop.py tidy --apply` has been run there by hand')
+    return say_removed(lambda failed: remove(plan, failed, limited), 'passes')
 
 
-def apply_by_hand(home):
-    with reading_lock() as taken:
-        if not taken: print('dev_loop.py tidy: a reading is running', file=sys.stderr); return 2
-        plan = plan_of(home, time.time())
-        print('\n'.join(listing(plan)))
-        status = remove_and_say(plan)
-        mark_tidied(home)
+def other_loop_homes(home):
+    """The loop homes directly under ~/.local/share/a11ign, beside `home`."""
+    return [f for f in real_folders(tidy_keeps.base()) if f != home and not refusal(f)]
+
+
+def after_pass(home):
+    """The tidy at the end of a pass, under the lock its script holds: this home, the other homes already tidied by hand, and each other area whose first removal was made by hand."""
+    status = after_pass_home(home)
+    for other in other_loop_homes(home):
+        if os.path.exists(os.path.join(other, TIDIED)): status |= after_pass_home(other)
+    marks, by_hand = tidied_marks(tidy_keeps.base()), []
+    for area, found in (('tickets', tidy_tickets.candidates), ('exams', tidy_exams.homes)):
+        if area not in marks:
+            if found(): by_hand.append(area)
+            continue
+        status |= remove_area(area, area_plan(area, sizes=False))
+    if by_hand: print(f"dev_loop.py tidy: nothing was removed of the {' and '.join(by_hand)}: `dev_loop.py tidy` lists them, and the first `tidy --apply --area <area>` is made by hand")
     return status
 
 
-def tidy(home, apply=False, at_end_of_pass=False):
+def area_plan(area, sizes=True):
+    return tidy_tickets.plan_of(time.time(), sizes=sizes) if area == 'tickets' else tidy_exams.plan_of(time.time(), sizes=sizes)
+
+
+def remove_area(area, plan):
+    if area == 'tickets': return say_removed(lambda failed: tidy_tickets.remove(plan[0], delete, failed), 'ticket folders and files')
+    return say_removed(lambda failed: tidy_exams.remove(plan, delete, failed), 'exam homes')
+
+
+def area_listing(area, plan):
+    return tidy_tickets.listing(*plan) if area == 'tickets' else tidy_exams.listing(plan)
+
+
+def apply_by_hand(home, area):
+    with reading_lock() as taken:
+        if not taken: print('dev_loop.py tidy: a reading is running', file=sys.stderr); return 2
+        if area == 'home':
+            plan = plan_of(home, time.time())
+            print('\n'.join(listing(plan)))
+            status = say_removed(lambda failed: remove(plan, failed), 'passes')
+            mark_tidied(home, 'tidiedAt', LIMITED)
+        else:
+            plan = area_plan(area)
+            print('\n'.join(area_listing(area, plan)))
+            status = remove_area(area, plan)
+            mark_tidied(tidy_keeps.base(), area)
+    return status
+
+
+def left_alone():
+    """The folders of ~/.local/share/a11ign that no rule of any area knows."""
+    known = {path for folders in tidy_tickets.candidates().values() for path, _ in folders} | set(tidy_exams.homes())
+    found = [f for f in real_folders(tidy_keeps.base()) if f not in known and refusal(f)]
+    return [f'left alone  {os.path.basename(f)}  {size_text(size)}' for f, size in sorted(((f, size_of(f)) for f in found), key=lambda x: -x[1])]
+
+
+def whole_listing(home, areas):
+    lines = []
+    if 'home' in areas:
+        lines += listing(plan_of(home, time.time()))
+        lines += [f'another loop home, {size_text(size_of(other))}: `DEV_LOOP_HOME={other} dev_loop.py tidy` lists it' for other in other_loop_homes(home)]
+    for area, found in (('tickets', tidy_tickets.candidates), ('exams', tidy_exams.homes)):
+        if area in areas and found(): lines += [f'-- {area}'] + area_listing(area, area_plan(area)) + [f'`dev_loop.py tidy --apply --area {area}` removes these']
+    if len(areas) > 1: lines += left_alone()
+    return lines + ['nothing was removed: --apply removes']
+
+
+def tidy(home, apply=False, at_end_of_pass=False, area=None):
     """`dev_loop.py tidy`: the exit status."""
+    global REMOVER
     home = os.path.realpath(home)
-    refused = refusal(home)
+    refused = refusal(home) if area in (None, 'home') else None
     if refused: print(f'dev_loop.py tidy: {refused}', file=sys.stderr); return 2
+    tidy_disk.lower_priority()
+    REMOVER = tidy_disk.Remover(AFTER_PASS_BUDGET_S if at_end_of_pass else None)
     if at_end_of_pass: return after_pass(home)
-    if apply: return apply_by_hand(home)
-    print('\n'.join(listing(plan_of(home, time.time())) + ['nothing was removed: --apply removes']))
+    if apply: return apply_by_hand(home, area or 'home')
+    print('\n'.join(whole_listing(home, [area] if area else list(AREAS))))
     return 0
 
 
@@ -400,3 +541,7 @@ def free_space(home):
     free = shutil.disk_usage(there).free
     if free < LOW_SPACE_GB * GB: print(f'dev_loop.sh: only {free // GB} GB is free on the drive of {home}: dev_loop.py tidy lists what can go', file=sys.stderr)
     return 0
+
+
+import tidy_exams      # at the end: both take names of this module
+import tidy_tickets
