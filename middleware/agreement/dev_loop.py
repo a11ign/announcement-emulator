@@ -10,7 +10,7 @@
     python3 dev_loop.py sweep-plans <pages.json> <out.json> <round dir> ... [--bind <address>]   the step plan the fleet made of each page of these rounds, for AE_SWEEP_PLANS; no file where none of them has one (A11-809)
     python3 dev_loop.py units  <work/held-out> <out.json>        every unit of the fleet's first capture in each reading's agreement.json, in the figure or not (A11-809)
     python3 dev_loop.py keep   <before dev-figure.json> <after dev-figure.json> [<second run's>]   the keep rule: exit 0 to keep a fix, 1 to drop it; with a second run, on the mean of the two
-    python3 dev_loop.py tidy   [--apply | --after-pass]          what the passes of $DEV_LOOP_HOME keep, and the removal of the rest (A11-904, tidy_passes.py)
+    python3 dev_loop.py tidy   [--apply | --after-pass] [--area home|tickets|exams]      what the passes of $DEV_LOOP_HOME, the ticket folders and the exam homes keep, and the removal of the rest (A11-904, A11-907, tidy_passes.py)
     python3 dev_loop.py free-space                               says so where the drive of $DEV_LOOP_HOME is low (A11-904)
     python3 dev_loop.py row    <pass> <cause> <pr> <after dev-figure.json> [--before <dev-figure.json>] [--workers n] [--wall t]   one row of the running table
 
@@ -442,13 +442,13 @@ def main(argv):
     m = sub.add_parser('merge', help="one report and run summary of several runs"); m.add_argument('results'); m.add_argument('folders', nargs='+')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
     t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
-    y = sub.add_parser('tidy', help='list what the older passes keep and what can go').add_mutually_exclusive_group(); y.add_argument('--apply', action='store_true', help='remove it'); y.add_argument('--after-pass', action='store_true', help="dev_loop.sh's, at the end of a pass")
+    t = sub.add_parser('tidy', help='list what is kept and what can go'); y = t.add_mutually_exclusive_group(); y.add_argument('--apply', action='store_true', help='remove it'); y.add_argument('--after-pass', action='store_true', help="dev_loop.sh's, at the end of a pass"); t.add_argument('--area', choices=('home', 'tickets', 'exams'), help='one area only; --apply alone removes from home')
     sub.add_parser('free-space', help='say so where the drive is low')
     a = ap.parse_args(argv)
     if a.command == 'pages':
         pages = dev_pages(a.rounds); write_json(a.out, pages)
         print(f"{len(pages['sample'])} development pages from {', '.join(pages['rounds'])}")
-    elif a.command == 'tidy': return tidy_module().tidy(loop_home(), a.apply, a.after_pass)
+    elif a.command == 'tidy': return tidy_module().tidy(loop_home(), a.apply, a.after_pass, a.area)
     elif a.command == 'free-space': return tidy_module().free_space(loop_home())
     elif a.command == 'pages-file': print(round_pages_file(a.round))
     elif a.command == 'only':
