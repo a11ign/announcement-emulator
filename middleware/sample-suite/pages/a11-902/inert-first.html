@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>An inert chat box before the field</title>
+<body>
+<div inert><input type="search" id="chat" aria-label="Chat"></div>
+<div id="host"></div>
+<input type="email" id="email" aria-label="Email address">
+<script>
+  const host = document.querySelector("#host");
+  host.inert = true;
+  host.attachShadow({ mode: "open" }).innerHTML = "<input id=shadowed aria-label=Shadowed>";
+  host.parentNode.prepend(host);
+</script>
+</body>

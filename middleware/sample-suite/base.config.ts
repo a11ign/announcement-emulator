@@ -4,7 +4,7 @@ import { STATE } from "./tests/banner/state.ts";
 
 // Each run serves its pages on a port of its own (A11-654): SAMPLE_SUITE_PORT where a person pins one, else a free loopback port the system names. The runner writes it to the environment while it loads this file,
 // and its workers inherit that environment, so every load of the file agrees. The port is found here in a child process, because a config cannot await, and not through ../src/ports.ts, because the suite runs from copies with no ../src.
-process.env.SAMPLE_SUITE_PORT ||= execFileSync(process.execPath, ["-e", `const s = require("node:net").createServer(); s.listen(0, "127.0.0.1", () => { console.log(s.address().port); s.close(); });`], { encoding: "utf8" }).trim();
+process.env.SAMPLE_SUITE_PORT ||= execFileSync(process.execPath, ["-e", `const s = require("node:net").createServer(); s.listen(0, "127.0.0.1", () => { console.log(String(s.address().port)); s.close(); });`], { encoding: "utf8" }).trim();
 const port = process.env.SAMPLE_SUITE_PORT;
 const origin = `http://127.0.0.1:${port}`;
 
