@@ -5,7 +5,7 @@ and an access key is announced. Each one's expected strings are read from the ev
 
 What builds the platform tree and the buffer runs without anything built. What runs the emulator over a page (`pages/`, each shaped like the evidence's page, with the scripts the evidence quotes)
 needs the emulator's virtualenv and Chrome (`setup.sh` builds them into $EMU_DOWNLOADS) and is skipped without them."""
-import concurrent.futures, contextlib, functools, http.server, json, pathlib, random, socket, subprocess, sys, tempfile, threading, types, unittest
+import concurrent.futures, contextlib, functools, http.server, json, pathlib, random, socket, subprocess, sys, tempfile, threading, time, types, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -208,6 +208,22 @@ class AccessKey(unittest.TestCase):
         self.assertEqual(len(spoken), 2); self.assertIn('Log in to MUSE, link, Alt plus, m', spoken)
         for line in spoken: self.assertIn(line, links)
         self.assertIn('Help, link', links)      # a link with no access key is spoken as it was
+
+
+class Slow(Quiet):
+    """Answers after longer than a session's settle (2.5 s), so the tab still holds its blank first document when the load is first asked about."""
+    def do_GET(self):
+        time.sleep(6); super().do_GET()
+
+
+class SessionStart(unittest.TestCase):
+    @needs_emulator
+    def test_a_page_whose_server_is_slow_to_answer_is_read_once_it_arrives(self):
+        with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Slow, directory=str(PAGES))) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try: done = probe('uids', 'http://127.0.0.1:%d/sheffield-empty-anchor.html' % server.server_port, free_port())
+            finally: server.shutdown()
+        self.assertTrue(done['first'])
 
 
 class ScrollState(unittest.TestCase):
