@@ -13,22 +13,40 @@ export const TEXT_FIELD = [
 // The walk skips the same, and takes a read-only field as the fleet does.
 const UNREACHABLE = '[inert], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *';
 
-/** The field the walk types into: the first visible `TEXT_FIELD` that the fleet's edit-field key can reach. It matches nothing where the page has none. */
-export function walkField(page: Page): Locator {
-  return page.locator(TEXT_FIELD).and(page.locator(`:not(${UNREACHABLE})`)).filter({ visible: true }).first();
+/** The field the walk types into: the first visible `TEXT_FIELD` that the fleet's edit-field key can reach. It matches nothing where the page has none.
+ * It is chosen once and then held by its place among the visible fields, so that a page that hides its field once it has the focus does not move the walk to another. */
+export async function walkField(page: Page): Promise<Locator> {
+  const visible = page.locator(TEXT_FIELD).filter({ visible: true });
+  const reachable = page.locator(`:not(${UNREACHABLE})`);
+  const count = await visible.count();
+  for (let i = 0; i < count; i += 1) {
+    if (await visible.nth(i).and(reachable).count()) return visible.nth(i);
+  }
+  return visible.nth(count);
+}
+
+/** Matches the characters of `typed` in order, with anything between them. */
+function inOrder(typed: string): RegExp {
+  const literal = (character: string) => character.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp([...typed].map(literal).join("[\\s\\S]*"));
+}
+
+/** The value of `field` where it is read-only, else null. */
+async function readOnlyValueOf(field: Locator): Promise<string | null> {
+  return field.evaluate((element) => ((element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && element.readOnly ? element.value : null), undefined, { timeout: FIELD_CLICK_MS });
 }
 
 /** Waits until what was typed is in `field`, in order, whatever the page puts between the characters (`123,456`): in its value where it has one, else in its text (an editor made of another element has no value). */
 export async function expectTyped(field: Locator, typed: string): Promise<void> {
-  const inOrder = new RegExp([...typed].map((character) => character.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s\\S]*"));
+  const pattern = inOrder(typed);
   const holdsValue = await field.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement, undefined, { timeout: FIELD_CLICK_MS });
-  if (holdsValue) await expect(field).toHaveValue(inOrder);
-  else await expect(field).toContainText(inOrder);
+  if (holdsValue) await expect(field).toHaveValue(pattern);
+  else await expect(field).toContainText(pattern);
 }
 
 /** Types `typed` where the focus is, which `reachField` has put on `field`, and checks what became of it: a read-only field keeps the value it had, any other holds what was typed. */
 export async function typeInto(field: Locator, typed: string): Promise<void> {
-  const readOnlyValue = await field.evaluate((element) => ((element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && element.readOnly ? element.value : null), undefined, { timeout: FIELD_CLICK_MS });
+  const readOnlyValue = await readOnlyValueOf(field);
   await field.page().keyboard.type(typed);
   if (readOnlyValue === null) await expectTyped(field, typed);
   else await expect(field).toHaveValue(readOnlyValue);

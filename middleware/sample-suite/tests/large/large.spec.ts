@@ -33,7 +33,7 @@ for (const { address } of pages) {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
 
-    const field = walkField(page);
+    const field = await walkField(page);
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
     if (reach.reached !== "none") await typeInto(field, TYPED);

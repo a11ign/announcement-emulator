@@ -7,7 +7,7 @@ export const MAX_OPENS = 3;
 const CRASHED = /page\.goto: Page crashed/;
 
 // A page may go to another address just after its load (18505, about 5 ms after): what the walk does next would meet the page as it leaves, or a document with no root yet (A11-902). So the walk goes on once
-// the main frame has made no navigation for REST_MS and holds a loaded document with a root. A page that never rests is returned at REST_CAP_MS, and that is said in the run's output.
+// the main frame has no navigation under way, has made none for REST_MS and holds a loaded document with a root. A page that never rests is returned at REST_CAP_MS, and that is said in the run's output.
 export const REST_MS = 500;
 export const REST_CAP_MS = 10_000;
 const REST_POLL_MS = 50;
@@ -22,7 +22,7 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
     const navigations = watchNavigations(current);
     try {
       const response = await current.goto(address, { waitUntil: "load" });
-      await waitForRest(current, navigations.lastAt, { restMs, restCapMs });
+      await waitForRest(current, navigations.restedMs, { restMs, restCapMs });
       await countSent(current, navigations.lastResponse() ?? response);
       return { page: current, opens };
     } catch (error) {
@@ -36,25 +36,37 @@ export async function openPage(page: Page, address: string, { restMs = REST_MS, 
   }
 }
 
-/** Watches the main frame's navigations: when the last one was asked for or made, and the response of the last document it was given. Started before the `goto`, which a page may leave before it returns. */
-function watchNavigations(page: Page): { lastAt: () => number; lastResponse: () => Response | undefined; stop: () => void } {
+/** Watches the main frame's navigations: how long it has had none, with none under way, and the response of the last document it was given. Started before the `goto`, which a page may leave before it returns. */
+function watchNavigations(page: Page): { restedMs: () => number; lastResponse: () => Response | undefined; stop: () => void } {
   let at = Date.now();
   let lastDocument: Response | undefined;
+  const underWay = new Set<Request>();      // asked for, and not yet answered in full: a slow server leaves the old page standing
   const isMains = (request: Request) => request.isNavigationRequest() && request.frame() === page.mainFrame();
   const moved = (frame: Frame) => { if (frame === page.mainFrame()) at = Date.now(); };
-  const asked = (request: Request) => { if (isMains(request)) at = Date.now(); };
-  // a redirect is no document
-  const answered = (response: Response) => { if (isMains(response.request()) && (response.status() < 300 || response.status() >= 400)) lastDocument = response; };
-  page.on("framenavigated", moved).on("request", asked).on("response", answered);
-  return { lastAt: () => at, lastResponse: () => lastDocument, stop: () => { page.off("framenavigated", moved).off("request", asked).off("response", answered); } };
+  const asked = (request: Request) => { if (isMains(request)) { underWay.add(request); at = Date.now(); } };
+  const ended = (request: Request) => { if (underWay.delete(request)) at = Date.now(); };
+  const answered = (response: Response) => { if (isMains(response.request()) && becomesDocument(response)) lastDocument = response; };
+  page.on("framenavigated", moved).on("request", asked).on("requestfinished", ended).on("requestfailed", ended).on("response", answered);
+  return {
+    restedMs: () => (underWay.size ? 0 : Date.now() - at),
+    lastResponse: () => lastDocument,
+    stop: () => { page.off("framenavigated", moved).off("request", asked).off("requestfinished", ended).off("requestfailed", ended).off("response", answered); },
+  };
 }
 
-async function waitForRest(page: Page, lastAt: () => number, { restMs, restCapMs }: Required<Bounds>): Promise<void> {
+/** Whether the page shows what was answered: not a redirect, an answer with no content, or a download. */
+function becomesDocument(response: Response): boolean {
+  const status = response.status();
+  if ((status >= 300 && status < 400) || status === 204 || status === 205) return false;
+  return !/^\s*attachment/i.test(response.headers()["content-disposition"] ?? "");
+}
+
+async function waitForRest(page: Page, restedMs: () => number, { restMs, restCapMs }: Required<Bounds>): Promise<void> {
   const deadline = Date.now() + restCapMs;
   // a document that is being left cannot be asked
   const isLoaded = () => page.evaluate(() => document.documentElement !== null && document.readyState === "complete").catch(() => false);
   while (Date.now() < deadline) {
-    if (Date.now() - lastAt() >= restMs && (await isLoaded())) return;
+    if (restedMs() >= restMs && (await isLoaded())) return;
     await new Promise((done) => setTimeout(done, REST_POLL_MS));
   }
   console.warn(`openPage: ${page.url()} did not come to rest in ${restCapMs} ms, and is read as it is`);
