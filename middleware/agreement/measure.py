@@ -62,6 +62,8 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             `planned`, and the status `plannedSweeps: {list: {prev, next}}`. Where a run holds no such sweep, or one made under another plan, or the record's `forward` after the `budget` stop is a walk the model does not make, the list is
             kept under `unfinished-sweep` as a `cap` or `deadline` list is. A list that also ended on `cap` or `deadline` either way stays `unfinished-sweep`. The record decides, not the date or the worker's version. A record with no step
             plan is compared exactly as before. Only the conditions of the walk come from the record: if Foresay's page runs out before the plan does, that is a miss. Figures published before A11-805 keep the figures they were measured with.
+  window    from A11-914, the words the browser's window adds after the page's title are not the page's, and come off the fleet's `title` before it is compared (`page_title`): the count of other tabs, the
+            profile and the browser's name, at the end only and once. The predicted title is not changed. Figures published before A11-914 keep the figures they were measured with.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
   exact     byte-equal strings. (`title` is compared after the normal form q3/measure.py uses: the fleet's title is what NVDA spoke, "GOV dot UK", and the page's is "GOV.UK".)
   agreed    an oracle unit is agreed when it is in the longest order-preserving matching of the two lists by exact equality: one missing or extra
@@ -153,6 +155,13 @@ def first_lap(stops):
 
 # ---- what each side said, as lists per channel
 
+# What Edge writes after a page's title in its window's: how many other tabs are open, then the profile and the browser's name. The zero-width space is Edge's own, so a page's own "... - Microsoft Edge" is kept (A11-914).
+WINDOW_SUFFIX = re.compile(r'(?: and \d+ more pages?)?(?: - Profile \d+)? - Microsoft\u200b Edge\Z')
+
+
+def page_title(window_title): return WINDOW_SUFFIX.sub('', window_title or '')
+
+
 def last_mark(capture, event):
     """The capture's last diagnostic mark of this event, or None. A recovered capture can hold the discarded attempt's marks before the last attempt's (A11-865)."""
     return next((e for e in reversed(capture.get('diagnostics', [])) if e.get('event') == event), None)
@@ -163,7 +172,7 @@ def fleet_channels(record):
     cap = (record or {}).get('capture') or {}
     if (record or {}).get('status') != 200 or cap.get('error') or 'structure' not in cap: return None
     interaction, typed = cap.get('interaction') or {}, (cap.get('interaction') or {}).get('typedFeedback') or {}
-    title = (last_mark(cap, 'documentReady') or {}).get('title')
+    title = page_title((last_mark(cap, 'documentReady') or {}).get('title'))
     out = {'title': [title] if title else [], 'stops': list(interaction.get('focusOrder') or []), 'field': [typed['focusBefore']] if typed.get('typed') and typed.get('focusBefore') else [],
            'typed': (typed.get('echoed') or '').split() if typed.get('typed') else []}
     out.update({ch: list(cap['structure'].get(ch, [])) for ch in LISTS})

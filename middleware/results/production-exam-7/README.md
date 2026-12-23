@@ -25,6 +25,10 @@ No class is above 2% of units, so none is judged unit by unit. The raw misses ar
 
 **The title, 40 units in each build, one per page.** All 40 are missed: the fleet's record says `<title> - Profile 1 - Microsoft Edge` and Foresay says `<title>`. Exam 6's records had no such suffix. It is counted as scored (A11-914). Without the title units the figure would be 97.1% / 97.2%.
 
+## Scored after the fix (A11-914), from the same readings
+
+**97.1% (7743 of 7973) in build 160.0.8195.19 and 97.2% (7747 of 7973) in build 159.0.8154.6**, with the browser window's words off the fleet's title. All 40 titles match and no other unit's verdict differs. The figures above are the exam's, as it was scored. Details and files: [scored-after-a11-914/](scored-after-a11-914/README.md).
+
 ## The comparable share, and the coverage
 
 From the fleet's records alone, before Foresay read (`fleet_share.py`, `fleet-share.json`, `fleet-share-exam-6.json`):
