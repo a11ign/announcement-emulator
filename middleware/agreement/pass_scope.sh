@@ -9,9 +9,11 @@ less_headroom() { awk -v field="$1:" -v gib="$GIB" '$1 == field { printf "%.0f",
 exec_in_pass_scope() {
   properties="$1"; shift
   caller="${PASS_SCOPE_CALLER:-}"; unset PASS_SCOPE_CALLER
-  # --slice-inherit: the pass stays in the slice its caller is in, so that what holds or counts the caller still does the pass
+  # --slice-inherit: the pass stays in the slice its caller is in, so that what holds or counts the caller still does the pass. A caller outside the user manager (a CI runner's service) has no slice to hand on, and
+  # systemd-run refuses the flag there: asked first
+  inherit=""; if systemd-run --user --scope --quiet --collect --slice-inherit true 2>/dev/null; then inherit=--slice-inherit; fi
   # shellcheck disable=SC2086
-  exec systemd-run --user --scope --quiet --collect --slice-inherit $properties python3 "$HERE/pass_scope.py" run ${caller:+--with "$caller"} -- "$@"
+  exec systemd-run --user --scope --quiet --collect $inherit $properties python3 "$HERE/pass_scope.py" run ${caller:+--with "$caller"} -- "$@"
 }
 
 # the kernel slows the run once it holds what was free as it started less 8 GB, and never kills it for that (dev_loop.sh's rule)

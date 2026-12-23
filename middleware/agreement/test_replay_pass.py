@@ -585,7 +585,7 @@ class TheFormsOfTheScript(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             log, out = os.path.join(tmp, 'calls.log'), os.path.join(tmp, 'out')
             stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; esac\n',
-                     'atomaut': f'echo lease >> {log}\n', 'systemd-run': f'echo "scope $*" >> {log}\n',
+                     'atomaut': f'echo lease >> {log}\n', 'systemd-run': f'case "$*" in *" true") exit 0 ;; esac\necho "scope $*" >> {log}\n',      # `true` is the script asking what systemd-run takes
                      # the scoring asks the kernel whether it is in the pass's scope, which it is not here: it and the table of units are logged and not run
                      'sh': f'case "$1" in */dev_loop.sh|*/units.sh) echo "$(basename "$1") $*" >> {log}; exit 0 ;; esac\nexec /bin/sh "$@"\n'}
             for name, body in stubs.items(): os.chmod(write(os.path.join(tmp, 'bin', name), '#!/bin/sh\n' + body), 0o755)

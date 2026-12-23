@@ -206,6 +206,14 @@ class Supervisor(Scoped):
         self.assertEqual(done.wait(30), 7, self.output())
         self.assert_nothing_is_left()
 
+    def test_a_caller_with_no_slice_to_hand_on_still_has_its_pass(self):
+        # as systemd-run answers a CI runner's service, which is in no slice of the user manager
+        refuses = 'case " $* " in *" --slice-inherit "*) echo "Failed to get PID slice" >&2; exit 1 ;; esac\n'
+        write(os.path.join(self.home, 'bin', 'systemd-run'), f'#!/bin/sh\n{refuses}exec "{shutil.which("systemd-run")}" "$@"\n', 0o755)
+        done = self.start(self.supervised(self.body('exit 7')), {'PATH': f'{self.home}/bin:{os.environ["PATH"]}'})
+        self.assertEqual(done.wait(30), 7, self.output())
+        self.assert_nothing_is_left()
+
     def test_a_signal_leaves_a_subshells_trap_time_to_finish(self):
         body = f'(trap \'sleep 0.5; echo restored > "{self.home}/restored"\' EXIT; trap "exit 130" INT TERM; touch "{self.home}/ready"; sleep 300)\n'
         done = self.start(self.supervised(body))
