@@ -1231,6 +1231,33 @@ class PlannedSweeps(unittest.TestCase):
 
     def links(self, rows): return [r for r in rows if r['channel'] == 'links']
 
+    def landmarks_after(self, run_has_plan=True, **stops):
+        """A11-909: what a capture's landmarks and lists are compared with, and the status, where its walks ended as `stops` say: Foresay's plain sweep lists each from one place, its planned one from the fleet's."""
+        fleet = planned_by(swept(fleet_record(), **{'headings': ('exhausted', 'exhausted'), 'landmarks': ('exhausted', 'exhausted'), 'lists': ('exhausted', 'exhausted'), **stops}), {'heading': 3}, heading='fromHere')
+        plan = {'caps': {'heading': 3}, 'forward': {'heading': 'fromHere'}}
+        made = self.walked(plan=plan if run_has_plan else None)
+        for ch in ('landmarks', 'lists'):
+            made['sweeps'][0]['lists'][ch] = [f'plain {ch}']
+            if run_has_plan: made['sweeps'][0]['planned']['lists'][ch] = [f'planned {ch}']
+        rows, status = self.measure_page(fleet, [made, made])
+        return {r['predicted'] for r in rows if r['channel'] in ('landmarks', 'lists') and r['kind'] == 'fleet-vs-passive'}, status, rows
+
+    def test_landmarks_walked_after_a_budget_heading_walk_are_compared_with_the_planned_walk(self):
+        predicted, status, rows = self.landmarks_after(headings=('budget', 'exhausted'))
+        self.assertEqual(predicted, {'planned landmarks', 'plain lists'})
+        self.assertEqual(status['movedSweeps'], ['landmarks'])
+        self.assertEqual({r['channel'] for r in rows if r.get('moved')}, {'landmarks'})
+
+    def test_a_budget_stop_of_another_walk_leaves_the_landmarks_on_the_plain_walk(self):
+        predicted, status, _ = self.landmarks_after(links=('budget', 'exhausted'))
+        self.assertEqual(predicted, {'plain landmarks', 'plain lists'})
+        self.assertNotIn('movedSweeps', status)
+
+    def test_landmarks_with_no_planned_walk_are_compared_with_the_plain_walk(self):
+        predicted, status, _ = self.landmarks_after(run_has_plan=False, headings=('budget', 'exhausted'))
+        self.assertEqual(predicted, {'plain landmarks', 'plain lists'})
+        self.assertNotIn('movedSweeps', status)
+
     def test_a_budget_list_is_compared_with_the_walk_made_under_its_plan_and_stays_in_the_figure(self):
         rows, status = self.measure_page(self.fleet())
         links = self.links(rows)

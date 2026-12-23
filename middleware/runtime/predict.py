@@ -262,7 +262,9 @@ def keep_read_actions(before, snap):
     """Have each node of `snap`, the tree read after `before` of the same document, say `click` or not as NVDA's buffer has it. The buffer reads a node's actions only when it renders the node, and Chromium on Windows sends
     nothing when a click listener is added to an element or taken from it (`browser_accessibility_manager_win.cc`, `DEFAULT_ACTION_VERB_CHANGED` is unused), so NVDA goes on saying `clickable`, or not, as it last read the node,
     until something else has it render the node again (`rendered_again`; A11-883). `before` holds what was kept the time before. The list of nodes of `snap` is left as it was, and another put in its place: it is the
-    reader's too (page_reader.py `_tree_of`), whose next tree is the browser's."""
+    reader's too (page_reader.py `_tree_of`), whose next tree is the browser's.
+    A `before` read while the document was still loading says nothing: NVDA renders its buffer when the document has loaded, after the page's scripts have added their listeners (A11-909)."""
+    if not before['nodes'][0].get('docLoaded', True): return
     old = by_identity(before)
     stale = [place for place, node in enumerate(snap['nodes']) if identity(node) in old and is_click(node) != is_click(old[identity(node)])]
     if not stale: return
@@ -831,9 +833,31 @@ def stays_off_screen(trees, node, event):
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False
     if stays_clipped(was, now): return True
+    if scrolls_into_view_in_its_frame(after, node['uid']): return False
     if seen_on_screen(trees, node['uid'], event['t'], after['t']): return False
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
     return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now)
+
+
+def scrolls_into_view_in_its_frame(snap, uid):
+    """Whether the node is in a frame that is itself on the screen, at a place a scroll of the frame's document reaches: the browser scrolls that document to a focused element. A frame node's box and `offscreen` cannot say
+    so, since its box is in the frame document's own coordinates, as at its top, and is set against the page's viewport (A11-909). A frame inside a frame is asked the same of its place in the outer one, and the outermost
+    frame, which is in the page, is on the screen or not as the tree says. Above or left of a document no scroll reaches. The frame's document itself is not asked: it is where the frame is. A frame that cannot scroll, and a
+    box fixed in one, are taken as reached."""
+    holder = {child: n for n in snap['nodes'] for child in n.get('childrenIx', ())}
+
+    def frame_of(node):
+        above = holder.get(node['ix'])
+        while above is not None and above['role'] != 'iframe': above = holder.get(above['ix'])
+        return above
+
+    node = node_of(snap, uid)
+    if node is None or node['role'] == 'rootWebArea' or frame_of(node) is None or is_point(node): return False      # NVDA says `off screen` of a box of no size there, as a link with nothing in it has
+    while (frame := frame_of(node)) is not None:
+        box = node.get('location')
+        if box is None or box['left'] + box['width'] <= 0 or box['top'] + box['height'] <= 0: return False
+        node = frame
+    return not node.get('state', {}).get('offscreen')
 
 
 def seen_on_screen(trees, uid, since, until):
