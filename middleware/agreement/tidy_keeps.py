@@ -77,5 +77,5 @@ class Keeps:
         """Why `part` stays. A link counts where it is outside `home` (the folder that `part` belongs to, else `part` itself)."""
         reasons = [why for why, paths in self.named if any(overlaps(path, part) for path in paths)]
         home = home or part
-        linked = sorted(link for link, target in self.links if (target == part or inside(target, part)) and link != home and not inside(link, home))
+        linked = sorted(link for link, target in self.links if overlaps(target, part) and inside(target, base()) and link != home and not inside(link, home))
         return reasons + [f'linked to by {os.path.relpath(link, base())}' for link in linked[:1]]

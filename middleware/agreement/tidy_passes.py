@@ -392,8 +392,9 @@ def remove(plan, failed, limited=True):
     count = 0
     for entry in plan.doomed + (plan.over if limited else []):
         one, targets = entry[0], entry[1]
-        since = keep_reasons(plan.home, find_passes(plan.home), time.time())[0][one.name]
-        if entry in plan.over and since == [RECENT]: since = []
+        reasons, ends = keep_reasons(plan.home, find_passes(plan.home), time.time())
+        since = reasons[one.name]
+        if entry in plan.over and since == [RECENT] and time.time() - ends[one.name] >= LIMIT_FLOOR_DAYS * DAY: since = []
         if since: print(f"left    {one.name}  {'; '.join(since)}"); continue
         for path, folder in targets:
             if may_remove(path, folder, plan.home): delete(path, failed)
@@ -522,6 +523,7 @@ def tidy(home, apply=False, at_end_of_pass=False, area=None):
     """`dev_loop.py tidy`: the exit status."""
     global REMOVER
     home = os.path.realpath(home)
+    if at_end_of_pass and area: print('dev_loop.py tidy: --after-pass takes no --area', file=sys.stderr); return 2
     refused = refusal(home) if area in (None, 'home') else None
     if refused: print(f'dev_loop.py tidy: {refused}', file=sys.stderr); return 2
     tidy_disk.lower_priority()

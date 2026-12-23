@@ -85,6 +85,15 @@ def newest_in(path):
     return max((t for t in times if t is not None), default=time.time())
 
 
+def marked(part, home):
+    """Whether a keep file lies in `part`, or in a folder between it and its home."""
+    folder = os.path.dirname(part)
+    while tidy_keeps.inside(folder, home):
+        if os.path.lexists(os.path.join(folder, tp.KEEP_FILE)): return True
+        folder = os.path.dirname(folder)
+    return os.path.basename(part) == tp.KEEP_FILE or any(tp.KEEP_FILE in folders + files for _, folders, files in os.walk(part))
+
+
 def home_reasons(home, running):
     reasons = tidy_keeps.used_by([p for p in running if any(held == home or tidy_keeps.inside(held, home) for held in p.paths)])
     if os.path.lexists(os.path.join(home, tp.KEEP_FILE)): reasons.append('marked to keep')
@@ -101,7 +110,7 @@ def plan_of_home(home, now, keeps, running, sizes=True):
     targets = []
     for part in going:
         held = keeps.of(part, home)
-        if os.path.lexists(os.path.join(part, tp.KEEP_FILE)): held.append('marked to keep')
+        if marked(part, home): held.append('marked to keep')
         if held: staying.append((part, '; '.join(held)))
         elif tp.may_remove(part, home, tidy_keeps.base()): targets.append(part)
     if targets and now - max(map(newest_in, targets)) < tp.KEEP_DAYS * tp.DAY:

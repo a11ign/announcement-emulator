@@ -4,6 +4,7 @@ from unittest import mock
 
 from tidy_test_home import A11ignHome, OLD, age, git, tree, write
 import tidy_exams
+import tidy_keeps
 
 APPLY = ('--apply', '--area', 'exams')
 A, B = '160.0.8195.19', '159.0.8154.6'
@@ -84,11 +85,33 @@ class Exams(A11ignHome):
         self.run_tidy(*APPLY)
         self.assertEqual(self.there(home, ('pack/p',)), ['pack/p'])
 
-    def test_saved_pages_that_a_round_is_served_from_and_what_the_last_full_pass_names_stay(self):
+    def test_a_link_to_a_folder_above_a_part_keeps_it(self):
+        home = self.an_exam(files=('macos-gap/rec/a.jsonl', 'bundle/b'))
+        os.makedirs(os.path.join(self.base, 'other')); os.symlink(os.path.join(home, 'macos-gap'), os.path.join(self.base, 'other', 'link'))
+        self.run_tidy(*APPLY)
+        self.assertEqual(self.there(home, ('macos-gap/rec/a.jsonl', 'bundle/b')), ['macos-gap/rec/a.jsonl'])
+
+    def test_a_keep_file_at_any_depth_keeps_the_parts_around_it(self):
+        kept = ('macos-gap/rec/a.jsonl', 'out/rec/a.jsonl', 'projects/p')
+        home = self.an_exam(files=kept + ('macos-gap/keep', 'out/rec/keep', 'projects/deep/er/keep', 'bundle/b'))
+        self.run_tidy(*APPLY)
+        self.assertEqual(self.there(home, kept + ('bundle/b',)), list(kept))
+
+    def test_what_the_last_full_pass_names_stays(self):
         home = self.an_exam(files=('cache/c', 'bundle/b'))
         write(os.path.join(self.d, '.local', 'share', 'a11ign', 'dev-loop-last-full.json'), '{"out": "%s"}' % os.path.join(home, 'cache'))
         self.run_tidy(*APPLY)
         self.assertEqual(self.there(home, ('cache/c', 'bundle/b')), ['cache/c'])
+
+    def test_saved_pages_that_a_round_or_the_frozen_pages_service_is_served_from_stay(self):
+        rounds = os.path.join(self.d, 'rounds.txt'); write(rounds, '# snapshots=production-exam-9b\nresults/x snapshots=production-exam-9\n')
+        served, other = self.an_exam(files=('snapshots/s', 'bundle/b')), self.an_exam('production-exam-9b', files=('bundle/b',))
+        write(os.path.join(self.d, tidy_keeps.SERVICE_ENV), f'FROZEN_HOME={other}\n')
+        with mock.patch.object(tidy_keeps, 'ROUNDS', rounds):
+            keeps = tidy_keeps.Keeps()
+            self.assertEqual(keeps.of(os.path.join(served, 'snapshots')), ['named by rounds.txt'])
+            self.assertEqual(keeps.of(os.path.join(other, 'snapshots')), ['read by the frozen-pages service'])
+            self.assertEqual(keeps.of(os.path.join(served, 'bundle')), [])
 
 
 if __name__ == '__main__': unittest.main()

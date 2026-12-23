@@ -86,9 +86,10 @@ def closes(body, key): return re.search(rf'{CLOSING}\s*:?\s+(?:\[)?{key}(?!\d)',
 
 
 def names(pull, key):
-    """Whether an open pull request names `key` in its body's Closes or Refs, or in its branch."""
-    body = pull.get('body') or ''
-    named = closes(body, key) or re.search(rf'(?<![\w-])refs\s*:?\s+(?:\[)?{key}(?!\d)', body, re.I)
+    """Whether an open pull request names `key` in its body's Closes or Refs (alone, in a list or by its address), or in its branch."""
+    address = r'(?:\[?|https?://\S*?/issue/)'
+    before = rf'(?:{address}A11-\d+\S*?\s*(?:,|and|&|\s)\s*)*'
+    named = re.search(rf'(?:{CLOSING}|(?<![\w-])refs)\s*:?\s+{before}{address}{key}(?!\d)', pull.get('body') or '', re.I)
     return bool(named) or re.search(rf'(?<![a-z0-9]){key}(?!\d)', pull.get('head', {}).get('ref', ''), re.I) is not None
 
 
@@ -123,8 +124,19 @@ def holds_work(checkout):
     return bool(status.returncode or unpushed.returncode or status.stdout.strip() or unpushed.stdout.strip())
 
 
+def repository_of(checkout):
+    """The folder whose git data a checkout uses: its own, or for a worktree the clone that holds its index and objects."""
+    found = git(checkout, 'rev-parse', '--path-format=absolute', '--git-common-dir')
+    if found.returncode: return checkout
+    common = os.path.realpath(found.stdout.strip())
+    return os.path.dirname(common) if os.path.basename(common) == '.git' else common
+
+
 def checkouts_with_work(path):
-    return [folder for folder in top_levels(path) if os.path.lexists(os.path.join(folder, '.git')) and holds_work(folder)]
+    """The checkouts in `path` that stay, each with the repository it needs."""
+    found = [folder for folder in top_levels(path) if os.path.lexists(os.path.join(folder, '.git')) and holds_work(folder)]
+    needed = [r for r in map(repository_of, found) if r == path or tidy_keeps.inside(r, path)]
+    return list(dict.fromkeys(found + needed))
 
 
 def may_go(path, root): return not os.path.islink(path) and tidy_keeps.inside(os.path.realpath(path), root)

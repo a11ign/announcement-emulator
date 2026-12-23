@@ -6,6 +6,7 @@ BATCH_BYTES = 256 * 10 ** 6
 PAUSE_S = 0.05
 PRESSED = 20.0      # `some avg10` of the pressure file, above which the removal waits
 WAIT_S = 2.0
+GIT_GOING = '.git-being-removed'
 PRESSURE_ENV = 'TIDY_PRESSURE_FILE'      # the tests' stand-in for /proc/pressure/io
 
 
@@ -55,14 +56,23 @@ class Remover:
     def _remove(self, path, failed):
         try: found = os.lstat(path)
         except OSError as error: failed.append(f'{path}: {error.strerror}'); return
+        failures_before = len(failed)
         if stat.S_ISDIR(found.st_mode):
             try: names = os.listdir(path)
             except OSError as error: failed.append(f'{path}: {error.strerror}'); return
-            # .git first: a checkout part removed is then no checkout with uncommitted changes, and the next run finishes it
-            for name in sorted(names, key=lambda n: (n != '.git', n)): self._remove(os.path.join(path, name), failed)
-        self._unlink(path, found, failed)
+            if '.git' in names: names[names.index('.git')] = self._set_aside_git(path, found)
+            for name in names: self._remove(os.path.join(path, name), failed)
+        self._unlink(path, found, failed, part_failed=len(failed) > failures_before)
 
-    def _unlink(self, path, found, failed):
+    def _set_aside_git(self, path, found):
+        """Renames `.git` in one step, so that a checkout part removed is no checkout with uncommitted changes, which would be kept for good: the next run finishes it."""
+        try:
+            os.rename(os.path.join(path, '.git'), os.path.join(path, GIT_GOING))
+            os.utime(path, ns=(found.st_atime_ns, found.st_mtime_ns))
+        except OSError: return '.git'
+        return GIT_GOING
+
+    def _unlink(self, path, found, failed, part_failed):
         """One entry. The folder it is in keeps its time of change, so that a folder part removed is as old as before and is finished next time."""
         if self.files >= BATCH_FILES or self.batch_bytes >= BATCH_BYTES:
             self.sleep(PAUSE_S)
@@ -76,7 +86,7 @@ class Remover:
             else: os.remove(path)
             os.utime(parent, ns=(before.st_atime_ns, before.st_mtime_ns))
         except OSError as error:
-            if not (stat.S_ISDIR(found.st_mode) and failed): failed.append(f'{path}: {error.strerror}')      # a folder left because a part of it was is said once, by the part
+            if not part_failed: failed.append(f'{path}: {error.strerror}')      # a folder left because a part of it was is said once, by the part
             return
         self.files += 1
         self.batch_bytes += found.st_blocks * 512

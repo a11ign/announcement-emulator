@@ -43,6 +43,20 @@ class Gentle(A11ignHome):
         tidy_disk.Remover().remove(folder, [])
         self.assertFalse(os.path.exists(folder))
 
+    def test_a_folder_that_cannot_go_is_named_after_an_unrelated_failure_too(self):
+        holder = os.path.join(self.d, 'holder'); empty = os.path.join(holder, 'empty'); os.makedirs(empty)
+        os.chmod(holder, 0o500); self.addCleanup(os.chmod, holder, 0o700)
+        failed = ['an earlier one']
+        tidy_disk.Remover().remove(empty, failed)
+        self.assertEqual(len(failed), 2, failed)
+        self.assertIn(empty, failed[1])
+
+    def test_a_checkout_removed_in_part_is_no_checkout_any_more(self):
+        folder = self.files(); write(os.path.join(folder, '.git', 'HEAD')); write(os.path.join(folder, '.git', 'objects', 'o'))
+        ticks = iter(range(100))
+        with self.assertRaises(tidy_disk.OutOfTime): tidy_disk.Remover(budget=2, clock=lambda: next(ticks)).remove(folder, [])
+        self.assertFalse(os.path.exists(os.path.join(folder, '.git')))
+
     def test_a_link_goes_and_what_it_points_at_stays(self):
         outside = os.path.join(self.d, 'outside'); write(os.path.join(outside, 'precious'))
         folder = self.files(); os.symlink(outside, os.path.join(folder, 'link'))
@@ -93,6 +107,24 @@ class Limit(A11ignHome):
         self.reading(5, 1.2)
         self.run_tidy('--after-pass')
         self.assertEqual(self.left(2, 3, 4, 5), [3, 4, 5])
+
+    def test_a_pass_that_ended_again_after_the_list_was_made_is_not_taken_for_the_limit(self):
+        for number, days in ((1, 2.5), (2, 2.0), (3, 1.8), (4, 1.6)): self.reading(number, days)
+        listing = tp.listing
+        def and_then_scored_again(plan): os.utime(self.at('readings', 'pass-1', 'recordings.json')); return listing(plan)
+        with mock.patch.object(tp, 'listing', and_then_scored_again): out = self.run_tidy('--apply')
+        self.assertEqual(self.left(1, 2, 3, 4), [1, 2, 3, 4], out)
+
+    def test_the_end_of_a_pass_stops_when_its_time_is_over_and_says_so(self):
+        for number in (1, 2): self.reading(number, 10)
+        with mock.patch.object(tp, 'AFTER_PASS_BUDGET_S', 0): out = self.run_tidy('--after-pass')
+        self.assertIn('the time for this pass ended', out)
+        self.assertEqual(self.left(1, 2), [1, 2])
+
+    def test_after_pass_takes_no_area(self):
+        status, _, err = self.tidy('--after-pass', '--area', 'home')
+        self.assertEqual(status, 2)
+        self.assertIn('--after-pass takes no --area', err)
 
     def test_the_two_newest_builds_and_the_newest_mirror_link_stay(self):
         builds = ('99.0.1.1', '159.0.8154.6', '160.0.8195.19')

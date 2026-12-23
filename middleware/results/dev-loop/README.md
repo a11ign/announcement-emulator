@@ -71,9 +71,9 @@ The passes a home keeps may hold 30 GB together. Above that, a pass whose only k
 
 The removal runs at idle disk priority, in batches of 200 files or 256 MB, waits while `/proc/pressure/io` says `some avg10` is over 20, and never follows a link. At the end of a pass it stops after 5 minutes and the next pass goes on.
 
-**Kept in every area:** what a process of this user is in; what `dev-loop-last-full.json` names; the saved pages a `rounds.txt` line or the frozen-pages service reads; what a link in another folder of `~/.local/share/a11ign` points into; a folder with a file `keep`.
+**Kept in every area:** what a process of this user is in; what `dev-loop-last-full.json` names; the saved pages a `rounds.txt` line or the frozen-pages service reads; what a link in another folder of `~/.local/share/a11ign` points into (or above); a folder with a file `keep`.
 
-**Ticket folders** are `dev-loop-a11-<n>`, `a11-<n>` and, in `~/.cache/atomaut/tmp`, `run-t-a11-<n>` (each with an optional `-<suffix>`, and loose `a11-<n>-*` files there). They go when a merged pull request of `a11ign` closes the key at least 3 days ago, no open one names it, and nothing in the folders changed for 3 days. Without an answer from `gh` they stay. A git checkout in the top three levels with uncommitted changes or commits on no remote stays.
+**Ticket folders** are `dev-loop-a11-<n>`, `a11-<n>` and, in `~/.cache/atomaut/tmp`, `run-t-a11-<n>` (each with an optional `-<suffix>`, and loose `a11-<n>-*` files there). They go when a merged pull request of `a11ign` closes the key at least 3 days ago, no open one names it, and nothing in the folders changed for 3 days. Without an answer from `gh` they stay. A git checkout in the top three levels with uncommitted changes or commits on no remote stays, and for a worktree the clone that holds its git data.
 
 **Exam homes** are cleared once `origin/main` holds `middleware/results/<home>/bars.txt` and what would go is 3 days old:
 

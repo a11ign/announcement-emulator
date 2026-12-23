@@ -88,6 +88,23 @@ class Tickets(A11ignHome):
         self.assertFalse(os.path.exists(os.path.join(folder, 'sub')))
         self.assertIn('a checkout with uncommitted changes or commits on no remote', out)
 
+    def test_the_repository_of_a_spared_worktree_stays_with_it(self):
+        folder = self.folder('a11-801'); self.github(merged=[merged('Closes A11-801')])
+        clone, worktree = os.path.join(folder, 'base'), os.path.join(folder, 'wt')
+        os.makedirs(clone); git(clone, 'init', '-q'); write(os.path.join(clone, 'a')); git(clone, 'add', 'a'); git(clone, 'commit', '-qm', 'a'); git(clone, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
+        git(clone, 'worktree', 'add', '-q', '--detach', worktree); write(os.path.join(worktree, 'staged')); git(worktree, 'add', 'staged')
+        age(folder, OLD)
+        self.run_tidy(*APPLY)
+        git(worktree, 'cat-file', '-e', ':staged')
+        self.assertFalse(os.path.exists(os.path.join(folder, 'sub')))
+
+    def test_an_open_pull_request_that_names_the_key_later_in_a_list_or_by_its_address_keeps_them(self):
+        folders = self.of_801()
+        for body in ('Refs A11-800, A11-801', 'Closes A11-800 and A11-801', 'Refs https://linear.app/a11ign/issue/A11-801/some-title'):
+            with self.subTest(body):
+                self.github(merged=[merged('Closes A11-801')], opened=[opened(body=body)])
+                self.assert_all_kept(folders, 'an open pull request names it')
+
     def test_an_out_folder_of_a_pass_inside_a_loop_home_belongs_to_the_pass_rule(self):
         os.makedirs(os.path.join(self.base, 'dev-loop', 'readings'))
         out = os.path.join(self.base, 'dev-loop', 'a11-801-r1'); write(os.path.join(out, 'pass.json'), '{}'); age(out, OLD)
