@@ -13,6 +13,9 @@
 #
 # PLAYWRIGHT_DEPS=--with-deps installs the browser's system libraries too (Ubuntu runners). --traces keeps the raw traces in <dir> (CI uploads them); keep/<platform>.txt is made from them by keep.py. Commit the result: the lean bundle is built from it, and compare_bundles.py misses fails CI
 # on anything a later change makes the runtime read that the list lacks.
+#
+# To refresh the three lists after a pin moves (A11-836), run nothing here: push the change, let `gate` fail, run middleware/bundle/refresh-keep.sh and commit. CI traces all three platforms on such a
+# pull request, macOS included.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"

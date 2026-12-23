@@ -17,6 +17,9 @@ const PASSED = ["success", "skipped", "neutral"];
 const BOT = "github-actions[bot]";
 /** A merge queue's branch. No pull request has it as its head, so `superseded` cannot see that its pull request has moved on; the queue makes a new one instead (A11-828). */
 const QUEUE = "gh-readonly-queue/";
+/** The jobs of middleware-spike that make a keep list, by their row's platform (A11-836). */
+export const KEEP_ROW = /^(bundle|trace) \(([\w-]+)[,)]/;
+const SPIKE = ".github/workflows/middleware-spike.yml";
 
 export interface Run {
   id: number; name: string; path: string; status: string; conclusion: string | null; run_attempt: number; html_url: string;
@@ -47,6 +50,9 @@ function mixed(run: Run, noRunner: BadJob[], failed: BadJob[]): Decision {
   return { action: "say", kind: "mixed", reason: `${names(failed)} failed beside ${names(noRunner)}, which got no runner`, comment };
 }
 
+/** A macOS job whose artifact is what fixes the jobs that failed beside it: a pull request that moves a pin fails the Linux traces, and its macOS list is still to be made (A11-836). */
+const makesKeepList = (run: Run, job: BadJob) => run.path.split("@")[0] === SPIKE && KEEP_ROW.test(job.name) && lacksRunner(job);
+
 function gaveUp(run: Run, noRunner: BadJob[]): Decision {
   const comment = `${marker(run, "gave-up")}\nGitHub had no runner for ${names(noRunner)} in ${link(run)} after ${run.run_attempt - 1} reruns. No more are made automatically; a person can still rerun the failed jobs.`;
   return { action: "say", kind: "gave-up", reason: `no runner for ${names(noRunner)} after ${run.run_attempt - 1} reruns`, comment };
@@ -65,8 +71,9 @@ export function decide(run: Run, bad: BadJob[], pulls: Pull[], now: Date): Decis
   const noRunner = bad.filter((job) => job.noRunner);
   const others = bad.filter((job) => !job.noRunner);
   const failed = others.filter((job) => job.conclusion !== "cancelled");
-  if (failed.length) return mixed(run, noRunner, failed);
-  if (others.length) return { action: "leave", reason: `${names(others)} was cancelled for another reason` };
+  if (failed.length && !noRunner.some((job) => makesKeepList(run, job))) return mixed(run, noRunner, failed);
+  const cancelled = others.filter((job) => job.conclusion === "cancelled");
+  if (cancelled.length) return { action: "leave", reason: `${names(cancelled)} was cancelled for another reason` };
   const made = run.run_attempt - 1;
   if (made >= WAITS.length) return gaveUp(run, noRunner);
   const due = Math.max(...noRunner.map((job) => Date.parse(job.completed_at))) + WAITS[made]! * 60_000;
@@ -75,7 +82,7 @@ export function decide(run: Run, bad: BadJob[], pulls: Pull[], now: Date): Decis
 }
 
 /** Every item of a paged list. `key` names the array where the answer is an object around it. */
-async function all<T>(api: Api, path: string, key?: string): Promise<T[]> {
+export async function all<T>(api: Api, path: string, key?: string): Promise<T[]> {
   const items: T[] = [];
   for (let page = 1; ; page++) {
     const answer = await api.get(`${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
