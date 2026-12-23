@@ -24,7 +24,7 @@ def whole(n): return isinstance(n, int) and not isinstance(n, bool) and n >= 0
 
 
 def step_plan(record):
-    """`{caps, forward[, head]}` of the walk the fleet made of a page, or None where the record has no plan to say: no capture, no `sweepStepPlan` that was made from the page's census (`fromCensus`), or no caps. `caps` is the steps each type
+    """`{caps, forward[, head, meet]}` of the walk the fleet made of a page, or None where the record has no plan to say: no capture, no `sweepStepPlan` that was made from the page's census (`fromCensus`), or no caps. `caps` is the steps each type
     was given. `forward` is, for each type whose backward walk ended `budget`, how its sweep went on (`sweep.forward`), whatever that says: a value this model does not walk is for `walks_forward` to refuse, not to hide. `head` is `{type: True}` for each type whose `sweep` mark has a `head`, whatever stop sent it to the top, and the plan has no such key where none has:
     a record made before A11-810 gives the plan it always gave. `meet` is `{type: census count or None}` for each type whose mark has a `meeting`: its walk from the top watched for the walk back (A11-804)."""
     diagnostics = (((record or {}).get('capture') or {}).get('diagnostics')) or []

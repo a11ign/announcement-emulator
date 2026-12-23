@@ -18,7 +18,7 @@ CHILD_END_WAIT = 1      # seconds a process of the runtime's (a sweeper, a page 
 GONE = {'gone': True}      # the last result there is: the process has ended, or says what is no result
 
 
-PLANS_FILE = 'AE_SWEEP_PLANS'      # a file `{address: {caps, forward[, head]}}` of the fleet's step plan for each page (agreement/sweep_plans.py, A11-805): where it names the page, the page is swept a second time under that plan
+PLANS_FILE = 'AE_SWEEP_PLANS'      # a file `{address: {caps, forward[, head, meet]}}` of the fleet's step plan for each page (agreement/sweep_plans.py, A11-805): where it names the page, the page is swept a second time under that plan
 
 
 def plan_of(url, environ=os.environ):

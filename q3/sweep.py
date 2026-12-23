@@ -201,17 +201,18 @@ def walks_met(backward, forward, census):
 
 class Meeting:
     """watchMeeting: one forward walk from the top. `hear` is told of each element heard and answers True once the walks have met; `settle` then takes out of the list the rows the run listed, which the walk back holds."""
-    def __init__(self, backward, census, rows):
-        self.backward, self.census, self.forward, self.rows_before, self.rows, self.start = backward, census, [], [], rows, None
+    def __init__(self, backward, census, listed):
+        self.backward, self.census, self.forward, self.listed_before, self.listed, self.start = backward, census, [], [], listed, None
 
-    def hear(self, phrase, rows):
-        self.rows_before.append(self.rows); self.rows = rows
+    def hear(self, phrase, listed):
+        """`listed` is how many rows the list holds once this element has been heard."""
+        self.listed_before.append(self.listed); self.listed = listed
         self.forward.append(phrase)
         self.start = walks_met(self.backward, self.forward, self.census)
         return self.start is not None
 
     def settle(self, out):
-        if self.start is not None: del out[self.rows_before[self.start]:]
+        if self.start is not None: del out[self.listed_before[self.start]:]
 
 
 def walk_sweep(w, label, prev_key, next_key, out, seen_keys, on_item, deadline, plan=None):
