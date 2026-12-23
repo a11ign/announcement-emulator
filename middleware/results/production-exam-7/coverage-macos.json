@@ -1,0 +1,255 @@
+{
+ "readings": {
+  "devtools-macos-160.0.8195.19": {
+   "inFigure": 7282,
+   "all": 7648,
+   "agreed": 6572,
+   "byKind": {
+    "fleet-differs": 5,
+    "page-state": 360,
+    "unfinished-sweep": 1
+   },
+   "byChannel": {
+    "field": 2,
+    "formFields": 41,
+    "frames": 1,
+    "graphics": 36,
+    "headings": 32,
+    "landmarks": 11,
+    "links": 103,
+    "lists": 8,
+    "stops": 124,
+    "title": 2,
+    "typed": 6
+   }
+  },
+  "devtools-macos-159.0.8154.6": {
+   "inFigure": 5956,
+   "all": 5962,
+   "agreed": 5374,
+   "byKind": {
+    "fleet-differs": 5,
+    "unfinished-sweep": 1
+   },
+   "byChannel": {
+    "graphics": 1,
+    "headings": 2,
+    "landmarks": 1,
+    "links": 1,
+    "stops": 1
+   }
+  }
+ },
+ "groups": [
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://beadaholique.com/",
+   "channel": "graphics",
+   "kind": "unfinished-sweep",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 19
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "frames",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 15
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 8
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 4
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 55
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 98
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://boody.com/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "field",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "formFields",
+   "kind": "page-state",
+   "units": 22
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "graphics",
+   "kind": "page-state",
+   "units": 20
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "headings",
+   "kind": "page-state",
+   "units": 22
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "landmarks",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "links",
+   "kind": "page-state",
+   "units": 47
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "lists",
+   "kind": "page-state",
+   "units": 2
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "stops",
+   "kind": "page-state",
+   "units": 25
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "title",
+   "kind": "page-state",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://floodlightnews.org/",
+   "channel": "typed",
+   "kind": "page-state",
+   "units": 6
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://mta.ca/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://mta.ca/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://www.gardeners.com/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-160.0.8195.19",
+   "page": "https://www.jcu.edu/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "devtools-macos-159.0.8154.6",
+   "page": "https://beadaholique.com/",
+   "channel": "graphics",
+   "kind": "unfinished-sweep",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-159.0.8154.6",
+   "page": "https://mta.ca/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-159.0.8154.6",
+   "page": "https://mta.ca/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-159.0.8154.6",
+   "page": "https://www.gardeners.com/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "devtools-macos-159.0.8154.6",
+   "page": "https://www.jcu.edu/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 2
+  }
+ ]
+}

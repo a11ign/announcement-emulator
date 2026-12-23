@@ -92,3 +92,96 @@ Foresay read each side once: a "second run" or "spread" below compares the secon
         pages: http://capture-host:18946/ (3), http://capture-host:18969/ (1), http://capture-host:18934/ (1), http://capture-host:18932/ (1)
         headings: 'main landmark, clickable, Kelly Le Veque, heading, level 3' -> 'main landmark, Kelly Le Veque, heading, level 3'
         headings: 'clickable, NEWS, link, heading, level 4' -> 'NEWS, link, heading, level 4'
+
+===== macos pages
+1292 misses in the listed readings' figures (46 more are `page state` and outside them; 10 units are `fleet-differs`, no miss, and outside them)
+
+  252  19.5%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-macos 113, 160.0.8195.19 devtools-macos 139
+        pages: https://pflugervilletx.gov/ (64), https://www.concordmonitor.com/ (60), https://saddlebackleather.com/ (18), https://owu.edu/ (16), https://webhook.site/ (16), https://www.jcu.edu/ (10)
+        stops: 'READ MORE, link, focused, linked' -> 'Register Now, link, focused, linked'
+        stops: 'Share-able URL, edit, focused, blank' -> '\ue809 Share on Facebook, link, focused, linked'
+
+  133  10.3%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-macos 60, 160.0.8195.19 devtools-macos 73
+        pages: https://sahanjournal.com/ (48), https://www.augustana.edu/ (18), https://formatter.org/ (10), https://risingkashmir.com/ (8), https://wvpublic.org/ (6), https://mountainstatespotlight.org/ (6)
+        links: 'Change is coming’: On Minnesota reservations, Peggy Flanagan’s Senate win inspires pride, hope, link' -> ''
+        links: 'banner landmark, Desktop main nav, navigation landmark, list, with 6 items, Info For, visited, same ' -> ''
+
+  133  10.3%  unexplained, links
+        by reading: 159.0.8154.6 devtools-macos 53, 160.0.8195.19 devtools-macos 80
+        pages: https://pflugervilletx.gov/ (36), https://sahanjournal.com/ (18), https://www.merrimack.edu/ (16), https://risingkashmir.com/ (12), https://nextcloud.com/ (7), https://www.richmondhill.ca/ (4)
+        links: 'Instagram feed, region, clickable, Follow on Instagram, link' -> 'Instagram feed, region, Follow on Instagram, link'
+        links: 'View All Pflugerville News, link' -> 'clickable, View All Pflugerville News, link'
+
+   78   6.0%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-macos 38, 160.0.8195.19 devtools-macos 40
+        pages: https://pflugervilletx.gov/ (22), https://www.merrimack.edu/ (14), https://sahanjournal.com/ (12), https://www.concordmonitor.com/ (8), https://saddlebackleather.com/ (4), https://www.richmondhill.ca/ (2)
+        headings: 'clickable, 3 slash 6, grouping, Picture Perfect Moments from the Fall Semester, heading, level 4' -> 'clickable, 3 slash 6, grouping, Graduate Admission Virtual Information Session Lunch, heading, level'
+        headings: 'clickable, Carole Smith, link, heading, level 3' -> 'Carole Smith, link, heading, level 3'
+
+   71   5.5%  one reading, links
+        by reading: 159.0.8154.6 devtools-macos 31, 160.0.8195.19 devtools-macos 40
+        pages: https://owu.edu/ (34), https://www.cambridgeday.com/ (12), https://www.jcu.edu/ (7), https://www.primalkitchen.com/ (5), https://www.concordmonitor.com/ (4), https://mta.ca/ (3)
+        links: 'Shubhanjana Das, link' -> 'Advertisement, frame, 3rd party ad content, click xai equals AKA Ojsu Dtoj La QD Ctlj 9..., link'
+        links: 'list, with 2 items, clickable, Important dates, same page, link' -> 'list, with 2 items, Important dates, same page, link'
+
+   65   5.0%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-macos 24, 160.0.8195.19 devtools-macos 41
+        pages: https://sahanjournal.com/ (20), https://risingkashmir.com/ (16), https://www.concordmonitor.com/ (16), https://webhook.site/ (4), https://markdownlivepreview.com/ (4), https://formatter.org/ (2)
+        stops: 'Weather or not: Making sense of a weirder climate in Minnesota, link, focused, linked' -> ''
+        stops: 'Info Session: Golden Fellowship, link, focused, linked' -> ''
+
+   65   5.0%  unexplained, title
+        by reading: 159.0.8154.6 devtools-macos 29, 160.0.8195.19 devtools-macos 36
+        pages: https://www.merrimack.edu/ (2), https://www.richmondhill.ca/ (2), https://sahanjournal.com/ (2), https://owu.edu/ (2), https://saddlebackleather.com/ (2), https://www.primalkitchen.com/ (2)
+        title: 'merrimack college private college near boston ma profile 1 microsoft edge' -> 'merrimack college private college near boston ma'
+        title: 'colgate university leading liberal arts education profile 1 microsoft edge' -> 'colgate university leading liberal arts education'
+
+   60   4.6%  no counterpart, landmarks
+        by reading: 159.0.8154.6 devtools-macos 29, 160.0.8195.19 devtools-macos 31
+        pages: https://formatter.org/ (38), https://wvpublic.org/ (6), https://www.gardeners.com/ (4), https://www.merrimack.edu/ (2), https://www.richmondhill.ca/ (2), https://orebro.se/ (2)
+        landmarks: 'Instagram feed, region, merrimackcollege on Instagram, link, at merrimackcollege' -> ''
+        landmarks: 'content info landmark, Sign up for Email, heading, level 3' -> ''
+
+   53   4.1%  order, stops
+        by reading: 159.0.8154.6 devtools-macos 24, 160.0.8195.19 devtools-macos 29
+        pages: https://sahanjournal.com/ (24), https://formatter.org/ (10), https://www.concordmonitor.com/ (8), https://owu.edu/ (3), https://www.otterbein.edu/ (2), https://mta.ca/ (2)
+        stops: 'Minnesota children bear cost of Operation Metro Surge, link, focused, linked' -> 'Minnesota children bear cost of Operation Metro Surge, link, focused, linked'
+        stops: 'link, focused, linked' -> 'link, focused, linked'
+
+   53   4.1%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-macos 24, 160.0.8195.19 devtools-macos 29
+        pages: https://saddlebackleather.com/ (8), https://www.holycross.edu/ (8), https://pflugervilletx.gov/ (6), https://sahanjournal.com/ (4), https://owu.edu/ (4), https://mountainstatespotlight.org/ (4)
+        formFields: 'main landmark, clickable, search landmark, Search, button' -> 'Back to top, button'
+        formFields: 'main landmark, clickable, search landmark, Search, button' -> 'Back to top, button'
+
+   47   3.6%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-macos 23, 160.0.8195.19 devtools-macos 24
+        pages: https://www.concordmonitor.com/ (16), https://www.jcu.edu/ (14), https://sahanjournal.com/ (12), https://orebro.se/ (2), https://www.cambridgeday.com/ (2), https://www.firemountaingems.com/ (1)
+        headings: 'Healing with an Indigenous lens’: Two Native-run clinics will expand in south Minneapolis, link, hea' -> ''
+        headings: 'Granite Geek: Birds ask you to take pity on the humble caterpillar, even though it’s a garden scourg' -> ''
+
+   42   3.3%  one reading, stops
+        by reading: 159.0.8154.6 devtools-macos 23, 160.0.8195.19 devtools-macos 19
+        pages: https://owu.edu/ (20), https://www.jcu.edu/ (8), https://www.primalkitchen.com/ (6), https://www.concordmonitor.com/ (4), https://beadaholique.com/ (3), https://www.regis.edu/ (1)
+        stops: 'Service to Build Communities ELLA LAZARE 27, ZOOLOGY, link, focused, linked' -> 'Global Perspective ELENA PARKS 26, ENGLISH: LITERATURE, IN NORTHERN IRELAND, link, focused, linked'
+        stops: 'Meaningful Research ANUSHKA SHARAD 27, ASTROPHYSICS and MATHEMATICS, link, focused, linked' -> 'Internships with Impact HUNTER RHOADES 27, PUBLIC HEALTH, NUTRITION, AND EDUCATIONAL STUDIES, link, '
+
+   37   2.9%  unexplained, graphics
+        by reading: 159.0.8154.6 devtools-macos 10, 160.0.8195.19 devtools-macos 27
+        pages: https://www.colgate.edu/ (15), https://pflugervilletx.gov/ (12), https://www.peterborough.ca/ (2), https://www.cambridgeday.com/ (2), https://www.thunderbay.ca/ (2), https://www.concordmonitor.com/ (2)
+        graphics: 'clickable, ad close btn, graphic' -> 'ad close btn, graphic'
+        graphics: '3 slash 7, grouping, Students and their parents walk past a residence hall, graphic' -> '4 slash 7, grouping, A presenter speaks to a room of students, graphic, clickable'
+
+   36   2.8%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-macos 17, 160.0.8195.19 devtools-macos 19
+        pages: https://www.concordmonitor.com/ (20), https://www.merrimack.edu/ (8), https://orebro.se/ (4), https://www.gardeners.com/ (2), https://nextcloud.com/ (1), https://www.colgate.edu/ (1)
+        formFields: 'Decline, button' -> ''
+        formFields: 'clickable, Previous Slide, button' -> ''
+
+   29   2.2%  unexplained, landmarks
+        by reading: 159.0.8154.6 devtools-macos 13, 160.0.8195.19 devtools-macos 16
+        pages: https://saddlebackleather.com/ (6), https://pflugervilletx.gov/ (4), https://www.holycross.edu/ (4), https://sahanjournal.com/ (2), https://owu.edu/ (2), https://webhook.site/ (2)
+        landmarks: 'main landmark, Minnesota children bear cost of Operation Metro Surge, link, heading, level 2' -> 'main landmark, Minnesota farms increasingly rely on immigrant workers as Trump cracks down on immigr'
+        landmarks: 'main landmark' -> 'content info landmark, Colgate University logo, graphic, clickable, same page, link'
