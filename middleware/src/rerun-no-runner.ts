@@ -40,7 +40,7 @@ export type Decision =
   | { action: "ignore" | "leave" | "wait" | "rerun"; reason: string }
   | { action: "say"; kind: "mixed" | "gave-up"; reason: string; comment: string };
 
-export const lacksRunner = (job: BadJob) => job.noRunner && job.labels.some((label) => label.startsWith("macos"));
+const lacksRunner = (job: BadJob) => job.noRunner && job.labels.some((label) => label.startsWith("macos"));
 const names = (jobs: Job[]) => jobs.map((job) => `\`${job.name.replace(/[`\r\n]/g, "")}\``).join(", ");
 const marker = (run: Run, kind: string) => `<!-- rerun-no-runner run=${run.id} kind=${kind} -->`;
 const link = (run: Run) => `[${run.name} run ${run.id}](${run.html_url})`;
@@ -94,15 +94,11 @@ export async function all<T>(api: Api, path: string, key?: string): Promise<T[]>
 
 async function badJobs(api: Api, run: Run): Promise<BadJob[]> {
   const jobs = await all<Job>(api, `/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`, "jobs");
-  return Promise.all(jobs.filter((job) => !PASSED.includes(job.conclusion ?? "")).map((job) => withNoRunner(api, job)));
-}
-
-/** The job, with whether GitHub had no runner for it. */
-export async function withNoRunner<T extends Job>(api: Api, job: T): Promise<T & { noRunner: boolean }> {
-  // A job that had a runner was not refused one, and a passed or unfinished one was not either: their annotations are not asked for.
-  const ask = !job.runner_id && job.conclusion !== null && !PASSED.includes(job.conclusion);
-  const annotations = ask ? await all<{ message: string }>(api, `/check-runs/${job.id}/annotations`) : [];
-  return { ...job, noRunner: annotations.some((annotation) => NO_RUNNER.test(annotation.message)) };
+  return Promise.all(jobs.filter((job) => !PASSED.includes(job.conclusion ?? "")).map(async (job) => {
+    // A job that had a runner was not refused one, so its annotations are not asked for.
+    const annotations = job.runner_id ? [] : await all<{ message: string }>(api, `/check-runs/${job.id}/annotations`);
+    return { ...job, noRunner: annotations.some((annotation) => NO_RUNNER.test(annotation.message)) };
+  }));
 }
 
 /** The pull requests of the run's head branch. The run's own `pull_requests` is empty for a closed one and for a fork's. */

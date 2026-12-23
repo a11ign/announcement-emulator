@@ -15,7 +15,7 @@ const CONCLUSION: Record<Row, string | null> = { passed: "success", stale: "fail
 let ids = 0;
 function job(name: string, row: Row): TraceJob {
   const steps = [{ name: "Run middleware/bundle/trace.sh", conclusion: row === "broken" ? "failure" : "success" }, { name: COMPARE_STEP, conclusion: row === "broken" ? "skipped" : row === "stale" ? "failure" : row === "nolayout" ? "skipped" : "success" }];
-  return { id: ++ids, name, conclusion: CONCLUSION[row], runner_id: row === "norunner" || row === "skipped" ? 0 : 5, labels: [name.includes("darwin") ? "macos-latest" : "ubuntu-latest"], completed_at: "", noRunner: false, html_url: `${RUN_URL}/job/${ids}`, steps };
+  return { id: ++ids, name, conclusion: CONCLUSION[row], runner_id: row === "norunner" || row === "skipped" ? 0 : 5, labels: [name.includes("darwin") ? "macos-latest" : "ubuntu-latest"], completed_at: "", html_url: `${RUN_URL}/job/${ids}`, steps };
 }
 
 const traces = (linux: Row, arm: Row, darwin: Row) => [job(NAMES["linux-x64"], linux), job(NAMES["linux-arm64"], arm), job(NAMES["darwin-arm64"], darwin)];
@@ -35,11 +35,8 @@ async function wait(...seen: Seen[]) {
       const state = current();
       if (state instanceof Error) throw state;
       if (path.startsWith("/actions/workflows/")) return { workflow_runs: state.runs ?? [run()] };
-      if (path.startsWith("/check-runs/")) {
-        const id = Number(path.split("/")[2]);
-        const unrun = state.jobs!.find((one) => one.id === id)!.runner_id === 0;
-        return unrun ? [{ message: "The job was not acquired by Runner of type hosted even after multiple attempts" }] : [];
-      }
+      // Annotations need `checks: read`, which `keep-lists` does not have.
+      if (path.startsWith("/check-runs/")) throw new Error("GET: 403 Resource not accessible by integration");
       return { jobs: state.jobs ?? [] };
     },
     post: async () => assert.fail("the wait writes nothing"),

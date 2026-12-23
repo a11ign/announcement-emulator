@@ -860,7 +860,7 @@ test("A11-836: ci.yml's keep-lists waits on a pull request that changes a keep i
   assert.equal(askedOfChange(ask, ORDINARY_FILES, { ...pull, DRAFT: "true" }), "wait=false");
   assert.equal(askedOfChange(ask, ["pins.env"], { EVENT_NAME: "merge_group", DRAFT: "" }), "wait=false");
   const job = workflow("ci.yml").jobs!["keep-lists"]!;
-  assert.deepEqual(job.permissions, { contents: "read", actions: "read", checks: "read" });
+  assert.deepEqual(job.permissions, { contents: "read", actions: "read" });
   const waiting = stepsOf(job).find((step) => /wait-for-trace\.ts/.test(step.run ?? ""))!;
   assert.equal(waiting.if, "steps.ask.outputs.wait == 'true'");
   assert.equal(waiting.env?.HEAD_SHA, "${{ github.event.pull_request.head.sha }}");

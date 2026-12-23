@@ -5,7 +5,7 @@
 //
 // It imports nothing but node and rerun-no-runner.ts, which does the same, so the job runs it with no install step.
 import { pathToFileURL } from "node:url";
-import { all, githubApi, KEEP_ROW, lacksRunner, withNoRunner, WAITS, type Api, type BadJob, type Job, type Run } from "./rerun-no-runner.ts";
+import { all, githubApi, KEEP_ROW, WAITS, type Api, type Job, type Run } from "./rerun-no-runner.ts";
 
 export const WORKFLOW = "middleware-spike.yml";
 /** The step of `trace` that compares the committed list with the one the trace made. A failure of another step is a broken trace, which has no list to commit. */
@@ -20,7 +20,7 @@ export const MAX_MINUTES = 330;
 const RERUN_THIS = "Once the traces have passed, rerun this `keep-lists` job: nothing else does.";
 const MAX_API_ERRORS = 5;
 
-export type TraceJob = BadJob & { html_url: string; steps?: { name: string; conclusion: string | null }[] };
+export type TraceJob = Job & { html_url: string; steps?: { name: string; conclusion: string | null }[] };
 export type Verdict = { state: "pass" | "fail" | "wait"; reason: string };
 
 const platformOf = (job: Job) => KEEP_ROW.exec(job.name)?.[2] ?? "";
@@ -29,6 +29,12 @@ const compared = (job: TraceJob) => job.steps?.find((step) => step.name === COMP
 
 /** Whether the job ran to an end with something to say. A job that succeeded without comparing had no layout to trace. */
 const traced = (job: TraceJob) => (job.conclusion === "success" ? compared(job) === "success" : ["failure", "timed_out"].includes(job.conclusion ?? ""));
+
+/**
+ * A macOS job that was cancelled before a runner took it, which is what GitHub does when it has none. The annotation that says so needs `checks: read`, so a job somebody cancelled while it was queued
+ * reads the same, and is waited for.
+ */
+const neverGotRunner = (job: Job) => job.conclusion === "cancelled" && !job.runner_id && job.labels.some((label) => label.startsWith("macos"));
 
 const staleList = (job: Job) => `keep/${platformOf(job)}.txt is out of date: commit it from the artifact keep-${platformOf(job)}`;
 
@@ -46,10 +52,10 @@ export function judge(run: Run, jobs: TraceJob[], minutes: number): Verdict {
   const traces = PLATFORMS.map((platform) => jobs.find((job) => job.name.startsWith("trace (") && platformOf(job) === platform));
   const ran = traces.filter((job): job is TraceJob => job !== undefined && traced(job));
   if (ran.filter((job) => job.conclusion === "success").length === PLATFORMS.length) return { state: "pass", reason: `all three keep lists are up to date: ${run.html_url}` };
-  const unrun = jobs.filter((job) => KEEP_ROW.test(job.name) && lacksRunner(job));
+  const unrun = jobs.filter((job) => KEEP_ROW.test(job.name) && neverGotRunner(job));
   if (unrun.length) {
     if (run.status === "completed" && run.run_attempt > WAITS.length) return { state: "fail", reason: `no macOS runner after ${run.run_attempt - 1} reruns, so rerun the failed jobs by hand: ${run.html_url}\n${RERUN_THIS}` };
-    return { state: "wait", reason: `no macOS runner for ${unrun.map((job) => job.name).join(", ")}: rerun-no-runner starts it again` };
+    return { state: "wait", reason: `no macOS runner for ${unrun.map((job) => job.name).join(", ")}: rerun-no-runner starts it again where GitHub had none` };
   }
   if (ran.length === PLATFORMS.length) return failedTraces(run, ran);
   const missing = PLATFORMS.filter((platform) => !ran.some((job) => platformOf(job) === platform)).join(", ");
@@ -70,7 +76,7 @@ async function look(api: Api, sha: string, minutes: number): Promise<Verdict> {
     return { state: minutes >= GRACE_MINUTES ? "fail" : "wait", reason };
   }
   const jobs = await all<TraceJob>(api, `/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`, "jobs");
-  return judge(run, await Promise.all(jobs.map((job) => withNoRunner(api, job))), minutes);
+  return judge(run, jobs, minutes);
 }
 
 export type Clock = { now: () => number; sleep: (ms: number) => Promise<unknown> };

@@ -125,7 +125,6 @@ jobs:
     permissions:
       contents: read
       actions: read # the spike's runs and their jobs
-      checks: read # a job's annotations say whether it got a runner
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 2 }
