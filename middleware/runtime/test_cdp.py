@@ -58,7 +58,7 @@ globalThis.window = globalThis;
 globalThis.location = {href: 'http://example.test/'};
 globalThis.addEventListener = (type, handler) => { (handlers[type] ||= []).push(handler); };
 globalThis.MutationObserver = class { observe() {} takeRecords() { return []; } };
-globalThis.document = {activeElement: null, querySelectorAll: () => [], getElementById: () => null};
+globalThis.document = {activeElement: null, querySelectorAll: () => [], getElementById: () => null, addEventListener() {}};
 const told = [];
 globalThis.__ae = message => told.push(JSON.parse(message));
 eval(process.argv[1]);
