@@ -112,9 +112,11 @@ class TheLinkShownInTheTree(unittest.TestCase):
         footer = tree['nodes'][tree['topLinks'][0]['parentIx']]
         tree['topLinks'][0]['before'] = footer['childrenIx'][1]      # as a page that has more after the link would have it
         shown = sweeper.with_top_links_shown(tree)
-        link = tree['topLinks'][0]['nodes'][0]['ix']
+        link = tree['topLinks'][0]['nodes'][0]['uid']
         kids = shown['nodes'][footer['ix']]['childrenIx']
-        self.assertEqual(kids, [footer['childrenIx'][0], link, *footer['childrenIx'][1:]])
+        siblings = [tree['nodes'][k]['uid'] for k in footer['childrenIx']]
+        self.assertEqual([shown['nodes'][k]['uid'] for k in kids], [siblings[0], link, *siblings[1:]])
+        self.assertEqual(kids, sorted(kids))      # the buffer is built from the order of the list (emu/standin.py), so the link is there too
         self.assertEqual([shown['nodes'][k]['indexInParent'] for k in kids], list(range(len(kids))))
 
 
