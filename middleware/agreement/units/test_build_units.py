@@ -364,6 +364,51 @@ class AnExamHome(Base):
         with self.assertRaisesRegex(SystemExit, 'cannot read .*round-1'): self.units(out, os.path.join(self.root, 'readings'))
 
 
+SCORED = {'startedAt': '2026-01-01T10:00:00Z', 'finishedAt': '2026-01-01T10:05:00Z'}
+LATER = {'startedAt': '2026-01-01T12:00:00Z', 'finishedAt': '2026-01-01T12:05:00Z'}
+
+
+class AReadingReplacedAfterTheScore(Base):
+    def made(self, scored, there):
+        """The dev pass, scored from a run with the times of `scored`, beside a reading whose `times.json` has those of `there` (None: no `times.json`)."""
+        out, readings = dev_pass(self.root)
+        runs = os.path.join(out, 'scored', 'frozen-pages', r2.RUNS)
+        write(runs, {'first': {**build_units.load(runs)['first'], **scored}})
+        times = os.path.join(readings, BUILD, 'times.json')
+        if there is None: os.remove(times)
+        else: write(times, {'reading': READING, **there})
+        return out, readings
+
+    def refused(self, there):
+        out, readings = self.made(SCORED, there)
+        os.makedirs(os.path.join(out, 'units'))
+        with open(os.path.join(out, 'units', 'units.jsonl'), 'w') as f: f.write('old')
+        with self.assertRaises(SystemExit) as stopped: self.units(out, readings)
+        self.assertEqual(os.listdir(os.path.join(out, 'units')), [])
+        return str(stopped.exception)
+
+    def test_it_is_refused_with_the_side_the_build_and_both_starts_and_leaves_no_table(self):
+        said = self.refused(LATER)
+        for part in ('the readings were replaced after the score', 'frozen-pages', BUILD, SCORED['startedAt'], LATER['startedAt']): self.assertIn(part, said)
+
+    def test_another_finish_alone_is_another_reading(self):
+        self.assertIn('replaced after the score', self.refused({**SCORED, 'finishedAt': LATER['finishedAt']}))
+
+    def test_the_scored_reading_builds(self):
+        self.assertEqual(len(self.units(*self.made(SCORED, SCORED))), 14)
+
+    def test_a_reading_or_a_score_without_both_times_is_not_refused_for_them(self):
+        for scored, there in ((SCORED, None), (SCORED, {}), (SCORED, {'startedAt': LATER['startedAt']}), ({}, LATER), ({'startedAt': SCORED['startedAt']}, LATER)):
+            with self.subTest(scored=scored, there=there):
+                self.root = tempfile.mkdtemp(dir=self.root)
+                self.assertEqual(len(self.units(*self.made(scored, there))), 14)
+
+    def test_the_scored_times_over_other_words_are_refused_and_say_to_score_again(self):
+        out, readings = self.made(SCORED, SCORED)
+        write(os.path.join(readings, BUILD, 'report.json'), report({FROZEN: prediction([focus('Other, link, focused')])}))
+        with self.assertRaisesRegex(SystemExit, f'not the one that was scored: {FROZEN} stops 0 was scored with other words: .*another measure.*score the pass again'): self.units(out, readings)
+
+
 class TheView(Base):
     def page(self, out, readings):
         self.units(out, readings)
