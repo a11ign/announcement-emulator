@@ -23,7 +23,7 @@
 
 No class is above 2% of units, so none is judged unit by unit. The raw misses are in `held-out/<build>/devtools-linux/misses.json` and by cause in `causes.txt`; each page's figure is in `pages.md`. All 40 pages have a step plan and were read under it. `silent_readings.py` lists no page. Foresay's test did not finish on 2 pages in each build.
 
-**The title, 40 units in each build, one per page.** All 40 are missed: the fleet's record says `<title> - Profile 1 - Microsoft Edge` and Foresay says `<title>`. Exam 6's records had no such suffix. It is counted as scored. Without the title units the figure would be 97.1% / 97.2%.
+**The title, 40 units in each build, one per page.** All 40 are missed: the fleet's record says `<title> - Profile 1 - Microsoft Edge` and Foresay says `<title>`. Exam 6's records had no such suffix. It is counted as scored (A11-914). Without the title units the figure would be 97.1% / 97.2%.
 
 ## The comparable share, and the coverage
 
@@ -55,4 +55,4 @@ The ticket's figure for exam 6 is 22 pages with menus left open (4241 units), co
 
 ## macOS (live pages, CI)
 
-MACOS_PENDING
+**Not in this write-up yet.** The readings at `3542d93` were started by `macos-run.txt` (CI run 51330469466), which was still waiting for runners when this was written. This section follows when the run ends.
