@@ -2,6 +2,7 @@
 
 **Verdict (Linux frozen): PASS against exam 5's bars. Foresay reads 96.6% (build 160.0.8195.19) and 96.7% (build 159.0.8154.6) of the units compared, on 40 pages, and those are 7973 of the fleet's 7980 units (coverage 99.9%) on the exam's 40 pages.** No class of miss is above 2% of units. The figure is reported as it is scored: no Foresay, scorer or worker change was made, and no page was dropped after a reading started.
 
+* **macOS (live pages):** 90.2% in both builds, at 91.3% and 74.6% coverage, with one shard of build 159 never run (below).
 * **Step 1 made no Foresay reading.** The captured set was pushed before the owner's commit was written to `freeze-readings.json`.
 * **Fixed before any reading** (pushed in this order): `rule.md`, the tools, `candidates.json` and `excluded-hosts.json`; the 56 pages and `freeze.json`; the capture, with 16 further reserves and `freeze-further.json` before their capture; the 40 in `held-out-pages.json`, their step plans and record hashes; `freeze-readings.json`. Foresay and the scorer are both `3542d93`, the commit A11-908's Decisions name. It is `origin/main` at the naming less one later pull request, which was left out.
 * **`freeze.json`:** `middleware/runtime` differs at the reading (A11-902). `seen_sites.py` and `fleet_share.py` were also fixed after it, from a review; exam 7's exclusions still pass and both exams' `fleet-share` files are byte-identical. Neither is part of a score.
@@ -59,4 +60,31 @@ The ticket's figure for exam 6 is 22 pages with menus left open (4241 units), co
 
 ## macOS (live pages, CI)
 
-**Not in this write-up yet.** The readings at `3542d93` were started by `macos-run.txt` (CI run 51330469466), which was still waiting for runners when this was written. This section follows when the run ends.
+**On macOS, reading the live pages, Foresay reads 90.2% (build 160.0.8195.19, 36 pages) and 90.2% (build 159.0.8154.6, 29 pages) of the units compared, and those are 7282 and 5956 of the fleet's 7980 units (coverage 91.3% and 74.6%).** It does not change the Linux verdict. Build 159 is missing one of its four shards, ten pages, which GitHub never ran.
+
+Foresay is `3542d93`, as on Linux, scored with the scorer as it stood for the Linux figure (A11-914's later fix is not applied). The runners cannot reach the frozen copies, so these are the **live** pages, read between 12:35Z and 14:36Z on 2026-12-23, after the fleet's capture had ended (before 12:01Z): part of any gap from Linux is the pages changing, and these figures do not say how much.
+
+| | build 160.0.8195.19 (Playwright 1.66.0) | build 159.0.8154.6 (1.65.2) |
+|---|---|---|
+| shards read | 4 of 4 | 3 of 4 |
+| figure, on counts | **90.2%** (6572 of 7282) | **90.2%** (5374 of 5956) |
+| 95% interval, 10,000 resamples of pages, seed 20261223 | 86.9% to 93.2% | 86.1% to 93.7% |
+| pages compared / read / in the exam | 36 / 40 / 40 | 29 / 30 / 40 |
+| **coverage**: units in the figure of all the fleet's 7980 units | **91.3%** (7282) | **74.6%** (5956) |
+| with every unit left out counted as missed | 82.4% | 67.3% |
+| largest class (bar: none above 2.0%) | `unexplained, stops`, 139 units, 1.9% | the same, 113 units, 1.9% |
+| second reading of the fleet | 90.2% (6572 of 7282) | 90.2% (5374 of 5956) |
+
+The two builds' figures are on different pages, so they are not a comparison of the builds. No class is above 2% of units. The raw misses are in `held-out/<build>/devtools-macos/misses.json` and by cause in `causes.txt`, under `macos pages`; each page's figure is in `pages.md`.
+
+**Units not in the figure** (`coverage-macos.json`, whose `all` counts only the pages that were compared or in another page state):
+
+* **159.0.8154.6 shard 1, never run** (no macOS runner in any of four attempts): sligococo.ie, svgomg.net, floodlightnews.org, risingkashmir.com, firemountaingems.com, medicinehat.ca, finexusa.com, nextcloud.com, boody.com, colgate.edu.
+* **explainshell.com, both builds, 43 units:** not comparable. The runner was given a `Just a moment...` page.
+* **sligococo.ie, build 160, 289 units:** nothing was predicted. The runner's load of the live page timed out (`net::ERR_TIMED_OUT`).
+* **floodlightnews.org and boody.com, build 160, 360 units:** `other page state`, a banner dismissed for the fleet and open for Foresay.
+* 5 units the fleet's two captures disagree on and 1 of an unfinished sweep, in each build.
+
+Foresay's test did not finish on orebro.se in both builds, and on sligococo.ie in build 160.
+
+**The run.** CI run [51330469466](https://github.com/a11ign/announcement-emulator/actions/runs/51330469466) read 2 of its 8 shards at first. The lost ones were asked for again at 13:05Z by the Owner, then twice with `macos_shards.py refill` (13:36Z and 14:13Z), the number A11-908's Decisions allow. The shards already read were kept. No shard of another run is in these figures.
