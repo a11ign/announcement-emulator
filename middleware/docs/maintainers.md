@@ -105,7 +105,7 @@ Round one's readings are of the DevTools tree before A11-229 filled its missing 
 
 For each test, two attachments (the HTML, JSON and any other report that is built when the run ends shows them):
 
-- `predicted NVDA speech`: the speech in time order (the page load, each focus move, the echo of typed characters, live-region changes), each sweep, and the flags;
+- `predicted NVDA speech`: the speech in time order (the page load, each focus move, the echo of typed characters, live-region changes, alerts), each sweep, and the flags;
 - `predicted-nvda-speech.json`: the same as data.
 
 When some of a test's events (keys, focus moves, live-region changes, dialog or error reports) could not be told, the report says so: the text attachment says how many and why, the JSON attachment lists them by cause and address under `lostEvents`, and `run.json` counts them for each worker and in total (a runtime that stops before the end of a run does not count them: its tests' reports say that events may be missing).
@@ -126,7 +126,7 @@ Three flags, with rules that are written in `runtime/flags.py`, and shown as ann
 | flag | raised when |
 |---|---|
 | `focus-without-name` | focus lands on a control that has no accessible name, and what is predicted for it has no name in it |
-| `silent-dialog` | a dialog opens and nothing is predicted for it (no focus into it, no live-region speech) within a second |
+| `silent-dialog` | a dialog opens and nothing is predicted for it (no focus into it, no live-region or alert speech) within a second |
 | `unheard-error` | an error message appears for a field and its words are in none of the speech predicted within a second |
 
 ## How it works

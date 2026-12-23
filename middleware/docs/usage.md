@@ -82,7 +82,7 @@ In order: a header (the test, the NVDA release, and how well this browser build 
 ```
 
 - `+0.18s` is the time since the test began.
-- `focus` is what caused it: `load` (a page loaded), `focus` (focus moved), `typed` (the echo of a typed character), `live` (a live region changed), `state` (the focused element changed).
+- `focus` is what caused it: `load` (a page loaded), `focus` (focus moved), `typed` (the echo of a typed character), `live` (a live region changed), `alert` (a `role="alert"` appeared), `state` (the focused element changed).
 - `[NAME + ROLE: 89.0% of 553]` is the measured rate for this kind of announcement: of 553 measured with this shape (a name followed by a role), 89.0% matched real NVDA word for word. `, low confidence` marks a kind that is clearly weaker than the rest, and `shape not measured` one that never came up. There is no bracket when the browser build has no measured figure.
 - `|` separates what would be spoken as separate pieces. The bracket then rates the first piece only.
 
@@ -139,7 +139,7 @@ Flags appear in the text, the JSON and as test annotations. They never fail a te
 | flag | raised when |
 |---|---|
 | `focus-without-name` | focus lands on a control that has no accessible name, and the prediction has no name for it |
-| `silent-dialog` | a dialog opens and nothing is predicted for it (no focus into it, no live-region speech) within a second |
+| `silent-dialog` | a dialog opens and nothing is predicted for it (no focus into it, no live-region or alert speech) within a second |
 | `unheard-error` | an error message appears for a field and its words are not in the speech predicted within a second |
 
 ### Printing the speech in a terminal

@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>A field that adds a comma</title>
+<body>
+<input type="text" id="amount" aria-label="Amount">
+<script>
+  const amount = document.querySelector("#amount");
+  amount.addEventListener("input", () => { amount.value = amount.value.replace(/,/g, "").replace(/\B(?=(\d{3})+$)/g, ","); });
+</script>
+</body>

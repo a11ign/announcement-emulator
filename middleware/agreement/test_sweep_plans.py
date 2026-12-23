@@ -35,6 +35,13 @@ class TheStepPlanOfARecord(unittest.TestCase):
                 if mark.get('type') in ('link', 'graphic'): mark['head'] = head
             self.assertEqual(sweep_plans.step_plan(given), {**older, 'head': {'link': True, 'graphic': True}}, head)
 
+    def test_a_mark_with_a_meeting_says_so_with_the_pages_count_of_the_type_and_never_what_the_walks_found(self):
+        given = record(marks=MARKS)
+        for mark in given['capture']['diagnostics']:
+            if mark['event'] == 'sweepStepPlan': mark['census'] = {'heading': 40, 'link': 181, 'formField': 4}
+            if mark.get('type') in ('link', 'graphic'): mark['meeting'] = {'met': True, 'run': 10, 'rowsRemoved': 3, 'maybeRepeated': []}
+        self.assertEqual(sweep_plans.step_plan(given), {**sweep_plans.step_plan(record(marks=MARKS)), 'meet': {'link': 181, 'graphic': None}})
+
     def test_a_record_with_no_plan_from_the_census_has_none(self):
         for missing in (record(plan=False), record(from_census=False), record(caps={}), {}, None, {'capture': None}, {'capture': {'diagnostics': None}}): self.assertIsNone(sweep_plans.step_plan(missing), missing)
 

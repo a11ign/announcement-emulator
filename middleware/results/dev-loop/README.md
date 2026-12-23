@@ -12,16 +12,61 @@ One run fixes, measures, and fixes again, against the fleet captures already com
 
 A pass that finds a port of these held does not fail at once. A server that answers every recorded request of the pages the pass reads as the pass's working tree would (status, content type, content security policy, body) is borrowed, named, and left running: the browser gets the same bytes from the same address, so the figure is not changed. Anything else is waited for, 10 minutes for each home (`DEV_LOOP_PORT_WAIT`, in seconds), with its PID, command and systemd unit named; then the pass ends with exit 1 before any reading. A reading during which a borrowed server was replaced or stopped is not kept.
 
-## One pass
+## When to read what (A11-876)
+
+* **Fix and test on the failing pages**, with `--only` (`dev_loop.sh` to read them, [`replay_pass.sh`](replay.md) where the change is the predictor's alone).
+* **One full pass after a batch of fixes**, made by the Owner or by a ticket that says so: `--full "<why>"`.
+* **A ticket's acceptance asks for its pages' before and after**, not for a new figure.
+* **The keep rule** (below) judges the batch's full pass, not each fix.
+
+## How a pass ends (A11-874)
+
+A `dev_loop.sh` pass runs in a systemd scope of its own under `pass_scope.py`. However it ends (done, failed, stopped or killed), nothing it started is left running; a page server it only borrowed is in another scope and stays.
+
+* **The out dir.** The pass works in `<out dir>.unfinished` and moves it into `<out dir>` once it is finished. A pass that failed leaves what `<out dir>` holds as it was; the next pass into it replaces `<out dir>.unfinished`.
+* **The readings.** A build is read into `readings/unfinished/pass-<n>-<time>-<pid>/`, renamed to `readings/pass-<n>/` once every build was read, before scoring. A scoring fault keeps the reading: score it again with `--score-only`. No script deletes unfinished readings; delete them by hand.
+* **A build that was not read** ends the pass there, unscored, with a non-zero status. With `--only`, the builds that were read are still compared, in `<out dir>.unfinished`.
+* **A build that was stopped** leaves `build.unfinished` in the loop's home, and `--no-build` is refused until a build is finished.
+
+## A few pages (`--only`, A11-876)
 
 ```sh
-middleware/agreement/dev_loop.sh <out dir> [--pass <n>] [--no-build] [--primary-only] [--only <port,port,...>]
+middleware/agreement/dev_loop.sh <out dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir of a pass>] [--record] [--no-build] [--pass <n>]
 ```
+
+It reads the saved pages asked for and the guard pages (`agreement/guard-pages.txt`: six short pages that agree on every unit) in both builds, then scores them BEFORE and AFTER. The report begins **These pages only, not the figure**: for each page asked for and each build, agreed / units and the misses by cause, before and after, and the misses gained and lost; a guard page is named only where something was gained, entered or left, or it was not compared. It writes `<out>/only-pages.txt`, `only-pages.json` and `pass.json`, with its working files under `<out>/only/`; there is no `dev-figure.json` and no `scored/`, and `--score-only` refuses the readings. The files quote pages and stay on the host (ADR 0047).
+
+* **Which pages:** `18527,18521` are ports. `worst:<n>` takes the n pages with the most misses in BEFORE (or in the last full pass, where BEFORE is none), and `cause:<name>` every page with that cause: a whole group (`unexplained, stops`) or the part before its comma.
+* **BEFORE** is the pass `--before` names, else the last full pass on the host: a `--full` pass that read and scored every build writes `~/.local/share/a11ign/dev-loop-last-full.json` (`only_pages.py remember <out dir>` names an earlier one). Both sides are scored now, by the working tree, from their readings. With neither, the run ends before it builds. The exit status says whether the reading and scoring worked, not whether the fix helped.
+* **`--record`** keeps the recordings beside `only.txt`, leaves `recordings/current` where it is, and prints the `replay_pass.sh` command that replays them.
+
+## What a pass leaves, and what is kept (A11-904)
+
+At its end a pass (not a `--score-only` run) tidies the older passes of its home. A pass is a `readings/pass-<n>` with the out folders in the home whose `pass.json` names it, or either one alone. These are kept whole:
+
+* the last full pass and the full pass before it, the one `recordings/current` points at, and any named in `dev-loop-last-full.json`;
+* one a process of this user is in (working folder, open file, argument, an argument whose `pass.json` names its readings, or `replay_pass.sh --pass <n>`);
+* one with a file `keep` in its reading or an out folder (its first line is shown as the reason);
+* one that ended less than 3 days ago.
+
+An out folder with a `keep` file and a `pass.json` that cannot be read stops the whole tidy, since the reading it keeps is not known.
+
+From any other pass go each build's `batches/` and `report.json`, `recordings.json`, `sweep-plans.json`, the out folders' `work/`, `replay-work/`, `replayed/`, `units/`, `only/<side>/work/`, and the `*.log` files. `dev-figure.*`, `pass.json`, `scored/` and every other file stay. Such a pass cannot be replayed, scored again or be BEFORE: give it a `keep` file while it still has to.
+
+`python3 middleware/agreement/dev_loop.py tidy` lists what would go, with sizes and why each kept pass is kept; `--apply` removes it. `DEV_LOOP_HOME` names another home. **The first removal in a home is made by hand:** until `tidy --apply` has run there, the end of a pass only says how much can go. A pass that finds less than 60 GB free says so before it reads.
+
+## A full pass
+
+```sh
+middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--pass <n>] [--no-build] [--primary-only] [--record]
+```
+
+The reason is written into `pass.json` (`"full"`, with the `"commit"`). Without `--only`, `--full` or `--score-only` the script prints the two forms and ends before it builds or reads anything.
 
 1. Builds the Linux bundle and the package from the working tree (`bundle/build.sh linux-x64`, `pnpm run build`, `npm pack`) and installs them into one project for each build under `~/.local/share/a11ign/dev-loop/projects/<build>/`: Chromium `160.0.8195.19` with `@playwright/test` 1.66.0, and `159.0.8154.6` with 1.65.2. Each project has its own `ANNOUNCEMENT_EMULATOR_PATH` cache (`dev-loop/cache/<build>`), as round three's lesson was.
 2. Reads the development pages (`<out dir>/dev-pages.json`, the union of the rounds listed in `rounds.txt`, each page tagged with its round) once in each build, with the DevTools tree. **Memory** (the ticket's Decision of 2026-12-16, which replaces the 14 GB cap of its MEMORY LIMIT Decision: readings were killed part-way under it): the run starts itself in a systemd scope that the kernel slows once it holds what was free as it started less 8 GB (`MemoryHigh`), with no hard cap, as a reading killed by its own cap is a reading wasted. It reads with one Playwright worker to each 4 GB of that, 2 to 8 and no more than the jobs `atomaut budget run` gave it (`WORKERS=<n>` takes fewer; the corpus project is `fullyParallel`, so the workers are the shards). **Shards (A11-738, the Owner's direction; the default A11-786)**: under `atomaut budget run`, with `SHARDS` unset, each build is read in min(8, the jobs the board gives) shards, never fewer than 1 (`WORKERS=<n>` takes fewer); `SHARDS=<n>` overrides it, and `SHARDS=1` or no budget takes the batch path. The opening line of each build names the count and where it came from. Start a pass with `atomaut budget run --name=<ticket>-pass --jobs=8 -- sh middleware/agreement/dev_loop.sh <out> ...`: with no `--jobs`, the lease is whatever is free at that moment, and a lease of 1 reads in one run (about 45 min a build, against about 18 for 8 shards). `DEV_LOOP_BATCH` applies only to the batch path (`SHARDS=1`). **A board that gives no job (A11-868)** (the host is under pressure, or short of memory) is waited for, the board asked again every 15 s, and the build is then read with the whole lease: a reading never runs narrow on a wide lease. After `BUDGET_WAIT_SECONDS` (1800) the pass starts nothing more, says which builds it did not read and ends with 75, which gives the lease back. `SHARDS=<n>` deals the pages into n runs of near-equal size (never more runs than pages) of one worker each, read side by side, each in a copy of the project of its own, and a pass that is read so takes about the 20 minutes the method asks for: every pass after A11-738's first is read with `SHARDS=8`, and five pages to a worker to a run (`DEV_LOOP_BATCH`), each run with browsers and runtimes of its own, and joins their reports (as the ticket's Decision of 2026-12-16 has it, in place of the plan's one run with nothing to join: browsers are restarted only between runs). A second reading is refused while one runs. Chromium leaves such a scope for one of its own unless it has no session bus, which the script sees to. One saved page (18115, businessinsider) grows its tab without end once it is tabbed through, and the reading waits on it. Eight workers, on all four rounds, took the agents host out of memory on 2026-12-16. The builds are read one after the other. A pass reads the frozen pages (`--primary-only`); the live rounds are read every third pass. A round that has a `frozen-pages.json` is read from the snapshot server of `frozen_pages.sh`, which the script starts and stops, on the address in `$FROZEN_HOME/serve.json` (or `FROZEN_BIND`); the snapshots are on the agents host only, under `$FROZEN_HOME` (default `~/.local/share/a11ign/frozen-pages`). A reading whose workers report another Chromium build is not kept. The reports hold third parties' speech and the repository is public (ADR 0047): they stay on the host and are never committed.
 
-   **A short pass** (A11-868): `--only 18527,18500` reads the saved pages on those ports alone, in the shards and workers a full pass would take, and ends before step 3. It writes `pass.json` and no figure, its readings are never scored, and a port the set does not hold is refused.
+   `--only` reads its pages in the same way, in the shards and workers a full pass would take, and scores them as above in place of steps 3 and 4. A port the set does not hold is refused.
 3. Scores each round with its own pages file and committed fleet records, with the measure as the rounds ran it (`measure_round.sh`, `round.py report`, `round2_records.py runs` and `bars`, unchanged), and adds the rounds up (`dev_loop.py figure`): the primary figure against 93% (the secondary rounds apart, below it), each round's own figure beside the sum, every class above 1.5% of the units, the top 10 miss causes. `--primary-only` reads only the primary rounds, which is what a pass needs. It writes `dev-figure.txt` and `dev-figure.json` to `<out dir>`.
 4. One run stands for both runs `measure_round.sh` takes (as `check_round3_tab_stops.sh` did), so the spread between two runs, a production-round bar, is not this loop's.
 

@@ -12,6 +12,17 @@ node agreement/units/units.mjs query <out> "SELECT whose, count(*) FROM units WH
 `<out>` is `dev_loop.sh`'s out folder or the production exam's home; `<readings>` is where its readings are (`~/.local/share/a11ign/dev-loop/readings/pass-<n>`, or the exam's `readings`). An exam side that was not scored is left out of the table, and the build says which. The table and the pages hold what was
 said of third parties' pages: **they stay on this host, and are never committed or published** (ADR 0047). The exam's pages stay unread by development work: of an exam's table, quote counts only.
 
+## When the build refuses a pass
+
+A table must be built with the measure that scored the pass: the builder lines each unit up with `measure.py` as it is now. A refusal leaves no table, and neither check is one to loosen.
+
+| the build says | what happened | what to do |
+|---|---|---|
+| `the readings were replaced after the score` | a reading's `times.json` has another `startedAt` or `finishedAt` than the run the score recorded (`passive-runs.json`) | put the scored reading back (exams 3 and 4 also keep their merged macOS readings, in `<home>/macos-merged-<build>/held-out/<build>/devtools-1/`), or score the pass again with the reading that is there |
+| `the report is not the one that was scored` | a unit was scored with other words than the report now gives at its place: `measure.py` changed since the score, or the report did | score the pass again |
+
+`production_exam.sh score` removes the exam's `<home>/score`, so move it aside first. Where the pass's committed figures must stand, give it a scratch results folder.
+
 ## Saved queries
 
 | name | what it answers |

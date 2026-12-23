@@ -5,12 +5,12 @@ and an access key is announced. Each one's expected strings are read from the ev
 
 What builds the platform tree and the buffer runs without anything built. What runs the emulator over a page (`pages/`, each shaped like the evidence's page, with the scripts the evidence quotes)
 needs the emulator's virtualenv and Chrome (`setup.sh` builds them into $EMU_DOWNLOADS) and is skipped without them."""
-import concurrent.futures, contextlib, functools, http.server, json, pathlib, random, socket, subprocess, sys, tempfile, threading, unittest
+import concurrent.futures, contextlib, functools, http.server, json, pathlib, random, socket, subprocess, sys, tempfile, threading, time, types, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-sys.path[:0] = [str(ROOT / 'emu')]
-import standin
+sys.path[:0] = [str(ROOT / 'emu'), str(HERE)]
+import probe_live, standin
 from paths import DOWNLOADS
 
 VENV_PYTHON = DOWNLOADS / 'q2' / 'venv' / 'bin' / 'python'
@@ -118,6 +118,26 @@ def lines_of(buffer):
     return out
 
 
+class Removal(unittest.TestCase):
+    """The scroll probe's wait for a removed node (A11-897), over a document whose reads are scripted: Chrome's tree can still hold the node on the first read after the removal."""
+    def document(self, *reads):
+        """Each `refresh` moves on to the next read, given as the uids in it; the last one repeats."""
+        d = types.SimpleNamespace(count=0)
+        def refresh():
+            uids = reads[min(d.count, len(reads) - 1)]; d.count += 1
+            d.world = types.SimpleNamespace(by_ix={ix: types.SimpleNamespace(uid=uid) for ix, uid in enumerate(uids)})
+        d.refresh = refresh
+        return d
+
+    def test_the_tree_is_read_again_until_the_node_has_left_it(self):
+        d = self.document([25, 26], [25, 26], [25])
+        probe_live.read_until_gone(d, 26, pause=0)
+        self.assertEqual(d.count, 3)
+
+    def test_a_node_that_never_leaves_the_tree_is_an_error_that_says_so(self):
+        with self.assertRaisesRegex(RuntimeError, 'never left the tree'): probe_live.read_until_gone(self.document([26]), 26, limit=0)
+
+
 class AnchorWithNoHref(unittest.TestCase):
     """Cause 1: Chromium on Windows reports STATE_SYSTEM_LINKED for every node whose role is a link (ax_platform_node_win.cc:8242-8245)."""
     NODE = load(EVIDENCE / 'empty-anchor-is-a-link.json')['what the emulator has']['node of <a id="main-content">'][0]
@@ -188,6 +208,22 @@ class AccessKey(unittest.TestCase):
         self.assertEqual(len(spoken), 2); self.assertIn('Log in to MUSE, link, Alt plus, m', spoken)
         for line in spoken: self.assertIn(line, links)
         self.assertIn('Help, link', links)      # a link with no access key is spoken as it was
+
+
+class Slow(Quiet):
+    """Answers after longer than a session's settle (2.5 s), so the tab still holds its blank first document when the load is first asked about."""
+    def do_GET(self):
+        time.sleep(6); super().do_GET()
+
+
+class SessionStart(unittest.TestCase):
+    @needs_emulator
+    def test_a_page_whose_server_is_slow_to_answer_is_read_once_it_arrives(self):
+        with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Slow, directory=str(PAGES))) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try: done = probe('uids', 'http://127.0.0.1:%d/sheffield-empty-anchor.html' % server.server_port, free_port())
+            finally: server.shutdown()
+        self.assertTrue(done['first'])
 
 
 class ScrollState(unittest.TestCase):

@@ -149,6 +149,14 @@ class BeforeAndAfter(Made):
         self.assertEqual(json.loads(read(os.path.join(out, 'pass.json')))['only'], f'{ONE},{TWO}')
         self.assertNotIn('%', text); self.assertNotIn('8 of 8', text); self.assertNotIn('12 of 12', text)
 
+    def test_a_report_written_apart_names_the_readings_where_they_will_be(self):
+        before, final = self.a_pass(), os.path.join(self.root, 'final')
+        out = os.path.join(self.root, 'final.unfinished'); replayed = self.readings(os.path.join('final.unfinished', 'replayed'))
+        code, _, err = self.cli('score', out, '--readings', replayed, '--only', str(ONE), '--before', before, '--final', final)
+        self.assertEqual(code, 0, err)
+        for name in ('only-pages.txt', 'only-pages.json', 'pass.json'): self.assertNotIn('.unfinished', read(os.path.join(out, name)), name)
+        self.assertEqual(json.loads(read(os.path.join(out, 'pass.json')))['readings'], os.path.join(final, 'replayed'))
+
     def test_an_out_dir_that_holds_a_pass_is_refused_and_left_as_it_was(self):
         before = self.a_pass(figure=figure_with([]))
         with self.assertRaisesRegex(op.Refused, 'holds a pass with a figure'): op.score(before, self.readings('after'), str(ONE), before)
@@ -188,6 +196,13 @@ class WhatIsNotOverwritten(Made):
         out, _, _ = self.score(str(ONE), self.a_pass(), self.readings('after'))
         report = read(os.path.join(out, 'only-pages.json'))
         with self.assertRaisesRegex(op.Refused, 'is the BEFORE pass itself'): op.score(out, self.readings('again'), str(ONE), out)
+        self.assertEqual(read(os.path.join(out, 'only-pages.json')), report)
+
+    def test_the_before_out_dir_is_refused_as_the_working_folder_of_the_out_dir(self):
+        out, _, _ = self.score(str(ONE), self.a_pass(), self.readings('after'))
+        report = read(os.path.join(out, 'only-pages.json'))
+        working = out + '.unfinished'; os.makedirs(working)
+        with self.assertRaisesRegex(op.Refused, 'is the BEFORE pass itself'): op.refuse_out_dir(out, {'out': working})
         self.assertEqual(read(os.path.join(out, 'only-pages.json')), report)
 
     def test_a_run_that_is_refused_leaves_no_earlier_report_behind(self):

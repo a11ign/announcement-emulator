@@ -1,9 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
+import { asCaptured } from "../corpus/as-captured.ts";
 import { scrollThrough } from "../corpus/settle.ts";
 import { startAtDocumentStart } from "../corpus/start.ts";
 import { openPage } from "../corpus/open.ts";
-import { reachField, expectTyped, TEXT_FIELD } from "../corpus/field.ts";
+import { reachField, typeInto, walkField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
 
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the five pages that the structure measurement left out for their size (A11-229, results/tree-source-structure/rule.md, "The first freeze"): 705 to 1,770 tab stops,
@@ -17,24 +18,24 @@ for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page: first }) => {
     const { page, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
+    await asCaptured(page);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
     await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
     await page.waitForTimeout(2500);
     await startAtDocumentStart(page);
 
     const { stops, ended } = await tabThrough(page);
     // What the test itself did, so that a report that is shorter than the walk can be read against it (A11-623): the stops it saw, and what ended the walk.
-    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended }), contentType: "application/json" });
-    expect(stops.filter(Boolean).length).toBeGreaterThan(0);
+    // A walk in which no Tab moved the focus goes on: the fleet's probes still press Escape and type (A11-902). It is said here, so that it is not silent.
+    const noStop = !stops.some(Boolean);
+    await test.info().attach("test-walk.json", { body: JSON.stringify({ stops, ended, noStop }), contentType: "application/json" });
+    if (noStop) console.warn(`keyboard walk of ${address}: no Tab moved the focus off the body, and the walk goes on to Escape and typing`);
 
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
 
-    const field = page.locator(TEXT_FIELD).filter({ visible: true }).first();
+    const field = await walkField(page);
     const reach = await reachField(field);
     await test.info().attach("test-field.json", { body: JSON.stringify(reach), contentType: "application/json" });
-    if (reach.reached !== "none") {
-      await page.keyboard.type(TYPED);
-      await expectTyped(field, TYPED);
-    }
+    if (reach.reached !== "none") await typeInto(field, TYPED);
   });
 }

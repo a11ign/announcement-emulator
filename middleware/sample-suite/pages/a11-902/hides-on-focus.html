@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>A field hidden once it has the focus</title>
+<body>
+<div id="wrapper"><input type="text" id="search" aria-label="Search"></div>
+<input type="text" id="other" aria-label="Other">
+<script>document.querySelector("#search").addEventListener("focus", () => document.querySelector("#wrapper").setAttribute("aria-hidden", "true"));</script>
+</body>

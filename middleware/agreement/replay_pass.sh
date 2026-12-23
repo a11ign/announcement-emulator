@@ -10,11 +10,16 @@
 # --full, after a batch of fixes: replays everything and scores it with dev_loop.sh --score-only, so that the figure, the classes and the per-unit rows are made exactly as a reading's are.
 # Results: <out dir>/{dev-figure.json,dev-figure.txt,pass.json,scored/}. The reason is written into pass.json.
 # Recordings of an `--only --record` reading (only.txt beside them) are never the whole set: they need neither, and refuse --full.
-# --recordings is the readings folder of the recorded pass (default: $DEV_LOOP_HOME/recordings/current, which dev_loop.sh --record points at the last one); --pass <n> names it by its number. A working tree whose
+# --recordings is the readings folder of the recorded pass (default: $DEV_LOOP_HOME/recordings/current, which dev_loop.sh --full --record points at the last one); --pass <n> names it by its number. A working tree whose
 # capture side is not the one the recordings were made with is refused, with the command that records again. Run under `agent-org budget run`, which gives the pool its size ($ATOMAUT_BUDGET_JOBS; the older $AGENT_ORG_BUDGET_JOBS is read too).
+# The pass runs in a systemd scope of its own under pass_scope.py (A11-874), its scoring included, and leaves nothing running however it ends. It works in <out dir>.unfinished, which is moved into <out dir> once it is
+# finished, so that a replay that failed leaves what <out dir> holds as it was.
 # How a change is decided by it, and what it was proved against: middleware/results/dev-loop/replay.md.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
+. "$HERE/pass_scope.sh"
+# --in-scope is the script's start of itself inside its scope, before the caller's own arguments: the budget and the scope are behind it
+IN_SCOPE=""; if [ "${1:-}" = --in-scope ]; then IN_SCOPE=1; shift; fi
 HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 refused() { echo "replay_pass.sh: $*" >&2; exit 2; }
 forms() {
@@ -56,14 +61,18 @@ read_arguments "$@"
 [ -n "$ONLY$FEW" ] || [ -z "$BEFORE" ] || refused "--before is for --only: the whole set is judged by dev_loop.py keep"
 # Under no budget yet, run once more under one: the re-exec is marked (REPLAY_PASS_BUDGETED), so that a budget tool that does not hand on the variable this script reads can never make it run itself again without end (A11-740: it did, 1,078 processes).
 JOBS="${ATOMAUT_BUDGET_JOBS:-${AGENT_ORG_BUDGET_JOBS:-}}"
-if [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
+if [ -z "$IN_SCOPE" ] && [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
   for tool in agent-org atomaut; do
-    if command -v "$tool" > /dev/null 2>&1; then REPLAY_PASS_BUDGETED=1; export REPLAY_PASS_BUDGETED; exec "$tool" budget run --name=replay-pass -- sh "$0" "$@"; fi
+    if command -v "$tool" > /dev/null 2>&1; then REPLAY_PASS_BUDGETED=1; PASS_SCOPE_CALLER=$$; export REPLAY_PASS_BUDGETED PASS_SCOPE_CALLER; exec "$tool" budget run --name=replay-pass -- sh "$0" "$@"; fi
   done
 fi
-[ -d "$RECORDINGS" ] || { echo "replay_pass.sh: no recordings at $RECORDINGS (read a pass with dev_loop.sh <out> --record)" >&2; exit 2; }
+[ -d "$RECORDINGS" ] || { echo "replay_pass.sh: no recordings at $RECORDINGS (read them with dev_loop.sh <out> --only <pages> --record, or --full \"<why>\" --record)" >&2; exit 2; }
 RECORDINGS="$(cd "$RECORDINGS" && pwd -P)"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+if [ -z "$IN_SCOPE" ]; then
+  properties="$(memory_rule)" || exit 1
+  exec_in_pass_scope "$properties" sh "$0" --in-scope "$@"
+fi
 if [ -n "$FEW" ] && [ -z "$ONLY" ]; then ASKED="$(python3 "$HERE/replay_pass.py" only-recorded "$RECORDINGS")"; else ASKED="$ONLY"; fi
 # the pages of --only are chosen and their BEFORE found before anything is replayed; worst:<n> and cause:<name> become ports here
 [ -z "$ASKED" ] || ASKED="$(python3 "$HERE/only_pages.py" select "$ASKED" --replay "$RECORDINGS" --out "$OUT" ${BEFORE:+--before "$BEFORE"})" || exit 2
@@ -71,9 +80,9 @@ START=$(date +%s)
 stamp() { echo "== $(date -u +%H:%M:%S) $*"; }
 
 python3 "$HERE/replay_pass.py" check "$RECORDINGS" --out "$OUT" || exit 1
-# what an earlier run left in this out dir must not stand for this one: a replayed/only.txt would refuse a whole set, and an old report be read as new
-rm -rf "${OUT:?}/replayed" "${OUT:?}/replay-work" "${OUT:?}/only"
-rm -f "${OUT:?}/only-pages.txt" "${OUT:?}/only-pages.json" "${OUT:?}/pass.json"
+WORK="$OUT.unfinished"; rm -rf "${WORK:?}"; mkdir -p "$WORK"
+trap '[ ! -d "$WORK" ] || echo "replay_pass.sh: not finished: what it wrote is in $WORK, and $OUT holds no new result" >&2' EXIT
+trap 'exit 130' INT TERM
 # the step plans, made again from the committed records of the primary rounds as dev_loop.sh makes a reading's, so that a change to what a plan says reaches a replay. They name the server's address: under replay-work, never committed
 MW="$(dirname "$HERE")"; PRIMARY_DIRS=""
 while read -r dir rest; do
@@ -81,24 +90,28 @@ while read -r dir rest; do
   case " $rest " in *" secondary "*) ;; *) PRIMARY_DIRS="$PRIMARY_DIRS $MW/$dir" ;; esac
 done < "$MW/results/dev-loop/rounds.txt"
 BIND="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("bind") or "")' "$RECORDINGS/recordings.json")"
-PLANS="$OUT/replay-work/sweep-plans.json"
-mkdir -p "$OUT/replay-work"; rm -f "${PLANS:?}"
+PLANS="$WORK/replay-work/sweep-plans.json"
+mkdir -p "$WORK/replay-work"; rm -f "${PLANS:?}"
 # shellcheck disable=SC2086
-python3 "$HERE/dev_loop.py" pages "$OUT/replay-work/pages.json" $PRIMARY_DIRS
+python3 "$HERE/dev_loop.py" pages "$WORK/replay-work/pages.json" $PRIMARY_DIRS
 # shellcheck disable=SC2086
-python3 "$HERE/dev_loop.py" sweep-plans "$OUT/replay-work/pages.json" "$PLANS" $PRIMARY_DIRS ${BIND:+--bind "$BIND"}
+python3 "$HERE/dev_loop.py" sweep-plans "$WORK/replay-work/pages.json" "$PLANS" $PRIMARY_DIRS ${BIND:+--bind "$BIND"}
 [ -f "$PLANS" ] || PLANS=""      # no record has one: the recorded copy is used
 stamp "replaying $RECORDINGS with ${JOBS:-all the} cores"
 # recordings of an --only reading are replayed all of them unless --only narrows them further
-python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$OUT" ${JOBS:+--jobs "$JOBS"} ${PLANS:+--plans "$PLANS"} ${ONLY:+--only "$ASKED"}
+python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$WORK" ${JOBS:+--jobs "$JOBS"} ${PLANS:+--plans "$PLANS"} ${ONLY:+--only "$ASKED"}
 REPLAYED=$(date +%s)
 if [ -n "$ASKED" ]; then
-  python3 "$HERE/only_pages.py" score "$OUT" --readings "$OUT/replayed" --only "$ASKED" --replay "$RECORDINGS" ${BEFORE:+--before "$BEFORE"}
+  python3 "$HERE/only_pages.py" score "$WORK" --readings "$WORK/replayed" --only "$ASKED" --replay "$RECORDINGS" ${BEFORE:+--before "$BEFORE"} --final "$OUT"
 else
   # the builds the pass was recorded in, as dev_loop.sh names them (<chromium build>=<@playwright/test version>)
   BUILDS="$(python3 -c 'import json, sys; print(" ".join(b + "=" + v["playwright"] for b, v in json.load(open(sys.argv[1]))["builds"].items()))' "$RECORDINGS/recordings.json")"
-  DEV_LOOP_BUILDS="$BUILDS" sh "$HERE/dev_loop.sh" "$OUT" $PRIMARY_ONLY --score-only "$OUT/replayed" devtools-linux
+  DEV_LOOP_BUILDS="$BUILDS" sh "$HERE/dev_loop.sh" --in-scope "$WORK" $PRIMARY_ONLY --score-only "$WORK/replayed" devtools-linux
 fi
 END=$(date +%s)
-python3 "$HERE/replay_pass.py" finish "$OUT" "$RECORDINGS" $((END - START)) $((REPLAYED - START)) ${FULL:+--full "$FULL"}
+python3 "$HERE/replay_pass.py" finish "$WORK" "$RECORDINGS" $((END - START)) $((REPLAYED - START)) ${FULL:+--full "$FULL"} --final "$OUT"
+# the files that say a replay is whole go last, and the folders it makes anew go whole: a replayed/only.txt of an earlier --only run would refuse a whole set
+python3 "$HERE/pass_scope.py" promote "$WORK" "$OUT" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace replayed replay-work only units
+# the table of units says in every row which folder it was made from: it is made again, of the folder the pass is in now
+[ -n "$ASKED" ] || sh "$HERE/units/units.sh" build "$OUT" "$OUT/replayed" || echo "replay_pass.sh: the table of units was not built" >&2
 echo "replay pass: $(( (END - START) / 60 )) min $(( (END - START) % 60 )) s ($(( REPLAYED - START )) s of replay, then scoring)"

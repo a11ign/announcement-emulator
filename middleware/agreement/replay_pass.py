@@ -1,6 +1,8 @@
 """A11-646: a development-loop pass scored by replaying recorded sessions, and the check that a replay is the same measure as a reading. The commands the shell script (replay_pass.sh) and dev_loop.sh order; this file reads no browser.
 
     python3 replay_pass.py fingerprint [--files]                       the capture side's fingerprint of this working tree (and, with --files, of each file)
+    python3 replay_pass.py commit                                      the commit of this working tree (with +changes when it is not what was committed)
+    python3 replay_pass.py note <pass.json> [--commit c] [--seconds n] [--full <why>]   adds these to a pass's pass.json (A11-876: a reason can hold quotes, so a JSON writer adds it)
     python3 replay_pass.py meta <chromium build>                       the JSON dev_loop.sh gives the runtimes as AE_RECORD_META
     python3 replay_pass.py index <readings dir> <bind> <build=playwright> ...   writes <readings dir>/recordings.json for the recordings under <readings dir>/<build>/batches/
     python3 replay_pass.py check <readings dir>                        refuses (exit 1) when this tree's capture side is not the one the recordings were made with
@@ -77,6 +79,12 @@ def record_meta(chromium, root=MW):
     return {'commit': commit(root), 'capture': fingerprint(root)['capture'], 'chromium': chromium}
 
 
+def note_pass(path, commit=None, seconds=None, full=None):
+    """Adds to the pass.json at `path` what dev_loop.sh knows of the pass beside what scored it; what is not given is left as it is."""
+    told = {'commit': commit, 'wallSeconds': seconds, 'full': full}
+    loop.write_json(path, {**loop.load(path), **{name: value for name, value in told.items() if value not in (None, '')}})
+
+
 # ---- the recordings of a pass
 
 def batches_of(readings, build):
@@ -114,7 +122,7 @@ def refusal(index, root=MW):
 def refuse_command(readings, out_dir, root=MW):
     lines = refusal(read_index(readings), root)
     for line in lines: print(f'replay_pass: {line}', file=sys.stderr)
-    if lines: print(f're-record: dev_loop.sh {out_dir} --record', file=sys.stderr)
+    if lines: print(f're-record: dev_loop.sh {out_dir} --only <pages> --record (or --full "<why>" --record for the whole set)', file=sys.stderr)
     return 1 if lines else 0
 
 
@@ -307,12 +315,12 @@ def replay_command(readings, out_dir, jobs, plans=None, only=None):
     return replayed
 
 
-def finish_command(out_dir, readings, seconds, replay_seconds, full=None):
-    """pass.json of a replay pass: the scorer's, marked as a replay, with the recordings' pass, its time, the commit that replayed and, for a whole set, why (A11-876)."""
+def finish_command(out_dir, readings, seconds, replay_seconds, full=None, final=None):
+    """pass.json of a replay pass: the scorer's, marked as a replay, with the recordings' pass, its time, the commit that replayed and, for a whole set, why (A11-876). `final` is the folder the out folder is moved into."""
     path = os.path.join(out_dir, 'pass.json'); scored = loop.load(path)
     index = read_index(readings)
-    loop.write_json(path, {**scored, 'replay': True, 'recordings': readings, 'recordedAt': index['commit'], 'wallSeconds': int(seconds), 'replaySeconds': int(replay_seconds), 'scoreSeconds': scored.get('wallSeconds'), 'readings': os.path.join(out_dir, 'replayed'),
-                           'commit': commit(), **({'full': full} if full else {})})
+    loop.write_json(path, {**scored, 'replay': True, 'recordings': readings, 'recordedAt': index['commit'], 'wallSeconds': int(seconds), 'replaySeconds': int(replay_seconds), 'scoreSeconds': scored.get('wallSeconds'), 'readings': os.path.join(final or out_dir, 'replayed'),
+                            'commit': commit(), **({'full': full} if full else {})})
 
 
 # ---- the equality of two passes
@@ -399,22 +407,26 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     f = sub.add_parser('fingerprint'); f.add_argument('--files', action='store_true')
     sub.add_parser('meta').add_argument('chromium')
+    sub.add_parser('commit')
+    t = sub.add_parser('note'); t.add_argument('path'); t.add_argument('--commit'); t.add_argument('--seconds', type=int); t.add_argument('--full')
     i = sub.add_parser('index'); i.add_argument('readings'); i.add_argument('bind'); i.add_argument('specs', nargs='+')
     c = sub.add_parser('check'); c.add_argument('readings'); c.add_argument('--out', default='<out>')
     r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int, default=int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2)); r.add_argument('--plans'); r.add_argument('--only', type=lambda text: [int(p) for p in text.split(',')])
     sub.add_parser('only-recorded').add_argument('readings')
-    n = sub.add_parser('finish'); n.add_argument('out'); n.add_argument('readings'); n.add_argument('seconds'); n.add_argument('replay_seconds'); n.add_argument('--full')
+    n = sub.add_parser('finish'); n.add_argument('out'); n.add_argument('readings'); n.add_argument('seconds'); n.add_argument('replay_seconds'); n.add_argument('--full'); n.add_argument('--final')
     e = sub.add_parser('equal'); e.add_argument('live'); e.add_argument('replay')
     d = sub.add_parser('diff-records'); d.add_argument('live'); d.add_argument('replayed')
     b = sub.add_parser('rebuild-check'); b.add_argument('readings'); b.add_argument('work')
     a = ap.parse_args(argv)
     if a.command == 'fingerprint': print(json.dumps(fingerprint() if a.files else fingerprint()['capture'], indent=1 if a.files else None))
     elif a.command == 'meta': print(json.dumps(record_meta(a.chromium), separators=(',', ':')))
+    elif a.command == 'commit': print(commit())
+    elif a.command == 'note': note_pass(a.path, a.commit, a.seconds, a.full)
     elif a.command == 'index': write_index(a.readings, a.bind, a.specs)
     elif a.command == 'check': return refuse_command(a.readings, a.out)
     elif a.command == 'replay': replay_command(a.readings, a.out, max(1, a.jobs), a.plans, a.only)
     elif a.command == 'only-recorded': print(','.join(map(str, only_recorded(a.readings))))
-    elif a.command == 'finish': finish_command(a.out, a.readings, a.seconds, a.replay_seconds, a.full)
+    elif a.command == 'finish': finish_command(a.out, a.readings, a.seconds, a.replay_seconds, a.full, a.final)
     elif a.command == 'equal':
         lines = equal_command(a.live, a.replay)
         print('\n'.join(lines) if lines else 'equal: the figure and every unit of the two passes are the same')

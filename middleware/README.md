@@ -4,7 +4,7 @@
 
 Predicts what the NVDA screen reader would say, built on NVDA's open-source code. Not affiliated with NV Access.
 
-Foresay attaches to the Playwright tests you already have and adds to each test's report the speech it predicts while the test ran: what is read when a page loads, each focus move, the echo of typing, live-region changes, and lists of the page's headings, links, form fields and more. No test changes. It runs on Linux and macOS, with no Windows machine and no NVDA.
+Foresay attaches to the Playwright tests you already have and adds to each test's report the speech it predicts while the test ran: what is read when a page loads, each focus move, the echo of typing, live-region changes, alerts, and lists of the page's headings, links, form fields and more. No test changes. It runs on Linux and macOS, with no Windows machine and no NVDA.
 
 **The speech is a prediction. It is advisory and never evidence** of what NVDA says, and it does not replace testing with NVDA.
 
