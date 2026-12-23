@@ -151,7 +151,8 @@ fi
 [ -z "$ELSEWHERE" ] || [ -f "$RESULTS/linux-readings.txt" ] || { echo "dev_loop.sh: score $READING into the out dir of a Linux pass over the same rounds" >&2; exit 2; }
 # from here the run is not refused
 rm -rf "${OUT:?}"
-if [ -n "$ELSEWHERE" ]; then cp -a "$RESULTS" "$OUT"; else mkdir -p "$OUT"; fi
+mkdir -p "$OUT"
+[ -z "$ELSEWHERE" ] || cp -a "$RESULTS/." "$OUT"      # `/.`: an out dir that is a symlink is copied, not linked to
 rm -f "${OUT:?}/only-pages.txt" "${OUT:?}/only-pages.json"; rm -rf "${OUT:?}/only"      # of the copy: an earlier --only run's must not stand for this one
 
 # ---- however the pass ends: what it serves is stopped and it says where an unfinished one left its files. What else it started, pass_scope.py kills
@@ -159,8 +160,9 @@ MIRROR=""; SERVING=""
 on_exit() {
   [ -z "$MIRROR" ] || kill "$MIRROR" 2>/dev/null || true
   [ -z "$SERVING" ] || stop_frozen
-  [ "$OUT" = "$RESULTS" ] || echo "dev_loop.sh: not finished: what it wrote is in $OUT, and $RESULTS holds no new result" >&2
-  [ "$OUT" = "$RESULTS" ] || [ -z "$FINISHED_READINGS" ] || [ ! -d "$READINGS" ] || echo "dev_loop.sh: its readings are in $READINGS" >&2
+  # the folder is gone once the pass's files are moved, also where a signal ends the script before it has said so
+  [ ! -d "$OUT" ] || [ "$OUT" = "$RESULTS" ] || echo "dev_loop.sh: not finished: what it wrote is in $OUT, and $RESULTS holds no new result" >&2
+  [ ! -d "$OUT" ] || [ "$OUT" = "$RESULTS" ] || [ -z "$FINISHED_READINGS" ] || [ ! -d "$READINGS" ] || echo "dev_loop.sh: its readings are in $READINGS" >&2
 }
 trap on_exit EXIT
 trap 'exit 130' INT TERM
@@ -168,7 +170,9 @@ trap 'exit 130' INT TERM
 # ---- what the pass wrote, moved into the out dir asked for. The files that say a pass is whole go last; units/ and only/ are made anew
 finish() {
   if [ -n "$SERVING" ]; then stop_frozen; SERVING=""; fi      # before the move: it takes this host's address out of the logs
-  python3 "$HERE/pass_scope.py" promote "$OUT" "$RESULTS" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace only units borrowed-servers.jsonl
+  borrowed=borrowed-servers.jsonl; [ -z "$SCORE_ONLY" ] || borrowed=""      # a pass that only scores borrowed nothing: the reading pass's record stays
+  # shellcheck disable=SC2086
+  python3 "$HERE/pass_scope.py" promote "$OUT" "$RESULTS" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace only units $borrowed
   OUT="$RESULTS"
 }
 
@@ -253,7 +257,7 @@ choose_shards() {
 # ---- a round of saved pages (it has a frozen-pages.json) is read from the snapshot server of frozen_pages.sh, on the address and ports its records name (A11-630)
 # The snapshots stay on this host (they are third parties' pages, never committed): $FROZEN_HOME/snapshots, as `frozen_pages.sh record` made them. The server binds the address the fleet was given
 # (FROZEN_BIND, else the one in $FROZEN_HOME/serve.json), so that a page is as secure or not for this browser as it was for the fleet's. SERVED_PAGES is the pages file the browser reads: it holds the address,
-# so it is a file under the loop's home, one as the reading is one at a time, which the next pass writes over, and the logs of the out dir are written again without it. `read_pages` is called where `set -e` is off, so each step here ends the script itself.
+# so it is a file under the loop's home (one file, as one reading runs at a time), which the next pass writes over, and the logs of the out dir are written again without it. `read_pages` is called where `set -e` is off, so each step here ends the script itself.
 serve_frozen() {
   SERVED_PAGES="$PAGES"; BIND=""
   grep -q '"http://capture-host:' "$PAGES" || return 0
@@ -428,8 +432,8 @@ keep_recordings() {
   python3 "$HERE/replay_pass.py" index "$READINGS" "$BIND" $BUILDS || { echo "dev_loop.sh: the recordings were not indexed" >&2; return 1; }
 }
 
-# ---- every build was read: the reading is given its name, and its recordings are pointed at
-keep_readings() {
+# ---- every build was read: the reading is given its finished name, and its recordings are pointed at
+name_reading() {
   mv -T "$READINGS" "$FINISHED_READINGS" || exit 1
   READINGS="$FINISHED_READINGS"
   [ -n "$RECORD" ] || return 0
@@ -464,7 +468,7 @@ score() {
 read_and_score_pages() {
   read_status=0; read_pages || read_status=$?
   [ -f "$READINGS/only.txt" ] || exit "$read_status"      # no build was kept: there is nothing to score
-  [ "$read_status" -ne 0 ] || keep_readings      # a build that was not read leaves the reading, and what is scored of it, unfinished
+  [ "$read_status" -ne 0 ] || name_reading      # a build that was not read leaves the reading, and what is scored of it, unfinished
   printf '{ "pass": "%s", "only": "%s", "workers": %s, "readings": "%s" }\n' "${PASS:-}" "$ASKED" "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" "$READINGS" > "$OUT/pass.json"
   stamp "scoring these pages, before and after"
   python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
@@ -483,8 +487,12 @@ if [ -z "$SCORE_ONLY" ]; then
   killed="$(cat "$CGROUP/memory.events" 2>/dev/null | awk '$1 == "oom_kill" {print $2}')"
   echo "processes killed at the memory cap: ${killed:-unknown}"
   [ "$read_status" -eq 0 ] || { echo "dev_loop.sh: a reading was not kept, so the pass is not scored" >&2; exit "$read_status"; }
-  keep_readings
+  name_reading
   printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"
+fi
+# a reading of this loop, scored again (its scoring failed, say): the out dir names it as the reading pass would have, for the scoring of the macOS ones beside it
+if [ -n "$SCORE_ONLY" ] && [ "$READING" = "$LINUX" ]; then
+  case "$READINGS" in "$HOME_DIR"/readings/*) printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt" ;; esac
 fi
 stamp "scoring"
 score

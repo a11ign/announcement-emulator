@@ -35,7 +35,7 @@ class DevLoop(Scoped):
 
     def python(self, figure='echo new > "$3/dev-figure.json"; echo new > "$3/dev-figure.txt"'):
         """A `python3` that runs the supervisor and `pass.json`'s own writer, and stands in for the rest of the pass."""
-        page = f'[{{"address": "http://capture-host:18100/"}}]'
+        page = '[{"address": "http://capture-host:18100/"}]'
         batches = f'''for n in 0 1; do printf '%s' '{page}' > "$5/pages-$n.json"; echo "$5/pages-$n.json"; done'''
         self.stand_in('python3', f'''case "$1 $2" in */pass_scope.py\\ *|*/replay_pass.py\\ note|-c\\ *) exec "{sys.executable}" "$@" ;;
   */only_pages.py\\ select) printf '%s\\n' "{self.home}/before" 18527 18500; exit 0 ;;
@@ -157,6 +157,34 @@ while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done
         self.assertEqual((kept['pass.json'], kept['work/kept'], kept['linux-readings.txt']), ('the Linux pass', 'of the Linux pass', linux + '\n'))
         self.assertIn('dev-figure.json', kept)
         self.assertFalse(os.path.exists(self.out + '.unfinished'))
+
+    def test_a_linux_reading_scored_again_is_named_for_the_macos_ones_and_the_record_of_borrowed_servers_stays(self):
+        for build in (A, B): write(os.path.join(self.readings, build, 'report.json'), '{}')
+        write(os.path.join(self.out, 'borrowed-servers.jsonl'), 'of the pass that read')
+        done = self.loop_pass('--primary-only', '--score-only', self.readings, 'devtools-linux')
+        self.assertEqual(done.wait(60), 0, self.output())
+        kept = self.files(self.out)
+        self.assertEqual((kept['linux-readings.txt'].strip(), kept['borrowed-servers.jsonl']), (self.readings, 'of the pass that read'))
+
+    def test_an_out_dir_that_is_a_symlink_keeps_the_linux_passs_files_through_a_macos_score(self):
+        real, elsewhere = os.path.join(self.home, 'real'), os.path.join(self.home, 'elsewhere')
+        for build in (A, B): write(os.path.join(elsewhere, build, 'report.json'), '{}')
+        write(os.path.join(real, 'linux-readings.txt'), 'linux\n'); write(os.path.join(real, 'pass.json'), 'the Linux pass')
+        os.symlink(real, self.out)
+        done = self.loop_pass('--score-only', elsewhere, 'devtools-macos')
+        self.assertEqual(done.wait(60), 0, self.output())
+        self.assertEqual(read(os.path.join(real, 'pass.json')), 'the Linux pass')
+        self.assertIn('dev-figure.json', os.listdir(real))
+
+    def test_a_signal_while_the_results_are_moved_in_does_not_say_the_pass_was_not_finished(self):
+        self.npx(self.leave + READS)
+        python = os.path.join(self.bin, 'python3')
+        write(python, read(python).replace('case "$1 $2" in ', f'case "$1 $2" in */pass_scope.py\\ promote) "{sys.executable}" "$@"; kill -TERM $PPID; exit 0 ;; ', 1), 0o755)
+        done = self.full()
+        done.wait(60)
+        self.assertIn('pass.json', os.listdir(self.out))
+        self.assertNotIn('not finished', self.output())
+        self.assert_nothing_is_left()
 
     def test_no_build_after_a_build_that_was_stopped_is_refused(self):
         done = self.loop_pass('--primary-only', '--full', 'a test')
