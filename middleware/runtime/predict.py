@@ -483,6 +483,7 @@ class Page:
         self.tab_target = None      # the node NVDA's Tab sends the focus to from its caret (`tab_from_the_caret`), `{'uid', 't'}`, until the browser's focus move for that Tab arrives
         self.heard_doc = None      # the document (`doc`, cdp.py) of the last key or focus move that was answered on this page (`page_typed_on`)
         self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
+        self.silent_tab = None      # a Tab whose `focusin` has not come (`tell_silent_tab`), `{'t', 'tree'}`: `tree` is the first one whose read began at the key's millisecond or later
 
 
 NO_PART_OF_A_NAME = ('inlineTextBox', 'listMarker')
@@ -911,7 +912,7 @@ class Predictor:
         self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
         self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set(); self.sweeps = sweeps; self.events = []; self.moves_heard = collections.deque(maxlen=64); self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `moves_heard`: the last keys and focus moves, as they arrived (`tabbed_to`); `unfound`: focus moves given up on, each with its cause, until they are reported
         self.heard = {}; self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
-        self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0}
+        self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0, 'untoldTabs': 0}
 
     # ---- output
     def emit(self, record):
@@ -1002,6 +1003,7 @@ class Predictor:
         route_change = not new_document and address_of(snap) != page.url      # a new address in the same document, a fragment too: a single-page app's route
         if new_document:
             if page.last is not None and page.spoke_load: self.answer_before_replacing(page, snap)
+            self.tell_silent_tab(page)      # its tree is of the document that is going
             self.say_unseen_alerts(page, unless_of=snap)
             page.alerts = set(); page.frames = {0}; page.alerts_read_to = 0
             self.end_state(page, 'document')
@@ -1026,6 +1028,7 @@ class Predictor:
         page.last = snap
         if loaded:
             page.trees.append(snap)
+            if page.silent_tab and page.silent_tab['tree'] is None and snap['t'] >= page.silent_tab['t']: page.silent_tab['tree'] = snap
             if page.first_read_end is None: page.first_read_end = snap['t'] + snap.get('ms', 0)
         keyed = loaded and read_for_a_key(snap)      # the test pressed a key
         if keyed: page.quiet = None      # a page that went quiet is not opened again by what the test does to it
@@ -1061,6 +1064,7 @@ class Predictor:
     def sampled_focus(self, page, snap, t, final=False):
         f = focus_node(snap)
         if f is not None and f['uid'] != page.focus_uid:
+            page.silent_tab = None      # the tree's own focus moved: the move answers for the Tab
             if not final and self.hold_first_focus(page, snap, t): return
             held, page.held = page.held, []
             told = None
@@ -1240,7 +1244,7 @@ class Predictor:
         """Tell what `finish` would tell of the page, and keep nothing of it. A tree that waits for its sweep is the walk's, and goes with it."""
         page = self.pages.get(number)
         try:
-            if page: self.tell_held_focus(page); self.say_unseen_alerts(page)
+            if page: self.tell_silent_tab(page); self.tell_held_focus(page); self.say_unseen_alerts(page)
             self.report_lost(number)
             if page: self.tell_dialogs(page)
         finally: self.forget_page(number)      # what could not be told is told by the caller's guard, and does not keep the page
@@ -1328,6 +1332,7 @@ class Predictor:
         is the newest tree asked by name (`match_focus`), so that a namesake is not taken for an element that has gone; at the last try by a guess.
         An earlier tree answers only where a tree was in force when the focus moved: else a tree read later would say what the focus moved on, and the move is given up (A11-597's Decisions)."""
         if 'tries' not in e and not e.get('counted'): self.stats['focusEvents'] += 1      # once for each move, however many trees it waits for
+        self.moved_after_the_tab(page, e)
         if of_another_document(e, page.last): self.record_lost(e, 'replaced'); return True      # held by cdp.py for the browser's answer while a reload replaced its document: no tree of the new one is where it happened
         if e.get('backendNodeId') is not None: page.reports_focus = True      # the browser has said an element took the focus: the tree's own focus, sampled, is not to speak for it while it waits for its node
         snap, node = page.last, node_of_element(page.last, e)
@@ -1382,16 +1387,45 @@ class Predictor:
     def on_key(self, page, event):
         """A trusted keydown. In focus mode on an editable field NVDA echoes a printable key; elsewhere the key is a command, and not modelled."""
         self.stats['keys'] += 1
+        self.tell_silent_tab(page, before=event['t'])
         if event.get('key') == 'Tab': page.dialogs.tab(event['t'])      # the walk's step: the worker counts the Tab presses it sent
         page.tab_target = None
         if event.get('key') == 'Tab': page.stepped_over = None
-        if event.get('key') == 'Tab' and not (event.get('ctrl') or event.get('alt') or event.get('meta')): self.tab_from_the_caret(page, event)
+        if event.get('key') == 'Tab' and not (event.get('ctrl') or event.get('alt') or event.get('meta')):
+            self.tab_from_the_caret(page, event)
+            if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}
         elif acts_on_the_focus(event): self.return_to_the_browsers_focus(page)
         if event.get('ctrl') or event.get('alt') or event.get('meta') or len(event.get('key') or '') != 1: return
         self.document_for(page, page.last)      # a sweep may have used the buffer since the last event
         if not (event.get('at') or {}).get('editable') or not self.doc.b.passThrough: return
         import speech.speech
         self.speak('typed', event['t'], page, self.node_info(focus_node(page.last)), lambda: speech.speech.speakTypedCharacters(event['key']))
+
+    # ---- a Tab that moves the focus to no new element (A11-909)
+    def moved_after_the_tab(self, page, event):
+        """A `focusin` answers the pending Tab. One long after the key is another move (a click), and the Tab is told before it."""
+        tab = page.silent_tab
+        if tab is None or event['t'] < tab['t']: return
+        if event['t'] - tab['t'] > LATE_FOCUS_MS: self.tell_silent_tab(page, before=event['t'])
+        else: page.silent_tab = None
+
+    def tell_silent_tab(self, page, before=float('inf')):
+        """The stop of a Tab that no `focusin` answered, once something bounds it at `before`: the next key, a later move, or the end of the walk. The fleet records a stop for each Tab press, so it is told with what
+        NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. With no such tree, or another
+        element in it, nothing is told and it is counted (`untoldTabs`)."""
+        tab, page.silent_tab = page.silent_tab, None
+        if tab is None: return
+        tree = tab['tree']
+        if tree is not None and page.focus_name is not None: tree = named_while_focused(tree, page.focus_uid, page.focus_name)      # as `name_the_focus` names the page's trees
+        node = focus_node(tree) if tree is not None and tree['t'] < before else None
+        if node is None or node is not tree['nodes'][0] and node['uid'] != page.focus_uid:
+            self.stats['untoldTabs'] += 1
+            return
+        self.document_for(page, tree)
+        if node is tree['nodes'][0]: self.muted(lambda: (self.doc.refresh(), self.doc.gain_focus()))      # NVDA says nothing as the document gets the focus back
+        self.speak('focus', tab['t'], page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, tree_at=None if tree['t'] == page.last['t'] else tree['t'], stop_if_silent=True)
+        self.read_from(page.last)
+        if node['uid'] != page.focus_uid: page.focus_uid, page.focus_name = node['uid'], None      # so that the Tab that comes back to the element is a new stop
 
     # ---- Tab from NVDA's caret (A11-797)
     def tab_from_the_caret(self, page, event):
@@ -1629,7 +1663,7 @@ class Predictor:
         of the pages is not about the ones that will come. Their states are swept first."""
         try:
             self.events_until(float('inf'), final=True)
-            for page in self.pages.values(): self.tell_held_focus(page); self.say_unseen_alerts(page)
+            for page in self.pages.values(): self.tell_silent_tab(page); self.tell_held_focus(page); self.say_unseen_alerts(page)
             self.report_lost()
             for page in self.pages.values(): self.end_state(page, 'restart'); self.tell_dialogs(page)
         finally: self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set()      # what is known of the old browser's pages is of no use to the new one's, whatever failed above (A11-619)
@@ -1637,7 +1671,7 @@ class Predictor:
     # ---- the end
     def finish(self):
         self.events_until(float('inf'), final=True)
-        for page in self.pages.values(): self.tell_held_focus(page); self.say_unseen_alerts(page)
+        for page in self.pages.values(): self.tell_silent_tab(page); self.tell_held_focus(page); self.say_unseen_alerts(page)
         self.report_lost()
         for page in self.pages.values(): self.end_state(page, 'finish'); self.tell_dialogs(page)
         while self.run_sweep() or self.sweeping: self.collect_sweeps(wait=True)      # the flags are derived from a run's records, every sweep's among them
@@ -1672,4 +1706,5 @@ class Predictor:
         """What the run counted, as `finish` answers it and as `abandon` does when `finish` failed."""
         return {'snapshots': self.stats['snapshots'], 'speechMs': round(self.stats['speechMs']), 'sweepMs': self.stats['sweeps'], 'keys': self.stats['keys'], 'focusEvents': self.stats['focusEvents'],
                 'unresolvedFocus': self.stats['unresolvedFocus'], 'earlierTreeFocus': self.stats['earlierTreeFocus'], 'skippedSweeps': self.skipped_sweeps, 'lostEvents': self.stats['lostEvents'],
-                'failedSweeps': self.stats['failedSweeps'], 'drawnUnread': self.stats['drawnUnread'], 'heard': sorted(self.heard.values(), key=lambda h: (h['t'] is None, h['t'] or 0, h['page']))}
+                'failedSweeps': self.stats['failedSweeps'], 'drawnUnread': self.stats['drawnUnread'], **({'untoldTabs': self.stats['untoldTabs']} if self.stats['untoldTabs'] else {}),      # no key where there is none: a recording of before has the totals without it (test_replay_clock.py)
+                'heard': sorted(self.heard.values(), key=lambda h: (h['t'] is None, h['t'] or 0, h['page']))}
