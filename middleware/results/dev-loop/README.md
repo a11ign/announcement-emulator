@@ -19,6 +19,15 @@ A pass that finds a port of these held does not fail at once. A server that answ
 * **A ticket's acceptance asks for its pages' before and after**, not for a new figure.
 * **The keep rule** (below) judges the batch's full pass, not each fix.
 
+## How a pass ends (A11-874)
+
+A `dev_loop.sh` pass runs in a systemd scope of its own under `pass_scope.py`. However it ends (done, failed, stopped or killed), nothing it started is left running; a page server it only borrowed is in another scope and stays.
+
+* **The out dir.** The pass works in `<out dir>.unfinished` and moves it into `<out dir>` once it is finished. A pass that failed leaves what `<out dir>` holds as it was; the next pass into it replaces `<out dir>.unfinished`.
+* **The readings.** A build is read into `readings/unfinished/pass-<n>-<time>-<pid>/`, renamed to `readings/pass-<n>/` once every build was read, before scoring. A scoring fault keeps the reading: score it again with `--score-only`. No script deletes unfinished readings; delete them by hand.
+* **A build that was not read** ends the pass there, unscored, with a non-zero status. With `--only`, the builds that were read are still compared, in `<out dir>.unfinished`.
+* **A build that was stopped** leaves `build.unfinished` in the loop's home, and `--no-build` is refused until a build is finished.
+
 ## A few pages (`--only`, A11-876)
 
 ```sh
