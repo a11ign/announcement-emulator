@@ -130,6 +130,10 @@ LISTENER = r"""(() => {
     }, 0);
   };
 
+  // Each observer of the document, as a function that sets it on the document the window has now (`__aeRenew`).
+  const watching = [];
+  const watch = (observer, options) => { const set = () => observer.observe(document, options); watching.push(set); set(); };
+
   // Live regions. The tree is read some tens of milliseconds after the page changes, and a test that ends on the change closes the page first; the page's own change does not wait.
   // These are the rules of nvdaHelper/remote/ia2LiveRegions.cpp (NVDA 2026.3.2, winEventProcHook, :147-189 and :233-255) on the DOM that Chromium's events are made from.
   const IMPLIED = {alert: 'assertive', status: 'polite', log: 'polite'};
@@ -143,7 +147,7 @@ LISTENER = r"""(() => {
     return null;
   };
   const relevant = el => { const r = (el.closest('[aria-relevant]') || {getAttribute: () => null}).getAttribute('aria-relevant'); return !r || r === 'all' ? {additions: true, text: true} : {additions: r.includes('additions'), text: r.includes('text')}; };
-  new MutationObserver(records => {
+  watch(new MutationObserver(records => {
     const said = new Map();      // region element -> {politeness, parts}
     for (const m of records) {
       const target = m.type === 'characterData' ? m.target.parentElement : m.target;
@@ -158,7 +162,7 @@ LISTENER = r"""(() => {
       entry.parts.push(words(text)); said.set(region.el, entry);
     }
     for (const entry of said.values()) send({e: 'live', politeness: entry.politeness, text: entry.atomic ? words(entry.atomic.textContent) : entry.parts.join(' ')});
-  }).observe(document, {childList: true, subtree: true, characterData: true});
+  }), {childList: true, subtree: true, characterData: true});
 
   // The alerts that are shown, so that one that appears is told with its words at once: NVDA's alert handler answers from the tree (predict.py `alert_the_new`), and a test that ends on the change closes
   // the page before the tree is read. What the page already had when this ran is not told here (the first tree answers for it), and text put into a shown alert is the live-region rules'.
@@ -233,7 +237,7 @@ LISTENER = r"""(() => {
     if (now !== digest) { digest = now; send({e: 'observe', dialogs, errors, shared, frameDialogs}); closedSince = []; }
   };
   let pending = false;
-  new MutationObserver(() => { tick('mutation'); if (!pending) { pending = true; queueMicrotask(() => { pending = false; observe(); }); } }).observe(document, {childList: true, subtree: true, attributes: true, characterData: true});
+  watch(new MutationObserver(() => { tick('mutation'); if (!pending) { pending = true; queueMicrotask(() => { pending = false; observe(); }); } }), {childList: true, subtree: true, attributes: true, characterData: true});
 
   // What the runtime asks of the page before it reads the tree again (incremental.py): could anything but the focus and the value of a control have changed since the last read?
   //   muts      a count of the document's mutations: the elements, the text, and every attribute but the ones in SOFT
@@ -250,8 +254,9 @@ LISTENER = r"""(() => {
   const signature = el => JSON.stringify([...el.attributes].map(a => [a.name, a.value]));
   const tally = records => { for (const r of records) { if (r.type === 'attributes' && r.target.nodeType === 1 && SOFT(r.attributeName)) soft.add(r.target); else mutations++; } };
   const counter = new MutationObserver(tally);
-  const counted = root => counter.observe(root, {childList: true, subtree: true, attributes: true, characterData: true, attributeOldValue: false});
-  counted(document);
+  const COUNTED = {childList: true, subtree: true, attributes: true, characterData: true, attributeOldValue: false};
+  const counted = root => counter.observe(root, COUNTED);      // a shadow root, and by `watch` the document
+  watch(counter, COUNTED);
   const LOOK = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility'];      // the computed styles axtree.py STYLES reads that a focus rule changes; `boxesOf` covers the rest
   let committed = null, latest = null;
   const lookOf = (el, pseudo) => { const cs = getComputedStyle(el, pseudo); return LOOK.map(name => cs.getPropertyValue(name)); };
@@ -327,22 +332,38 @@ LISTENER = r"""(() => {
   // The erasure is proved, not guessed: when the document's own children change, an event of a private type is sent to the window, and one that nothing hears says `document.open` erased its listeners. A page that only swaps its root keeps them.
   // Known limit (A11-715, accepted): a `document.open` on a document with no children erases the listeners and fires no mutation, so they are not put back. No realistic `setContent` target is childless: about:blank and every loaded page have html, head and body.
   const ALIVE = '__ae-alive'; let alive = true; const onAlive = () => { alive = true; };
+  // A frame's first document is empty (about:blank), and a page that reads its `contentDocument` at once has this script run there. The document the frame then loads (`srcdoc`) takes the window over and the browser runs no script
+  // in it (A11-902): the observers are left on the old document, and the window's listeners are not always kept. The frame renews itself as it loads where it kept its `load` listener, and the page above says so where it did not:
+  // what was set on the old document is then set on the new one. A frame in it that loaded first is renewed with it.
+  let held = document;
+  const renew = frame => { try { frame.contentWindow?.__aeRenew?.(); } catch (x) {} };      // a frame of another site cannot be reached, and its document is in a window of its own
+  window.__aeRenew = () => {
+    if (document === held) return;
+    held = document; documentId = newId();
+    arm(); watching.forEach(set => set()); tick('replaced'); observe();      // a listener the window has kept is not added twice
+    document.querySelectorAll('iframe, frame').forEach(renew);
+  };
+  const renewOwn = () => window.__aeRenew();
+  const onFrameLoad = e => renew(e.target);
+  const listenOn = addEventListener;      // the window's own, taken before a page's script can wrap it: what a wrapper adds again is another listener, and the key would be told twice
   const arm = () => {
-    for (const [type, handler] of ticks) addEventListener(type, handler, true);
-    addEventListener('keydown', onKeydown, true);
-    if (window === window.top) addEventListener('blur', onBlur, true);
-    addEventListener('scroll', onScroll, {capture: true, passive: true});
-    addEventListener('focusin', onFocus, true);
-    if (window !== window.top) addEventListener('focus', onFrameFocus, true);
-    addEventListener('load', observe);
-    addEventListener(ALIVE, onAlive);
+    for (const [type, handler] of ticks) listenOn(type, handler, true);
+    listenOn('keydown', onKeydown, true);
+    if (window === window.top) listenOn('blur', onBlur, true);
+    listenOn('scroll', onScroll, {capture: true, passive: true});
+    listenOn('focusin', onFocus, true);
+    if (window !== window.top) listenOn('focus', onFrameFocus, true);
+    listenOn('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear
+    listenOn('load', observe);
+    listenOn(ALIVE, onAlive);
+    document.addEventListener('load', onFrameLoad, true);      // on the document: the `load` of an element does not reach the window
   };
   arm();
-  new MutationObserver(() => {
+  watch(new MutationObserver(() => {
     alive = false; dispatchEvent(new Event(ALIVE));
     if (alive) return;
     documentId = newId(); arm(); tick('opened');      // a document rewritten is a new one, as after a reload (incremental.py reads `doc`)
-  }).observe(document, {childList: true});
+  }), {childList: true});
 })()"""
 
 
