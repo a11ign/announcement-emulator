@@ -25,7 +25,7 @@ CORRECTNESS: ok
 
 ## The `Restore pages` fault
 
-18 pages had one pass whose window title, as NVDA said it, was `Restore pages`, while the same record's `documentTitle` was the page's. Every such pass was on `a11y-worker-8` or `a11y-worker-12`, 9 captures in a row on each. No page had it on both passes, and no good record kept in the exam has it. This is a box fault, not the page's: by `rule.md` the page is out all the same. Boxes 8 and 12 were left out of job 2 (a choice made in this run). Nothing was changed on any box.
+18 captures of job 1, one pass each of 18 pages, have the window title `Restore pages` as NVDA said it (`documentReady.title`). Every one was on `a11y-worker-8` or `a11y-worker-12`, 9 captures in a row on each. 17 of those pages are out for it; the 18th is emojipedia.org (port 19027), whose two passes also failed for typing into a field, so it is out for that. No record kept in the exam has it. The window is A11-910's. This is a box fault, not the page's: by `rule.md` the page is out all the same. Boxes 8 and 12 were left out of job 2 (a choice made in this run). Nothing was changed on any box.
 
 ## Job 2: `fj-20261223T112714Z-3692b9`
 

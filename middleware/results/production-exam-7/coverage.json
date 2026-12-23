@@ -1,0 +1,126 @@
+{
+ "readings": {
+  "160.0.8195.19": {
+   "inFigure": 7973,
+   "all": 7980,
+   "agreed": 7703,
+   "byKind": {
+    "fleet-differs": 5,
+    "not-reached": 1,
+    "unfinished-sweep": 1
+   },
+   "byChannel": {
+    "field": 1,
+    "graphics": 1,
+    "headings": 2,
+    "landmarks": 1,
+    "links": 1,
+    "stops": 1
+   }
+  },
+  "159.0.8154.6": {
+   "inFigure": 7973,
+   "all": 7980,
+   "agreed": 7707,
+   "byKind": {
+    "fleet-differs": 5,
+    "not-reached": 1,
+    "unfinished-sweep": 1
+   },
+   "byChannel": {
+    "field": 1,
+    "graphics": 1,
+    "headings": 2,
+    "landmarks": 1,
+    "links": 1,
+    "stops": 1
+   }
+  }
+ },
+ "groups": [
+  {
+   "reading": "160.0.8195.19",
+   "page": "http://capture-host:18949/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "http://capture-host:18956/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "http://capture-host:18956/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "http://capture-host:18975/",
+   "channel": "field",
+   "kind": "not-reached",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "http://capture-host:18976/",
+   "channel": "graphics",
+   "kind": "unfinished-sweep",
+   "units": 1
+  },
+  {
+   "reading": "160.0.8195.19",
+   "page": "http://capture-host:18984/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "http://capture-host:18949/",
+   "channel": "headings",
+   "kind": "fleet-differs",
+   "units": 2
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "http://capture-host:18956/",
+   "channel": "landmarks",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "http://capture-host:18956/",
+   "channel": "links",
+   "kind": "fleet-differs",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "http://capture-host:18975/",
+   "channel": "field",
+   "kind": "not-reached",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "http://capture-host:18976/",
+   "channel": "graphics",
+   "kind": "unfinished-sweep",
+   "units": 1
+  },
+  {
+   "reading": "159.0.8154.6",
+   "page": "http://capture-host:18984/",
+   "channel": "stops",
+   "kind": "fleet-differs",
+   "units": 1
+  }
+ ]
+}

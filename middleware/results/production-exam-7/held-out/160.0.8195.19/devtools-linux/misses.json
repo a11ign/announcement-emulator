@@ -1,0 +1,6825 @@
+{
+ "status": {
+  "http://capture-host:18920/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 282 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 282 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 352 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 352 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18944/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 236 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 236 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 339 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 339 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18932/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 222 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 222 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 250 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 250 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "landmarks": {
+     "prev": "exhausted",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18991/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 280 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 280 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 356 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 356 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:19015/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 131 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 131 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 223 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 223 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   }
+  },
+  "http://capture-host:18953/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 203 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 203 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 310 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 310 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "landmarks": {
+     "prev": "exhausted",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18978/": {
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "typed",
+     "fleet": false,
+     "passive": true
+    }
+   ],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 263 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 263 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 330 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 330 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "graphics": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18969/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 144 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 144 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 303 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 303 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "graphics": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18992/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 145 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 145 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 283 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 283 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    }
+   }
+  },
+  "http://capture-host:19016/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 133 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 133 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 232 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 232 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   }
+  },
+  "http://capture-host:18924/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 8 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 8 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 164 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 164 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "finished": false,
+   "notReachedFrom": null
+  },
+  "http://capture-host:18946/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 235 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 235 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 304 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 304 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:19000/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 247 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 247 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 388 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 388 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "graphics": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:19026/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 36 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 36 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 173 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 173 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   }
+  },
+  "http://capture-host:19017/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 60 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 60 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 189 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 189 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   }
+  },
+  "http://capture-host:18925/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 177 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 177 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 269 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 269 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18980/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 11 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 11 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 129 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 129 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   }
+  },
+  "http://capture-host:18934/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 258 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 258 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 272 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 272 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18995/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 217 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 217 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 296 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 296 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:19018/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 319 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 319 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 481 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 481 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18926/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 257 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 257 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 294 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 294 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18948/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 132 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 132 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 267 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 267 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18973/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 113 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 113 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 259 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 259 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   }
+  },
+  "http://capture-host:18955/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "open",
+      "how": "speech",
+      "evidence": "ACCEPT ALL, button, focused"
+     },
+     {
+      "state": "open",
+      "how": "speech",
+      "evidence": "ACCEPT ALL, button, focused"
+     }
+    ],
+    "passive": [
+     {
+      "state": "open",
+      "how": "tree",
+      "evidence": "ACCEPT ALL, button, focused"
+     },
+     {
+      "state": "open",
+      "how": "tree",
+      "evidence": "ACCEPT ALL, button, focused"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18983/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 184 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 184 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 291 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 291 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "landmarks": {
+     "prev": "exhausted",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    }
+   }
+  },
+  "http://capture-host:18927/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 128 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 128 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 237 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 237 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   }
+  },
+  "http://capture-host:18949/": {
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "headings",
+     "fleet": false,
+     "passive": true
+    }
+   ],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 221 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 222 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 314 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 314 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "exhausted"
+    },
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "graphics": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:19003/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 149 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 149 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 247 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 247 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    }
+   }
+  },
+  "http://capture-host:19028/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "open",
+      "how": "speech",
+      "evidence": "Accept all cookies, button, focused"
+     },
+     {
+      "state": "open",
+      "how": "speech",
+      "evidence": "Accept all cookies, button, focused"
+     }
+    ],
+    "passive": [
+     {
+      "state": "open",
+      "how": "tree",
+      "evidence": "Accept all cookies, button, focused"
+     },
+     {
+      "state": "open",
+      "how": "tree",
+      "evidence": "Accept all cookies, button, focused"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:19021/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 42 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 42 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 42 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 42 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   }
+  },
+  "http://capture-host:18930/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 177 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 177 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 274 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 274 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18950/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 190 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 190 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 277 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 277 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18975/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 207 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 207 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 273 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 273 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   },
+   "outOfFigure": {
+    "outside-page": 0,
+    "second-lap": 0,
+    "not-reached": 1
+   },
+   "finished": false,
+   "notReachedFrom": null
+  },
+  "http://capture-host:18998/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 257 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 257 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 315 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 315 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18935/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 215 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 215 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 241 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 241 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18956/": {
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "landmarks",
+     "fleet": false,
+     "passive": true
+    },
+    {
+     "channel": "links",
+     "fleet": false,
+     "passive": true
+    }
+   ],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 201 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 200 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 272 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 272 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18951/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 224 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 224 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 283 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 283 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "landmarks": {
+     "prev": "exhausted",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "met"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18976/": {
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "graphics",
+     "fleet": false,
+     "passive": true
+    }
+   ],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 303 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 305 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 531 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 531 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "unfinishedSweeps": {
+    "graphics": {
+     "prev": "deadline",
+     "next": "deadline"
+    }
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "formFields": {
+     "prev": "budget",
+     "next": "exhausted"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:18984/": {
+   "status": "comparable",
+   "unstable": [
+    {
+     "channel": "stops",
+     "fleet": false,
+     "passive": true
+    }
+   ],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 358 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 358 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 413 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 413 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "formFields": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "graphics": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    }
+   }
+  },
+  "http://capture-host:19004/": {
+   "status": "comparable",
+   "unstable": [],
+   "bannerState": {
+    "fleet": [
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 344 units"
+     },
+     {
+      "state": "none",
+      "how": "speech",
+      "evidence": "no consent choice among 344 units"
+     }
+    ],
+    "passive": [
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 504 units"
+     },
+     {
+      "state": "none",
+      "how": "tree",
+      "evidence": "no consent choice among 504 units"
+     }
+    ]
+   },
+   "leftOpen": {
+    "fleet": [
+     [],
+     []
+    ]
+   },
+   "plannedSweeps": {
+    "headings": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "landmarks": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "formFields": {
+     "prev": "budget",
+     "next": "exhausted"
+    },
+    "links": {
+     "prev": "budget",
+     "next": "budget"
+    },
+    "lists": {
+     "prev": "exhausted",
+     "next": "budget"
+    }
+   }
+  }
+ },
+ "units": {
+  "field": [
+   21,
+   22
+  ],
+  "formFields": [
+   455,
+   477
+  ],
+  "frames": [
+   10,
+   12
+  ],
+  "graphics": [
+   359,
+   371
+  ],
+  "headings": [
+   785,
+   803
+  ],
+  "landmarks": [
+   212,
+   245
+  ],
+  "links": [
+   2338,
+   2383
+  ],
+  "lists": [
+   179,
+   185
+  ],
+  "stops": [
+   3213,
+   3304
+  ],
+  "title": [
+   0,
+   40
+  ],
+  "typed": [
+   131,
+   131
+  ]
+ },
+ "misses": [
+  {
+   "address": "http://capture-host:18920/",
+   "channel": "title",
+   "i": 0,
+   "expected": "home profile 1 microsoft edge",
+   "predicted": "home",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'home profile 1 microsoft edge' -> 'home'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18920/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "banner landmark, footer, content info landmark, MORE LINKS, heading, level 4",
+   "predicted": "MORE LINKS, heading, level 4",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'banner landmark, footer, content info landmark, MORE LINKS, ' -> 'MORE LINKS, heading, level 4'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18920/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "banner landmark, footer, content info landmark, Cookie Settings, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18920/",
+   "channel": "graphics",
+   "i": 0,
+   "expected": "banner landmark, footer, content info landmark, footer logo, graphic",
+   "predicted": "footer logo, graphic",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'banner landmark, footer, content info landmark, footer logo,' -> 'footer logo, graphic'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18920/",
+   "channel": "links",
+   "i": 0,
+   "expected": "banner landmark, footer, content info landmark, Sligo County Council Instagram link, link",
+   "predicted": "Sligo County Council Instagram link, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'banner landmark, footer, content info landmark, Sligo County' -> 'Sligo County Council Instagram link, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18920/",
+   "channel": "links",
+   "i": 21,
+   "expected": "Sligo County Council Instagram link, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18944/",
+   "channel": "title",
+   "i": 0,
+   "expected": "merrimack college private college near boston ma profile 1 microsoft edge",
+   "predicted": "merrimack college private college near boston ma",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'merrimack college private college near boston ma profile 1 m' -> 'merrimack college private college near boston ma'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18944/",
+   "channel": "landmarks",
+   "i": 6,
+   "expected": "Instagram feed, region, merrimackcollege on Instagram, link, at merrimackcollege",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18944/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "Decline, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18944/",
+   "channel": "formFields",
+   "i": 1,
+   "expected": "Consent, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18932/",
+   "channel": "title",
+   "i": 0,
+   "expected": "home richmond hill profile 1 microsoft edge",
+   "predicted": "home richmond hill",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'home richmond hill profile 1 microsoft edge' -> 'home richmond hill'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18991/",
+   "channel": "title",
+   "i": 0,
+   "expected": "minnesota news for immigrants and communities of color sahan journal profile 1 microsoft edge",
+   "predicted": "minnesota news for immigrants and communities of color sahan journal",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'minnesota news for immigrants and communities of color sahan' -> 'minnesota news for immigrants and communities of color sahan'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19015/",
+   "channel": "title",
+   "i": 0,
+   "expected": "svgomg optimize and minify svg images profile 1 microsoft edge",
+   "predicted": "svgomg optimize and minify svg images",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'svgomg optimize and minify svg images profile 1 microsoft ed' -> 'svgomg optimize and minify svg images'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18953/",
+   "channel": "title",
+   "i": 0,
+   "expected": "ohio wesleyan university profile 1 microsoft edge",
+   "predicted": "ohio wesleyan university",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'ohio wesleyan university profile 1 microsoft edge' -> 'ohio wesleyan university'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18953/",
+   "channel": "stops",
+   "i": 54,
+   "expected": "link, focused, linked",
+   "predicted": "link, focused, linked",
+   "measureClass": "order",
+   "cause": "order",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18953/",
+   "channel": "stops",
+   "i": 55,
+   "expected": "Sociology and Anthropology, link, focused, linked",
+   "predicted": "Sociology and Anthropology, link, focused, linked",
+   "measureClass": "order",
+   "cause": "order",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18953/",
+   "channel": "landmarks",
+   "i": 4,
+   "expected": "content info landmark, QUICK LINKS, list, sub Menu, clickable, combo box, collapsed, Quick Links",
+   "predicted": "content info landmark, list, sub Menu, clickable, combo box, collapsed, Quick Links",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'content info landmark, QUICK LINKS, list, sub Menu, clickabl' -> 'content info landmark, list, sub Menu, clickable, combo box,'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "STATE",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18953/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "QUICK LINKS, list, sub Menu, clickable, combo box, collapsed, Quick Links",
+   "predicted": "list, sub Menu, clickable, QUICK LINKS, button",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'QUICK LINKS, list, sub Menu, clickable, combo box, collapsed' -> 'list, sub Menu, clickable, QUICK LINKS, button'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "STATE",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18953/",
+   "channel": "lists",
+   "i": 2,
+   "expected": "content info landmark, QUICK LINKS, list, sub Menu, clickable, combo box, collapsed, Quick Links",
+   "predicted": "content info landmark, list, sub Menu, clickable, combo box, collapsed, Quick Links",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'content info landmark, QUICK LINKS, list, sub Menu, clickabl' -> 'content info landmark, list, sub Menu, clickable, combo box,'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "STATE",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18978/",
+   "channel": "title",
+   "i": 0,
+   "expected": "saddleback leather co profile 1 microsoft edge",
+   "predicted": "saddleback leather co",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'saddleback leather co profile 1 microsoft edge' -> 'saddleback leather co'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18978/",
+   "channel": "stops",
+   "i": 59,
+   "expected": "You Tube, document, focused, read only, off screen, ￼",
+   "predicted": "You Tube, document, focused, read only, ￼",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'You Tube, document, focused, read only, off screen, ￼' -> 'You Tube, document, focused, read only, ￼'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18978/",
+   "channel": "stops",
+   "i": 70,
+   "expected": "Yes, email me Saddleback Leather newsletters, product updates and offers dot star, check box, focused, not checked, required",
+   "predicted": "Yes, email me Saddleback Leather newsletters, product updates and offers dot star, check box, focused, not checked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Yes, email me Saddleback Leather newsletters, product update' -> 'Yes, email me Saddleback Leather newsletters, product update'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18978/",
+   "channel": "field",
+   "i": 0,
+   "expected": "Search, edit, focused, What are you looking for?, blank",
+   "predicted": "Search, combo box, focused, collapsed, has auto complete, editable, blank",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'Search, combo box, focused, collapsed, has auto complete, editable, blank'; Chromium 159.0.8154.6 predicted 'Search, combo box, focused, collapsed, has auto complete, editable, 12' and does not agree either; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18978/",
+   "channel": "formFields",
+   "i": 4,
+   "expected": "Yes, email me Saddleback Leather newsletters, product updates and offers dot star, check box, not checked, required",
+   "predicted": "Yes, email me Saddleback Leather newsletters, product updates and offers dot star, check box, not checked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Yes, email me Saddleback Leather newsletters, product update' -> 'Yes, email me Saddleback Leather newsletters, product update'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18969/",
+   "channel": "title",
+   "i": 0,
+   "expected": "primal kitchen shop dressings sauces supplements and more profile 1 microsoft edge",
+   "predicted": "primal kitchen shop dressings sauces supplements and more",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'primal kitchen shop dressings sauces supplements and more pr' -> 'primal kitchen shop dressings sauces supplements and more'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18969/",
+   "channel": "headings",
+   "i": 5,
+   "expected": "main landmark, clickable, Kelly Le Veque, heading, level 3",
+   "predicted": "main landmark, Kelly Le Veque, heading, level 3",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, Kelly Le Veque, heading, level 3'; Chromium 159.0.8154.6 predicted 'main landmark, clickable, Kelly Le Veque, heading, level 3' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18969/",
+   "channel": "graphics",
+   "i": 0,
+   "expected": "main landmark, clickable, Kelly Le Veque, graphic",
+   "predicted": "main landmark, Kelly Le Veque, graphic",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, Kelly Le Veque, graphic'; Chromium 159.0.8154.6 predicted 'main landmark, clickable, Kelly Le Veque, graphic' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18969/",
+   "channel": "graphics",
+   "i": 3,
+   "expected": "clickable, Brownie batter dip with chocolate cookies and peppermint sprinkles., graphic, link, Brownie Batter Dip (No-Bake Recipe)",
+   "predicted": "Brownie batter dip with chocolate cookies and peppermint sprinkles., graphic, link, Brownie Batter Dip (No-Bake Recipe)",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'Brownie batter dip with chocolate cookies and peppermint sprinkles., graphic, link, Brownie Batter Dip (No-Bake Recipe)'; Chromium 159.0.8154.6 predicted 'clickable, Brownie batter dip with chocolate cookies and peppermint sprinkles., graphic, link, Brownie Batter Dip (No-Bake Recipe)' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18969/",
+   "channel": "links",
+   "i": 36,
+   "expected": "main landmark, clickable, SHOP YUM YUM, link",
+   "predicted": "main landmark, SHOP YUM YUM, link",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, SHOP YUM YUM, link'; Chromium 159.0.8154.6 predicted 'main landmark, clickable, SHOP YUM YUM, link' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18969/",
+   "channel": "links",
+   "i": 37,
+   "expected": "SHOP YUM YUM, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted None; Chromium 159.0.8154.6 predicted 'SHOP YUM YUM, link' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18969/",
+   "channel": "links",
+   "i": 42,
+   "expected": "clickable, SHOP CONDIMENTS, link, Shop Condiments",
+   "predicted": "SHOP CONDIMENTS, link, Shop Condiments",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'SHOP CONDIMENTS, link, Shop Condiments'; Chromium 159.0.8154.6 predicted 'clickable, SHOP CONDIMENTS, link, Shop Condiments' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18969/",
+   "channel": "links",
+   "i": 46,
+   "expected": "clickable, Brownie Batter Dip (No-Bake Recipe), link",
+   "predicted": "Brownie Batter Dip (No-Bake Recipe), link",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'Brownie Batter Dip (No-Bake Recipe), link'; Chromium 159.0.8154.6 predicted 'clickable, Brownie Batter Dip (No-Bake Recipe), link' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18969/",
+   "channel": "links",
+   "i": 83,
+   "expected": "clickable, Easy Chocolate Peppermint Bark, graphic, link",
+   "predicted": "Easy Chocolate Peppermint Bark, graphic, link",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'Easy Chocolate Peppermint Bark, graphic, link'; Chromium 159.0.8154.6 predicted 'clickable, Easy Chocolate Peppermint Bark, graphic, link' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18992/",
+   "channel": "title",
+   "i": 0,
+   "expected": "floodlight profile 1 microsoft edge",
+   "predicted": "floodlight",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'floodlight profile 1 microsoft edge' -> 'floodlight'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18992/",
+   "channel": "stops",
+   "i": 2,
+   "expected": "Floodlight, document, focused, read only",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18992/",
+   "channel": "stops",
+   "i": 5,
+   "expected": "Floodlight, document, focused, read only",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18992/",
+   "channel": "landmarks",
+   "i": 3,
+   "expected": "Floodlight vertical video, region, Reels, scrolls horizontally, region, Unable to play media., grouping",
+   "predicted": "Floodlight vertical video, region, Reels, scrolls horizontally, region",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'Floodlight vertical video, region, Reels, scrolls horizontally, region'; Chromium 159.0.8154.6 predicted 'Floodlight vertical video, region, Reels, scrolls horizontally, region, Unable to play media., grouping' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "title",
+   "i": 0,
+   "expected": "webhook site test transform and automate web requests and emails profile 1 microsoft edge",
+   "predicted": "webhook site test transform and automate web requests and emails",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'webhook site test transform and automate web requests and em' -> 'webhook site test transform and automate web requests and em'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 0,
+   "expected": "Documentation, link, focused, linked, off screen",
+   "predicted": "Documentation, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Documentation, link, focused, linked, off screen' -> 'Documentation, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 1,
+   "expected": "API reference, link, focused, linked, off screen",
+   "predicted": "API reference, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'API reference, link, focused, linked, off screen' -> 'API reference, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 2,
+   "expected": "Custom Actions, link, focused, linked, off screen",
+   "predicted": "Custom Actions, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Custom Actions, link, focused, linked, off screen' -> 'Custom Actions, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 3,
+   "expected": "Webhook dot site CLI, link, focused, linked, off screen",
+   "predicted": "Webhook dot site CLI, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Webhook dot site CLI, link, focused, linked, off screen' -> 'Webhook dot site CLI, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 4,
+   "expected": "Features and pricing, link, focused, linked, off screen",
+   "predicted": "Features and pricing, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Features and pricing, link, focused, linked, off screen' -> 'Features and pricing, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 5,
+   "expected": "Blog, link, focused, linked, off screen",
+   "predicted": "Blog, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Blog, link, focused, linked, off screen' -> 'Blog, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 6,
+   "expected": "Terms, privacy and security, link, focused, linked, off screen",
+   "predicted": "Terms, privacy and security, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Terms, privacy and security, link, focused, linked, off scre' -> 'Terms, privacy and security, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 7,
+   "expected": "llms dot txt, link, focused, linked, off screen",
+   "predicted": "llms dot txt, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'llms dot txt, link, focused, linked, off screen' -> 'llms dot txt, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 8,
+   "expected": "Icon Webhook dot site, link, focused, visited, linked",
+   "predicted": "Icon Webhook dot site, link, focused, linked",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 38,
+   "expected": "Star fredsted slash webhook dot site on Git Hub, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "stops",
+   "i": 39,
+   "expected": "6836 stargazers on Git Hub, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "landmarks",
+   "i": 1,
+   "expected": "navigation landmark, Icon, graphic, Webhook dot site, visited, link",
+   "predicted": "navigation landmark, Icon, graphic, Webhook dot site, link",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "graphics",
+   "i": 8,
+   "expected": "navigation landmark, Icon, graphic, visited, link",
+   "predicted": "navigation landmark, Icon, graphic, link",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "ROLE",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19016/",
+   "channel": "links",
+   "i": 41,
+   "expected": "Icon, graphic, Webhook dot site, visited, link",
+   "predicted": "Icon, graphic, Webhook dot site, link",
+   "measureClass": "history",
+   "cause": "history",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18924/",
+   "channel": "title",
+   "i": 0,
+   "expected": "v lkommen till rebro kommun orebro se profile 1 microsoft edge",
+   "predicted": "v lkommen till rebro kommun orebro se",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'v lkommen till rebro kommun orebro se profile 1 microsoft ed' -> 'v lkommen till rebro kommun orebro se'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18924/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "Den här webbplatsen använder kakor, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18924/",
+   "channel": "landmarks",
+   "i": 0,
+   "expected": "section, GODKÄNN ALLA KAKOR, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18924/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "section, GODKÄNN ALLA KAKOR, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18924/",
+   "channel": "formFields",
+   "i": 1,
+   "expected": "ANPASSA INSTÄLLNINGAR, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18924/",
+   "channel": "links",
+   "i": 0,
+   "expected": "Läs mer i vår cookiepolicy., link",
+   "predicted": "Örebro kommuns logotyp, graphic, same page, link, Gå till startsidan",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Läs mer i vår cookiepolicy., link' -> 'Örebro kommuns logotyp, graphic, same page, link, Gå till st'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18946/",
+   "channel": "title",
+   "i": 0,
+   "expected": "otterbein university ohio college near me top liberal arts university profile 1 microsoft edge",
+   "predicted": "otterbein university ohio college near me top liberal arts university",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'otterbein university ohio college near me top liberal arts u' -> 'otterbein university ohio college near me top liberal arts u'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18946/",
+   "channel": "stops",
+   "i": 10,
+   "expected": "Otterbein University icon, link, focused, linked, same page",
+   "predicted": "Otterbein University icon, link, focused, linked, off screen, same page",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Otterbein University icon, link, focused, linked, same page' -> 'Otterbein University icon, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18946/",
+   "channel": "landmarks",
+   "i": 0,
+   "expected": "banner landmark, navigation landmark, Otterbein University icon, graphic, same page, link",
+   "predicted": "main landmark, Homepage hero, carousel, navigation landmark, clickable, list, with 3 items, Go to Happy Holidays! Offices are Closed, button",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, Homepage hero, carousel, navigation landmark, clickable, list, with 3 items, Go to Happy Holidays! Offices are Closed, button'; Chromium 159.0.8154.6 predicted 'main landmark, Homepage hero, carousel, navigation landmark, list, with 3 items, Go to Happy Holidays! Offices are Closed, button' and does not agree either; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18946/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "main landmark, Homepage hero, carousel, navigation landmark, clickable, Resume autoplay, toggle button, pressed",
+   "predicted": "main landmark, Homepage hero, carousel, navigation landmark, clickable, Pause autoplay, toggle button, not pressed",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, Homepage hero, carousel, navigation landmark, clickable, Pause autoplay, toggle button, not pressed'; Chromium 159.0.8154.6 predicted 'main landmark, Homepage hero, carousel, navigation landmark, Pause autoplay, toggle button, not pressed' and does not agree either; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "title",
+   "i": 0,
+   "expected": "rising kashmir breaking news regional updates and analysis profile 1 microsoft edge",
+   "predicted": "rising kashmir breaking news regional updates and analysis",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'rising kashmir breaking news regional updates and analysis p' -> 'rising kashmir breaking news regional updates and analysis'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "content info landmark, Subscribe Now, button, button",
+   "predicted": "Subscribe Now, button, button",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'content info landmark, Subscribe Now, button, button' -> 'Subscribe Now, button, button'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "graphics",
+   "i": 0,
+   "expected": "content info landmark, To get missing image descriptions, open the context menu., Unlabelled graphic",
+   "predicted": "To get missing image descriptions, open the context menu., Unlabelled graphic",
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "NAME",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "graphics",
+   "i": 4,
+   "expected": "clickable, ad close btn, graphic",
+   "predicted": "ad close btn, graphic",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, ad close btn, graphic' -> 'ad close btn, graphic'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 0,
+   "expected": "content info landmark, https: slash slash thepublive dot com slash contact us, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 41,
+   "expected": "list, with 10 items, clickable, Top Stories, link",
+   "predicted": "list, with 10 items, Top Stories, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'list, with 10 items, clickable, Top Stories, link' -> 'list, with 10 items, Top Stories, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 42,
+   "expected": "clickable, Kashmir, link",
+   "predicted": "Kashmir, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Kashmir, link' -> 'Kashmir, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 43,
+   "expected": "clickable, Politics, link",
+   "predicted": "Politics, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Politics, link' -> 'Politics, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 44,
+   "expected": "clickable, Developing Story, link",
+   "predicted": "Developing Story, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Developing Story, link' -> 'Developing Story, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 45,
+   "expected": "clickable, National, link",
+   "predicted": "National, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, National, link' -> 'National, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 46,
+   "expected": "clickable, Anchor, link",
+   "predicted": "Anchor, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Anchor, link' -> 'Anchor, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 47,
+   "expected": "clickable, Opinion, link",
+   "predicted": "Opinion, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Opinion, link' -> 'Opinion, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 48,
+   "expected": "clickable, Editorial, link",
+   "predicted": "Editorial, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Editorial, link' -> 'Editorial, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 49,
+   "expected": "clickable, Viewpoint, link",
+   "predicted": "Viewpoint, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Viewpoint, link' -> 'Viewpoint, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "links",
+   "i": 50,
+   "expected": "clickable, Technology, link",
+   "predicted": "Technology, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Technology, link' -> 'Technology, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19000/",
+   "channel": "lists",
+   "i": 1,
+   "expected": "list, with 10 items, clickable, Top Stories, link",
+   "predicted": "list, with 10 items, Top Stories, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'list, with 10 items, clickable, Top Stories, link' -> 'list, with 10 items, Top Stories, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19026/",
+   "channel": "title",
+   "i": 0,
+   "expected": "explainshell com match command line arguments to their help text profile 1 microsoft edge",
+   "predicted": "explainshell com match command line arguments to their help text",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'explainshell com match command line arguments to their help ' -> 'explainshell com match command line arguments to their help '; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19017/",
+   "channel": "title",
+   "i": 0,
+   "expected": "cdnjs profile 1 microsoft edge",
+   "predicted": "cdnjs",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'cdnjs profile 1 microsoft edge' -> 'cdnjs'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18925/",
+   "channel": "title",
+   "i": 0,
+   "expected": "city of barrie profile 1 microsoft edge",
+   "predicted": "city of barrie",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'city of barrie profile 1 microsoft edge' -> 'city of barrie'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18980/",
+   "channel": "title",
+   "i": 0,
+   "expected": "wholesale beads and jewelry making supplies fire mountain gems and beads profile 1 microsoft edge",
+   "predicted": "wholesale beads and jewelry making supplies fire mountain gems and beads",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'wholesale beads and jewelry making supplies fire mountain ge' -> 'wholesale beads and jewelry making supplies fire mountain ge'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18980/",
+   "channel": "headings",
+   "i": 5,
+   "expected": "Free How To Videos, Projects and Inspiration, link, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18980/",
+   "channel": "links",
+   "i": 2,
+   "expected": "Free How To Videos, Projects and Inspiration, link, heading, level 2",
+   "predicted": "Fire Mountain Gems and Beads, graphic, same page, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Free How To Videos, Projects and Inspiration, link, heading,' -> 'Fire Mountain Gems and Beads, graphic, same page, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18934/",
+   "channel": "title",
+   "i": 0,
+   "expected": "home city of peterborough profile 1 microsoft edge",
+   "predicted": "home city of peterborough",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'home city of peterborough profile 1 microsoft edge' -> 'home city of peterborough'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18934/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "main landmark, clickable, Events, heading, level 2",
+   "predicted": "main landmark, Events, heading, level 2",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, Events, heading, level 2'; Chromium 159.0.8154.6 predicted 'main landmark, clickable, Events, heading, level 2' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18934/",
+   "channel": "landmarks",
+   "i": 4,
+   "expected": "main landmark, clickable, Illuminated PTBO sign in Quaker Foods City Square next to holiday tree at night, graphic",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted None; Chromium 159.0.8154.6 predicted 'main landmark, clickable, Illuminated PTBO sign in Quaker Foods City Square next to holiday tree at night, graphic' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18934/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "main landmark, clickable, search landmark, Search, button",
+   "predicted": "Back to top, button",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'Back to top, button'; Chromium 159.0.8154.6 predicted 'main landmark, clickable, search landmark, Search, button' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18934/",
+   "channel": "graphics",
+   "i": 2,
+   "expected": "main landmark, clickable, Light snow on boulders surrounded by signs in a park under a blue sky., graphic",
+   "predicted": "main landmark, Light snow on boulders surrounded by signs in a park under a blue sky., graphic",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, Light snow on boulders surrounded by signs in a park under a blue sky., graphic'; Chromium 159.0.8154.6 predicted 'main landmark, clickable, Light snow on boulders surrounded by signs in a park under a blue sky., graphic' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18934/",
+   "channel": "links",
+   "i": 17,
+   "expected": "main landmark, clickable, Sign Up Today!, link",
+   "predicted": "main landmark, Sign Up Today!, link",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, Sign Up Today!, link'; Chromium 159.0.8154.6 predicted 'main landmark, clickable, Sign Up Today!, link' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18934/",
+   "channel": "links",
+   "i": 59,
+   "expected": "main landmark, clickable, Service Requests, link",
+   "predicted": "main landmark, Service Requests, link",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, Service Requests, link'; Chromium 159.0.8154.6 predicted 'main landmark, clickable, Service Requests, link' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18934/",
+   "channel": "lists",
+   "i": 1,
+   "expected": "main landmark, clickable, list, with 3 items, Stay active during the holiday season with the City of Peterborough, link, Click to open Stay active during the holiday season with the City of Peterborough",
+   "predicted": "main landmark, list, with 3 items, Stay active during the holiday season with the City of Peterborough, link, Click to open Stay active during the holiday season with the City of Peterborough",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'main landmark, list, with 3 items, Stay active during the holiday season with the City of Peterborough, link, Click to open Stay active during the holiday season with the City of Peterborough'; Chromium 159.0.8154.6 predicted 'main landmark, clickable, list, with 3 items, Stay active during the holiday season with the City of Peterborough, link, Click to open Stay active during the holiday season with the City of Peterborough' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18995/",
+   "channel": "title",
+   "i": 0,
+   "expected": "west virginia public broadcasting tv radio and news profile 1 microsoft edge",
+   "predicted": "west virginia public broadcasting tv radio and news",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'west virginia public broadcasting tv radio and news profile ' -> 'west virginia public broadcasting tv radio and news'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18995/",
+   "channel": "landmarks",
+   "i": 3,
+   "expected": "main landmark, Mason County Courts Relocate After Fire, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18995/",
+   "channel": "landmarks",
+   "i": 4,
+   "expected": "section, Email Address star, heading, level 4",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18995/",
+   "channel": "landmarks",
+   "i": 5,
+   "expected": "Advertisements, region, A green, white, and blue graphic. Text on the graphic reads, Sponsor WVPB Today! and the WVPB, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "title",
+   "i": 0,
+   "expected": "online code formatter and code beautifier 200 plus free online tools profile 1 microsoft edge",
+   "predicted": "online code formatter and code beautifier 200 plus free online tools",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'online code formatter and code beautifier 200 plus free onli' -> 'online code formatter and code beautifier 200 plus free onli'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 7,
+   "expected": "Video Playback and Recording, region, Video Playback and Recording, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 8,
+   "expected": "Image Tools, region, Image Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 9,
+   "expected": "Image Creation, region, Image Creation, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 10,
+   "expected": "Markdown Tools, region, Markdown Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 11,
+   "expected": "Clocks and Time, region, Clocks and Time, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 12,
+   "expected": "JSON and Data Tools, region, JSON and Data Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 13,
+   "expected": "Speech and Pronunciation, region, Speech and Pronunciation, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 14,
+   "expected": "Subtitle Tools, region, Subtitle Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 15,
+   "expected": "PDF Tools, region, PDF Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 16,
+   "expected": "Archive Tools, region, Archive Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 17,
+   "expected": "Spreadsheet Tools, region, Spreadsheet Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 18,
+   "expected": "Text Tools, region, Text Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 19,
+   "expected": "Encoding and Number Bases, region, Encoding and Number Bases, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 20,
+   "expected": "Developer and Network Tools, region, Developer and Network Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 21,
+   "expected": "Screen and Color Tools, region, Screen and Color Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 22,
+   "expected": "Calculators and Unit Converters, region, Calculators and Unit Converters, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 23,
+   "expected": "QR Codes and Barcodes, region, QR Codes and Barcodes, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 24,
+   "expected": "Utility Tools, region, Utility Tools, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19018/",
+   "channel": "landmarks",
+   "i": 25,
+   "expected": "Games, region, Games, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "title",
+   "i": 0,
+   "expected": "home city of medicine hat profile 1 microsoft edge",
+   "predicted": "home city of medicine hat",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'home city of medicine hat profile 1 microsoft edge' -> 'home city of medicine hat'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "stops",
+   "i": 76,
+   "expected": "Bidding Opportunities, link, focused, linked, off screen",
+   "predicted": "Bidding Opportunities, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Bidding Opportunities, link, focused, linked, off screen' -> 'Bidding Opportunities, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "stops",
+   "i": 77,
+   "expected": "Careers, link, focused, linked, off screen",
+   "predicted": "Careers, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Careers, link, focused, linked, off screen' -> 'Careers, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "stops",
+   "i": 78,
+   "expected": "Contact Us, link, focused, linked, off screen",
+   "predicted": "Contact Us, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Contact Us, link, focused, linked, off screen' -> 'Contact Us, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "stops",
+   "i": 79,
+   "expected": "my MH Login Sign Up, link, focused, linked, off screen, Link will open in a new window slash tab",
+   "predicted": "my MH Login Sign Up, link, focused, linked, Link will open in a new window slash tab",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'my MH Login Sign Up, link, focused, linked, off screen, Link' -> 'my MH Login Sign Up, link, focused, linked, Link will open i'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "stops",
+   "i": 80,
+   "expected": "News, link, focused, linked, off screen",
+   "predicted": "News, link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'News, link, focused, linked, off screen' -> 'News, link, focused, linked'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "stops",
+   "i": 81,
+   "expected": "Open Data, link, focused, linked, off screen, Link will open in a new window slash tab",
+   "predicted": "Open Data, link, focused, linked, Link will open in a new window slash tab",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Open Data, link, focused, linked, off screen, Link will open' -> 'Open Data, link, focused, linked, Link will open in a new wi'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "main landmark, clickable, Council and Committee, heading, level 2",
+   "predicted": "main landmark, Council and Committee, heading, level 2",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, Council and Committee, heading, le' -> 'main landmark, Council and Committee, heading, level 2'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "landmarks",
+   "i": 6,
+   "expected": "main landmark, clickable, Site search, search landmark, section, search, edit, Search this site..., search",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "main landmark, clickable, carousel, region, list, with 4 items, Go to slide 4, button",
+   "predicted": "Back to top, button",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, carousel, region, list, with 4 ite' -> 'Back to top, button'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "links",
+   "i": 16,
+   "expected": "main landmark, clickable, Sign up today!, link",
+   "predicted": "main landmark, Sign up today!, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, Sign up today!, link' -> 'main landmark, Sign up today!, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "links",
+   "i": 66,
+   "expected": "main landmark, clickable, Assessment and Property Taxes, link",
+   "predicted": "main landmark, Assessment and Property Taxes, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, Assessment and Property Taxes, lin' -> 'main landmark, Assessment and Property Taxes, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18926/",
+   "channel": "lists",
+   "i": 2,
+   "expected": "main landmark, clickable, list, with 4 items, Public Notices - December 19, 2026, link, Click to open Public Notices - December 19, 2026",
+   "predicted": "main landmark, list, with 4 items, Public Notices - December 19, 2026, link, Click to open Public Notices - December 19, 2026",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, list, with 4 items, Public Notices' -> 'main landmark, list, with 4 items, Public Notices - December'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18948/",
+   "channel": "title",
+   "i": 0,
+   "expected": "regis university jesuit catholic university in denver colorado profile 1 microsoft edge",
+   "predicted": "regis university jesuit catholic university in denver colorado",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'regis university jesuit catholic university in denver colora' -> 'regis university jesuit catholic university in denver colora'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18948/",
+   "channel": "stops",
+   "i": 0,
+   "expected": "Skip to Main Content, link, focused, linked, same page",
+   "predicted": "Skip to Main Content, link, focused, linked, same page",
+   "measureClass": "order",
+   "cause": "order",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18973/",
+   "channel": "title",
+   "i": 0,
+   "expected": "sure fire profile 1 microsoft edge",
+   "predicted": "sure fire",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'sure fire profile 1 microsoft edge' -> 'sure fire'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18973/",
+   "channel": "graphics",
+   "i": 9,
+   "expected": "banner landmark, navigation landmark, list, with 5 items, graphic, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "ROLE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18973/",
+   "channel": "links",
+   "i": 33,
+   "expected": "banner landmark, navigation landmark, list, with 5 items, cart, , link",
+   "predicted": "banner landmark, navigation landmark, list, with 5 items, cart, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'banner landmark, navigation landmark, list, with 5 items, ca' -> 'banner landmark, navigation landmark, list, with 5 items, ca'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "title",
+   "i": 0,
+   "expected": "augustana college a leading liberal arts and sciences college in illinois profile 1 microsoft edge",
+   "predicted": "augustana college a leading liberal arts and sciences college in illinois",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'augustana college a leading liberal arts and sciences colleg' -> 'augustana college a leading liberal arts and sciences colleg'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "Locations and Facilities, heading, level 5",
+   "predicted": "content info landmark, Locations and Facilities, heading, level 5",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Locations and Facilities, heading, level 5' -> 'content info landmark, Locations and Facilities, heading, le'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "links",
+   "i": 40,
+   "expected": "Bringing Augustana to Silicon Valley, link, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "links",
+   "i": 41,
+   "expected": "Bringing Augustana to Silicon Valley, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "links",
+   "i": 42,
+   "expected": "Emily Pearson, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "links",
+   "i": 43,
+   "expected": "A summer in the field with the Upper Mississippi Center, link, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "links",
+   "i": 44,
+   "expected": "A summer in the field with the Upper Mississippi Center, link, A summer in the field with the Upper Mississippi Center",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "links",
+   "i": 45,
+   "expected": "Augustana College, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "links",
+   "i": 46,
+   "expected": "Why you should attend an Academic Scholarship Day, link, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18955/",
+   "channel": "links",
+   "i": 47,
+   "expected": "Why you should attend an Academic Scholarship Day, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18983/",
+   "channel": "title",
+   "i": 0,
+   "expected": "finex cast iron cookware co profile 1 microsoft edge",
+   "predicted": "finex cast iron cookware co",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'finex cast iron cookware co profile 1 microsoft edge' -> 'finex cast iron cookware co'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18983/",
+   "channel": "stops",
+   "i": 52,
+   "expected": "FINEX Cast Iron Skillet, button, focused, off screen",
+   "predicted": "FINEX Cast Iron Skillet, button, focused",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'FINEX Cast Iron Skillet, button, focused, off screen' -> 'FINEX Cast Iron Skillet, button, focused'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18983/",
+   "channel": "stops",
+   "i": 53,
+   "expected": "FINEX Cast Iron Skillet, button, focused, off screen",
+   "predicted": "FINEX Cast Iron Skillet, button, focused",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'FINEX Cast Iron Skillet, button, focused, off screen' -> 'FINEX Cast Iron Skillet, button, focused'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18983/",
+   "channel": "stops",
+   "i": 54,
+   "expected": "FINEX Cast Iron Skillet, button, focused, off screen",
+   "predicted": "FINEX Cast Iron Skillet, button, focused",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'FINEX Cast Iron Skillet, button, focused, off screen' -> 'FINEX Cast Iron Skillet, button, focused'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18927/",
+   "channel": "title",
+   "i": 0,
+   "expected": "home page the city of red deer profile 1 microsoft edge",
+   "predicted": "home page the city of red deer",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'home page the city of red deer profile 1 microsoft edge' -> 'home page the city of red deer'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18927/",
+   "channel": "stops",
+   "i": 20,
+   "expected": "link, focused, linked, same page",
+   "predicted": "link, focused, linked, off screen, same page",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'link, focused, linked, same page' -> 'link, focused, linked, off screen, same page'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18927/",
+   "channel": "stops",
+   "i": 40,
+   "expected": "« Back to Page, link, focused, linked, same page",
+   "predicted": "« Back to Page, link, focused, linked, off screen, same page",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'« Back to Page, link, focused, linked, same page' -> '« Back to Page, link, focused, linked, off screen, same page'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18927/",
+   "channel": "stops",
+   "i": 47,
+   "expected": "Back to Top, link, focused, linked, same page",
+   "predicted": "Back to Top, link, focused, linked, off screen, same page",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Back to Top, link, focused, linked, same page' -> 'Back to Top, link, focused, linked, off screen, same page'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18949/",
+   "channel": "title",
+   "i": 0,
+   "expected": "john carroll university jesuit education real world results profile 1 microsoft edge",
+   "predicted": "john carroll university jesuit education real world results",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'john carroll university jesuit education real world results ' -> 'john carroll university jesuit education real world results'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18949/",
+   "channel": "headings",
+   "i": 17,
+   "expected": "70 plus majors, minors, concentrations, and graduate programs., region, LET CURIOSITY GUIDE YOU, region, Program Finder Results, region, Public Health (B dot S.), link, heading, level 2",
+   "predicted": "70 plus majors, minors, concentrations, and graduate programs., region, LET CURIOSITY GUIDE YOU, region, Program Finder Results, region, CONCENTRATION AREAS, heading, level 3",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'70 plus majors, minors, concentrations, and graduate program' -> '70 plus majors, minors, concentrations, and graduate program'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:18949/",
+   "channel": "headings",
+   "i": 18,
+   "expected": "CONCENTRATION AREAS, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:18949/",
+   "channel": "headings",
+   "i": 23,
+   "expected": "Northeast Ohio's Jesuit University — Be more, region, 70 plus majors, minors, concentrations, and graduate programs., region, 70 plus majors, minors, concentrations, and graduate programs., heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:18949/",
+   "channel": "headings",
+   "i": 24,
+   "expected": "Belong. Become. Be a Blue Streak, region, Belong., Become., Be a Blue Streak, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:18949/",
+   "channel": "headings",
+   "i": 25,
+   "expected": "Welcome, property page, Where do you feel most at home here — Kevin Kotyk 28, button, expanded, current, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:18949/",
+   "channel": "headings",
+   "i": 26,
+   "expected": "What’s been your most inspiring class — Oumou Diallo 26, button, collapsed, heading, level 3",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:18949/",
+   "channel": "headings",
+   "i": 27,
+   "expected": "clickable, Learning with Purpose: How John Carroll Service-Learning Turns Classwork into Community Impact, link, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:18949/",
+   "channel": "headings",
+   "i": 28,
+   "expected": "Take your, next step, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:19003/",
+   "channel": "title",
+   "i": 0,
+   "expected": "mountain state spotlight west virginia news and reporting profile 1 microsoft edge",
+   "predicted": "mountain state spotlight west virginia news and reporting",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'mountain state spotlight west virginia news and reporting pr' -> 'mountain state spotlight west virginia news and reporting'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19028/",
+   "channel": "title",
+   "i": 0,
+   "expected": "nextcloud open source content collaboration platform profile 1 microsoft edge",
+   "predicted": "nextcloud open source content collaboration platform",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'nextcloud open source content collaboration platform profile' -> 'nextcloud open source content collaboration platform'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19028/",
+   "channel": "stops",
+   "i": 0,
+   "expected": "Nextcloud Hub 27 Winter is coming!, link, focused, linked, off screen, Nextcloud Hub 27 Winter is coming!",
+   "predicted": "Nextcloud Hub 27 Winter is coming!, link, focused, linked, Nextcloud Hub 27 Winter is coming!",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Nextcloud Hub 27 Winter is coming!, link, focused, linked, o' -> 'Nextcloud Hub 27 Winter is coming!, link, focused, linked, N'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19028/",
+   "channel": "formFields",
+   "i": 10,
+   "expected": "banner landmark, Main, navigation landmark, list, with 10 items, clickable, ENENGLISH, button, collapsed, current page",
+   "predicted": "banner landmark, Main, navigation landmark, list, with 10 items, EN, ENGLISH, button, collapsed, current page",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'banner landmark, Main, navigation landmark, list, with 10 it' -> 'banner landmark, Main, navigation landmark, list, with 10 it'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19021/",
+   "channel": "title",
+   "i": 0,
+   "expected": "markdown live preview profile 1 microsoft edge",
+   "predicted": "markdown live preview",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'markdown live preview profile 1 microsoft edge' -> 'markdown live preview'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19021/",
+   "channel": "stops",
+   "i": 6,
+   "expected": "To get missing image descriptions, open the context menu., link, focused, linked",
+   "predicted": "link, focused, linked",
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19021/",
+   "channel": "stops",
+   "i": 7,
+   "expected": "Editor content, editor, focused, has auto complete, multi line, number Markdown syntax guide",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "STATE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19021/",
+   "channel": "stops",
+   "i": 8,
+   "expected": "Editor content, editor, focused, has auto complete, multi line, number Markdown syntax guide",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "STATE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19021/",
+   "channel": "stops",
+   "i": 9,
+   "expected": "Editor content, editor, focused, has auto complete, multi line, number Markdown syntax guide",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "STATE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18930/",
+   "channel": "title",
+   "i": 0,
+   "expected": "pflugerville tx official website official website profile 1 microsoft edge",
+   "predicted": "pflugerville tx official website official website",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'pflugerville tx official website official website profile 1 ' -> 'pflugerville tx official website official website'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18950/",
+   "channel": "title",
+   "i": 0,
+   "expected": "college of the holy cross profile 1 microsoft edge",
+   "predicted": "college of the holy cross",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'college of the holy cross profile 1 microsoft edge' -> 'college of the holy cross'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18950/",
+   "channel": "stops",
+   "i": 74,
+   "expected": "Consent, button, focused",
+   "predicted": "Skip Main Navigation, link, focused, linked, same page",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Consent, button, focused' -> 'Skip Main Navigation, link, focused, linked, same page'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18950/",
+   "channel": "stops",
+   "i": 75,
+   "expected": "Decline, button, focused",
+   "predicted": "College of the Holy Cross, link, focused, linked, same page",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Decline, button, focused' -> 'College of the Holy Cross, link, focused, linked, same page'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18950/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "Decline, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18950/",
+   "channel": "formFields",
+   "i": 1,
+   "expected": "Consent, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18975/",
+   "channel": "title",
+   "i": 0,
+   "expected": "comfortable and sustainable bamboo clothes boody us profile 1 microsoft edge",
+   "predicted": "comfortable and sustainable bamboo clothes boody us",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'comfortable and sustainable bamboo clothes boody us profile ' -> 'comfortable and sustainable bamboo clothes boody us'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18975/",
+   "channel": "stops",
+   "i": 9,
+   "expected": "Search Products, edit, focused, read only, blank",
+   "predicted": "Search Products, edit, focused, blank",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Search Products, edit, focused, read only, blank' -> 'Search Products, edit, focused, blank'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18975/",
+   "channel": "formFields",
+   "i": 11,
+   "expected": "Search Products, edit, read only",
+   "predicted": "Search Products, edit",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Search Products, edit, read only' -> 'Search Products, edit'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18998/",
+   "channel": "title",
+   "i": 0,
+   "expected": "home new cambridge day cambridge day profile 1 microsoft edge",
+   "predicted": "home new cambridge day cambridge day",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'home new cambridge day cambridge day profile 1 microsoft edg' -> 'home new cambridge day cambridge day'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18998/",
+   "channel": "links",
+   "i": 40,
+   "expected": "debbie-batteiger, link",
+   "predicted": "2cb 21c 4d 354a 19d 45a 7fccdd 70486c..., graphic, clickable, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'debbie-batteiger, link' -> '2cb 21c 4d 354a 19d 45a 7fccdd 70486c..., graphic, clickable'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "title",
+   "i": 0,
+   "expected": "home city of thunder bay profile 1 microsoft edge",
+   "predicted": "home city of thunder bay",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'home city of thunder bay profile 1 microsoft edge' -> 'home city of thunder bay'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "stops",
+   "i": 92,
+   "expected": "You Tube, document, focused, read only, off screen, ￼",
+   "predicted": "You Tube, document, focused, read only, ￼",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'You Tube, document, focused, read only, off screen, ￼' -> 'You Tube, document, focused, read only, ￼'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "main landmark, clickable, Upcoming Events, heading, level 2",
+   "predicted": "main landmark, Upcoming Events, heading, level 2",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, Upcoming Events, heading, level 2' -> 'main landmark, Upcoming Events, heading, level 2'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "landmarks",
+   "i": 6,
+   "expected": "main landmark, clickable, Home, heading, level 1",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "main landmark, clickable, search landmark, Search, button",
+   "predicted": "Back to top, button",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, search landmark, Search, button' -> 'Back to top, button'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "graphics",
+   "i": 3,
+   "expected": "main landmark, clickable, City-Hall-Sample-Photo dot jpg, graphic",
+   "predicted": "main landmark, City-Hall-Sample-Photo dot jpg, graphic",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, City-Hall-Sample-Photo dot jpg, gr' -> 'main landmark, City-Hall-Sample-Photo dot jpg, graphic'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "links",
+   "i": 10,
+   "expected": "main landmark, clickable, Sign Up Today!, link",
+   "predicted": "main landmark, Sign Up Today!, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, Sign Up Today!, link' -> 'main landmark, Sign Up Today!, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "lists",
+   "i": 2,
+   "expected": "main landmark, clickable, list, with 4 items, Calendar Parking Restrictions and Winter Bike Lane Closures Begin December 24, link, Click to open Calendar Parking Restrictions and Winter Bike Lane Closures Begin December 24",
+   "predicted": "main landmark, list, with 4 items, Calendar Parking Restrictions and Winter Bike Lane Closures Begin December 24, link, Click to open Calendar Parking Restrictions and Winter Bike Lane Closures Begin December 24",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, list, with 4 items, Calendar Parki' -> 'main landmark, list, with 4 items, Calendar Parking Restrict'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "lists",
+   "i": 3,
+   "expected": "list, with 3 items, DEC 23",
+   "predicted": "list, with 3 items",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'list, with 3 items, DEC 23' -> 'list, with 3 items'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "COUNT",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18935/",
+   "channel": "frames",
+   "i": 0,
+   "expected": "main landmark, clickable, frame",
+   "predicted": "main landmark, frame",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, clickable, frame' -> 'main landmark, frame'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18956/",
+   "channel": "title",
+   "i": 0,
+   "expected": "welcome to mount allison university profile 1 microsoft edge",
+   "predicted": "welcome to mount allison university",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'welcome to mount allison university profile 1 microsoft edge' -> 'welcome to mount allison university'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18956/",
+   "channel": "stops",
+   "i": 8,
+   "expected": "JUMP TO, link, focused, linked, same page",
+   "predicted": "JUMP TO, link, focused, linked, same page",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'JUMP TO\\ue908, link, focused, linked, same page' -> 'JUMP TO\\ue90b, link, focused, linked, same page'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18956/",
+   "channel": "stops",
+   "i": 55,
+   "expected": "To get missing image descriptions, open the context menu., link, focused, linked",
+   "predicted": "link, focused, linked",
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18956/",
+   "channel": "graphics",
+   "i": 2,
+   "expected": "main landmark, News-Banner-2 itok equals 4Xx B Ozvd, Unlabelled graphic, link",
+   "predicted": "main landmark, To get missing image descriptions, open the context menu., Unlabelled graphic, link",
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18956/",
+   "channel": "graphics",
+   "i": 3,
+   "expected": "News-Banners itok equals l SN Kj Sf V, Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18956/",
+   "channel": "graphics",
+   "i": 4,
+   "expected": "To get missing image descriptions, open the context menu., Unlabelled graphic, link",
+   "predicted": null,
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18956/",
+   "channel": "links",
+   "i": 30,
+   "expected": "News-Banner-2 itok equals 4Xx B Ozvd, Unlabelled graphic, link",
+   "predicted": "new-board-regents-chair-appoin..., link",
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:18956/",
+   "channel": "links",
+   "i": 32,
+   "expected": "News-Banners itok equals l SN Kj Sf V, Unlabelled graphic, link",
+   "predicted": "strategic-plan-consultation-co..., link",
+   "measureClass": "prompt",
+   "cause": "prompt",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": false
+  },
+  {
+   "address": "http://capture-host:18951/",
+   "channel": "title",
+   "i": 0,
+   "expected": "colgate university leading liberal arts education profile 1 microsoft edge",
+   "predicted": "colgate university leading liberal arts education",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'colgate university leading liberal arts education profile 1 ' -> 'colgate university leading liberal arts education'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18951/",
+   "channel": "stops",
+   "i": 80,
+   "expected": "document, focused, read only, blank",
+   "predicted": "Open the accessible version of Colgate University's virtual experience., link, focused, linked",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'document, focused, read only, blank' -> \"Open the accessible version of Colgate University's virtual \"; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18951/",
+   "channel": "formFields",
+   "i": 0,
+   "expected": "main landmark, Challenge Yourself, tab",
+   "predicted": "main landmark, Launch Virtual Tour., frame, Stop panorama rotation, button",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, Challenge Yourself, tab' -> 'main landmark, Launch Virtual Tour., frame, Stop panorama ro'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18951/",
+   "channel": "formFields",
+   "i": 5,
+   "expected": "Show menu, button, collapsed",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18951/",
+   "channel": "links",
+   "i": 26,
+   "expected": "main landmark, Explore Events, region, View All Events, link",
+   "predicted": "main landmark, Launch Virtual Tour., frame, Virtually tour Colgate's campus's virtual experience., link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, Explore Events, region, View All Events, link' -> 'main landmark, Launch Virtual Tour., frame, Virtually tour C'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18951/",
+   "channel": "links",
+   "i": 46,
+   "expected": "Kathryn Selfe 24 Receives Marshall Scholarship, link, heading, level 2",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18951/",
+   "channel": "links",
+   "i": 47,
+   "expected": "banner landmark, Desktop main nav, navigation landmark, list, with 6 items, Info For, visited, same page, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "COUNT",
+    "NAME",
+    "STATE",
+    "STATE",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18951/",
+   "channel": "frames",
+   "i": 0,
+   "expected": "main landmark, Launch Virtual Tour., frame, http: slash slash capture-host:18951 slash o slash cdn dot youvisit dot com slash tour slash Embed slash immersive Icon v equals 26.1.15 and ab equals and inst equals 59866 and lo",
+   "predicted": "main landmark, Launch Virtual Tour., frame, Open the accessible version of Colgate University's virtual experience., link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'main landmark, Launch Virtual Tour., frame, http: slash slas' -> 'main landmark, Launch Virtual Tour., frame, Open the accessi'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18976/",
+   "channel": "title",
+   "i": 0,
+   "expected": "beads and jewelry making supplies beadaholique profile 1 microsoft edge",
+   "predicted": "beads and jewelry making supplies beadaholique",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'beads and jewelry making supplies beadaholique profile 1 mic' -> 'beads and jewelry making supplies beadaholique'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18976/",
+   "channel": "stops",
+   "i": 121,
+   "expected": "Quantity, edit, focused, selected 1",
+   "predicted": "Quantity, edit, focused, 1",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Quantity, edit, focused, selected 1' -> 'Quantity, edit, focused, 1'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18976/",
+   "channel": "stops",
+   "i": 125,
+   "expected": "Quantity, edit, focused, selected 1",
+   "predicted": "Quantity, edit, focused, 1",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Quantity, edit, focused, selected 1' -> 'Quantity, edit, focused, 1'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18976/",
+   "channel": "stops",
+   "i": 129,
+   "expected": "Quantity, edit, focused, selected 1",
+   "predicted": "Quantity, edit, focused, 1",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'Quantity, edit, focused, 1'; Chromium 159.0.8154.6 predicted 'Quantity, edit, focused, selected 1' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18976/",
+   "channel": "stops",
+   "i": 133,
+   "expected": "Quantity, edit, focused, selected 1",
+   "predicted": "Quantity, edit, focused, 1",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'Quantity, edit, focused, 1'; Chromium 159.0.8154.6 predicted 'Quantity, edit, focused, selected 1' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18976/",
+   "channel": "stops",
+   "i": 138,
+   "expected": "Quantity, edit, focused, selected 1",
+   "predicted": "Quantity, edit, focused, 1",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Quantity, edit, focused, selected 1' -> 'Quantity, edit, focused, 1'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18976/",
+   "channel": "stops",
+   "i": 142,
+   "expected": "Quantity, edit, focused, selected 1",
+   "predicted": "Quantity, edit, focused, 1",
+   "measureClass": "unexplained",
+   "cause": "one reading",
+   "reason": "Chromium 160.0.8195.19 predicted 'Quantity, edit, focused, 1'; Chromium 159.0.8154.6 predicted 'Quantity, edit, focused, selected 1' and agrees; with one run, the build cannot be told from the run",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18976/",
+   "channel": "stops",
+   "i": 146,
+   "expected": "Quantity, edit, focused, selected 1",
+   "predicted": "Quantity, edit, focused, 1",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Quantity, edit, focused, selected 1' -> 'Quantity, edit, focused, 1'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18984/",
+   "channel": "title",
+   "i": 0,
+   "expected": "gardening supplies planters raised beds and more gardener s supply profile 1 microsoft edge",
+   "predicted": "gardening supplies planters raised beds and more gardener s supply",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'gardening supplies planters raised beds and more gardener s ' -> 'gardening supplies planters raised beds and more gardener s '; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18984/",
+   "channel": "landmarks",
+   "i": 2,
+   "expected": "Gardeners Supply, same page, link, heading, level 1",
+   "predicted": "SKIP TO CONTENT, same page, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Gardeners Supply, same page, link, heading, level 1' -> 'SKIP TO CONTENT, same page, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "STATE",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18984/",
+   "channel": "landmarks",
+   "i": 4,
+   "expected": "main landmark, e-gift-card, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18984/",
+   "channel": "formFields",
+   "i": 15,
+   "expected": "Back to top, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18984/",
+   "channel": "links",
+   "i": 0,
+   "expected": "Your Privacy Choices, link, slash pages slash privacy-policy",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18984/",
+   "channel": "links",
+   "i": 47,
+   "expected": "banner landmark, clickable, Gardeners Supply, same page, link, heading, level 1",
+   "predicted": "figure, How to Control Blossom End Rot on Tomatoes, link",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'banner landmark, clickable, Gardeners Supply, same page, lin' -> 'figure, How to Control Blossom End Rot on Tomatoes, link'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "NAME",
+    "STATE",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:18984/",
+   "channel": "links",
+   "i": 94,
+   "expected": "figure, Vegetable Supports, link",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "title",
+   "i": 0,
+   "expected": "concord monitor key source of news and information for concord nh concord monitor profile 1 microsoft edge",
+   "predicted": "concord monitor key source of news and information for concord nh concord monitor",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'concord monitor key source of news and information for conco' -> 'concord monitor key source of news and information for conco'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 107,
+   "expected": "Share-able URL, edit, focused, blank",
+   "predicted": "Share-able URL, edit, focused, off screen, blank",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share-able URL, edit, focused, blank' -> 'Share-able URL, edit, focused, off screen, blank'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 108,
+   "expected": "Share on Facebook, link, focused, linked",
+   "predicted": "Share on Facebook, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share on Facebook, link, focused, linked' -> 'Share on Facebook, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 109,
+   "expected": "Share on Twitter, link, focused, linked",
+   "predicted": "Share on Twitter, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share on Twitter, link, focused, linked' -> 'Share on Twitter, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 111,
+   "expected": "Attached photo., link, focused, linked",
+   "predicted": "Attached photo., link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Attached photo., link, focused, linked' -> 'Attached photo., link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 112,
+   "expected": "Bar Harbor Bank and Trust, link, focused, linked",
+   "predicted": "Bar Harbor Bank and Trust, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Bar Harbor Bank and Trust, link, focused, linked' -> 'Bar Harbor Bank and Trust, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 113,
+   "expected": "Follow, link, focused, linked, Follow Bar Harbor Bank and Trust",
+   "predicted": "Follow, link, focused, linked, off screen, Follow Bar Harbor Bank and Trust",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Follow, link, focused, linked, Follow Bar Harbor Bank and Tr' -> 'Follow, link, focused, linked, off screen, Follow Bar Harbor'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 114,
+   "expected": "Read more, link, focused, linked",
+   "predicted": "Read more, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Read more, link, focused, linked' -> 'Read more, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 115,
+   "expected": "Share-able URL, link, focused, linked",
+   "predicted": "Share-able URL, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share-able URL, link, focused, linked' -> 'Share-able URL, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 116,
+   "expected": "Share-able URL, edit, focused, blank",
+   "predicted": "Share-able URL, edit, focused, off screen, blank",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share-able URL, edit, focused, blank' -> 'Share-able URL, edit, focused, off screen, blank'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 117,
+   "expected": "Share on Facebook, link, focused, linked",
+   "predicted": "Share on Facebook, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share on Facebook, link, focused, linked' -> 'Share on Facebook, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 118,
+   "expected": "Share on Twitter, link, focused, linked",
+   "predicted": "Share on Twitter, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share on Twitter, link, focused, linked' -> 'Share on Twitter, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 119,
+   "expected": "link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 120,
+   "expected": "Attached photo., link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 121,
+   "expected": "Budget Blinds Concord, Manchester, Keene, Lakes and Upper Valley's avatar., link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 122,
+   "expected": "Budget Blinds Concord, Manchester, Keene, Lakes and Upper Valley, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 123,
+   "expected": "Follow, link, focused, linked, Follow Budget Blinds Concord, Manchester, Keene, Lakes and Upper Valley on Facebook",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME",
+    "NAME",
+    "NAME",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 124,
+   "expected": "View post, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 125,
+   "expected": "Share-able URL, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 126,
+   "expected": "Share-able URL, edit, focused, blank",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 127,
+   "expected": "Share on Facebook, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 128,
+   "expected": "Share on Twitter, link, focused, linked",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 130,
+   "expected": "Attached photo., link, focused, linked",
+   "predicted": "Attached photo., link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Attached photo., link, focused, linked' -> 'Attached photo., link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 131,
+   "expected": "Flexable Assisted Stretching's avatar., link, focused, linked",
+   "predicted": "Budget Blinds Concord, Manchester, Keene, Lakes and Upper Valley's avatar., link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "\"Flexable Assisted Stretching's avatar., link, focused, linke\" -> 'Budget Blinds Concord, Manchester, Keene, Lakes and Upper Va'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 132,
+   "expected": "Flexable Assisted Stretching, link, focused, linked",
+   "predicted": "Budget Blinds Concord, Manchester, Keene, Lakes and Upper Valley, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Flexable Assisted Stretching, link, focused, linked' -> 'Budget Blinds Concord, Manchester, Keene, Lakes and Upper Va'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 133,
+   "expected": "Follow, link, focused, linked, Follow Flexable Assisted Stretching on Facebook",
+   "predicted": "Follow, link, focused, linked, off screen, Follow Budget Blinds Concord, Manchester, Keene, Lakes and Upper Valley on Facebook",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Follow, link, focused, linked, Follow Flexable Assisted Stre' -> 'Follow, link, focused, linked, off screen, Follow Budget Bli'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 134,
+   "expected": "number personaltrainer, link, focused, linked",
+   "predicted": "View post, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'number personaltrainer, link, focused, linked' -> 'View post, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 135,
+   "expected": "number holidays, link, focused, linked",
+   "predicted": "Share-able URL, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'number holidays, link, focused, linked' -> 'Share-able URL, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 136,
+   "expected": "View post, link, focused, linked",
+   "predicted": "Share-able URL, edit, focused, off screen, blank",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'View post, link, focused, linked' -> 'Share-able URL, edit, focused, off screen, blank'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 137,
+   "expected": "Share-able URL, link, focused, linked",
+   "predicted": "Share on Facebook, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share-able URL, link, focused, linked' -> 'Share on Facebook, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 138,
+   "expected": "Share-able URL, edit, focused, blank",
+   "predicted": "Share on Twitter, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share-able URL, edit, focused, blank' -> 'Share on Twitter, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 139,
+   "expected": "Share on Facebook, link, focused, linked",
+   "predicted": "link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share on Facebook, link, focused, linked' -> 'link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 140,
+   "expected": "Share on Twitter, link, focused, linked",
+   "predicted": "Attached photo., link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share on Twitter, link, focused, linked' -> 'Attached photo., link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 141,
+   "expected": "Attached photo., link, focused, linked",
+   "predicted": "Flexable Assisted Stretching's avatar., link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Attached photo., link, focused, linked' -> \"Flexable Assisted Stretching's avatar., link, focused, linke\"; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 142,
+   "expected": "Concord Hospital Health System's avatar., link, focused, linked",
+   "predicted": "Flexable Assisted Stretching, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "\"Concord Hospital Health System's avatar., link, focused, lin\" -> 'Flexable Assisted Stretching, link, focused, linked, off scr'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 143,
+   "expected": "Concord Hospital Health System, link, focused, linked",
+   "predicted": "Follow, link, focused, linked, off screen, Follow Flexable Assisted Stretching on Facebook",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Concord Hospital Health System, link, focused, linked' -> 'Follow, link, focused, linked, off screen, Follow Flexable A'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 144,
+   "expected": "Follow, link, focused, linked, Follow Concord Hospital Health System",
+   "predicted": "number personaltrainer, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Follow, link, focused, linked, Follow Concord Hospital Healt' -> 'number personaltrainer, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 145,
+   "expected": "Read more, link, focused, linked",
+   "predicted": "number holidays, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Read more, link, focused, linked' -> 'number holidays, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 146,
+   "expected": "Share-able URL, link, focused, linked",
+   "predicted": "View post, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share-able URL, link, focused, linked' -> 'View post, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 147,
+   "expected": "Share-able URL, edit, focused, blank",
+   "predicted": "Share-able URL, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share-able URL, edit, focused, blank' -> 'Share-able URL, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "NAME"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 148,
+   "expected": "Share on Facebook, link, focused, linked",
+   "predicted": "Share-able URL, edit, focused, off screen, blank",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share on Facebook, link, focused, linked' -> 'Share-able URL, edit, focused, off screen, blank'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "stops",
+   "i": 149,
+   "expected": "Share on Twitter, link, focused, linked",
+   "predicted": "Share on Facebook, link, focused, linked, off screen",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Share on Twitter, link, focused, linked' -> 'Share on Facebook, link, focused, linked, off screen'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE",
+    "STATE",
+    "STATE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "headings",
+   "i": 0,
+   "expected": "Footer, complementary landmark, We continue to need local support from our readers, heading, level 2",
+   "predicted": "content info landmark, Footer, complementary landmark, We continue to need local support from our readers, heading, level 2",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'Footer, complementary landmark, We continue to need local su' -> 'content info landmark, Footer, complementary landmark, We co'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "ROLE",
+    "ROLE",
+    "NAME",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "headings",
+   "i": 7,
+   "expected": "clickable, Carole Smith, link, heading, level 3",
+   "predicted": "Carole Smith, link, heading, level 3",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Carole Smith, link, heading, level 3' -> 'Carole Smith, link, heading, level 3'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "formFields",
+   "i": 16,
+   "expected": "clickable, Next Slide, button",
+   "predicted": "Next Slide, button",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Next Slide, button' -> 'Next Slide, button'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "formFields",
+   "i": 25,
+   "expected": "clickable, Previous Slide, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "formFields",
+   "i": 26,
+   "expected": "Next Slide, button",
+   "predicted": null,
+   "measureClass": "no counterpart",
+   "cause": "no counterpart",
+   "reason": "",
+   "read": false,
+   "shape": [
+    "NAME",
+    "ROLE"
+   ],
+   "stable": true
+  },
+  {
+   "address": "http://capture-host:19004/",
+   "channel": "links",
+   "i": 46,
+   "expected": "clickable, Carole Smith, link, heading, level 3",
+   "predicted": "Carole Smith, link, heading, level 3",
+   "measureClass": "unexplained",
+   "cause": "unexplained",
+   "reason": "'clickable, Carole Smith, link, heading, level 3' -> 'Carole Smith, link, heading, level 3'; no reading of the other source",
+   "read": false,
+   "shape": [
+    "STATE",
+    "NAME",
+    "ROLE",
+    "ROLE",
+    "LEVEL"
+   ],
+   "stable": true
+  }
+ ]
+}

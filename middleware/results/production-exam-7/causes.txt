@@ -1,0 +1,94 @@
+Foresay read each side once: a "second run" or "spread" below compares the second fleet capture only.
+
+===== frozen pages
+536 misses in the listed readings' figures (0 more are `page state` and outside them; 10 units are `fleet-differs`, no miss, and outside them)
+
+  130  24.3%  unexplained, stops
+        by reading: 159.0.8154.6 devtools-linux 65, 160.0.8195.19 devtools-linux 65
+        pages: http://capture-host:19004/ (62), http://capture-host:19016/ (16), http://capture-host:18926/ (12), http://capture-host:18976/ (8), http://capture-host:18983/ (6), http://capture-host:18927/ (6)
+        stops: 'You Tube, document, focused, read only, off screen, ￼' -> 'You Tube, document, focused, read only, ￼'
+        stops: 'You Tube, document, focused, read only, off screen, ￼' -> 'You Tube, document, focused, read only, ￼'
+
+   80  14.9%  unexplained, title
+        by reading: 159.0.8154.6 devtools-linux 40, 160.0.8195.19 devtools-linux 40
+        pages: http://capture-host:18920/ (2), http://capture-host:18944/ (2), http://capture-host:18932/ (2), http://capture-host:18991/ (2), http://capture-host:19015/ (2), http://capture-host:18953/ (2)
+        title: 'home profile 1 microsoft edge' -> 'home'
+        title: 'home profile 1 microsoft edge' -> 'home'
+
+   54  10.1%  no counterpart, landmarks
+        by reading: 159.0.8154.6 devtools-linux 27, 160.0.8195.19 devtools-linux 27
+        pages: http://capture-host:19018/ (38), http://capture-host:18995/ (6), http://capture-host:18944/ (2), http://capture-host:18924/ (2), http://capture-host:18926/ (2), http://capture-host:18935/ (2)
+        landmarks: 'Instagram feed, region, merrimackcollege on Instagram, link, at merrimackcollege' -> ''
+        landmarks: 'Instagram feed, region, merrimackcollege on Instagram, link, at merrimackcollege' -> ''
+
+   42   7.8%  unexplained, links
+        by reading: 159.0.8154.6 devtools-linux 21, 160.0.8195.19 devtools-linux 21
+        pages: http://capture-host:19000/ (20), http://capture-host:18926/ (4), http://capture-host:18920/ (2), http://capture-host:18924/ (2), http://capture-host:18980/ (2), http://capture-host:18973/ (2)
+        links: 'banner landmark, footer, content info landmark, Sligo County Council Instagram link, link' -> 'Sligo County Council Instagram link, link'
+        links: 'banner landmark, footer, content info landmark, Sligo County Council Instagram link, link' -> 'Sligo County Council Instagram link, link'
+
+   32   6.0%  no counterpart, stops
+        by reading: 159.0.8154.6 devtools-linux 16, 160.0.8195.19 devtools-linux 16
+        pages: http://capture-host:19004/ (20), http://capture-host:18992/ (4), http://capture-host:19016/ (4), http://capture-host:19021/ (4)
+        stops: 'Floodlight, document, focused, read only' -> ''
+        stops: 'Floodlight, document, focused, read only' -> ''
+
+   28   5.2%  no counterpart, links
+        by reading: 159.0.8154.6 devtools-linux 14, 160.0.8195.19 devtools-linux 14
+        pages: http://capture-host:18955/ (16), http://capture-host:18951/ (4), http://capture-host:18984/ (4), http://capture-host:18920/ (2), http://capture-host:19000/ (2)
+        links: 'Sligo County Council Instagram link, link' -> ''
+        links: 'Sligo County Council Instagram link, link' -> ''
+
+   22   4.1%  no counterpart, formFields
+        by reading: 159.0.8154.6 devtools-linux 11, 160.0.8195.19 devtools-linux 11
+        pages: http://capture-host:18944/ (4), http://capture-host:18924/ (4), http://capture-host:18950/ (4), http://capture-host:19004/ (4), http://capture-host:18920/ (2), http://capture-host:18951/ (2)
+        formFields: 'banner landmark, footer, content info landmark, Cookie Settings, button' -> ''
+        formFields: 'banner landmark, footer, content info landmark, Cookie Settings, button' -> ''
+
+   18   3.4%  no counterpart, headings
+        by reading: 159.0.8154.6 devtools-linux 9, 160.0.8195.19 devtools-linux 9
+        pages: http://capture-host:18949/ (14), http://capture-host:18924/ (2), http://capture-host:18980/ (2)
+        headings: 'Den här webbplatsen använder kakor, heading, level 2' -> ''
+        headings: 'Den här webbplatsen använder kakor, heading, level 2' -> ''
+
+   18   3.4%  unexplained, formFields
+        by reading: 159.0.8154.6 devtools-linux 9, 160.0.8195.19 devtools-linux 9
+        pages: http://capture-host:18953/ (2), http://capture-host:18978/ (2), http://capture-host:19000/ (2), http://capture-host:18926/ (2), http://capture-host:19028/ (2), http://capture-host:18975/ (2)
+        formFields: 'QUICK LINKS, list, sub Menu, clickable, combo box, collapsed, Quick Links' -> 'list, sub Menu, clickable, QUICK LINKS, button'
+        formFields: 'QUICK LINKS, list, sub Menu, clickable, combo box, collapsed, Quick Links' -> 'list, sub Menu, clickable, QUICK LINKS, button'
+
+   14   2.6%  unexplained, headings
+        by reading: 159.0.8154.6 devtools-linux 7, 160.0.8195.19 devtools-linux 7
+        pages: http://capture-host:19004/ (4), http://capture-host:18920/ (2), http://capture-host:18926/ (2), http://capture-host:18955/ (2), http://capture-host:18949/ (2), http://capture-host:18935/ (2)
+        headings: 'banner landmark, footer, content info landmark, MORE LINKS, heading, level 4' -> 'MORE LINKS, heading, level 4'
+        headings: 'banner landmark, footer, content info landmark, MORE LINKS, heading, level 4' -> 'MORE LINKS, heading, level 4'
+
+   10   1.9%  one reading, links
+        by reading: 159.0.8154.6 devtools-linux 3, 160.0.8195.19 devtools-linux 7
+        pages: http://capture-host:18969/ (5), http://capture-host:18934/ (2), http://capture-host:18932/ (1), http://capture-host:18946/ (1), http://capture-host:18930/ (1)
+        links: 'main landmark, clickable, SHOP YUM YUM, link' -> 'main landmark, SHOP YUM YUM, link'
+        links: 'main landmark, clickable, Sign Up Today!, link' -> 'main landmark, Sign Up Today!, link'
+
+   10   1.9%  unexplained, lists
+        by reading: 159.0.8154.6 devtools-linux 5, 160.0.8195.19 devtools-linux 5
+        pages: http://capture-host:18935/ (4), http://capture-host:18953/ (2), http://capture-host:19000/ (2), http://capture-host:18926/ (2)
+        lists: 'content info landmark, QUICK LINKS, list, sub Menu, clickable, combo box, collapsed, Quick Links' -> 'content info landmark, list, sub Menu, clickable, combo box, collapsed, Quick Links'
+        lists: 'content info landmark, QUICK LINKS, list, sub Menu, clickable, combo box, collapsed, Quick Links' -> 'content info landmark, list, sub Menu, clickable, combo box, collapsed, Quick Links'
+
+    8   1.5%  prompt, graphics
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 4
+        pages: http://capture-host:18956/ (6), http://capture-host:19000/ (2)
+        graphics: 'content info landmark, To get missing image descriptions, open the context menu., Unlabelled graphic' -> 'To get missing image descriptions, open the context menu., Unlabelled graphic'
+        graphics: 'content info landmark, To get missing image descriptions, open the context menu., Unlabelled graphic' -> 'To get missing image descriptions, open the context menu., Unlabelled graphic'
+
+    7   1.3%  one reading, stops
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 3
+        pages: http://capture-host:18976/ (3), http://capture-host:18944/ (3), http://capture-host:18953/ (1)
+        stops: 'Quantity, edit, focused, selected 1' -> 'Quantity, edit, focused, 1'
+        stops: 'After The Break: Tracking Antibiotic Resistance In The Merrimack River, link, focused, linked' -> 'After The Break: Tracking Antibiotic Resistance In The Merrimack River, link, focused, linked, off s'
+
+    6   1.1%  one reading, headings
+        by reading: 159.0.8154.6 devtools-linux 4, 160.0.8195.19 devtools-linux 2
+        pages: http://capture-host:18946/ (3), http://capture-host:18969/ (1), http://capture-host:18934/ (1), http://capture-host:18932/ (1)
+        headings: 'main landmark, clickable, Kelly Le Veque, heading, level 3' -> 'main landmark, Kelly Le Veque, heading, level 3'
+        headings: 'clickable, NEWS, link, heading, level 4' -> 'NEWS, link, heading, level 4'
