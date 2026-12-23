@@ -202,9 +202,25 @@ def shim(own_hosts, other_hosts):
             '})();</script>')
 
 
+def cookie_clock():
+    """The part of the clock script (A11-865) that moves the `expires` of a cookie the page writes from the page's clock to the browser's, which expires cookies by the real one: without it a cookie meant to last a day is
+    already dead where the snapshot's clock is more than a day old, and a page that tests for cookies with it takes its no-cookies path. Both ends move by the same amount, so a date in the page's past (a deletion) stays past.
+    `max-age` needs no change. The browser reads a cookie date as UTC whatever zone follows it, and takes no date without a month name and a time, so only such a value is moved."""
+    return ('var C=typeof Document==="function"&&Object.getOwnPropertyDescriptor(Document.prototype,"cookie");'
+            'var M="(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)";'
+            'function moved(v){if(!new RegExp(M,"i").test(v)||!/\\d:\\d{1,2}:\\d/.test(v))return v;'
+            'var u=v.replace(/(?:\\s*(?:GMT|UTC)(?:[+-]\\d{4})?|\\s+[+-]\\d{4})?\\s*(?:\\(.*\\))?\\s*$/i,"")'      # a sign with no space or GMT before it is a date's hyphen
+            '.replace(new RegExp("("+M+"[a-z]*[- ])([56]\\\\d)(?=\\\\s|$)","i"),function(_,m,y){return m+"20"+y});'      # the browser reads a year 50 to 69 as 20xx, Date.parse as 19xx
+            'var t=D.parse(u+" GMT")-O;'
+            'return isNaN(t)?v:new D(t).toUTCString()}'
+            'if(C)Object.defineProperty(Document.prototype,"cookie",{configurable:true,enumerable:C.enumerable,get:C.get,set:function(c){'
+            'C.set.call(this,String(c).split(";").map(function(part,i){'      # the first part is the cookie's name and value, whatever its name
+            'var a=i&&/^(\\s*expires\\s*=)(.*)$/i.exec(part);return a?a[1]+moved(a[2]):part}).join(";"))}});')
+
+
 def clock_script(clock):
     """The script put ahead of the shim (A11-754): `Date` starts at `clock` when the page loads and then runs at real speed, so a page that works out what it shows from today's date shows the same on any day it is
-    read, and one that animates on `Date` still moves. Only the present is moved: `new Date(x)`, Date.UTC and Date.parse are the browser's own, and so are performance.now and requestAnimationFrame."""
+    read, and one that animates on `Date` still moves. Only the present is moved: `new Date(x)`, Date.UTC and Date.parse are the browser's own, and so are performance.now and requestAnimationFrame. A cookie's `expires` is moved back to the browser's clock (cookie_clock)."""
     return ('<script>(function(){"use strict";var D=Date,O=D.parse(' + json.dumps(clock) + ')-D.now();'
             'function now(){return D.now()+O}'
             'function F(){if(!new.target)return new D(now()).toString();'
@@ -213,7 +229,7 @@ def clock_script(clock):
             'Object.defineProperty(D.prototype,"constructor",{value:F,writable:true,configurable:true});'
             'var own={length:7,name:"Date",now:now,UTC:D.UTC,parse:D.parse};'
             'Object.keys(own).forEach(function(k){Object.defineProperty(F,k,{value:own[k],writable:k!=="length"&&k!=="name",configurable:true})});'
-            'globalThis.Date=F})();</script>')
+            'globalThis.Date=F;' + cookie_clock() + '})();</script>')
 
 
 TIMER_FREEZE_MS = 1000
