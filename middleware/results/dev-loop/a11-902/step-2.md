@@ -2,7 +2,24 @@
 
 Every figure here is a development figure on seen pages, never the production figure, and fills no evidence field (ADR 0047). Counts, ports, causes and control names only.
 
-Read with `dev_loop.sh --only 18116,18511,18167,18540,18689,18659 --primary-only`, which adds the six guard pages, in 159.0.8154.6 and 160.0.8195.19. BEFORE is a reading of the branch's base (`d39078e`), AFTER of this change (`bccb179`).
+Read with `dev_loop.sh --only 18116,18511,18167,18540,18689,18659 --primary-only`, which adds the six guard pages, in 159.0.8154.6 and 160.0.8195.19. BEFORE is a reading of the branch's base, AFTER of this change.
+
+## Before and after, on the base that merges
+
+A11-865 and A11-891 merged during the step, so both sides were read again: BEFORE `main` at `aefc824`, AFTER the branch at `db564ab` (agreed / units, one reading each).
+
+| page | 159 before | 159 after | 160 before | 160 after |
+|---|---|---|---|---|
+| 18116 | 278 / 303 | 288 / 303 | 277 / 303 | 285 / 303 |
+| 18511 | 204 / 226 | 210 / 226 | 204 / 226 | 217 / 226 |
+| 18167 | 288 / 290 | 288 / 290 | 288 / 290 | 288 / 290 |
+| 18540 | 134 / 153 | 134 / 153 | 134 / 153 | 134 / 153 |
+| 18689 | 348 / 351 | 348 / 351 | 348 / 351 | 349 / 351 |
+| 18659 | 182 / 190 | 182 / 190 | 176 / 190 | 182 / 190 |
+
+No page or guard page has more misses than before. 18659's six on 160 are `one reading` units. Unexplained stops go from 24 to 13 on 18116 and from 10 to 4 on 18511, in both builds.
+
+The sections below are from the readings before that merge (BEFORE `d39078e`, AFTER `bccb179`), kept for the repeated rounds.
 
 ## Causes
 
@@ -69,4 +86,4 @@ On a snapshot of each page at load, unscrolled, in Chromium 160:
 
 ## Reading time
 
-The six readings took 84 minutes of wall clock, against the ticket's 45 for all steps. The two extra rounds took about 72 of them: the board leased one job, so each reading took 18 minutes in place of 6.
+This step's eight readings took 95 minutes of wall clock, against the ticket's 45 for all steps. The two repeated rounds took 72 of them: the board leased one job, so each reading took 18 minutes in place of 6.
