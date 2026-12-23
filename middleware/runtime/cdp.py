@@ -333,23 +333,29 @@ LISTENER = r"""(() => {
   // Known limit (A11-715, accepted): a `document.open` on a document with no children erases the listeners and fires no mutation, so they are not put back. No realistic `setContent` target is childless: about:blank and every loaded page have html, head and body.
   const ALIVE = '__ae-alive'; let alive = true; const onAlive = () => { alive = true; };
   // A frame's first document is empty (about:blank), and a page that reads its `contentDocument` at once has this script run there. The document the frame then loads (`srcdoc`) takes the window over and the browser runs no script
-  // in it (A11-902): the observers are left on the old document, and the window's listeners are not always kept. The page above says so as the frame loads, and what was set on the old document is set on the new one.
+  // in it (A11-902): the observers are left on the old document, and the window's listeners are not always kept. The frame renews itself as it loads where it kept its `load` listener, and the page above says so where it did not:
+  // what was set on the old document is then set on the new one. A frame in it that loaded first is renewed with it.
   let held = document;
+  const renew = frame => { try { frame.contentWindow?.__aeRenew?.(); } catch (x) {} };      // a frame of another site cannot be reached, and its document is in a window of its own
   window.__aeRenew = () => {
     if (document === held) return;
     held = document; documentId = newId();
     arm(); watching.forEach(set => set()); tick('replaced'); observe();      // a listener the window has kept is not added twice
+    document.querySelectorAll('iframe, frame').forEach(renew);
   };
-  const onFrameLoad = e => { try { e.target.contentWindow?.__aeRenew?.(); } catch (x) {} };      // a frame of another site cannot be reached, and its document is in a window of its own
+  const renewOwn = () => window.__aeRenew();
+  const onFrameLoad = e => renew(e.target);
+  const listenOn = addEventListener;      // the window's own, taken before a page's script can wrap it: what a wrapper adds again is another listener, and the key would be told twice
   const arm = () => {
-    for (const [type, handler] of ticks) addEventListener(type, handler, true);
-    addEventListener('keydown', onKeydown, true);
-    if (window === window.top) addEventListener('blur', onBlur, true);
-    addEventListener('scroll', onScroll, {capture: true, passive: true});
-    addEventListener('focusin', onFocus, true);
-    if (window !== window.top) addEventListener('focus', onFrameFocus, true);
-    addEventListener('load', observe);
-    addEventListener(ALIVE, onAlive);
+    for (const [type, handler] of ticks) listenOn(type, handler, true);
+    listenOn('keydown', onKeydown, true);
+    if (window === window.top) listenOn('blur', onBlur, true);
+    listenOn('scroll', onScroll, {capture: true, passive: true});
+    listenOn('focusin', onFocus, true);
+    if (window !== window.top) listenOn('focus', onFrameFocus, true);
+    listenOn('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear
+    listenOn('load', observe);
+    listenOn(ALIVE, onAlive);
     document.addEventListener('load', onFrameLoad, true);      // on the document: the `load` of an element does not reach the window
   };
   arm();
