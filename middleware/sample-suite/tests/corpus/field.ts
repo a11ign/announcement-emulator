@@ -1,5 +1,5 @@
 import { stripVTControlCharacters } from "node:util";
-import { errors, expect, type Locator } from "@playwright/test";
+import { errors, expect, type Locator, type Page } from "@playwright/test";
 
 // The fields the walk's test types into, in document order: the ones NVDA's next-edit-field command lands on and its typing probe is made in (screenreader-worker `probeTypedFeedback`). An input of a text kind or a textarea,
 // and an editor an author made of another element: `contenteditable`, or a `textbox` or `searchbox` role (a multi-line cell editor, a rich-text box). A selector of the first kind alone left the second unreached, so the
@@ -9,14 +9,50 @@ export const TEXT_FIELD = [
   '[contenteditable]:not([contenteditable="false"])', '[role="textbox"]:not([aria-readonly="true"]):not([aria-disabled="true"])', '[role="searchbox"]:not([aria-readonly="true"]):not([aria-disabled="true"])',
 ].join(", ");
 
-/** Waits until what was typed is in `field`: its value where it has one, else its text (an editor made of another element has no value). */
-export async function expectTyped(field: Locator, typed: string): Promise<void> {
-  const holdsValue = await field.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement, undefined, { timeout: FIELD_CLICK_MS });
-  if (holdsValue) await expect(field).toHaveValue(new RegExp(typed));
-  else await expect(field).toContainText(typed);
+// The fleet's probe reaches its field with NVDA's edit-field key, which cannot land in what is `inert` or hidden from the accessibility tree (A11-902: a chat box held `inert`, an `aria-hidden` input of 1x1).
+// The walk skips the same, and takes a read-only field as the fleet does.
+const UNREACHABLE = '[inert], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *';
+
+/** The field the walk types into: the first visible `TEXT_FIELD` that the fleet's edit-field key can reach. It matches nothing where the page has none.
+ * It is chosen once and then held by its place among the visible fields, so that a page that hides its field once it has the focus does not move the walk to another. */
+export async function walkField(page: Page): Promise<Locator> {
+  const visible = page.locator(TEXT_FIELD).filter({ visible: true });
+  const reachable = page.locator(`:not(${UNREACHABLE})`);
+  const count = await visible.count();
+  for (let i = 0; i < count; i += 1) {
+    if (await visible.nth(i).and(reachable).count()) return visible.nth(i);
+  }
+  return visible.nth(count);
 }
 
-// The first text field of a page, reached as a keyboard walk's test types into it: clicked, else focused. A `click` has no time limit of its own (`actionTimeout` is 0), and on a real page a field may never pass
+/** Matches the characters of `typed` in order, with anything between them. */
+function inOrder(typed: string): RegExp {
+  const literal = (character: string) => character.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp([...typed].map(literal).join("[\\s\\S]*"));
+}
+
+/** The value of `field` where it is read-only, else null. */
+async function readOnlyValueOf(field: Locator): Promise<string | null> {
+  return field.evaluate((element) => ((element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && element.readOnly ? element.value : null), undefined, { timeout: FIELD_CLICK_MS });
+}
+
+/** Waits until what was typed is in `field`, in order, whatever the page puts between the characters (`123,456`): in its value where it has one, else in its text (an editor made of another element has no value). */
+export async function expectTyped(field: Locator, typed: string): Promise<void> {
+  const pattern = inOrder(typed);
+  const holdsValue = await field.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement, undefined, { timeout: FIELD_CLICK_MS });
+  if (holdsValue) await expect(field).toHaveValue(pattern);
+  else await expect(field).toContainText(pattern);
+}
+
+/** Types `typed` where the focus is, which `reachField` has put on `field`, and checks what became of it: a read-only field keeps the value it had, any other holds what was typed. */
+export async function typeInto(field: Locator, typed: string): Promise<void> {
+  const readOnlyValue = await readOnlyValueOf(field);
+  await field.page().keyboard.type(typed);
+  if (readOnlyValue === null) await expectTyped(field, typed);
+  else await expect(field).toHaveValue(readOnlyValue);
+}
+
+// The walk's field, reached as a keyboard walk's test types into it: clicked, else focused. A `click` has no time limit of its own (`actionTimeout` is 0), and on a real page a field may never pass
 // Playwright's checks: something lies over it, it stands past the window, or it never holds still. Playwright then retries until the test's own limit ends the test, which took 11 of the 65 saved pages 180 s each
 // and left their typing unread (A11-647). `focus()` needs no pointer, no place on the screen and no stillness, and moves the focus to the same field, as a keyboard user's Tab does, where it can take it.
 export const FIELD_CLICK_MS = 10_000;
