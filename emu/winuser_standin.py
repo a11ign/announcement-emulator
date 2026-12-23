@@ -33,7 +33,7 @@ m.setCursorPos = lambda x, y: m._cursor.__setitem__(slice(0, 2), [int(x), int(y)
 @contextlib.contextmanager
 def with_children():
     """While this holds, an NVDAObject has its children: NVDA keeps those whose window is a descendant of the object's (`IAccessible._get_children`), there is one window here, and NVDA's `isDescendantWindow`
-    says yes of a window and itself. It is held for the alert handler alone (middleware/runtime/predict.py `event_alert`): held for all speech, a tab panel is described by all its text, which the fleet's NVDA
+    says yes of a window and itself. It is held for the alert handler alone (middleware/runtime/predict.py `raise_alert_event`): held for all speech, a tab panel is described by all its text, which the fleet's NVDA
     does not say (A11-891)."""
     held = m.isDescendantWindow
     m.isDescendantWindow = lambda parent, child: parent == child

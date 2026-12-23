@@ -27,7 +27,7 @@ class TheAlertsOfATree(unittest.TestCase):
         self.assertEqual(predict.frames_of({'nodes': [{'uid': 3}, {'uid': frame_tree.FRAME_BASE * 2 + 3}]}), {0, 2})
 
 
-class Page:
+class StandInPage:
     """The predictor's bookkeeping of alerts, without NVDA: `say` stands for what it speaks."""
     def __init__(self):
         self.page = predict.Page(0); self.spoken = []
@@ -37,20 +37,20 @@ class Page:
         nodes = [{'ix': 0, 'uid': 0, 'role': 'rootWebArea', 'childrenIx': list(range(1, len(alerts) + 1))}, *({'ix': i + 1, 'uid': uid, 'role': 'alert'} for i, uid in enumerate(alerts))]
         predict.Predictor.alert_the_new(self.predictor, self.page, {'t': t, 'ms': ms, 'nodes': nodes, 'focusIx': -1}, t)
 
-    def appears(self, t): predict.Predictor.appeared(self.predictor, {'page': 0, 't': t})
+    def appears(self, t): predict.Predictor.note_alert(self.predictor, {'page': 0, 't': t})
 
 
 class AnAlertThatThePageSawAppear(unittest.TestCase):
     def test_a_tree_that_shows_it_answers_for_it_though_its_read_began_just_before(self):
         for told_first in (True, False):
-            page = Page()
+            page = StandInPage()
             if told_first: page.appears(101)
             page.tree(100, 5, 7)
             if not told_first: page.appears(101)
             self.assertEqual((page.page.unseen_alerts, page.spoken), ([], [100]))
 
     def test_it_is_kept_where_the_tree_read_began_before_it_and_shows_no_new_alert(self):
-        page = Page(); page.appears(101); page.tree(100, 5)
+        page = StandInPage(); page.appears(101); page.tree(100, 5)
         self.assertEqual([e['t'] for e in page.page.unseen_alerts], [101])
 
 

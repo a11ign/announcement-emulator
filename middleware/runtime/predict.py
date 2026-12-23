@@ -1048,9 +1048,9 @@ class Predictor:
         page.alerts_read_to = max(page.alerts_read_to, snap['t'] + (snap.get('ms', 0) if new else 0))      # a tree answers for what appeared before its read began, and one that shows a new alert for what appeared while it was read
         page.unseen_alerts = [e for e in page.unseen_alerts if e['t'] > page.alerts_read_to]
         for node in new:
-            self.speak('alert', t, page, self.node_info(node), lambda: self.event_alert(page, snap, node))
+            self.speak('alert', t, page, self.node_info(node), lambda: self.raise_alert_event(page, snap, node))
 
-    def event_alert(self, page, snap, node):
+    def raise_alert_event(self, page, snap, node):
         """The alert event on `node`, with the focus where this tree has it: NVDA answers a focus event that waits before this one, and says nothing of an alert that holds the focus."""
         self.document_for(page, snap)
         self.doc.refresh_in_place()
@@ -1065,10 +1065,10 @@ class Predictor:
     def say_unseen_alerts(self, page, unless_of=None):
         """The words of each alert that appeared on the page and that no tree was read to show (a test that ends on the change closes the page first), spoken as live-region text is; with `unless_of`, a tree
         of another document, not those that are of that document."""
-        keep = [e for e in page.unseen_alerts if unless_of is not None and not of_another_document(e, unless_of)]
-        for e in page.unseen_alerts:
-            if e not in keep: self.speak('alert', e['t'], page, None, lambda: self.speak_live(e['text'], 'assertive'))
-        page.unseen_alerts = keep
+        waiting, page.unseen_alerts = page.unseen_alerts, []
+        for e in waiting:
+            if unless_of is not None and not of_another_document(e, unless_of): page.unseen_alerts.append(e)      # its own tree answers for it
+            else: self.speak('alert', e['t'], page, None, lambda: self.speak_live(e['text'], 'assertive'))
 
     def load_speech(self, doc):
         """The document has loaded and has the focus: NVDA's treeInterceptor_gainFocus for the first time (browseMode.py:1639-1700), with the fleet's autoSayAllOnPageLoad off."""
@@ -1089,7 +1089,7 @@ class Predictor:
         self.hear(event.get('page'), event.get('t'), event.get('pageUrl') or event.get('url'), event.get('e'))
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
         self.note_page_time(event['t'])
-        if event.get('e') == 'alert': return self.appeared(event)
+        if event.get('e') == 'alert': return self.note_alert(event)
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
         note_typed(self.typed, event)
         if event['e'] in ('focusin', 'keydown'): self.moves_heard.append(event)
@@ -1097,7 +1097,7 @@ class Predictor:
             page = self.page_of(event)
             if page: page.quiet = None
 
-    def appeared(self, event):
+    def note_alert(self, event):
         """An alert the page script saw appear: kept until a tree shows it (`alert_the_new`), and said from these words where none does (`say_unseen_alerts`)."""
         page = self.pages.get(event.get('page'))
         if page and event['t'] > page.alerts_read_to: page.unseen_alerts.append(event)
