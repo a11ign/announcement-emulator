@@ -20,12 +20,12 @@ Guard pages, before and after, 159 then 160: 18113 193/193 both; 18137 93/93 bot
 
 ## 19018: the walk the figure was compared with
 
-The fleet's heading walk stopped on its step budget, and its landmark walk started where that left the caret. Foresay's sweep under the fleet's step plan has all the landmarks in the fleet's order; the measure compared its plain list, because the landmark walk did not itself stop on the budget. The landmarks are now compared with the planned walk then. The lists and frames are walked from the top of the page, so they are compared as before. A figure from before this change is not comparable with one from after it.
+The fleet's heading walk stopped on its step budget, and its landmark walk started where that left the caret. Foresay's sweep under the fleet's step plan has all the landmarks in the fleet's order; the measure compared its plain list, because the landmark walk did not itself stop on the budget. The landmarks are now compared with the planned walk then. The plan names the lists and frames with them; in the code they are walked from the top of the page, so they are compared as before, and their part is left to step 4. A figure from before this change is not comparable with one from after it.
 
 ## Not fixed
 
 - **18955**: Foresay's banner list holds one link more than the fleet's (an arrow picture), and its forward walk ends 7 links short of the fleet's. Which of the two makes the other was not established.
-- **18949**: the fleet's heading walk had a heading that the page's program finder shows before the page is scrolled and not after it. The page's content differed with its state, so nothing was changed.
+- **18949**: the fleet's heading walk had a heading that the page's program finder shows before the page is scrolled and not after it. With that heading the walk reaches its cap and goes on forward; without it Foresay's ends first, which makes all 8. The page's content differed with its state, so nothing was changed.
 - One stop on 19004 is told `off screen` where NVDA does not say it.
 
 ## Limits of the frame rule
