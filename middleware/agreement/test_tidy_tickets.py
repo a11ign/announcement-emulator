@@ -64,8 +64,8 @@ class Tickets(A11ignHome):
     def test_a_process_working_in_the_keys_worktree_keeps_them(self):
         folders = self.of_801(); self.github(merged=[merged('Closes A11-801')])
         worktree = os.path.join(self.d, 'repos', 'A11-801', 'emulator'); os.makedirs(worktree)
-        self.child_in(worktree)
-        self.assert_all_kept(folders, 'which works in a folder of A11-801')
+        process = self.child_in(worktree)
+        self.assert_all_kept(folders, f'in use by process {process.pid} (')
 
     def test_a_keep_file_and_a_link_from_elsewhere_keep_them(self):
         folders = self.of_801(); self.github(merged=[merged('Closes A11-801')])

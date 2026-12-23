@@ -86,7 +86,7 @@ def newest_in(path):
 
 
 def home_reasons(home, running):
-    reasons = [f'in use by process {p.pid} ({p.command})' for p in running if any(held == home or tidy_keeps.inside(held, home) for held in p.paths)]
+    reasons = tidy_keeps.used_by([p for p in running if any(held == home or tidy_keeps.inside(held, home) for held in p.paths)])
     if os.path.lexists(os.path.join(home, tp.KEEP_FILE)): reasons.append('marked to keep')
     if not merged(os.path.basename(home)): reasons.append('its scored results are not on origin/main')
     return reasons
@@ -104,7 +104,9 @@ def plan_of_home(home, now, keeps, running, sizes=True):
         if os.path.lexists(os.path.join(part, tp.KEEP_FILE)): held.append('marked to keep')
         if held: staying.append((part, '; '.join(held)))
         elif tp.may_remove(part, home, tidy_keeps.base()): targets.append(part)
-    if targets and now - max(map(newest_in, targets)) < tp.KEEP_DAYS * tp.DAY: return [], 0, [f'what would go changed less than {tp.KEEP_DAYS} days ago'], []
+    if targets and now - max(map(newest_in, targets)) < tp.KEEP_DAYS * tp.DAY:
+        later = f': {tp.size_text(sum(map(size, targets)))} goes later, of {names_text(home, targets)}' if sizes else ''
+        return [], 0, [f'what would go changed less than {tp.KEEP_DAYS} days ago{later}'], []
     return targets, sum(map(size, targets)), [], [(part, size(part), why) for part, why in staying]
 
 

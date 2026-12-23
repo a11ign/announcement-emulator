@@ -53,7 +53,41 @@ An out folder with a `keep` file and a `pass.json` that cannot be read stops the
 
 From any other pass go each build's `batches/` and `report.json`, `recordings.json`, `sweep-plans.json`, the out folders' `work/`, `replay-work/`, `replayed/`, `units/`, `only/<side>/work/`, and the `*.log` files. `dev-figure.*`, `pass.json`, `scored/` and every other file stay. Such a pass cannot be replayed, scored again or be BEFORE: give it a `keep` file while it still has to.
 
-`python3 middleware/agreement/dev_loop.py tidy` lists what would go, with sizes and why each kept pass is kept; `--apply` removes it. `DEV_LOOP_HOME` names another home. **The first removal in a home is made by hand:** until `tidy --apply` has run there, the end of a pass only says how much can go. A pass that finds less than 60 GB free says so before it reads.
+### The limit on a loop home (A11-907)
+
+The passes a home keeps may hold 30 GB together. Above that, a pass whose only keep reason is "ended less than 3 days ago" goes, oldest first, by the same list of names; a pass under 24 hours old is never taken, and the listing says when the limit cannot be met. In `cache/` and `projects/` the two newest Chromium builds stay, and in `mirror/` the newest version link.
+
+### The three areas of `tidy` (A11-907)
+
+`python3 middleware/agreement/dev_loop.py tidy` lists all three areas with sizes and why each kept thing is kept, and the folders of `~/.local/share/a11ign` that no rule knows. It removes nothing.
+
+| Area | What | Removed by |
+| --- | --- | --- |
+| home | the passes of `DEV_LOOP_HOME`, and the limit | `tidy --apply` (or `--area home`) |
+| tickets | ticket folders | `tidy --apply --area tickets` |
+| exams | `production-exam*` homes | `tidy --apply --area exams` |
+
+**The first removal is made by hand**, in each home, for its limit, and for each of the two other areas: until `--apply` has run there, the end of a pass removes nothing under that rule. After it, the end of a pass tidies the current home, every other loop home that has a `tidy.json`, and each area applied once. A pass that finds less than 60 GB free says so before it reads.
+
+The removal runs at idle disk priority, in batches of 200 files or 256 MB, waits while `/proc/pressure/io` says `some avg10` is over 20, and never follows a link. At the end of a pass it stops after 5 minutes and the next pass goes on.
+
+**Kept in every area:** what a process of this user is in; what `dev-loop-last-full.json` names; the saved pages a `rounds.txt` line or the frozen-pages service reads; what a link in another folder of `~/.local/share/a11ign` points into; a folder with a file `keep`.
+
+**Ticket folders** are `dev-loop-a11-<n>`, `a11-<n>` and, in `~/.cache/atomaut/tmp`, `run-t-a11-<n>` (each with an optional `-<suffix>`, and loose `a11-<n>-*` files there). They go when a merged pull request of `a11ign` closes the key at least 3 days ago, no open one names it, and nothing in the folders changed for 3 days. Without an answer from `gh` they stay. A git checkout in the top three levels with uncommitted changes or commits on no remote stays.
+
+**Exam homes** are cleared once `origin/main` holds `middleware/results/<home>/bars.txt` and what would go is 3 days old:
+
+| Kind | Rule |
+| --- | --- |
+| `hars/`, `snapshots/`, `index-before-*` | keep: the live pages have changed since |
+| `records*/`, `job*/`, `gate-job/`, top-level `*.json` | keep: the fleet's captures and the choice of pages |
+| `readings*/`, `macos-merged-*/`, `macos-partial/`, `score*/`, `units/`, `shots/` | keep: the held-out reading |
+| `recording-*.jsonl(.gz)` at any depth, `*.jsonl` in `rec` or `rec<n>` | remove: recordings |
+| `batches*/` | remove: merged into `readings/` |
+| `bundle/`, `pack/`, `mirror/`, `cache/`, `projects/` | remove: `production_exam.sh build` makes them again |
+| `macos-download/`, `macos-shards-*/` | remove once `macos-merged-<build>/` has a `report.json` for each build in them |
+| `*.log`, `serve.requests` | remove |
+| anything else | keep, and listed |
 
 ## A full pass
 

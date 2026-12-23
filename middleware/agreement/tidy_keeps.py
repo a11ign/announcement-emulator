@@ -60,6 +60,13 @@ def links_under(folder, depth=LINK_DEPTH):
         elif depth > 1 and entry.is_dir(follow_symlinks=False) and entry.name not in NOT_SEARCHED: yield from links_under(entry.path, depth - 1)
 
 
+def used_by(processes):
+    """One reason for the processes in a folder: the first of them, and how many more."""
+    if not processes: return []
+    more = f' and {len(processes) - 1} more' if len(processes) > 1 else ''
+    return [f'in use by process {processes[0].pid} ({processes[0].command}){more}']
+
+
 class Keeps:
     """Read once, then asked of each folder."""
     def __init__(self):

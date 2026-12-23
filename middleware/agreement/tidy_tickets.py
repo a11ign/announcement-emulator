@@ -55,12 +55,11 @@ def has_key(path, key): return any(part.lower() == key.lower() for part in path.
 
 def local_reasons(key, folders, keeps, running, now):
     """Why the folders of `key` stay, from this host alone."""
-    reasons = []
+    reasons = tidy_keeps.used_by([p for p in running if any(held == path or tidy_keeps.inside(held, path) for held in p.paths for path, _ in folders)
+                                  or (p.cwd and has_key(p.cwd, key))])
     for path, _ in folders:
-        reasons += [f'in use by process {p.pid} ({p.command})' for p in running if any(held == path or tidy_keeps.inside(held, path) for held in p.paths)]
         if any(os.path.basename(found) == tp.KEEP_FILE for found in top_levels(path)): reasons.append('marked to keep')
         reasons += keeps.of(path)
-    reasons += [f'in use by process {p.pid} ({p.command}), which works in a folder of {key}' for p in running if p.cwd and has_key(p.cwd, key)]
     if any(now - newest(path) < tp.KEEP_DAYS * tp.DAY for path, _ in folders): reasons.append(f'changed less than {tp.KEEP_DAYS} days ago')
     return list(dict.fromkeys(reasons))
 

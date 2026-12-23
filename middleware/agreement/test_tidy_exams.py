@@ -53,7 +53,7 @@ class Exams(A11ignHome):
         home = self.an_exam(); write(os.path.join(home, 'bundle', 'new'))
         out = self.run_tidy(*APPLY)
         self.assertEqual(self.there(home, GOES), list(GOES))
-        self.assertIn('changed less than 3 days ago', out)
+        self.assertRegex(out, r'changed less than 3 days ago: \d+\.\d MB goes later, of .*bundle')
 
     def test_macos_shards_without_a_merged_report_for_their_build_stay(self):
         home = self.an_exam(files=(f'macos-shards-{B}/shard-1/r', f'macos-download/x-{B}-shard-1/f', f'macos-merged-{A}/report.json', 'bundle/b'))
