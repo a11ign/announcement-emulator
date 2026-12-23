@@ -40,6 +40,21 @@ It reads the saved pages asked for and the guard pages (`agreement/guard-pages.t
 * **BEFORE** is the pass `--before` names, else the last full pass on the host: a `--full` pass that read and scored every build writes `~/.local/share/a11ign/dev-loop-last-full.json` (`only_pages.py remember <out dir>` names an earlier one). Both sides are scored now, by the working tree, from their readings. With neither, the run ends before it builds. The exit status says whether the reading and scoring worked, not whether the fix helped.
 * **`--record`** keeps the recordings beside `only.txt`, leaves `recordings/current` where it is, and prints the `replay_pass.sh` command that replays them.
 
+## What a pass leaves, and what is kept (A11-904)
+
+At its end a pass (not a `--score-only` run) tidies the older passes of its home. A pass is a `readings/pass-<n>` with the out folders in the home whose `pass.json` names it, or either one alone. These are kept whole:
+
+* the last full pass and the full pass before it, the one `recordings/current` points at, and any named in `dev-loop-last-full.json`;
+* one a process of this user is in (working folder, open file, argument, an argument whose `pass.json` names its readings, or `replay_pass.sh --pass <n>`);
+* one with a file `keep` in its reading or an out folder (its first line is shown as the reason);
+* one that ended less than 3 days ago.
+
+An out folder with a `keep` file and a `pass.json` that cannot be read stops the whole tidy, since the reading it keeps is not known.
+
+From any other pass go each build's `batches/` and `report.json`, `recordings.json`, `sweep-plans.json`, the out folders' `work/`, `replay-work/`, `replayed/`, `units/`, `only/<side>/work/`, and the `*.log` files. `dev-figure.*`, `pass.json`, `scored/` and every other file stay. Such a pass cannot be replayed, scored again or be BEFORE: give it a `keep` file while it still has to.
+
+`python3 middleware/agreement/dev_loop.py tidy` lists what would go, with sizes and why each kept pass is kept; `--apply` removes it. `DEV_LOOP_HOME` names another home. **The first removal in a home is made by hand:** until `tidy --apply` has run there, the end of a pass only says how much can go. A pass that finds less than 60 GB free says so before it reads.
+
 ## A full pass
 
 ```sh

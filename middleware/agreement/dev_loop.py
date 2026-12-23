@@ -10,6 +10,8 @@
     python3 dev_loop.py sweep-plans <pages.json> <out.json> <round dir> ... [--bind <address>]   the step plan the fleet made of each page of these rounds, for AE_SWEEP_PLANS; no file where none of them has one (A11-809)
     python3 dev_loop.py units  <work/held-out> <out.json>        every unit of the fleet's first capture in each reading's agreement.json, in the figure or not (A11-809)
     python3 dev_loop.py keep   <before dev-figure.json> <after dev-figure.json> [<second run's>]   the keep rule: exit 0 to keep a fix, 1 to drop it; with a second run, on the mean of the two
+    python3 dev_loop.py tidy   [--apply | --after-pass]          what the passes of $DEV_LOOP_HOME keep, and the removal of the rest (A11-904, tidy_passes.py)
+    python3 dev_loop.py free-space                               says so where the drive of $DEV_LOOP_HOME is low (A11-904)
     python3 dev_loop.py row    <pass> <cause> <pr> <after dev-figure.json> [--before <dev-figure.json>] [--workers n] [--wall t]   one row of the running table
 
 A `<scored dir>` is what `round.py report --out` and `round2_records.py bars` read: it holds held-out-pages.json, the round's records and passive-runs.json, and held-out/<build>/<reading>/{misses,rates}.json.
@@ -28,6 +30,7 @@ CLASS_BAR = 1.5        # percent of a reading's units: this ticket's, a margin o
 PRODUCTION_CLASS_BAR = 2
 BAND = scoring.BAND    # points: what the same pages moved with nothing changed but the run (round.py)
 TOP_CAUSES = 10
+DEFAULT_HOME = os.path.join('~', '.local', 'share', 'a11ign', 'dev-loop')      # where DEV_LOOP_HOME names none, as dev_loop.sh has it
 DEVELOPMENT = 'development'      # the label of the rounds that no --set names (A11-761 puts a retired exam's rounds under a label of their own)
 LINUX = 'devtools-linux'
 NARROW = 0.3      # points: a pass decided by less is read twice (the ticket's Decisions)
@@ -395,6 +398,14 @@ def table_row(number, cause, pr, before, after, workers, wall):
 
 # ---- the commands
 
+def loop_home(): return os.environ.get('DEV_LOOP_HOME') or os.path.expanduser(DEFAULT_HOME)
+
+
+def tidy_module():
+    import tidy_passes      # here: it takes only_pages.py's last full pass, which imports this module
+    return tidy_passes
+
+
 def figures_of(rounds, secondary=(), set_of=None):
     """(primary readings, secondary readings, text) of [(round name, bars)]: the rounds named in `secondary` are summed apart and reported after the others, which are the set a fix is judged on (the owner's decision of
     2026-12-15: the older rounds' captures are stale, so they are reported and never accept or reject a fix)."""
@@ -431,10 +442,14 @@ def main(argv):
     m = sub.add_parser('merge', help="one report and run summary of several runs"); m.add_argument('results'); m.add_argument('folders', nargs='+')
     k = sub.add_parser('keep'); k.add_argument('before'); k.add_argument('after'); k.add_argument('again', nargs='?', help="the pass's second run: the fix is judged on the mean of the two")
     t = sub.add_parser('row'); t.add_argument('number'); t.add_argument('cause'); t.add_argument('pr'); t.add_argument('after'); t.add_argument('--before'); t.add_argument('--workers', default='8'); t.add_argument('--wall', default='n/a')
+    y = sub.add_parser('tidy', help='list what the older passes keep and what can go').add_mutually_exclusive_group(); y.add_argument('--apply', action='store_true', help='remove it'); y.add_argument('--after-pass', action='store_true', help="dev_loop.sh's, at the end of a pass")
+    sub.add_parser('free-space', help='say so where the drive is low')
     a = ap.parse_args(argv)
     if a.command == 'pages':
         pages = dev_pages(a.rounds); write_json(a.out, pages)
         print(f"{len(pages['sample'])} development pages from {', '.join(pages['rounds'])}")
+    elif a.command == 'tidy': return tidy_module().tidy(loop_home(), a.apply, a.after_pass)
+    elif a.command == 'free-space': return tidy_module().free_space(loop_home())
     elif a.command == 'pages-file': print(round_pages_file(a.round))
     elif a.command == 'only':
         try: narrowed = only_ports(load(a.pages), a.ports)
