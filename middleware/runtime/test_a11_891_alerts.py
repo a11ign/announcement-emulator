@@ -2,7 +2,7 @@
 
 Chromium raises the alert event for an alert that is new to its tree (`ui/accessibility/ax_event_generator.cc` at 153.0.8010.12, 156.0.8078.4, 159.0.8154.6 and 160.0.8195.19): one added (`OnAtomicUpdateFinished`),
 one shown (`OnIgnoredChanged`), or a node that has become one (`OnRoleChanged`), and not for text put into one. `fixtures/a11-891` holds a recording of each case."""
-import os, sys, unittest
+import os, sys, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -25,6 +25,33 @@ class TheAlertsOfATree(unittest.TestCase):
 
     def test_a_frames_nodes_are_told_from_the_pages(self):
         self.assertEqual(predict.frames_of({'nodes': [{'uid': 3}, {'uid': frame_tree.FRAME_BASE * 2 + 3}]}), {0, 2})
+
+
+class Page:
+    """The predictor's bookkeeping of alerts, without NVDA: `say` stands for what it speaks."""
+    def __init__(self):
+        self.page = predict.Page(0); self.spoken = []
+        self.predictor = types.SimpleNamespace(pages={0: self.page}, speak=lambda cause, t, *rest: self.spoken.append(t), node_info=lambda node: None)
+
+    def tree(self, t, ms, *alerts):
+        nodes = [{'ix': 0, 'uid': 0, 'role': 'rootWebArea', 'childrenIx': list(range(1, len(alerts) + 1))}, *({'ix': i + 1, 'uid': uid, 'role': 'alert'} for i, uid in enumerate(alerts))]
+        predict.Predictor.alert_the_new(self.predictor, self.page, {'t': t, 'ms': ms, 'nodes': nodes, 'focusIx': -1}, t)
+
+    def appears(self, t): predict.Predictor.appeared(self.predictor, {'page': 0, 't': t})
+
+
+class AnAlertThatThePageSawAppear(unittest.TestCase):
+    def test_a_tree_that_shows_it_answers_for_it_though_its_read_began_just_before(self):
+        for told_first in (True, False):
+            page = Page()
+            if told_first: page.appears(101)
+            page.tree(100, 5, 7)
+            if not told_first: page.appears(101)
+            self.assertEqual((page.page.unseen_alerts, page.spoken), ([], [100]))
+
+    def test_it_is_kept_where_the_tree_read_began_before_it_and_shows_no_new_alert(self):
+        page = Page(); page.appears(101); page.tree(100, 5)
+        self.assertEqual([e['t'] for e in page.page.unseen_alerts], [101])
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")

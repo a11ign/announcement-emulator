@@ -161,12 +161,13 @@ LISTENER = r"""(() => {
   }).observe(document, {childList: true, subtree: true, characterData: true});
 
   // The alerts that are shown, so that one that appears is told with its words at once: NVDA's alert handler answers from the tree (predict.py `alert_the_new`), and a test that ends on the change closes
-  // the page before the tree is read. An alert the page already had when this ran is not one that appears, and text put into a shown one is the live-region rules'.
+  // the page before the tree is read. What the page already had when this ran is not told here (the first tree answers for it), and text put into a shown alert is the live-region rules'.
+  const shownText = el => words([...el.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType === 1 && visible(n) && n.getAttribute('aria-hidden') !== 'true' ? shownText(n) : '').join(' '));
   const shownAlerts = () => new Set([...document.querySelectorAll('[role="alert"]')].filter(el => visible(el) && !el.closest('[aria-hidden="true"]')));
   let alerts = shownAlerts();
   const tellAlerts = () => {
     const now = shownAlerts();
-    for (const el of now) if (!alerts.has(el) && words(el.textContent)) send({e: 'alert', text: words(el.textContent)});
+    for (const el of now) if (!alerts.has(el) && shownText(el)) send({e: 'alert', text: shownText(el)});
     alerts = now;
   };
 

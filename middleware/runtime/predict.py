@@ -424,7 +424,7 @@ class Walk:
 class Page:
     def __init__(self, uid):
         self.uid = uid; self.last = None; self.root_uid = None; self.url = None; self.spoke_load = False; self.focus_uid = None; self.focus_name = None; self.focus_sampled = None      # `focus_name`: what the browser named the focused node once it had the focus, where the tree read it with none (`named_on_focus`); `focus_sampled`: the focus last moved by the tree's own focus (`sampled_focus`), `'told'` or `'silent'`, and the page's `focusin` for that element is still to come
-        self.alerts = set(); self.frames = {0}      # the alerts of the last loaded tree and the frames it held (`alert_the_new`)
+        self.alerts = set(); self.frames = {0}; self.alerts_read_to = 0      # the alerts of the last loaded tree and the frames it held, and the time up to which trees answer for an alert that appeared (`alert_the_new`)
         self.unseen_alerts = []      # alerts the page script saw appear, and no tree read since has shown (`say_unseen_alerts`)
         self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None
         self.dialogs = DialogLog()      # the dialogs the page opened and closed while it was walked, as the fleet's capture records them (dialog_events.py); told when the document or the run ends
@@ -936,7 +936,7 @@ class Predictor:
         if new_document:
             if page.last is not None and page.spoke_load: self.answer_before_replacing(page, snap)
             self.say_unseen_alerts(page, unless_of=snap)
-            page.alerts = set(); page.frames = {0}
+            page.alerts = set(); page.frames = {0}; page.alerts_read_to = 0
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
@@ -974,7 +974,7 @@ class Predictor:
             self.name_the_focus(page)
             if not page.reports_focus: self.sampled_focus(page, snap, t)      # no page script is telling of the focus: the tree's focus, as of this snapshot
             elif (focus_node(snap) or {}).get('uid') == page.focus_uid: self.speak('state', t, page, self.node_info(focus_node(snap)), lambda: self.doc.settle(acted=True))
-            self.alert_the_new(page, snap, t)
+            self.alert_the_new(page, page.last, t)      # `page.last`: the tree as it names the focus (`name_the_focus`)
         self.drop_trees(page, t)
 
     def name_the_focus(self, page):
@@ -1045,7 +1045,8 @@ class Predictor:
         found = alerts_of(snap)
         new = [node for key, node in found.items() if key not in page.alerts and node['uid'] // frame_tree.FRAME_BASE in page.frames]
         page.alerts = set(found); page.frames = frames_of(snap)
-        page.unseen_alerts = [e for e in page.unseen_alerts if e['t'] > snap['t']]      # this tree was read after they appeared, and answers for them
+        page.alerts_read_to = max(page.alerts_read_to, snap['t'] + (snap.get('ms', 0) if new else 0))      # a tree answers for what appeared before its read began, and one that shows a new alert for what appeared while it was read
+        page.unseen_alerts = [e for e in page.unseen_alerts if e['t'] > page.alerts_read_to]
         for node in new:
             self.speak('alert', t, page, self.node_info(node), lambda: self.event_alert(page, snap, node))
 
@@ -1099,7 +1100,7 @@ class Predictor:
     def appeared(self, event):
         """An alert the page script saw appear: kept until a tree shows it (`alert_the_new`), and said from these words where none does (`say_unseen_alerts`)."""
         page = self.pages.get(event.get('page'))
-        if page and page.last is not None and event['t'] >= page.last['t']: page.unseen_alerts.append(event)
+        if page and event['t'] > page.alerts_read_to: page.unseen_alerts.append(event)
 
     def note_page_time(self, t):
         """The latest time the pages have given the predictor (a tree's, or an accepted event's), as the recording or the runtime dated it: what `refuse_event` dates its record by."""
