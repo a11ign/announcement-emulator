@@ -7,6 +7,6 @@ The first command needs Playwright's Chromium; neither needs the NVDA source or 
 Acceptance:
 
 ```bash
-cd middleware/sample-suite && ../node_modules/.bin/playwright test --config playwright.plain.config.ts --project=fixtures as-captured && cd ../..
+pnpm -C middleware exec playwright test --config sample-suite/playwright.plain.config.ts --project=fixtures as-captured
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_*_walk.py'
 ```
