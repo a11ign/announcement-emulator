@@ -15,6 +15,8 @@ for spec in "$@"; do
   r1="${reports%%,*}"; r2="${reports#*,}"
   python3 "$HERE/measure.py" --fleet "$FLEET" --pages "$PAGES" --passive "$r1" "$r2" --include-unstable --tolerate-census --out "$WORK/$reading" > /dev/null
   python3 "$HERE/measure.py" --fleet "$FLEET" --pages "$PAGES" --passive "$r1" "$r2" --include-unstable --tolerate-census --second --out "$WORK/$reading-second" > /dev/null
+  # one report given twice is one run: compare_builds.py then cannot tell what the builds differ in from what the run differs in (A11-875)
+  if [ "$r1" = "$r2" ]; then echo '{"oneRun": true}' > "$WORK/$reading-second/one-run.json"; else rm -f "$WORK/$reading-second/one-run.json"; fi
   python3 "$HERE/round.py" blocked "$r1" > "$WORK/$reading/blocked.json"
   echo "$reading: $(grep '^all channels' "$WORK/$reading/agreement.txt" | tail -1); unfinished: $(cat "$WORK/$reading/blocked.json")"
 done

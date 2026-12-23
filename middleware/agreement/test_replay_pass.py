@@ -85,7 +85,7 @@ class Refusal(unittest.TestCase):
             with contextlib.redirect_stderr(err): code = rp.refuse_command(readings, '/out', root)
             self.assertEqual(code, 1)
             self.assertIn('changed: runtime/cdp.py, runtime/incremental.py', err.getvalue())
-            self.assertIn('re-record: dev_loop.sh /out --record', err.getvalue())
+            self.assertIn('re-record: dev_loop.sh /out --only <pages> --record (or --full "<why>" --record for the whole set)', err.getvalue())
 
     def test_a_pass_that_was_not_recorded_is_refused_by_name(self):
         with tempfile.TemporaryDirectory() as d, self.assertRaisesRegex(SystemExit, 'was not read with dev_loop.sh --record'): rp.read_index(d)

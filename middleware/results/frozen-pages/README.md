@@ -219,7 +219,7 @@ To run it again, from the repository's root (`<address>` is the agents host's LA
 
 ```sh
 export FROZEN_HOME=~/.local/share/a11ign/<your ticket>-frozen-pages
-DEV_LOOP_HOME=$FROZEN_HOME middleware/agreement/dev_loop.sh $FROZEN_HOME/live-pass      # one pass of A11-627's loop: it builds the package and makes a project for each Chromium build. Its pages are live ones, so it serves nothing and needs no server or serve.json (it reads or serves frozen pages only for a pages file naming capture-host)
+DEV_LOOP_HOME=$FROZEN_HOME middleware/agreement/dev_loop.sh $FROZEN_HOME/live-pass --full "<why>"      # one pass of A11-627's loop: it builds the package and makes a project for each Chromium build. Its pages are live ones, so it serves nothing and needs no server or serve.json (it reads or serves frozen pages only for a pages file naming capture-host)
 python3 middleware/agreement/frozen_pages.py dev $FROZEN_HOME/dev-pages.json middleware/results/agreement-round-4 middleware/results/agreement-round-2 middleware/results/agreement-round-3 --captured-only agreement-round-4
 middleware/agreement/frozen_pages.sh record $FROZEN_HOME/dev-pages.json      # a FROZEN_HOME of your own: it refuses the shared one (see "The shared server")
 middleware/agreement/frozen_pages.sh serve-start --own <address> <port from 18300>

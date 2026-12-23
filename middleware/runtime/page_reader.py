@@ -12,7 +12,7 @@ stdout: {"attached": true}                                    the page is this p
         {"want": "loadComplete"}                              a document has loaded: the runtime's connection hears it too, but not always
         {"gone": "..."}                                       the page, or the browser, is no more: the last line there is
 
-It connects to the browser at once, so that it can be kept as a spare, and ends when its page goes, when its stdin does or when the browser does. `PageReaders` is the runtime's side of it.
+It connects to the browser at once, so that it can be kept as a spare, and ends when its page goes, when its stdin does (after `sweeper.CHILD_END_WAIT` seconds, even in the middle of a read) or when the browser does. `PageReaders` is the runtime's side of it.
 """
 import os, sys
 
@@ -122,6 +122,7 @@ class PageProcess:
         def when_idle():
             self.idle.wait(READ_LIMIT)
             sweeper.end_children([self.child])
+            self.nodes = []      # `PageReaders.started` still names the process: the page's last tree does not stay with it
         threading.Thread(target=when_idle, daemon=True, name='page-reader-end').start()
 
 
@@ -299,10 +300,8 @@ def main():
             with writing: protocol.write(line); protocol.flush()
         except OSError: sweeper.leave()      # the runtime has gone: there is no one to tell
     inbox = queue.Queue(); closed = threading.Event()
-    def listen():
-        for line in sys.stdin: inbox.put(json.loads(line))
-        closed.set(); inbox.put(None)
-    threading.Thread(target=listen, daemon=True, name='stdin').start()
+    def ended(): closed.set(); inbox.put(None)
+    sweeper.read_input(lambda line: inbox.put(json.loads(line)), ended, sweeper.CHILD_END_WAIT)
     try: serve(inbox, say, args.cdp, args.verify, closed)
     except Exception: traceback.print_exc()
     sweeper.leave()      # not by returning: the thread that reads stdin may hold its lock, which the interpreter's own end would wait for and abort on

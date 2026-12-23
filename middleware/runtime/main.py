@@ -8,6 +8,7 @@ stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
     {"type": "drained", "id": n, "stats": {...}}                the answer to a drain
 The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no-sweeps`: a sweep in this one would hold up the reading of every tree.
 stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags), {"cmd": "quit"}.
+The end of stdin is a quit, and the process is ended END_WAIT seconds after it whatever it is doing, a drain too: a test process that was killed leaves no runtime behind (A11-871). A quit alone sets no clock.
 AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646).
 
 This is GPL code, as the emulator is. The middleware that starts it is a separate program and never imports it (ADR 0047, Decision 3).
@@ -18,8 +19,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import import_trace; import_trace.install()      # first, so that an import that fails is in the trace; only when ANNOUNCEMENT_EMULATOR_IMPORT_TRACE is set: what the run read from the bundle (A11-231)
 import argparse, http.server, json, queue, threading, time
+from sweeper import read_input
 QUIET = 0.25      # seconds without anything new before a drain takes the queue as complete
 REORDER_WAIT = 0.4      # how long a snapshot is held for the one before it, which was posted first and may arrive second
+END_WAIT = 2      # seconds the runtime is given to end after its input has: with the CHILD_END_WAIT of its own processes (sweeper.py), under the 5 s within which a killed run leaves nothing (A11-871)
 DRAIN_LIMIT = 10      # seconds a drain waits at most for the browser's side: more than a `Resolution` waits (1.5 s) and a first read is given (6 s)
 
 
@@ -49,11 +52,14 @@ def start_sweeper(sweeps, inbox):
     return sweeper.Sweeper(lambda result: inbox.put(('swept', result, time.time())))
 
 
+BUSY_HOLD = 10      # seconds a tree being read may hold a state open past its quiet (A11-875): a page that keeps a read wanted would otherwise be swept by the drain alone, and get no late sweep
+
+
 def idle(predictor, cdp_busy, held, now):
     """What the runtime does when nothing has come: it answers what has waited long enough, and runs or sends one sweep, between two events. Nothing is answered while the browser's side still has something to give:
     the tree being read may hold the element that the one before it does not."""
     if not (held or cdp_busy): predictor.settle_events(now)
-    if not held: predictor.settle_states(now)
+    if not held: predictor.settle_states(now - BUSY_HOLD if cdp_busy else now)      # a tree being read may show that the page had not stopped (A11-875: the full page's read began 1.6 s before it arrived)
     if may_sweep(cdp_busy, predictor.awaiting_tree(now), held): predictor.run_sweep()
 
 
@@ -251,7 +257,9 @@ def main():
     def send(message): protocol.write(json.dumps(message, separators=(',', ':')) + '\n'); protocol.flush()
     inbox = queue.Queue()
     server = Collector(('127.0.0.1', args.port), make_handler(inbox)); threading.Thread(target=server.serve_forever, daemon=True).start()
-    threading.Thread(target=lambda: [inbox.put(('cmd', json.loads(line), time.time())) for line in sys.stdin if line.strip()] or inbox.put(('cmd', {'cmd': 'quit'}, time.time())), daemon=True).start()
+    def command(line):
+        if line.strip(): inbox.put(('cmd', json.loads(line), time.time()))
+    read_input(command, lambda: inbox.put(('cmd', {'cmd': 'quit'}, time.time())), END_WAIT)
     t0 = time.time()
     sweeper = start_sweeper(not args.no_sweeps, inbox)      # before the boot here, so that the two boot side by side
     import predict      # NVDA's boot: seconds

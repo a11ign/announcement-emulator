@@ -406,7 +406,9 @@ class Cdp(Devtools):
                 self._send('Target.setDiscoverTargets', {'discover': True})
                 while True: self._handle(json.loads(self.ws.recv()))
             except (ConnectionError, OSError): pass
-            finally: self.ws.close(); self._abandon_replies()
+            finally:
+                self.ws.close(); self._abandon_replies()
+                if not self.stopped: self._detach_all()      # the pages of a browser that has gone are closed ones, and are let go before it is reached again
 
     def _handle(self, m):
         if 'id' in m: return self._answered(m)
@@ -420,15 +422,8 @@ class Cdp(Devtools):
             self._install(m['params']['sessionId'], m['params']['targetInfo']['targetId'])
         elif method == 'Target.targetCreated' and m['params']['targetInfo']['type'] == 'page' and m['params']['targetInfo']['targetId'] not in self.installed:
             self._send('Target.attachToTarget', {'targetId': m['params']['targetInfo']['targetId'], 'flatten': True})
-        elif method == 'Target.detachedFromTarget':      # a page that is closed answers nothing more: what is waiting for it is told so
-            gone = m['params'].get('sessionId')
-            frame = self.frames.pop(gone, None)
-            if frame and self.focus_frame.get(frame['page']) == gone: self.focus_frame.pop(frame['page'], None)      # a frame that is gone holds the focus no more
-            page = (self.generation, self.target_of.pop(gone, None))
-            self.readers.pop(page, None)      # its uids are of no use to a page that is gone
-            if self.page_readers: self.page_readers.drop(page)
-            with self.wake: self.wanted.pop(gone, None)
-            self._fail_session(gone)
+        elif method == 'Target.detachedFromTarget': self._detached(m['params'].get('sessionId'))
+        elif method == 'Target.targetDestroyed': self._forget_target(m['params'].get('targetId'))      # a late `targetInfoChanged` can put the address back after the detach
         elif method in ('Runtime.executionContextCreated', 'Runtime.executionContextDestroyed', 'Runtime.executionContextsCleared'): self._track_context(m)
         elif method == 'Page.javascriptDialogOpening' and m['params'].get('type') != 'beforeunload':      # a native alert, confirm or prompt: not in the DOM, so the page cannot tell of it. Not a `DialogEvent` (its role is a DOM one); a mark of its own (dialog_events.py)
             target = self.target_of.get(m.get('sessionId'))
@@ -455,6 +450,43 @@ class Cdp(Devtools):
             if target is not None: event['page'] = self._page_number(self.generation, target)
             if event.get('e') == 'focusin' and type(event.get('seq')) is int: self._resolve(session, m['params'].get('executionContextId'), event)      # told on, and the tree read, once the browser has said which DOM node it is
             else: self._deliver(event); self._want(session, event.get('e'))
+
+    def _detached(self, gone):
+        """A page or frame that is closed answers nothing more: what waits for it is told so, and nothing is kept of it. With the last session of a page the predictor is told that the page has closed (`closed`, once, and only of a
+        page it has heard of: one with a number). A tree read in flight is let finish, as it may be the page's only one (`_serve`)."""
+        frame = self.frames.pop(gone, None)
+        if frame and self.focus_frame.get(frame['page']) == gone: self.focus_frame.pop(frame['page'], None)      # a frame that is gone holds the focus no more
+        its_frames = [session for session, held in self.frames.items() if held['page'] == gone]
+        with self.wake:      # with `_serve`, which numbers a page under this lock: one of the two tells of the close
+            target = self.target_of.pop(gone, None)
+            closed = target is not None and not self._attached(target)
+            number = self.page_numbers.get((self.generation, target)) if closed else None
+        self._drop_reader((self.generation, target))
+        sessions = (gone, *its_frames)
+        for session in sessions: self._fail_session(session)
+        for session in sessions: self._forget_session(session)      # after what waited has been told: an answer that ends a `Resolution` asks for a tree again
+        if closed: self._forget_target(target)
+        if number is not None: self._tell_closed(number)
+
+    def _detach_all(self):
+        for session in list(self.target_of): self._detached(session)
+
+    def _attached(self, target): return target in list(self.target_of.values())
+
+    def _drop_reader(self, page):
+        self.readers.pop(page, None)      # its uids are of no use to a page that is gone
+        if self.page_readers: self.page_readers.drop(page)
+
+    def _forget_session(self, session):
+        with self.wake:
+            for held in (self.wanted, self.hints, self.visited, self.contexts, self.heard_load): held.pop(session, None)
+            self.loaded.discard(session)
+        for held in (self.frames, self.frame_count, self.focus_frame, self.facts_asked): held.pop(session, None)
+
+    def _forget_target(self, target):
+        self.installed.discard(target); self.url_of.pop(target, None)
+
+    def _tell_closed(self, number): self._deliver({'e': 'closed', 't': round(time.time() * 1000), 'page': number})
 
     def _deliver(self, event, pending=False):
         """Hands an event to `on_event` in the order the page made them: one that waits for the browser's answer (a `focusin`, see `Resolution`) holds back the events after it, so that a key typed after a focus move is heard after it. Returns the entry to `_release`."""
@@ -508,6 +540,7 @@ class Cdp(Devtools):
 
     def _process_wants(self, session, why):
         """What a page's process says: the page is to be read again. Of a load it says what this connection may not have heard (it did not ask for the page's tree, which the browser says a load of it for); the same load is not read twice."""
+        if session not in self.target_of: return      # the page has been closed: nothing is kept of it
         if why == 'loadComplete':
             with self.wake:
                 if time.time() - self.heard_load.get(session, 0) > LOAD_SAID_TWICE: self.loaded.add(session)
@@ -617,20 +650,29 @@ class Cdp(Devtools):
         """Reads one page's tree and hands it on. Returns how long the read took, or 0 where there is no tree to hand on."""
         target = self.target_of.get(session)
         if target is None: return 0
-        started = time.time(); generation = self.generation; cost = {}
+        generation = self.generation
+        try: return self._read_and_hand_on(session, target, generation, why)
+        finally:
+            if not self._attached(target): self._drop_reader((generation, target))      # closed while it was read, however the read ended: a reader may have been taken for it since `_detached`
+
+    def _read_and_hand_on(self, session, target, generation, why):
+        started = time.time(); cost = {}
         try: converted = self._read_frame(session, self._read(session, target, generation, cost), cost)
         except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError) as e: return self._read_failed(generation, target, e)      # the page is gone, or navigating: the next note reads it again
         except Exception as e:      # a tree this cannot convert is one tree lost, and not the end of the trees
             import traceback; traceback.print_exc(); return self._read_failed(generation, target, e)
         if generation != self.generation: return 0
         if len(converted['nodes']) <= 1: return 0      # a document with nothing in it yet (the blank page a navigation starts from): its language, which the page has not set yet, would be taken for the page's
-        number = self._page_number(generation, target)
         took = time.time() - started
-        if PROFILE_LOG: self._profile(number, sorted(w for w in why if w), took, cost)
         with self.wake:      # numbered and handed on in one step: `Ordered` (main.py) starts from the first number it is given, and drops a lower one that comes after it
+            unheard = (generation, target) not in self.page_numbers
+            number = self._page_number(generation, target)
+            closed = not self._attached(target)      # closed while it was read
             self.seq += 1
             self.on_tree({'kind': 'snap', 'seq': self.seq, 't': round(started * 1000), 'page': number, 'why': sorted(w for w in why if w), 'ms': round(took * 1000, 1), **converted})
-        if self.on_facts: self._ask_page_facts(session, converted, {'t': round(started * 1000), 'page': number, 'url': converted['url']})
+        if PROFILE_LOG: self._profile(number, sorted(w for w in why if w), took, cost)
+        if closed and unheard: self._tell_closed(number)      # `_detached` found no number to tell of
+        if self.on_facts and not closed: self._ask_page_facts(session, converted, {'t': round(started * 1000), 'page': number, 'url': converted['url']})
         return took
 
     def _ask_page_facts(self, session, tree, of):

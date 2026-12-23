@@ -1,7 +1,7 @@
 """A11-876: a few pages of the development set scored BEFORE and AFTER a change, so that a fix is checked on the pages it is for without a full pass. What it prints is of these pages only, never the figure: it writes no
 dev-figure.json, no scored/ of a pass and no rate summed over the pages.
 
-    python3 only_pages.py select   <ports | worst:<n> | cause:<name>> [--before <out dir>]   three lines: the BEFORE pass's out dir, the ports asked for, the guard ports beside them
+    python3 only_pages.py select   <ports | worst:<n> | cause:<name>> [--before <out dir>] [--out <out dir>]   three lines: the BEFORE pass's out dir, the ports asked for, the guard ports beside them
     python3 only_pages.py select   <selector> --replay <recordings dir> [--before <out dir>] [--out <out dir>]   one line: the ports asked for, checked before anything is replayed
     python3 only_pages.py score    <out dir> --readings <dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--replay <recordings dir>]
     python3 only_pages.py remember <out dir>                                     names a full pass as the last one on this host, the default BEFORE
@@ -502,6 +502,7 @@ def main(argv):
             print(','.join(map(str, asked)))
         elif a.command == 'select':
             before, asked, guard = selection(a.selector, a.before)
+            if a.out: refuse_out_dir(os.path.abspath(a.out), before)
             print(f'--only: {len(asked)} pages asked for, {len(guard)} guard pages beside them', file=sys.stderr)
             print('\n'.join([before['out'], ','.join(map(str, asked)), ','.join(map(str, guard))]))
         elif a.command == 'score': print(score(a.out, a.readings, a.only, a.before, a.replay))

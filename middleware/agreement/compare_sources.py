@@ -66,8 +66,9 @@ def key(row): return (row['address'], row['channel'], row['i'])
 class Reading:
     """The rows of one `agreement.json`, indexed: the first fleet capture against the first run (`main`), against the second capture (`fleet`), and the runs against each other."""
 
-    def __init__(self, name, agreement):
+    def __init__(self, name, agreement, one_run=False):
         self.name, self.status = name, agreement['status']
+        self.one_run = one_run      # a `-second` reading made from the first run's report: it says nothing of what another run would predict (compare_builds.py, A11-875)
         self.main = {key(r): r for r in agreement['rows'] if r['kind'] == 'fleet-vs-passive'}
         self.fleet = {key(r): r for r in agreement['rows'] if r['kind'] == 'fleet-vs-fleet'}
         self.runs_differ = {(r['address'], r['channel']) for r in agreement['rows'] if r['kind'] == 'passive-vs-passive' and not r['ok']}
