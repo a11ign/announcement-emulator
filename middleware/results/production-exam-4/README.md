@@ -111,3 +111,9 @@ python3 middleware/agreement/frozen_pages.py set-clock-from-records ~/.local/sha
 ```
 
 27 snapshots got the earliest `capturedAt` of their page's records (2026-12-19T19:26:53.772Z to 2026-12-19T19:55:48.081Z); 15 of the 42 snapshots have no record and have no clock, as before. `frozen_pages.py serve` on the home prints `ready 42 pages, 27 with a clock, 0 with frozen timers`. The fleet's records and the pages' bytes are unchanged; only Foresay's reading moves. Timers are not frozen here: the records were captured with live timers.
+
+## The home's score was made again (A11-893)
+
+The home's table of units (`units/README.md`) could not be built: `readings/macos` had been replaced at 23:13Z on 2026-12-19 by A11-744's later macOS readings, and `measure.py` had changed since the score. On 2026-12-23 the scored macOS readings were put back (from `macos-merged-<build>/held-out/`) and the home was scored again with the measure of that day, only to build the table. Nothing was deleted: the earlier score is in the home's `score-before-a11-893/`, the replaced readings in `readings-replaced-a11-893/`.
+
+**The figures and the verdict above do not change**: they were made with the measure of the scoring day. The home's `score/` now holds other ones, so do not quote them as the exam's. Linux frozen reads 93.0% on 159 (2180 of 2345) and 92.9% on 160 (2179 of 2345) there, against 92.8% and 92.8% above, because the measure changed.

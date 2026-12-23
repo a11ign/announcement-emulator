@@ -120,7 +120,7 @@ Platform units are 3.1% to 4.2% of macOS's units, over the 1% at which the plan 
 
 ## How each file was made
 
-Under `~/.local/share/a11ign/production-exam-4/macos-gap/` on the agents host (never committed). F-def, L-live and L-live-2 are `production_exam.sh read` readings under their own `FROZEN_HOME`, so #151's readings and scores were not touched: F-def with `FROZEN_RECORDS_DIR=/nonexistent` and its own `frozen_pages.sh serve-start --own`, L-live and L-live-2 with `read live`, all with `SHARDS=2` and `AE_RECORD=<file>-%p.jsonl`; each was scored with `production_exam.sh score` and `units/build_units.py`. Then:
+Under `~/.local/share/a11ign/production-exam-4/macos-gap/` on the agents host (never committed). F-def, L-live and L-live-2 are `production_exam.sh read` readings under their own `FROZEN_HOME`, so #151's scores were not touched: F-def with `FROZEN_RECORDS_DIR=/nonexistent` and its own `frozen_pages.sh serve-start --own`, L-live and L-live-2 with `read live`, all with `SHARDS=2` and `AE_RECORD=<file>-%p.jsonl`; each was scored with `production_exam.sh score` and `units/build_units.py`. The home's `readings/macos` was in fact replaced at 23:13Z by A11-744's later macOS readings, and A11-893 put #151's back. The later ones are in the home's `readings-replaced-a11-893/` (`home-live3`, scored from them, links there) and the score of #151's day is in `score-before-a11-893/` (`base` links there). Then:
 
 ```
 python3 agreement/macos_gap.py chain --pages results/production-exam-4/frozen-pages.json --reading F-rec=<units.jsonl>@frozen --reading F-def=<units.jsonl>@frozen --reading L-live=<units.jsonl>@live --reading M-live=<units.jsonl>@macos

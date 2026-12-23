@@ -19,6 +19,7 @@ FROZEN_HOST = 'http://capture-host:'
 PAGE_DRIFT_DIALOG = 'page drift: dialog'
 ONE_SIDED = ('fleet only', 'foresay only')
 NEVER = float('inf')
+RUN_TIMES = ('startedAt', 'finishedAt')      # what tells one run from another: its `times.json` has them, and the score copies them into passive-runs.json. A replay keeps its recording's, so `places_of` alone tells two replays apart
 KEYS = {'title': 'load', 'stops': 'Tab', 'field': 'click', 'headings': 'h', 'landmarks': 'd', 'formFields': 'f', 'graphics': 'g', 'links': 'k', 'lists': 'l', 'frames': 'm'}      # `typed`: the digit itself
 OFF_SCREEN = ', off screen'
 SAID_BESIDE = ('visited', 'clickable', 'off screen', 'focused', 'selected', 'expanded', 'collapsed', 'checked', 'not checked', 'pressed', 'not pressed')      # of a control, and no part of which one it is
@@ -56,6 +57,16 @@ def report_of(scoring, build, reading):
         path = os.path.join(folder, build, 'report.json'); times = os.path.join(folder, build, 'times.json')
         if os.path.exists(path) and (not os.path.exists(times) or load(times).get('reading') == reading): return path
     raise FileNotFoundError(2, f'no {reading} report of {build}', os.path.join(scoring.readings[0], build, 'report.json'))
+
+
+def refuse_replaced(scored_run, path, which):
+    """Stops the build where the report at `path` is of another run than the one that was scored: none of its units is then one the score knows. A run or a `times.json` without both times says nothing of which it is, and is left to `places_of`."""
+    times = os.path.join(os.path.dirname(path), 'times.json')
+    there = load(times) if os.path.exists(times) else {}
+    if any(name not in run for run in (scored_run, there) for name in RUN_TIMES): return
+    if all(scored_run[name] == there[name] for name in RUN_TIMES): return
+    scored, found = (' to '.join(run[name] for name in RUN_TIMES) for run in (scored_run, there))
+    sys.exit(f'build_units.py: the readings were replaced after the score: {which}: the score was made from the reading of {scored}, and the one in {os.path.dirname(path)} is of {found}')
 
 
 # ---- what stands against a unit
@@ -110,7 +121,7 @@ def scored_places(channel, compared, predicted):
 
 
 def places_of(rows, lists):
-    """{(channel, i): place in the predicted list} for the compared units of one page. A report whose words at that place are not the ones the unit was scored with is not the report that was scored."""
+    """{(channel, i): place in the predicted list} for the compared units of one page. Words at that place other than the ones the unit was scored with stop the build: the score was made with another measure, or from another report."""
     by_channel = collections.defaultdict(list)
     for row in rows:
         if row['kind'] in COMPARED: by_channel[row['channel']].append(row)
@@ -120,7 +131,7 @@ def places_of(rows, lists):
         predicted = lists.get(channel, [])
         for position, place in scored_places(channel, compared, predicted).items():
             row = compared[position]
-            if row['predicted'] != predicted[place]: sys.exit(f"build_units.py: the report is not the one that was scored: {row['address']} {channel} {row['i']} was scored with other words")
+            if row['predicted'] != predicted[place]: sys.exit(f"build_units.py: the report is not the one that was scored: {row['address']} {channel} {row['i']} was scored with other words: the score was made with another measure, or from another report; score the pass again")
             found[(channel, row['i'])] = place
     return found
 
@@ -300,9 +311,11 @@ class Reading:
         folder = os.path.join(build, reading)
         self.agreement = load(os.path.join(scoring.work, 'held-out', folder, 'agreement.json'))
         self.figure = load(os.path.join(scoring.scored, 'held-out', folder, 'misses.json'))
-        self.predictions = measure.passive_predictions(load(report_of(scoring, build, reading)))
-        self.misses = {(m['address'], m['channel'], m['i']): m for m in self.figure['misses']}
         self.run = of_round['runs'][(reading, build)]
+        report = report_of(scoring, build, reading)
+        refuse_replaced(self.run, report, f'{scoring.round}, {reading}, {build}')
+        self.predictions = measure.passive_predictions(load(report))
+        self.misses = {(m['address'], m['channel'], m['i']): m for m in self.figure['misses']}
         self.walks, self.captures, self.bind, self.proof = of_round['walks'], of_round['captures'], of_round['bind'], of_round['proof']
 
     def class_of(self, miss):
