@@ -1,0 +1,81 @@
+{
+ "patterns": [
+  {
+   "id": "entry-words",
+   "title": "A heading said with other entry words on the second pass",
+   "cause": "On one page the two captures' heading lists differ by one entry and by the words said on arriving (`clickable,`, `main landmark,`); 2 headings of the first pass have no equal in the second.",
+   "match": [
+    {
+     "page": "http://capture-host:18949/",
+     "channel": "headings",
+     "kind": "fleet-differs"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 2,
+    "159.0.8154.6": 2
+   }
+  },
+  {
+   "id": "unnamed-link",
+   "title": "An unnamed link read `link` on one pass and `blank` on the other",
+   "cause": "On one page the first pass lists a bare `link` where the second lists `blank` or nothing: one unit of the landmarks list and one of the links list.",
+   "match": [
+    {
+     "page": "http://capture-host:18956/",
+     "kind": "fleet-differs"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 2,
+    "159.0.8154.6": 2
+   }
+  },
+  {
+   "id": "skip-link",
+   "title": "The skip link reached by one pass only",
+   "cause": "On one page the first pass's Tab walk starts on a skip link that the second pass's walk does not hold.",
+   "match": [
+    {
+     "page": "http://capture-host:18984/",
+     "channel": "stops",
+     "kind": "fleet-differs"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 1,
+    "159.0.8154.6": 1
+   }
+  },
+  {
+   "id": "sweep-deadline",
+   "title": "A graphics sweep that ended at its deadline",
+   "cause": "On one page the first pass's graphics sweep stopped on `deadline` both ways (`observed.graphics.stop`), so its list is part of the page.",
+   "match": [
+    {
+     "page": "http://capture-host:18976/",
+     "kind": "unfinished-sweep"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 1,
+    "159.0.8154.6": 1
+   }
+  },
+  {
+   "id": "not-reached",
+   "title": "A field Foresay's test did not get to",
+   "cause": "On one page Foresay's walk test did not finish, and the field is typed after the walk. This one is Foresay's side, not the fleet's.",
+   "match": [
+    {
+     "page": "http://capture-host:18975/",
+     "kind": "not-reached"
+    }
+   ],
+   "units": {
+    "160.0.8195.19": 1,
+    "159.0.8154.6": 1
+   }
+  }
+ ]
+}

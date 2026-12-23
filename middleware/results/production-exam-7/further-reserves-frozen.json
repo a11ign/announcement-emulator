@@ -1,0 +1,291 @@
+{
+ "rule": "results/production-exam-7/rule.md",
+ "sample": [
+  {
+   "url": "http://capture-host:18956/",
+   "address": "http://capture-host:18956/",
+   "candidate": "https://mta.ca/",
+   "category": "education",
+   "order": 32,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 120,
+   "textFields": 2,
+   "title": "Welcome to Mount Allison University",
+   "live": "https://mta.ca/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18984/",
+   "address": "http://capture-host:18984/",
+   "candidate": "https://gardeners.com/",
+   "category": "commerce",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 171,
+   "textFields": 1,
+   "title": "Gardening Supplies, Planters, Raised Beds & More | Gardener’s Supply",
+   "live": "https://www.gardeners.com/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:19004/",
+   "address": "http://capture-host:19004/",
+   "candidate": "https://concordmonitor.com/",
+   "category": "news",
+   "order": 27,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 216,
+   "textFields": 1,
+   "title": "Concord Monitor - Key source of news and information for Concord, NH. - Concord Monitor",
+   "live": "https://www.concordmonitor.com/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:19030/",
+   "address": "http://capture-host:19030/",
+   "candidate": "https://astexplorer.net/",
+   "category": "app-like",
+   "order": 37,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 22,
+   "textFields": 1,
+   "title": "AST explorer",
+   "live": "https://astexplorer.net/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18936/",
+   "address": "http://capture-host:18936/",
+   "candidate": "https://karlsruhe.de/",
+   "category": "gov",
+   "order": 27,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 80,
+   "textFields": 1,
+   "title": "Karlsruhe: Startseite",
+   "live": "https://www.karlsruhe.de/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18957/",
+   "address": "http://capture-host:18957/",
+   "candidate": "https://randolph.edu/",
+   "category": "education",
+   "order": 33,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 65,
+   "textFields": 1,
+   "title": "Randolph Community College | Asheboro, NC.",
+   "live": "https://www.randolph.edu/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18985/",
+   "address": "http://capture-host:18985/",
+   "candidate": "https://thorogoodusa.com/",
+   "category": "commerce",
+   "order": 27,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 70,
+   "textFields": 1,
+   "title": "Thorogood® | For Those Who Work",
+   "live": "https://thorogoodusa.com/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:19005/",
+   "address": "http://capture-host:19005/",
+   "candidate": "https://groundup.org.za/",
+   "category": "news",
+   "order": 29,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 145,
+   "textFields": 2,
+   "title": "GroundUp: South African news that matters",
+   "live": "https://groundup.org.za/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:19031/",
+   "address": "http://capture-host:19031/",
+   "candidate": "https://discourse.org/",
+   "category": "app-like",
+   "order": 41,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 112,
+   "textFields": 1,
+   "title": "Discourse | One platform. Any community.",
+   "live": "https://www.discourse.org/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18939/",
+   "address": "http://capture-host:18939/",
+   "candidate": "https://nijmegen.nl/",
+   "category": "gov",
+   "order": 30,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 75,
+   "textFields": 1,
+   "title": "Gemeente Nijmegen",
+   "live": "https://www.nijmegen.nl/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18958/",
+   "address": "http://capture-host:18958/",
+   "candidate": "https://federation.edu.au/",
+   "category": "education",
+   "order": 39,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 48,
+   "textFields": 1,
+   "title": "Australia’s First Co-operative University | Federation University",
+   "live": "https://www.federation.edu.au/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18986/",
+   "address": "http://capture-host:18986/",
+   "candidate": "https://ugmonk.com/",
+   "category": "commerce",
+   "order": 29,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 87,
+   "textFields": 1,
+   "title": "Ugmonk",
+   "live": "https://ugmonk.com/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:19006/",
+   "address": "http://capture-host:19006/",
+   "candidate": "https://houstonlanding.org/",
+   "category": "news",
+   "order": 30,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 165,
+   "textFields": 2,
+   "title": "Houston Landing",
+   "live": "https://www.houstonlanding.org/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:19032/",
+   "address": "http://capture-host:19032/",
+   "candidate": "https://slab.com/",
+   "category": "app-like",
+   "order": 44,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 38,
+   "textFields": 1,
+   "title": "Slab - Knowledge Base & Wiki Software",
+   "live": "https://slab.com/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18940/",
+   "address": "http://capture-host:18940/",
+   "candidate": "https://tauranga.govt.nz/",
+   "category": "gov",
+   "order": 31,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 81,
+   "textFields": 2,
+   "title": "Tauranga City Council > Home",
+   "live": "https://www.tauranga.govt.nz/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  },
+  {
+   "url": "http://capture-host:18959/",
+   "address": "http://capture-host:18959/",
+   "candidate": "https://clarku.edu/",
+   "category": "education",
+   "order": 40,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 119,
+   "textFields": 1,
+   "title": "Clark University | Challenge Convention. Change Our World.",
+   "live": "https://www.clarku.edu/",
+   "round": "production-exam-7",
+   "role": "reserve"
+  }
+ ]
+}

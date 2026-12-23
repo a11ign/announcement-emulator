@@ -1,0 +1,1219 @@
+{
+ "units": 8009,
+ "pageCount": 40,
+ "lines": {
+  "left open": {
+   "units": 4409,
+   "pages": 23
+  },
+  "sweep not finished": {
+   "units": 56,
+   "pages": 2
+  },
+  "outside the page or a second lap": {
+   "units": 0,
+   "pages": 0
+  },
+  "the two captures disagree": {
+   "units": 32,
+   "pages": 6
+  },
+  "comparable": {
+   "units": 3512,
+   "pages": 40
+  }
+ },
+ "pages": {
+  "http://capture-host:18808/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 57
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 15
+   },
+   "landmarks": {
+    "comparable": 5
+   },
+   "formFields": {
+    "left open": 5
+   },
+   "graphics": {
+    "left open": 12
+   },
+   "links": {
+    "left open": 55
+   },
+   "lists": {
+    "left open": 3
+   }
+  },
+  "http://capture-host:18832/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 81
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "left open": 6
+   },
+   "graphics": {
+    "left open": 11
+   },
+   "links": {
+    "left open": 63
+   },
+   "lists": {
+    "left open": 6
+   },
+   "frames": {
+    "left open": 1
+   }
+  },
+  "http://capture-host:18858/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 113
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 5
+   },
+   "formFields": {
+    "left open": 7
+   },
+   "graphics": {
+    "left open": 24
+   },
+   "links": {
+    "left open": 48
+   }
+  },
+  "http://capture-host:18881/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 123
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 18
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "left open": 12
+   },
+   "graphics": {
+    "left open": 5
+   },
+   "links": {
+    "left open": 54
+   },
+   "lists": {
+    "left open": 3
+   },
+   "frames": {
+    "left open": 1
+   }
+  },
+  "http://capture-host:18903/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 150
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "sweep not finished": 41
+   },
+   "links": {
+    "comparable": 57
+   }
+  },
+  "http://capture-host:18809/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 150
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 4
+   },
+   "landmarks": {
+    "comparable": 8
+   },
+   "formFields": {
+    "left open": 17
+   },
+   "graphics": {
+    "left open": 23
+   },
+   "links": {
+    "left open": 50
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18833/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 104
+   },
+   "field": {
+    "comparable": 1
+   },
+   "typed": {
+    "comparable": 6
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 5
+   },
+   "formFields": {
+    "comparable": 11
+   },
+   "graphics": {
+    "comparable": 23
+   },
+   "links": {
+    "comparable": 64
+   },
+   "lists": {
+    "comparable": 6
+   },
+   "frames": {
+    "comparable": 1
+   }
+  },
+  "http://capture-host:18859/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 52
+   },
+   "headings": {
+    "comparable": 13
+   },
+   "landmarks": {
+    "comparable": 7
+   },
+   "formFields": {
+    "left open": 11
+   },
+   "graphics": {
+    "left open": 15
+   },
+   "links": {
+    "left open": 44
+   },
+   "lists": {
+    "left open": 4
+   },
+   "frames": {
+    "left open": 1
+   }
+  },
+  "http://capture-host:18872/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 110
+   },
+   "field": {
+    "comparable": 1
+   },
+   "typed": {
+    "comparable": 6
+   },
+   "headings": {
+    "comparable": 22
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "comparable": 3
+   },
+   "graphics": {
+    "comparable": 12
+   },
+   "links": {
+    "comparable": 52
+   },
+   "lists": {
+    "comparable": 3
+   }
+  },
+  "http://capture-host:18895/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 22
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 21
+   },
+   "landmarks": {
+    "comparable": 5
+   },
+   "formFields": {
+    "left open": 34
+   },
+   "graphics": {
+    "left open": 20
+   },
+   "links": {
+    "left open": 46
+   },
+   "lists": {
+    "left open": 1
+   }
+  },
+  "http://capture-host:18802/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 96
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 5
+   },
+   "headings": {
+    "comparable": 24
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "left open": 18
+   },
+   "graphics": {
+    "left open": 3
+   },
+   "links": {
+    "left open": 59
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18825/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 74
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 20
+   },
+   "landmarks": {
+    "comparable": 3
+   },
+   "formFields": {
+    "left open": 14
+   },
+   "graphics": {
+    "left open": 10
+   },
+   "links": {
+    "left open": 60
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18850/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 5
+   },
+   "headings": {
+    "comparable": 27
+   },
+   "landmarks": {
+    "comparable": 5
+   },
+   "formFields": {
+    "comparable": 31
+   },
+   "graphics": {
+    "comparable": 21
+   },
+   "links": {
+    "comparable": 61
+   },
+   "lists": {
+    "comparable": 6
+   }
+  },
+  "http://capture-host:18874/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 3
+   },
+   "headings": {
+    "comparable": 1
+   },
+   "formFields": {
+    "comparable": 3
+   }
+  },
+  "http://capture-host:18896/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 134
+   },
+   "field": {
+    "comparable": 1
+   },
+   "typed": {
+    "comparable": 6
+   },
+   "headings": {
+    "comparable": 11
+   },
+   "landmarks": {
+    "comparable": 3
+   },
+   "formFields": {
+    "comparable": 4
+   },
+   "graphics": {
+    "comparable": 5
+   },
+   "links": {
+    "comparable": 41
+   },
+   "lists": {
+    "comparable": 1
+   }
+  },
+  "http://capture-host:18803/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 85
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "the two captures disagree": 5,
+    "comparable": 1
+   },
+   "landmarks": {
+    "the two captures disagree": 5,
+    "comparable": 1
+   },
+   "formFields": {
+    "left open": 7
+   },
+   "graphics": {
+    "left open": 10
+   },
+   "links": {
+    "left open": 53
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18827/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 26
+   },
+   "field": {
+    "comparable": 1
+   },
+   "typed": {
+    "comparable": 6
+   },
+   "headings": {
+    "comparable": 1
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "comparable": 5
+   },
+   "graphics": {
+    "comparable": 6
+   },
+   "links": {
+    "comparable": 46
+   },
+   "lists": {
+    "comparable": 6
+   }
+  },
+  "http://capture-host:18851/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 60
+   },
+   "field": {
+    "comparable": 1
+   },
+   "typed": {
+    "comparable": 6
+   },
+   "headings": {
+    "comparable": 25
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "comparable": 49
+   },
+   "graphics": {
+    "comparable": 33
+   },
+   "links": {
+    "comparable": 73
+   },
+   "lists": {
+    "comparable": 6
+   }
+  },
+  "http://capture-host:18876/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 150
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 24
+   },
+   "landmarks": {
+    "comparable": 5
+   },
+   "formFields": {
+    "left open": 6
+   },
+   "graphics": {
+    "left open": 1
+   },
+   "links": {
+    "left open": 56
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18897/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 70
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 13
+   },
+   "landmarks": {
+    "comparable": 4
+   },
+   "formFields": {
+    "left open": 14
+   },
+   "graphics": {
+    "left open": 17
+   },
+   "links": {
+    "left open": 55
+   },
+   "lists": {
+    "left open": 4
+   }
+  },
+  "http://capture-host:18804/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 150
+   },
+   "headings": {
+    "comparable": 9
+   },
+   "landmarks": {
+    "comparable": 10
+   },
+   "formFields": {
+    "left open": 9
+   },
+   "graphics": {
+    "left open": 3
+   },
+   "links": {
+    "left open": 59
+   },
+   "lists": {
+    "left open": 6
+   },
+   "frames": {
+    "left open": 1
+   }
+  },
+  "http://capture-host:18828/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 72
+   },
+   "field": {
+    "comparable": 1
+   },
+   "typed": {
+    "comparable": 6
+   },
+   "headings": {
+    "comparable": 13
+   },
+   "landmarks": {
+    "comparable": 2
+   },
+   "formFields": {
+    "comparable": 5
+   },
+   "graphics": {
+    "the two captures disagree": 10,
+    "comparable": 14
+   },
+   "links": {
+    "comparable": 54
+   },
+   "lists": {
+    "comparable": 4
+   }
+  },
+  "http://capture-host:18852/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 5
+   },
+   "headings": {
+    "comparable": 1
+   },
+   "formFields": {
+    "comparable": 3
+   },
+   "links": {
+    "comparable": 2
+   }
+  },
+  "http://capture-host:18877/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 150
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "left open": 9
+   },
+   "graphics": {
+    "left open": 6
+   },
+   "links": {
+    "left open": 51
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18898/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 17
+   },
+   "field": {
+    "comparable": 1
+   },
+   "typed": {
+    "comparable": 6
+   },
+   "headings": {
+    "comparable": 9
+   },
+   "landmarks": {
+    "comparable": 2
+   },
+   "formFields": {
+    "comparable": 22
+   },
+   "graphics": {
+    "comparable": 1
+   },
+   "links": {
+    "comparable": 26
+   },
+   "lists": {
+    "comparable": 1
+   }
+  },
+  "http://capture-host:18805/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 141
+   },
+   "headings": {
+    "comparable": 20
+   },
+   "landmarks": {
+    "comparable": 7
+   },
+   "formFields": {
+    "comparable": 35
+   },
+   "graphics": {
+    "comparable": 41
+   },
+   "links": {
+    "comparable": 71
+   },
+   "lists": {
+    "comparable": 6
+   }
+  },
+  "http://capture-host:18829/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 150
+   },
+   "field": {
+    "comparable": 1
+   },
+   "typed": {
+    "comparable": 6
+   },
+   "headings": {
+    "comparable": 11
+   },
+   "landmarks": {
+    "comparable": 5
+   },
+   "formFields": {
+    "comparable": 4
+   },
+   "graphics": {
+    "comparable": 5
+   },
+   "links": {
+    "comparable": 61
+   },
+   "lists": {
+    "comparable": 5
+   }
+  },
+  "http://capture-host:18853/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 132
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "the two captures disagree": 1,
+    "comparable": 13
+   },
+   "landmarks": {
+    "the two captures disagree": 1,
+    "comparable": 14
+   },
+   "formFields": {
+    "left open": 14
+   },
+   "links": {
+    "left open": 59
+   }
+  },
+  "http://capture-host:18878/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 150
+   },
+   "headings": {
+    "comparable": 31
+   },
+   "landmarks": {
+    "comparable": 5
+   },
+   "formFields": {
+    "left open": 22
+   },
+   "graphics": {
+    "left open": 1
+   },
+   "links": {
+    "left open": 55
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18900/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 85
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 3
+   },
+   "formFields": {
+    "comparable": 36
+   },
+   "graphics": {
+    "comparable": 26
+   },
+   "links": {
+    "comparable": 57
+   },
+   "lists": {
+    "comparable": 4
+   }
+  },
+  "http://capture-host:18806/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 70
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 5
+   },
+   "formFields": {
+    "left open": 7
+   },
+   "graphics": {
+    "left open": 3
+   },
+   "links": {
+    "left open": 61
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18830/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 71
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 9
+   },
+   "formFields": {
+    "left open": 12
+   },
+   "graphics": {
+    "left open": 12
+   },
+   "links": {
+    "left open": 55
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18854/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 66
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 14
+   },
+   "landmarks": {
+    "comparable": 9
+   },
+   "formFields": {
+    "left open": 22
+   },
+   "graphics": {
+    "left open": 4
+   },
+   "links": {
+    "left open": 65
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18879/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 3
+   },
+   "headings": {
+    "comparable": 24
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "comparable": 5
+   },
+   "graphics": {
+    "comparable": 6
+   },
+   "links": {
+    "comparable": 47
+   },
+   "lists": {
+    "comparable": 3
+   }
+  },
+  "http://capture-host:18901/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 20
+   },
+   "field": {
+    "comparable": 1
+   },
+   "typed": {
+    "comparable": 6
+   },
+   "headings": {
+    "the two captures disagree": 4,
+    "comparable": 19
+   },
+   "landmarks": {
+    "comparable": 4
+   },
+   "formFields": {
+    "sweep not finished": 15
+   },
+   "links": {
+    "comparable": 60
+   }
+  },
+  "http://capture-host:18807/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 150
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 7
+   },
+   "formFields": {
+    "left open": 8
+   },
+   "graphics": {
+    "left open": 2
+   },
+   "links": {
+    "left open": 50
+   },
+   "lists": {
+    "left open": 1
+   }
+  },
+  "http://capture-host:18831/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 90
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "comparable": 27
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "left open": 21
+   },
+   "graphics": {
+    "left open": 9
+   },
+   "links": {
+    "left open": 52
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18856/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 133
+   },
+   "headings": {
+    "comparable": 25
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "left open": 11
+   },
+   "graphics": {
+    "left open": 29
+   },
+   "links": {
+    "left open": 60
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18880/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "left open": 150
+   },
+   "field": {
+    "left open": 1
+   },
+   "typed": {
+    "left open": 6
+   },
+   "headings": {
+    "the two captures disagree": 1,
+    "comparable": 24
+   },
+   "landmarks": {
+    "comparable": 6
+   },
+   "formFields": {
+    "left open": 8
+   },
+   "graphics": {
+    "left open": 2
+   },
+   "links": {
+    "left open": 56
+   },
+   "lists": {
+    "left open": 6
+   }
+  },
+  "http://capture-host:18902/": {
+   "title": {
+    "comparable": 1
+   },
+   "stops": {
+    "comparable": 53
+   },
+   "headings": {
+    "comparable": 23
+   },
+   "landmarks": {
+    "comparable": 7
+   },
+   "formFields": {
+    "the two captures disagree": 3,
+    "comparable": 22
+   },
+   "graphics": {
+    "the two captures disagree": 1,
+    "comparable": 25
+   },
+   "links": {
+    "comparable": 59
+   },
+   "lists": {
+    "the two captures disagree": 1,
+    "comparable": 5
+   }
+  }
+ }
+}
