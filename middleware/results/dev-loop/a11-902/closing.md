@@ -39,11 +39,11 @@ Every figure here is a development figure on seen pages, never the production fi
 | left | owner |
 |---|---|
 | 18116: header links of 0x0 with nothing in the flow, still said `off screen` (step 2) | no ticket |
-| 18116: why the frame's listeners are lost now and then (step 4) | no ticket; the next full pass shows whether it still happens |
-| 18540: 5 units `prompt` (the fleet's browser offers image descriptions), 1 graphic, 1 `collapsed` | `prompt` is the measure's; the rest in `found-on-path` |
+| 18116: why the frame's listeners are lost now and then (step 4) | a ticket asked for through `found-on-path.json` |
+| 18540: 5 units `prompt` (the fleet's browser offers image descriptions), 1 graphic, 1 `collapsed` | `prompt` is the measure's; `collapsed` in `found-on-path.json`; the graphic no ticket |
 | 18511: slide buttons the fleet's two readings differ on, a video's `Play`, the second consent banner | page state; no ticket |
 | 18170: the fleet read a state of the page with 20 links and no footer | page state; no ticket |
-| 18506 `field` and 18515 field name said twice | tickets asked for through `found-on-path.json` (step 1) |
+| 18506 `field` and 18515 field name said twice | a ticket asked for through `found-on-path.json` (step 1) |
 | 18634 counters read before they reach their number; 18685's two `Play` stops | page state; no ticket |
 | 18129, 18149 | a JavaScript dialog at load; no ticket |
 
