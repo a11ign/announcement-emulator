@@ -81,6 +81,32 @@ test("both in one run: nothing is rerun, and the pull request is told once which
   assert.match(said(github)[0]!, /no runner for `demo \(darwin-arm64.*but `transcripts \(linux-x64, ubuntu-latest\)` really failed, so nothing was rerun/);
 });
 
+/** Run 51062588657 with its macOS job under another name, beside a Linux job that really failed. */
+const besideAFailure = (name: string) => {
+  const one = recorded("noRunner");
+  for (const job of one.jobs.filter((j) => j.runner_id === 0)) job.name = name;
+  one.jobs.push({ id: 1, name: "trace (linux-x64, ubuntu-latest, --with-deps)", conclusion: "failure", runner_id: 7, labels: ["ubuntu-latest"], completed_at: "2026-12-22T13:00:00Z" });
+  return one;
+};
+
+test("A11-836: a macOS `trace` or `bundle` of middleware-spike without a runner is rerun beside a real failure, because its list is what fixes it", async () => {
+  for (const name of ["trace (darwin-arm64, macos-latest)", "bundle (darwin-arm64, macos-latest)"]) {
+    const github = fake([besideAFailure(name)]);
+    await sweep(github.api, LATER);
+    assert.deepEqual(github.writes.map((w) => w.path), [RERUN], name);
+  }
+});
+
+test("A11-836: any other macOS job without a runner beside a real failure is still not rerun, nor a `trace` of another workflow", async () => {
+  const elsewhere = besideAFailure("trace (darwin-arm64, macos-latest)");
+  elsewhere.run.path = ".github/workflows/production-exam.yml";
+  for (const one of [besideAFailure("demo (darwin-arm64, macos-latest, 1.64.1)"), besideAFailure("transcripts (darwin-arm64, macos-latest)"), elsewhere]) {
+    const github = fake([one]);
+    await sweep(github.api, LATER);
+    assert.deepEqual(github.writes.map((w) => w.path), ["/issues/223/comments"]);
+  }
+});
+
 test("a superseded head is left alone: a newer head, and a closed pull request", async () => {
   for (const pull of [{ state: "open", head: { sha: "0".repeat(40) } }, { state: "closed", head: { sha: recorded("noRunner").run.head_sha } }]) {
     const one = recorded("noRunner");

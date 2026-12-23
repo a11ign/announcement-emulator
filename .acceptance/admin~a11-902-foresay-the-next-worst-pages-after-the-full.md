@@ -1,13 +1,11 @@
-# A11-902, step 1 of 4: the walk types where the fleet types, and waits for a page that moves on
+# A11-902, step 3 of 4: the scroll pass leaves the page as it found it
 
-The corpus walk's field is the first visible text field outside `[inert]` and `[aria-hidden="true"]`. A read-only field must keep its value, and a formatted value (`123,456`) is accepted. A walk in which no Tab moved the focus goes on to Escape and typing. `openPage` waits, for at most 10 s, until the main frame has come to rest. The pages' counts before and after are in `middleware/results/dev-loop/a11-902/step-1.md`.
+The walk's scroll pass goes back to the top in the same steps it went down with, and stops halfway up what is left before 0, so a header that hides on a scroll down and shows on a scroll up is there when the walk starts. The pages' counts before and after are in `middleware/results/dev-loop/a11-902/step-3.md`.
 
-The first command needs Playwright's Chromium; none needs the NVDA source or the fleet.
+The command needs Playwright's Chromium; it needs no NVDA source and no fleet. It runs the two new tests, which fail on the base, and the four tests of the scroll pass that were there.
 
 Acceptance:
 
 ```bash
-pnpm -C middleware run test:sample-suite
-pnpm -C middleware exec rstest run corpus-open
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_*_walk.py'
+pnpm -C middleware exec playwright test -c sample-suite/playwright.plain.config.ts --project=fixtures a11-902-scroll-back settle
 ```

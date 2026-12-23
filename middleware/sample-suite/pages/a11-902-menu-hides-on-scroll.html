@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Menu hides on scroll</title>
+<style>header{position:fixed;top:0;left:0;right:0;background:#eee}header[hidden]{display:none}section{height:1500px}</style></head>
+<body>
+<header><nav><a href="#a">Menu link</a></nav></header>
+<main>
+<section><h1>First</h1></section>
+<section><h2>Second</h2></section>
+<section><h2>Third</h2></section>
+</main>
+<script>
+// `?short`: a page that one step of the scroll pass takes from the top to the bottom.
+if (location.search.includes("short")) for (const section of document.querySelectorAll("section")) section.style.height = "400px";
+// A header that goes away on a scroll down and comes back on a scroll up. It judges the direction from each scroll event, and at the very top it changes nothing: a single jump back there leaves it hidden (A11-902, 18540).
+const header = document.querySelector("header");
+let last = 0;
+addEventListener("scroll", () => {
+  if (scrollY > last) header.hidden = true;
+  else if (scrollY > 0) header.hidden = false;
+  last = scrollY;
+});
+</script>
+</body></html>

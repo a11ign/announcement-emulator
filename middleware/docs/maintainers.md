@@ -167,11 +167,16 @@ The interpreter is 31.6 MB of the 40.3 on linux: python-build-standalone links O
 **It is traced, not guessed.** `bundle/keep/<platform>.txt` lists every file of `python/` and `nvda-src/` that a run read. `bundle/trace.sh <platform>` makes it: it runs every recorded session under `runtime/fixtures/`
 (with sweeps, without, and with `--report-focus`) and the sample suite's offline project live, in the unpruned layout, with `runtime/import_trace.py` on (`ANNOUNCEMENT_EMULATOR_IMPORT_TRACE=<file>`
 records the files imported or opened, and the imports that failed, which NVDA's own `try: import … except ImportError` would otherwise hide), and adds what NVDA's Chrome system tests read (`keep/nvda-system-tests.txt`,
-made on Linux by `trace.sh --system-tests`). `bundle/lean.py` prunes to it, and `build.sh` refuses to build without it. **When the runtime starts to import or read something new, run `trace.sh <platform>` and commit
-the list.** CI says when: the `demo` job runs the sample suite in the lean bundle and in the full layout with the trace on and fails on a file or import the lean run wanted and could not find (`compare_bundles.py misses`),
+made on Linux by `trace.sh --system-tests`). `bundle/lean.py` prunes to it, and `build.sh` refuses to build without it.
+
+**To refresh the three lists: push the change, let `gate` fail, run `middleware/bundle/refresh-keep.sh` and commit.** A pull request that changes what decides the lists (`bundle/keep_inputs.py`: `pins.env`, `bundle/keep/`, the trace tool)
+traces all three platforms, macOS included, and `gate` waits for them (`keep-lists` in `ci.yml`). The script takes the three `keep-<platform>` artifacts of one run (the newest of your commit, or the run id you name), and writes all three lists or none.
+A change to the runtime alone that reads something new reddens the Linux `trace` jobs and not `gate`, and no macOS trace runs for it, so `refresh-keep.sh` has no macOS list to take: commit the two Linux lists from their artifacts, and that commit starts the macOS trace. `keep/nvda-system-tests.txt` is not one of the three: `trace.sh --system-tests` makes it, on Linux.
+
+CI says when a list is stale: the `demo` job runs the sample suite in the lean bundle and in the full layout with the trace on and fails on a file or import the lean run wanted and could not find (`compare_bundles.py misses`),
 and the `trace` job fails when a run reads a file the committed list lacks.
 
-**Unchanged behaviour.** The `transcripts` job (A11-260: it was `bundle-identical`, and takes the `bundle` job's full layout as an artifact instead of building it again) replays every recorded session under the full layout and under the lean bundle, with sweeps, without and with `--report-focus`, on each platform it builds (both in the nightly run, Linux in a pull request), and fails unless the outputs
+**Unchanged behaviour.** The `transcripts` job (A11-260: it was `bundle-identical`, and takes the `bundle` job's full layout as an artifact instead of building it again) replays every recorded session under the full layout and under the lean bundle, with sweeps, without and with `--report-focus`, on each platform it builds (all three in the nightly run and in a pull request that changes the lists' inputs, Linux in any other pull request), and fails unless the outputs
 are the same bytes (the clock, `ms`, is left out, because two runs of one layout differ in it). `demo` also reports, test by test, where the live suite's predicted speech or flags differ between the lean bundle and the full layout (`compare_live.py`; a report and not a failure, because a live run's timing moves a quick test's last event).
 
 **Compression** is measured on every build (`bundle/sizes.py formats`): gzip, xz and zstd, each archive's size and its median unpack time with the host's `tar -xf`. The bundle ships in the smaller of xz and zstd that unpacks
