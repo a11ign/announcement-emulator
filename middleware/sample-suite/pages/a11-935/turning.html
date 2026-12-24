@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Turning</title>
+<h1>Slider</h1>
+<p id="slide">Slide 1</p>
+<p id="still">Nothing of this changes</p>
+<script>
+  // ?interval: turns and stops. ?chain: the same by timeouts that arm one another. ?endless: never stops. ?idle: a timer that changes nothing. ?reloading: loads itself again and again. ?once: one timeout. Else: no timer.
+  const how = location.search.slice(1);
+  let turns = 0;
+  const turn = () => { turns += 1; document.getElementById("slide").textContent = "Slide " + ((turns % 4) + 1); };
+  window.turns = () => turns;
+  if (how === "interval") { const id = setInterval(() => { turn(); if (turns === 3) clearInterval(id); }, 1000); }
+  if (how === "chain") { const next = () => { turn(); if (turns < 4) setTimeout(next, 1000); }; setTimeout(next, 1000); }
+  if (how === "endless") setInterval(turn, 1000);
+  if (how === "idle") setInterval(() => {}, 1000);
+  if (how === "once") setTimeout(turn, 5000);
+  if (how === "reloading") { setInterval(turn, 1000); setTimeout(() => location.reload(), 1500); }
+</script>
