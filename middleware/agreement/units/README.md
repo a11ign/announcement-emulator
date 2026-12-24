@@ -21,7 +21,7 @@ A table must be built with the measure that scored the pass: the builder lines e
 | `the readings were replaced after the score` | a reading's `times.json` has another `startedAt` or `finishedAt` than the run the score recorded (`passive-runs.json`) | put the scored reading back (exams 3 and 4 also keep their merged macOS readings, in `<home>/macos-merged-<build>/held-out/<build>/devtools-1/`), or score the pass again with the reading that is there |
 | `the report is not the one that was scored` | a unit was scored with other words than the report now gives at its place: `measure.py` changed since the score, or the report did | score the pass again |
 
-`production_exam.sh score` removes the exam's `<home>/score`, so move it aside first. Where the pass's committed figures must stand, give it a scratch results folder.
+`production_exam.sh score` removes the exam's `<home>/score`, so move it aside first. Where the pass's committed figures must stand, give it a scratch results folder. `production_exam.sh read` refuses a side and build that the exam's `score` folder was made from (A11-926), but readings copied into `<home>/readings` by hand, as the macOS ones are, still replace the scored ones, and nothing says so before the table is built.
 
 ## Saved queries
 
