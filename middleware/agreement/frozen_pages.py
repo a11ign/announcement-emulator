@@ -66,6 +66,7 @@ MAX_INTERVALS_PER_CALLBACK = 8
 #   removed_inline_scripts      a text for each inline script the document is served without; exactly one script must hold it
 #   script_edits                {a part of a .js file's path: ((a text it holds exactly once, what is served in its place), ...)}; exactly one recorded file must match, and a file has one entry
 #   answers                     {request path: the id of the document's table whose rows answer it} (datatables_answer)
+#   document_origin             the recorded origin whose document the page is, served first (with_document_origin)
 ONE_STATE_PAGES = {
     # On a scroll this script replaces the products the server sent with its own tiles, so a capture reads one set or the other. Without it the page is the server's HTML.
     'https://www.homedepot.com/': {'unserved_scripts': ('HomepageMetadataContainer.',)},
@@ -91,6 +92,8 @@ ONE_STATE_PAGES = {
     'https://www.bostonglobe.com/': {'script_edits': {'/pf/dist/components/combinations/default.js': (
         ('onClick:i,onKeyDown:i,children:r', 'onClick:i,children:r'),
     )}},
+    # An empty document that sends the window to the portal at once (a meta refresh), so the capture read another address. The page is the portal's, and only at that origin are its style sheet and scripts recorded.
+    'https://hawaii.gov/': {'document_origin': 'https://portal.ehawaii.gov'},
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
 REWRITTEN_TYPES = HTML_TYPES + ('text/css', 'text/javascript', 'application/javascript', 'application/x-javascript', 'application/json')
@@ -542,6 +545,17 @@ def page_repairs(directory, index):
     return {'bodies': bodies, 'answers': answers}
 
 
+def with_document_origin(index):
+    """The index as it is served: a page listed with a `document_origin` has that origin first, so that its path answers that origin's document and root-relative requests find that origin's files. Raises ValueError naming the
+    page where no HTML document with status 200 is recorded there."""
+    origin = ONE_STATE_PAGES.get(index['address'], {}).get('document_origin')
+    if not origin: return index
+    address = f'{origin}{index["path"]}'
+    document = index['entries'].get(f'GET {address}')
+    if not document or document['status'] != 200 or mime_of(document['contentType']) not in HTML_TYPES: raise ValueError(f'{index["address"]}: no HTML document with status 200 is recorded at {address}')
+    return {**index, 'origins': [origin, *(other for other in index['origins'] if other != origin)]}
+
+
 class SnapshotHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -608,7 +622,7 @@ def servers_for(root, bind, base_port):
     if bind in EVERY_INTERFACE: raise ValueError(f'--bind {bind!r} is every interface: name the one address the fleet reaches')
     found = []
     for i, directory in enumerate(snapshot_dirs(root)):
-        index = load(os.path.join(directory, 'index.json'))
+        index = with_document_origin(load(os.path.join(directory, 'index.json')))
         handler = functools.partial(SnapshotHandler, snapshot=directory, index=index, repairs=page_repairs(directory, index))
         server = SnapshotServer((bind, base_port + i if base_port else 0), handler)
         port = server.server_address[1]

@@ -2,6 +2,7 @@
 
 A11-873: a port of an extra snapshot home that another run holds. Real servers on 127.0.0.1 and free ports the test finds, never the recorded ones."""
 import contextlib, http.server, io, json, os, random, signal, socket, subprocess, sys, tempfile, threading, time, unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -143,6 +144,16 @@ class Decision(Home):
     def test_the_address_is_printed_as_capture_host(self):
         with contextlib.redirect_stderr(self.said): page_ports.say(BIND, f'on {BIND}:1')
         self.assertEqual(self.said.getvalue(), 'dev_loop.sh: on capture-host:1\n')
+
+
+class RecordedRequests(fixtures.Base):
+    def test_a_page_served_as_another_origins_document_is_compared_on_that_origins_root_relative_files(self):
+        recording = {'log': {'entries': [fixtures.entry('https://short.example.test/', body='<html></html>'), fixtures.entry('https://portal.example.test/', body='<html></html>'),
+                                         fixtures.entry('https://portal.example.test/assets/site.css', mime='text/css', body='h1 {}')]}}
+        fp.build(self.write('page-000.har', recording), self.path('page-000'), 'https://short.example.test/')
+        with mock.patch.dict(fp.ONE_STATE_PAGES, {'https://short.example.test/': {'document_origin': 'https://portal.example.test'}}):
+            requests = page_ports.recorded_requests(self.path('page-000'))
+        self.assertEqual(sorted(requests), [('GET', '/'), ('GET', '/__o/portal.example.test/'), ('GET', '/__o/portal.example.test/assets/site.css'), ('GET', '/assets/site.css')])
 
 
 class AfterAReading(Home):
