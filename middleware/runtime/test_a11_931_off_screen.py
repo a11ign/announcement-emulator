@@ -50,7 +50,7 @@ MIDDLEWARE = pathlib.Path(__file__).resolve().parent.parent
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
 const LISTENER = process.argv[1], CASE = process.argv[2];
-const MOVES = {carried: -700, glides: -700, 'partly shown': -300, still: 0, scrolled: 0, 'no box': -1, 'other axis': -1, escapes: -700};
+const MOVES = {carried: -700, glides: -700, 'partly shown': -300, still: 0, scrolled: 0, 'no box': -1, 'other axis': -1, escapes: -700, framed: -700};
 const PAGE = `<body style="margin:0"><div id="box" style="width:400px;overflow:hidden"><div id="track" style="display:flex;width:2000px">
   <a href="#a" style="flex:0 0 200px">one</a><a href="#b" id="two" style="flex:0 0 200px">two</a></div></div>`;
 (async () => {
@@ -60,8 +60,10 @@ const PAGE = `<body style="margin:0"><div id="box" style="width:400px;overflow:h
   session.on('Runtime.bindingCalled', event => { if (event.name === '__ae') told.push(JSON.parse(event.payload)); });
   await session.send('Runtime.enable'); await session.send('Runtime.addBinding', {name: '__ae'}); await session.send('Page.enable');
   await session.send('Page.addScriptToEvaluateOnNewDocument', {source: LISTENER});
-  await page.goto('data:text/html,' + encodeURIComponent(PAGE));
-  await page.evaluate(([how, by]) => {
+  const framed = CASE === 'framed';
+  await page.goto('data:text/html,' + encodeURIComponent(framed ? `<iframe srcdoc="${PAGE.replace(/"/g, '&quot;')}"></iframe>` : PAGE));
+  if (framed) await page.frameLocator('iframe').locator('#two').waitFor();
+  await (framed ? page.frames()[1] : page).evaluate(([how, by]) => {
     const track = document.getElementById('track'), two = document.getElementById('two');
     if (how === 'glides') track.style.transition = 'transform 2s';
     if (how === 'scrolled') { two.style.marginLeft = '600px'; return; }      // the browser scrolls the box to it, and no transform changes
@@ -79,7 +81,7 @@ const PAGE = `<body style="margin:0"><div id="box" style="width:400px;overflow:h
   await page.waitForTimeout(100);
   const answer = told.some(n => n.e === 'carried' && n.seq === told.filter(m => m.e === 'focusin').pop().seq);
   await browser.close();
-  console.log(JSON.stringify({carried: answer}));
+  console.log(JSON.stringify({carried: answer, heard: told.filter(n => n.e === 'focusin').length}));
 })();
 """
 
@@ -92,6 +94,7 @@ class ATrackThePageMoves(unittest.TestCase):
         if out.returncode: self.fail(out.stderr)
         got = json.loads(out.stdout)
         if 'skip' in got: self.skipTest(got['skip'])
+        self.assertEqual(got['heard'], 2, 'both links heard as they take the focus')
         return got['carried']
 
     def test_a_link_the_page_moves_out_of_its_box_at_once_is_carried_away(self):
@@ -100,6 +103,9 @@ class ATrackThePageMoves(unittest.TestCase):
     def test_a_link_left_partly_shown_or_not_moved_is_not(self):
         for case in ('partly shown', 'still'):
             with self.subTest(case): self.assertFalse(self.carried(case))
+
+    def test_a_frames_own_links_are_heard_and_not_looked_at(self):
+        self.assertFalse(self.carried('framed'))
 
     def test_a_box_that_does_not_cut_the_link_off_is_not_counted(self):
         for case in ('no box', 'other axis', 'escapes'):

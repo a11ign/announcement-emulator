@@ -383,8 +383,7 @@ LISTENER = r"""(() => {
     if (window === window.top) listenOn('blur', onBlur, true);
     listenOn('scroll', onScroll, {capture: true, passive: true});
     listenOn('focusin', onFocus, true);
-    listenOn('focus', onFocusing, true);
-    listenOn('focusin', onFocused);
+    if (window === window.top) { listenOn('focus', onFocusing, true); listenOn('focusin', onFocused); }      // not in a frame: there they lost a framed document's own events (18104)
     if (window !== window.top) listenOn('focus', onFrameFocus, true);
     listenOn('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear
     listenOn('load', observe);
