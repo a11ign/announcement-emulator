@@ -84,7 +84,7 @@ def predicted_lists(prediction):
 
 
 def scored_lists(lists, prediction, rows):
-    """The predicted lists as these rows were scored: a list the rows call `planned` was compared with the walk made under the fleet's step plan (measure.followed_lists, A11-805), not with the whole list. So was one they call `moved` (measure.moved_landmarks, A11-909)."""
+    """The predicted lists as these rows were scored: a list the rows call `planned` was compared with the walk made under the fleet's step plan (measure.followed_lists, A11-805), not with the whole list. So was one they call `moved` (measure.moved_walks, A11-909)."""
     walked_for = {row['channel'] for row in rows if row.get('planned') or row.get('moved')}
     if not walked_for: return lists
     walked = measure.chosen_sweep(prediction)['planned']['lists']
