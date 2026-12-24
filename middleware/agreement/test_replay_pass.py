@@ -231,6 +231,21 @@ class Records(unittest.TestCase):
     def test_a_record_that_is_missing_is_told_by_the_counts(self):
         self.assertEqual(rp.diff_records([{'kind': 'speech'}, {'kind': 'speech'}], [{'kind': 'speech'}])[0], '2 records of the run, 1 of the replay')
 
+    def test_the_records_of_a_replay_py_out_file_are_compared_not_its_two_keys(self):
+        """A11-841: `replay.py --out` writes {records, stats}, and the command compared the two names: any two such files were equal."""
+        with tempfile.TemporaryDirectory() as d:
+            record = {'kind': 'speech', 'text': 'a'}
+            for name, held in (('live', [record]), ('same', {'records': [record], 'stats': {}}), ('other', {'records': [{**record, 'text': 'b'}], 'stats': {}})):
+                with open(f'{d}/{name}.json', 'w', encoding='utf-8') as f: json.dump(held, f)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual([rp.main(['diff-records', f'{d}/{a}.json', f'{d}/{b}.json']) for a, b in (('live', 'same'), ('same', 'other'), ('live', 'other'))], [0, 1, 1])
+            self.assertIn('record 0 (speech): text differ', out.getvalue())
+
+    def test_a_file_that_holds_no_list_of_records_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(f'{d}/stats.json', 'w', encoding='utf-8') as f: json.dump({'drained': 1}, f)
+            with self.assertRaisesRegex(SystemExit, 'no list of records'): rp.main(['diff-records', f'{d}/stats.json', f'{d}/stats.json'])
+
 
 class ReplayEnvironment(unittest.TestCase):
     """A11-809: a replay sweeps again, so it needs the step plans the recorded reading had, and no other run's."""
