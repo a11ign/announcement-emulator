@@ -4,6 +4,8 @@ Development pages, SEEN: no figure here is a production figure and none fills an
 
 ## Each group and page
 
+18120, 18124 and 18140 close written down with what was ruled out, and 18513 with its likely cause, by the ticket's decision of 2026-12-24; what is left of them is A11-937.
+
 | group | page | cause | what was done |
 |---|---|---|---|
 | 1. browser | 18536 | the page reads `navigator.userAgent` for `edg/` | fixed in step 1 |
