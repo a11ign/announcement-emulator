@@ -8,6 +8,8 @@ Development pages, SEEN: no figure here is a production figure and none fills an
 
 ## The two causes
 
+NVDA says `off screen` of a browser's element that carries `STATE_SYSTEM_OFFSCREEN` (`IAccessibleHandler/__init__.py:227`), which Chromium sets in `BrowserAccessibility::IsOffscreen`. So both causes are about where Chromium has the box when NVDA asks.
+
 **A box of no size is not always a point (18116, 18659).** Chromium gives a box of neither width nor height 1 pixel on a side where it stands at or past an edge of a box that clips what it holds (`AXTree::RelativeToTreeBoundsInternal`, Chromium 159 and 160). With one side given it is not a point, and NVDA does not say `off screen`. 18116's carousel links stand flush with the top of their clipping box. 18659's `One-time` radios stand at a `y` past the height of their section. `axtree.Dom.widened_by_clipper` does the same. With both sides given, the box lies outside the clipping box and stays off screen.
 
 **The page moves the link away as it takes the focus (18633).** The page's focus handler moves its carousel track at once (no transition) after the browser has scrolled the clipping box, and the link ends wholly outside it. NVDA reads it there. Foresay's trees are read 230 to 380 ms after the Tab, about as long as the gap between Tabs, so the tree "after" stops 72, 74, 76, 78 and 80 was read after the next focus had moved the track again. No rule over the trees can say it. The page listener notes the inline `transform` of what has one at the Tab `keydown`, compares it as the element takes the focus, and marks the `focusin` `carriedAway` (cdp.py `LISTENER`, `predict.stays_off_screen`). Not seen by it: a track moved by a `focusin` handler, by a class, or with no Tab.
