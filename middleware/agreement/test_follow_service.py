@@ -281,6 +281,40 @@ class Installed(service.Hosted):
         self.assertIn('nothing will update this server', said)
 
 
+def remove_test_units(name, units, env, run=subprocess.run):
+    """Removes what the real-units test put in this user's systemd. The follower is stopped first: left running, it fails once the test's folder goes, and stays loaded as a failed unit. `reset-failed` then clears one that had already failed."""
+    service_unit, follower, after = f'{name}.service', f'{name}-follow.service', f'{name}-control.service'
+    try:
+        run(['systemctl', '--user', 'stop', after, follower], capture_output=True)
+        run(['sh', SCRIPT, 'service-uninstall'], env=env, capture_output=True)
+    finally:
+        with contextlib.suppress(FileNotFoundError): os.remove(os.path.join(units, after))
+        shutil.rmtree(os.path.join(units, f'{after}.d'), ignore_errors=True)
+        run(['systemctl', '--user', 'daemon-reload'], capture_output=True)
+        for unit in (service_unit, follower, after): run(['systemctl', '--user', 'reset-failed', unit], capture_output=True)      # one a call: a unit that is not loaded fails the whole command
+
+
+class RemovingTheRealUnits(unittest.TestCase):
+    """The real-units test's cleanup, with a recording stand-in for the commands."""
+    def removed(self, fails_at=None):
+        calls = []
+        def run(command, **options):
+            calls.append(' '.join(command[2:] if command[0] == 'systemctl' else command[-1:]))
+            if calls[-1] == fails_at: raise OSError('planted')
+        with tempfile.TemporaryDirectory() as units:
+            try: remove_test_units('t', units, {}, run)
+            except OSError: pass
+        return calls
+
+    RESET = ['reset-failed t.service', 'reset-failed t-follow.service', 'reset-failed t-control.service']
+
+    def test_the_follower_is_stopped_before_anything_is_removed_and_its_units_are_cleared(self):
+        self.assertEqual(self.removed(), ['stop t-control.service t-follow.service', 'service-uninstall', 'daemon-reload', *self.RESET])
+
+    def test_its_units_are_cleared_when_the_uninstall_fails(self):
+        self.assertEqual(self.removed(fails_at='service-uninstall')[-3:], self.RESET)
+
+
 @unittest.skipUnless(service.user_systemd(), 'no user systemd here')
 class AMergedChangeIsLiveWithoutAHand(unittest.TestCase):
     """The real units, under names, a home, a port, a lock and a source repository of the test's own: never the shared service or control's timer."""
@@ -295,11 +329,10 @@ class AMergedChangeIsLiveWithoutAHand(unittest.TestCase):
         units = os.path.expanduser('~/.config/systemd/user')
         os.makedirs(units, exist_ok=True)      # a host that never had a user unit of its own (CI's runner) has no such folder
         with open(os.path.join(units, self.after), 'w') as f: f.write('[Unit]\nDescription=a stand-in for control\'s unit\n[Service]\nType=oneshot\nExecStart=/bin/true\n')
-        self.addCleanup(lambda: (os.remove(os.path.join(units, self.after)), shutil.rmtree(os.path.join(units, f'{self.after}.d'), ignore_errors=True), subprocess.run(['systemctl', '--user', 'daemon-reload'])))
         self.env = {**os.environ, 'FROZEN_HOME': self.home, 'FROZEN_SERVICE': self.unit, 'FROZEN_SERVICE_ENV': os.path.join(self.root, 'service.env'), 'FROZEN_SERVICE_CHECKOUT': os.path.join(self.root, 'checkout'),
                     'FROZEN_SERVICE_SOURCE': self.source, 'FROZEN_FOLLOW_AFTER': self.after, 'FROZEN_READING_LOCK': os.path.join(self.root, 'reading.lock'), 'FROZEN_FOLLOW_STATE': os.path.join(self.root, 'state.json'),
                     'FROZEN_FOLLOW_QUIET': '1', 'FROZEN_FOLLOW_PATH': f'{self.bin}:/usr/local/bin:/usr/bin:/bin'}
-        self.addCleanup(lambda: subprocess.run(['sh', SCRIPT, 'service-uninstall'], env=self.env, capture_output=True))
+        self.addCleanup(remove_test_units, name, units, self.env)      # registered after the folder's own cleanup, so it runs while the folder is still there
 
     def page(self):
         try:
