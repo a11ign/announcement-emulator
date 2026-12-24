@@ -98,6 +98,12 @@ python3 "$HERE/dev_loop.py" pages "$WORK/replay-work/pages.json" $PRIMARY_DIRS
 python3 "$HERE/dev_loop.py" sweep-plans "$WORK/replay-work/pages.json" "$PLANS" $PRIMARY_DIRS ${BIND:+--bind "$BIND"}
 [ -f "$PLANS" ] || PLANS=""      # no record has one: the recorded copy is used
 stamp "replaying $RECORDINGS with ${JOBS:-all the} cores"
+# how long it should take (A11-947, pass_time.py): a replay has no more at work than it has recordings. A size that cannot be read says nothing, and the replay says what is wrong
+SCOPE=full; [ -z "$ASKED" ] || SCOPE=only
+SIZE="$(python3 "$HERE/replay_pass.py" size "$RECORDINGS" ${ONLY:+--only "$ASKED"} 2>/dev/null)" || SIZE=""
+PAGE_READS="${SIZE% *}"; CORES="${JOBS:-$(nproc)}"
+[ -z "$SIZE" ] || [ "$CORES" -le "${SIZE#* }" ] || CORES="${SIZE#* }"
+[ -z "$SIZE" ] || python3 "$HERE/pass_time.py" say replay "$SCOPE" --pages "$PAGE_READS" --cores "$CORES" || true
 # recordings of an --only reading are replayed all of them unless --only narrows them further
 python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$WORK" ${JOBS:+--jobs "$JOBS"} ${PLANS:+--plans "$PLANS"} ${ONLY:+--only "$ASKED"}
 REPLAYED=$(date +%s)
@@ -114,4 +120,5 @@ python3 "$HERE/replay_pass.py" finish "$WORK" "$RECORDINGS" $((END - START)) $((
 python3 "$HERE/pass_scope.py" promote "$WORK" "$OUT" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace replayed replay-work only units
 # the table of units says in every row which folder it was made from: it is made again, of the folder the pass is in now
 [ -n "$ASKED" ] || sh "$HERE/units/units.sh" build "$OUT" "$OUT/replayed" || echo "replay_pass.sh: the table of units was not built" >&2
+[ -z "$SIZE" ] || python3 "$HERE/pass_time.py" record replay "$SCOPE" --pages "$PAGE_READS" --cores "$CORES" --seconds $((END - START)) || true
 echo "replay pass: $(( (END - START) / 60 )) min $(( (END - START) % 60 )) s ($(( REPLAYED - START )) s of replay, then scoring)"

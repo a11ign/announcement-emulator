@@ -474,6 +474,11 @@ class ARecordedPass(top.Made):
 
 
 class OnlyTheRecordingsThatHoldThePages(ARecordedPass):
+    def test_the_size_of_a_replay_is_the_pages_and_recordings_it_replays_once_for_each_build(self):
+        readings = self.recorded()
+        self.assertEqual(rp.replay_size(readings), (6, 4))      # three pages in two recordings, in each of two builds
+        self.assertEqual(rp.replay_size(readings, [top.ONE]), (4, 2))      # a recording is replayed whole: ONE's worker was tested on TWO too
+
     def test_with_one_worker_to_a_batch(self):
         readings = self.recorded()
         _, replayed = self.replay(readings, [top.ONE])
@@ -596,10 +601,10 @@ class TheRecordedReadingIsNotMain(unittest.TestCase):
 
 class TheFormsOfTheScript(unittest.TestCase):
     """The script with a stand-in for every tool: python3 logs what it is asked, atomaut logs that a lease was asked for, and the scope the script starts itself again in is logged and does nothing. What runs in that scope is run here by its own form, `--in-scope` (A11-874)."""
-    def run_script(self, *args, few=None, budgeted=True, in_scope=False):
+    def run_script(self, *args, few=None, budgeted=True, in_scope=False, size=''):
         with tempfile.TemporaryDirectory() as tmp:
             log, out = os.path.join(tmp, 'calls.log'), os.path.join(tmp, 'out')
-            stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; esac\n',
+            stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; "replay_pass.py size") echo {size} ;; esac\n',
                      'atomaut': f'echo lease >> {log}\n', 'systemd-run': f'case "$*" in *" true") exit 0 ;; esac\necho "scope $*" >> {log}\n',      # `true` is the script asking what systemd-run takes
                      # the scoring asks the kernel whether it is in the pass's scope, which it is not here: it and the table of units are logged and not run
                      'sh': f'case "$1" in */dev_loop.sh|*/units.sh) echo "$(basename "$1") $*" >> {log}; exit 0 ;; esac\nexec /bin/sh "$@"\n'}
@@ -642,6 +647,13 @@ class TheFormsOfTheScript(unittest.TestCase):
         self.assertTrue(by['replay_pass.py replay'].endswith('--only 18527,18521'), calls)
         self.assertEqual(by['only_pages.py score'], 'only_pages.py score TMP/out.unfinished --readings TMP/out.unfinished/replayed --only 18527,18521 --replay TMP/readings --final TMP/out')
         self.assertFalse(any(c.startswith('dev_loop.sh ') for c in calls), calls); self.assertNotIn('--full', by['replay_pass.py finish'])
+
+    def test_a_replay_says_as_it_starts_how_long_it_should_take_and_keeps_what_it_took(self):
+        code, calls, err, _ = self.run_script('--only', '18001', in_scope=True, size='20 1')      # a replay has no more at work than it has recordings, whatever is leased
+        self.assertEqual(code, 0, err)
+        said, replayed = (next(i for i, c in enumerate(calls) if c.startswith(start)) for start in ('pass_time.py say replay only --pages 20 --cores 1', 'replay_pass.py replay '))
+        self.assertLess(said, replayed)
+        self.assertTrue(any(c.startswith('pass_time.py record replay only --pages 20 --cores 1 --seconds ') for c in calls), calls)
 
     def test_before_is_handed_to_the_choice_and_to_the_scoring(self):
         _, calls, _, _ = self.run_script('--only', '18001', '--before', '/a/pass', in_scope=True)

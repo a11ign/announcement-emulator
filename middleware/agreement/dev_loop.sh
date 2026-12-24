@@ -2,8 +2,8 @@
 # A11-627: one pass of the development loop. The package of this working tree reads the development set (the pages of the committed agreement rounds: SEEN pages) on this host, the readings are scored with the current
 # measure (measure_round.sh, round.py, round2_records.py: unchanged), and the pass prints its DEVELOPMENT figure, the class table and the top miss causes. Never the production figure: that is a fresh held-out round.
 #
-#     middleware/agreement/dev_loop.sh <out dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build] [--pass <n>]
-#     middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--record] [--primary-only] [--no-build] [--pass <n>]
+#     middleware/agreement/dev_loop.sh <out dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build] [--pass <n>] [--wait <seconds>]
+#     middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--record] [--primary-only] [--no-build] [--pass <n>] [--wait <seconds>]
 #     middleware/agreement/dev_loop.sh <out dir> [--primary-only] --score-only <readings dir> <reading>
 #
 # A pass (--full, after a batch of fixes; the reason is written into pass.json): it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
@@ -19,6 +19,8 @@
 # A round of saved pages (a frozen-pages.json, A11-630) is read from frozen_pages.sh's snapshot server (the shared service where one runs, A11-722; else one a pass starts and stops): the snapshots are under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages),
 # and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has. The homes of rounds.txt's `snapshots=` have servers of their own, shared or waited for where their ports are held (serve_extra_homes, A11-873).
 #
+# One reading runs at a time on this host (A11-947). Started outside a lease, the script waits for its turn FIRST (--wait <seconds>, default 0: refused at once) and only then asks the board for a lease of its own
+# (`foresay-reading`), so that a reading that waits holds nothing (reading_turn.py). Never start it under `atomaut budget run` or a `flock` of your own: inside a lease it does not wait, and ends at once while another reads.
 # At its end a pass tidies the passes before it (A11-904, `dev_loop.py tidy`; results/dev-loop/README.md), and before it reads it says where the drive is low.
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
@@ -31,15 +33,15 @@ refused() { echo "dev_loop.sh: $*" >&2; exit 2; }
 forms() {
   cat >&2 <<'FORMS'
 dev_loop.sh: name the pages, or say why the whole set is read:
-  dev_loop.sh <out> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build]
+  dev_loop.sh <out> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build] [--wait <seconds>]
       after a fix: the pages it is for, before and after
-  dev_loop.sh <out> --full "<why>" [--record] [--primary-only]
+  dev_loop.sh <out> --full "<why>" [--record] [--primary-only] [--wait <seconds>]
       after a batch of fixes: the whole set, by the Owner or by a ticket that says so
 FORMS
   exit 2
 }
 # the arguments are read and checked before the run takes a scope, the lock or a build, so that a wrong command costs nothing. In a function: its `shift` leaves the script's own arguments for the run in the scope
-OUT=""; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""; BEFORE=""; FULL=""; FULL_ASKED=""
+OUT=""; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""; BEFORE=""; FULL=""; FULL_ASKED=""; WAIT=""
 read_arguments() {
   OUT="${1:?the output directory}"; shift
   while [ $# -gt 0 ]; do
@@ -48,6 +50,8 @@ read_arguments() {
       --no-build) BUILD=""; shift ;;
       --primary-only) PRIMARY_ONLY=1; shift ;;      # read and score the primary rounds alone: the secondary ones are read now and then
       --record) RECORD=1; shift ;;      # keep the recordings of the runtimes, so that a change to the predictor alone is scored by replay_pass.sh
+      --wait) WAIT="${2:?the seconds to wait for its turn}"; shift 2
+        case "$WAIT" in *[!0-9]*) refused "--wait takes whole seconds, not $WAIT" ;; esac ;;
       --only) ONLY="${2:?the ports (18527,18521), worst:<n> or cause:<name>}"; shift 2 ;;
       --before) BEFORE="${2:?the out directory of a pass or a replay}"; shift 2 ;;
       --full) [ $# -ge 2 ] || refused "--full takes the reason the whole set is read"
@@ -68,18 +72,26 @@ read_arguments "$@"
 [ -n "$ONLY$FULL_ASKED$SCORE_ONLY" ] || forms
 [ -n "$ONLY" ] || [ -z "$BEFORE" ] || refused "--before is for --only: the whole set is judged by dev_loop.py keep"
 [ -z "$RECORD" ] || [ -z "$SCORE_ONLY" ] || refused "--record is for a pass that reads (a score-only pass has no runtime to record)"
+[ -z "$WAIT" ] || [ -z "$SCORE_ONLY" ] || refused "--wait is for a pass that reads: a score-only pass takes no turn"
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
 # The run always starts itself in a scope of its own: the caller's control group, however it is limited, is not the run's. Inside it (--in-scope) the kernel is asked whether it is held so, and a scope that is
 # not ends the run.
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/pass_scope.sh"
+LOCK="$HOME/.local/share/a11ign/dev-loop-reading.lock"
 CGROUP="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)"
 held() {
   high="$(cat "$CGROUP/memory.high" 2>/dev/null || true)"; max="$(cat "$CGROUP/memory.max" 2>/dev/null || true)"
   case "$high" in ''|*[!0-9]*) return 1 ;; esac
   [ "$max" = max ] && [ "$high" -le "$(less_headroom MemTotal)" ]
 }
+# the turn comes before the lease (A11-947): reading_turn.py waits for the lock, then starts this script again under a lease (DEV_LOOP_TURN says it was)
+if [ -z "$IN_SCOPE" ] && [ -z "$SCORE_ONLY" ] && [ -z "${DEV_LOOP_TURN:-}" ]; then
+  # the fewest jobs a reading starts with: a few pages do not wait for a wide lease
+  min_jobs=4; [ -z "$ONLY" ] || min_jobs=2
+  exec python3 "$HERE/reading_turn.py" start "$LOCK" --wait "${WAIT:-0}" --min-jobs "$min_jobs" -- sh "$0" "$@"
+fi
 if [ -z "$IN_SCOPE" ]; then
   properties="$(memory_rule)" || { echo "dev_loop.sh: not read" >&2; exit 1; }
   exec_in_pass_scope "$properties" sh "$0" --in-scope "$@"
@@ -138,8 +150,11 @@ UNFINISHED_BUILD="$HOME_DIR/build.unfinished"      # there while a build runs, a
 FINISHED_READINGS=""      # the name a reading that reads every build is given
 if [ -z "$SCORE_ONLY" ]; then
   # one reading at a time on this host, whatever DEV_LOOP_HOME it works in: the lock is held while this shell or a reading of its runs (the servers it starts close it)
-  mkdir -p "$HOME/.local/share/a11ign"; exec 9> "$HOME/.local/share/a11ign/dev-loop-reading.lock"
-  flock -n 9 || { echo "dev_loop.sh: another reading is running: one at a time" >&2; exit 2; }
+  mkdir -p "$HOME/.local/share/a11ign"; exec 9> "$LOCK"
+  if ! flock -n 9; then
+    [ "${DEV_LOOP_TURN:-}" != waits ] || exit 76      # taken between the wait and here: reading_turn.py gives the lease back and waits again
+    echo "dev_loop.sh: another reading is running: one at a time: $(python3 "$HERE/reading_turn.py" holder "$LOCK")" >&2; exit 2
+  fi
   [ -n "$BUILD" ] || [ ! -f "$UNFINISHED_BUILD" ] || { echo "dev_loop.sh: the last build was stopped part way ($UNFINISHED_BUILD): run without --no-build" >&2; exit 2; }
   : "${PASS:=$(ls "$HOME_DIR/readings" 2>/dev/null | sed -n 's/^pass-//p' | sort -n | tail -1 | awk '{print $1 + 1}')}"; : "${PASS:=0}"
   FINISHED_READINGS="$HOME_DIR/readings/pass-$PASS"
@@ -183,6 +198,22 @@ PAGES="$OUT/dev-pages.json"
 # shellcheck disable=SC2086
 python3 "$HERE/dev_loop.py" pages "$PAGES" $ROUND_DIRS
 [ -z "$ONLY" ] || python3 "$HERE/dev_loop.py" only "$PAGES" "$ASKED${GUARD:+,$GUARD}" || exit 2
+
+# ---- how long the pass should take, said as it starts (A11-947, pass_time.py): the pages, each once for each build, and the cores it has: those leased (at most 8, fewer where SHARDS or WORKERS take fewer), else the workers it picks
+SCOPE=full; [ -z "$ONLY" ] || SCOPE=only
+page_reads() {
+  builds=0; for spec in $BUILDS; do builds=$((builds + 1)); done
+  echo $(( $(grep -o '"address"' "$PAGES" | wc -l) * builds ))
+}
+say_time() {
+  cores="${ATOMAUT_BUDGET_JOBS:-}"; [ -n "$cores" ] || cores="$(pick_workers)" || return 0
+  most="$(python3 "$HERE/reading_turn.py" jobs)" || return 0
+  [ "${cores:-0}" -le "${most:-0}" ] || cores="$most"
+  python3 "$HERE/pass_time.py" say reading "$SCOPE" --pages "$(page_reads)" --cores "$cores" || true
+}
+record_time() {
+  python3 "$HERE/pass_time.py" record reading "$SCOPE" --pages "$(page_reads)" --cores "$(cat "$OUT/workers.txt" 2>/dev/null || echo 0)" --seconds "$1" || true
+}
 
 # ---- the package of the working tree, in one project for each build
 build_and_install() {
@@ -403,7 +434,7 @@ read_pages() {
     choose_shards      # each build is a new ask
     if [ "$SHARDS" -gt 1 ]; then workers="$SHARDS"; stamp "reading in $build with $SHARDS shards ($SHARDS_FROM)"
     else workers="$(pick_workers)" || give_up; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
-    [ -z "$SHORT_LEASE" ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: \`atomaut budget run --jobs=8\` waits for a full lease"
+    [ -z "$SHORT_LEASE" ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: started outside a lease, this script asks for its own, of 8"
     (cd "$project" && rm -rf test-results playwright-report)
     [ -z "$BIND" ] || served_identity "$HOME_DIR/served-before.json"
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -496,13 +527,14 @@ read_and_score_pages() {
   python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
   wall=$(( $(date +%s) - START ))
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --seconds "$wall"
-  [ "$read_status" -ne 0 ] || finish
+  if [ "$read_status" -eq 0 ]; then record_time "$wall"; finish; fi
   echo "wall time: $((wall / 60)) min $((wall % 60)) s"
   tidy_older_passes
   exit "$read_status"
 }
 
 if [ -z "$SCORE_ONLY" ]; then
+  say_time
   [ -z "$BUILD" ] || build_and_install
   [ -z "$ONLY" ] || read_and_score_pages
   read_status=0; read_pages || read_status=$?
@@ -525,6 +557,7 @@ wall=$(( $(date +%s) - START ))
 if [ -n "$FULL" ]; then
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --full "$FULL"
 fi
+[ -n "$SCORE_ONLY" ] || record_time "$wall"
 finish
 if [ -n "$FULL" ] && [ -z "${DEV_LOOP_BUILDS:-}" ]; then      # the default BEFORE of --only: a pass of every build (not one of a chosen DEV_LOOP_BUILDS), which is here only if it read them all
   python3 "$HERE/only_pages.py" remember "$OUT" || echo "dev_loop.sh: this pass is not named as the last full one" >&2

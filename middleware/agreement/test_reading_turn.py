@@ -1,0 +1,266 @@
+"""systemd-run --user --scope --collect python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_reading_turn.py'   (from the repository root)
+
+A11-947: a reading waits for its turn before it asks for a lease. The lock's holders are real processes in a temporary `HOME`; `atomaut` is a stand-in that says what it was asked. No test asks the host's board."""
+import fcntl, glob, os, re, signal, subprocess, sys, tempfile, time, unittest
+
+from test_dev_loop import kernel_says, path_without_atomaut, write_fake
+from test_dev_loop_ends import Loop
+from test_pass_scope import ENDINGS, HERE, IN_A_SCOPE, alive, lines, read
+
+import reading_turn
+
+SCRIPT = os.path.join(HERE, 'dev_loop.sh')
+TURN = os.path.join(HERE, 'reading_turn.py')
+# holds the lock, or (`wait`) opens it before the holder does and then waits for it: an older process that has no lock
+HOLDS = """import fcntl, sys, time
+f = open(sys.argv[1], 'a')
+if sys.argv[2] == 'wait':
+    print('open', flush=True); sys.stdin.readline()
+    fcntl.flock(f, fcntl.LOCK_EX)
+else:
+    fcntl.flock(f, fcntl.LOCK_EX); print('held', flush=True); time.sleep(300)
+"""
+
+
+class Turn(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.home = os.path.realpath(folder.name)
+        self.lock = os.path.join(self.home, '.local/share/a11ign/dev-loop-reading.lock'); os.makedirs(os.path.dirname(self.lock))
+        self.bin, self.leases = os.path.join(self.home, 'bin'), os.path.join(self.home, 'leases'); os.makedirs(self.bin)
+        self.atomaut()
+
+    def atomaut(self, then='exit 0'): write_fake(self.bin, 'atomaut', f'echo "$@" >> "{self.leases}"\n{then}')
+
+    def asked(self): return read(self.leases).splitlines() if os.path.exists(self.leases) else []
+
+    def env(self, **more):
+        clean = {k: v for k, v in os.environ.items() if k not in (*reading_turn.IN_A_LEASE, reading_turn.STARTED, 'SHARDS', 'WORKERS', 'ATOMAUT_TICKET')}
+        return {**clean, 'HOME': self.home, 'DEV_LOOP_HOME': os.path.join(self.home, 'loop'), 'PATH': f'{self.bin}:{path_without_atomaut()}', **more}
+
+    def holding(self, ticket='A11-941', how='hold'):
+        env = self.env(**({'ATOMAUT_TICKET': ticket} if ticket else {}))
+        process = subprocess.Popen([sys.executable, '-c', HOLDS, self.lock, how], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, text=True)
+        self.addCleanup(process.communicate); self.addCleanup(process.kill)
+        self.assertTrue(process.stdout.readline())
+        return process
+
+    def release(self, holder): holder.kill(); holder.wait()
+
+    def full(self, *args, **env): return ['sh', SCRIPT, os.path.join(self.home, 'out'), '--full', 'a test', *args], self.env(**env)
+
+    def only(self, *args, **env): return ['sh', SCRIPT, os.path.join(self.home, 'out'), '--only', '18527', *args], self.env(**env)
+
+    def run_it(self, started):
+        argv, env = started
+        return subprocess.run(argv, env=env, capture_output=True, text=True, timeout=60, cwd=self.home)
+
+    def start_it(self, started):
+        argv, env = started
+        output = open(os.path.join(self.home, 'output'), 'w'); self.addCleanup(output.close)
+        process = subprocess.Popen(argv, env=env, stdout=output, stderr=output, cwd=self.home)
+        self.addCleanup(process.wait); self.addCleanup(process.kill)
+        return process
+
+    def output(self): return read(os.path.join(self.home, 'output'))
+
+    def wait_for(self, holds, what):
+        end = time.monotonic() + 30
+        while not holds():
+            if time.monotonic() > end: self.fail(f'no {what}:\n{self.output()}')
+            time.sleep(0.05)
+
+    def test_a_run_that_waits_names_whose_reading_it_waits_for_and_asks_for_no_lease(self):
+        holder = self.holding()
+        done = self.run_it(self.only('--wait', '2'))
+        self.assertEqual((done.returncode, self.asked()), (75, []), done.stderr)
+        self.assertIn(f"waiting for its turn, at most 2 s: A11-941's reading (PID {holder.pid}, ", done.stderr)
+        self.assertIn('0 min)', done.stderr)
+
+    def test_one_lease_is_asked_for_and_only_once_the_lock_is_let_go(self):
+        holder = self.holding()
+        waiting = self.start_it(self.only('--wait', '60'))
+        self.wait_for(lambda: 'waiting for its turn' in self.output(), 'wait')
+        self.assertEqual(self.asked(), [])
+        self.release(holder)
+        self.assertEqual(waiting.wait(30), 0, self.output())
+        self.assertEqual(self.asked(), [f'budget run --name=foresay-reading --jobs=8 --min-jobs=2 -- sh {SCRIPT} {self.home}/out --only 18527 --wait 60'])
+
+    def test_with_no_wait_a_held_lock_is_refused_at_once_with_the_holder_named(self):
+        self.holding(ticket='')
+        done = self.run_it(self.only())
+        self.assertEqual((done.returncode, self.asked()), (2, []), done.stderr)
+        self.assertIn('another reading is running: one at a time: a reading of no ticket (PID ', done.stderr)
+
+    def test_inside_a_lease_nothing_is_waited_for(self):
+        self.holding()
+        for name in reading_turn.IN_A_LEASE:
+            with self.subTest(name):
+                began = time.monotonic()
+                done = self.run_it(self.only('--wait', '600', **{name: '8'}))
+                self.assertLess(time.monotonic() - began, 20)
+                self.assertEqual((done.returncode, self.asked()), (2, []), done.stderr)
+                self.assertIn("A11-941's reading", done.stderr)
+                self.assertIn('run dev_loop.sh outside it, with `--wait <seconds>`', done.stderr)
+
+    def turn(self, *command, wait='0', **env):
+        return [sys.executable, TURN, 'start', self.lock, '--wait', wait, '--min-jobs', '4', '--', *command], self.env(**env)
+
+    def test_inside_a_lease_a_free_turn_is_read_in_that_lease_and_no_second_one_is_asked_for(self):
+        done = self.run_it(self.turn('sh', '-c', 'echo read', ATOMAUT_BUDGET_RUN='1:mine'))
+        self.assertEqual((done.returncode, done.stdout, self.asked()), (0, 'read\n', []), done.stderr)
+
+    def test_a_free_turn_with_no_lease_to_ask_for_starts_the_reading_once_and_never_itself_again(self):
+        asked = os.path.join(self.home, 'asked')
+        write_fake(self.bin, 'systemd-run', f'echo started >> "{asked}"')
+        for without_atomaut, env in ((False, {'ATOMAUT_BUDGET_RUN': '1:mine'}), (True, {})):
+            with self.subTest(without_atomaut=without_atomaut):
+                if os.path.exists(asked): os.remove(asked)
+                if without_atomaut: os.remove(os.path.join(self.bin, 'atomaut'))
+                argv, environment = self.full(**env)
+                done = self.run_it((argv, {**kernel_says(self.home, high='max'), **environment, 'PATH': environment['PATH']}))
+                self.assertEqual((done.returncode, self.asked()), (0, []), done.stderr)
+                self.assertGreater(len(read(asked).splitlines()), 0)
+
+    def test_without_atomaut_the_wait_is_the_same_and_the_reading_has_no_lease(self):
+        os.remove(os.path.join(self.bin, 'atomaut'))
+        holder = self.holding()
+        waiting = self.start_it(self.turn('sh', '-c', 'echo read', wait='60'))
+        self.wait_for(lambda: 'waiting for its turn' in self.output(), 'wait')
+        self.release(holder)
+        self.assertEqual(waiting.wait(30), 0, self.output())
+        self.assertIn('read\n', self.output())
+
+    def test_a_turn_lost_between_the_wait_and_the_lease_is_waited_for_again_and_the_caller_never_sees_it(self):
+        once = os.path.join(self.home, 'once')
+        self.atomaut(f'[ -f "{once}" ] || {{ touch "{once}"; exit 76; }}\nexit 0')
+        done = self.run_it(self.only('--wait', '60'))
+        self.assertEqual((done.returncode, len(self.asked())), (0, 2), done.stderr)
+        self.assertIn('the lease is given back', done.stderr)
+
+    def test_every_other_status_is_handed_on_after_one_lease(self):
+        for status in (1, 3, 75):
+            with self.subTest(status):
+                if os.path.exists(self.leases): os.remove(self.leases)
+                self.atomaut(f'exit {status}')
+                done = self.run_it(self.only('--wait', '5'))
+                self.assertEqual((done.returncode, len(self.asked())), (status, 1), done.stderr)
+
+    def test_the_run_under_the_lease_that_finds_the_turn_taken_ends_so_that_it_is_waited_for_again(self):
+        self.holding()
+        for started, status in ((reading_turn.WAITS, 76), (reading_turn.ONCE, 2), ('', 2)):
+            env = {**kernel_says(self.home), reading_turn.STARTED: started, 'FROZEN_BIND': ''}
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(self.home, 'out'), '--pass', '1', '--no-build', '--primary-only', '--full', 'a test'], env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, status, done.stderr)
+        self.assertIn("another reading is running: one at a time: A11-941's reading", done.stderr)
+
+    def test_the_jobs_asked_for_follow_workers_and_shards_and_the_fewest_never_pass_them(self):
+        for started, env, jobs, fewest in ((self.full, {}, 8, 4), (self.only, {}, 8, 2), (self.full, {'WORKERS': '3'}, 3, 3), (self.only, {'SHARDS': '6'}, 6, 2), (self.only, {'SHARDS': '1'}, 8, 2), (self.only, {'SHARDS': '12'}, 8, 2), (self.only, {'SHARDS': '8', 'WORKERS': '2'}, 8, 2), (self.only, {'SHARDS': '1', 'WORKERS': '2'}, 2, 2)):
+            with self.subTest(env=env, fewest=fewest):
+                if os.path.exists(self.leases): os.remove(self.leases)
+                self.assertEqual(self.run_it(started(**env)).returncode, 0)
+                self.assertIn(f'--jobs={jobs} --min-jobs={fewest} --', self.asked()[0])
+
+    def test_a_wait_that_is_not_seconds_or_is_for_a_pass_that_only_scores_is_refused(self):
+        for args, words in ((('--only', '1', '--wait', 'soon'), 'whole seconds'), (('--score-only', self.home, 'devtools-macos', '--wait', '5'), 'takes no turn')):
+            done = self.run_it((['sh', SCRIPT, os.path.join(self.home, 'out'), *args], self.env()))
+            self.assertEqual((done.returncode, self.asked()), (2, []), done.stderr)
+            self.assertIn(words, done.stderr)
+
+    def test_a_process_that_only_waits_for_the_lock_is_not_called_its_holder(self):
+        waiter = self.holding(ticket='A11-940', how='wait')
+        holder = self.holding()
+        waiter.stdin.write('go\n'); waiter.stdin.flush()
+        self.wait_for_blocked(waiter.pid)
+        self.assertEqual(reading_turn.holder(self.lock)[0], holder.pid)
+
+    def wait_for_blocked(self, pid):
+        end = time.monotonic() + 30
+        while not any('->' in line and str(pid) in line.split() for line in read('/proc/locks').splitlines()):
+            self.assertLess(time.monotonic(), end, 'the waiter never waited')
+            time.sleep(0.05)
+
+    def test_a_holder_that_cannot_be_seen_is_unknown(self):
+        open(self.lock, 'a').close()
+        self.assertEqual(reading_turn.holder(self.lock), (None, reading_turn.UNKNOWN))
+        self.assertEqual(reading_turn.holder(os.path.join(self.home, 'absent')), (None, reading_turn.UNKNOWN))
+
+    def test_the_holder_of_a_lock_taken_through_a_descriptor_is_the_shell_that_has_it(self):
+        """`flock -n 9` takes the lock through a child that has ended, as the run does."""
+        shell = subprocess.Popen(['sh', '-c', f'exec 9> "{self.lock}"; flock -n 9; echo held; read line'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=self.env())
+        self.addCleanup(shell.communicate); self.addCleanup(shell.kill)
+        self.assertEqual(shell.stdout.readline(), 'held\n')
+        self.assertEqual(reading_turn.holder(self.lock)[0], shell.pid)
+
+    def test_a_hangup_reaches_the_reading_so_that_its_traps_run(self):
+        ready, trapped = os.path.join(self.home, 'ready'), os.path.join(self.home, 'trapped')
+        self.atomaut('while [ "$1" != -- ]; do shift; done; shift\nexec "$@"')
+        running = self.start_it(self.turn('sh', '-c', f'trap \'echo yes > "{trapped}"; exit 0\' HUP; touch "{ready}"; while :; do sleep 0.1; done'))
+        self.wait_for(lambda: os.path.exists(ready), 'reading')
+        running.send_signal(signal.SIGHUP)
+        self.assertEqual(running.wait(30), 128 + signal.SIGHUP, self.output())
+        self.assertEqual(read(trapped), 'yes\n')
+
+    def test_a_script_that_is_killed_while_it_waits_leaves_nothing(self):
+        self.holding()
+        for sig, status in ((signal.SIGTERM, -signal.SIGTERM), (signal.SIGKILL, -signal.SIGKILL)):
+            waiting = self.start_it(self.only('--wait', '600'))
+            self.wait_for(lambda: 'waiting for its turn' in self.output(), 'wait')
+            self.assertEqual(read(f'/proc/{waiting.pid}/task/{waiting.pid}/children').split(), [])
+            waiting.send_signal(sig)
+            self.assertEqual(waiting.wait(30), status, self.output())
+            self.assertEqual(self.asked(), [])
+
+    def test_a_script_that_is_killed_while_the_board_has_not_given_the_lease_yet_leaves_nothing(self):
+        queued = os.path.join(self.home, 'queued')
+        self.atomaut(f'echo $$ > "{queued}"; exec sleep 300')
+        for sig, status in ((signal.SIGTERM, 128 + signal.SIGTERM), (signal.SIGKILL, -signal.SIGKILL)):
+            with self.subTest(sig.name):
+                if os.path.exists(queued): os.remove(queued)
+                waiting = self.start_it(self.only())
+                self.wait_for(lambda: lines(queued), 'ask for a lease')
+                waiting.send_signal(sig)
+                self.assertEqual(waiting.wait(30), status, self.output())
+                self.wait_for(lambda: not alive(int(lines(queued)[0])), 'end of the ask')
+
+
+class UnderALease(Loop):
+    """The whole start as `atomaut budget run` makes it: the command in a scope of its own, with a process waiting on it."""
+    def setUp(self):
+        super().setUp()
+        self.stand_in('atomaut', f'echo "$@" >> "{self.home}/leases"\nwhile [ "$1" != -- ]; do shift; done; shift\n{" ".join(IN_A_SCOPE)} --unit="run-a11-947-test-$$-$(date +%s%N).scope" "$@"\n')
+
+    def under_a_lease(self): return self.full(PATH=f'{self.bin}:{path_without_atomaut()}')
+
+    def test_a_pass_that_is_killed_under_its_own_lease_leaves_no_process_and_no_half_result(self):
+        for sig, status in ENDINGS[:2]:
+            with self.subTest(sig.name):
+                self.forget()
+                done = self.under_a_lease()
+                self.wait_until_ready()
+                done.send_signal(sig)
+                self.assertEqual(done.wait(30), status, self.output())
+                self.assert_nothing_is_left()
+                self.assertFalse(os.path.exists(self.readings))
+                self.wait_for('the lock to be free', self.lock_is_free)
+        self.assertEqual(len(lines_of(os.path.join(self.home, 'leases'))), 2)
+
+    def lock_is_free(self):
+        with open(os.path.join(self.home, '.local/share/a11ign/dev-loop-reading.lock'), 'a') as lock:
+            try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError: return False
+        return True
+
+
+def lines_of(path): return read(path).splitlines()
+
+
+class NoLeaseRoundTheWait(unittest.TestCase):
+    def test_no_script_puts_a_reading_or_its_lock_under_a_lease_of_its_own(self):
+        wraps = re.compile(r'budget\s+run.*(dev_loop\.sh|production_exam\.sh"?\s+read|dev-loop-reading)')
+        found = [f'{os.path.basename(path)}: {line.strip()}' for path in glob.glob(os.path.join(HERE, '*.sh')) for line in read(path).splitlines()
+                 if wraps.search(line) and not line.lstrip().startswith('#')]
+        self.assertEqual(found, [])
+
+
+if __name__ == '__main__': unittest.main()
