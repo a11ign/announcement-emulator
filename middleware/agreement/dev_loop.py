@@ -4,11 +4,11 @@
     python3 dev_loop.py pages  <out.json> <round dir> ...        the union of the rounds' held-out-pages.json `sample`, each page tagged with its round and given the `viewport` its round's records recorded (A11-644)
     python3 dev_loop.py split  <report.json> <pages.json> <out.json>   the page entries of one combined report that are the pages file's
     python3 dev_loop.py pages-file <round dir>                   the round's pages file: frozen-pages.json where it has one, else held-out-pages.json
-    python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...] [--set <round>=<label> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them;
+    python3 dev_loop.py figure <out dir> <round>=<scored dir> ... [--secondary <round> ...] [--set <round>=<label> ...]      sums the rounds' listed readings into <out dir>/dev-figure.json and .txt, the secondary rounds apart, and prints them; exits 3 where a page of a primary round was lost in one build and compared in another (A11-945, lost_pages.py);
                                                                     a round given a --set label (A11-761: a retired exam's) is also summed with the others of its label, so that the figure of each set is printed beside the combined one
     python3 dev_loop.py snapshots <rounds.txt> <round dir>       the folder a round's saved pages are served from (its line's `snapshots=<folder>` under ~/.local/share/a11ign), or nothing where the line has none
     python3 dev_loop.py sweep-plans <pages.json> <out.json> <round dir> ... [--bind <address>]   the step plan the fleet made of each page of these rounds, for AE_SWEEP_PLANS; no file where none of them has one (A11-809)
-    python3 dev_loop.py units  <work/held-out> <out.json>        every unit of the fleet's first capture in each reading's agreement.json, in the figure or not (A11-809)
+    python3 dev_loop.py units  <work/held-out> <out.json>        every unit of the fleet's first capture in each reading's agreement.json, in the figure or not (A11-809), and page-status.json beside <out.json>: each page's status there (A11-945)
     python3 dev_loop.py keep   <before dev-figure.json> <after dev-figure.json> [<second run's>]   the keep rule: exit 0 to keep a fix, 1 to drop it; with a second run, on the mean of the two
     python3 dev_loop.py tidy   [--apply | --after-pass] [--area home|tickets|exams]      what the passes of $DEV_LOOP_HOME, the ticket folders and the exam homes keep, and the removal of the rest (A11-904, A11-907, tidy_passes.py)
     python3 dev_loop.py free-space                               says so where the drive of $DEV_LOOP_HOME is low (A11-904)
@@ -21,6 +21,7 @@ import argparse, collections, glob, json, os, shutil, sys, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import capture_viewport             # noqa: E402
+import lost_pages                   # noqa: E402
 import round as scoring            # noqa: E402
 import round2_records as records   # noqa: E402
 import sweep_plans                 # noqa: E402
@@ -88,16 +89,30 @@ def plans_of_rounds(pages, round_dirs, bind=None):
 # ---- every unit the fleet's first capture has, so that the share of them that is in the figure can be told
 
 ALL_UNITS = 'all-units.json'      # beside a scored round's bars: {build: {reading: units}}
+PAGE_STATUS = 'page-status.json'  # beside them too (A11-945): {build: {reading: {address: status}}}
+LOST_PAGE_EXIT = 3
 
 
-def all_units(held_out):
-    """{build: {reading: n}}: the rows of each reading's agreement.json that are a unit of the fleet's first capture (sweep_plans.UNIT_KINDS), in the figure or kept out of it. The second run of a reading is not counted again."""
-    found = {}
+def agreements(held_out):
+    """(build, reading, agreement.json) of each reading under `held_out`. The second run of a reading is not counted again."""
     for path in sorted(glob.glob(os.path.join(held_out, '*', '*', 'agreement.json'))):
         folder = os.path.dirname(path)
         reading = os.path.basename(folder)
-        if reading.endswith('-second'): continue
-        found.setdefault(os.path.basename(os.path.dirname(folder)), {})[reading] = sum(r['kind'] in sweep_plans.UNIT_KINDS for r in load(path)['rows'])
+        if not reading.endswith('-second'): yield os.path.basename(os.path.dirname(folder)), reading, load(path)
+
+
+def all_units(held_out):
+    """{build: {reading: n}}: the rows of each reading's agreement.json that are a unit of the fleet's first capture (sweep_plans.UNIT_KINDS), in the figure or kept out of it."""
+    found = {}
+    for build, reading, agreement in agreements(held_out):
+        found.setdefault(build, {})[reading] = sum(r['kind'] in sweep_plans.UNIT_KINDS for r in agreement['rows'])
+    return found
+
+
+def page_statuses(held_out):
+    found = {}
+    for build, reading, agreement in agreements(held_out):
+        found.setdefault(build, {})[reading] = {address: page['status'] for address, page in agreement['status'].items()}
     return found
 
 
@@ -107,6 +122,18 @@ def with_all_units(bars, scored_dir):
     if not os.path.exists(path): return bars
     counts = load(path)
     return [{**b, 'allUnits': counts[b['build']][b['reading']]} for b in bars]
+
+
+def statuses_beside(scored_dir):
+    """A scored round's page-status.json, or None for a round scored before A11-945."""
+    path = os.path.join(scored_dir, PAGE_STATUS)
+    return load(path) if os.path.exists(path) else None
+
+
+def with_pages_expected(bars, statuses):
+    """The bars of a scored round, each with `expectedPages` where the round's page statuses are known."""
+    if statuses is None: return bars
+    return [{**b, 'expectedPages': lost_pages.pages_expected(statuses, b['build'], b['reading'])} for b in bars]
 
 
 # ---- where a round's saved pages are served from
@@ -155,7 +182,7 @@ def sum_readings(rounds):
             row['agreed'] += b['agreed']; row['units'] += b['units']; row['pages'] += b['pages']
             row['fleetDiffers'] += (b['fleetDiffers'] or {}).get('units', 0)
             row['unfinishedSweeps'] += (b.get('unfinishedSweeps') or {}).get('units', 0)      # a round made before A11-712's rule says none
-            row['rounds'][name] = {'agreed': b['agreed'], 'units': b['units'], 'pages': b['pages'], **all_units_field(b.get('allUnits'))}
+            row['rounds'][name] = {'agreed': b['agreed'], 'units': b['units'], 'pages': b['pages'], **all_units_field(b.get('allUnits')), **expected_pages_field(b.get('expectedPages'))}
             for c in b['classes']:
                 k = row['classes'].setdefault(c['group'], {'count': 0, 'pages': {}})
                 k['count'] += c['count']
@@ -236,9 +263,9 @@ def merge_folders(folders, results):
 def rate(agreed, units): return 100 * agreed / units if units else 0.0
 
 
-def all_units_of(parts):
-    """The sum of the parts' `allUnits`, or None where one of them has no count: a sum that leaves a round out would tell a share of the wrong whole."""
-    counts = [part.get('allUnits') for part in parts]
+def total_of(parts, key):
+    """The sum of the parts' `key`, or None where one of them has no count: a sum that leaves a round out would tell a share of the wrong whole."""
+    counts = [part.get(key) for part in parts]
     return sum(counts) if counts and None not in counts else None
 
 
@@ -247,13 +274,18 @@ def all_units_field(total):
     return {} if total is None else {'allUnits': total}
 
 
+def expected_pages_field(total):
+    """The `expectedPages` entry of a row, absent where a round has no page statuses."""
+    return {} if total is None else {'expectedPages': total}
+
+
 def reading_summary(row):
     """The figure of a summed reading against 93% and its classes against 1.5% and 2%, largest first."""
     classes = sorted(({'group': g, 'count': c['count'], 'pages': dict(sorted(c['pages'].items(), key=lambda p: (-p[1], p[0])))} for g, c in row['classes'].items()), key=lambda c: (-c['count'], c['group']))
     units = row['units']
     over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
     over_production = [c for c in classes if 100 * c['count'] > PRODUCTION_CLASS_BAR * units]
-    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers', 'unfinishedSweeps')}, **all_units_field(all_units_of(row['rounds'].values())), 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
+    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers', 'unfinishedSweeps')}, **all_units_field(total_of(row['rounds'].values(), 'allUnits')), **expected_pages_field(total_of(row['rounds'].values(), 'expectedPages')), 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
             'classes': classes, 'over': over, 'overProduction': over_production, 'classMet': not over, 'top': classes[:TOP_CAUSES]}
 
 
@@ -270,7 +302,7 @@ def with_sets(readings, set_of):
     for r in readings:
         grouped = {}
         for name, v in r['rounds'].items(): grouped.setdefault(set_of.get(name, DEVELOPMENT), []).append(v)
-        sets = {label: {**{k: sum(v[k] for v in parts) for k in ('agreed', 'units', 'pages')}, **all_units_field(all_units_of(parts))} for label, parts in grouped.items()}
+        sets = {label: {**{k: sum(v[k] for v in parts) for k in ('agreed', 'units', 'pages')}, **all_units_field(total_of(parts, 'allUnits'))} for label, parts in grouped.items()}
         out.append({**r, 'sets': sets})
     return out
 
@@ -286,6 +318,12 @@ def pages_text(pages, top=4):
     return ', '.join(f'{a} ({n})' for a, n in items[:top]) + (f', and {len(items) - top} more' if len(items) > top else '')
 
 
+def pages_compared_text(reading_):
+    """The pages compared, beside the pages expected (A11-945) where every round of the sum has its page statuses."""
+    expected = f" of {reading_['expectedPages']}" if 'expectedPages' in reading_ else ''
+    return f"{reading_['pages']}{expected} pages compared"
+
+
 def in_figure_text(part):
     """The second number of a pass (A11-809): the share of the fleet's units that are in the figure. A figure that rose because units left it is not a gain."""
     if 'allUnits' not in part: return ''
@@ -296,7 +334,7 @@ def figure_text(readings, label='', headline=True):
     """What a pass prints: for each reading the figure against 93%, each round's own beside the sum, every class above 1.5% and the top miss causes. The first line says what these figures are."""
     lines = [*([HEADLINE] if headline else []), *([label] if label else [])]
     for r in readings:
-        lines.append(f"\n{r['build']} {r['reading']}: {r['agreed']} of {r['units']} units = {share(r['agreed'], r['units'])} against {FIGURE_BAR}%: {'met' if r['figureMet'] else 'not met'} ({r['pages']} pages compared){in_figure_text(r)}")
+        lines.append(f"\n{r['build']} {r['reading']}: {r['agreed']} of {r['units']} units = {share(r['agreed'], r['units'])} against {FIGURE_BAR}%: {'met' if r['figureMet'] else 'not met'} ({pages_compared_text(r)}){in_figure_text(r)}")
         lines.append('  by round: ' + ', '.join(f"{name} {share(v['agreed'], v['units'])} ({v['agreed']}/{v['units']})" for name, v in r['rounds'].items()))
         if len(r.get('sets', {})) > 1: lines.append('  by set: ' + ', '.join(f"{kind} {share(v['agreed'], v['units'])} ({v['agreed']}/{v['units']}, {v['pages']} pages{in_figure_text(v)})" for kind, v in r['sets'].items()) + f", combined {share(r['agreed'], r['units'])}")
         lines.append(f"  outside the figure, counted: {r['fleetDiffers']} units `fleet-differs` (the fleet's two captures disagree), {r['unfinishedSweeps']} units of sweeps the fleet did not finish (`unfinished-sweep`)")
@@ -417,11 +455,27 @@ def figures_of(rounds, secondary=(), set_of=None):
 
 
 def figure_command(out_dir, scored, secondary=(), set_of=None):
-    """Sums the scored rounds, writes <out>/dev-figure.json (`readings` are the primary set's, `secondary` the others') and dev-figure.txt, and returns the text."""
-    readings, secondary_readings, text = figures_of([(name, with_all_units(records.bars(path), path)) for name, path in scored], secondary, set_of)
+    """Sums the scored rounds, writes <out>/dev-figure.json (`readings` are the primary set's, `secondary` the others') and dev-figure.txt, and returns the text. A page of a primary round that was lost in one build makes the
+    figure not met and says so first; one of a secondary round is listed only, since those rounds never judge a fix."""
+    statuses = {name: statuses_beside(path) for name, path in scored}
+    readings, secondary_readings, text = figures_of([(name, with_pages_expected(with_all_units(records.bars(path), path), statuses[name])) for name, path in scored], secondary, set_of)
+    lost = [row for name, found in statuses.items() if found for row in lost_pages.lost_in_round(name, found)]
+    judged = [row for row in lost if row['round'] not in secondary]; reported = [row for row in lost if row['round'] in secondary]
+    text = text_with_lost(text, judged, reported)
     os.makedirs(out_dir, exist_ok=True)
-    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings)})
+    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings) and not judged, 'lostPages': judged, 'secondaryLostPages': reported})
     with open(os.path.join(out_dir, 'dev-figure.txt'), 'w', encoding='utf-8') as f: f.write(text + '\n')
+    return text
+
+
+def text_with_lost(text, judged, reported):
+    """The figure's text with the lost pages of the primary rounds above it and those of the secondary rounds below it."""
+    if judged:
+        count = lost_pages.count_of(judged)
+        headline = f"FIGURE NOT VALID: {count} {'page was' if count == 1 else 'pages were'} lost in one build and compared in the other"
+        text = '\n'.join([headline, *lost_pages.lines_of(judged), '', text])
+    if reported:
+        text = '\n'.join([text, '', 'Pages of the SECONDARY set lost in one build and compared in the other (listed; they do not fail the figure):', *lost_pages.lines_of(reported)])
     return text
 
 
@@ -459,11 +513,13 @@ def main(argv):
         plans = plans_of_rounds(load(a.pages), a.rounds, a.bind)
         if plans: write_json(a.out, plans)
         print(f"{len(plans)} pages have a step plan in their fleet records: {'the lists of those that stopped on budget are walked as the fleet walked them' if plans else 'no list is walked under a plan'}")
-    elif a.command == 'units': write_json(a.out, all_units(a.held_out))
+    elif a.command == 'units':
+        write_json(a.out, all_units(a.held_out)); write_json(os.path.join(os.path.dirname(a.out), PAGE_STATUS), page_statuses(a.held_out))
     elif a.command == 'split':
         write_json(a.out, split_report(load(a.report), [p['address'] for p in load(a.pages)['sample']]))
     elif a.command == 'figure':
         print(figure_command(a.out, [spec.split('=', 1) for spec in a.scored], a.secondary, dict(spec.split('=', 1) for spec in a.set)))
+        if load(os.path.join(a.out, 'dev-figure.json'))['lostPages']: return LOST_PAGE_EXIT
     elif a.command == 'snapshots': print(snapshot_home(a.rounds_file, a.round) or '')
     elif a.command == 'whole':
         broken = broken_runtimes(load(a.run))
