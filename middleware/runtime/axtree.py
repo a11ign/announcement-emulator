@@ -19,7 +19,7 @@ A page is not converted whole at each change (A11-229, step 2): `convert(raw, re
 nodes and the page's state changed, and incremental.py reads the nodes that can have changed. `patch` gives the list `convert` gives, or says it cannot (`Unpatchable`) and the page is converted whole.
 """
 import collections, json, os, re, unicodedata
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROLES = {int(k): v for k, v in json.load(open(os.path.join(HERE, 'roles.json'))).items()}      # Chromium's Role enum: number -> chrome.automation's name
@@ -623,6 +623,7 @@ class Converter:
         self.offer_image_description(nodes)
         self.counts(nodes, kids, roles)
         self.defaults(nodes, parent_of)
+        self.title_refused_frames(nodes, order, parent_of, roles, dom, page)
         for i, nd in enumerate(nodes):
             backend = order[i][0].get('backendDOMNodeId')
             if nd['state'].get('offscreen') and shown_by_children(nd, dom.get(backend), [nodes[k] for k in kids.get(i, ())], viewport, dom.is_pinned(backend)): del nd['state']['offscreen']
@@ -904,6 +905,17 @@ class Converter:
         p = parent.get(next(i for i, nd in enumerate(nodes) if nd is offered[0]))
         while p is not None and nodes[p]['role'] != 'link': p = parent.get(p)
         if p is not None and not nodes[p].get('name'): nodes[p].update(name=IMAGE_PROMPT, nameFrom='contents', unnamedImage=True)
+
+    def title_refused_frames(self, nodes, order, parent_of, roles, dom, page):
+        """A frame that was refused holds the browser's own error page, which Edge titles with the host it was refused from (18712: `play dot vidyard dot com, document`); Chromium's headless shell gives it no title."""
+        for i, nd in enumerate(nodes):
+            holder = parent_of[i]
+            if holder < 0 or roles[i] != 'rootWebArea' or nd.get('name') or not nd['url'].startswith('chrome-error://'): continue
+            element = dom.get(order[holder][0].get('backendDOMNodeId'))
+            src = (element.get('attrs') or {}).get('src')
+            try: host = urlsplit(urljoin(element.get('base') or page['url'], src)).hostname if src else None
+            except ValueError: continue      # an address that is no address (`http://[x`), which the page can set after the frame was refused
+            if host: nd['name'] = nd['docTitle'] = host
 
     def defaults(self, nodes, parent_of):
         """A form's default button is its first submit button: Chromium marks it `default`. (A form-associated button outside the form, by the `form` attribute, is not found.)"""

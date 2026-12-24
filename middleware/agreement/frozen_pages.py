@@ -612,6 +612,11 @@ class SnapshotServer(http.server.ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 128      # a browser opens many connections at once; the default of 5 drops some
 
+    def handle_error(self, request, client_address):
+        """A browser that hung up while its request was read or its reply written is no fault: nothing is logged."""
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError)): return
+        super().handle_error(request, client_address)
+
 
 def snapshot_dirs(root):
     return sorted(os.path.join(root, d) for d in os.listdir(root) if os.path.exists(os.path.join(root, d, 'index.json')))

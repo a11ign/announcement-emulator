@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 frozen_pages.py on a HAR, a fleet job and censuses made up for the purpose (no third party's content): a page served the same twice, and what the two sides are made from."""
-import contextlib, glob, hashlib, io, json, os, re, shutil, signal, socket, subprocess, sys, tarfile, tempfile, threading, unittest, urllib.error, urllib.request
+import contextlib, glob, hashlib, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, tarfile, tempfile, threading, unittest, urllib.error, urllib.request
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -654,6 +654,68 @@ class Serve(Served):
         self.built()
         for bind in ('0.0.0.0', '::', ''):
             with self.assertRaisesRegex(ValueError, 'every interface'): fp.servers_for(self.path('snapshots'), bind, 0)
+
+
+class HungUp(Served):
+    """A browser that closes the connection before it is done is no fault and is not logged; any other exception still is."""
+    LARGE = 32 * 1024 * 1024     # bytes: more than the socket buffers hold, so the server is still writing when the client goes
+
+    def setUp(self):
+        super().setUp()
+        self.port, self.page_path, _ = self.serve_har(har(), {})
+        self.ended = threading.Event()
+        shutdown_request = fp.SnapshotServer.shutdown_request
+        def ended(server, request):     # runs after handle_error: whatever the server logs is printed by now
+            shutdown_request(server, request); self.ended.set()
+        self.enterContext(mock.patch.object(fp.SnapshotServer, 'shutdown_request', ended))
+        self.printed = self.enterContext(contextlib.redirect_stderr(io.StringIO()))
+
+    def connect(self):
+        client = socket.create_connection(('127.0.0.1', self.port), timeout=10); self.addCleanup(client.close)
+        return client
+
+    def request(self): return f'GET {self.page_path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n'.encode()
+
+    def reset(self, client):
+        """Close with a reset, as a browser that drops a connection does."""
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0)); client.close()
+
+    def logged(self):
+        self.assertTrue(self.ended.wait(10), 'the server did not end the request')
+        return self.printed.getvalue()
+
+    def assert_no_exception_block(self):
+        printed = self.logged()
+        self.assertNotIn('Exception occurred', printed)
+        self.assertNotIn('Traceback', printed)
+
+    def test_a_reset_while_a_reply_is_written_is_not_logged(self):
+        self.enterContext(mock.patch.object(fp.SnapshotHandler, 'body_of_file', lambda handler, name: b'x' * self.LARGE))
+        client = self.connect(); client.sendall(self.request())
+        self.assertTrue(client.recv(1024))
+        self.reset(client)
+        self.assert_no_exception_block()
+
+    def test_a_reset_while_a_request_is_read_is_not_logged(self):
+        client = self.connect(); client.sendall(self.request()[:-2])
+        self.reset(client)
+        self.assertEqual(self.logged(), '')
+
+    def test_a_broken_pipe_while_a_reply_is_written_is_not_logged(self):
+        closed = threading.Event()
+        def body_once_closed(handler, name):
+            closed.wait(10); return b'x' * self.LARGE
+        self.enterContext(mock.patch.object(fp.SnapshotHandler, 'body_of_file', body_once_closed))
+        client = self.connect(); client.sendall(self.request()); client.close(); closed.set()
+        self.assert_no_exception_block()
+
+    def test_another_exception_is_logged(self):
+        def unreadable(handler, name): raise ValueError('a fault in the handler')
+        self.enterContext(mock.patch.object(fp.SnapshotHandler, 'body_of_file', unreadable))
+        self.connect().sendall(self.request())
+        printed = self.logged()
+        self.assertIn('Exception occurred', printed)
+        self.assertIn('ValueError: a fault in the handler', printed)
 
 
 class DocumentOrigin(Served):

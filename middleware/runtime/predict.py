@@ -63,7 +63,16 @@ def as_logged(text):
     return re.sub(f'^{JS_SPACE}+|{JS_SPACE}+$', '', text)
 
 
-def phrase(strings): return ', '.join(s for s in (as_logged(x) for x in strings if isinstance(x, str)) if s)
+def phrase(strings, placeholder=None):
+    """A sequence's strings as `as_logged` has them, joined; one that leaves nothing is dropped. Not where `placeholder`, that of the control spoken of, is white space alone: NVDA says it as an empty string, which the fleet's record keeps (18122)."""
+    keeps_empty = bool(placeholder) and not as_logged(placeholder)
+    return ', '.join(said for said in (as_logged(x) for x in strings if isinstance(x, str)) if said or keeps_empty)
+
+
+def placeholder_to_keep(node):
+    """`speak`'s `placeholder` argument for a focus move to `node`: given where its placeholder is white space alone, the one kind `phrase` acts on, and left out for every other control."""
+    placeholder = node.get('placeholder')
+    return {'placeholder': placeholder} if placeholder and not as_logged(placeholder) else {}
 
 
 class SnapshotSession:
@@ -1162,19 +1171,19 @@ class Predictor:
     def emit(self, record):
         self.records.append(record); self.emit_record(record)
 
-    def spoken_since(self, start):
+    def spoken_since(self, start, placeholder=None):
         """The utterances NVDA made since `start`: each speech sequence, its strings joined as Guidepup logs them."""
-        return [p for p in (phrase(seq) for seq in self.driver.SPY.sequences[start:]) if p]
+        return [p for p in (phrase(seq, placeholder) for seq in self.driver.SPY.sequences[start:]) if p]
 
-    def speak(self, cause, t, page, node, action, report=False, tree_at=None, diagnostics=None, stop_if_silent=False):
+    def speak(self, cause, t, page, node, action, report=False, tree_at=None, diagnostics=None, stop_if_silent=False, placeholder=None):
         """Run `action` (something NVDA does) and record what it said. With `report`, and the runtime started to measure agreement, also what NVDA says when asked to repeat the focus (NVDA+Tab),
         which is the phrase the fleet's focus probe records for a Tab (screenreader-worker `reportFocusedControl`). `tree_at` is the time of the tree it was said from, where that was not the newest of its page.
         `diagnostics` are further fields of the record, which nothing that is said reads. `stop_if_silent`: a move NVDA says nothing on is still a stop of the walk where NVDA+Tab has words for it (`repeatFocus`), and is recorded with none said."""
         start = len(self.driver.SPY.sequences); t0 = time.perf_counter()
         action(); self.driver._flush()
         ms = (time.perf_counter() - t0) * 1000; self.stats['speechMs'] += ms
-        utterances = self.spoken_since(start)
-        repeated = self.repeat_focus() if report and self.report_focus else None
+        utterances = self.spoken_since(start, placeholder)
+        repeated = self.repeat_focus(placeholder) if report and self.report_focus else None
         if not utterances and not (stop_if_silent and repeated): return None
         text = utterances[0] if len(utterances) == 1 else ' | '.join(utterances)
         import shapes
@@ -1184,11 +1193,11 @@ class Predictor:
         self.emit(record)
         return record
 
-    def repeat_focus(self):
+    def repeat_focus(self, placeholder=None):
         """NVDA+Tab on the focus, as the worker presses it; what it said is not part of the run's speech."""
         start = len(self.driver.SPY.sequences)
         self.driver.press(self.doc.b, 'nvda+tab'); self.driver._flush()
-        phrases = self.spoken_since(start)
+        phrases = self.spoken_since(start, placeholder)
         del self.driver.SPY.sequences[start:]
         return phrases[-1] if phrases else ''
 
@@ -1353,7 +1362,7 @@ class Predictor:
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         frame_document = event is not None and bool(event.get('frame'))
-        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **({'stop_if_silent': True} if frame_document else {}), **geometry)
+        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **placeholder_to_keep(node), **({'stop_if_silent': True} if frame_document else {}), **geometry)
         self.read_from(page.last)
         page.focus_uid, page.focus_name = node['uid'], name
         return told
@@ -1675,7 +1684,7 @@ class Predictor:
             return
         self.document_for(page, tree)
         if node is tree['nodes'][0]: self.muted(lambda: (self.doc.refresh(), self.doc.gain_focus()))      # NVDA says nothing as the document gets the focus back
-        self.speak('focus', tab['t'], page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, tree_at=None if tree['t'] == page.last['t'] else tree['t'], stop_if_silent=True)
+        self.speak('focus', tab['t'], page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, tree_at=None if tree['t'] == page.last['t'] else tree['t'], stop_if_silent=True, **placeholder_to_keep(node))
         self.read_from(page.last)
         if node['uid'] != page.focus_uid: page.focus_uid, page.focus_name = node['uid'], None      # so that the Tab that comes back to the element is a new stop
 
