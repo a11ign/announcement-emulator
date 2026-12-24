@@ -12,7 +12,6 @@ cd middleware
 pnpm run lint
 pnpm run typecheck
 pnpm test
-pnpm exec playwright install chromium
 pnpm run test:sample-suite
 # a broken settle step is caught: the copy sits beside the suite, so that it finds the same Playwright
 broken="$(mktemp -d ./sample-suite-broken.XXXXXX)"
