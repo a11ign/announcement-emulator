@@ -139,7 +139,8 @@ def request_path(index, url):
 def recorded_requests(directory):
     """(method, path) of every request the snapshot recorded, and of every one its repairs answer. A page served as another origin's document is asked for that origin's files both root-relative and under /__o."""
     index = fp.load(os.path.join(directory, 'index.json'))
-    recorded = dict.fromkeys((method, request_path(as_read, url)) for as_read in (index, fp.with_document_origin(index)) for method, url in (key.split(' ', 1) for key in index['entries']))
+    asked, readings = [key.split(' ', 1) for key in index['entries']], (index, fp.with_document_origin(index))
+    recorded = dict.fromkeys((method, request_path(reading, url)) for reading in readings for method, url in asked)      # each once, in order
     return [*recorded, *(('GET', path) for path in fp.ONE_STATE_PAGES.get(index['address'], {}).get('answers', {}))]
 
 
