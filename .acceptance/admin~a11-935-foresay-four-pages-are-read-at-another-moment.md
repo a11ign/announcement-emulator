@@ -1,0 +1,12 @@
+# The corpus walk moves a strip on, as NVDA's read-through leaves it (A11-935, step 1)
+
+A carousel that stops when something scrolls it was still turning in Foresay's walk and stopped on the boxes (18170). The walk now moves on, by one view, each box that scrolls sideways and whose edge cuts something a reader reads. The package is unchanged: this is the walk the measurement runs. The counts need the frozen pages on the agents host, so they are in `middleware/results/dev-loop/a11-935/step-1.md` and are not run here.
+
+The command runs the rule's own test (it fails on the base, which has no rule) and checks that the large and structure walks are still the corpus one's. It needs the sample suite's Playwright and its Chromium.
+
+Acceptance:
+
+```bash
+(cd middleware/sample-suite && npx playwright test --config playwright.plain.config.ts --project=fixtures a11-935) \
+  && (cd middleware/agreement && python3 -m unittest test_large_walk test_structure_walk)
+```

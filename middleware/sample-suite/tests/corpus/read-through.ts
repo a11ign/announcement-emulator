@@ -1,0 +1,38 @@
+import type { Page } from "@playwright/test";
+
+// The page as NVDA leaves it for its sweeps, after its read-through (A11-935). The fleet's read-through goes over every line, and the browser brings each into view, so a strip that scrolls sideways (a carousel) has moved
+// by the time the element lists are read. A page may stop its turning when that happens (18170: its "Pause carousel" is "Play carousel" from then on). The walk reads only by key presses that the page sees, so it moves the
+// strips itself: a box that scrolls sideways, and not down, and whose edge cuts something a reader reads, is moved on by one view (a small move would be snapped back). A box whose edge cuts nothing shows whole what
+// it shows, as a slideshow of one slide at a time does, and is left alone (18114's, which the boxes did not move). It is not put back, as the boxes did not put it back. Nothing is pressed or focused, and the
+// page is not scrolled. Only a box the reader of the page can scroll is moved (`auto` or `scroll`): a page's wrapper that clips what is drawn past its side (`hidden`) is left where it is.
+// Nothing here knows about a screen reader, a site or a carousel library.
+export const MAX_STRIPS = 20;
+export const STRIP_PAUSE_MS = 250;      // the page hears the scroll, and draws what it showed, before the walk goes on
+
+/** Moves on by one view each strip of the page whose edge cuts something a reader reads, in document order. Gives the number of strips that moved. */
+export async function readThrough(page: Page): Promise<number> {
+  const moved = await page.evaluate((maxStrips) => {
+    const overflows = (value: string) => value === "auto" || value === "scroll";
+    const holdsMoreSidewaysOnly = (box: Element) => box.scrollWidth > box.clientWidth + 1 && box.scrollHeight <= box.clientHeight + 1;
+    const isStrip = (box: Element) => holdsMoreSidewaysOnly(box) && overflows(getComputedStyle(box).overflowX);
+    const isRead = (el: Element) => el.closest("[inert], [aria-hidden='true']") === null && el.checkVisibility({ visibilityProperty: true }) && el.getClientRects().length > 0;
+    // a piece is what has text of its own, or is drawn or operated as one thing
+    const isPiece = (el: Element) => el.matches("img, svg, video, canvas, input, select, textarea, button") || [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== "");
+    // a strip read from the right holds what is next on its left
+    const onward = (box: Element) => (getComputedStyle(box).direction === "rtl" ? -1 : 1);
+    const cutsAPiece = (box: Element) => {
+      const bounds = box.getBoundingClientRect();
+      const edge = onward(box) === 1 ? bounds.left + box.clientLeft + box.clientWidth : bounds.left + box.clientLeft;
+      return [...box.querySelectorAll("*")].some((el) => isPiece(el) && isRead(el) && el.getBoundingClientRect().left < edge - 1 && el.getBoundingClientRect().right > edge + 1);
+    };
+    let count = 0;
+    for (const strip of [...document.querySelectorAll("body *")].filter((box) => isStrip(box) && isRead(box) && cutsAPiece(box)).slice(0, maxStrips)) {
+      const was = strip.scrollLeft;
+      strip.scrollBy({ left: onward(strip) * strip.clientWidth, behavior: "instant" });
+      if (strip.scrollLeft !== was) count += 1;
+    }
+    return count;
+  }, MAX_STRIPS);
+  if (moved > 0) await page.waitForTimeout(STRIP_PAUSE_MS);
+  return moved;
+}

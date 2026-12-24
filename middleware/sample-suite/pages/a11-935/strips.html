@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Strips</title>
+<style>
+  .strip, .clipped, .open { width: 300px; white-space: nowrap; }
+  .strip { overflow-x: auto; }
+  .clipped { overflow-x: hidden; }
+  p { display: inline-block; width: 200px; margin: 0; }
+  #one-a-view p { width: 300px; }
+  .strip, .clipped, .open { font-size: 0; }
+  p { font-size: 16px; }
+  #both { width: 300px; height: 50px; overflow: auto; }
+  #both div { width: 600px; height: 400px; }
+  main { min-height: 3000px; }
+</style>
+<main>
+  <button id="state">Pause carousel</button>
+  <div style="margin-top: 1500px">
+    <div class="strip" id="turning"><p>Slide one</p><p>Slide two</p><p>Slide three</p><p>Slide four</p></div>
+    <div class="strip" id="right-to-left" dir="rtl"><p>One</p><p>Two</p><p>Three</p><p>Four</p></div>
+    <div class="strip" id="one-a-view"><p>First slide</p><p>Second slide</p></div>
+    <div class="open" id="unclipped"><p>Item one</p><p>Item two</p><p>Item three</p></div>
+    <div class="clipped" id="wrapper"><p>Title</p><p>Drawer beside the page</p></div>
+    <div class="strip" id="hidden-from-readers" aria-hidden="true"><p>Gone one</p><p>Gone two</p></div>
+    <div id="both"><div>A box that scrolls down too</div></div>
+  </div>
+</main>
+<script>
+  // as a carousel that stops its turning when its strip is scrolled by anything but itself
+  turning.addEventListener("scroll", () => { state.textContent = "Play carousel"; });
+</script>
