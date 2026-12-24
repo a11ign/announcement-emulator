@@ -117,6 +117,37 @@ LISTENER = r"""(() => {
     focused.set(++focusSeq, el); if (focused.size > 64) focused.delete(focused.keys().next().value);
     send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el)});
   };
+  // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
+  // Tab often comes first, and moves the track again. So it is looked at here, in the one event: what the boxes above the element are transformed by is kept before the page's handlers run (`focus`, in the capture
+  // phase), and compared after them (`focusin`, as it bubbles to the window). A transform that glides (`getAnimations`) has not moved anything yet, and neither does a scroll of the browser's own, which changes none.
+  const above = el => { const out = []; for (let n = el; (n = n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
+  const transforms = new WeakMap();
+  const onFocusing = e => {
+    try { const el = e.composedPath()[0]; if (e.isTrusted && el && el.nodeType === 1) transforms.set(el, above(el).map(n => [n, getComputedStyle(n).transform])); } catch (x) {}
+  };
+  // Whether a box above the element cuts it off wholly, on an axis it clips. `overflow` does nothing to a box of no layout of its own, and an absolute element passes a box that neither is positioned nor transformed
+  // (axtree.py `passes_by`).
+  const clippedAway = (el, boxes) => {
+    const at = el.getBoundingClientRect();
+    if (!(at.width > 0 && at.height > 0)) return false;
+    let position = getComputedStyle(el).position;
+    return boxes.some(n => {
+      const style = getComputedStyle(n);
+      if (position === 'fixed' || (position === 'absolute' && style.position === 'static' && style.transform === 'none')) return false;
+      position = style.position;
+      if (style.display === 'inline' || style.display === 'contents') return false;
+      const box = n.getBoundingClientRect();
+      return (style.overflowX !== 'visible' && (at.right <= box.left || at.left >= box.right)) || (style.overflowY !== 'visible' && (at.bottom <= box.top || at.top >= box.bottom));
+    });
+  };
+  const onFocused = e => {
+    try {
+      const el = e.composedPath()[0], before = e.isTrusted && el && transforms.get(el);
+      if (!before || focused.get(focusSeq) !== el) return;
+      const jumped = before.some(([n, was]) => getComputedStyle(n).transform !== was && !n.getAnimations().length);
+      if (jumped && clippedAway(el, before.map(([n]) => n))) send({e: 'carried', seq: focusSeq});
+    } catch (x) {}      // not known: the trees are left to say it
+  };
   // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's
   // document. The frame's own window hears the focus: told as a move to its document when, a moment later, no element of the frame has it. A frame that holds a control hears the window first, with the body still the active
   // element (measured), and then the control's own `focusin`, which tells it.
@@ -352,6 +383,8 @@ LISTENER = r"""(() => {
     if (window === window.top) listenOn('blur', onBlur, true);
     listenOn('scroll', onScroll, {capture: true, passive: true});
     listenOn('focusin', onFocus, true);
+    listenOn('focus', onFocusing, true);
+    listenOn('focusin', onFocused);
     if (window !== window.top) listenOn('focus', onFrameFocus, true);
     listenOn('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear
     listenOn('load', observe);
@@ -474,6 +507,7 @@ class Cdp(Devtools):
             except ValueError: return
             session = m.get('sessionId')
             if event.get('e') == 'tick': self._want(session, event.get('why', 'tick')); return      # a note for the tree reader, not an event for the predictor
+            if event.get('e') == 'carried': self._carried_away(session, event.get('seq')); return      # a note on the `focusin` before it
             event = stamp_time(event, round(time.time() * 1000))      # before anything else is done with it: the page chose what `t` is
             frame = self.frames.get(session)      # told by the listener of a frame of another site: it is the page's event, from a frame
             target = self.target_of.get(frame['page'] if frame else session)
@@ -527,6 +561,13 @@ class Cdp(Devtools):
         with self.out: self.outbox.append(entry); self._flush()
         return entry
 
+    def _carried_away(self, session, seq):
+        """`carriedAway` on the `focusin` that waits for its `Resolution`: the page's own handlers moved the element out of the box that clips it as it took the focus (LISTENER). The page says so in the
+        same event, so it is heard before the browser answers what was asked of that element."""
+        with self.out:
+            for entry in self.outbox:
+                if not entry['ready'] and entry.get('session') == session and entry['event'].get('seq') == seq: entry['event']['carriedAway'] = True
+
     def _release(self, entry):
         with self.out: entry['ready'] = True; self._flush()
 
@@ -549,7 +590,8 @@ class Cdp(Devtools):
 
     def _resolve(self, session, context, event):
         """Tells on a `focusin` after asking the browser which element it is: see `Resolution`."""
-        Resolution(self, session, event, self._deliver(event, pending=True)).start(context)
+        entry = self._deliver(event, pending=True); entry['session'] = session
+        Resolution(self, session, event, entry).start(context)
 
     def _want(self, session, why):
         if not session: return

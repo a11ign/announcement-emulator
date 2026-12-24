@@ -338,8 +338,41 @@ class Dom:
         return pinned
 
     def is_offscreen(self, backend, viewport, focusable):
-        """Whether the element of a node is off the screen (`is_offscreen`, of the box and the pinning it has)."""
-        return is_offscreen(self.screen_box(backend, focusable), viewport, focusable, self.is_pinned(backend))
+        """Whether the element of a node is off the screen (`is_offscreen`, of the box and the pinning it has). A point that a box above it gives a side to (`widened_by_clipper`) is judged by where it stands."""
+        box = self.screen_box(backend, focusable)
+        if focusable and box and is_point_box(box) and self.widened_by_clipper(backend): focusable = False
+        return is_offscreen(box, viewport, focusable, self.is_pinned(backend))
+
+    def offset_container(self, backend):
+        """The box Chromium measures an element's box from (`AXObject::GetRelativeBounds`): the nearest box above it that scrolls or has a paint layer, and for an absolute element a positioned one. None where
+        that is the document, which a fixed element is measured from."""
+        position = self.get(backend).get('style', {}).get('position'); above = self.get(backend).get('up')
+        while position != 'fixed' and above is not None:
+            holder = self.get(above); style = holder.get('style', {})
+            if holder.get('tag') in ('html', 'body'): break
+            positioned = style.get('position') not in (None, 'static')
+            layered = positioned or clips(holder) or style.get('transform') not in (None, 'none')
+            if holder.get('bounds') and style.get('display') not in ('inline', 'contents') and layered and (positioned or position != 'absolute'): return above
+            above = holder.get('up')
+        return None
+
+    def widened_by_clipper(self, backend):
+        """Whether Chromium gives a side to the box of an element that has neither width nor height, so that it does not call it off screen for having no size (`AXTree::RelativeToTreeBoundsInternal`, Chromium
+        159 and 160). For each box above that clips what it holds, a position at or past one of its edges is given 1 pixel there, and a box with one side is not a point (18116's links at the top of a
+        carousel, 18659's radios past the height of their section). With both sides given, the box lies outside the clipping box and is off screen. The position is compared as Chromium compares it:
+        measured from where that box is measured from, against the box's own size. The document's own edges are left out: its width holds a scroll bar that the snapshot does not give (18608)."""
+        x, y = self.get(backend)['bounds'][:2]
+        across = down = False
+        number = self.offset_container(backend)
+        while number is not None:
+            holder, outer = self.get(number), self.offset_container(number)
+            if clips(holder):
+                left, top = self.get(outer)['bounds'][:2] if outer is not None else (0, 0)
+                width, height = holder['bounds'][2:]
+                across = across or not 0 < x - left < width
+                down = down or not 0 < y - top < height
+            number = outer
+        return across != down
 
     def clipped_by(self, backend):
         """The box that wholly cuts off the element's, or None: one of the boxes that contain it and clip what they hold, such as a drawer of no height or a sub-menu that is shut. Chromium calls such an object off screen
