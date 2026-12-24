@@ -3,8 +3,9 @@ snapshot (fixtures/a11-931, taken in Chromium 160.0.8195.19, window 1280x720) ho
 
 And a page that moves its track as a link takes the focus carries it out of the box that clips it before NVDA reads it (`carriedAway`, cdp.py `LISTENER`; 18633's carousel). The listener is run in a real browser,
 and skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing."""
-import gzip, json, os, pathlib, shutil, subprocess, threading, unittest
+import gzip, json, os, pathlib, shutil, subprocess, sys, threading, unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import axtree, cdp, predict
 
 SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'a11-931', 'point-boxes.snap.json.gz')
