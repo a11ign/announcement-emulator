@@ -268,7 +268,7 @@ def keep_read_actions(before, snap):
     loading = not before['nodes'][0].get('docLoaded', True)
     old = by_identity(before)
     stale = [place for place, node in enumerate(snap['nodes'])
-             if identity(node) in old and is_click(node) != is_click(old[identity(node)]) and (not loading or holds_most_of_the_page(snap['nodes'], place))]
+             if identity(node) in old and is_click(node) != is_click(old[identity(node)]) and (not loading or (is_click(node) and holds_most_of_the_page(snap['nodes'], place)))]
     if not stale: return
     fresh = rendered_again(before, snap)
     nodes = list(snap['nodes'])

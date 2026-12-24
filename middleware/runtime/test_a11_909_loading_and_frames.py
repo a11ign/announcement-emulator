@@ -24,6 +24,9 @@ class AListenerAddedWhileTheDocumentLoads(unittest.TestCase):
     def test_one_on_the_box_that_holds_most_of_the_page_is_not_heard(self):
         self.assertEqual(clicks(loading(page()), page(verb=CLICK)), set())
 
+    def test_one_taken_from_that_box_during_the_load_is_not_said(self):
+        self.assertEqual(clicks(loading(page(verb=CLICK)), page()), set())
+
     def test_one_on_a_part_of_that_box_is_heard(self):
         self.assertEqual(clicks(loading(page()), page(verb=CLICK, footer=CLICK)), {4})
 

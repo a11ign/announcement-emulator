@@ -74,8 +74,8 @@ Read from the `owner-3` recordings and units. Nine of the ten controls are in Fo
 ## Not fixed
 
 - **18955** is as the first part left it.
-- **18978**'s YouTube document stop was not looked at: no recording of the page was kept, and it is not among the rounds the loop reads.
+- **18978**'s YouTube document stop: the page was read once, with exam 7's round added to `rounds.txt` for that reading alone. It agrees on 265 of 269 units in both builds, and has 2 Tab stops, 1 field and 1 form field unexplained. Which stop is the YouTube one was not established, and nothing was changed for it.
 
 ## Reading time
 
-About 25 minutes of the 45 in all: 14 for the first part, 11 for this one reading.
+About 32 minutes of the 45 in all: 14 for the first part, 11 for this part's reading, 7 for 18978.
