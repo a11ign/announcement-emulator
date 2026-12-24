@@ -1,10 +1,11 @@
-# A11-945, step 2: the full pass fails on a page lost in one build
+# A11-945, step 1: a runtime reads its own worker's browser and no other
 
-A page that is `not comparable` or has `no passive reading` in one build and was compared in the other now makes `dev_loop.py figure` say `FIGURE NOT VALID` with its port and exit 3, and each reading's line says the pages expected beside the pages compared.
+Each worker's browser chooses its own DevTools port and carries a mark. The runtime finds it in the profile folder Playwright made and reads it only once it has said the mark back. A test whose browser was never reached says so.
 
 Acceptance:
 ```bash
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_lost_pages.py' -v
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop_ends.py'
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_own_browser.py' -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_945_two_runs.py' -v
+pnpm --dir middleware exec rslib build
+pnpm --dir middleware exec rstest run src/reached.test.ts src/reporter.test.ts src/launch.test.ts src/config.test.ts src/runtime.test.ts
 ```
