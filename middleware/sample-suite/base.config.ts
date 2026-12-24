@@ -13,7 +13,8 @@ export const config: PlaywrightTestConfig = {
   testDir: "./tests",
   fullyParallel: true,
   workers: process.env.WORKERS ? Number(process.env.WORKERS) : 2,
-  reporter: [["html", { open: "never" }], ["json", { outputFile: "test-results/report.json" }]],
+  // In CI `list` names each test in the log: the dots Playwright adds by itself there do not say which projects ran (A11-921).
+  reporter: [...(process.env.CI ? [["list"] as const] : []), ["html", { open: "never" }], ["json", { outputFile: "test-results/report.json" }]],
   // never reuse a server: one already on the port (a pinned port a stale server holds) stops the run, it is not tested in place of this checkout's pages
   webServer: { command: "node serve.mjs", url: `${origin}/index.html`, env: { PORT: port }, reuseExistingServer: false },
   // The fleet's browser is launched with --force-prefers-reduced-motion (screenreader-worker src/clean-capture.ts CALM_LAUNCH_ARGS), so a page reads this preference there and so it does here (A11-770, 18501: a carousel that starts paused when it is set).
