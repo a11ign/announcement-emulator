@@ -58,8 +58,11 @@ The hero's panels change with the scroll position alone: at the top the first pa
 
 **Which other pages a sweep at the end would move.** The walk's steps with no middleware, and then what is visible at the top and at the end, on the 246 saved development pages (84 of the frozen set, 42 of exam 4, 120 of exam 5). 21 pages change (frozen 18103 and 18182; exam 4: 18514, 18515, 18540; exam 5: 18624, 18627, 18631, 18634, 18643, 18646, 18675, 18679, 18683, 18684, 18686, 18689, 18692, 18693), 18514 among them. Every change on all 21 is inside a `fixed` or `sticky` part, so narrowing to parts whose visibility follows the scroll position does not separate 18514. As the plan says, the rule is left out: a full pass would have to judge it.
 
+## Other pages
+
+The recordings of `owner-5` (commit `c9a8d94`, all pages, both builds) were replayed with the change and compared unit by unit: no unit is newly missed on any page, and the only units that change are 18515's stops. The replay ran before a last rename and before `main` (A11-941) was merged; the three pages and the guard pages were replayed again on the merged head, with the counts above.
+
 ## Not checked
 
 * No full reading. A rule of the predictor's can move a page that was not read live here.
-* The replay of `owner-5` over all pages: see the pull request.
 * A page that cancels Tab while the browser's focus is on an element, not the document, is told as before.
