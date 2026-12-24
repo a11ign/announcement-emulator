@@ -417,7 +417,26 @@ class VideoPlayers(unittest.TestCase):
             self.assertFalse(fp.is_blocked_player(url), url)
 
 
-class Serve(Base):
+class Served(Base):
+    """A snapshot of a made-up recording, served in this process."""
+    def get(self, port, path, method='GET', data=None):
+        request = urllib.request.Request(f'http://127.0.0.1:{port}{path}', method=method, data=data)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as r: return r.status, r.headers, r.read()
+        except urllib.error.HTTPError as e:
+            with e: return e.code, e.headers, e.read()
+
+    def serve_har(self, page, listed, address=PAGE):
+        """(port, path, snapshot directory) of the page recorded as `page`, served with `listed` in ONE_STATE_PAGES."""
+        out = self.path('snapshots', 'page-000')
+        fp.build(self.write('page-000.har', page), out, address)
+        with mock.patch.dict(fp.ONE_STATE_PAGES, listed): ((server, served),) = fp.servers_for(self.path('snapshots'), '127.0.0.1', 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        return served['port'], served['path'], out
+
+
+class Serve(Served):
     def start(self, clock=True, timers=None):
         out, index = self.built()
         if not clock: index = {k: v for k, v in index.items() if k != 'clock'}
@@ -431,13 +450,6 @@ class Serve(Base):
         self.addCleanup(stop)
         self.assertEqual(server.stdout.readline().strip(), f'ready 1 pages, {1 if clock else 0} with a clock, {1 if timers == "frozen" else 0} with frozen timers')
         return server, fp.load(served)['pages'][0]
-
-    def get(self, port, path, method='GET', data=None):
-        request = urllib.request.Request(f'http://127.0.0.1:{port}{path}', method=method, data=data)
-        try:
-            with urllib.request.urlopen(request, timeout=10) as r: return r.status, r.headers, r.read()
-        except urllib.error.HTTPError as e:
-            with e: return e.code, e.headers, e.read()
 
     def test_the_same_bytes_twice_404_for_what_was_not_recorded_no_redirect_and_it_stops_on_sigterm(self):
         server, page = self.start()
@@ -550,15 +562,6 @@ class Serve(Base):
 <tr><td class="d" headers="a"><time datetime="2026-12-14">12/14/2026</time> </td><td><a href="/one">One &amp; co</a></td></tr>
 <tr><td>12/13/2026</td><td></td></tr></tbody></table>"""
 
-    def serve_har(self, page, listed):
-        """(port, path, snapshot directory) of the page recorded as `page`, served with `listed` in ONE_STATE_PAGES."""
-        out = self.path('snapshots', 'page-000')
-        fp.build(self.write('page-000.har', page), out, PAGE)
-        with mock.patch.dict(fp.ONE_STATE_PAGES, listed): ((server, served),) = fp.servers_for(self.path('snapshots'), '127.0.0.1', 0)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
-        return served['port'], served['path'], out
-
     def serve_listed(self, listed, added=''):
         """The port and path of the made-up page with `added` in its body, listed in ONE_STATE_PAGES as `listed`, and its document as it was saved."""
         page = har()
@@ -651,6 +654,45 @@ class Serve(Base):
         self.built()
         for bind in ('0.0.0.0', '::', ''):
             with self.assertRaisesRegex(ValueError, 'every interface'): fp.servers_for(self.path('snapshots'), bind, 0)
+
+
+class DocumentOrigin(Served):
+    SHORT, PORTAL = 'https://short.example.test/', 'https://portal.example.test'
+    REFRESH = f'<html><head><meta http-equiv="refresh" content="0;URL={PORTAL}/"></head><body></body></html>'
+    LISTED = {SHORT: {'document_origin': PORTAL}}
+
+    def recording(self, document=None):
+        return {'log': {'entries': [
+            entry(self.SHORT, body=self.REFRESH),
+            entry('https://short.example.test/own.txt', mime='text/plain', body='own'),
+            document or entry(f'{self.PORTAL}/', body='<html><head><link rel="stylesheet" href="/assets/site.css"></head><body><h1>Portal</h1></body></html>'),
+            entry(f'{self.PORTAL}/assets/site.css', mime='text/css', body='h1 {}'),
+        ]}}
+
+    def served(self, listed, document=None):
+        return self.serve_har(self.recording(document), listed, self.SHORT)[0]
+
+    def test_the_pages_address_answers_the_listed_origins_document_and_its_root_relative_files(self):
+        port = self.served(self.LISTED)
+        status, _, html = self.get(port, '/')
+        self.assertEqual(status, 200)
+        self.assertIn(b'<h1>Portal</h1>', html)
+        self.assertNotIn(b'http-equiv="refresh"', html)
+        self.assertEqual(self.get(port, '/assets/site.css')[::2], (200, b'h1 {}'))
+        self.assertEqual(self.get(port, '/own.txt')[::2], (200, b'own'))      # the address's own origin still answers
+        self.assertEqual(self.get(port, '/__o/portal.example.test/assets/site.css')[::2], (200, b'h1 {}'))
+
+    def test_a_page_that_is_not_listed_keeps_its_own_document_and_404s_the_other_origins_files(self):
+        port = self.served({})
+        self.assertIn(b'http-equiv="refresh"', self.get(port, '/')[2])
+        self.assertEqual(self.get(port, '/assets/site.css')[::2], (404, b''))
+
+    def test_an_origin_with_no_html_document_recorded_stops_the_server_naming_the_page(self):
+        for document in (entry(f'{self.PORTAL}/elsewhere', body='<html></html>'), entry(f'{self.PORTAL}/', 404, body='<html></html>'), entry(f'{self.PORTAL}/', mime='text/plain', body='no')):
+            with self.assertRaisesRegex(ValueError, f'{re.escape(self.SHORT)}: no HTML document with status 200 is recorded at {re.escape(self.PORTAL)}/'): self.served(self.LISTED, document)
+
+    def test_hawaii_gov_is_served_as_the_portal_it_goes_on_to(self):
+        self.assertEqual(fp.ONE_STATE_PAGES['https://hawaii.gov/'], {'document_origin': 'https://portal.ehawaii.gov'})
 
 
 class Gate(unittest.TestCase):
