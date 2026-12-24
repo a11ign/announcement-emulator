@@ -100,9 +100,10 @@ jobs:
           cat "$log"
           if grep -qF "... skipped " "$log"; then echo "::error::an agreement test skipped where NVDA's source is"; exit 1; fi
 
-  # The sample suite's own tests, two of its projects on local pages (`base.config.ts`), run with no middleware and no network: `field` (A11-775), the helpers the corpus walk uses to reach a page's fields
-  # (`tests/corpus/field.ts`, `walk.ts`, `start.ts`), and `fixtures` (A11-921), its Tab walk, the menu that opens on focus, the settle step, the state a page is read in and the window it is read at, beside the
-  # demo pages' own tests. The other projects do not run here; `middleware-spike.yml` runs `fixtures` again with the runtime bundle attached. Its types and lint are held by the
+  # The sample suite's own tests, the projects of it that read local pages only (`base.config.ts`), run with no middleware and no network: `field` (A11-775), the helpers the corpus walk uses to reach a page's fields
+  # (`tests/corpus/field.ts`, `walk.ts`, `start.ts`); `fixtures` (A11-921), its Tab walk, the menu that opens on focus, the settle step, the state a page is read in and the window it is read at, beside the
+  # demo pages' own tests; and `contexts`, `misses`, `site-isolation` and `fields`, the pages the runtime's recordings are made from. The others are run by hand: `corpus`, `banner`, `structure`, `large` and
+  # `paced` walk live sites, which change and refuse runners, and `heavy` takes minutes. `middleware-spike.yml` runs `fixtures` again with the runtime bundle attached. Its types and lint are held by the
   # `middleware` job above (`tsconfig.json` includes `sample-suite/**/*.ts`; `eslint.config.mjs` no longer ignores it). It runs the middleware's own lockfile-pinned Playwright, as the sample suite has no lockfile.
   # It is the one job that is skipped on a draft pull request (a Chromium install and a browser run on every push of a draft); `ready_for_review` runs it when the draft is marked ready, and `gate` below accepts its skip on a draft and nowhere else.
   sample-suite:

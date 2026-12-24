@@ -369,6 +369,15 @@ test("gate needs only jobs that always run: ci.yml has no path filter and no job
   assert.deepEqual(Object.values(ci.jobs!).filter((job) => job.uses !== undefined), []);
 });
 
+/** The names of the sample suite's projects, as `base.config.ts` gives them to Playwright. */
+function sampleSuiteProjects(): string[] {
+  const config = join(REPOSITORY, "middleware", "sample-suite", "base.config.ts");
+  const print = `import(${JSON.stringify(config)}).then(({ config }) => console.log(JSON.stringify(config.projects.map(({ name }) => name))))`;
+  const run = spawnSync(process.execPath, ["-e", print], { encoding: "utf8", env: { ...process.env, SAMPLE_SUITE_PORT: "1" } });
+  assert.equal(run.status, 0, run.stderr);
+  return JSON.parse(run.stdout) as string[];
+}
+
 test("the sample suite is held by the gate: its job runs its tests, and its types and lint are in the middleware job's config (A11-775)", () => {
   const ci = workflow("ci.yml");
   const runs = stepsOf(ci.jobs!["sample-suite"]!).map((step) => step.run);
@@ -376,9 +385,15 @@ test("the sample suite is held by the gate: its job runs its tests, and its type
   assert.ok([ci.jobs!.gate!.needs].flat().includes("sample-suite"));
   assert.match(stepsOf(ci.jobs!.gate!)[0]!.run!, /needs\['sample-suite'\]\.result/);
   const scripts = (JSON.parse(readFileSync(join(REPOSITORY, "middleware", "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
-  // `field` and `fixtures` in one run: `fixtures` ran in no job of the gate (A11-921).
+  // Every project of the suite runs here or is named below as one a runner cannot run: `fixtures` ran in no job of the gate, and then `contexts`, `misses`, `site-isolation` and `fields` in none (A11-921).
   const command = scripts["test:sample-suite"]!;
-  assert.deepEqual([...command.matchAll(/--project[= ](\S+)/g)].map((match) => match[1]).sort(), ["field", "fixtures"]);
+  const run = [...command.matchAll(/--project[= ](\S+)/g)].map((match) => match[1]!);
+  const byHand = [
+    "corpus", "banner-setup", "banner", "structure", "large",   // walks of live sites
+    "paced",   // its walks are of live sites too
+    "heavy",   // takes minutes
+  ];
+  assert.deepEqual([...run, ...byHand].sort(), sampleSuiteProjects().sort());
   assert.match(command, /--config[= ]playwright\.plain\.config\.ts(\s|$)/);
   const tsconfig = JSON.parse(readFileSync(join(REPOSITORY, "middleware", "tsconfig.json"), "utf8")) as { include: string[] };
   assert.ok(tsconfig.include.includes("sample-suite/**/*.ts"));
