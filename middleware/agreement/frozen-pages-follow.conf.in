@@ -1,0 +1,4 @@
+# A11-941: after every firing of control's timer for the `fleet` command, whatever its own update did, the frozen-pages follower runs. Rendered by `frozen_pages.sh service-install`.
+[Unit]
+OnSuccess=@FOLLOW_SERVICE@
+OnFailure=@FOLLOW_SERVICE@

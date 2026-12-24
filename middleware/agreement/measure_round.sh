@@ -13,8 +13,10 @@ PAGES="${1:?the pages file of the set}"; FLEET="${2:?the fleet capture directory
 for spec in "$@"; do
   reading="${spec%%=*}"; reports="${spec#*=}"
   r1="${reports%%,*}"; r2="${reports#*,}"
-  python3 "$HERE/measure.py" --fleet "$FLEET" --pages "$PAGES" --passive "$r1" "$r2" --include-unstable --tolerate-census --out "$WORK/$reading" > /dev/null
-  python3 "$HERE/measure.py" --fleet "$FLEET" --pages "$PAGES" --passive "$r1" "$r2" --include-unstable --tolerate-census --second --out "$WORK/$reading-second" > /dev/null
+  # A11-941: what served each side, from the round's fleet-job.json and the served.json beside the reading (where either is absent, that side is compared as unrecorded)
+  served_jobs="${SERVED_JOBS:-$(dirname "$PAGES")/fleet-job.json}"; served_reading="${SERVED_READING:-$(dirname "$r1")/served.json}"
+  python3 "$HERE/measure.py" --fleet "$FLEET" --pages "$PAGES" --passive "$r1" "$r2" --include-unstable --tolerate-census --served-jobs "$served_jobs" --served-reading "$served_reading" --out "$WORK/$reading" > /dev/null
+  python3 "$HERE/measure.py" --fleet "$FLEET" --pages "$PAGES" --passive "$r1" "$r2" --include-unstable --tolerate-census --served-jobs "$served_jobs" --served-reading "$served_reading" --second --out "$WORK/$reading-second" > /dev/null
   # one report given twice is one run: compare_builds.py then cannot tell what the builds differ in from what the run differs in (A11-875)
   if [ "$r1" = "$r2" ]; then echo '{"oneRun": true}' > "$WORK/$reading-second/one-run.json"; else rm -f "$WORK/$reading-second/one-run.json"; fi
   python3 "$HERE/round.py" blocked "$r1" > "$WORK/$reading/blocked.json"

@@ -180,7 +180,7 @@ class TwoSnapshotHomes(unittest.TestCase):
         os.makedirs(os.path.join(d, '.config', 'a11ign'))
         with open(os.path.join(d, '.config', 'a11ign', 'announcement-emulator-frozen-pages.env'), 'w') as f: f.write(f"FROZEN_HOME={env['FROZEN_HOME']}\n")
         home = os.path.join(d, '.local', 'share', 'a11ign', self.HOME); os.makedirs(os.path.join(home, 'snapshots', 'page-000'))
-        with open(os.path.join(home, 'snapshots', 'page-000', 'index.json'), 'w') as f: json.dump({'address': 'https://exam.test/', 'path': '/'}, f)
+        with open(os.path.join(home, 'snapshots', 'page-000', 'index.json'), 'w') as f: json.dump({'address': 'https://exam.test/', 'path': '/', 'origins': ['https://exam.test'], 'entries': {}}, f)
         if serve_json is not None:
             with open(os.path.join(home, 'serve.json'), 'w') as f: json.dump(serve_json, f)
         done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=300, env={**env, 'WORKERS': '1', 'FROZEN_BIND': '127.0.0.1'})
