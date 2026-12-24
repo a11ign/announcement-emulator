@@ -7,6 +7,6 @@ The command runs the rule's own test (it fails on the base, which has no rule) a
 Acceptance:
 
 ```bash
-(cd middleware/sample-suite && npx playwright test --config playwright.plain.config.ts --project=fixtures a11-935) \
-  && (cd middleware/agreement && python3 -m unittest test_large_walk test_structure_walk)
+pnpm --dir middleware exec playwright test --config sample-suite/playwright.plain.config.ts --project=fixtures a11-935-read-through
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p "test_*_walk.py"
 ```
