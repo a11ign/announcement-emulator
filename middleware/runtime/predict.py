@@ -263,10 +263,12 @@ def keep_read_actions(before, snap):
     nothing when a click listener is added to an element or taken from it (`browser_accessibility_manager_win.cc`, `DEFAULT_ACTION_VERB_CHANGED` is unused), so NVDA goes on saying `clickable`, or not, as it last read the node,
     until something else has it render the node again (`rendered_again`; A11-883). `before` holds what was kept the time before. The list of nodes of `snap` is left as it was, and another put in its place: it is the
     reader's too (page_reader.py `_tree_of`), whose next tree is the browser's.
-    A `before` read while the document was still loading says nothing: NVDA renders its buffer when the document has loaded, after the page's scripts have added their listeners (A11-909)."""
-    if not before['nodes'][0].get('docLoaded', True): return
+    A `before` read while the document was still loading says nothing: NVDA renders its buffer when the document has loaded, after the page's scripts have added their listeners (A11-909). Not so of a node that holds most
+    of the page, which keeps what that tree said of it: a script framework's own listener on the box it draws the page in (`#app`, 18710), of which the fleet's NVDA says no `clickable`."""
+    loading = not before['nodes'][0].get('docLoaded', True)
     old = by_identity(before)
-    stale = [place for place, node in enumerate(snap['nodes']) if identity(node) in old and is_click(node) != is_click(old[identity(node)])]
+    stale = [place for place, node in enumerate(snap['nodes'])
+             if identity(node) in old and is_click(node) != is_click(old[identity(node)]) and (not loading or holds_most_of_the_page(snap['nodes'], place))]
     if not stale: return
     fresh = rendered_again(before, snap)
     nodes = list(snap['nodes'])
@@ -274,6 +276,13 @@ def keep_read_actions(before, snap):
         which = identity(nodes[place])
         if which not in fresh: nodes[place] = {**nodes[place], 'defaultActionVerb': old[which]['defaultActionVerb']}
     snap['nodes'] = nodes
+
+
+def holds_most_of_the_page(nodes, place):
+    """Whether more than half of the tree's nodes, listed depth first, are under the one at `place`."""
+    end = place + 1
+    while end < len(nodes) and nodes[end]['depth'] > nodes[place]['depth']: end += 1
+    return 2 * (end - place - 1) > len(nodes)
 
 
 def is_click(node): return node.get('defaultActionVerb') == 'click'      # the one action NVDA speaks of (`virtualBuffers/gecko_ia2.py:148-149`)
