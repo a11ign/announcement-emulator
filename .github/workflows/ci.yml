@@ -49,7 +49,7 @@ jobs:
 
   # Every Python suite in the tree that runs without the fleet, one step per directory so that a failure names its directory. A suite
   # that needs NVDA's source, the emulator's virtualenv, Chrome or the fleet skips itself and prints why (`setup.sh` downloads them);
-  # on this plain runner those skip and the rest run. The runtime suite's share that needs NVDA's source is run by `runtime-nvda`, below.
+  # on this plain runner those skip and the rest run. The shares of the runtime and agreement suites that need NVDA's source are run by `runtime-nvda`, below.
   python:
     runs-on: ubuntu-latest
     steps:
@@ -66,7 +66,7 @@ jobs:
       - run: python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_*.py' -v
       - run: python3 -m unittest discover -s middleware/bundle -t middleware/bundle -p 'test_*.py' -v
 
-  # The runtime suite with NVDA's source and the bundle's Python (A11-851): on `python`'s plain runner those tests skip, so what broke them reached main unseen. The full layout is what `build.sh` makes
+  # The runtime suite (and, after it, the agreement measure's tests) with NVDA's source and the bundle's Python (A11-851): on `python`'s plain runner those tests skip, so what broke them reached main unseen. The full layout is what `build.sh` makes
   # before it prunes it: it is enough for the suite, and needs no Chrome. One process for each module, as many at once as the runner has cores, each with its own log so that their lines do not mix.
   # A test that skips for want of NVDA here means the layout is not where the tests look, so it fails the job.
   runtime-nvda:
@@ -89,6 +89,16 @@ jobs:
             status=1
           fi
           exit "$status"
+      # The agreement measure's tests that need NVDA's source (A11-909): `python` runs that directory with none, where they skip. Every module that reads `paths.DOWNLOADS`, and any skip at all fails the step.
+      - name: The agreement measure's tests, with NVDA's source
+        working-directory: middleware/agreement
+        env:
+          EMU_DOWNLOADS: ${{ runner.temp }}/full
+        run: |
+          log="$(mktemp)"
+          python3 -m unittest -v $(grep -l '^from paths import DOWNLOADS' test_*.py | sed 's/\.py$//') > "$log" 2>&1 || { cat "$log"; exit 1; }
+          cat "$log"
+          if grep -qF "... skipped " "$log"; then echo "::error::an agreement test skipped where NVDA's source is"; exit 1; fi
 
   # The sample suite's own tests, two of its projects on local pages (`base.config.ts`), run with no middleware and no network: `field` (A11-775), the helpers the corpus walk uses to reach a page's fields
   # (`tests/corpus/field.ts`, `walk.ts`, `start.ts`), and `fixtures` (A11-921), its Tab walk, the menu that opens on focus, the settle step, the state a page is read in and the window it is read at, beside the

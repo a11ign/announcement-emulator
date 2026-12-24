@@ -453,6 +453,37 @@ test("A11-851: every skip of a runtime test for want of NVDA says the words runt
   assert.deepEqual(reasons.filter(({ reason }) => !reason.includes(words)), []);
 });
 
+/** The step of `runtime-nvda` that runs the agreement measure's tests, and its script run over a directory of stand-in modules. */
+const agreementSuiteStep = (): Step => stepsOf(workflow("ci.yml").jobs!["runtime-nvda"]!).find((s) => s["working-directory"] === "middleware/agreement") ?? assert.fail("runtime-nvda runs nothing in middleware/agreement");
+
+function runAgreementSuiteStep(modules: Record<string, string>): number | null {
+  const dir = mkdtempSync(join(tmpdir(), "ae-agreement-"));
+  try {
+    writeFileSync(join(dir, "paths.py"), "DOWNLOADS = None\n");
+    for (const [name, body] of Object.entries(modules)) writeFileSync(join(dir, name), `from paths import DOWNLOADS\nimport unittest\nclass T(unittest.TestCase):\n    def test_a_row_is_skipped(self):\n        ${body}\n`);
+    return spawnSync("bash", ["-e", "-c", agreementSuiteStep().run!], { cwd: dir, encoding: "utf8", env: { PATH: process.env.PATH, TMPDIR: dir } }).status;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("A11-909: runtime-nvda runs the agreement measure's tests with NVDA's source, and a failed or a skipped one fails it", () => {
+  assert.equal(agreementSuiteStep().env?.EMU_DOWNLOADS, "${{ runner.temp }}/full");
+  const passes = { "test_a.py": "pass", "test_b.py": "pass" };
+  assert.equal(runAgreementSuiteStep(passes), 0);
+  assert.equal(runAgreementSuiteStep({ ...passes, "test_b.py": "self.fail()" }), 1);
+  assert.equal(runAgreementSuiteStep({ ...passes, "test_b.py": `self.skipTest("needs NVDA source")` }), 1);
+});
+
+test("A11-909: every agreement module with a test that needs NVDA's source is one runtime-nvda runs", () => {
+  const pattern = /grep -l '([^']+)' test_\*\.py/.exec(agreementSuiteStep().run!)?.[1] ?? assert.fail("the step picks no modules");
+  const agreement = join(REPOSITORY, "middleware", "agreement");
+  const sources = readdirSync(agreement).filter((file) => /^test_.*\.py$/.test(file)).map((file) => ({ file, text: readFileSync(join(agreement, file), "utf8") }));
+  const needing = sources.filter(({ text }) => /skipUnless\(HAVE, ["']needs NVDA/.test(text));
+  assert.ok(needing.length > 0, "no skip for want of NVDA is found");
+  assert.deepEqual(needing.filter(({ text }) => !new RegExp(pattern, "m").test(text)).map(({ file }) => file), []);
+});
+
 // ---- 7: auto-arm.yml arms through main's copy, and no workflow rides pull_request_target (A11-536) -------------------------------------------------------------------------
 //
 // Since 2026-12-04 18:29Z GitHub refuses to start `pull_request_target` on a public repository unless an Actions policy allows it (https://gh.io/securely-using-pull_request_target): every run ends
