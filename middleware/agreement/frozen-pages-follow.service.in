@@ -1,0 +1,14 @@
+# A11-941: moves the shared frozen-pages server to main when what it runs has changed and nothing uses it (follow_service.py). No timer of its own: the drop-in frozen-pages-follow.conf.in starts it after control's. Rendered by
+# `frozen_pages.sh service-install` and, after a move, by the follower itself.
+[Unit]
+Description=Keep the shared frozen-pages server on main, when no fleet job and no reading uses it
+
+[Service]
+Type=oneshot
+WorkingDirectory=@CHECKOUT@/middleware/agreement
+Environment=HOME=%h
+Environment=PATH=@PATH@
+# how this host reaches the control machine, for `fleet`. Where it is missing the fleet cannot be asked, which counts as in use
+EnvironmentFile=-%h/.config/a11ign/fleet.env
+TimeoutStartSec=10min
+ExecStart=/usr/bin/env python3 follow_service.py run @OPTIONS@

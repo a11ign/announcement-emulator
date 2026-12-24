@@ -167,6 +167,8 @@ read_batches() {
   project="$HOME_DIR/projects/$name$walk"; work="$HOME_DIR/batches/$side-$name$walk"; dest="$HOME_DIR/readings$walk/$side/$name"
   pages="$(pages_of_side "$side")"
   rm -rf "${work:?}" "${dest:?}"; mkdir -p "$work/pages"
+  # A11-941: what served the copies, before the first batch and after the last (served_by.py)
+  [ "$side" != frozen ] || python3 "$HERE/served_by.py" identity "$work/served-before.json" "$HOME_DIR/serve.json"
   if [ "$SHARDS" -gt 1 ]; then
     python3 "$HERE/shard_pages.py" "$pages" "$SHARDS" "$work/pages" > /dev/null
     count="$SHARDS"
@@ -198,6 +200,10 @@ read_batches() {
     python3 "$HERE/frozen_pages.py" name-report "$merged/report.json" "$host" "$whole/report.json"
   else cp "$merged/report.json" "$whole/report.json"; fi
   cp "$merged/run.json" "$merged/times.json" "$whole/"
+  if [ "$side" = frozen ]; then
+    python3 "$HERE/served_by.py" identity "$whole/served.json" "$HOME_DIR/serve.json"
+    cmp -s "$work/served-before.json" "$whole/served.json" || die "what served the copies changed during the reading in $name: not kept"
+  fi
   mv "$whole" "$dest"
   stamp "read $side in $name$walk"
 }

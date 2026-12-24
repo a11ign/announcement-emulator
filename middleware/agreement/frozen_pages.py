@@ -11,14 +11,15 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
     python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>] [--records <records dir>]     the frozen pages file, its host written as `capture-host`; with the records of a capture, each page's `viewport` (capture_viewport.py)
     python3 frozen_pages.py live-pages <frozen-pages.json> <out.json>               the same pages at their live addresses
-    python3 frozen_pages.py collect   <fetched job dir> <records dir>               `fleet job fetch` output as the <slug>.f<k>.json files measure.py reads
+    python3 frozen_pages.py collect   <fetched job dir> <records dir> [--served-log <served-log.jsonl>]     `fleet job fetch` output as the <slug>.f<k>.json files measure.py reads, with what served each capture
+    python3 frozen_pages.py check-served <snapshots dir>                        builds every page's answers with this code, serving none: exit 1 where a repair no longer fits its snapshot (A11-941)
     python3 frozen_pages.py name-report <report.json> <host> <out.json>             `capture-host` for the host in a Foresay report
     python3 frozen_pages.py sides     <frozen-pages.json> <results dir> <frozen records dir> <score dir>          the two round folders to score: the frozen pages, and the same pages live with their committed records
     python3 frozen_pages.py figures   <frozen-pages.json> <score dir> <figures.json>   both sides' figures, read from the scored folders
     python3 frozen_pages.py refuse-address <results dir> <host>                     fails where a file of the results, or a record packed in one, holds the server's address
 
 The snapshot holds third parties' pages: it is never committed (the repository is public, ADR 0047), and the server's real address is not written into anything that is."""
-import argparse, base64, datetime, functools, hashlib, http.server, json, os, re, signal, sys, tarfile, threading, urllib.parse
+import argparse, base64, datetime, functools, hashlib, http.server, json, os, re, signal, string, sys, tarfile, threading, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))      # q3 last: it has a measure.py of its own
@@ -27,12 +28,14 @@ import capture_viewport                 # noqa: E402
 import fleet_capture as fc             # noqa: E402
 import measure                         # noqa: E402
 import round2_records as records       # noqa: E402
+import served_by                        # noqa: E402
 
 PREFIX = '/__o/'                        # where another host's files are served from
 READING = 'devtools-linux'
 FIGURE_SIDES = ('live', 'frozen')
 WITHIN = 0.2                            # the fidelity gate: how far a heading or link count may be from the live load's
 MAX_REDIRECTS = 10
+SHUTDOWN_POLL_SECONDS = 0.05      # the servers are shut down one after the other, and each waits for its poll: short, so that a restart is (A11-941)
 # Ours, and the only policy the served page has: nothing outside the snapshot's own origin is fetched, so neither side reads the live web where the page builds an address the rewriting did not see.
 CONTENT_SECURITY_POLICY = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:"
 # Video players whose media the snapshot never holds (A11-769): the player opens an error modal on a race with its own ad waterfall, and the modal can trap a Tab walk. The server answers these with an empty 204, so no pass has the player. Extend the list here.
@@ -556,6 +559,68 @@ def with_document_origin(index):
     return {**index, 'origins': [origin, *(other for other in index['origins'] if other != origin)]}
 
 
+# What a request is answered with: (status, content type, body). The body is bytes the server made or repaired, or a RecordedFile it sends as it is. A blocked request has no body at all.
+BLOCKED = (204, None, None)
+
+
+class RecordedFile(str):
+    """The name of a snapshot file served unchanged: its sha256, so that it stands for its bytes without being read."""
+
+
+def answer_for(directory, index, repairs, method, path):
+    """What the server of one snapshot answers to `method path`."""
+    urls = recorded_urls(index, path)
+    if any(is_consent_script(url) or is_blocked_player(url) for url in urls): return BLOCKED
+    made = repairs['answers'].get(path.partition('?')[0]) if method == 'GET' else None
+    if made is not None: return 200, 'application/json; charset=utf-8', made
+    unserved = any(is_unserved_script(index['address'], url) for url in urls)
+    entry = None if unserved else next((e for e in (index['entries'].get(f'{method} {url}') for url in urls) if e), None)
+    if not entry: return 404, None, b''
+    name = entry['file']
+    body = repairs['bodies'][name] if name in repairs['bodies'] else RecordedFile(name)
+    if mime_of(entry['contentType']) in HTML_TYPES: body = with_scripts(directory, index, body)
+    return entry['status'], entry['contentType'], body
+
+
+def body_bytes(directory, body):
+    if not isinstance(body, RecordedFile): return body
+    with open(os.path.join(directory, body), 'rb') as f: return f.read()
+
+
+def with_scripts(directory, index, body):
+    """The page's HTML with the clock script, the timers script, then the intervals script first in its head: the clock where the snapshot's index holds one, the timers where `timers_of` says frozen, the intervals where the page is listed with a limit."""
+    limit = ONE_STATE_PAGES.get(index['address'], {}).get('max_intervals_per_callback')
+    scripts = (clock_script(index['clock']) if index.get('clock') else '') + (timers_script() if timers_of(index) == 'frozen' else '') + (intervals_script(limit) if limit else '')
+    if not scripts: return body
+    return insert_first_in_head(body_bytes(directory, body).decode('utf-8', 'surrogateescape'), scripts).encode('utf-8', 'surrogateescape')
+
+
+def request_path(index, url):
+    """The path the browser asks the snapshot's server for a recorded address."""
+    path = path_of(url)
+    if origin_of(url) not in index['origins']: path = PREFIX + urllib.parse.urlsplit(url).netloc + path
+    return urllib.parse.quote(path, safe=string.punctuation)
+
+
+def recorded_requests(directory):
+    """(method, path) of every request the snapshot recorded, and of every one its repairs answer. A page served as another origin's document is asked for that origin's files both root-relative and under /__o."""
+    index = load(os.path.join(directory, 'index.json'))
+    asked, readings = [key.split(' ', 1) for key in index['entries']], (index, with_document_origin(index))
+    recorded = dict.fromkeys((method, request_path(reading, url)) for reading in readings for method, url in asked)      # each once, in order
+    return [*recorded, *(('GET', path) for path in ONE_STATE_PAGES.get(index['address'], {}).get('answers', {}))]
+
+
+def served_hash(directory, index, repairs):
+    """What this code serves for one page, as one hash (served_by.py)."""
+    return served_by.page_hash(recorded_requests(directory), functools.partial(answer_for, directory, index, repairs), CONTENT_SECURITY_POLICY)
+
+
+def loaded_snapshot(directory):
+    """(index, repairs) as the snapshot is served. Raises ValueError where the code's lists no longer fit it."""
+    index = with_document_origin(load(os.path.join(directory, 'index.json')))
+    return index, page_repairs(directory, index)
+
+
 class SnapshotHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -567,20 +632,9 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         length = int(self.headers.get('Content-Length') or 0)
         if length: self.rfile.read(length)
         method = 'GET' if self.command == 'HEAD' else self.command
-        urls = recorded_urls(self.index, self.path)
-        if any(is_consent_script(url) or is_blocked_player(url) for url in urls): return self.answer_empty()
-        made = self.repairs['answers'].get(self.path.partition('?')[0]) if method == 'GET' else None
-        if made is not None: return self.answer_with(200, 'application/json; charset=utf-8', made)
-        unserved = any(is_unserved_script(self.index['address'], url) for url in urls)
-        entry = None if unserved else next((e for e in (self.index['entries'].get(f'{method} {url}') for url in urls) if e), None)
-        if not entry: return self.answer_with(404, None, b'')
-        body = self.body_of_file(entry['file'])
-        if mime_of(entry['contentType']) in HTML_TYPES: body = self.with_scripts(body)
-        self.answer_with(entry['status'], entry['contentType'], body)
-
-    def body_of_file(self, name):
-        if name in self.repairs['bodies']: return self.repairs['bodies'][name]
-        with open(os.path.join(self.snapshot, name), 'rb') as f: return f.read()
+        status, content_type, body = answer_for(self.snapshot, self.index, self.repairs, method, self.path)
+        if body is None: return self.answer_empty()
+        self.answer_with(status, content_type, body_bytes(self.snapshot, body))
 
     def answer_with(self, status, content_type, body):
         self.send_response(status)
@@ -590,13 +644,6 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         self.send_header('Content-Security-Policy', CONTENT_SECURITY_POLICY)
         self.end_headers()
         if self.command != 'HEAD': self.wfile.write(body)
-
-    def with_scripts(self, body):
-        """The page's HTML with the clock script, the timers script, then the intervals script first in its head: the clock where the snapshot's index holds one, the timers where `timers_of` says frozen, the intervals where the page is listed with a limit."""
-        limit = ONE_STATE_PAGES.get(self.index['address'], {}).get('max_intervals_per_callback')
-        scripts = (clock_script(self.index['clock']) if self.index.get('clock') else '') + (timers_script() if timers_of(self.index) == 'frozen' else '') + (intervals_script(limit) if limit else '')
-        if not scripts: return body
-        return insert_first_in_head(body.decode('utf-8', 'surrogateescape'), scripts).encode('utf-8', 'surrogateescape')
 
     def answer_empty(self):
         """A 204 ends at its headers: no Content-Type, no Content-Length (RFC 9110 section 8.6)."""
@@ -627,8 +674,8 @@ def servers_for(root, bind, base_port):
     if bind in EVERY_INTERFACE: raise ValueError(f'--bind {bind!r} is every interface: name the one address the fleet reaches')
     found = []
     for i, directory in enumerate(snapshot_dirs(root)):
-        index = with_document_origin(load(os.path.join(directory, 'index.json')))
-        handler = functools.partial(SnapshotHandler, snapshot=directory, index=index, repairs=page_repairs(directory, index))
+        index, repairs = loaded_snapshot(directory)
+        handler = functools.partial(SnapshotHandler, snapshot=directory, index=index, repairs=repairs)
         server = SnapshotServer((bind, base_port + i if base_port else 0), handler)
         port = server.server_address[1]
         found.append((server, {'address': index['address'], 'port': port, 'path': index['path'], 'url': f'http://{bind}:{port}{index["path"]}'}))
@@ -640,13 +687,17 @@ def serve(root, bind, base_port, out):
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM): signal.signal(name, lambda *_: stop.set())
     found = servers_for(root, bind, base_port)
-    for server, _ in found: threading.Thread(target=server.serve_forever, daemon=True).start()
-    write_json(out, {'bind': bind, 'pages': [page for _, page in found]})
+    pages = [{**page, 'served': served_hash(*(server.RequestHandlerClass.keywords[k] for k in ('snapshot', 'index', 'repairs')))} for server, page in found]
+    server_facts, home = served_by.server_facts(), os.path.dirname(os.path.abspath(out))
+    for server, _ in found: threading.Thread(target=server.serve_forever, args=(SHUTDOWN_POLL_SECONDS,), daemon=True).start()
+    write_json_atomically(out, {'bind': bind, 'server': server_facts, 'pages': pages})
+    served_by.log_start(home, server_facts, pages)
     indexes = [load(os.path.join(directory, 'index.json')) for directory in snapshot_dirs(root)]
     with_a_clock, with_frozen_timers = sum(1 for index in indexes if index.get('clock')), sum(1 for index in indexes if timers_of(index) == 'frozen')
     print(f'ready {len(found)} pages, {with_a_clock} with a clock, {with_frozen_timers} with frozen timers', flush=True)
     stop.wait()
     for server, _ in found: server.shutdown(); server.server_close()
+    served_by.log_stop(home, server_facts)
 
 
 # ---- the fidelity gate and the pages file
@@ -702,13 +753,22 @@ def live_pages(frozen):
 
 # ---- the fleet's records and Foresay's report
 
-def collect(job_dir, out):
-    """The records of a fetched job under the names measure.py reads, and what `round2_records.py pack` needs to know of the job. Nothing is written where the boxes did not agree on every version."""
+def served_to(events, page, captured_at):
+    """What served `page` (by its capture-host address) when it was captured, or None."""
+    url = urllib.parse.urlsplit(page)
+    if url.hostname != fc.SERVER_NAME or not captured_at: return None
+    return served_by.served_at(events, url.port, url.path + (f'?{url.query}' if url.query else ''), captured_at)
+
+
+def collect(job_dir, out, served_log=None):
+    """The records of a fetched job under the names measure.py reads, and what `round2_records.py pack` needs to know of the job, with what served each capture where the server's log (`served_log`) says (A11-941): the records
+    themselves stay as the box wrote them. Nothing is written where the boxes did not agree on every version."""
     manifest = load(os.path.join(job_dir, 'manifest.json'))
     agreement = manifest['agreement']
     if not agreement['consistent']:
         sys.exit(f'{manifest["job"]}: the boxes do not agree on every version, so no record is written:\n  ' + '\n  '.join(agreement['mismatches'] or ['(no mismatch was named)']))
-    names, written = {}, []
+    names, written, servers = {}, [], {}
+    events = served_by.read_log(served_log) if served_log else []
     os.makedirs(out, exist_ok=True)
     for entry in (e for e in manifest['captures'] if e['status'] in ('done', 'failed')):
         page = fc.named(entry['page'], [entry['page']])
@@ -717,7 +777,9 @@ def collect(job_dir, out):
         fc.write_record(out, name, record)
         names.setdefault(page, {})[str(entry['pass'])] = name
         written.append((entry['box'], entry['pass'], page, record['status']))
-    fc.write_pending(out, manifest['job'], manifest['label'], names, submittedAt=manifest['submittedAt'])      # without it, the time of this collect is kept
+        served = served_to(events, page, record.get('capturedAt'))
+        if served: servers.setdefault(page, {})[str(entry['pass'])] = served
+    fc.write_pending(out, manifest['job'], manifest['label'], names, submittedAt=manifest['submittedAt'], **({'servedBy': servers} if servers else {}))      # without it, the time of this collect is kept
     return written
 
 
@@ -857,7 +919,8 @@ def parser():
     command('check', 'live', 'snapshot', 'out')
     p = command('pages', 'dev', 'served', 'out'); p.add_argument('--real'); p.add_argument('--check'); p.add_argument('--records')
     command('live-pages', 'pages', 'out')
-    command('collect', 'job', 'out')
+    command('collect', 'job', 'out').add_argument('--served-log')
+    command('check-served', 'snapshots')
     command('name-report', 'report', 'host', 'out')
     command('sides', 'pages', 'results', 'records', 'score')
     command('figures', 'pages', 'score', 'out')
@@ -902,7 +965,10 @@ def main(argv):
     elif a.command == 'pages': run_pages(a)
     elif a.command == 'live-pages': write_json(a.out, live_pages(load(a.pages)))
     elif a.command == 'collect':
-        for row in collect(a.job, a.out): print(*row)
+        for row in collect(a.job, a.out, a.served_log): print(*row)
+    elif a.command == 'check-served':
+        hashes = [served_hash(directory, *loaded_snapshot(directory)) for directory in snapshot_dirs(a.snapshots)]
+        print(f'{len(hashes)} pages can be served')
     elif a.command == 'name-report':
         with open(a.report, encoding='utf-8') as f: text = f.read()
         with open(a.out, 'w', encoding='utf-8') as f: f.write(name_report(text, a.host))

@@ -690,7 +690,7 @@ class HungUp(Served):
         self.assertNotIn('Traceback', printed)
 
     def test_a_reset_while_a_reply_is_written_is_not_logged(self):
-        self.enterContext(mock.patch.object(fp.SnapshotHandler, 'body_of_file', lambda handler, name: b'x' * self.LARGE))
+        self.enterContext(mock.patch.object(fp, 'body_bytes', lambda handler, name: b'x' * self.LARGE))
         client = self.connect(); client.sendall(self.request())
         self.assertTrue(client.recv(1024))
         self.reset(client)
@@ -705,13 +705,13 @@ class HungUp(Served):
         closed = threading.Event()
         def body_once_closed(handler, name):
             closed.wait(10); return b'x' * self.LARGE
-        self.enterContext(mock.patch.object(fp.SnapshotHandler, 'body_of_file', body_once_closed))
+        self.enterContext(mock.patch.object(fp, 'body_bytes', body_once_closed))
         client = self.connect(); client.sendall(self.request()); client.close(); closed.set()
         self.assert_no_exception_block()
 
     def test_another_exception_is_logged(self):
         def unreadable(handler, name): raise ValueError('a fault in the handler')
-        self.enterContext(mock.patch.object(fp.SnapshotHandler, 'body_of_file', unreadable))
+        self.enterContext(mock.patch.object(fp, 'body_bytes', unreadable))
         self.connect().sendall(self.request())
         printed = self.logged()
         self.assertIn('Exception occurred', printed)
