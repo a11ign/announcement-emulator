@@ -8,6 +8,14 @@ process.env.SAMPLE_SUITE_PORT ||= execFileSync(process.execPath, ["-e", `const s
 const port = process.env.SAMPLE_SUITE_PORT;
 const origin = `http://127.0.0.1:${port}`;
 
+// What a box's Edge tells a page of its browser, for the corpus project, which is read beside the fleet's records (A11-934). A team's own tests keep their browser's.
+const BOXES_EDGE = {
+  // The boxes run Edge, and a page reads it in the user agent: Edge's reduced form, with the major version of the primary rounds' records (`environment.browserVersion` 156.0.4314.42). 18536: "Add to Edge" there, "Add to Chrome" without it.
+  userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
+  // No automation drives a box's Edge, so `navigator.webdriver` is false there; Playwright makes it true. 18511: the page's consent script returns at once when it is true.
+  launchOptions: { args: ["--disable-blink-features=AutomationControlled"] },
+};
+
 // The suite's configuration as a team has it. Nothing here mentions a screen reader.
 export const config: PlaywrightTestConfig = {
   testDir: "./tests",
@@ -30,7 +38,7 @@ export const config: PlaywrightTestConfig = {
     // A walk of 160 Tabs at TAB_PACE_MS is 48 s of waiting, and a page drawn again is waited for up to 30 s and scrolled twice (A11-875): corpus, banner and structure have 90 s more than the 180 s they had.
     // the window the fleet's Edge reports (innerWidth x innerHeight), so that what is on the screen when a stop is read is what was on its screen (A11-644): a page is set to the size its fleet records say (corpus.spec.ts),
     // and a page whose records say none is read at the size every record of the fleet at 1920x1080 holds, innerWidth 1904 x innerHeight 1041 (A11-764; the project took the middleware default, 1920 x 1009, before), and not 1008 x 729, which 22 of the first set's records were not.
-    { name: "corpus", testDir: "./tests/corpus", timeout: 270_000, use: { viewport: { width: 1904, height: 1041 } } },
+    { name: "corpus", testDir: "./tests/corpus", timeout: 270_000, use: { ...BOXES_EDGE, viewport: { width: 1904, height: 1041 } } },
     // the corpus walk with each page's consent banner dismissed first, as a team's own suite would (A11-583): the setup dismisses and keeps the browser's memory of it, the walk loads the page with it
     { name: "banner-setup", testDir: "./tests/banner", testMatch: "dismiss.setup.ts", timeout: 180_000 },
     { name: "banner", testDir: "./tests/banner", testMatch: "banner-held.spec.ts", dependencies: ["banner-setup"], timeout: 270_000, use: { viewport: { width: 1008, height: 729 }, storageState: STATE } },

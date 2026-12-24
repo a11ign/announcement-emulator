@@ -102,6 +102,13 @@ class PN:
             if box.role == 'link': return bool(box.raw.get('url')) and not box.raw.get('name')
         return False
 
+    def is_unnamed_img_in_a_link(self):
+        """An `<img>` of no name, not even an empty one, anywhere in a link that has an address."""
+        if self.raw.get('htmlTag') != 'img' or self.name() is not None: return False
+        box = self.parent
+        while box is not None and box.role != 'link': box = box.parent
+        return box is not None and bool(box.raw.get('url'))
+
     @property
     def pkids(self):
         """Children as the platform layer exposes them: none below a leaf; inline text boxes are not exposed."""
@@ -204,11 +211,14 @@ class PN:
 
     # -- IAccessible::get_accName / get_accValue / get_accDescription
     def name(self):
+        if self.role == 'listMarker' and any(k.role == 'image' for k in self.kids): return None      # A11-934, 18704: a marker drawn by `list-style-image` is named with the spaces of its suffix (Blink's ListMarker::TextAlternative), and the fleet's NVDA says nothing of it
         n = self.raw.get('name', '')
         return n if (n or self.raw.get('nameFrom') not in (None, 'none')) else None
 
     def value(self):  # GetValueAttributeAsBstr
-        if self.role == 'rootWebArea': return self.raw.get('url', '')
+        if self.role == 'rootWebArea':
+            url = self.raw.get('url', '')
+            return '' if url.startswith('chrome-error://') else url      # A11-934, 18150 and 18712: a refused frame holds Chromium's error page, empty in the headless shell, and the fleet's NVDA reads no address of it
         if self.role == 'link': return self.raw.get('url', '')
         return self.raw.get('value', '')
 
@@ -390,8 +400,10 @@ def build_platform_tree(flat):
 # ---------------------------------------------------------------- layer 3: storage (nvdaHelper/vbufBase/storage.cpp)
 
 def _xml_char(c, in_attr=False):
-    """appendCharToXML (storage.cpp): the characters it escapes."""
+    """appendCharToXML (nvdaHelper/common/xml.h): the characters it escapes. It is given one wchar_t at a time, so in an attribute each half of a surrogate pair, like any other character XML has no place for, becomes
+    U+FFFD: NVDA says two of them for an emoji in a description. In text the halves travel as `unich` elements and are joined again, so the character stays."""
     o = ord(c)
+    if in_attr and c not in '\t\n\r' and not (0x20 <= o <= 0xd7ff or 0xe000 <= o <= 0xfffd): return '\ufffd' * (2 if o > 0xffff else 1)
     if c == '<': return '&lt;'
     if c == '>': return '&gt;'
     if c == '&': return '&amp;'
@@ -532,12 +544,14 @@ class Buffer:
 
     def line_offsets(self, offset, max_len, screen_layout):
         """VBufStorage_buffer_t::getLineOffsets (nvdaHelper/vbufBase/storage.cpp:1066-1198), line for line: search forward and backward from the text node at
-        `offset` through the tree (control nodes included, so an empty block ends a line), collecting the places a line may be cut, then apply maxLineLength."""
+        `offset` through the tree (control nodes included, so an empty block ends a line), collecting the places a line may be cut, then apply maxLineLength.
+        NVDA's offsets and lengths are wchar_t units, two for a character above U+FFFF; ours are code points, so the limit is applied in its units and the cuts brought back."""
         if self.root is None or offset >= self.root.length: return None
         r = self.text_node_at(offset)
         if r is None: return None
         init, init_s, init_e = r
         possible = set()
+        wide = set()      # the offsets of the characters above U+FFFF among the text looked at
         limit = init.parent
         while limit is not None and not limit.is_block: limit = limit.parent
         is_break = lambda t, i: t[i] == '\n' or (t[i] == '\r' and (i + 1 >= len(t) or t[i + 1] != '\n'))
@@ -548,6 +562,7 @@ class Buffer:
             possible.add(bs); possible.add(be)
             if node.length > 0 and not node.kids:
                 text = node.text; line_end = be; last_space = False
+                wide.update(bs + i for i, c in enumerate(text) if c > '\uffff')
                 for i in range(rel, node.length):
                     if is_break(text, i): line_end = bs + i + 1; hard = True; break
                     if text[i].isspace(): last_space = True
@@ -566,6 +581,7 @@ class Buffer:
             possible.add(bs); possible.add(be)
             if node.length > 0 and not node.kids:
                 text = node.text; line_start = bs; last_space = False
+                wide.update(bs + i for i, c in enumerate(text) if c > '\uffff')
                 for i in range(rel - 1, -1, -1):
                     if is_break(text, i): line_start = bs + i + 1; hard = True; break
                     if text[i].isspace():
@@ -580,16 +596,20 @@ class Buffer:
         # finally take maxLineLength into account
         if max_len > 0:
             import bisect
-            ordered = sorted(possible); real = {line_start, line_end}
-            i, count = line_start, 0
-            while i < line_end:
+            at_points = sorted(wide)
+            first = [w + k for k, w in enumerate(at_points)]      # the unit each wide character starts at
+            unit = lambda at: at + bisect.bisect_left(at_points, at)
+            point = lambda u: u - bisect.bisect_left(first, u)       # a cut between a character's two units, which NVDA can make, is taken before the character
+            ordered = sorted(map(unit, possible)); real = {unit(line_start), unit(line_end)}
+            i, count, end = unit(line_start), 0, unit(line_end)
+            while i < end:
                 if count == max_len:
                     if ordered:
                         pos = bisect.bisect_right(ordered, i)      # upper_bound
                         if pos > 0 and ordered[pos - 1] > i - max_len: i = ordered[pos - 1]
                     real.add(i); count = 0
                 i += 1; count += 1
-            rs = sorted(real); hi = bisect.bisect_right(rs, offset)
+            rs = sorted(set(map(point, real))); hi = bisect.bisect_right(rs, offset)
             line_end, line_start = rs[hi], rs[hi - 1]
         return line_start, line_end
 
@@ -794,6 +814,7 @@ class Builder:
         has_action = (not never_inter) and any(an in ('click', 'showlongdesc') for an in action_names)
         interactive = not never_inter and (is_editable or in_link or bool(states & (C['STATE_SYSTEM_FOCUSABLE'] | C['STATE_SYSTEM_UNAVAILABLE'])) or is_embedded_app or role == C['ROLE_SYSTEM_EQUATION'] or has_action)
         # (IAccessibleAction: Chromium implements no IAccessibleAction, so no `IAccessibleAction_*` attributes and no click-interactive.)
+        if role == C['ROLE_SYSTEM_GRAPHIC'] and pn.is_unnamed_img_in_a_link(): interactive = not never_inter      # NOT from the states, as `inLink` is in gecko_ia2.cpp: the tree does not mark the image linked, and the fleet says each by its file's name. In a link with a name it is dropped all the same (`ign`, below)
         hidden_aria = False  # aria-hidden: such nodes are not in the platform tree, so never reached here
         name_explicit = a.get('IAccessible2::attribute_explicit-name') == 'true'
         label_visible_cached = self._label_visible(pn)

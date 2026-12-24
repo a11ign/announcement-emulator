@@ -41,6 +41,28 @@ def gone(t, backend, **extra):
     return focus(t, tag='button', names=['Reject'], backendNodeId=backend, axIgnored=['notRendered'], **extra)
 
 
+class AFocusInsideAClosedShadowRoot(Moving):
+    """The page's script is told of the host only (cdp.py); the browser's part of the tree at the move has the focus on a button inside it."""
+    def hosted(self, host={}, button={'focused': True, 'focusable': True}):
+        snap = page_tree(1)
+        snap['nodes'] += [node(20, 'genericContainer', '', backendId=20, childrenIx=[22]), node(22, 'button', 'Accept', htmlTag='button', backendId=22)]
+        snap['nodes'][0]['childrenIx'].append(20)
+        self.predictor.on_snapshot(snap)
+        inside = [{'ix': 0, 'backendId': 20, 'role': 'genericContainer', 'state': host, 'childrenIx': [1]}, {'ix': 1, 'backendId': 22, 'role': 'button', 'name': 'Accept', 'state': button}]
+        self.hear(focus(5, tag='x-consent', names=[], backendNodeId=20, axName='', axRole='genericContainer', focusTree={'ancestors': [], 'nodes': inside}))
+        self.see(10)
+        return [name for _, name, _ in self.told()[0]]
+
+    def test_the_element_inside_is_told_and_not_the_host(self):
+        self.assertEqual(self.hosted(), ['Accept'])
+
+    def test_a_host_that_takes_the_focus_itself_is_told(self):
+        self.assertEqual(self.hosted(host={'focusable': True}), [''])
+
+    def test_so_is_one_with_no_focused_element_inside(self):
+        self.assertEqual(self.hosted(button={'focusable': True}), [''])
+
+
 class AnElementThatHasGone(Moving):
     def test_a_move_to_an_element_removed_before_the_next_tree_is_told_from_the_tree_in_force_when_it_moved(self):
         self.see(1, ('Reject', 7))

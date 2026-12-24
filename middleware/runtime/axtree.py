@@ -894,9 +894,16 @@ class Converter:
         return not any(a in nd['_dom']['attrs'] for a in NAMING_ATTRIBUTES) and min(box.get('width', 0), box.get('height', 0)) >= SMALLEST_DESCRIBED_IMAGE
 
     def offer_image_description(self, nodes):
-        """Names the page's first unlabelled image as Chromium names it to NVDA on the fleet."""
-        image = next((nd for nd in nodes if self.is_offered_a_description(nd)), None)
-        if image is not None: image.update(name=IMAGE_PROMPT, nameFrom='attribute', roleDescription=UNLABELLED_GRAPHIC, unnamedImage=True)      # `unnamedImage`: the name is the browser's, the page gave none
+        """Marks the images Chromium offers to describe as it does to NVDA on the fleet: each is an `Unlabelled graphic`, and the page's first is named by the offer. A link that has no name takes that one, as Edge
+        makes a link's name of what it holds, and NVDA says the link's name on its focus."""
+        offered = [nd for nd in nodes if self.is_offered_a_description(nd)]
+        if not offered: return
+        for image in offered: image['roleDescription'] = UNLABELLED_GRAPHIC
+        offered[0].update(name=IMAGE_PROMPT, nameFrom='attribute', unnamedImage=True)      # `unnamedImage`: the name is the browser's, the page gave none
+        parent = {c: p for p, nd in enumerate(nodes) for c in nd.get('childrenIx', ())}
+        p = parent.get(next(i for i, nd in enumerate(nodes) if nd is offered[0]))
+        while p is not None and nodes[p]['role'] != 'link': p = parent.get(p)
+        if p is not None and not nodes[p].get('name'): nodes[p].update(name=IMAGE_PROMPT, nameFrom='contents', unnamedImage=True)
 
     def defaults(self, nodes, parent_of):
         """A form's default button is its first submit button: Chromium marks it `default`. (A form-associated button outside the form, by the `form` attribute, is not found.)"""
@@ -981,33 +988,49 @@ class Converter:
             p = parent.get(i)
             while p is not None and roles[p] in SET_TRANSPARENT: p = parent.get(p)
             return p
-        def items_of(s):
-            out = []; stack = list(reversed(kids.get(s, [])))
-            while stack:
-                c = stack.pop()
-                if item_matches(roles[s], roles[c]): out.append(c)
-                if roles[c] in SET_TRANSPARENT: stack.extend(reversed(kids.get(c, [])))
-            return out
+        def level(i): return nodes[i].get('hierarchicalLevel')
+        def runs_of(s):
+            """The items of `s` as Chromium keeps them apart (AXTree::PopulateOrderedSetItemsMap): a run for each level, one level's run ending where a sibling of a higher level follows. An item with no level has the
+            set's lowest when it is its own child, else none: a summary in a list item is not counted with the items."""
+            lowest = min((level(k) for k in (s, *kids.get(s, ())) if level(k)), default=None)
+            runs, running = [], {}
+            def visit(at, before):
+                for c in kids.get(at, ()):
+                    own = level(c)
+                    if item_matches(roles[s], roles[c]):
+                        own = own or (lowest if at == s else None)
+                        if own not in running: running[own] = []; runs.append((own, running[own]))
+                        running[own].append(c)
+                    if roles[c] in SET_TRANSPARENT: visit(c, own)
+                    if item_matches(roles[s], roles[c]) and (own or 0) < (before or 0): running.pop(before, None)
+                    before = own
+            visit(s, None)
+            return lowest, runs
         measured = {}
         def measure(s):
             if s not in measured:
-                items = items_of(s); size = self.number(nodes[s]['_dom']['attrs'], 'aria-setsize', 0) or 0; last = 0; positions = {}
-                for c in items:
-                    attrs = nodes[c]['_dom']['attrs']
-                    last = self.number(attrs, 'aria-posinset') or last + 1; positions[c] = last
-                    size = max(size, self.number(attrs, 'aria-setsize', 0) or 0, last)
-                measured[s] = (max(size, len(items)), positions)
+                lowest, runs = runs_of(s); said = self.number(nodes[s]['_dom']['attrs'], 'aria-setsize', 0) or 0; size_of_set = said; items = {}
+                for own, run in runs:
+                    size = said if own == lowest else 0; last = 0; positions = {}
+                    for c in run:
+                        attrs = nodes[c]['_dom']['attrs']
+                        last = self.number(attrs, 'aria-posinset') or last + 1; positions[c] = last
+                        size = max(size, self.number(attrs, 'aria-setsize', 0) or 0, last)
+                    size = max(size, len(run))
+                    if own == lowest: size_of_set = size
+                    items.update((c, (positions[c], size)) for c in run)
+                measured[s] = (size_of_set, items)
             return measured[s]
         for i, nd in enumerate(nodes):
             if roles[i] in SET_LIKE and roles[i] != 'comboBoxSelect':
-                size, positions = measure(i)
+                size = measure(i)[0]
                 if size: nd['setSize'] = size
             if roles[i] == 'comboBoxSelect': self.select_position(i, nodes, kids, roles)
             if roles[i] in ITEM_LIKE:
                 s = ordered_set(i)
                 if s is None or not item_matches(roles[s], roles[i]): continue
-                size, positions = measure(s)
-                if i in positions: nd['posInSet'] = positions[i]; nd['setSize'] = size
+                items = measure(s)[1]
+                if i in items: nd['posInSet'], nd['setSize'] = items[i]
         self.radio_groups(nodes, roles, parent)
         self.details_groups(nodes, roles, parent)
 

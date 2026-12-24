@@ -745,11 +745,19 @@ def named_on_focus(snap, node, event):
     return name if normal(name) else None
 
 
-def named_by_contents_when_focused(node):
+def named_when_overridden(snap, node):
+    """The name of a node NVDA's own Tab focused where the browser's did not (`tab_override`), else None: no `focusin` asked the browser for it, and a focusable paragraph is one more that Blink names from what it
+    holds only while it has the focus."""
+    if normal(node.get('name')) or not named_by_contents_when_focused(node, NAMED_WHILE_FOCUSED + ('paragraph',)): return None
+    name = normal(named_from_contents(snap, node))
+    return name or None
+
+
+def named_by_contents_when_focused(node, roles=NAMED_WHILE_FOCUSED):
     """Whether Blink names `node` from what it holds while it has the focus, of the roles asked about here (`AXObject::SupportsNameFromContents`, Chromium 159.0.8154.6 and 160.0.8195.19): a focusable list item or
     section, but not one that is typed into (`IsEditable`), and not the page's `body` or root. Blink also leaves out one with `aria-activedescendant`, which the tree does not carry."""
     state = node.get('state', {})
-    if node['role'] not in NAMED_WHILE_FOCUSED or not state.get('focusable'): return False
+    if node['role'] not in roles or not state.get('focusable'): return False
     return not (state.get('editable') or node.get('htmlTag') in ('body', 'html'))
 
 
@@ -1036,6 +1044,23 @@ def not_yet_shut(trees, snap, node, event):
     return dict(snap, nodes=[told if other is node else other for other in snap['nodes']]), told
 
 
+def focused_within(event):
+    """`event`, told of the element inside its element that the browser says has the focus. The page script is told only the host of a closed shadow root (cdp.py); NVDA is told the element by the browser itself. An element that
+    can take the focus is left as it is: it is what has it, or what names the descendant that does (`aria-activedescendant`)."""
+    backend = event.get('backendNodeId')
+    nodes = (event.get('focusTree') or {}).get('nodes') or []
+    element = None if backend is None else next((n for n in nodes if n.get('backendId') == backend), None)
+    if element is None or element.get('state', {}).get('focusable'): return event
+    by_ix = {n['ix']: n for n in nodes}
+    below = list(element.get('childrenIx', []))
+    while below:
+        node = by_ix[below.pop()]
+        if node.get('state', {}).get('focused') and node.get('backendId') is not None:
+            return dict(event, backendNodeId=node['backendId'], tag=node.get('htmlTag') or event.get('tag'), id=node.get('htmlId'), axName=node.get('name', ''), axRole=node['role'])
+        below.extend(node.get('childrenIx', []))
+    return event
+
+
 def grafted_focus(page, event):
     """(the tree in force at the move with the event's `focusTree` placed in it, the element's node there), or (None, None): where the event carries none, where no tree was in force (a tree read after the move never answers it: A11-597's Decisions), or where
     no ancestor of the element is in that tree."""
@@ -1253,7 +1278,7 @@ class Predictor:
         """NVDA's own event_gainFocus for `node`, as the focus of `snap`: the newest tree of the page, or an earlier one that still has the element. `event` is the page's `focusin` that told of the move, where it did:
         what it says of the element once it had the focus (its name, and whether the browser could scroll it to) is what a tree read before the move does not."""
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
-        name = named_on_focus(snap, node, event)
+        name = named_on_focus(snap, node, event) if event is not None or judged_at is None else named_when_overridden(snap, node)
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
         judged = event or judged_at      # `judged_at`: the time of the browser's own focus move, for a node NVDA's Tab focused that the browser's focus never reached: it has no `focusin` of its own, and the trees around that time say whether the browser could have scrolled to it
         offscreen = judged is not None and stays_off_screen(page.trees, node, judged)
@@ -1494,6 +1519,7 @@ class Predictor:
         An earlier tree answers only where a tree was in force when the focus moved: else a tree read later would say what the focus moved on, and the move is given up (A11-597's Decisions)."""
         if 'tries' not in e and not e.get('counted'): self.stats['focusEvents'] += 1      # once for each move, however many trees it waits for
         self.moved_after_the_tab(page, e)
+        e = focused_within(e)
         if of_another_document(e, page.last): self.record_lost(e, 'replaced'); return True      # held by cdp.py for the browser's answer while a reload replaced its document: no tree of the new one is where it happened
         if e.get('backendNodeId') is not None: page.reports_focus = True      # the browser has said an element took the focus: the tree's own focus, sampled, is not to speak for it while it waits for its node
         snap, node = page.last, node_of_element(page.last, e)

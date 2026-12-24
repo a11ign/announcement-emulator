@@ -263,6 +263,48 @@ class Sets(unittest.TestCase):
         self.assertEqual((large['posInSet'], large['setSize']), (3, 3))
 
 
+def numbered(part):
+    """(role, posInSet, setSize) of each item of a made-up tree `(role, level, *kids)`, in its order."""
+    nodes, kids = [], {}
+    def add(part):
+        role, level, *below = part
+        ix = len(nodes); nodes.append({'role': role, '_dom': {'attrs': {}}, **({'hierarchicalLevel': level} if level else {})})
+        kids[ix] = [add(kid) for kid in below]
+        return ix
+    add(part)
+    axtree.Converter().sets(nodes, kids, [n['role'] for n in nodes])
+    return [(n['role'], n['posInSet'], n['setSize']) for n in nodes if 'posInSet' in n]
+
+
+def summary(): return ('details', None, ('disclosureTriangle', None))
+def entry(*kids, level=1): return ('listItem', level, *kids)
+
+
+class SummariesInAList(unittest.TestCase):
+    """AXTree::PopulateOrderedSetItemsMap keeps the items of each level apart: a list item has one and a summary below it has none."""
+    def test_a_lone_one_is_the_first_of_one(self):
+        found = numbered(('list', None, entry(), entry(summary()), entry()))
+        self.assertEqual(found, [('listItem', 1, 3), ('listItem', 2, 3), ('disclosureTriangle', 1, 1), ('listItem', 3, 3)])
+
+    def test_one_in_each_item_are_counted_among_themselves_and_so_are_the_items(self):
+        found = numbered(('list', None, entry(summary()), entry(summary())))
+        self.assertEqual(found, [('listItem', 1, 2), ('disclosureTriangle', 1, 2), ('listItem', 2, 2), ('disclosureTriangle', 2, 2)])
+
+    def test_ones_side_by_side_outside_a_list_are_one_set(self):
+        found = numbered(('rootWebArea', None, ('genericContainer', None, summary(), summary(), summary())))
+        self.assertEqual(found, [('disclosureTriangle', 1, 3), ('disclosureTriangle', 2, 3), ('disclosureTriangle', 3, 3)])
+
+    def test_the_list_s_size_is_that_of_its_items(self):
+        nodes = [{'role': r, '_dom': {'attrs': {}}} for r in ('list', 'listItem', 'details', 'disclosureTriangle', 'listItem')]
+        for i in (1, 4): nodes[i]['hierarchicalLevel'] = 1
+        axtree.Converter().sets(nodes, {0: [1, 4], 1: [2], 2: [3]}, [n['role'] for n in nodes])
+        self.assertEqual(nodes[0]['setSize'], 2)
+
+    def test_the_items_of_a_deeper_level_start_again_after_a_higher_one(self):
+        item = lambda level: ('treeItem', level)
+        self.assertEqual([(p, size) for _, p, size in numbered(('tree', None, item(1), item(2), item(2), item(1), item(2)))], [(1, 2), (1, 2), (2, 2), (2, 2), (1, 1)])
+
+
 class Edges(unittest.TestCase):
     """Cases the recorded pages do not hold, found by reading the diff."""
     def test_a_role_number_is_taken_for_a_role_only_where_the_protocol_names_the_node_as_it_did(self):

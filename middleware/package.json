@@ -61,6 +61,6 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "rstest run",
-    "test:sample-suite": "cd sample-suite && playwright test --config playwright.plain.config.ts --project=field --project=fixtures"
+    "test:sample-suite": "cd sample-suite && playwright test --config playwright.plain.config.ts --project=field --project=fixtures --project=contexts --project=misses --project=site-isolation --project=fields"
   }
 }

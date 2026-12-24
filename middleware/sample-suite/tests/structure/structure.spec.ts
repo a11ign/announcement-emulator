@@ -7,6 +7,8 @@ import { openPage } from "../corpus/open.ts";
 import { reachField, typeInto, walkField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
 
+const readSideways: (page: unknown) => Promise<void> = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
+
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the table- and list-heavy pages of the structure measurement (A11-229, results/tree-source-structure/rule.md). A test holds the two bodies equal.
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may, press Escape, and type into the first text field.
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
@@ -19,6 +21,7 @@ for (const { address } of pages) {
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
     await asCaptured(page);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
     await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
+    await readSideways(page);
     await page.waitForTimeout(2500);
     await startAtDocumentStart(page);
 
