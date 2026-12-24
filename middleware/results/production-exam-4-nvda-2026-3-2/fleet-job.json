@@ -137,6 +137,17 @@
      "2": "capture-host-18505-7922eef0.f2.json"
     }
    }
+  },
+  {
+   "job": "fj-20261224T105526Z-0a85d6",
+   "label": "A11-930",
+   "submittedAt": "2026-12-24T10:55:26.168Z",
+   "names": {
+    "http://capture-host:18538/": {
+     "1": "capture-host-18538-3d0c027a.f1.json",
+     "2": "capture-host-18538-3d0c027a.f2.json"
+    }
+   }
   }
  ]
 }

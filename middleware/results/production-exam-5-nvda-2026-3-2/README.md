@@ -43,3 +43,5 @@ From the job's own report (`selfAgreement`, 38 pages). The old figure, 98.9% (47
 None. `fleet-records.tar.gz` holds 76 records, two readings for each page.
 
 **Records replaced by A11-872 (2026-12-22):** 18628, 18660 and 18663 (both passes), with Osano blocked. The job table and the self-agreement figures above are of the records as A11-833 captured them. See [the write-up](../dev-loop/a11-872/README.md).
+
+**Records replaced by A11-930 (2026-12-24):** 18653 (both passes), captured again (job `fj-20261224T112452Z-3e75a6`) on worker 0.30.0 (code `8f13ea1a2968b657`) with NVDA 2026.3.2, Edge 156.0.4314.42, Windows build 26300.9711, from the same snapshot, served on port 19653 and renamed. Worker 0.26.0's NVDA said no `clickable` of listeners the page adds as it loads; today's does. The job table and the self-agreement figures above are of the records as A11-833 captured them. See [the write-up](../dev-loop/a11-930/closing.md).
