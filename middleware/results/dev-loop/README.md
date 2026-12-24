@@ -99,6 +99,8 @@ Capture the page again, or, where the two are judged to give the same page as re
 
 A page that is `not comparable` or `no passive reading` in one build and `comparable` in another leaves the lost build's figure, so `dev_loop.py figure` does not accept such a pass: `dev-figure.txt` begins `FIGURE NOT VALID`, naming each build's ports with their status, `dev-figure.json` has `met: false` and `lostPages`, and the command exits 3, which leaves the pass `.unfinished` with its reading kept. Each reading's line says `(<compared> of <expected> pages compared)`, expected being every page with a fleet reading; a page lost in every build, and a pass of one build, show only there. A page of a secondary round is listed and does not fail. A round scored before this has no `page-status.json` and is not judged.
 
+Such a pass ends as any scoring fault does: it has no `pass.json` and no units table, `--before` cannot name it, and tidy does not count it as a full pass, so a later pass can take its reports. **Put a `keep` file in its `readings/pass-<n>/` while it is still wanted** ([what tidy keeps](#what-a-pass-leaves-and-what-is-kept-a11-904)). A full replay and a `--score-only` of the same reading end the same way.
+
 ## A full pass
 
 ```sh

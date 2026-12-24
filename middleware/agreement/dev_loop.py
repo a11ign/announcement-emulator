@@ -110,6 +110,7 @@ def all_units(held_out):
 
 
 def page_statuses(held_out):
+    """{build: {reading: {address: status}}}: what each reading's agreement.json says of every page."""
     found = {}
     for build, reading, agreement in agreements(held_out):
         found.setdefault(build, {})[reading] = {address: page['status'] for address, page in agreement['status'].items()}
@@ -182,7 +183,7 @@ def sum_readings(rounds):
             row['agreed'] += b['agreed']; row['units'] += b['units']; row['pages'] += b['pages']
             row['fleetDiffers'] += (b['fleetDiffers'] or {}).get('units', 0)
             row['unfinishedSweeps'] += (b.get('unfinishedSweeps') or {}).get('units', 0)      # a round made before A11-712's rule says none
-            row['rounds'][name] = {'agreed': b['agreed'], 'units': b['units'], 'pages': b['pages'], **all_units_field(b.get('allUnits')), **expected_pages_field(b.get('expectedPages'))}
+            row['rounds'][name] = {'agreed': b['agreed'], 'units': b['units'], 'pages': b['pages'], **total_field('allUnits', b.get('allUnits')), **total_field('expectedPages', b.get('expectedPages'))}
             for c in b['classes']:
                 k = row['classes'].setdefault(c['group'], {'count': 0, 'pages': {}})
                 k['count'] += c['count']
@@ -269,14 +270,9 @@ def total_of(parts, key):
     return sum(counts) if counts and None not in counts else None
 
 
-def all_units_field(total):
-    """The `allUnits` entry of a row or a set, absent where there is no total to tell."""
-    return {} if total is None else {'allUnits': total}
-
-
-def expected_pages_field(total):
-    """The `expectedPages` entry of a row, absent where a round has no page statuses."""
-    return {} if total is None else {'expectedPages': total}
+def total_field(key, total):
+    """The `key` entry (`allUnits`, `expectedPages`) of a row or a set, absent where there is no total to tell."""
+    return {} if total is None else {key: total}
 
 
 def reading_summary(row):
@@ -285,7 +281,7 @@ def reading_summary(row):
     units = row['units']
     over = [c for c in classes if 100 * c['count'] > CLASS_BAR * units]
     over_production = [c for c in classes if 100 * c['count'] > PRODUCTION_CLASS_BAR * units]
-    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers', 'unfinishedSweeps')}, **all_units_field(total_of(row['rounds'].values(), 'allUnits')), **expected_pages_field(total_of(row['rounds'].values(), 'expectedPages')), 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
+    return {**{k: row[k] for k in ('build', 'reading', 'agreed', 'units', 'pages', 'rounds', 'fleetDiffers', 'unfinishedSweeps')}, **{k: v for key in ('allUnits', 'expectedPages') for k, v in total_field(key, total_of(row['rounds'].values(), key)).items()}, 'rate': round(rate(row['agreed'], units), 2), 'figureMet': 100 * row['agreed'] >= FIGURE_BAR * units and units > 0,
             'classes': classes, 'over': over, 'overProduction': over_production, 'classMet': not over, 'top': classes[:TOP_CAUSES]}
 
 
@@ -302,7 +298,7 @@ def with_sets(readings, set_of):
     for r in readings:
         grouped = {}
         for name, v in r['rounds'].items(): grouped.setdefault(set_of.get(name, DEVELOPMENT), []).append(v)
-        sets = {label: {**{k: sum(v[k] for v in parts) for k in ('agreed', 'units', 'pages')}, **all_units_field(total_of(parts, 'allUnits'))} for label, parts in grouped.items()}
+        sets = {label: {**{k: sum(v[k] for v in parts) for k in ('agreed', 'units', 'pages')}, **total_field('allUnits', total_of(parts, 'allUnits'))} for label, parts in grouped.items()}
         out.append({**r, 'sets': sets})
     return out
 
@@ -459,13 +455,18 @@ def figure_command(out_dir, scored, secondary=(), set_of=None):
     figure not met and says so first; one of a secondary round is listed only, since those rounds never judge a fix."""
     statuses = {name: statuses_beside(path) for name, path in scored}
     readings, secondary_readings, text = figures_of([(name, with_pages_expected(with_all_units(records.bars(path), path), statuses[name])) for name, path in scored], secondary, set_of)
-    lost = [row for name, found in statuses.items() if found for row in lost_pages.lost_in_round(name, found)]
-    judged = [row for row in lost if row['round'] not in secondary]; reported = [row for row in lost if row['round'] in secondary]
+    judged, reported = lost_by_set(statuses, secondary)
     text = text_with_lost(text, judged, reported)
     os.makedirs(out_dir, exist_ok=True)
     write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings) and not judged, 'lostPages': judged, 'secondaryLostPages': reported})
     with open(os.path.join(out_dir, 'dev-figure.txt'), 'w', encoding='utf-8') as f: f.write(text + '\n')
     return text
+
+
+def lost_by_set(statuses, secondary):
+    """(the lost pages of the primary rounds, those of the secondary ones) of {round name: its page statuses, or None}."""
+    lost = [row for name, found in statuses.items() if found for row in lost_pages.lost_in_round(name, found)]
+    return [row for row in lost if row['round'] not in secondary], [row for row in lost if row['round'] in secondary]
 
 
 def text_with_lost(text, judged, reported):
