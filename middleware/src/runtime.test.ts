@@ -17,7 +17,7 @@ function bundleThatWritesItsArguments() {
 
 async function started(options: ConstructorParameters<typeof Runtime>[2] = {}) {
   const { bundle, args } = bundleThatWritesItsArguments();
-  const runtime = new Runtime(bundle, { collector: 41001, cdp: 41002 }, options);
+  const runtime = new Runtime(bundle, { mark: "a-mark", profiles: "/the/profiles" }, options);
   await runtime.ready;
   await runtime.stop();
   return args();
@@ -29,10 +29,10 @@ test("the runtime is told to check each incremental read of the tree against a r
   assert.ok(!(await started({ verify: false })).includes("--verify"));
 });
 
-test("the runtime is told where the collector and the browser's DevTools port are, and is not told which tree source to use: there is one", async () => {
+test("the runtime is told the mark of its browser and where the profiles are, and is given no port and no tree source (A11-945)", async () => {
   const args = await started();
-  assert.deepEqual(args.slice(args.indexOf("--port"), args.indexOf("--port") + 4), ["--port", "41001", "--cdp", "41002"]);
-  assert.ok(!args.includes("--tree") && !args.includes("--fallback-after"));
+  assert.deepEqual(args.slice(args.indexOf("--browser-mark"), args.indexOf("--browser-mark") + 4), ["--browser-mark", "a-mark", "--profiles", "/the/profiles"]);
+  for (const flag of ["--port", "--cdp", "--tree", "--fallback-after"]) assert.ok(!args.includes(flag), flag);
 });
 
 /** A bundle whose runtime says it is ready, and then does `script` with what it is told. */
@@ -42,7 +42,7 @@ async function runtimeThat(script: string) {
   const python = join(bundle, "python", "bin", "python3");
   writeFileSync(python, `#!/bin/sh\necho '{"type":"ready","bootMs":1}'\n${script}\n`);
   chmodSync(python, 0o755);
-  const runtime = new Runtime(bundle, { collector: 41001, cdp: 41002 });
+  const runtime = new Runtime(bundle, { mark: "a-mark", profiles: "/the/profiles" });
   await runtime.ready;
   return runtime;
 }

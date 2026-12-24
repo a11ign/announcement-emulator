@@ -21,7 +21,7 @@ import { withAnnouncements } from "@a11ign/foresay";
 export default defineConfig(withAnnouncements({ /* your config, as it was */ }, { sweeps: true }));
 ```
 
-`withAnnouncements(config, options?)` returns your config with Foresay's reporter added first and, for each Chromium project, two launch arguments (`--force-renderer-accessibility` and `--remote-debugging-port`) and, where it has none of its own, the window size (`viewport` below). Your other reporters are kept, and you do not list Foresay's yourself. It throws if the runtime is not installed.
+`withAnnouncements(config, options?)` returns your config with Foresay's reporter added first and, for each Chromium project, three launch arguments (`--force-renderer-accessibility`, `--remote-debugging-port=0` and `--foresay-browser=<a mark of the run's own>`) and, where it has none of its own, the window size (`viewport` below). Your other reporters are kept, and you do not list Foresay's yourself. It throws if the runtime is not installed.
 
 | option | default | |
 |---|---|---|
@@ -46,8 +46,11 @@ The package also exports the types `Options` and `Viewport`, `FLEET_VIEWPORT` (t
 - **Chromium projects.** Firefox and WebKit projects run unchanged, with no prediction.
 - **One browser in each worker**, whichever it is: Playwright's Chromium, the headless shell, a `channel` such as Chrome or Edge, or your own `executablePath`. Foresay downloads no browser.
 - **Contexts you open in it**, with `browser.newContext()`.
-- **Not** a second browser launched while the first is running (`chromium.launch`, `launchPersistentContext`): the two launch arguments name one port, and only the first browser holds it.
+- **Not** a second browser launched while the first is running (`chromium.launch`, `launchPersistentContext`): the worker's runtime reads the first one it finds.
+- **Not** a `launchPersistentContext` with a folder of your own as its profile: the browser writes its DevTools port into that folder, and Foresay looks in the ones Playwright makes. With `''` as the folder it is observed.
 - **Not** a browser you connect to remotely, or a test whose `test.use` replaces `launchOptions`: neither gets the arguments.
+
+A Chromium test that opened a browser or a page Foresay did not reach says `WARNING: Foresay did not reach this test's browser, so no speech is predicted here.` in its report (`browserNotReached` in the JSON, an annotation, and `browserNotReachedTests` in `run.json`). The test's result is not changed. Each browser chooses its own port and is read only once it has shown its run's mark, so two runs on one machine cannot be told each other's pages.
 
 ## Environment variables
 

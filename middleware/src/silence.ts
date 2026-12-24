@@ -94,14 +94,15 @@ export function nearlySilentMessage(n: NearlySilent): string {
   return `this prediction is nearly silent. ${middle}, so what NVDA would say is mostly missing here. Do not read this as a page with nothing to announce; run the test again.`;
 }
 
-/** A test's output with its warning: a line directly under `test:`, so that it is read first, and `nearlySilent` in the JSON. The test's result is not changed: Foresay is advisory, and a fault of its own is not the page's. */
-export function withNearlySilent(output: Output, w: Window, n: NearlySilent): Output {
+/** A test's output with a warning of Foresay's own: a line directly under `test:`, so that it is read first, and `field` in the JSON. The test's result is not changed: Foresay is advisory, and a fault of its own is not the page's. */
+export function withWarning(output: Output, w: Window, message: string, field: Record<string, unknown>): Output {
   const head = `test: ${w.title}\n`;
   const at = output.text.indexOf(head);
-  const warning = `WARNING: ${nearlySilentMessage(n)}\n`;
   const after = at < 0 ? 0 : at + head.length;
-  return { ...output, text: `${output.text.slice(0, after)}${warning}${output.text.slice(after)}`, json: { ...output.json, nearlySilent: n } };
+  return { ...output, text: `${output.text.slice(0, after)}WARNING: ${message}\n${output.text.slice(after)}`, json: { ...output.json, ...field } };
 }
+
+export const withNearlySilent = (output: Output, w: Window, n: NearlySilent): Output => withWarning(output, w, nearlySilentMessage(n), { nearlySilent: n });
 
 /** The annotation of a nearly silent test: of the type the flags have, and not counted among them, which are about the page and not about Foresay. */
 export const nearlySilentAnnotation = (n: NearlySilent) => ({ type: ANNOTATION, description: `nearly-silent: ${nearlySilentMessage(n)}` });

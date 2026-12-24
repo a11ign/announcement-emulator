@@ -3,7 +3,6 @@ import { mkdirSync, openSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { dirname } from "node:path";
 import { layout } from "./bundle.ts";
-import type { BrowserPorts } from "./launch.ts";
 import type { Heard } from "./silence.ts";
 
 /** One thing the runtime predicted or noticed. `kind` is speech, observe, dialogs, sweep, sweep-skipped, flag, lost, error or verify; `t` is the page's clock in ms, as Playwright's is. */
@@ -12,6 +11,9 @@ export interface DrainStats { snapshots: number; speechMs: number; sweepMs: numb
 
 /** The counts of a runtime that answered no drain. */
 const nothingDrained = (): DrainStats => ({ snapshots: 0, speechMs: 0, sweepMs: [], keys: 0, skippedSweeps: 0, lostSnapshots: 0, lostEvents: 0 });
+
+/** How one runtime finds its worker's browser: the mark it is launched with, and the folder Playwright makes its profile in (own_browser.py). */
+export interface OwnBrowser { mark: string; profiles: string }
 
 /**
  * The runtime, as a separate process (ADR 0047, Decision 3): this file starts it with the bundle's own Python and reads the JSON lines it writes. It imports nothing from it.
@@ -27,14 +29,11 @@ export class Runtime {
   /** Why the runtime is not running, if it is not: the middleware must never fail a test run for the sake of a prediction. */
   failure: string | null = null;
 
-  readonly ports: BrowserPorts;
-
-  constructor(bundle: string, ports: BrowserPorts, options: { sweeps?: boolean; log?: string; verify?: boolean } = {}) {
-    this.ports = ports;
+  constructor(bundle: string, browser: OwnBrowser, options: { sweeps?: boolean; log?: string; verify?: boolean } = {}) {
     const files = layout(bundle);
     if (options.log) mkdirSync(dirname(options.log), { recursive: true });
     const stderr = options.log ? openSync(options.log, "w") : "ignore";
-    this.child = spawn(files.python, ["-I", files.runtime, "--port", String(ports.collector), "--cdp", String(ports.cdp), ...(options.sweeps === false ? ["--no-sweeps"] : []), ...(options.verify ? ["--verify"] : []), ...(process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS ? ["--report-focus"] : [])], {
+    this.child = spawn(files.python, ["-I", files.runtime, "--browser-mark", browser.mark, "--profiles", browser.profiles, ...(options.sweeps === false ? ["--no-sweeps"] : []), ...(options.verify ? ["--verify"] : []), ...(process.env.ANNOUNCEMENT_EMULATOR_REPORT_FOCUS ? ["--report-focus"] : [])], {
       env: { ...process.env, EMU_DOWNLOADS: bundle, PYTHONDONTWRITEBYTECODE: "1", PYTHONUTF8: "1" },
       stdio: ["pipe", "pipe", stderr],
     });

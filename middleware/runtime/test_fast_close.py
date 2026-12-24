@@ -13,6 +13,7 @@ import base64, hashlib, json, os, queue, socket, struct, subprocess, sys, thread
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cdp
+import devtools
 import main
 from test_incremental import Browser, load
 from wsclient import GUID, WebSocket
@@ -192,7 +193,7 @@ class AFastTestAfterALargePage(unittest.TestCase):
         def on_tree(snap):
             if snap['title'] == 'A': while_a_is_handed_on()
             if snap['title'] == 'B': handed_on.set()
-        connected = cdp.Cdp(browser.port, lambda event: None, on_tree); self.addCleanup(connected.stop)
+        connected = cdp.Cdp(devtools.AtPort(browser.port), lambda event: None, on_tree); self.addCleanup(connected.stop)
         self.assertTrue(handed_on.wait(main.DRAIN_LIMIT), f'no tree of the page that closed was handed on: {connected.reads}')
         self.assertEqual(connected.reads.get('inProcess', 0), 0, 'a tree was read in the runtime process')
 
