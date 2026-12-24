@@ -46,7 +46,7 @@ def lines(path): return read(path).split() if os.path.exists(path) else []
 
 def alive(pid):
     try: return read(f'/proc/{pid}/stat').rsplit(')', 1)[1].split()[0] != 'Z'
-    except FileNotFoundError: return False
+    except (FileNotFoundError, ProcessLookupError): return False      # the second where the process is reaped between the open and the read
 
 
 def scopes_there():
@@ -120,6 +120,12 @@ class Scoped(unittest.TestCase):
         """The start of a pass as the scripts make it, over a body of shell."""
         script = write(os.path.join(self.home, 'body.sh'), body)
         return ['sh', '-c', f'HERE="{HERE}"; . "$HERE/pass_scope.sh"; exec_in_pass_scope "" sh "{script}" "$@"', 'pass', *words]
+
+
+class Alive(unittest.TestCase):
+    def test_a_process_reaped_while_its_stat_is_read_is_not_alive(self):
+        with mock.patch(f'{__name__}.read', side_effect=ProcessLookupError(3, 'No such process')):
+            self.assertFalse(alive(1))
 
 
 class Guard(unittest.TestCase):
