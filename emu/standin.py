@@ -204,11 +204,14 @@ class PN:
 
     # -- IAccessible::get_accName / get_accValue / get_accDescription
     def name(self):
+        if self.role == 'listMarker' and any(k.role == 'image' for k in self.kids): return None      # A11-934, 18704: a marker drawn by `list-style-image` is named with the spaces of its suffix (Blink's ListMarker::TextAlternative), and the fleet's NVDA says nothing of it
         n = self.raw.get('name', '')
         return n if (n or self.raw.get('nameFrom') not in (None, 'none')) else None
 
     def value(self):  # GetValueAttributeAsBstr
-        if self.role == 'rootWebArea': return self.raw.get('url', '')
+        if self.role == 'rootWebArea':
+            url = self.raw.get('url', '')
+            return '' if url.startswith('chrome-error://') else url      # A11-934, 18150 and 18712: a refused frame holds Chromium's error page, empty in the headless shell, and the fleet's NVDA reads no address of it
         if self.role == 'link': return self.raw.get('url', '')
         return self.raw.get('value', '')
 
