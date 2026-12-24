@@ -210,6 +210,14 @@ class AReadingOfABorrowedServer(ShellSteps):
         kept = os.path.exists(os.path.join(self.root, 'readings', self.BUILD, 'report.json'))
         return result, kept
 
+    def test_a_reading_during_which_what_served_the_pages_changed_is_not_kept(self):
+        """A11-941: the server says it is other code at the end of the reading than at its start."""
+        self.serve()
+        restarted = '{"server": {"pid": %s, "commit": "later"}, "pages": [{"port": 1, "path": "/", "served": "other"}]}'
+        result, kept = self.read(f"printf '{restarted}' $$ > '{os.path.join(self.home, 'serve.json')}'")
+        self.assertEqual((result.stdout, kept), ('status:1\n', False), result.stderr)
+        self.assertIn('what served the saved pages changed during the reading', result.stderr)
+
     def test_a_reading_during_which_the_server_stayed_is_kept(self):
         self.serve()
         result, kept = self.read(':')
