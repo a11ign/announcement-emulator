@@ -413,6 +413,106 @@ class OldWalk(unittest.TestCase):
             self.assertEqual([n for n in names if read(old, n) != read(project, n)], ['walk.ts'])
 
 
+class ScoredReading(unittest.TestCase):
+    """A11-926: `read` removes a side's reading of a build before it reads, so it refuses one the home holds a score of. The script itself, from `in-scope` (no systemd scope), over a home whose `npx` reads nothing."""
+    BUILD, OTHER = '160', '159'
+    STARTED, FINISHED = '2026-01-02T20:08:00Z', '2026-01-02T20:41:00Z'
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.home = folder.name; self.exam = os.path.join(self.home, 'exam'); self.bin = os.path.join(self.home, 'bin')
+        os.makedirs(os.path.join(self.exam, 'projects', self.BUILD, 'node_modules', '@playwright')); os.makedirs(self.bin)
+        pe.write_json(os.path.join(self.exam, 'frozen-pages-real.json'), {'sample': [page(1)]})
+        with open(os.path.join(self.bin, 'npx'), 'w') as f: f.write('#!/bin/sh\nexit 1\n')
+        os.chmod(os.path.join(self.bin, 'npx'), 0o755)
+
+    def reading(self, walk='', side='frozen'):
+        path = os.path.join(self.exam, f'readings{walk}', side, self.BUILD, 'report.json')
+        pe.write_json(path, {'the': 'scored reading'})
+        return path
+
+    def score(self, side='frozen', builds=(BUILD,), walk=''):
+        path = os.path.join(self.exam, f'score{walk}', side, 'round', records.RUNS)
+        pe.write_json(path, {f'devtools-linux/{b}': {'chromium': b, 'startedAt': self.STARTED, 'finishedAt': self.FINISHED} for b in builds})
+        return path
+
+    def kept(self):
+        found = {}
+        for name in sorted(os.listdir(self.exam)):
+            if not name.startswith(('readings', 'score')): continue
+            for folder, _, files in os.walk(os.path.join(self.exam, name)):
+                for file in files:
+                    with open(os.path.join(folder, file), 'rb') as f: found[os.path.relpath(os.path.join(folder, file), self.exam)] = f.read()
+        return found
+
+    def read(self, walk='', side='frozen'):
+        clean = {k: v for k, v in os.environ.items() if k not in ('EXAM', 'FROZEN_RECORDS_DIR', 'PASS_SCOPE_MAIN', 'SHARDS')}
+        return subprocess.run(['sh', SCRIPT, 'in-scope', side, self.BUILD, '1', walk], capture_output=True, text=True, timeout=60,
+                              env={**clean, 'HOME': self.home, 'FROZEN_HOME': self.exam, 'PATH': f'{self.bin}:{os.environ["PATH"]}'})
+
+    def assert_refuses(self, walk='', side='frozen'):
+        """`walk` is the suffix `in-scope` is given, and what the walk's `readings` and `score` folders end in. Nothing under either changes, and no pages file or batches are written."""
+        entries, files = sorted(os.listdir(self.exam)), self.kept()
+        done = self.read(walk, side)
+        self.assertNotEqual(done.returncode, 0)
+        score, readings = os.path.join(self.exam, f'score{walk}'), os.path.join(self.exam, f'readings{walk}')
+        self.assertIn(f'{side} {self.BUILD} is already scored in {score}, from the reading of {self.STARTED} to {self.FINISHED}', done.stderr)
+        self.assertIn('read into a FROZEN_HOME of its own', done.stderr)
+        self.assertIn(f'move {score} and {readings} aside together, as score-<why> and readings-<why>', done.stderr)
+        self.assertEqual((sorted(os.listdir(self.exam)), self.kept()), (entries, files))
+
+    def test_a_scored_reading_is_refused_and_stays_as_it_was(self):
+        self.reading(); self.score(builds=(self.OTHER, self.BUILD))
+        self.assert_refuses()
+
+    def test_a_scored_live_reading_is_refused_before_the_live_pages_are_written(self):
+        self.reading(side='live'); self.score('live')
+        self.assert_refuses(side='live')
+
+    def test_a_scored_side_whose_reading_is_gone_is_refused_and_none_is_made(self):
+        self.score()
+        self.assert_refuses()
+        self.assertFalse(os.path.exists(os.path.join(self.exam, 'readings')))
+
+    def test_the_old_walk_is_guarded_by_its_own_score(self):
+        self.reading('-old-walk'); self.score(walk='-old-walk')
+        os.makedirs(os.path.join(self.exam, 'projects', f'{self.BUILD}-old-walk'))
+        self.assert_refuses('-old-walk')
+
+    def assert_read_goes_on(self):
+        path = self.reading()
+        done = self.read()
+        self.assertNotIn('already scored', done.stderr)
+        self.assertFalse(os.path.exists(path), done.stderr)
+
+    def test_a_home_with_no_score_is_read(self):
+        self.assert_read_goes_on()
+
+    def test_a_side_folder_that_nobody_scored_does_not_refuse(self):
+        os.makedirs(os.path.join(self.exam, 'score', 'frozen', 'round'))
+        self.assert_read_goes_on()
+
+    def test_a_score_of_the_other_build_does_not_refuse(self):
+        self.score(builds=(self.OTHER,))
+        self.assert_read_goes_on()
+
+    def test_a_score_of_the_other_walk_does_not_refuse(self):
+        self.score(walk='-old-walk')
+        self.assert_read_goes_on()
+
+    def test_a_score_of_another_side_does_not_refuse(self):
+        self.score('live'); self.score('macos')
+        self.assert_read_goes_on()
+
+    def test_a_score_that_cannot_be_read_refuses(self):
+        path = self.reading()
+        with open(self.score(), 'w') as f: f.write('{ half')
+        done = self.read()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn('JSONDecodeError', done.stderr)
+        self.assertTrue(os.path.exists(path), done.stderr)
+
+
 if __name__ == '__main__': unittest.main()
 
 
