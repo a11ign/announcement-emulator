@@ -118,12 +118,13 @@ LISTENER = r"""(() => {
     send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el)});
   };
   // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
-  // Tab often comes first, and moves the track again. So it is looked at here, in the one event: what the boxes above the element are transformed by is kept before the page's handlers run (`focus`, in the capture
+  // Tab often comes first, and moves the track again. So it is looked at here, in the one event: the inline `transform` of the boxes above the element is kept before the page's handlers run (`focus`, in the capture
   // phase), and compared after them (`focusin`, as it bubbles to the window). A transform that glides (`getAnimations`) has not moved anything yet, and neither does a scroll of the browser's own, which changes none.
+  // The inline style, not the computed one: reading that would make the page work out its styles as it takes the focus, and with that 18104's framed video stopped telling of its own focus.
   const above = el => { const out = []; for (let n = el; (n = n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
   const transforms = new WeakMap();
   const onFocusing = e => {
-    try { const el = e.composedPath()[0]; if (e.isTrusted && el && el.nodeType === 1) transforms.set(el, above(el).map(n => [n, getComputedStyle(n).transform])); } catch (x) {}
+    try { const el = e.composedPath()[0]; if (e.isTrusted && el && el.nodeType === 1) transforms.set(el, above(el).map(n => [n, n.style?.transform])); } catch (x) {}
   };
   // Whether a box above the element cuts it off wholly, on an axis it clips. `overflow` does nothing to a box of no layout of its own, and an absolute element passes a box that neither is positioned nor transformed
   // (axtree.py `passes_by`).
@@ -144,7 +145,7 @@ LISTENER = r"""(() => {
     try {
       const el = e.composedPath()[0], before = e.isTrusted && el && transforms.get(el);
       if (!before || focused.get(focusSeq) !== el) return;
-      const jumped = before.some(([n, was]) => getComputedStyle(n).transform !== was && !n.getAnimations().length);
+      const jumped = before.some(([n, was]) => n.style?.transform !== was && !n.getAnimations().length);
       if (jumped && clippedAway(el, before.map(([n]) => n))) send({e: 'carried', seq: focusSeq});
     } catch (x) {}      // not known: the trees are left to say it
   };
@@ -383,7 +384,8 @@ LISTENER = r"""(() => {
     if (window === window.top) listenOn('blur', onBlur, true);
     listenOn('scroll', onScroll, {capture: true, passive: true});
     listenOn('focusin', onFocus, true);
-    if (window === window.top) { listenOn('focus', onFocusing, true); listenOn('focusin', onFocused); }      // not in a frame: there they lost a framed document's own events (18104)
+    listenOn('focus', onFocusing, true);
+    listenOn('focusin', onFocused);
     if (window !== window.top) listenOn('focus', onFrameFocus, true);
     listenOn('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear
     listenOn('load', observe);

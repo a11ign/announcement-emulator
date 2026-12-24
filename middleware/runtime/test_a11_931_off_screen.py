@@ -104,8 +104,8 @@ class ATrackThePageMoves(unittest.TestCase):
         for case in ('partly shown', 'still'):
             with self.subTest(case): self.assertFalse(self.carried(case))
 
-    def test_a_frames_own_links_are_heard_and_not_looked_at(self):
-        self.assertFalse(self.carried('framed'))
+    def test_a_link_in_a_frame_is_heard_and_looked_at_too(self):
+        self.assertTrue(self.carried('framed'))
 
     def test_a_box_that_does_not_cut_the_link_off_is_not_counted(self):
         for case in ('no box', 'other axis', 'escapes'):
