@@ -86,6 +86,8 @@ These hold no units in the 27349, so the coverage above does not show them.
 
 18143 (euronews.com) is not in the scored list, as in the baseline, and both its captures failed on a dialog. A11-838 repaired it too.
 
+**18505, 2026-12-24 (A11-919):** the row above is answered. The page moves on at load, by a meta refresh, to another address of the same server. Its copy is now served as the page it goes on to, its two records are captured again, and Foresay reads it in both builds ([write-up](../dev-loop/a11-919/README.md)). The figures on this page are unchanged.
+
 By the fleet's report on itself, 18505 holds 205 units and 18527 holds 317. Counted as left out, they would make coverage about 93.5%. That report counts units a little differently from the scorer.
 
 ## What A11-808 recovered: menus left open
