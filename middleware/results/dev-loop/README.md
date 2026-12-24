@@ -89,6 +89,12 @@ The removal runs at idle disk priority, in batches of 200 files or 256 MB, waits
 | `*.log`, `serve.requests` | remove |
 | anything else | keep, and listed |
 
+## A page served by different code (A11-941)
+
+A saved page whose fleet capture and reading have different `served` hashes is `served by different code`: it gives no unit and no miss, and `agreement.txt` names it with both commits. `dev_loop.py keep` refuses a figure with fewer pages compared than the one before, so a page set aside does not make a fix look good. A page with no recorded identity on a side is compared, and the report counts them.
+
+Capture the page again, or, where the two are judged to give the same page as read (a change that gives every page new bytes, say), add the pair to `middleware/agreement/served_equal.json`: `{"page": "<address>", "served": ["<one hash>", "<the other>"], "reason": "...", "evidence": "<the file that shows it>"}`. The hashes are in the round's `fleet-job.json` and the reading's `served.json`.
+
 ## A full pass
 
 ```sh

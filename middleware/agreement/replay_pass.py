@@ -238,6 +238,8 @@ def rebuild_build(build, batches, outputs, work, results, index, readings, parti
     with open(os.path.join(results, 'report.json'), 'w', encoding='utf-8') as f: f.write(frozen_pages.name_report(text, index['bind']) if index.get('bind') else text)      # the address of this host is in no file that is kept (dev_loop.sh)
     shutil.copy(os.path.join(merged, 'announcement-emulator', 'run.json'), os.path.join(results, 'run.json'))
     shutil.copy(os.path.join(readings, build, 'times.json'), os.path.join(results, 'times.json'))
+    served = os.path.join(readings, build, 'served.json')      # what served the recorded reading (A11-941): a replay reads no page again
+    if os.path.exists(served): shutil.copy(served, os.path.join(results, 'served.json'))
 
 
 # ---- the pages of a recording (A11-876): a recording is one worker's whole session, and what the predictor holds from the pages before goes into what it says, so it is replayed whole or not at all

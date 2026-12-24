@@ -48,6 +48,7 @@ case "$2" in
   pages-file) echo /dev/null ;;
   batches) {batches} ;;
   meta) echo '{{}}' ;;
+  identity) echo '{{}}' > "$3" ;;
   index) echo '{{}}' > "$3/recordings.json" ;;
   merge) mkdir -p "$3/announcement-emulator"; echo {{}} > "$3/announcement-emulator/run.json"; echo {{}} > "$3/report.json" ;;
   name-report) cp "$3" "$5" ;;

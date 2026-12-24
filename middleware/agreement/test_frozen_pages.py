@@ -1,6 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 frozen_pages.py on a HAR, a fleet job and censuses made up for the purpose (no third party's content): a page served the same twice, and what the two sides are made from."""
+import functools
 import contextlib, glob, hashlib, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, tarfile, tempfile, threading, unittest, urllib.error, urllib.request
 from unittest import mock
 
@@ -690,7 +691,7 @@ class HungUp(Served):
         self.assertNotIn('Traceback', printed)
 
     def test_a_reset_while_a_reply_is_written_is_not_logged(self):
-        self.enterContext(mock.patch.object(fp.SnapshotHandler, 'body_of_file', lambda handler, name: b'x' * self.LARGE))
+        self.enterContext(mock.patch.object(fp, 'body_bytes', lambda handler, name: b'x' * self.LARGE))
         client = self.connect(); client.sendall(self.request())
         self.assertTrue(client.recv(1024))
         self.reset(client)
@@ -705,17 +706,30 @@ class HungUp(Served):
         closed = threading.Event()
         def body_once_closed(handler, name):
             closed.wait(10); return b'x' * self.LARGE
-        self.enterContext(mock.patch.object(fp.SnapshotHandler, 'body_of_file', body_once_closed))
+        self.enterContext(mock.patch.object(fp, 'body_bytes', body_once_closed))
         client = self.connect(); client.sendall(self.request()); client.close(); closed.set()
         self.assert_no_exception_block()
 
     def test_another_exception_is_logged(self):
         def unreadable(handler, name): raise ValueError('a fault in the handler')
-        self.enterContext(mock.patch.object(fp.SnapshotHandler, 'body_of_file', unreadable))
+        self.enterContext(mock.patch.object(fp, 'body_bytes', unreadable))
         self.connect().sendall(self.request())
         printed = self.logged()
         self.assertIn('Exception occurred', printed)
         self.assertIn('ValueError: a fault in the handler', printed)
+
+
+class HandlersOwnScripts(Served):
+    """A11-937's cut server is a handler with a `with_scripts` of its own: what it returns is what is served."""
+    def test_a_subclass_shapes_the_html_the_server_sends(self):
+        out, index = self.built()
+        class Cut(fp.SnapshotHandler):
+            def with_scripts(self, body): return super().with_scripts(body) + b'<!--cut-->'
+            def log_message(self, *args): pass
+        server = fp.SnapshotServer(('127.0.0.1', 0), functools.partial(Cut, snapshot=out, index=index, repairs=fp.page_repairs(out, index)))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        self.assertTrue(self.get(server.server_address[1], index['path'])[2].endswith(b'<!--cut-->'))
 
 
 class DocumentOrigin(Served):

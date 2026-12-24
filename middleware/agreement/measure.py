@@ -78,6 +78,8 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
   shape     q3/shapes.py's shape of the oracle's unit (ROLE, STATE, NAME, LEVEL, COUNT, POSITION); the shapes are ranked by the number of units over every channel.
   stable    both fleet captures of the page give the same list in the channel, and both passive runs do. A channel that is not stable on a page is counted and not compared.
   comparable the page's title and its heading and link counts are the same in the fleet's census and the tree. A page that is not is listed and not compared.
+  served    from A11-941, a saved page records what served it on each side (served_by.py). Where a fleet capture's hash differs from the reading's, and the pair is not listed in served_equal.json, the page is `served by
+            different code`: it is named with both commits and gives no unit and no miss. A side that records nothing is compared as before, and the report says how many such pages there are.
 Beside the figure: the two fleet captures against each other and the two passive runs against each other, by the same rules, so that how far the page itself moves between two readings is on the page.
 Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
 import argparse, base64, bisect, collections, hashlib, json, os, re, sys
@@ -86,6 +88,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'q3'))
 import banner_state      # noqa: E402
+import served_by      # noqa: E402
 import sweep_plans      # noqa: E402
 from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source from $EMU_DOWNLOADS)
 
@@ -588,8 +591,21 @@ def kind_of(page_state, fleet_differs, unfinished_sweep=False):
     return 'page-state' if page_state else 'unfinished-sweep' if unfinished_sweep else 'fleet-differs' if fleet_differs else 'fleet-vs-passive'
 
 
-def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False):
-    """rows, per-page status. `fleet[slug] = [f1, f2]` records; `passive_runs = [{address: prediction}, {address: prediction}]`."""
+SERVED_DIFFERENTLY = 'served by different code'
+
+
+def served_status(address, captures, served):
+    """What the two sides' identities say of a saved page (A11-941, served_by.py): None for a page at its live address, else {state, captures: [commit], reading: commit}. `captures` are the two fleet records; `served` is
+    {captured: {address: {pass: identity}}, reading: {address: identity}, equal: pairs}."""
+    if not address.startswith(served_by.SAVED_PAGE): return None
+    captured, reading = served.get('captured', {}).get(address, {}), served.get('reading', {}).get(address)
+    identities = [captured.get(str(k)) for k, record in enumerate(captures, 1) if record]
+    state, commits = served_by.compare_sides(identities, reading, served.get('equal', set()))
+    return {'state': state, 'captures': commits, 'reading': (reading or {}).get('commit')}
+
+
+def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False, served=None):
+    """rows, per-page status. `fleet[slug] = [f1, f2]` records; `passive_runs = [{address: prediction}, {address: prediction}]`; `served` what each side was served (`served_status`)."""
     rows, status = [], {}
     for address in pages:
         key = slug(address)
@@ -603,10 +619,13 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if c1 is None: status[address] = {'status': 'no fleet reading', 'bannerState': banner}; continue
         if p1 is None: status[address] = {'status': 'no passive reading', 'bannerState': banner}; continue
         if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree', 'bannerState': banner}; continue
+        identity = served_status(address, (f1, f2), served or {})
+        if identity and identity['state'] == 'different': status[address] = {'status': SERVED_DIFFERENTLY, 'servedBy': identity, 'bannerState': banner}; continue
         problems = comparable(f1, c1, p1, census1)
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
         status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None])
+        if identity: status[address]['servedBy'] = identity
         other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
         counted = lambda ch: not (other or ch in status[address].get('setAside', ()))      # a list set aside for another reason keeps that kind
         unfinished = {ch: stops for ch, stops in unfinished_sweeps(f1).items() if counted(ch)}
@@ -713,6 +732,20 @@ def planned_sweep_lines(rows):
     return f"of those, {len(planned)} units are of lists the fleet's sweep stopped on its step budget, compared with Foresay's walk made under the same plan (planned): {agreed} agreed = {rate(agreed, len(planned))}"
 
 
+def commits_text(identity):
+    def short(commit): return (commit or 'an unknown commit')[:8]
+    return f"the fleet was served by {', '.join(dict.fromkeys(map(short, identity['captures'])))} and the reading by {short(identity['reading'])}"
+
+
+def served_lines(status):
+    """How many compared saved pages have no recorded identity on a side, and how many were compared as a judged-equal pair (served_equal.json). Nothing where there are none."""
+    states = collections.Counter(s['servedBy']['state'] for s in status.values() if s['status'] != SERVED_DIFFERENTLY and 'servedBy' in s)
+    lines = []
+    if states['unrecorded']: lines.append(f"{states['unrecorded']} saved page(s) compared with no record of what served them on a side")
+    if states['judged equal']: lines.append(f"{states['judged equal']} saved page(s) compared as served the same by a judged pair (served_equal.json)")
+    return lines
+
+
 def report(rows, status, top=10, stable_only=True):
     rows = [r for r in rows if r.get('stable', True) or not stable_only]
     lines = []
@@ -722,6 +755,7 @@ def report(rows, status, top=10, stable_only=True):
     def not_compared(address): return f"{sum(r['kind'] == 'page-state' and r['address'] == address for r in rows)} units not compared"
     for a, s in status.items():
         if s['status'] == banner_state.OTHER_PAGE_STATE: out(f"  {s['status']}: {a}: {s['reason']}: {not_compared(a)}")
+        elif s['status'] == SERVED_DIFFERENTLY: out(f"  {s['status']}: {a}: {commits_text(s['servedBy'])}: no unit compared")
         elif s['status'] != 'comparable': out(f"  {s['status']}: {a} {s.get('problems', '')}")
         else:
             if s.get('setAside'): out(f"  {', '.join(s['setAside'])} set aside on {a}: {s['reason']}: {not_compared(a)}")
@@ -733,6 +767,7 @@ def report(rows, status, top=10, stable_only=True):
             unreached = s['outOfFigure'].get('not-reached', 0)
             out(f"  stops out of the figure on {a}: {s['outOfFigure']['outside-page']} outside the page (the browser's own UI), {s['outOfFigure']['second-lap']} after the walk's first lap"
                 + (f', {unreached} not reached (the test ended before its walk did)' if unreached else ''))
+    lines.extend(served_lines(status))
     main = [r for r in rows if r['kind'] == 'fleet-vs-passive']
     ranked = collections.Counter(' + '.join(r['shape']) for r in main).most_common()
     shapes = [s for s, _ in ranked[:top]]
@@ -762,6 +797,8 @@ def report(rows, status, top=10, stable_only=True):
 def main(argv):
     ap = argparse.ArgumentParser(); ap.add_argument('--fleet', required=True); ap.add_argument('--passive', nargs='+', required=True); ap.add_argument('--pages', required=True)
     ap.add_argument('--freeze'); ap.add_argument('--out'); ap.add_argument('--top', type=int, default=10)
+    ap.add_argument('--served-jobs', help="the round's fleet-job.json, which says what served each capture of a saved page (A11-941)")
+    ap.add_argument('--served-reading', help='the served.json of the reading, which says what served it')
     ap.add_argument('--second', action='store_true', help='read the second fleet capture as the oracle and the second passive run as the prediction (the first of each is the other way round): the spread of the figure between two readings of the same pages (A11-229)')
     ap.add_argument('--tolerate-census', action='store_true', help='compare a page whose title is the same but whose heading or link count differs (added after the first figure was taken)')
     ap.add_argument('--include-unstable', action='store_true', help='also compare a channel that is not the same in both fleet captures or in both passive runs (the first of each against the first), and report it as a second figure: added after the first figure was taken')
@@ -778,7 +815,8 @@ def main(argv):
     if a.second:
         if len(runs) < 2: sys.exit('measure.py: --second needs two passive runs')
         fleet, runs = second_reading(fleet, runs)
-    rows, status = measure(pages, fleet, runs, a.include_unstable, a.tolerate_census)
+    served = {'captured': served_by.captured_identities(a.served_jobs), 'reading': served_by.load_if_there(a.served_reading, {}), 'equal': served_by.equal_pairs()}
+    rows, status = measure(pages, fleet, runs, a.include_unstable, a.tolerate_census, served)
     text = f'tree source: {source or "none (no prediction)"}' + (', second fleet capture against second run' if a.second else '') + '\n' + report(rows, status, a.top)
     if a.include_unstable: text += '\n\n==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====\n' + report(rows, status, a.top, stable_only=False)
     print(text)

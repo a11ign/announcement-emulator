@@ -23,7 +23,7 @@ for build in "$@"; do
     printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1 }\n' "$reading" "$build" > "$readings/$build/times.json"
   fi
   python3 "$HERE/dev_loop.py" split "$readings/$build/report.json" "$scored/held-out-pages.json" "$work/report-$build.json"      # this round's pages of the one report
-  (cd "$MW" && sh agreement/measure_round.sh "$scored/held-out-pages.json" "$work/records" "$work/held-out/$build" "$reading=$work/report-$build.json,$work/report-$build.json") > "$work/measure-$build.txt"
+  (cd "$MW" && SERVED_JOBS="$round_dir/fleet-job.json" SERVED_READING="$readings/$build/served.json" sh agreement/measure_round.sh "$scored/held-out-pages.json" "$work/records" "$work/held-out/$build" "$reading=$work/report-$build.json,$work/report-$build.json") > "$work/measure-$build.txt"
 done
 (cd "$MW" && python3 agreement/round.py report --work "$work" --out "$scored" > /dev/null
  python3 agreement/round2_records.py runs "$scored" "$reading=$readings" ${LINUX_READINGS:+"devtools-linux=$LINUX_READINGS"} > /dev/null

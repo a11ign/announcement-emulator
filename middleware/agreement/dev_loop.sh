@@ -299,6 +299,14 @@ stop_frozen() {
   for log in "$OUT"/*.log; do [ ! -f "$log" ] || sed -i "s/$BIND/capture-host/g" "$log"; done      # the address of this host stays in no file of the out dir, but for the table of units built at the end (units/), whose links are to the frozen pages here
 }
 
+# ---- what the saved pages are served by, into the file `$1` (A11-941, served_by.py): the first home and each extra one
+served_identity() {
+  serve_files="${FROZEN_HOME:-}/serve.json"
+  for folder in ${EXTRA_HOMES:-}; do serve_files="$serve_files $HOME/.local/share/a11ign/$folder/serve.json"; done
+  # shellcheck disable=SC2086
+  python3 "$HERE/served_by.py" identity "$1" $serve_files || exit 1
+}
+
 # ---- one run of the corpus over the pages of the file `$1`, in the project `$2` (the build's, or a shard's copy of it), with `$3` workers
 run_corpus() {
   # no more workers than pages: the reporter starts a runtime for each worker it is told of, and one that gets no page starts no browser, by which the reading is taken for another build's
@@ -397,6 +405,7 @@ read_pages() {
     else workers="$(pick_workers)" || give_up; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
     [ -z "$SHORT_LEASE" ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: \`atomaut budget run --jobs=8\` waits for a full lease"
     (cd "$project" && rm -rf test-results playwright-report)
+    [ -z "$BIND" ] || served_identity "$HOME_DIR/served-before.json"
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     read_ok=1; read_corpus || read_ok=""      # asks again between batches, and leaves the widest of them in build_widest
     [ "$build_widest" -le "$widest" ] || widest="$build_widest"; echo "$widest" > "$OUT/workers.txt"      # the widest count of the pass; times.json holds each build's own
@@ -411,7 +420,12 @@ read_pages() {
     if [ -f "${BORROWED:-}" ] && ! python3 "$HERE/page_ports.py" check "$BIND" "$BORROWED"; then      # A11-873: its owner stops a borrowed server
       echo "dev_loop.sh: the reading in $build may have read another server's pages, or none: not kept" >&2; status=1; continue
     fi
+    if [ -n "$BIND" ]; then      # A11-941: a reading during which the pages came to be served by other code is of two sets of pages
+      served_identity "$HOME_DIR/served-after.json"
+      cmp -s "$HOME_DIR/served-before.json" "$HOME_DIR/served-after.json" || { echo "dev_loop.sh: what served the saved pages changed during the reading in $build: not kept" >&2; status=1; continue; }
+    fi
     mkdir -p "$dest"
+    [ -z "$BIND" ] || cp "$HOME_DIR/served-after.json" "$dest/served.json"
     [ -z "$ONLY" ] || echo "$ASKED" > "$READINGS/only.txt"      # written with the first build kept, so that a pass that gave up before one leaves its number free
     if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
     else cp "$project/test-results/report.json" "$dest/report.json"; fi
