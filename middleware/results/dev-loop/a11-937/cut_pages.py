@@ -78,8 +78,9 @@ class Handler(frozen.SnapshotHandler):
         self.rfile.read(int(self.headers.get('Content-Length') or 0))      # left unread, a body would be taken for the connection's next request
         return self.answer_with(404, None, b'')
 
-    def keep_report(self, kind):
-        if kind not in REPORT_KINDS: return self.refuse()      # the kind goes into a file's name
+    def keep_report(self, asked):
+        kind = next((known for known in REPORT_KINDS if known == asked), None)      # the file's name takes the list's string, never the request's
+        if kind is None: return self.refuse()
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         name = f'{self.server.server_address[1]}-{next(NUMBER)}-{kind}.json'
         with open(os.path.join(HOME_DIR, 'reports', name), 'w') as f: json.dump({'receivedAt': time.time(), 'from': self.client_address[0], 'value': json.loads(body)}, f)
