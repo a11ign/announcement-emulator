@@ -13,9 +13,10 @@ import frozen_pages as frozen
 A11IGN = os.path.expanduser('~/.local/share/a11ign')
 HOME_DIR = os.path.join(A11IGN, 'dev-loop-a11-937')
 REPORT_PATH = '/__a11937/report'
+REPORT_KINDS = ('settled', 't12', 't60', 't150', 'end', 'scroll', 'mutations')      # what the page scripts below send
 NUMBER = itertools.count(time.time_ns() // 1_000_000)      # a restarted server overwrites no report
 
-INLINE_SCRIPT = re.compile(r'<script(?![^>]*\ssrc=)[^>]*>(.*?)</script>', re.I | re.S)
+INLINE_SCRIPT = re.compile(r'<script(?![^>]*\ssrc=)[^>]*>(.*?)</script\b[^>]*>', re.I | re.S)
 SHIM_MARK = 'H.other'      # the address-rewriting script of the snapshot's build: the page cannot fetch without it
 # Takes the listed elements out of a live page, so that its own scripts run and the reader never has them.
 DROP_SCRIPT = r"""<script>(function(){var T=window.setInterval.bind(window),S=%SELECTORS%;
@@ -78,8 +79,8 @@ class Handler(frozen.SnapshotHandler):
         return self.answer_with(404, None, b'')
 
     def keep_report(self, kind):
+        if kind not in REPORT_KINDS: return self.refuse()      # the kind goes into a file's name
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
-        kind = ''.join(c for c in kind if c.isalnum())[:12]
         name = f'{self.server.server_address[1]}-{next(NUMBER)}-{kind}.json'
         with open(os.path.join(HOME_DIR, 'reports', name), 'w') as f: json.dump({'receivedAt': time.time(), 'from': self.client_address[0], 'value': json.loads(body)}, f)
         self.send_response(204)
