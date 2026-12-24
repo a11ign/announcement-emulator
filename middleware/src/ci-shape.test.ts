@@ -376,7 +376,10 @@ test("the sample suite is held by the gate: its job runs its tests, and its type
   assert.ok([ci.jobs!.gate!.needs].flat().includes("sample-suite"));
   assert.match(stepsOf(ci.jobs!.gate!)[0]!.run!, /needs\['sample-suite'\]\.result/);
   const scripts = (JSON.parse(readFileSync(join(REPOSITORY, "middleware", "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
-  assert.match(scripts["test:sample-suite"]!, /--project=field/);
+  // `field` and `fixtures` in one run: `fixtures` ran in no job of the gate (A11-921).
+  const command = scripts["test:sample-suite"]!;
+  assert.deepEqual([...command.matchAll(/--project[= ](\S+)/g)].map((match) => match[1]).sort(), ["field", "fixtures"]);
+  assert.match(command, /--config[= ]playwright\.plain\.config\.ts(\s|$)/);
   const tsconfig = JSON.parse(readFileSync(join(REPOSITORY, "middleware", "tsconfig.json"), "utf8")) as { include: string[] };
   assert.ok(tsconfig.include.includes("sample-suite/**/*.ts"));
   const eslint = readFileSync(join(REPOSITORY, "middleware", "eslint.config.mjs"), "utf8");
