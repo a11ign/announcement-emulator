@@ -7,5 +7,6 @@ The block checks that the write-up holds the round and its job ID. The records t
 Acceptance:
 
 ```bash
-f=middleware/results/dev-loop/a11-937/closing.md && grep -q '^## 18120: where the extra line is' "$f" && grep -q 'fj-20261224T201010Z-27c40d' "$f"
+grep -q '^## 18120: where the extra line is' middleware/results/dev-loop/a11-937/closing.md
+grep -q 'fj-20261224T201010Z-27c40d' middleware/results/dev-loop/a11-937/closing.md
 ```
