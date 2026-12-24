@@ -90,6 +90,31 @@ class AnUnnamedSvgInALink(unittest.TestCase):
         self.assertEqual(self.graphics(link(node('image', htmlTag='canvas'))), [''])
 
 
+def picture(**raw): return node('image', htmlTag='img', display='inline', url='http://x/bluehat.png', **raw)
+
+
+class AnUnnamedImageInALink(unittest.TestCase):
+    """The tree does not mark such an image linked, and the fleet says it in a link: by its file's name, then `graphic, link`."""
+    def graphics(self, *parts): return [text(g) for g in of_role(built(*parts), 'ROLE_SYSTEM_GRAPHIC')]
+
+    def test_it_is_said_by_its_file_s_name_and_the_link_says_no_address_of_its_own(self):
+        root = built(link(node('genericContainer', picture(), htmlTag='div', display='block')))
+        self.assertEqual([text(g) for g in of_role(root, 'ROLE_SYSTEM_GRAPHIC')], ['bluehat'])
+        self.assertEqual(text(of_role(root, 'ROLE_SYSTEM_LINK')[0]), 'bluehat')
+
+    def test_one_in_a_link_with_a_name_stays_out(self):
+        self.assertEqual(self.graphics(link(picture(), node('staticText', name='Shop'), name='Shop', nameFrom='contents')), [''])
+
+    def test_one_with_an_empty_alt_stays_out(self):
+        self.assertEqual(self.graphics(link(picture(nameFrom='attributeExplicitlyEmpty'))), [''])
+
+    def test_one_in_a_link_with_no_address_stays_out(self):
+        self.assertEqual(self.graphics(link(picture(), url='')), [''])
+
+    def test_one_outside_a_link_stays_out(self):
+        self.assertEqual(self.graphics(node('paragraph', picture(), display='block')), [''])
+
+
 FOCUS_ON_AN_AREA = """import json, sys
 sys.path.insert(0, '.')
 import predict

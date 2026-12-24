@@ -745,11 +745,19 @@ def named_on_focus(snap, node, event):
     return name if normal(name) else None
 
 
-def named_by_contents_when_focused(node):
+def named_when_overridden(snap, node):
+    """The name of a node NVDA's own Tab focused where the browser's did not (`tab_override`), else None: no `focusin` asked the browser for it, and a focusable paragraph is one more that Blink names from what it
+    holds only while it has the focus."""
+    if normal(node.get('name')) or not named_by_contents_when_focused(node, NAMED_WHILE_FOCUSED + ('paragraph',)): return None
+    name = normal(named_from_contents(snap, node))
+    return name or None
+
+
+def named_by_contents_when_focused(node, roles=NAMED_WHILE_FOCUSED):
     """Whether Blink names `node` from what it holds while it has the focus, of the roles asked about here (`AXObject::SupportsNameFromContents`, Chromium 159.0.8154.6 and 160.0.8195.19): a focusable list item or
     section, but not one that is typed into (`IsEditable`), and not the page's `body` or root. Blink also leaves out one with `aria-activedescendant`, which the tree does not carry."""
     state = node.get('state', {})
-    if node['role'] not in NAMED_WHILE_FOCUSED or not state.get('focusable'): return False
+    if node['role'] not in roles or not state.get('focusable'): return False
     return not (state.get('editable') or node.get('htmlTag') in ('body', 'html'))
 
 
@@ -1267,7 +1275,7 @@ class Predictor:
         """NVDA's own event_gainFocus for `node`, as the focus of `snap`: the newest tree of the page, or an earlier one that still has the element. `event` is the page's `focusin` that told of the move, where it did:
         what it says of the element once it had the focus (its name, and whether the browser could scroll it to) is what a tree read before the move does not."""
         self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
-        name = named_on_focus(snap, node, event)
+        name = named_on_focus(snap, node, event) if event is not None or judged_at is None else named_when_overridden(snap, node)
         if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
         judged = event or judged_at      # `judged_at`: the time of the browser's own focus move, for a node NVDA's Tab focused that the browser's focus never reached: it has no `focusin` of its own, and the trees around that time say whether the browser could have scrolled to it
         offscreen = judged is not None and stays_off_screen(page.trees, node, judged)

@@ -102,6 +102,13 @@ class PN:
             if box.role == 'link': return bool(box.raw.get('url')) and not box.raw.get('name')
         return False
 
+    def is_unnamed_img_in_a_link(self):
+        """An `<img>` of no name, not even an empty one, anywhere in a link that has an address."""
+        if self.raw.get('htmlTag') != 'img' or self.name() is not None: return False
+        box = self.parent
+        while box is not None and box.role != 'link': box = box.parent
+        return box is not None and bool(box.raw.get('url'))
+
     @property
     def pkids(self):
         """Children as the platform layer exposes them: none below a leaf; inline text boxes are not exposed."""
@@ -807,6 +814,7 @@ class Builder:
         has_action = (not never_inter) and any(an in ('click', 'showlongdesc') for an in action_names)
         interactive = not never_inter and (is_editable or in_link or bool(states & (C['STATE_SYSTEM_FOCUSABLE'] | C['STATE_SYSTEM_UNAVAILABLE'])) or is_embedded_app or role == C['ROLE_SYSTEM_EQUATION'] or has_action)
         # (IAccessibleAction: Chromium implements no IAccessibleAction, so no `IAccessibleAction_*` attributes and no click-interactive.)
+        if role == C['ROLE_SYSTEM_GRAPHIC'] and pn.is_unnamed_img_in_a_link(): interactive = not never_inter      # NOT from the states, as `inLink` is in gecko_ia2.cpp: the tree does not mark the image linked, and the fleet says each by its file's name. In a link with a name it is dropped all the same (`ign`, below)
         hidden_aria = False  # aria-hidden: such nodes are not in the platform tree, so never reached here
         name_explicit = a.get('IAccessible2::attribute_explicit-name') == 'true'
         label_visible_cached = self._label_visible(pn)

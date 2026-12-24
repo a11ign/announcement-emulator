@@ -96,10 +96,21 @@ class TheFirstTab(unittest.TestCase):
 
     def test_a_focusable_paragraph_that_holds_the_first_link_is_told_and_then_the_link_the_browser_reaches(self):
         """18142: the first node after the caret is the paragraph, and the browser's Tab goes to the link inside it, which is after the target in the tree."""
-        body = (text(1, 'Harbour weather'), node(2, 'paragraph', '', kids=[3, 4], focusable=True), text(3, 'We use cookies, see our'), node(4, 'link', 'privacy notice', focusable=True))
-        records = run(('snap', page(*body)), ('page', tab(200)), ('page', focusin(4, 201)), ('snap', page(*body, focus=4, t=300)))
+        body = (text(1, 'Harbour weather'), node(2, 'paragraph', '', kids=[3, 4], focusable=True), text(3, 'We use cookies, see our '), node(4, 'link', 'privacy notice', focusable=True))
+        def nested(**at):
+            tree = page(*body, **at); tree['nodes'][0]['childrenIx'] = [1, 2]      # 3 and 4 are the paragraph's
+            for n in tree['nodes'][3:]: n['depth'] = 2
+            return tree
+        records = run(('snap', nested()), ('page', tab(200)), ('page', focusin(4, 201)), ('snap', nested(focus=4, t=300)), reportFocus=True)
         self.assertEqual([ix for ix, words in told(records)], [2, 4])
         self.assertEqual(stops(records)[1], 'privacy notice, link')
+        self.assertEqual(next(r for r in records if r['kind'] == 'speech' and r['cause'] == 'focus')['repeatFocus'], 'We use cookies, see our privacy notice, paragraph, focused')      # NVDA+Tab says the name, which Blink makes of what it holds once it has the focus
+
+    def test_a_landmark_told_in_the_browsers_place_is_not_named_from_what_it_holds(self):
+        """Blink makes no name from contents for a `main`, focused or not."""
+        body = (node(1, 'link', 'Skip to content', focusable=True), node(2, 'main', '', focusable=True), text(3, 'Harbour weather'), node(4, 'link', 'Tides', focusable=True))
+        records = run(('snap', page(*body)), ('page', tab(200)), ('page', focusin(1, 201)), ('snap', page(*body, focus=1, t=300)), reportFocus=True)
+        self.assertNotIn('Harbour weather', next(r for r in records if r['kind'] == 'speech' and r['cause'] == 'focus')['repeatFocus'])
 
     def test_text_before_the_first_link_leaves_the_browsers_stop_as_it_is(self):
         """18158: the first focusable after the caret is the browser's own first stop."""

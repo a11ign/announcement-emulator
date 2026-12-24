@@ -29,14 +29,15 @@ class TheFirstImageWithNoName(unittest.TestCase):
         raw['_dom'] = axtree.Dom(raw['dom'], ())
         return raw
 
-    def test_it_alone_of_the_page_s_images_is_named_and_is_an_unlabelled_graphic(self):
-        """Not named: images under 16 pixels on either side, an <svg>, an image with a `title`, an `aria-label` or an empty `alt` (kept in the tree because it takes the focus), the second image that would do (the first is 16 by 16), and one with `alt`."""
+    def test_it_alone_is_named_and_each_that_would_do_is_an_unlabelled_graphic(self):
+        """Not named: images under 16 pixels on either side, an <svg>, an image with a `title`, an `aria-label` or an empty `alt` (kept in the tree because it takes the focus), and one with `alt`. The second image that would do (the first is 16 by 16) has the role and not the name."""
         self.assertEqual(self.images(self.converter.convert(self.raw)), [('spacer.gif', None, None), ('', None, None), ('focusable.gif', None, None), ('narrow.gif', None, None), ('flat.gif', None, None), ('titled.gif', 'A chart', None),
-            ('labelled.gif', 'A map', None), ('logo.gif', 'To get missing image descriptions, open the context menu.', 'Unlabelled graphic'), ('second.gif', None, None), ('named.gif', 'A red kite', None)])
+            ('labelled.gif', 'A map', None), ('logo.gif', 'To get missing image descriptions, open the context menu.', 'Unlabelled graphic'), ('second.gif', None, 'Unlabelled graphic'), ('named.gif', 'A red kite', None)])
 
     def test_an_image_the_page_hides_is_passed_over(self):
         tree = axtree.Converter().convert(self.with_attribute(self.backend('logo.gif'), 'aria-hidden', 'true'))      # in the tree as Chromium leaves it after the focus has been in it
         self.assertEqual(self.offered(tree), ['second.gif'])
+        self.assertEqual([n for _, n, role in self.images(tree) if role], ['To get missing image descriptions, open the context menu.'])
 
     def test_a_record_of_it_does_not_give_the_browser_s_offer_as_the_page_s_name(self):
         """flags.py calls a focused image with no name `focus-without-name`."""
@@ -58,6 +59,44 @@ class TheFirstImageWithNoName(unittest.TestCase):
         changed = {i for i, n in ax.items() if n.get('backendDOMNodeId') == image['backendId']}
         patched = self.converter.patch(ax, changed, set(), self.raw['_dom'], self.raw['page'], self.raw['viewport'])
         self.assertEqual(self.images(patched), self.images(first))
+
+
+PROMPT = 'To get missing image descriptions, open the context menu.'
+
+
+def offered(*parts):
+    """`parts` under the root of a made-up page, as the node list is once the offer to describe an image is made."""
+    nodes = []
+    def add(part):
+        role, kids, extra = part
+        nd = dict({'role': role, 'uid': len(nodes), 'state': {}, '_dom': {'attrs': {}}}, **extra); nodes.append(nd); ix = len(nodes) - 1
+        nd['childrenIx'] = [add(kid) for kid in kids]
+        return ix
+    add(('rootWebArea', parts, {}))
+    axtree.Converter().offer_image_description(nodes)
+    return nodes
+
+
+def element(role, *kids, **extra): return (role, kids, extra)
+def picture(width=200): return element('image', htmlTag='img', url='http://x/a.gif', location={'width': width, 'height': width})
+
+
+class ALinkThatHoldsOnlyTheImageWithThePrompt(unittest.TestCase):
+    """NVDA's focus says the link's name, which Edge makes of what the link holds: the prompt, and nothing of an image that has none."""
+    def links(self, *parts): return [(n.get('name'), n.get('nameFrom')) for n in offered(*parts) if n['role'] == 'link']
+
+    def test_it_has_the_prompt_for_its_name(self):
+        self.assertEqual(self.links(element('link', element('genericContainer', picture()))), [(PROMPT, 'contents')])
+
+    def test_the_name_is_the_browser_s_and_not_the_page_s(self):
+        link = next(n for n in offered(element('link', picture())) if n['role'] == 'link')
+        self.assertIsNone(predict.Predictor.node_info(None, link)['name'])
+
+    def test_a_link_with_a_later_image_has_no_name(self):
+        self.assertEqual(self.links(element('link', picture()), element('link', picture())), [(PROMPT, 'contents'), (None, None)])
+
+    def test_a_link_with_a_name_keeps_it(self):
+        self.assertEqual(self.links(element('link', picture(), name='Shop', nameFrom='contents')), [('Shop', 'contents')])
 
 
 SWEEP_OF_THE_IMAGES = """import sys, json, gzip
