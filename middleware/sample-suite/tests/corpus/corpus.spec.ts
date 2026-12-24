@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import process from "node:process";
 import { test, type Page as BrowserPage } from "@playwright/test";
 import { tabThrough } from "./walk.ts";
 import { asCaptured } from "./as-captured.ts";
@@ -8,6 +9,7 @@ import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { openPage } from "./open.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
+import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
 // A page may carry the `viewport` its fleet records say it was captured in (agreement/capture_viewport.py, A11-644): it is read at that size. One that carries none is read at the project's, which is Foresay's own default, the fleet's.
@@ -20,6 +22,15 @@ test.beforeEach(async ({ page }, info) => {
   const viewport = viewports.get(info.title);
   if (viewport) await page.setViewportSize(viewport);
 });
+
+// What each page holds in memory is attached to its test, and a tab over the limit fails that test alone (memory.ts, A11-940). CORPUS_TAB_LIMIT_MB is for the check of it on a local page.
+const TITLE = "keyboard walk of ";
+let memory: MemoryProbe | undefined;
+test.beforeEach(async ({ browser, context }, info) => {
+  const limitMb = Number(process.env.CORPUS_TAB_LIMIT_MB) || TAB_LIMIT_MB;
+  memory = await watchMemory({ browser, context, info, address: info.title.slice(TITLE.length), limitMb });
+});
+test.afterEach(() => memory?.finish());
 
 // What scrolls sideways is read through before the load goes quiet (read-through.ts), and a page that turns is waited for until it rests (turning.ts; both A11-935). Above the constants, as the viewport is: from there on
 // the structure and large projects take the walk, and they read no strip through and wait for no timer. The time the wait may take is added to the test's own.

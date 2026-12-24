@@ -21,15 +21,20 @@ export type Walk = { stops: string[]; ended: "cycled" | "cap" };
 
 const cycled = (stops: string[]): boolean => stops.length >= CYCLE * 2 && stops.slice(-CYCLE).every((stop, i) => stop === stops[i]);
 
+/** Where the walk of the test that runs now is, for the memory probe to say when a page grew (memory.ts, A11-940). */
+export const tabWalk: { state: "not begun" | "under way" | "done" } = { state: "not begun" };
+
 /** The stops the walk met, as `tag#id:text` of the element that had the focus after each Tab (`""` where none did), and whether the first three stops came again on the way (`"cycled"`) or had not by the cap (`"cap"`). */
 export async function tabThrough(page: Page): Promise<Walk> {
   const stops: string[] = [];
   let cameRound = false;
+  tabWalk.state = "under way";
   for (let i = 0; i < MAX_STOPS; i += 1) {
     await page.keyboard.press("Tab");
     await page.waitForTimeout(TAB_PACE_MS);
     stops.push(await page.evaluate(() => { const el = document.activeElement; return el && el !== document.body ? `${el.tagName}#${el.id}:${(el.textContent ?? "").trim().slice(0, 30)}` : ""; }));
     cameRound ||= cycled(stops);
   }
+  tabWalk.state = "done";
   return { stops, ended: cameRound ? "cycled" : "cap" };
 }

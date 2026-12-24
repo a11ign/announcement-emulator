@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>A page that keeps allocating</title></head>
+<body>
+<h1>A page that keeps allocating</h1>
+<p><a href="#one">One link</a></p>
+<script>
+// A11-940: 160 MB a second, written so that it is resident. It stops at 800 MB, so that a run with no limit costs no more than that and ends.
+const held = [];
+const growing = setInterval(() => {
+  held.push(new Uint8Array(8 * 1024 * 1024).fill(1));
+  if (held.length === 100) clearInterval(growing);
+}, 50);
+</script>
+</body>
+</html>
