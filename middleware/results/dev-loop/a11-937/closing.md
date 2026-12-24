@@ -1,6 +1,6 @@
 # A11-937, step 1: the last landmark of 18120, 18124 and 18140, and 18513's scroll cause
 
-Counts only (ADR 0047). The reports, cut pages, fleet records and server configurations are on the agents host under `~/.local/share/a11ign/dev-loop-a11-937/`. Searched on 2026-12-24 in two runs: the halving on one box (a11y-worker-15, 90 minutes), then the naming, marking and poking captures below (about an hour, a11y-worker-15, and a11y-worker-11 for 18140). No Foresay code changed, so no dev-loop reading was made.
+Counts only (ADR 0047). The reports, cut pages, fleet records and server configurations are on the agents host under `~/.local/share/a11ign/dev-loop-a11-937/`. Searched on 2026-12-24 in two runs: the halving on one box (a11y-worker-15, 90 minutes), then the naming, marking and poking captures below (about an hour, a11y-worker-15, and a11y-worker-11 for 18140), and in a third run one round that narrows where 18120's line is read. No Foresay code changed, so no dev-loop reading was made.
 
 **The ticket's Done-when is met for 18513 only.** For 18120 and 18124 a script that the difference needs is known, but not the node. For 18140 the difference showed in 1 of 16 live captures; see its section.
 
@@ -73,8 +73,25 @@ The served page changed the box's page in one way per case; all on a11y-worker-1
 | the same | 18120 untouched | copyright, `blank` |
 
 * No element that the naming script reached is the line: named ones are read by their name and `blank` still follows. It skips `br`, elements with text, elements already labelled, and what is not an element (a text node, generated content).
-* With paragraphs at the end of both `footer` and `body` there is no `blank`. They went in about 8 s after the navigation and NVDA started at about 35 s, so it never had a buffer without them: this says nothing about re-rendering, or about which of the two paragraphs matters.
+* With paragraphs at the end of both `footer` and `body` there is no `blank`. They went in about 8 s after the navigation and NVDA started at about 35 s, so it never had a buffer without them: this says nothing about re-rendering. The next section puts each paragraph in on its own.
 * A paragraph added to `body` and taken out again, after NVDA had its buffer, leaves the line. So the guess that NVDA keeps a leftover line, which a re-render of `body` would drop, has **no support**. The poke script was seen to run on these pages in Playwright; no report shows that it ran on the box.
+
+## 18120: where the extra line is
+
+One more round, `fj-20261224T201010Z-27c40d`, on a11y-worker-15: six cases of 18120, one capture each. All six name the landmark on the first link.
+
+| case | the transcript ends | lines |
+|---|---|---|
+| untouched (control) | copyright, `blank` | 105 |
+| a paragraph added at the end of `footer` only | copyright, the paragraph, `blank` | 106 |
+| a paragraph added at the end of `body` only | copyright, the paragraph | 105 |
+| `#mspa-footer-html-id` dropped | copyright, `blank` | 105 |
+| every `iframe` dropped | copyright, `blank` | 105 |
+| every `noscript` dropped | copyright, `blank` | 105 |
+
+* The line comes after the content of the `footer` element: it follows that element's own last paragraph.
+* A paragraph at the end of `body` leaves no `blank` and the same number of lines. Why is not shown: a node between the footer and that paragraph would be expected to be read before it.
+* The three drops ran in the page without a report, so no record shows whether they removed anything on the box. These rows do not clear the consent block, the iframes or the `noscript` elements.
 
 ## 18140
 
@@ -97,7 +114,9 @@ The dev loop's records of 2026-12-22 (`fj-20261222T130235Z-32be47`, capture prot
 
 ## For the next run
 
-* 18120 and 18124: read the end of the box's accessibility tree or NVDA's buffer directly. No page change tried so far names the line, and the worker records neither.
+The ticket's 90 minutes, and about an hour and a half more, are spent. Changing the served page has not named the line.
+
+* 18120 and 18124: the end of the box's accessibility tree or of NVDA's buffer has to be read directly. The worker records neither, and changing the worker is outside this ticket's plan. Without that, another round of page changes is not expected to settle it.
 * 18140: the dev loop still compares with records of 2026-12-22. A capture with no rebuild (or one that records the buffer) would test the difference on purpose. Read the worker's source for why the boxes rebuild with `reuseBrowser: false` before asking for one.
 
 ## Scripts
