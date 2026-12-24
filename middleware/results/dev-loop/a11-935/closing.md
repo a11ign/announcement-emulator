@@ -2,6 +2,8 @@
 
 Counts and causes only: the reports quote third parties' pages and stay on the agents host (ADR 0047), under `~/.local/share/a11ign/dev-loop-a11-935/`. Step 1 is [`step-1.md`](step-1.md), with each page's cause and the moment each side reads it.
 
+**18170 as a whole is NOT met:** its slides' order and its header and footer are left to A11-942, with 18514 and the rest of 18515. Of 18170 only the carousel's pause state is asked of A11-935 (the ticket's Decisions, 2026-12-24).
+
 ## Cause and what was done
 
 | page | cause, and what shows it | done |
@@ -9,9 +11,9 @@ Counts and causes only: the reports quote third parties' pages and stay on the a
 | 18153 | time: `hero-slideshow.min.js` (`tns`, `autoplayTimeout: 6000`, paused at `displayIndex` 1) turns through four slides and rests on the second from 30 s. The reading's recording has slide 2 from 31 s | the walk waits for a page that turns (`turning.ts`); the tree before the test's first key is swept (`sweep_at_rest`) |
 | 18515 | not time: a `role="dialog"` with no `aria-modal` holds the focus from the load, and NVDA reads it in a buffer of its own (`WebDialog`) | the load is swept from the dialog (`dialog_with_the_focus`) |
 | 18170, carousel | the page's strip stops turning when it is scrolled (`handleScroll` calls `handlePause`) | step 1 |
-| 18170, slides' order | the walk moves the strip one view (four slides); the boxes' lists begin one slide on | **left** |
-| 18170, header and footer | the boxes had the page as sent, never taken over by React. Trigger not found (`step-1.md`) | **left** |
-| 18514 | not time: the hero's images are `visibility: hidden` unless the page is scrolled, and a region's name is not said | **left**, cause only |
+| 18170, slides' order | the walk moves the strip one view (four slides); the boxes' lists begin one slide on | left to A11-942 |
+| 18170, header and footer | the boxes had the page as sent, never taken over by React. Trigger not found (`step-1.md`) | left to A11-942 |
+| 18514 | not time: the hero's images are `visibility: hidden` unless the page is scrolled, and a region's name is not said | left to A11-942, cause only |
 
 ## Counts, agreed / units, before and after, 160 and 159
 
