@@ -20,6 +20,13 @@ test("a drawer whose Escape handler sets aria-expanded has it set", async ({ pag
   await expect(page.locator("#menu")).toHaveAttribute("aria-expanded", "false");
 });
 
+test("the page is told one resize, as a box's window is resized after the load", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { addEventListener("resize", () => { document.body.dataset.resizes = `${Number(document.body.dataset.resizes ?? 0) + 1}`; }); });
+  await asCaptured(page);
+  await expect(page.locator("body")).toHaveAttribute("data-resizes", "1");
+});
+
 test("the page's animations are paused", async ({ page }) => {
   await open(page);
   await asCaptured(page);

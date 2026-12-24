@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>What the page is told</title></head>
+<body><h1>Told</h1><p id="told">not yet</p><script>
+var start = performance.now(), seen = [], loaded = 'not yet';
+function show() { document.getElementById('told').textContent = 'agent ' + navigator.userAgent + ' | webdriver ' + navigator.webdriver + ' | load ' + loaded + ' | resize ' + (seen.join(' ') || 'none') + ' | window ' + innerWidth + ' by ' + innerHeight; }
+addEventListener('load', function () { loaded = Math.round(performance.now() - start); show(); });
+addEventListener('resize', function () { seen.push(Math.round(performance.now() - start) + ':' + innerWidth + 'x' + innerHeight); show(); });
+setTimeout(show, 3000);
+</script>
+</body></html>

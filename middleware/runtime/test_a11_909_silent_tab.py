@@ -30,7 +30,7 @@ class Telling(Predicting):
         super().setUp()
         patch = mock.patch.dict(sys.modules, {'shapes': types.SimpleNamespace(shape_of=lambda phrase: ())}); patch.start(); self.addCleanup(patch.stop)      # `speak` imports it for a record
         self.predictor = predict.Predictor(self.records.append, report_focus=self.REPORT_FOCUS)
-        self.predictor.repeat_focus = lambda: 'what NVDA+Tab says'
+        self.predictor.repeat_focus = lambda *_: 'what NVDA+Tab says'
 
     def stops(self): return [(r['t'], r['node']['uid'], r['utterances'], r['repeatFocus']) for r in self.records if r['kind'] == 'speech' and r['cause'] == 'focus']
 
