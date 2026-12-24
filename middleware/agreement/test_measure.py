@@ -1231,10 +1231,10 @@ class PlannedSweeps(unittest.TestCase):
 
     def links(self, rows): return [r for r in rows if r['channel'] == 'links']
 
-    def containers_after(self, run_has_plan=True, **stops):
+    def containers_after(self, run_has_plan=True, heading_went_on='fromHere', **stops):
         """A11-909: what a capture's landmarks, lists and frames are compared with, and the status, where its walks ended as `stops` say: Foresay's plain sweep lists each as `plain`, its sweep under the plan as `planned`."""
         ended = {**{c: ('exhausted', 'exhausted') for c in ('headings', 'landmarks', 'links', 'lists', 'frames')}, **stops}
-        forward = {'heading': 'fromHere', 'link': 'fromHere'}
+        forward = {'heading': heading_went_on, 'link': 'fromHere'}
         caps = {'heading': 3, 'link': 3}
         fleet = planned_by(swept(fleet_record(), **ended), caps, **forward)
         plan = {'caps': caps, 'forward': forward}
@@ -1251,6 +1251,7 @@ class PlannedSweeps(unittest.TestCase):
         self.assertEqual(predicted, {'planned landmarks', 'planned lists', 'planned frames'})
         self.assertEqual(status['movedSweeps'], ['landmarks', 'lists', 'frames'])
         self.assertEqual({r['channel'] for r in rows if r.get('moved')}, {'landmarks', 'lists', 'frames'})
+        self.assertIn(f'walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on {PAGE}: landmarks, lists, frames', measure.report(rows, {PAGE: status}))
 
     def test_only_the_walks_made_after_the_budget_stop_are_compared_with_the_planned_walk(self):
         predicted, status, _ = self.containers_after(links=('budget', 'exhausted'))
@@ -1266,6 +1267,27 @@ class PlannedSweeps(unittest.TestCase):
         predicted, status, _ = self.containers_after(run_has_plan=False, headings=('budget', 'exhausted'))
         self.assertEqual(predicted, {'plain landmarks', 'plain lists', 'plain frames'})
         self.assertNotIn('movedSweeps', status)
+
+    def test_after_a_budget_walk_that_went_on_in_a_way_the_model_does_not_make_nothing_is_moved(self):
+        predicted, status, _ = self.containers_after(headings=('budget', 'exhausted'), heading_went_on='sideways')
+        self.assertEqual(predicted, {'plain landmarks', 'plain lists', 'plain frames'})
+        self.assertNotIn('movedSweeps', status)
+
+    def test_a_container_walk_that_stopped_on_budget_itself_is_not_also_moved(self):
+        _, status, _ = self.containers_after(headings=('budget', 'exhausted'), frames=('budget', 'exhausted'))
+        self.assertEqual(status['movedSweeps'], ['landmarks', 'lists'])
+
+    def moved_from(self, runs, counted=lambda ch: True):
+        record = planned_by(swept(fleet_record(), headings=('budget', 'exhausted')), {'heading': 3}, heading='fromHere')
+        return measure.moved_walks(record, {'caps': {'heading': 3}, 'forward': {'heading': 'fromHere'}}, runs, counted)
+
+    def test_a_container_list_that_is_set_aside_is_not_moved(self):
+        made = self.walked(plan={'caps': {'heading': 3}, 'forward': {'heading': 'fromHere'}})
+        self.assertEqual(list(self.moved_from([made], lambda ch: ch != 'lists')), ['landmarks', 'frames'])
+
+    def test_every_run_must_have_the_walk_or_no_container_list_is_moved(self):
+        made = self.walked(plan={'caps': {'heading': 3}, 'forward': {'heading': 'fromHere'}})
+        self.assertEqual(self.moved_from([made, self.walked(plan=None)]), {})
 
     def test_a_container_walk_that_gave_up_on_a_limit_of_its_own_is_not_moved(self):
         _, status, rows = self.containers_after(headings=('budget', 'exhausted'), lists=('exhausted', 'deadline'))

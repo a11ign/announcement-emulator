@@ -16,7 +16,7 @@ Scored from the saved readings of the full pass `owner-3` (commit `3542d93`), th
 | landmarks, step 3 (`main`, `ac2344a`) | 27068 / 27396 | 27048 / 27396 |
 | lists and frames too, this step | 27068 / 27396 | 27048 / 27396 |
 
-No unit became missed, and no page lost a unit. The units that became agreed are all landmarks: 12 in 159 and 13 in 160.
+No unit became missed, and no page lost a unit. The units that became agreed are all landmarks: 12 in 159 and 13 in 160. Ten in each are on cause C's six pages (below); the others are one each on 18156 and 18663, and in 160 one on 18163, and none of those had no Foresay text before.
 
 ## Misses with no Foresay text, by cause
 
@@ -29,7 +29,7 @@ The causes and counts of the 115 are the plan's, from the pass `owner-2`. Each c
 | C, the walk compared | 9 | 9 -> 0 | 9 -> 0 | the table below |
 | D, unnamed `<svg>` in a link | 4 | 4 -> 0 | 4 -> 0 | [step-3.md](step-3.md) |
 | E, image map | 2 | 2 -> 0 | 2 -> 0 | [step-3.md](step-3.md), which counts 3 -> 0 on the two pages |
-| not established | 10 | unchanged | unchanged | below |
+| not established when planned | 10 | 1 fixed by B, 9 left | 1 fixed by B, 9 left | link 87 of 18516, [step-2.md](step-2.md); the rest below |
 | page state or not Foresay's | 24 | unchanged | unchanged | written reasons below |
 | already fixed before this ticket | 44 | - | - | the plan; 18709 and 18540 read again in step 3 |
 
@@ -68,7 +68,7 @@ The one left on 18506 is its text field, which is not one of cause C's landmarks
 No ticket holds these yet; each is raised as a finding for the board to file.
 
 * 18107's silent Tabs: a tree is read more slowly than the walk presses Tab ([step-1.md](step-1.md)).
-* The 10 not established (18114, 18164, 18166, 18514, 18516 link 87, 18519, 18521, 18602, 18663, 18679), 18955's 9, and 18978's YouTube document stop ([step-3.md](step-3.md)).
+* The 9 still not established (18114, 18164, 18166, 18514, 18519, 18521, 18602, 18663, 18679), 18955's 9, and 18978's YouTube document stop ([step-3.md](step-3.md)). `step-3.md` also names 18516's links: it read the `owner-3` recordings, which are from before step 2.
 * The full pass that gives the figure under the new measure is the Owner's.
 
 ## Row for `results/dev-loop/README.md`

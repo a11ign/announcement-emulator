@@ -62,7 +62,8 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             `planned`, and the status `plannedSweeps: {list: {prev, next}}`. Where a run holds no such sweep, or one made under another plan, or the record's `forward` after the `budget` stop is a walk the model does not make, the list is
             kept under `unfinished-sweep` as a `cap` or `deadline` list is. A list that also ended on `cap` or `deadline` either way stays `unfinished-sweep`. The record decides, not the date or the worker's version. A record with no step
             plan is compared exactly as before. From A11-909 a container list (landmarks, lists, frames) is compared with `planned.lists` also where its own walk did not end `budget` but an earlier one did (the worker walks the landmarks from
-            where the heading walk left the caret, and the lists and frames from the top): the rows say `moved` and the status `movedSweeps: [list, ...]`. The other lists keep the rule above. This changes what a figure measures, so one from before it is not comparable with one from after. Only the conditions of the walk come from the record: if Foresay's page runs out before the plan does, that is a miss. Figures published before A11-805 keep the figures they were measured with.
+            where the heading walk left the caret, so they start elsewhere; the lists and frames from the top, so for them only the plan's conditions, its caps among them, can differ): the rows say `moved` and the status `movedSweeps: [list, ...]`. Where an earlier `budget` walk
+            went on in a way the model does not make, such a list is compared as before, not set aside. The other lists keep the rule above. This changes what a figure measures, so one from before it is not comparable with one from after. Only the conditions of the walk come from the record: if Foresay's page runs out before the plan does, that is a miss. Figures published before A11-805 keep the figures they were measured with.
   window    from A11-914, the words the browser's window adds after the page's title are not the page's, and come off the fleet's `title` before it is compared (`page_title`): the count of other tabs, the
             profile and the browser's name, at the end only and once. The predicted title is not changed. Figures published before A11-914 keep the figures they were measured with.
   unit      one announcement of the fleet's record in a channel; the fleet is the oracle.
@@ -91,9 +92,9 @@ from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source
 LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
 CHANNELS = ('title', 'stops', 'field', 'typed') + LISTS
 CONTAINER_LISTS = ('landmarks', 'lists', 'frames')      # the lists of what holds other content, as against the leaf lists (A11-909)
-# read after the sweep first presses a disclosure, by the order screenreader-worker reads in: `sweepEveryStructuralType` presses them during formFields and reads the extra lists next, then `runFocus`
 SWEEP_LIMITS = ('cap', 'deadline')      # the sweep's own step cap and time limit: the stops that say it gave up (A11-712)
 BUDGET = 'budget'      # the step plan's end (A11-763): the stop of a sweep that took the steps its plan gave it. Not a limit of the sweep's own: it is the plan's, and Foresay walks the plan (A11-805)
+# read after the sweep first presses a disclosure, by the order screenreader-worker reads in: `sweepEveryStructuralType` presses them during formFields and reads the extra lists next, then `runFocus`
 READ_AFTER_A_PRESS = ('stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames')
 READ_WHILE_OPEN = ('formFields', 'graphics', 'links', 'lists', 'frames')      # of those, the lists of the structure sweep: what a capture of protocol 24, which says what was pressed and not what stayed open, can be said to have read after a press (A11-620)
 EXPANDED, COLLAPSED, FOCUSED = 'expanded', 'collapsed', 'focused'      # the state words of a phrase, and the word `reportCurrentFocus` adds for the control that has the focus
@@ -280,7 +281,7 @@ def budget_walks(record, predictions, counted):
 
 
 def moved_walks(record, plan, predictions, counted):
-    """{list: [its planned list in each of `predictions`]} for the `CONTAINER_LISTS` the fleet walked after an earlier walk of it stopped on `budget`, where their own walk did not (A11-909): each is compared with the walk the fleet
+    """{list: [its planned list in each of `predictions`]} for the `CONTAINER_LISTS` the fleet walked after an earlier walk stopped on `budget`, where their own walk did not (A11-909): each is compared with the walk the fleet
     made, under its plan. The landmarks are walked from where the headings left the caret; the lists and frames from the top (screenreader-worker `anchorFirst`, sweep.structure_sweep). A list is left out, and compared as it always was,
     where an earlier `budget` walk went on in a way the model does not make, its own walk gave up on a limit, any run holds no walk of the plan, or the record has no plan."""
     stopped = budget_sweeps(record, plan)
