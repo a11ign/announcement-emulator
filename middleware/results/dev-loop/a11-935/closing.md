@@ -15,7 +15,7 @@ Counts and causes only: the reports quote third parties' pages and stay on the a
 
 ## Counts, agreed / units, before and after, 160 and 159
 
-Before is main `4dbfdfd`; after is this change. `dev_loop.sh --only`, one reading each side. Coverage is the same on both sides.
+Before is main `4dbfdfd`; after is this change. `dev_loop.sh --only`, one reading each side. Coverage is the same on both sides. The four pages were read again after merging main (`87fd834`, with A11-934 and A11-937): the same counts. The sample pages were not.
 
 | page | 160.0.8195.19 | 159.0.8154.6 |
 |---|---|---|
