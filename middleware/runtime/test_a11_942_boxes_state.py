@@ -36,5 +36,16 @@ class APageThatCancelsTab(unittest.TestCase):
                       ('page', tab(400)), ('snap', page(*body, focus=3, t=450)), reportFocus=True)
         self.assertEqual([r['repeatFocus'].split(',')[0] for r in records if r['kind'] == 'speech' and r['cause'] == 'focus'][-1], 'Wind')
 
+    def test_a_target_that_the_page_removes_is_let_go_and_the_next_tab_is_overridden_again(self):
+        body, feed = cancelled_tabs()
+        changed = (body[0], body[2], node(4, 'link', 'Waves', focusable=True))
+        feed += [('snap', page(*changed, t=700)), ('page', tab(800)), ('snap', page(*changed, t=850))]
+        self.assertNotIn(stops(run(*feed, reportFocus=True))[-1], ('Test page, document', 'Tides, link'))
+
+    def test_a_focus_the_page_moves_to_the_target_later_is_not_a_lost_stop(self):
+        body = skip_then_links()
+        records = run(('snap', page(*body)), ('page', tab(200)), ('snap', page(*body, t=250)), ('page', focusin(2, 3000)), ('snap', page(*body, focus=2, t=3100)), reportFocus=True)
+        self.assertEqual(lost(records), [])
+
 
 if __name__ == '__main__': unittest.main()

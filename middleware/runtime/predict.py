@@ -1321,6 +1321,7 @@ class Predictor:
 
     def sampled_focus(self, page, snap, t, final=False):
         f = focus_node(snap)
+        self.drop_removed_nvda_focus(page, snap)
         if page.nvda_focus is not None:
             if f is snap['nodes'][0]: return      # the browser's focus is still on the document: NVDA's stays where its Tab put it
             page.nvda_focus = None
@@ -1686,7 +1687,9 @@ class Predictor:
         node = focus_node(tree) if tree is not None and tree['t'] < before else None
         if node is not None and node is tree['nodes'][0]:
             held = self.focused_by_nvda(page, tree, tab)
-            if held is not None and held['uid'] != page.focus_uid: return self.move_focus(page, tree, held, tab['t'], judged_at={'t': tab['t']})
+            if held is not None and held['uid'] != page.focus_uid:
+                page.focus_sampled = 'told'      # a `focusin` that brings the browser's focus here later is this stop, and not a lost one
+                return self.move_focus(page, tree, held, tab['t'], judged_at={'t': tab['t']})
             node = held or node
         if node is None or node is not tree['nodes'][0] and node['uid'] != page.focus_uid:
             self.stats['untoldTabs'] += 1
@@ -1705,13 +1708,20 @@ class Predictor:
         if target is not None and target['t'] == tab['t'] and page.focus_uid == page.root_uid: page.nvda_focus, page.tab_target = target['uid'], None
         return by_uid(tree).get(page.nvda_focus)
 
+    def drop_removed_nvda_focus(self, page, snap):
+        """A node NVDA's Tab focused that `snap` no longer has: the focus is the document's again, and NVDA overrides the next Tab from its caret."""
+        if page.nvda_focus is None or page.nvda_focus in by_uid(snap): return
+        page.nvda_focus, page.focus_uid, page.focus_name = None, page.root_uid, None
+
     # ---- Tab from NVDA's caret (A11-797)
     def tab_from_the_caret(self, page, event):
         """NVDA in browse mode does not send Tab on to the browser where its caret is away from the focus: `_tabOverride` (browseMode.py:1844-1893, called by `script_tab` and `script_shiftTab`, 1895-1900) focuses the next (Shift: previous)
         focusable node from the caret itself. Asked here of the buffer, over the tree in force at the key, with the focus request caught and what it says discarded: the node it asks for is what the browser's own focus move for this Tab is
         compared with (`tab_override`). Nothing where NVDA does not override: focus mode (its browse-mode scripts are off), no tree in force, nothing focusable that way, or the caret moved by the focus (browseMode.py:1855)."""
         snap = tree_in_force(page.trees, event['t'])
-        if snap is None or page.nvda_focus is not None: return      # `nvda_focus`: the caret is in NVDA's focus, so the key goes on to the page
+        if snap is None: return
+        self.drop_removed_nvda_focus(page, snap)
+        if page.nvda_focus is not None: return      # the caret is in NVDA's focus, so the key goes on to the page
         asked = []
         try:
             self.document_for(page, snap)
