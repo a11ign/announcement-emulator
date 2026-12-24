@@ -4,7 +4,6 @@ import { join } from "node:path";
 import process from "node:process";
 import { test, expect, type Page } from "@playwright/test";
 import { readSample, watchMemory, type Watch } from "../corpus/memory.ts";
-import { runCheckConfig } from "./child-run.ts";
 
 // What the corpus walk reads of each page's memory, and the limit on a tab (A11-940, ../corpus/memory.ts).
 
@@ -25,11 +24,6 @@ async function watched(page: Page, options: Partial<Watch>, during: () => Promis
   await during();
   await watch.finish();
   return JSON.parse(test.info().attachments.filter((a) => a.name === "test-memory.json").at(-1)!.body!.toString()) as Record<string, unknown>;
-}
-
-/** What the child run printed, whether it passed or failed. */
-function whatItPrinted(config: string): string {
-  try { return runCheckConfig(config); } catch (error) { return (error as Error).message; }
 }
 
 test("a reading sums the browser and the copy, and takes the largest renderer", () => {
@@ -56,17 +50,19 @@ test("a page that does not grow has its peaks attached and is not closed", async
   expect(page.isClosed()).toBe(false);
 });
 
+test("a tab over the limit is closed, and nothing read after that is counted", async ({ page }) => {
+  test.skip(process.platform !== "linux", "memory is read from /proc");
+  const watch = await watchMemory({ browser: page.context().browser()!, context: page.context(), info: test.info(), address: "a page", limitMb: 1, everyMs: 50 });
+  await expect.poll(() => page.isClosed()).toBe(true);
+  await new Promise((done) => setTimeout(done, 300));
+  await expect(watch.finish()).rejects.toThrow(/^the tab of a page held \d+ MB, over the limit of 1 MB$/);
+  const report = JSON.parse(test.info().attachments.filter((a) => a.name === "test-memory.json").at(-1)!.body!.toString()) as { samples: number };
+  expect(report.samples).toBe(1);
+});
+
 test("a host with no /proc says so, and the walk goes on", async ({ page }) => {
   const report = await watched(page, { root: join(tmpdir(), "no-such-proc") }, () => page.goto("/a11-940/still.html"));
   expect(report.unavailable).toContain("ENOENT");
   await expect(page.locator("h1")).toHaveText("A page that does not grow");
 });
 
-test("in the corpus walk, a tab over the limit fails its own test, and the next one passes", () => {
-  test.skip(process.platform !== "linux", "memory is read from /proc");
-  test.setTimeout(240_000);      // the second page is walked in full
-  const printed = whatItPrinted("memory.check.config.ts");
-  expect(printed).toMatch(/the tab of file:\S+\/a11-940\/grows\.html held \d+ MB, over the limit of 400 MB/);
-  expect(printed).toContain("1 failed");
-  expect(printed).toContain("1 passed");
-});

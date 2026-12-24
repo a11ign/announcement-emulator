@@ -25,6 +25,13 @@ def page_name(title):
     return re.sub(r'//\d+\.\d+\.\d+\.\d+(?=[:/]|$)', '//capture-host', title.removeprefix(TITLE))
 
 
+def shortfall(report):
+    """Why the peaks of a report may be under what the page holds, or None."""
+    if 'overLimit' in report: return 'its tab was closed at the limit'
+    if report.get('failedSamples'): return f"{report['failedSamples']} samples failed"
+    return None
+
+
 def measured(spec):
     """(figures, why there are none) of one page's test: its last attempt."""
     results = (spec.get('tests') or [{}])[-1].get('results') or [{}]
@@ -36,7 +43,7 @@ def measured(spec):
     start, end = report['tabWalk']['start'], report['tabWalk']['end']
     peak = {key: value['mb'] for key, value in report['peak'].items()}
     return {'renderer': peak['renderer'], 'browser': peak['browser'], 'copy': peak['copy'] if report['workers'] == 1 else None,
-            'growth': end['renderer'] - start['renderer'] if start else None, 'workers': report['workers']}, None
+            'growth': end['renderer'] - start['renderer'] if start else None, 'workers': report['workers'], 'short': shortfall(report)}, None
 
 
 def read_reading(folder):
@@ -62,7 +69,8 @@ def largest_copies(rows):
 
 def without_a_figure(rows):
     """[(page, build, why)] of the readings that gave no whole-copy figure."""
-    return [(page, build, why or f"the whole copy is of {figures['workers']} workers") for page, build, figures, why in rows if not figures or figures['copy'] is None]
+    return [(page, build, why or f"the whole copy is of {figures['workers']} workers; its largest renderer held {figures['renderer']} MB") for page, build, figures, why in rows
+            if not figures or figures['copy'] is None]
 
 
 def table(rows, top):
@@ -79,6 +87,8 @@ def table(rows, top):
     missing = without_a_figure(rows)
     lines += ['', f'{len(missing)} readings of a page gave no whole-copy figure' + (':' if missing else '.')]
     lines += [f'* {page} ({build}): {why}' for page, build, why in missing]
+    short = sorted({(page, build, figures['short']) for page, build, figures, _ in rows if figures and figures['short']})
+    if short: lines += ['', 'These held at least what is shown, and may hold more:', *(f'* {page} ({build}): {why}' for page, build, why in short)]
     return '\n'.join(lines)
 
 
@@ -88,7 +98,9 @@ def suggest(rows):
     if not largest: raise ValueError('no page gave a whole-copy figure')
     page = max(largest, key=largest.get)
     gb = math.ceil(largest[page] * MARGIN / MB_PER_GB / STEP_GB) * STEP_GB
-    return f'{gb:g} GB a copy ({round(gb * MB_PER_GB)} MB): {page} held {largest[page]} MB, times {MARGIN}. Readings of a page with no figure: {len(without_a_figure(rows))}.'
+    short = sum(1 for _, _, figures, _ in rows if figures and figures['short'])
+    return (f'{gb:g} GB a copy ({round(gb * MB_PER_GB)} MB): {page} held {largest[page]} MB, times {MARGIN}. Readings of a page with no figure: {len(without_a_figure(rows))}; '
+            f'readings that may hold more than was seen: {short}.')
 
 
 def main(argv=None):

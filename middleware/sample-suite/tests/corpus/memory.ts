@@ -5,7 +5,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import type { Browser, BrowserContext, CDPSession, TestInfo } from "@playwright/test";
-import { tabWalk } from "./walk.ts";
 
 /** What frozen_join.py already refuses a page at (MEMORY_LIMIT_MB). */
 export const TAB_LIMIT_MB = 1500;
@@ -81,6 +80,9 @@ export function readSample(root: string, runner: number, ofBrowser: BrowserProce
 
 // ---- the watch of one test
 
+/** Where the Tab walk of the test that runs now is: walk.ts says so. It is kept here because an older walk.ts is put in this suite's place (agreement/production_exam.sh), and this file must load beside it. */
+export const tabWalk: { state: "not begun" | "under way" | "done" } = { state: "not begun" };
+
 export type Phase = "load" | "before the Tab walk" | "Tab walk" | "after the Tab walk";
 type Peak = { mb: number; atS: number; phase: Phase };
 export type Report = {
@@ -133,13 +135,14 @@ export async function watchMemory({ browser, context, info, address, limitMb = T
   let refusal: string | undefined, timer: NodeJS.Timeout | undefined, stopped = false;
 
   const sample = async () => {
+    if (refusal) return;      // the page is closed: what is read from now is not what it held, and would stand as the end of its Tab walk
     try {
       const { processInfo } = await session.send("SystemInfo.getProcessInfo");
       const read = readSample(root, process.ppid, processInfo);
       const at = { atS: Math.round((Date.now() - startedAt) / 1000), phase: phaseNow(info) };
       addSample(report, read, at);
       const mb = Math.max(read.renderer, read.rendererRss);      // the larger: what is swapped out is held too
-      if (mb <= limitMb || refusal) return;
+      if (mb <= limitMb) return;
       report.overLimit = { mb, ...at };
       refusal = `the tab of ${address} held ${mb} MB, over the limit of ${limitMb} MB`;
       // the walk's next step on a closed page fails with the reason; a page that is already gone needs no close

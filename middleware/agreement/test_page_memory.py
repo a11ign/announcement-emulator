@@ -53,9 +53,22 @@ class PageMemory(unittest.TestCase):
         self.assertIn('4 readings of a page gave no whole-copy figure:', printed)
         self.assertIn('* http://gone/ (160): no memory report', printed)
         self.assertIn('* http://mac/ (160): unavailable: no /proc', printed)
-        self.assertIn('* http://two/ (160): the whole copy is of 2 workers', printed)
+        self.assertIn('* http://two/ (160): the whole copy is of 2 workers; its largest renderer held 100 MB', printed)
         self.assertIn('* http://unread/ (160): no sample was read (EACCES)', printed)
         self.assertEqual([line.split(' | ')[0] for line in printed.splitlines() if line.startswith('| http')], ['| http://a/'])
+
+    def test_a_peak_that_may_be_short_is_said_to_be(self):
+        closed = {**memory(1600), 'overLimit': {'mb': 1500}}
+        readings = self.reading('one', '160', [('http://closed/', closed), ('http://gappy/', {**memory(500), 'failedSamples': 4}), ('http://whole/', memory(100))])
+        printed = self.run_command('table', readings)
+        self.assertIn('* http://closed/ (160): its tab was closed at the limit', printed)
+        self.assertIn('* http://gappy/ (160): 4 samples failed', printed)
+        self.assertNotIn('* http://whole/', printed)
+        self.assertIn('readings that may hold more than was seen: 2.', self.run_command('suggest', readings))
+
+    def test_the_memory_module_loads_beside_an_older_walk(self):
+        '''production_exam.sh puts the walk of before #103 in this suite's place, which exports nothing memory.ts could ask it for.'''
+        with open(os.path.join(os.path.dirname(__file__), '..', 'sample-suite', 'tests', 'corpus', 'memory.ts'), encoding='utf-8') as f: self.assertNotIn('./walk.ts', f.read())
 
     def test_the_servers_address_is_written_as_the_committed_files_write_it(self):
         self.assertEqual(page_memory.page_name('keyboard walk of http://10.1.2.3:18115/x'), 'http://capture-host:18115/x')
