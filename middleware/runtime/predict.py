@@ -42,7 +42,7 @@ KEPT_TREES = 16      # the most trees of a document a page keeps for a focus mov
 NEAR_EMPTY_ITEMS = 1      # a sweep that lists no more than this many items of any kind altogether has found next to nothing (agreement/round2_records.py calls a `load` sweep empty at none)
 PAGE_CONTENT_NODES = 50      # a tree with more nodes than this (text boxes and line breaks not counted) is of a page with content: a sweep that finds next to nothing in one is not a prediction of it
 TEXT_NODES = ('inlineTextBox', 'lineBreak')
-MODAL_ROLES = ('dialog', 'alertDialog')
+DIALOG_ROLES = ('dialog', 'alertDialog')
 # What makes NVDA's buffer render a node again, and so read its action again (NVDA 2026.3.2, `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`; `keep_read_actions`):
 ALWAYS_RENDERED_AGAIN = ('link', 'button', 'toggleButton', 'popUpButton', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'image', 'heading', 'tab', 'checkBox', 'radioButton')      # `nameIsContent` (786-796, 1031-1033): never reused, nor is what they hold
 UPDATES_ITS_PARENT = ('rowGroup', 'caption')      # `requiresParentUpdate` (891-907): what is in a table, above its rows. The table itself is not marked (`paccTable2` is null when it is rendered, 938-960)
@@ -92,7 +92,8 @@ class SweepSession(SnapshotSession):
     def dump(self):
         nodes, focus_ix = super().dump()
         nodes = without_aria_hidden(nodes, focus_ix)      # first: what is hidden beside a dialog leaves the dialog alone in the tree, as the page's was
-        if behind_a_modal_dialog({'nodes': nodes, 'focusIx': focus_ix}): nodes = rooted_at_the_dialog(nodes, address_of(self.snap))
+        if self.snap.get('rootedAt') is not None: nodes = rooted_at_the_dialog(nodes, address_of(self.snap), self.snap['rootedAt'])      # the dialog that holds the focus, by its uid (`walked_for`)
+        elif behind_a_modal_dialog({'nodes': nodes, 'focusIx': focus_ix}): nodes = rooted_at_the_dialog(nodes, address_of(self.snap))
         return nodes, focus_ix
 
 
@@ -420,7 +421,7 @@ def listed_signature(snap):
 
 def describe_tree(snap):
     """What a sweep record says of the tree it was made from, so that a sweep that found nothing can be read against the tree (A11-606): its size, which read it was, and whether the document had loaded."""
-    described = {'nodes': len(snap['nodes']), 'content': content_nodes(snap), 'seq': snap.get('seq'), 't': snap['t'], 'docLoaded': snap['nodes'][0].get('docLoaded', True), 'why': snap.get('why'), 'dialogOnly': behind_a_modal_dialog(snap) or None}
+    described = {'nodes': len(snap['nodes']), 'content': content_nodes(snap), 'seq': snap.get('seq'), 't': snap['t'], 'docLoaded': snap['nodes'][0].get('docLoaded', True), 'why': snap.get('why'), 'dialogOnly': behind_a_modal_dialog(snap) or 'rootedAt' in snap or None}
     return {k: v for k, v in described.items() if v is not None}
 
 
@@ -437,16 +438,60 @@ def behind_a_modal_dialog(snap):
     NVDA's `behaviors.py`; the records are in results/round-2-causes/a11-614-modal-at-load.md). A `load` is swept from the page's own tree, before the notice, where the notice opened after the fleet's NVDA reads (`keep_in_state`, NOTICE_BEFORE_THE_READ_MS; A11-686), and a tree that is the dialog alone is swept from the dialog (`rooted_at_the_dialog`)."""
     nodes = swept_nodes(snap)
     children = root_children(snap if nodes is snap['nodes'] else {'nodes': nodes})
-    return len(children) == 1 and children[0]['role'] in MODAL_ROLES
+    return len(children) == 1 and children[0]['role'] in DIALOG_ROLES
 
 
-def rooted_at_the_dialog(nodes, address):
-    """The nodes of a tree that is a dialog alone, as a buffer of the dialog has them: the dialog is the root (NVDA gives a web dialog a tree interceptor of its own, whose root is the dialog, and lists what is in it),
+def rooted_at_the_dialog(nodes, address, uid=None):
+    """The nodes of the dialog `uid` (of a tree that is a dialog alone, that dialog), as a buffer of the dialog has them: the dialog is the root (NVDA gives a web dialog a tree interceptor of its own, whose root is the dialog, and lists what is in it),
     with the document's address, which a link is "same page" or not by. A dialog that is not the root of its buffer is an embedded application with no children (`gecko_ia2.cpp`, `emu/standin.py`), and every kind would find nothing."""
-    ix, depth = nodes[0]['childrenIx'][0], nodes[0]['depth']
-    dialog = next(n for n in nodes if n['ix'] == ix)
-    below = [dict(n, depth=n['depth'] - 1) for n in nodes if n['depth'] > depth and n is not dialog]
-    return [dict(dialog, url=address, depth=depth), *below]
+    if uid is None: dialog = next(n for n in nodes if n['ix'] == nodes[0]['childrenIx'][0])
+    else: dialog = next(n for n in nodes if n['uid'] == uid)      # not by its `ix`: a tree with parts added to it is numbered anew (`with_parts`)
+    inside = set(dialog.get('childrenIx', []))
+    below = []
+    for n in nodes:      # depth first: a node is listed before what is below it
+        if n['ix'] not in inside: continue
+        inside.update(n.get('childrenIx', []))
+        below.append(dict(n, depth=n['depth'] - dialog['depth'] + nodes[0]['depth']))
+    return [dict(dialog, url=address, depth=nodes[0]['depth']), *below]
+
+
+def dialog_with_the_focus(snap):
+    """The innermost `dialog` or `alertDialog`, modal or not, that holds the focus of a tree, else None. NVDA gives it a buffer of its own as the focus enters it (`ia2Web.py` gives a dialog `WebDialog`, whose
+    `_get_shouldCreateTreeInterceptor` is true in a page that has one; NVDA's `behaviors.py`), so its sweeps read the dialog and not the page. None in a tree read with a key, one that a load was merged into included:
+    the test's key may have put the focus there, after NVDA's reads."""
+    if not KEY_READS.isdisjoint(snap.get('why') or ()): return None
+    nodes = {n['ix']: n for n in snap['nodes']}
+    parents = {kid: n['ix'] for n in snap['nodes'] for kid in n.get('childrenIx', [])}
+    ix = snap.get('focusIx')
+    while ix in nodes:
+        if nodes[ix]['role'] in DIALOG_ROLES: return nodes[ix]
+        ix = parents.get(ix)
+    return None
+
+
+def focused_dialog_uid(snap):
+    dialog = dialog_with_the_focus(snap)
+    return dialog and dialog['uid']
+
+
+def left_the_dialog(snap, uid):
+    """Whether the dialog `uid`, which held the focus, is still in `snap` with the focus on the document: the walk takes it there before its first Tab, and NVDA had read the dialog by then. A focus that the page
+    put on another element is the page's to be read."""
+    return snap.get('focusIx') == snap['nodes'][0]['ix'] and any(n['uid'] == uid for n in swept_nodes(snap))
+
+
+def not_the_dialog_s_reading(snap, dialog, began):
+    """Whether a tree is not what NVDA read of a state that began `began`, with `dialog` the uid of the one that held the focus in the tree read before, or None: the page of that dialog with the focus taken out of
+    it, or another dialog that took the focus after the fleet's NVDA reads (as a modal notice that late is, A11-686)."""
+    if dialog is not None and left_the_dialog(snap, dialog): return True
+    return focused_dialog_uid(snap) not in (None, dialog) and opened_after_the_read(snap, began)
+
+
+def not_what_nvda_reads(snap, quiet):
+    """Whether a tree after the quiet of a `load` is not one the fleet's NVDA read: a modal dialog, or one that took the focus, more than NOTICE_BEFORE_THE_READ_MS after the `load` (A11-686), or the page of a
+    dialog that held the focus, with the focus gone from it."""
+    if behind_a_modal_dialog(snap) and not quiet.modal and opened_after_the_read(snap, quiet.t): return True
+    return not_the_dialog_s_reading(snap, quiet.dialog, quiet.t)
 
 
 def opened_after_the_read(snap, began):
@@ -568,12 +613,17 @@ def address_of(snap):
     return root.get('docUrl') or root.get('url') or snap['url']
 
 
-Quiet = collections.namedtuple('Quiet', 'listed nodes modal t ever')      # the tree a `load` was last swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, the state's time, and everything that any sweep of the load listed (A11-713)
+Quiet = collections.namedtuple('Quiet', 'listed nodes modal t ever dialog')      # the tree a `load` was last swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, the state's time, and everything that any sweep of the load listed (A11-713), and the dialog that held the focus, by its uid
 def quiet_of(state, before=None):
     """The `Quiet` of a state's swept tree. For a late sweep, `before` is the `Quiet` it follows: what the load was swept from stays whether it was a modal dialog alone, and everything listed so far is kept (A11-713)."""
-    snap = state['snap']; listed = listed_signature(snap)
-    if before is None: return Quiet(listed, len(snap['nodes']), behind_a_modal_dialog(snap), state['t'], listed)
-    return before._replace(listed=listed, nodes=len(snap['nodes']), ever=before.ever | listed)
+    snap = state['snap']; listed = listed_signature(snap); dialog = focused_dialog_uid(snap)
+    if before is None: return Quiet(listed, len(snap['nodes']), behind_a_modal_dialog(snap), state['t'], listed, dialog)
+    return before._replace(listed=listed, nodes=len(snap['nodes']), ever=before.ever | listed, dialog=dialog)
+
+
+def tree_before_the_key(page, key):
+    """The last tree the page was at rest in as the test pressed `key`: one read before it, and not for a key."""
+    return next((tree for tree in reversed(page.trees) if tree['t'] <= key['t'] and not read_for_a_key(tree)), page.last)
 
 
 def is_time(t):
@@ -598,6 +648,15 @@ class Walk:
         self.not_made = None      # why the tree will never be walked, once that is known
 
     def owes(self, trigger): return trigger != 'dialog' and all(request.trigger == 'dialog' for request in self.requests)
+
+
+class Retell:
+    """A walk asked for before, told once more in its turn: it waits behind every walk asked for before now, so that its record is the last of them in the report (A11-935). What `fail_walk` reads of a `Walk`, it has."""
+    def __init__(self, walk, request):
+        self.walk, self.page_uid, self.url, self.requests = walk, walk.page_uid, walk.url, [request]
+        self.not_made = self.fallback = None
+
+    found = property(lambda self: self.walk.found)      # one that has been made is not lost with the sweeper
 
 
 class Page:
@@ -1196,6 +1255,7 @@ class Predictor:
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
             page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.reports_focus = False; page.heard_doc = None; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
+        before = page.last      # the tree in force before this one
         page.url = address_of(snap)
         loaded = root.get('docLoaded', True)
         if loaded and not page.spoke_load and len(snap['nodes']) <= 1:      # the blank page a browser opens a tab with: nothing is there to hear
@@ -1216,7 +1276,9 @@ class Predictor:
             if page.silent_tab and page.silent_tab['tree'] is None and snap['t'] >= page.silent_tab['t']: page.silent_tab['tree'] = snap
             if page.first_read_end is None: page.first_read_end = snap['t'] + snap.get('ms', 0)
         keyed = loaded and read_for_a_key(snap)      # the test pressed a key
-        if keyed: page.quiet = None      # a page that went quiet is not opened again by what the test does to it
+        if keyed:
+            self.sweep_at_rest(page, before)
+            page.quiet = None      # a page that went quiet is not opened again by what the test does to it
         if loaded and not keyed: self.keep_scrolled_trees(page, snap)
         if page.state and keyed and page.state['trigger'] == 'load' and self.opened_by_the_keys(page, snap): page.state['acted'] = True
         if page.state and loaded and not page.state.get('acted'):
@@ -1353,7 +1415,10 @@ class Predictor:
         if event['e'] in ('focusin', 'keydown'): self.moves_heard.append(event)
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
-            if page: page.quiet = None
+            if page:      # told before the key's own tree is read
+                before = tree_before_the_key(page, event)
+                if before is not None: self.sweep_at_rest(page, before)
+                page.quiet = None
 
     def note_alert(self, event):
         """An alert the page script saw appear: kept until a tree shows it (`alert_the_new`), and said from these words where none does (`say_unseen_alerts`)."""
@@ -1682,8 +1747,11 @@ class Predictor:
     def walked_for(self, page, snap, trigger):
         """The tree that is walked, and that `Page.swept` knows a sweep by, where `snap` is asked for by `trigger`: a `load` with what the tree read furthest down shows beside it (`with_what_scrolling_shows`), so that
         a state that lists something only once that is added is not one that was swept without it. A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
+        if trigger != 'load' or behind_a_modal_dialog(snap): return snap
+        dialog = focused_dialog_uid(snap)
+        if dialog is not None: return dict(snap, rootedAt=dialog)
         low = page.low
-        if trigger != 'load' or low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap) or behind_a_modal_dialog(snap): return snap
+        if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
         return with_what_scrolling_shows(snap, low, page.passed)
 
     def opened_by_the_keys(self, page, snap):
@@ -1701,6 +1769,7 @@ class Predictor:
         state['seen'] = time.time(); state['trees'] += 1; state['last'] = snap
         if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
         began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
+        if state['trigger'] == 'load' and not_the_dialog_s_reading(snap, focused_dialog_uid(state['snap']), began): return
         if not hides_the_page(snap, state['snap'], began): state['snap'] = snap
 
     def end_state(self, page, ended_by):
@@ -1722,8 +1791,20 @@ class Predictor:
         listed = listed_signature(snap)
         if page.late_sweeps >= LATE_SWEEPS + LATE_GROWTH_SWEEPS or listed == quiet.listed: return
         if page.late_sweeps >= LATE_SWEEPS and listed <= quiet.ever: return      # after the first, only a page that has grown is swept again: one that lists what a sweep of its load has listed has turned over what it shows, or changed back (A11-713)
-        if behind_a_modal_dialog(snap) and not quiet.modal and opened_after_the_read(snap, quiet.t): return      # a notice that opened over the page after the fleet's NVDA reads: the tree has the notice and not the page (A11-606, A11-686)
-        page.state = {'trigger': 'load', 'snap': snap, 't': quiet.t, 'seen': time.time(), 'trees': 1, 'fullest': snap, 'last': snap, 'late': {'quietNodes': quiet.nodes}}
+        if not_what_nvda_reads(snap, quiet): return      # (A11-606, A11-686, A11-935)
+        page.state = self.late_state(snap, quiet)
+
+    def late_state(self, snap, quiet):
+        """The state of a `load` that is opened again by `snap`, to be swept as `late`."""
+        return {'trigger': 'load', 'snap': snap, 't': quiet.t, 'seen': time.time(), 'trees': 1, 'fullest': snap, 'last': snap, 'late': {'quietNodes': quiet.nodes}}
+
+    def sweep_at_rest(self, page, snap):
+        """The test's first key has come to a page whose `load` went quiet, and `snap` is the tree before it: what the page rests on, and what NVDA had read by then. It is swept as a late `load` where it lists something
+        other than the last sweep did, the late sweeps used up or not (A11-935: a slider that stops on its second slide after a round was reported on its fourth). Once a page: `quiet` is cleared by the key."""
+        quiet = page.quiet
+        if not quiet or listed_signature(snap) == quiet.listed or not_what_nvda_reads(snap, quiet): return      # a late state still open then ends as it would have
+        page.state = None      # a late state still open: this tree is what it came to
+        self.schedule_sweep(page, snap, quiet.t, 'load', self.late_state(snap, quiet), 'key', at_rest=True)
 
     def settle_states(self, now):
         """Sweep the states whose page has not changed for STATE_QUIET seconds."""
@@ -1736,8 +1817,9 @@ class Predictor:
         if any(n['role'] in ('dialog', 'alertDialog') for n in page.last['nodes']):
             self.schedule_sweep(page, page.last, page.last['t'], page.sweep_wanted[0]); page.sweep_wanted = None
 
-    def schedule_sweep(self, page, snap, t, trigger, state=None, ended_by=None, about=None, fallback=None):
-        """`state` is the state of the page that ended, for a `load` or a route, and `ended_by` what ended it; `about` and `fallback` are given where a request is made again over another tree (`retried`)."""
+    def schedule_sweep(self, page, snap, t, trigger, state=None, ended_by=None, about=None, fallback=None, at_rest=False):
+        """`state` is the state of the page that ended, for a `load` or a route, and `ended_by` what ended it; `about` and `fallback` are given where a request is made again over another tree (`retried`). `at_rest`: the
+        sweep is to be the last of the load's in the report (`sweep_at_rest`), so a tree that was walked already is told again."""
         if not self.sweeps: return
         walked = self.walked_for(page, snap, trigger)
         key = sweep_key(walked)
@@ -1747,6 +1829,9 @@ class Predictor:
             walk = page.swept[key]      # None: the limit refused this tree, which was told then. A load is never refused
             if walk is None:
                 if trigger != 'load': return
+            elif at_rest:
+                if walk.digest == tree_digest(walked):
+                    self.pending_sweeps.append(Retell(walk, request)); return
             elif not walk.owes(trigger): return
             elif walk.digest == tree_digest(walked): self.share_walk(walk, request); return
         if trigger != 'load':
@@ -1772,7 +1857,11 @@ class Predictor:
         """One pending sweep, over the snapshot it was scheduled with: made here, or sent to the sweeper, which takes one at a time (`on_swept`)."""
         if self.sweeper_lost: self.lose_sweeper()
         if self.sweeping or not self.pending_sweeps: return False
-        walk = self.pending_sweeps.pop(0); snap, walk.snap = walk.snap, None      # the tree is not held for the life of the page
+        walk = self.pending_sweeps.pop(0)
+        if isinstance(walk, Retell):      # not where that walk found next to nothing and a fuller tree's took its place (`retried`): its record comes later
+            if walk.walk.page.swept.get(walk.walk.key) is walk.walk: self.share_walk(walk.walk, walk.requests[0])
+            return True
+        snap, walk.snap = walk.snap, None      # the tree is not held for the life of the page
         self.sweep_count += 1
         if self.sweeper:
             self.sweeping[self.sweep_count] = walk
@@ -1818,7 +1907,7 @@ class Predictor:
 
     def lose_sweeper(self, reason='the sweeper process ended before this state was swept', said=None):
         """The sweeper takes and gives nothing more: the sweeps that are with it, and those that wait, are not made. Said once, as `said` or as the sweeper's end."""
-        lost = [*self.sweeping.values(), *self.pending_sweeps]
+        lost = [walk for walk in [*self.sweeping.values(), *self.pending_sweeps] if walk.found is None]
         self.stats['failedSweeps'] += len(lost); self.sweeping.clear(); self.pending_sweeps.clear()
         if not self.sweeper_lost: self.sweeper_failed(said or f'the sweeper has ended: {len(lost)} sweeps that waited for it are not made, nor is any after them')
         self.sweeper_lost = True
