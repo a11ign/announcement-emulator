@@ -11,6 +11,7 @@
 # A frozen reading reads each page at the viewport its own fleet records say (A11-665; A11-644's way in frozen_pages.sh), from FROZEN_RECORDS_DIR (default $FROZEN_HOME/records), and Foresay's default where there is none.
 # build, read and score each run in a systemd scope of their own under pass_scope.py (A11-874): nothing of theirs is left running however they end, and what a `read` or a `score` that failed wrote is never where a
 # finished one's results are. A `build` that was stopped is refused by `read`.
+# `read` refuses a side and build that the home holds a score of (A11-926): it would remove the reading the score was made from.
 # SHARDS (default 1) deals the pages into that many shards, each its own `playwright test` side by side under `atomaut budget run`, and puts them together as a CI reading's shards are (A11-665: 8 for a Linux reading).
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -162,6 +163,7 @@ read_batches() {
   # Chromium asks systemd, over the session bus, for a scope of its own: out of this one. With no bus it stays.
   export DBUS_SESSION_BUS_ADDRESS=disabled:
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
+  python3 "$HERE/production_exam.py" refuse-scored "$HOME_DIR/score$walk" "$side" "$name"      # before anything is written or removed (A11-926)
   project="$HOME_DIR/projects/$name$walk"; work="$HOME_DIR/batches/$side-$name$walk"; dest="$HOME_DIR/readings$walk/$side/$name"
   pages="$(pages_of_side "$side")"
   rm -rf "${work:?}" "${dest:?}"; mkdir -p "$work/pages"

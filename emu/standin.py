@@ -69,10 +69,11 @@ class PN:
     @property
     def is_leaf(self):
         if not self.kids: return True
+        if self.role == 'image' and self.name(): return True      # a named <img> with children is an image map (A11-909): the fleet's NVDA says one graphic with its name and reads no area (18105, 18125), whatever gecko_ia2.cpp:759 (`isImgMap`) would render under it
         if self.atomic_text_field or self.is_text: return True
         if self.role == 'textField' or self.state.get('richlyEditable'): return False
         if self.role == 'button': return False
-        if self.role == 'image': return self.raw.get('htmlTag') != 'img'      # ax_node.cc:2449: a leaf when role="img"/"image" is the author's. chrome.automation does not expose the role attribute, so it is RECONSTRUCTED: an image that is not an <img> element is an ARIA image (an <img> with children is an image map, which is not a leaf)
+        if self.role == 'image': return self.raw.get('htmlTag') != 'img'      # ax_node.cc:2449: a leaf when role="img"/"image" is the author's. chrome.automation does not expose the role attribute, so it is RECONSTRUCTED: an image that is not an <img> element is an ARIA image (an <img> with children and no name is an image map, which is not a leaf)
         if self.role in ('docCover', 'graphicsSymbol', 'meter', 'scrollBar', 'spinButton', 'slider', 'splitter', 'progressIndicator'): return True
         if self.role in ('checkBox', 'listBoxOption', 'menuListOption', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'popUpButton',
                          'toggleButton', 'radioButton', 'switch', 'tab'):
@@ -91,6 +92,15 @@ class PN:
         if box is None or box.raw.get('htmlTag') not in ('::before', '::after'): return False
         while box is not None and box.role != 'link': box = box.parent
         return box is not None
+
+    def is_unnamed_svg_alone_in_a_link(self):
+        """An `<svg>` of no name that is all a link of no name holds (A11-909): `<a href=...><svg/></a>`. A named or explicitly empty one is not, and nor is one in an `<a>` with no address, which the fleet says as `link` alone."""
+        if self.raw.get('htmlTag') != 'svg' or self.name() is not None: return False
+        box = self
+        while box.parent is not None and len([k for k in box.parent.kids if k.role != 'inlineTextBox']) == 1:
+            box = box.parent
+            if box.role == 'link': return bool(box.raw.get('url')) and not box.raw.get('name')
+        return False
 
     @property
     def pkids(self):
@@ -872,8 +882,8 @@ class Builder:
                             previous = sub
                             sub.attrs['ia2TextStartOffset'] = str(i); sub.attrs['ia2TextWindowHandle'] = str(self.doc_handle); sub.attrs['ia2TextUniqueID'] = str(ID)
                 i += 1
-        elif role == C['ROLE_SYSTEM_GRAPHIC'] and not name and 'IAccessible2::attribute_src' not in a and pn.is_pseudo_element_image_in_link():
-            previous = self.add_text(node, previous, EMPTY_TEXT)      # NOT in gecko_ia2.cpp (A11-765): the image of `a:after { content: url() }` has no name and no source and the tree does not mark it linked; the fleet's NVDA keeps it, a graphic of no text, where the lines below would drop it
+        elif role == C['ROLE_SYSTEM_GRAPHIC'] and not name and 'IAccessible2::attribute_src' not in a and (pn.is_pseudo_element_image_in_link() or pn.is_unnamed_svg_alone_in_a_link()):
+            previous = self.add_text(node, previous, EMPTY_TEXT)      # NOT as the lines below say (A11-765, A11-909): the tree does not mark these images linked (`inLink`, gecko_ia2.cpp:744), so they would be dropped as uninteresting; the fleet's NVDA keeps each, a graphic of no text, as it would an interactive one of no name and no source (gecko_ia2.cpp:1266-1274, 1310-1325)
         elif role == C['ROLE_SYSTEM_GRAPHIC']:      # gecko_ia2.cpp:1257
             if name:
                 previous = self.add_text(node, previous, name)

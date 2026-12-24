@@ -11,6 +11,7 @@
     python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
     python3 production_exam.py exam-pages <frozen-48.json> <records dir> <out dir>                          the 40 of the exam: the lost pages out, a reserve in each one's place (A11-798)
     python3 production_exam.py verdict    <score dir>                                                        the first line of the write-up, and each class over 2% attributed
+    python3 production_exam.py refuse-scored <score dir> <side> <build>                                      exits 1 where the score was made from a reading of that side and build (A11-926)
 
 A box's answers are `[{url, final, status, msg}]`, one for each candidate, `final` null where the box got no answer."""
 import argparse, json, os, re, shutil, subprocess, sys, urllib.parse
@@ -468,6 +469,26 @@ def verdict_text(score):
     return '\n'.join([verdict(list(frozen.values()), list(macos.values())), *classes_over(score, 'frozen', frozen), *classes_over(score, 'macos', macos)])
 
 
+# ---- a scored reading is not read over (A11-926)
+
+def scored_run(score, side, build):
+    """The run of `build` that the score of a side was made from, or None: a side folder with no list of runs was never scored."""
+    round_dir, _ = frozen_pages.round_dirs(score, side)
+    try: runs = load(os.path.join(round_dir, records.RUNS))
+    except FileNotFoundError: return None
+    return next((run for run in runs.values() if run['chromium'] == build), None)
+
+
+def refuse_scored_command(a):
+    run = scored_run(a.score, a.side, a.build)
+    if not run: return 0
+    home, name = os.path.split(a.score)
+    readings = os.path.join(home, name.replace('score', 'readings', 1))
+    print(f"production_exam.py: {a.side} {a.build} is already scored in {a.score}, from the reading of {run['startedAt']} to {run['finishedAt']}. Nothing was read or removed: read into a FROZEN_HOME of its own, "
+          f'or first move {a.score} and {readings} aside together, as score-<why> and readings-<why>.', file=sys.stderr)
+    return 1
+
+
 # ---- the commands
 
 def candidates_command(a):
@@ -517,6 +538,7 @@ COMMANDS = {
     'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
     'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),
     'exam-pages': (exam_pages_command, ('frozen', 'records', 'out')),
+    'refuse-scored': (refuse_scored_command, ('score', 'side', 'build')),
 }
 
 

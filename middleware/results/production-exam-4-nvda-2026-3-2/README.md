@@ -48,3 +48,5 @@ The fall is two pages' Tab walks: 146 of the 169 stops that differ are on 18527 
 None. `fleet-records.tar.gz` holds 54 records, two readings for each page; the old folder holds 52 (18505 and 18527 had one pass each).
 
 **Records replaced by A11-872 (2026-12-22):** 18527 (both passes), with Osano blocked. The job table and the self-agreement figures above are of the records as A11-833 captured them. See [the write-up](../dev-loop/a11-872/README.md).
+
+**Records replaced by A11-919 (2026-12-24):** 18505 (both passes), captured again on worker 0.30.0 (code `8f13ea1a2968b657`, capture protocol 50) with NVDA 2026.3.2, Edge 156.0.4314.42, Windows build 26300.9711 and window 1920x1080, from a copy that stays on its address. The job table and the self-agreement figures above are of the records as A11-833 captured them. See [the write-up](../dev-loop/a11-919/README.md).
