@@ -1,6 +1,6 @@
 // A11-930: when a page adds each click listener, against DOMContentLoaded and load. Nothing of the runtime is used.
 //     node probe_listeners.mjs <project dir with playwright> <url> [seconds after load]
-// Prints one line per element given a click, mousedown or mouseup listener: ms, document state, how it was called, the element and how many elements it holds.
+// Prints one line per click, mousedown or mouseup listener added to an element: ms, document state, how it was called, the element and how many elements it holds.
 import { createRequire } from 'node:module';
 import path from 'node:path';
 

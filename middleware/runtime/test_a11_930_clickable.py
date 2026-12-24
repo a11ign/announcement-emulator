@@ -23,8 +23,9 @@ class ListenersTheCardsGainWhileTheDocumentLoads(unittest.TestCase):
 
 def strings(value):
     if isinstance(value, str): yield value
-    elif isinstance(value, (dict, list)):
-        for each in value.values() if isinstance(value, dict) else value: yield from strings(each)
+    elif isinstance(value, dict): yield from strings(list(value.values()))
+    elif isinstance(value, list):
+        for each in value: yield from strings(each)
 
 
 def clickable_counts(folder, port):

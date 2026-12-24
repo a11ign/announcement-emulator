@@ -19,12 +19,14 @@ No one time against `load` separates what the old records said from what they di
 
 ## The captures
 
-`--passes 2 --steps 600 --probe typing,dialog`, label A11-930, worker code `8f13ea1a2968b657`, NVDA 2026.3.2, Edge 156.0.4314.42, Windows build 26300.9711. Copies of the pages' own snapshots, served on 19NNN and renamed to 18NNN.
+`--passes 2 --steps 600 --probe typing,dialog`, label A11-930, NVDA 2026.3.2, Edge 156.0.4314.42, Windows build 26300.9711. Copies of the pages' own snapshots, served on 19NNN and renamed to 18NNN.
 
-| job | pages | what is kept |
-|---|---|---|
-| `fj-20261224T105526Z-0a85d6` | 18653, 18538, 18706, 18139 (the last two as controls) | 18538, both passes |
-| `fj-20261224T112452Z-3e75a6` | 18653 again, on `a11y-worker-10` and `a11y-worker-11` | 18653, both passes |
+| job | pages | worker (as each record says) | what is kept |
+|---|---|---|---|
+| `fj-20261224T105526Z-0a85d6` | 18653, 18538, 18706, 18139 (the last two as controls) | 0.30.0, code `8f13ea1a2968b657`, protocol 50 | 18538, both passes |
+| `fj-20261224T112452Z-3e75a6` | 18653 again, on `a11y-worker-10` and `a11y-worker-11` | code `e0750baae1d7c498`, protocol 52 | 18653, both passes |
+
+**18653's records are of a newer worker than the fleet's pin.** The two boxes then ran a trial of a newer release (A11-932 moves the fleet from 0.30.0 to 0.30.7; protocol 52 is 0.30.7's), although the job's `manifest.json` lists 0.30.0's code for them. The finding does not rest on it: the first job's 0.30.0 captures of 18653 also held 42 `clickable` strings in each pass.
 
 18653's first pass of the first job ran on `a11y-worker-12` with Edge's "Restore pages" window: that title replaced the page's, so the page was not comparable. Both of its passes were captured again.
 
@@ -41,7 +43,7 @@ The same recordings of pass `owner-4` (`1051bbe`), the same predictor. Old recor
 
 The other listed pages and every other saved page of the pass: no count moved. The one page not compared is 18149, which has no fleet reading on either side.
 
-Each replaced page has one unit fewer in the figure with its new records than with its old ones; which unit, and why, was not examined.
+Each replaced page has one unit fewer in the figure with its new records. Its recorded Tab walk ends one stop earlier: the old walk's last entry, the return to the skip link, is not in the new one. That this is the missing unit is an inference.
 
 ## The other pages
 
