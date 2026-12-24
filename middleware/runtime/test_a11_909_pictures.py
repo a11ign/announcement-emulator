@@ -1,0 +1,126 @@
+"""A11-909: two pictures the fleet's NVDA reads otherwise than Foresay did. An image with an image map is one graphic with its name, and none of its areas is in the buffer (18105, 18125). An unnamed `<svg>` that is all a
+link holds is a graphic of no text in it (18180): its graphics list has `graphic, link`.
+
+The buffer is built by the stand-in alone, from trees made by hand: no NVDA. `WithNvda` puts the focus on an area with NVDA, and is skipped without it."""
+import json, os, pathlib, subprocess, sys, unittest
+
+from test_replay import DOWNLOADS, HAVE, PYTHON
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent.parent / 'emu'))
+import standin
+
+
+def node(role, *kids, **raw):
+    return (dict({'role': role, 'state': {}, 'nameFrom': 'attribute' if raw.get('name') else 'none'}, **raw), kids)
+
+
+def built(*parts):
+    """The buffer's fields under the root of a page that holds `parts`."""
+    flat = []
+    def add(part, depth):
+        raw, kids = part
+        flat.append(dict(raw, ix=len(flat), uid=len(flat) + 1, depth=depth))
+        for kid in kids: add(kid, depth + 1)
+    add(node('rootWebArea', *parts), 0)
+    return standin.Builder(standin.build_platform_tree(flat)).build().root
+
+
+def controls(field):
+    return [field] + [found for kid in getattr(field, 'kids', []) if isinstance(kid, standin.Control) for found in controls(kid)]
+
+
+def of_role(root, role): return [c for c in controls(root) if c.attrs.get('IAccessible::role') == str(standin.CONST[role])]
+def text(field): return field.text if isinstance(field, standin.TextField) else ''.join(text(k) for k in field.kids)
+
+
+def area(name): return node('link', name=name, htmlTag='area', state={'focusable': True, 'linked': True})
+def image(*kids, **raw): return node('image', *kids, htmlTag='img', display='inline', **raw)
+
+
+class AnImageMap(unittest.TestCase):
+    def setUp(self): self.root = built(image(area('North'), area('South'), name='Map of states', url='http://x/map.png'))
+
+    def test_it_is_a_graphic_with_its_name(self):
+        self.assertEqual([text(g) for g in of_role(self.root, 'ROLE_SYSTEM_GRAPHIC')], ['Map of states'])
+
+    def test_its_areas_are_not_in_the_buffer(self):
+        self.assertEqual(of_role(self.root, 'ROLE_SYSTEM_LINK'), [])
+
+    def test_one_in_editable_content_is_one_graphic_too(self):
+        root = built(image(area('North'), name='Map', state={'richlyEditable': True, 'editable': True}))
+        self.assertEqual(of_role(root, 'ROLE_SYSTEM_LINK'), [])
+
+    def test_one_with_no_name_keeps_its_areas(self):
+        self.assertEqual(len(of_role(built(image(area('North'))), 'ROLE_SYSTEM_LINK')), 1)
+
+    def test_an_image_without_a_map_is_as_it_was(self):
+        self.assertEqual(text(built(image(name='Logo'))), 'Logo')
+
+
+def svg(**raw): return node('image', htmlTag='svg', display='block', **raw)
+def link(*kids, url='http://x/shop', **raw): return node('link', *kids, htmlTag='a', url=url, state={'focusable': True, 'linked': True}, **raw)
+
+
+class AnUnnamedSvgInALink(unittest.TestCase):
+    def graphics(self, *parts): return [text(g) for g in of_role(built(*parts), 'ROLE_SYSTEM_GRAPHIC')]
+
+    def test_it_is_a_graphic_of_no_text(self):
+        self.assertEqual(self.graphics(link(svg())), [standin.EMPTY_TEXT])
+
+    def test_it_is_one_in_a_box_that_holds_nothing_else(self):
+        self.assertEqual(self.graphics(link(node('genericContainer', svg(), htmlTag='span', display='inline'))), [standin.EMPTY_TEXT])
+
+    def test_one_beside_other_content_stays_out(self):
+        self.assertEqual(self.graphics(link(svg(), node('staticText', name='Shop'))), [''])
+
+    def test_one_in_a_link_with_a_name_of_its_own_is_not_rendered(self):
+        self.assertEqual(self.graphics(link(svg(), name='Shop')), [])
+
+    def test_one_named_empty_stays_out(self):
+        self.assertEqual(self.graphics(link(svg(nameFrom='attributeExplicitlyEmpty'))), [''])
+
+    def test_one_in_a_link_with_no_address_stays_out(self):
+        self.assertEqual(self.graphics(link(svg(), url='')), [''])
+
+    def test_one_outside_a_link_stays_out(self):
+        self.assertEqual(self.graphics(node('paragraph', svg(), display='block')), [''])
+
+    def test_an_unnamed_picture_that_is_no_svg_stays_out(self):
+        self.assertEqual(self.graphics(link(node('image', htmlTag='canvas'))), [''])
+
+
+FOCUS_ON_AN_AREA = """import json, sys
+sys.path.insert(0, '.')
+import predict
+top = json.load(open('fixtures/pseudo-element-image/snapshot.json'))
+nodes = top['nodes']
+def add(like, depth, above, **changed):
+    made = dict(next(n for n in nodes if n['role'] == like), ix=len(nodes), uid=9000 + len(nodes), backendId=9000 + len(nodes), depth=depth, childrenIx=[], **changed)
+    nodes.append(made); above['childrenIx'] = above.get('childrenIx', []) + [made['ix']]
+    return made
+image = add('image', 2, nodes[1], htmlTag='img', name='Map of states', nameFrom='attribute', url='http://fixture.invalid/map.png')
+area = add('link', 3, image, htmlTag='area', name='North', nameFrom='attribute', url='http://fixture.invalid/north', state={'focusable': True, 'linked': True})
+records = []
+predict.boot_nvda()
+predictor = predict.Predictor(records.append, sweeps=False)
+there = dict(t=top['t'], tag='area', names=['North'], backendNodeId=area['backendId'], url=top['url'], pageUrl=top['url'], page=top['page'])
+predictor.on_snapshot(dict(top, focusIx=0))
+predictor.on_page_event(dict(there, e='focusin', t=top['t'] + 1001))
+predictor.on_snapshot(dict(top, focusIx=area['ix'], t=top['t'] + 1100, seq=top['seq'] + 1))
+predictor.finish()
+print(json.dumps({'said': [r['text'] for r in records if r['kind'] == 'speech' and r['cause'] == 'focus'], 'index': predictor.doc.obj(area['ix']).IAccessibleObject.indexInParent}))"""
+
+
+@unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
+class WithNvda(unittest.TestCase):
+    def test_an_area_that_takes_the_focus_is_still_found_and_told(self):
+        out = subprocess.run([str(PYTHON), '-I', '-c', FOCUS_ON_AN_AREA], cwd=HERE, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        found = json.loads(out.stdout.splitlines()[-1])
+        self.assertEqual(len(found['said']), 1, found)
+        self.assertIn('North, link', found['said'][0])
+        self.assertEqual(found['index'], -1)      # it is in no node's children, and asking where it is does not fail
+
+
+if __name__ == '__main__': unittest.main()

@@ -72,7 +72,7 @@ class Facade(boot._IAccessible2_2, boot.IUnknown):
     @property
     def indexInParent(self):
         p = self.pn.parent
-        return p.pkids.index(self.pn) if p else -1
+        return p.pkids.index(self.pn) if p and self.pn in p.pkids else -1      # an area of an image map that is one graphic takes the focus and is in no node's children (A11-909)
     @property
     def groupPosition(self): return self.pn.group_position()
     @property
