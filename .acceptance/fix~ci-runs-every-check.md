@@ -11,5 +11,5 @@ The command needs Python and the middleware's own packages. Whether the four pro
 Acceptance:
 
 ```bash
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_replay_pass.py' && cd middleware && pnpm install --frozen-lockfile && node --test src/ci-shape.test.ts
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_replay_pass.py' && cd middleware && pnpm install --frozen-lockfile && pnpm exec rstest run src/ci-shape.test.ts
 ```
