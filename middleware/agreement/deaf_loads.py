@@ -12,6 +12,7 @@ import argparse, collections, itertools, json, os, socket, subprocess, sys, thre
 MIDDLEWARE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(MIDDLEWARE, 'runtime'))
 import cdp
+import devtools
 
 OPEN_LIMIT = 45.0      # seconds the browser has to open, load or close a page: a page the runtime holds and never lets go is not waited for without end
 DRAIN_LIMIT = 2.0      # seconds the reads still in flight as a page closes are waited for
@@ -126,7 +127,7 @@ class Watched(cdp.Cdp):
 
     def __init__(self, port):
         self.load = Load(); self.connected = threading.Event()
-        super().__init__(port, self._event, self._tree, on_connect=self.connected.set, on_read_failed=self._failed)
+        super().__init__(devtools.AtPort(port), self._event, self._tree, on_connect=self.connected.set, on_read_failed=self._failed)
 
     def _event(self, event):
         if event.get('e') == 'keydown': self.load.keys.append(event.get('page'))

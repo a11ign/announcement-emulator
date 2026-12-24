@@ -10,7 +10,7 @@ Each page's tree is read and converted in a process of its own (page_reader.py, 
 import datetime, json, math, os, re, sys, threading, time
 
 import focus_tree, frame_tree, page_reader
-from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools, connect
+from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools
 from predict import is_time      # what the predictor orders events by
 
 # How far a page's `Date.now()` may be from the runtime's receipt of its event and still be the real clock. The delivery of the binding call takes tens of milliseconds, and a page that is busy, or a runtime that is reading a
@@ -421,13 +421,13 @@ PROFILE_LOG = os.environ.get('AE_PROFILE')      # a file to append one line to f
 
 
 def browser_build(version):
-    """The Chromium build a browser names in `/json/version`'s `Browser` field ('HeadlessChrome/156.0.8078.4', 'Chrome/156.0.8078.4', 'Edg/155.0.4283.1'), or None when it names none."""
+    """The Chromium build a browser names in `Browser.getVersion`'s `product`, or `/json/version`'s `Browser` ('HeadlessChrome/156.0.8078.4', 'Chrome/156.0.8078.4', 'Edg/155.0.4283.1'), or None when it names none."""
     found = re.search(r'/(\d+\.\d+\.\d+\.\d+)\b', version or '')
     return found.group(1) if found else None
 
 
 class Cdp(Devtools):
-    """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser listening on `port`. Reconnects when the browser is launched again (a Playwright worker is restarted).
+    """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser that `finder` connects to (`own_browser.OwnBrowser`, or `devtools.AtPort`). Reconnects when the browser is launched again (a Playwright worker is restarted).
 
     It is also where the trees come from (axtree.py, the only tree source): each note that a page changed makes it read the page's accessibility tree and
     DOM through the same port (incremental.py: whole, or from what changed when only the focus did), and `on_tree(snapshot)` is called with the node list the emulator reads. With `verify`, each incremental read is
@@ -438,21 +438,23 @@ class Cdp(Devtools):
     is written from this process; `reads['inProcess']` counts the trees read here."""
     on_facts = None      # until `__init__` says otherwise
 
-    def __init__(self, port, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None):
-        self.port, self.on_event, self.on_attach, self.on_tree, self.on_connect = port, on_event, on_attach, on_tree, on_connect
+    def __init__(self, finder, on_event, on_tree, on_attach=lambda target, browser: None, on_connect=lambda: None, verify=False, on_verify=lambda body: None, on_read_failed=lambda body: None, on_facts=None):
+        self.finder, self.on_event, self.on_attach, self.on_tree, self.on_connect = finder, on_event, on_attach, on_tree, on_connect
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.on_facts, self.facts_asked = on_facts, {}      # `facts_asked`: session -> the root of the document whose facts have been asked for
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
         self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
         self.frames = {}; self.frame_count = {}; self.focus_frame = {}      # frames: a frame's session -> {'page': the page's session, 'id': the frame's id, 'number': its number in the page}; frame_count: a page's session -> how many frames it has had; focus_frame: a page's session -> the session of the frame that has the focus
-        self.page_readers = None if RAW_LOG or CONVERSATION_LOG else page_reader.PageReaders(page_reader.command(port, verify))
+        self.page_readers = None if RAW_LOG or CONVERSATION_LOG else page_reader.PageReaders(page_reader.command(verify))
         self.thread = threading.Thread(target=self._run, daemon=True, name='cdp'); self.thread.start()
         self.trees = threading.Thread(target=self._trees, daemon=True, name='trees'); self.trees.start()
 
     def _connect(self):
-        ws, version = connect(self.port, lambda: self.stopped)
-        if ws: self.browser = browser_build(version.get('Browser'))      # the build that is running, which is not always the one Playwright's browsers.json names (a team's channel or executablePath)
+        ws, product, address = self.finder.connect(lambda: self.stopped)
+        if ws:
+            self.browser = browser_build(product)      # the build that is running, which is not always the one Playwright's browsers.json names (a team's channel or executablePath)
+            if self.page_readers: self.page_readers.browser = address      # before any page of it is attached, so before any reader is given one
         return ws
 
     def _run(self):
@@ -460,7 +462,7 @@ class Cdp(Devtools):
             self.ws = self._connect()
             if self.ws is None: return
             self.installed.clear(); self.target_of.clear(); self.url_of.clear(); self.frames.clear(); self.frame_count.clear(); self.focus_frame.clear(); self.generation += 1
-            if self.page_readers and self.generation > 1: self.page_readers.restart()      # the first browser is the one the spare is connecting to
+            if self.page_readers and self.generation > 1: self.page_readers.restart()      # the processes of the browser before are of no use
             with self.wake: self.wanted.clear()      # the tree reader takes from it under this lock
             try:
                 self.on_connect()
