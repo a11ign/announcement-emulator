@@ -12,6 +12,21 @@ class InlineScripts(unittest.TestCase):
                 self.assertEqual(cut_pages.INLINE_SCRIPT.sub('', f'<script>a(){end}<p>kept</p><script>b()</script>'), '<p>kept</p>')
 
 
+class AddedScripts(unittest.TestCase):
+    def served(self, **entry):
+        handler = cut_pages.Handler.__new__(cut_pages.Handler)
+        with mock.patch.object(handler, 'entry', return_value=entry), mock.patch.object(cut_pages.frozen.SnapshotHandler, 'with_scripts', lambda _, body: body):
+            return handler.with_scripts(b'<html><head></head><body></body></html>').decode()
+
+    def test_each_entry_adds_its_own_script_with_its_selectors(self):
+        self.assertIn('"zz-"', self.served(label=True))
+        self.assertIn('S=["footer", "body"];', self.served(mark=['footer', 'body']))
+        self.assertIn('S="body > div";', self.served(poke='body > div'))
+
+    def test_an_entry_that_asks_for_none_serves_the_page_as_it_is(self):
+        self.assertEqual(self.served(), '<html><head></head><body></body></html>')
+
+
 class Reports(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
