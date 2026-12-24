@@ -388,6 +388,18 @@ test("the sample suite is held by the gate: its job runs its tests, and its type
   assert.deepEqual((JSON.parse(ignores[1]!) as string[]).filter((entry) => entry.includes("sample-suite")), []);
 });
 
+test("in CI the sample suite's log names each test it runs: Playwright adds only dots to reporters that print nothing (A11-921)", () => {
+  const config = join(REPOSITORY, "middleware", "sample-suite", "base.config.ts");
+  const print = `import(${JSON.stringify(config)}).then(({ config }) => console.log(JSON.stringify(config.reporter.map(([name]) => name))))`;
+  const reportersWith = (CI: string): string[] => {
+    const run = spawnSync(process.execPath, ["-e", print], { encoding: "utf8", env: { ...process.env, CI, SAMPLE_SUITE_PORT: "1" } });
+    assert.equal(run.status, 0, run.stderr);
+    return JSON.parse(run.stdout) as string[];
+  };
+  assert.deepEqual(reportersWith("true"), ["list", "html", "json"]);
+  assert.deepEqual(reportersWith(""), ["html", "json"]);
+});
+
 test("gate accepts success only, so a heavy job added to its needs later that a path filter skips would fail it", () => {
   const script = stepsOf(workflow("ci.yml").jobs!.gate!)[0]!.run!;
   assert.match(script, /!= "success"/);
