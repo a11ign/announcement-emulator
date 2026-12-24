@@ -39,7 +39,18 @@ The 25 pages are the ticket's 13 and 12 pages with no miss in `owner-4` whose sa
 | 18150 | 142/142 (99.3%) | 142/142 (99.3%) |
 | 18511 | 223/226 (99.6%) | 224/226 (99.6%) |
 
-The three pages in the second table were read a second time, because the first reading had a unit that one build missed and the other did not: 18141 on 160 (205 of 211, 210 again), 18150 on 159 (140 of 142, 142 again) and 18511. In the second reading 18141 on 159 has one unit fewer than before (209 of 211: a Tab stop counted as out of order), which it did not have in the first. No page was worse in both readings.
+The three pages in the second table were read a second time, because the first reading had a unit that one build missed and the other did not: 18141 on 160 (205 of 211, then 210), 18150 on 159 (140 of 142, then 142) and 18511.
+
+## 18141: its misses are not made by this change
+
+18141 lost units in one reading of each build. Both misses happen without the change.
+
+| miss | with the change | without it |
+|---|---|---|
+| 160: form fields 0 and 20, graphic 0, heading 0, link 0 (205 of 211) | first reading; not the second | read again with both identity settings taken out of the `corpus` project (same build, same stand-in): 205 of 211, the same five units, while 159 scored 210. Passes `owner-2` (159) and `owner-3` (160) missed these five too |
+| 159: Tab stop 40 counted out of order (209 of 211) | second reading; not the first | passes `a833-1` (160) and `a11-809-4b`, `-4r`, `-4s` (159), all made before this ticket, count the same Tab stop as out of order |
+
+One reading was made without the settings. The 159 miss was not reproduced in it: the evidence for that one is the earlier passes.
 
 ## What is left for step 2
 
