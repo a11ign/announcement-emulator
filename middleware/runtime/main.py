@@ -1,14 +1,15 @@
 """The runtime process (A11-208): started by the middleware, one for each Playwright worker, it reads the accessibility tree and what the test's browser reports (through the browser's DevTools port: cdp.py, axtree.py) and writes predicted speech as JSON lines.
 
-    python -I main.py --port <collector port> --cdp <the browser's DevTools port> [--no-sweeps] [--verify] [--report-focus]
+    python -I main.py (--browser-mark <mark> --profiles <folder> | --cdp <the browser's DevTools port>) [--port <collector port>] [--no-sweeps] [--verify] [--report-focus]
 
 stdout carries the protocol and nothing else (NVDA's own prints go to stderr):
-    {"type": "ready", "bootMs": n}                              once NVDA is up and the collector is listening
+    {"type": "ready", "bootMs": n}                              once NVDA is up (and the collector is listening, where there is one)
     {"type": "record", "rec": {...}}                            each prediction, as it is made: kind is speech, observe, sweep, sweep-skipped or flag
     {"type": "drained", "id": n, "stats": {...}}                the answer to a drain
 The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no-sweeps`: a sweep in this one would hold up the reading of every tree.
 stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags), {"cmd": "quit"}.
 The end of stdin is a quit, and the process is ended END_WAIT seconds after it whatever it is doing, a drain too: a test process that was killed leaves no runtime behind (A11-871). A quit alone sets no clock.
+The middleware gives a mark, and the browser is found by it (own_browser.py). `--cdp` and `--port` are for the tests and the fixtures' recordings: nothing in a run posts to the collector (the page's listener speaks through a DevTools binding), so the middleware starts none (A11-945).
 AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646).
 
 This is GPL code, as the emulator is. The middleware that starts it is a separate program and never imports it (ADR 0047, Decision 3).
@@ -38,6 +39,23 @@ def start_record(kind, body, arrived_at):
 class Collector(http.server.ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+
+def start_collector(port, inbox):
+    """The collector listening on `port`, or None where no port is given."""
+    if port is None: return None
+    server = Collector(('127.0.0.1', port), make_handler(inbox)); threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def browser_finder(args):
+    """Where the runtime's browser is found, or None for a run with none."""
+    if args.browser_mark:
+        import own_browser
+        return own_browser.OwnBrowser(args.browser_mark, args.profiles)
+    if not args.cdp: return None
+    import devtools
+    return devtools.AtPort(args.cdp)
 
 
 def may_sweep(cdp_busy, awaiting_tree, held):
@@ -251,12 +269,12 @@ class RecordedTime:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int, required=True); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure')
+    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int); ap.add_argument('--cdp', type=int, default=0); ap.add_argument('--browser-mark'); ap.add_argument('--profiles', help='the folder Playwright makes its browser profiles in'); ap.add_argument('--no-sweeps', action='store_true'); ap.add_argument('--verify', action='store_true', help='read each page from scratch after every incremental read of its tree and record where the two differ (a `verify` record)'); ap.add_argument('--report-focus', action='store_true', help='also record what NVDA+Tab says for each focus move (the fleet probe\'s phrase), for the agreement measure')
     args = ap.parse_args()
     protocol = os.fdopen(os.dup(1), 'w', buffering=1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a record
     def send(message): protocol.write(json.dumps(message, separators=(',', ':')) + '\n'); protocol.flush()
     inbox = queue.Queue()
-    server = Collector(('127.0.0.1', args.port), make_handler(inbox)); threading.Thread(target=server.serve_forever, daemon=True).start()
+    server = start_collector(args.port, inbox)
     def command(line):
         if line.strip(): inbox.put(('cmd', json.loads(line), time.time()))
     read_input(command, lambda: inbox.put(('cmd', {'cmd': 'quit'}, time.time())), END_WAIT)
@@ -267,9 +285,10 @@ def main():
     if record: predict.time = RecordedTime(record)
     predictor = predict.Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper)
     cdp = None
-    if args.cdp:
+    finder = browser_finder(args)
+    if finder:
         import cdp as cdp_module
-        cdp = cdp_module.Cdp(args.cdp, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
+        cdp = cdp_module.Cdp(finder, lambda ev: inbox.put(('page', ev, time.time())), lambda snap: inbox.put(('snap', snap, time.time())),
                              on_attach=lambda target, browser: inbox.put(('attached', {'target': target, 'browser': browser}, time.time())), verify=args.verify, on_verify=lambda body: inbox.put(('verify', {'t': round(time.time() * 1000), **body}, time.time())),
                              on_connect=lambda: inbox.put(('ready', {'t': round(time.time() * 1000)}, time.time())), on_read_failed=lambda body: inbox.put(('failed', body, time.time())),
                              on_facts=(lambda body: inbox.put(('facts', body, time.time()))) if args.report_focus else None)
@@ -323,7 +342,7 @@ def main():
     if cdp: cdp.stop()      # the reader processes end meanwhile with the sweeper: they are all given the 3 s before the middleware kills this process
     if sweeper: sweeper.close()
     if cdp: cdp.join()
-    server.shutdown()
+    if server: server.shutdown()
 
 
 def open_recording(args):

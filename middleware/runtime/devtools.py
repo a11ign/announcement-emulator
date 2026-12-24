@@ -8,14 +8,19 @@ PAGE_CLOSED = 'the page was closed'
 BROWSER_GONE = 'the browser went away'
 
 
-def connect(port, stopped):
-    """A WebSocket to the browser listening on `port` and what `/json/version` says of it, as soon as it answers; (None, None) once `stopped()`."""
-    while not stopped():
-        try:
-            version = json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json/version', timeout=1))
-            return WebSocket(version['webSocketDebuggerUrl']), version
-        except (OSError, ValueError, KeyError): time.sleep(0.02)      # Playwright makes its first page a few hundred ms after the browser starts; this is there before it
-    return None, None
+class AtPort:
+    """Where `Cdp` finds its browser when it is told a port (the tests, the fixtures' recordings, agreement/deaf_loads.py): whatever listens there. The middleware never does this (own_browser.py)."""
+    def __init__(self, port): self.port = port
+
+    def connect(self, stopped):
+        """(socket, what `/json/version` names the browser, its address) as soon as it answers; (None, None, None) once `stopped()`."""
+        while not stopped():
+            try:
+                version = json.load(urllib.request.urlopen(f'http://127.0.0.1:{self.port}/json/version', timeout=1))
+                address = version['webSocketDebuggerUrl']
+                return WebSocket(address), version.get('Browser'), address
+            except (OSError, ValueError, KeyError): time.sleep(0.02)      # Playwright makes its first page a few hundred ms after the browser starts; this is there before it
+        return None, None, None
 
 
 class Devtools:

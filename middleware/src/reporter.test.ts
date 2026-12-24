@@ -1,12 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { FullConfig } from "@playwright/test/reporter";
 import AnnouncementsReporter from "./reporter.ts";
+import { RUN_ENV } from "./run.ts";
 import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "./label.ts";
 
-interface Worker { lost?: number; failedSweeps?: number; skippedSweeps?: number; failure?: string; bootMs?: number; heard?: { page: number; t: number | null; url: string | null; keys: number; focusMoves: number }[]; pressed?: number; tests?: number; records?: Record<string, unknown>[] }
+interface Worker { lost?: number; failedSweeps?: number; skippedSweeps?: number; failure?: string; bootMs?: number; heard?: { page: number; t: number | null; url: string | null; keys: number; focusMoves: number }[]; pressed?: number; tests?: number; records?: Record<string, unknown>[]; opened?: boolean }
 
 /** `n` steps of Playwright's own form of a press. */
 const pressSteps = (n: number) => Array.from({ length: n }, () => ({ category: "pw:api", title: 'Press "Tab"', params: { key: "Tab" }, steps: [] }));
@@ -16,7 +18,7 @@ async function endOfRun(workers: Worker[]) {
   const reporter = new AnnouncementsReporter({ bundle: "/no/bundle" });
   const dir = mkdtempSync(join(tmpdir(), "ae-reporter-"));
   const runtimes = workers.map((worker) => ({ bootMs: worker.bootMs ?? 1, failure: worker.failure ?? null, records: worker.records ?? [{ kind: "start", what: "devtools", t: 0 }], ready: Promise.resolve(1), drain: async () => ({ lostEvents: worker.lost, failedSweeps: worker.failedSweeps, skippedSweeps: worker.skippedSweeps, ...(worker.heard ? { heard: worker.heard } : {}) }), stop: async () => {} }));
-  const seen = workers.flatMap((worker, w) => Array.from({ length: worker.tests ?? 1 }, (_, i) => ({ test: { annotations: [] as { type: string; description: string }[] }, result: { attachments: [] as { name: string; body: Buffer }[], steps: pressSteps(worker.pressed ?? 0) }, worker: w, window: { title: `t${w}${i ? `.${i}` : ""}`, start: i * 100000, end: i * 100000 + 1 } })));
+  const seen = workers.flatMap((worker, w) => Array.from({ length: worker.tests ?? 1 }, (_, i) => ({ test: { annotations: [] as { type: string; description: string }[] }, result: { attachments: [] as { name: string; body: Buffer }[], workerIndex: w, steps: [...(worker.opened ? [{ category: "pw:api", title: "Create page" }] : []), ...pressSteps(worker.pressed ?? 0)] }, worker: w, window: { title: `t${w}${i ? `.${i}` : ""}`, start: i * 100000, end: i * 100000 + 1 } })));
   Object.assign(reporter, { dir, runtimes, seen });
   const said: string[] = [], log = console.log, error = console.error;
   console.log = console.error = (line: string) => { said.push(line); };
@@ -129,4 +131,51 @@ test("the terminal names at most 5 tests that are nearly silent and then counts 
 
 test("the closing line puts the count beside the events not told", async () => {
   assert.match((await endOfRun([{ ...deaf, lost: 4 }])).said, /0 flags, 4 events not told, 1 test nearly silent \(see run\.json\);/);
+});
+
+const NOT_REACHED = "Foresay did not reach this test's browser, so no speech is predicted here. Do not read this as a page with nothing to announce.";
+
+test("a test whose browser was never reached says so under its name, in its JSON, its annotations, run.json, the closing line and the terminal (A11-945)", async () => {
+  const { run, said, texts, jsons, annotations } = await endOfRun([{ opened: true, records: [] }, { opened: true, records: [{ kind: "start", what: "tree-source", t: 0 }] }]);
+  assert.deepEqual(texts[0]!.split("\n").slice(1, 3), ["test: t0", `WARNING: ${NOT_REACHED}`]);
+  assert.equal(jsons[0].browserNotReached, true);
+  assert.deepEqual(annotations[0], [{ type: ANNOTATION, description: `browser-not-reached: ${NOT_REACHED}` }]);
+  assert.doesNotMatch(texts[1]!, /did not reach/);
+  assert.equal("browserNotReached" in jsons[1], false);
+  assert.equal(run.browserNotReachedTests, 1);
+  assert.match(said, /2 tests, 0 flags, 1 test with no browser reached \(see run\.json\);/);
+  assert.match(said, /foresay: "t0": Foresay did not reach this test's browser/);
+});
+
+test("a test of a runtime that failed is not said to have an unreached browser: the failure is what the report says", async () => {
+  const { run, texts } = await endOfRun([{ opened: true, records: [], failure: "the runtime exited 1" }]);
+  assert.doesNotMatch(texts[0]!, /did not reach this test's browser/);
+  assert.equal(run.browserNotReachedTests, 0);
+});
+
+test("the terminal names at most 5 tests with no browser reached and then counts the rest", async () => {
+  const { said } = await endOfRun([{ opened: true, records: [], tests: 7 }]);
+  assert.equal(said.split("\n").filter((line) => /^foresay: "t0/.test(line)).length, 5);
+  assert.match(said, /foresay: and 2 more tests did not reach their browser/);
+});
+
+test("each worker slot of a run has a mark of its own, two runs share none, and no port is published (A11-945)", async () => {
+  const bundle = mkdtempSync(join(tmpdir(), "ae-reporter-bundle-"));
+  mkdirSync(join(bundle, "python", "bin"), { recursive: true });
+  writeFileSync(join(bundle, "python", "bin", "python3"), `#!/bin/sh\necho '{"type":"ready","bootMs":1}'\nread line\n`, { mode: 0o755 });
+  const before = process.env[RUN_ENV];
+  const published = async () => {
+    const reporter = new AnnouncementsReporter({ bundle });
+    await reporter.onBegin({ rootDir: mkdtempSync(join(tmpdir(), "ae-reporter-run-")), workers: 2 } as FullConfig);
+    const run = JSON.parse(process.env[RUN_ENV]!) as { marks: string[] };
+    await Promise.all((reporter as unknown as { runtimes: { ready: Promise<number>; stop(): Promise<void> }[] }).runtimes.map(async (r) => { await r.ready; await r.stop(); }));
+    return run;
+  };
+  try {
+    const first = await published(), second = await published();
+    assert.equal(new Set([...first.marks, ...second.marks]).size, 4);
+    assert.equal("ports" in first, false);
+  } finally {
+    if (before === undefined) delete process.env[RUN_ENV]; else process.env[RUN_ENV] = before;
+  }
 });

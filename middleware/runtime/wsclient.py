@@ -5,6 +5,10 @@ from urllib.parse import urlsplit
 GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 
 
+class Refused(ConnectionError):
+    """An answer that says no: the address is served, and not as this runtime asked it."""
+
+
 class WebSocket:
     def __init__(self, url, timeout=5.0):
         u = urlsplit(url)
@@ -19,7 +23,7 @@ class WebSocket:
             if not chunk: raise ConnectionError('the browser closed the connection during the handshake')
             head += chunk
         head, self._buffer = head.split(b'\r\n\r\n', 1)
-        if b' 101 ' not in head.split(b'\r\n', 1)[0]: raise ConnectionError(head.split(b'\r\n', 1)[0].decode(errors='replace'))
+        if b' 101 ' not in head.split(b'\r\n', 1)[0]: raise Refused(head.split(b'\r\n', 1)[0].decode(errors='replace'))
         expected = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
         if expected.lower().encode() not in head.lower(): raise ConnectionError('the handshake answer does not carry the key it should')
         self.sock.settimeout(None)
