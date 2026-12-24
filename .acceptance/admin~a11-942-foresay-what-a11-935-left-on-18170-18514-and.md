@@ -7,5 +7,5 @@ The command builds NVDA's source and the bundle's Python (as CI's `runtime-nvda`
 Acceptance:
 
 ```bash
-d="$(mktemp -d)" && middleware/bundle/build.sh linux-x64 "$d/bundle" --full-dir "$d/full" --layout-only && cd middleware/runtime && out="$(EMU_DOWNLOADS="$d/full" python3 -B -m unittest -v test_a11_942_boxes_state 2>&1)" && echo "$out" && ! echo "$out" | grep -q skipped
+sh -c 'd="$(mktemp -d)" && middleware/bundle/build.sh linux-x64 "$d/bundle" --full-dir "$d/full" --layout-only && cd middleware/runtime && out="$(EMU_DOWNLOADS="$d/full" python3 -B -m unittest -v test_a11_942_boxes_state 2>&1)" && echo "$out" && ! echo "$out" | grep -q skipped'
 ```
