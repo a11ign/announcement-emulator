@@ -37,7 +37,7 @@ The probe was captured by the current worker, which opens a blank page, navigate
 
 ## The two rules
 
-Replays of `pass-owner-3` (recorded at `3542d93`), and of A11-909's own reading for 19000 with `results/production-exam-7 snapshots=production-exam-7` added to a scratch copy of `rounds.txt`, as its fingerprint holds. The code is `main` at `ac2344a`, with `sample-suite/base.config.ts` of the scratch copy put back to `5ea1459`'s, which the fingerprint asks for (A11-921 changed its CI reporter). "Without" is that `main` with no special case for a tree read while loading (A11-883's rule). "Recorded" is the reading itself, older than A11-909. No code changed, so before and after are both the `main` columns.
+Replays of `pass-owner-3` (recorded at `3542d93`), and of A11-909's own reading for 19000 with `results/production-exam-7 snapshots=production-exam-7` added to a scratch copy of `rounds.txt`, as its fingerprint holds. The code is `main` at `ac2344a`, with `sample-suite/base.config.ts` of the scratch copy put back to `5ea1459`'s, which the fingerprint asks for (A11-921 changed its CI reporter). "Without" is that `main` with no special case for a tree read while loading (A11-883's rule). "Recorded" is the reading itself, older than A11-909. No code changed, so before and after are both the `main` columns. Scored with the agreement code at `ac2344a`; #280 has since changed how lists and frames are counted, and these counts are not rescored.
 
 Agreed units of compared units:
 
