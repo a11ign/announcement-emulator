@@ -33,7 +33,9 @@ On other pages the two captures of one pair disagree, minutes apart, with the sa
 
 **Proven:** the anchors are links in the browser's loaded tree, the fleet has read such an anchor, and two captures of one page can disagree on it. So whether the fleet says the link does not follow from the page's content alone.
 
-**Likely, not proven:** that it is timing. NVDA's buffer does not act on a role change: `IA2_EVENT_ROLE_CHANGED` is not among the events `renderThread_winEventProcHook` handles (`nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`, read at `release-2026.3.2`). A buffer that rendered an anchor before its listener was added would keep it as it was. The order of "rendered" and "listener added" was not observed on a fleet box.
+**Likely, not proven:** that it is timing, between NVDA rendering an anchor into its buffer and the page adding the listener. The order of the two was not observed on a fleet box.
+
+**Not established:** how an anchor rendered too early would stay as it was. `IA2_EVENT_ROLE_CHANGED` is not among the events `renderThread_winEventProcHook` handles (`nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`, read at `release-2026.3.2`), so that event alone renders nothing again. Whether Chromium sends another event, one NVDA does handle, along with this role change was not looked into. `predict.py` assumes it does (`role` is in `RAISES_AN_EVENT`, A11-883).
 
 ## The rule that was rejected
 
@@ -41,6 +43,6 @@ Keeping the role an anchor had in the loading tree would fix 18174 and break 185
 
 Also not done, and why:
 
-* **The 2 units stay missed and stay in the figure.** Both captures now scored agree with each other, and taking the units out because the answer is inconvenient would change the measure.
+* **The 2 units stay missed and stay in the figure.** They are, on build 160, the links-list row of the fleet's first element on 18174 and the fleet's row 91, which the step-limited walk no longer reaches ([figure](../a11-869/figure.md)). Both captures now scored agree with each other, and taking the units out because the answer is inconvenient would change the measure.
 * **No page-specific exception.**
 * **The fleet's captures are not made to wait for such listeners.** That is the capture side's (`screenreader-worker`), worth it only if more units turn on it.
