@@ -10,7 +10,7 @@
     python3 replay_pass.py only-recorded <readings dir>                 the pages an `--only --record` reading was of (only.txt beside its recordings), or nothing
     python3 replay_pass.py finish <out dir> <readings dir> <seconds> <replay seconds> [--full <why>]   marks <out dir>/pass.json as a replay pass
     python3 replay_pass.py equal <live out dir> <replay out dir>       exit 0 only when the figure and every unit of the two passes are equal
-    python3 replay_pass.py diff-records <records.json> <replayed records.json>   where two lists of records first differ, ignoring the times measured (`ms`)
+    python3 replay_pass.py diff-records <records.json> <replayed records.json>   where two lists of records (each a list, or a `replay.py --out` file) first differ, ignoring the times measured (`ms`)
     python3 replay_pass.py rebuild-check <readings dir> <work dir>     the reports of the recorded batches made again from their own records, which must be the reports as they were
 
 What is capture and what is predictor, and the rule for a pass, are in results/dev-loop/replay.md. The recordings hold third parties' pages: they stay under $DEV_LOOP_HOME and are never committed (ADR 0047).
@@ -389,6 +389,14 @@ def diff_records(live, replayed, limit=5):
     return lines
 
 
+def load_records(path):
+    """The list of records in a file: a worker's `records-<i>.json` is the list, and what `replay.py --out` writes holds it as `records` (A11-841)."""
+    held = loop.load(path)
+    records = held.get('records') if isinstance(held, dict) else held
+    if not isinstance(records, list): raise SystemExit(f'{path}: no list of records')
+    return records
+
+
 def rebuild_check_command(readings, work):
     """Each recorded batch's report made again from the records its own run wrote (`records-<i>.json`), which must be the batch's report: the check that `replay_report.mjs` writes a report as the reporter does."""
     lines = []
@@ -432,7 +440,7 @@ def main(argv):
         print('\n'.join(lines) if lines else 'equal: the figure and every unit of the two passes are the same')
         return 1 if lines else 0
     elif a.command == 'diff-records':
-        lines = diff_records(loop.load(a.live), loop.load(a.replayed))
+        lines = diff_records(load_records(a.live), load_records(a.replayed))
         print('\n'.join(lines) if lines else 'the records are equal (but for the times measured)')
         return 1 if lines else 0
     else:
