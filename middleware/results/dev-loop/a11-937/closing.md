@@ -1,15 +1,15 @@
 # A11-937, step 1: the last landmark of 18120, 18124 and 18140, and 18513's scroll cause
 
-Counts only (ADR 0047). The reports, cut pages, fleet records and server configurations are on the agents host under `~/.local/share/a11ign/dev-loop-a11-937/`. Searched on 2026-12-24, one box (a11y-worker-15), 90 minutes. No Foresay code changed, so no dev-loop reading was made.
+Counts only (ADR 0047). The reports, cut pages, fleet records and server configurations are on the agents host under `~/.local/share/a11ign/dev-loop-a11-937/`. Searched on 2026-12-24 in two runs: the halving on one box (a11y-worker-15, 90 minutes), then the naming, marking and poking captures below (about 30 minutes, a11y-worker-15, and a11y-worker-11 for 18140). No Foresay code changed, so no dev-loop reading was made.
 
 **The ticket's Done-when is met for 18513 only.** For 18120 and 18124 a script that the difference needs is known, but not the node. For 18140 the difference did not show in new captures, and why the older record has it is not known.
 
 | page | what a capture shows | whose fault | what is missing |
 |---|---|---|---|
 | 18513 | the cause, below | not Foresay's | nothing |
-| 18120 | the difference goes when `btloader.com` requests are refused (ad-block recovery script) | not established | the node that gives the box its last line |
-| 18124 | the same cut as 18120, captured once: the difference goes | not established | the same |
-| 18140 | 3 new captures do not show it | not established | why the older record has it |
+| 18120 | the difference goes when `btloader.com` requests are refused; the extra line is not an element the page's script can name | not established | what gives the box that line |
+| 18124 | as 18120, each cut captured once | not established | the same |
+| 18140 | shown by 1 of 8 live captures on 2026-12-24, the one with no NVDA rebuild logged | not established | a capture that makes it come and go, and the source lines |
 
 ## 18513: confirmed
 
@@ -59,16 +59,42 @@ NVDA `release-2026.3.2` (`4bdd1e4c`):
 
 **Which side:** not established. Playwright's Chromium, with the corpus project's identity, loads the same page with btloader, and its accessibility tree ends inside the footer's landmark. Whether the box's Edge has a node Chromium does not, or NVDA keeps a line for a node that has gone, was not tested.
 
+## 18120 and 18124: what the extra line is not
+
+The served page changed the box's page in one way per case; all on a11y-worker-15.
+
+| job | case | the transcript ends |
+|---|---|---|
+| `fj-20261224T184931Z-16b7bf` | every element with no text given a name, 18120 and 18124 | copyright, the name of the consent block in the footer (`#mspa-footer-html-id`), `blank` |
+| the same | the same with everything after the footer's wrapper dropped, 18120 | the same |
+| `fj-20261224T190221Z-1b63b6` | a paragraph added for good at the end of `footer` and of `body`, 6 s after the load, 18120 | copyright, the footer's paragraph, the body's paragraph: **no `blank`** |
+| `fj-20261224T191354Z-1eceb5` | a paragraph added to `body` and removed 1.5 s later, at 35 s and 70 s after the load, 18120 and 18124 | copyright, `blank` |
+| the same | the same in the header (control), 18120 | copyright, `blank` |
+| the same | 18120 untouched | copyright, `blank` |
+
+* No element that the naming script reached is the line: named ones are read by their name and `blank` still follows. It skips `br`, elements with text, elements already labelled, and what is not an element (a text node, generated content).
+* A paragraph that stays at the end of `body` removes the line instead of being read before or after it. One that is added and taken out again does not. So the guess that NVDA keeps a leftover line, which any re-render of `body` would drop, is **not supported**. The poke script was seen to run on these pages in Playwright; no report shows that it ran on the box.
+
 ## 18140
 
-The older record (2026-12-22, a11y-worker-11, window 1904x1041, capture protocol 41) names the main landmark on the first item of 4 sweeps. Three captures on a11y-worker-15 (window 1896x941, protocol 52) do not, and are bare as Foresay is: with the page report (`fj-20261224T170359Z-14b5ce`), without it (`fj-20261224T171730Z-3e34cf`), and with the older record's capture body (`fj-20261224T173217Z-0b5738`). The transcripts of the older record and of the last capture end alike. A static copy does not show it either. The worker's window size is fixed, so the older one could not be asked for. The window, the worker or the box may be the reason: none was tested.
+The dev loop's records of 2026-12-22 (`fj-20261222T130235Z-32be47`, capture protocol 41, window 1904x1041) name the main landmark on the first item, on a11y-worker-11 and on a11y-worker-15. Live captures of 2026-12-24 (window 1896x941, protocol 52):
+
+| box | jobs | captures | show it | NVDA rebuild logged |
+|---|---|---|---|---|
+| a11y-worker-15 | `fj-20261224T170359Z-14b5ce`, `-171730Z-3e34cf`, `-173217Z-0b5738`, `-190221Z-1b63b6` | 5 | 0 | 5 of 5 |
+| a11y-worker-11 | `fj-20261224T190221Z-35cfc7` | 2 | 0 | 2 of 2 |
+| a11y-worker-11 | `fj-20261224T184940Z-1d635a` | 1 | **1** | **no** |
+
+* "Rebuild logged" is the diagnostic `bufferReady.refreshed`: whether NVDA's "Refreshed" was among the last phrases after the worker's NVDA+F5. The older records hold `browseBufferFresh` instead: that worker opened a new window and asked for no rebuild. So each capture that shows it read a buffer for which no rebuild is recorded, and no capture with a logged rebuild shows it.
+* NVDA `release-2026.3.2` builds a buffer once and then re-renders only the subtrees an event marks as changed (`nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp:1404-1487`, `nvdaHelper/vbufBase/backend.cpp:188-257`). NVDA+F5 builds it again (`source/virtualBuffers/__init__.py:686-691`) and does nothing when another script is waiting (lines 687-688).
+* This is one capture against seven, not a cause: nothing made the difference come and go on purpose, and no source line shown here says why a buffer updated in place would name the landmark. The page being still its empty shell when the worker first checked it (`pageSettled`) does not decide it: that was so in the capture that shows it and in five that do not.
+* For 18120 and 18124 the same diagnostic does not decide it: with `btloader.com` refused no rebuild is logged either, and the difference goes.
 
 ## For the next run
 
-* Combine the cuts that kept it (tail dropped, inline scripts off, five third-party groups refused), then halve header, main and footer in the live page with `btloader.com` served.
-* Read the end of the box's accessibility tree or NVDA's buffer directly: the page's own DOM does not show the line.
-* 18140: read its difference from a current fleet record before searching; the dev loop's figure still compares with the older one.
+* 18120 and 18124: read the end of the box's accessibility tree or NVDA's buffer directly. No page change tried so far names the line, and the worker records neither.
+* 18140: the dev loop still compares with records of 2026-12-22. A capture that asks for no rebuild (or records the buffer) would test the difference on purpose; the worker has no such option.
 
 ## Scripts
 
-`cut_pages.py` (serves a saved page as recorded or cut), `cut.mjs` (a static piece of a rendered page), `look.mjs` (the same pages in Foresay's browser identity), `tail.py` (the body's children in a report), `round.py` (a round's cases file and what its records show). Since the captures, `cut_pages.py` reads the body of a request it refuses, matches `block` against the path without its query, and numbers reports by time; no capture was repeated.
+`cut_pages.py` (serves a saved page as recorded or cut, and can name its empty elements, mark the end of an element or poke one), `cut.mjs` (a static piece of a rendered page), `look.mjs` (the same pages in Foresay's browser identity), `tail.py` (the body's children in a report), `round.py` (a round's cases file and what its records show). Since the captures, `cut_pages.py` reads the body of a request it refuses, matches `block` against the path without its query, and numbers reports by time; no capture was repeated.
