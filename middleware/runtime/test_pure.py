@@ -2,7 +2,8 @@
 import base64, hashlib, os, socket, struct, sys, threading, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import predict, main, wsclient
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'emu'))
+import predict, main, wsclient, standin
 
 
 def node(ix, role, name='', kids=(), **extra): return {'ix': ix, 'uid': 100 + ix, 'role': role, 'name': name, 'childrenIx': list(kids), 'state': {}, **extra}
@@ -125,6 +126,55 @@ class DocumentAddress(unittest.TestCase):
         nodes, focus = predict.SnapshotSession(s).dump()
         self.assertEqual((nodes[0]['url'], nodes[1]['name'], focus), ('http://x/a?step=2', 'Next', 0))
         self.assertEqual(s['nodes'][0]['url'], 'http://x/a')
+
+
+def paragraph(words, **said):
+    """The buffer of a page that is one paragraph of `words`; `said` is what else the browser says of the paragraph."""
+    flat = [{'role': role, 'name': name, 'nameFrom': 'contents' if name else 'none', 'state': {}, 'ix': i, 'uid': i + 1, 'depth': i, **more}
+            for i, (role, name, more) in enumerate([('rootWebArea', '', {}), ('paragraph', '', {'display': 'block', **said}), ('staticText', words, {})])]
+    return standin.Builder(standin.build_platform_tree(flat)).build()
+
+
+class LineLength(unittest.TestCase):
+    """NVDA cuts a browse-mode line at maxLineLength of its wchar_t units (storage.cpp), two for a character above U+FFFF."""
+    TREE = '\U0001F332'
+
+    def lines(self, words, max_len):
+        buf, at, out = paragraph(words), 0, []
+        while at < len(words):
+            start, end = buf.line_offsets(at, max_len, True)
+            out.append(words[start:end]); at = end
+        return out
+
+    def test_a_character_above_the_basic_plane_takes_two_places(self):
+        self.assertEqual(self.lines(self.TREE * 5 + ' alpha bravo gamma', 20), [self.TREE * 5 + ' alpha ', 'bravo gamma'])
+
+    def test_a_line_of_the_basic_plane_is_cut_where_it_was(self):
+        self.assertEqual(self.lines('***** alpha bravo gamma', 20), ['***** alpha bravo ', 'gamma'])
+
+    def test_a_cut_inside_a_character_leaves_every_offset_in_its_own_line(self):
+        words, buf = self.TREE * 12, paragraph(self.TREE * 12)
+        for at in range(len(words)):
+            start, end = buf.line_offsets(at, 5, True)
+            self.assertTrue(start <= at < end, (at, start, end))
+        self.assertEqual(''.join(self.lines(words, 5)), words)
+
+
+class BufferMarkup(unittest.TestCase):
+    """NVDA's buffer hands its fields over as XML, a wchar_t at a time (appendCharToXML, nvdaHelper/common/xml.h): half a surrogate pair is no XML character, and in an attribute it becomes U+FFFD."""
+
+    def markup(self, words, **said):
+        buf = paragraph(words, **said)
+        return buf.text(0, buf.root.length, True)
+
+    def test_a_character_above_the_basic_plane_in_a_description_is_two_replacement_characters(self):
+        self.assertIn('description="a \ufffd\ufffd b"', self.markup('Words', description='a \U0001F332 b'))
+
+    def test_one_in_the_text_is_kept(self):
+        self.assertIn('>a \U0001F332 b</text>', self.markup('a \U0001F332 b'))
+
+    def test_one_of_the_basic_plane_is_kept_in_a_description(self):
+        self.assertIn('description="a \u2605 b"', self.markup('Words', description='a \u2605 b'))
 
 
 class Order(unittest.TestCase):

@@ -1033,6 +1033,23 @@ def not_yet_shut(trees, snap, node, event):
     return dict(snap, nodes=[told if other is node else other for other in snap['nodes']]), told
 
 
+def focused_within(event):
+    """`event`, told of the element inside its element that the browser says has the focus. The page script is told only the host of a closed shadow root (cdp.py); NVDA is told the element by the browser itself. An element that
+    can take the focus is left as it is: it is what has it, or what names the descendant that does (`aria-activedescendant`)."""
+    backend = event.get('backendNodeId')
+    nodes = (event.get('focusTree') or {}).get('nodes') or []
+    element = None if backend is None else next((n for n in nodes if n.get('backendId') == backend), None)
+    if element is None or element.get('state', {}).get('focusable'): return event
+    by_ix = {n['ix']: n for n in nodes}
+    below = list(element.get('childrenIx', []))
+    while below:
+        node = by_ix[below.pop()]
+        if node.get('state', {}).get('focused') and node.get('backendId') is not None:
+            return dict(event, backendNodeId=node['backendId'], tag=node.get('htmlTag') or event.get('tag'), id=node.get('htmlId'), axName=node.get('name', ''), axRole=node['role'])
+        below.extend(node.get('childrenIx', []))
+    return event
+
+
 def grafted_focus(page, event):
     """(the tree in force at the move with the event's `focusTree` placed in it, the element's node there), or (None, None): where the event carries none, where no tree was in force (a tree read after the move never answers it: A11-597's Decisions), or where
     no ancestor of the element is in that tree."""
@@ -1491,6 +1508,7 @@ class Predictor:
         An earlier tree answers only where a tree was in force when the focus moved: else a tree read later would say what the focus moved on, and the move is given up (A11-597's Decisions)."""
         if 'tries' not in e and not e.get('counted'): self.stats['focusEvents'] += 1      # once for each move, however many trees it waits for
         self.moved_after_the_tab(page, e)
+        e = focused_within(e)
         if of_another_document(e, page.last): self.record_lost(e, 'replaced'); return True      # held by cdp.py for the browser's answer while a reload replaced its document: no tree of the new one is where it happened
         if e.get('backendNodeId') is not None: page.reports_focus = True      # the browser has said an element took the focus: the tree's own focus, sampled, is not to speak for it while it waits for its node
         snap, node = page.last, node_of_element(page.last, e)
