@@ -4,9 +4,11 @@ Every figure here is a development figure on seen pages, from a replay, never th
 
 ## Result
 
-No predictor code changes. A11-909 had already fixed what the ticket describes: with `main`'s `keep_read_actions`, **none of the ticket's nine pages has a unit where NVDA says `clickable` and Foresay does not**. The fleet probe found no moment a rule could hold (case 3 of the plan), and of the two existing rules `main`'s has more agreed units in both builds, so it is kept.
+No predictor code changes here. A11-909 had already fixed most of what the ticket describes. The fleet probe found no moment a rule could hold (case 3 of the plan), and of the two existing rules `main`'s has more agreed units in both builds, so it is kept.
 
-What is left is the opposite miss, Foresay saying the word where NVDA does not: 18653, 18538, 18710 and 18157, below.
+**One part of the ticket is left.** On 18141 in build 160, 2 units remain where NVDA says `clickable` and Foresay does not. They came with A11-909's later exception, a listener on a node that holds most of the page (`holds_most_of_the_page`, `e6dc830`), which merged while this ticket was measured. The exception also fixed the 4 units on 18710. The ticket's other eight pages have no such unit.
+
+The rest is the opposite miss, Foresay saying the word where NVDA does not: 18653, 18538, 18157, 18511 and 18706, below.
 
 ## The probe
 
@@ -35,14 +37,14 @@ The probe was captured by the current worker, which opens a blank page, navigate
 
 ## The two rules
 
-Replays of `pass-owner-3` (recorded at `3542d93`), and of A11-909's own reading for 19000 with `results/production-exam-7 snapshots=production-exam-7` added to a scratch copy of `rounds.txt`, as its fingerprint holds. "Without" is `main` with A11-909's early return removed. "Recorded" is the reading itself, older than A11-909. No code changed, so before and after are both the `main` columns.
+Replays of `pass-owner-3` (recorded at `3542d93`), and of A11-909's own reading for 19000 with `results/production-exam-7 snapshots=production-exam-7` added to a scratch copy of `rounds.txt`, as its fingerprint holds. The code is `main` at `ac2344a`, with `sample-suite/base.config.ts` of the scratch copy put back to `5ea1459`'s, which the fingerprint asks for (A11-921 changed its CI reporter). "Without" is that `main` with no special case for a tree read while loading (A11-883's rule). "Recorded" is the reading itself, older than A11-909. No code changed, so before and after are both the `main` columns.
 
 Agreed units of compared units:
 
 | page | 160 recorded | 160 without | 160 main | 159 recorded | 159 without | 159 main |
 |---|---|---|---|---|---|---|
 | 18139 (202) | 191 | 190 | **194** | 192 | 192 | **196** |
-| 18141 (211) | 204 | 204 | **210** | 209 | 209 | **210** |
+| 18141 (211) | 204 | 204 | **205** | 209 | 209 | **210** |
 | 18511 (226) | 209 | 209 | **217** | 208 | 208 | **216** |
 | 18516 (138) | 132 | 136 | 136 | 132 | 136 | 136 |
 | 18706 (180) | 174 | 174 | **178** | 175 | 175 | **179** |
@@ -52,13 +54,13 @@ Agreed units of compared units:
 | 18632 (113) | 111 | 111 | **113** | 110 | 110 | **112** |
 | **18653** (223) | 222 | **222** | 204 | 202 | 202 | 202 |
 | 18538 (166) | 166 | **166** | 161 | 166 | **166** | 161 |
-| 18710 (282) | 279 | **279** | 275 | 279 | **279** | 275 |
+| 18710 (282) | 279 | 279 | 279 | 279 | 279 | 279 |
 | 18157 (135) | 135 | **134** | 133 | 135 | **134** | 133 |
 | **19000** (248) | 236 | 236 | **248** | 236 | 236 | **248** |
 | guards 18173, 18519, 18155, 18156 (1102) | 1100 | 1100 | 1100 | 1100 | 1100 | 1100 |
-| **all of the above** (3808) | 3737 | 3739 | **3750** | 3726 | 3729 | **3750** |
+| **all of the above** (3808) | 3737 | 3739 | **3749** | 3726 | 3729 | **3754** |
 
-`main` leads by 11 units in build 160 and 21 in 159. In 160 the lead rests on 19000 (12): without it the other rule leads by 1. The other pages of the replayed recordings, outside the plan's list, have 2 more units without the early return in 160 and 12 fewer in 159.
+`main` leads by 10 units in build 160 and 25 in 159. In 160 the lead rests on 19000 (12): without it the other rule leads by 2. On the other pages of the replayed recordings, outside the plan's list, the rule without the special case has 2 more units in 160 and 12 fewer in 159.
 
 ## The `clickable` misses left on `main`
 
@@ -66,16 +68,17 @@ A `clickable` miss is a unit where the word is said a different number of times.
 
 | page | NVDA says it, Foresay does not | Foresay says it, NVDA does not | cause |
 |---|---|---|---|
-| 18139, 18141, 18516, 18111, 18130, 18158, 18632 | 0 | 0 | |
-| 18511 | 0 | 1 | not established |
-| 18706 | 0 | 1 | A11-909's rule: the other rule does not have it |
-| 18653 | 0 | 18 | A11-909's rule in 160 (the other rule has none of them); in 159 both rules have them, not established |
-| 18538 | 0 | 5 | A11-909's rule: the other rule has none of them |
-| 18710 | 0 | 4 | the same |
+| 18139, 18516, 18111, 18130, 18158, 18632, 18710 | 0 | 0 | |
+| 18141 | 2 in 160, 0 in 159 | 0 | A11-909's exception for a node that holds most of the page. The scorer labels the two `one reading` |
+| 18511 | 0 | 1 | not established: both rules have it |
+| 18706 | 0 | 1 | `main`'s rule: the other does not have it |
+| 18653 | 0 | 18 | `main`'s rule in 160 (the other has none of them); in 159 both have them, not established |
+| 18538 | 0 | 5 | `main`'s rule: the other has none of them |
 | 18157 | 0 | 1 | the same |
 
 ## What was not done
 
 * No second probe job: the controls held, and a change to the pages would not change who refreshes the buffer.
 * `screenReaderBackend: "own"` was not tried: the listeners split into said and then not said.
-* No unit test: no behaviour changed. `test_a11_909_loading_and_frames.py` states the rule that is kept.
+* No unit test: this ticket changes no behaviour. `test_a11_909_loading_and_frames.py` states the rule that is kept.
+* The replays took longer than the plan's 45 minutes: the host gave one or two cores at first, and `main` moved, so both rules were replayed again.
