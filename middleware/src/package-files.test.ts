@@ -122,7 +122,7 @@ test("running the package against a bundle changes no file of the bundle and lea
   const before = snapshot(bundle);
   const log = join(project, "test-results", "foresay", "runtime-0.log");
 
-  const runtime = new Runtime(bundle, { collector: 41011, cdp: 41012 }, { log });
+  const runtime = new Runtime(bundle, { mark: "a-mark", profiles: project }, { log });
   await runtime.ready;
   await runtime.stop();
   const lines: string[] = [];

@@ -43,7 +43,12 @@ Nothing else changes: not a test, not a fixture, not another part of the config.
 
 The middleware downloads no browser and bundles none: it runs in **the Chromium your Playwright version installs** (`npx playwright install chromium`, the revision your `@playwright/test`'s
 `playwright-core/browsers.json` names). The runtime bundle holds no browser and no browser library; `bundle/check_no_browser.py` fails the build on one. A chromium project is launched with
-`--force-renderer-accessibility` and `--remote-debugging-port`, and nothing else: no extension is loaded, no `channel` is named and no default argument of Playwright's is switched off. Firefox and WebKit projects are left alone.
+`--force-renderer-accessibility`, `--remote-debugging-port=0` and `--foresay-browser=<mark>`, and nothing else: no extension is loaded, no `channel` is named and no default argument of Playwright's is switched off. Firefox and WebKit projects are left alone.
+
+**The runtime reads its own worker's browser and no other** (A11-945, `runtime/own_browser.py`). The browser chooses its port and writes it into `DevToolsActivePort` in the profile folder Playwright made
+(`<os.tmpdir()>/playwright_*dev_profile-*`, a name that is Playwright's own: if an upgrade changes it, every test is flagged and `runtime/test_a11_945_two_runs.py` turns red). The runtime opens the WebSocket at that
+exact address and asks `SystemInfo.getInfo`; only a command line with its worker's mark is read. A port chosen ahead could be taken by another run's browser before it was bound, and was: the second browser took the
+same number on `[::1]`.
 
 **The tree is read through the browser's DevTools port** (`Accessibility.getFullAXTree` and `DOMSnapshot`, A11-229), on Linux, macOS and Windows alike, and in whichever browser a launch gives: the headless shell
 that Playwright 1.49 and later runs for a headless launch with no `channel`, the full Chromium, a branded Chrome or Edge, a browser at an `executablePath` you chose. The contexts a suite opens itself (`browser.newContext()`)

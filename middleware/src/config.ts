@@ -54,7 +54,7 @@ function mergedUse(use: Use, inherited: Use | undefined): Use {
 }
 
 /** `browserName`, or the `defaultBrowserType` a `devices[...]` descriptor carries in its place. */
-function isChromium(use: Use): boolean {
+export function isChromium(use: Use): boolean {
   const { browserName, defaultBrowserType } = use as { browserName?: string; defaultBrowserType?: string };
   const browser = browserName ?? defaultBrowserType;
   return !browser || browser === "chromium";
@@ -96,5 +96,5 @@ function inheriting<P extends { use?: Use }>(project: P, inherited: Use, run: Ru
 function attach(use: Use, inherited: Use | undefined, run: RunEnv | null, viewport: Viewport | null): Use {
   if (!inWorker(run) || !isChromium(mergedUse(use, inherited))) return use;
   const given: Launch = use.launchOptions ?? {};
-  return { ...use, ...windowOf(use, inherited, viewport), launchOptions: { ...given, args: [...(given.args ?? []), ...browserArgs(run.ports[workerIndex()]!)] } };
+  return { ...use, ...windowOf(use, inherited, viewport), launchOptions: { ...given, args: [...(given.args ?? []), ...browserArgs(run.marks[workerIndex()]!)] } };
 }

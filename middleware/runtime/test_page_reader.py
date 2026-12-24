@@ -4,6 +4,7 @@ import json, os, sys, tempfile, threading, time, unittest
 from unittest import mock
 
 import cdp
+import devtools
 import incremental
 import page_reader
 from devtools import BROWSER_GONE, PAGE_CLOSED
@@ -62,7 +63,8 @@ class WithReaders(unittest.TestCase):
 class AReaderProcess(WithReaders):
     def setUp(self):
         self.browser = RunningBrowser(); self.addCleanup(self.browser.close)
-        self.made = self.readers(page_reader.command(self.browser.port, False)); self.wants = []
+        self.made = self.readers(page_reader.command(False)); self.wants = []
+        self.made.browser = f'ws://127.0.0.1:{self.browser.port}/devtools'
         self.process = self.made.of('a', 'A', self.wants.append)
 
     def test_the_tree_it_reads_is_the_tree_read_in_this_process_each_time(self):
@@ -305,7 +307,7 @@ class TheWholeRuntimeSide(unittest.TestCase):
     """`Cdp` against the fake browser, with its two pages."""
     def connected(self):
         self.browser = RunningBrowser(); self.addCleanup(self.browser.close); self.trees = []
-        c = cdp.Cdp(self.browser.port, lambda event: None, self.trees.append); self.addCleanup(c.stop)
+        c = cdp.Cdp(devtools.AtPort(self.browser.port), lambda event: None, self.trees.append); self.addCleanup(c.stop)
         return c
 
     def read_of(self, since=0): return sorted({tree['title'] for tree in self.trees[since:]})

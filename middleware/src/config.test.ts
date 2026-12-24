@@ -24,7 +24,7 @@ function withEnv<T>(env: Record<string, string | undefined>, body: () => T): T {
 /** `withAnnouncements` keeps the type of the config it is given; these tests look inside the result, so they ask for the general one. */
 const withAnnouncements = (config: PlaywrightTestConfig) => announce(config);
 
-const run = (bundle: string) => JSON.stringify({ bundle, dir: "/tmp/x", ports: [{ collector: 41001, cdp: 41002 }], verify: false, sweeps: true });
+const run = (bundle: string) => JSON.stringify({ bundle, dir: "/tmp/x", marks: ["mark-of-slot-0"], verify: false, sweeps: true });
 
 test("without a bundle the one line says what to run", () => {
   withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: join(tmpdir(), "no-such-bundle") }, () => {
@@ -70,17 +70,17 @@ test("the reporter is given the bundle and the options, and nothing about an ext
   });
 });
 
-test("in a worker a chromium project is launched with the port and the accessibility flag, and nothing else is added: no extension, no channel", () => {
+test("in a worker a chromium project is launched with its slot's mark, a port of its own choosing and the accessibility flag, and nothing else is added: no extension, no channel", () => {
   const bundle = fakeBundle();
   withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
     const config = withAnnouncements({ use: { launchOptions: { args: ["--mine"] } }, projects: [{ name: "a", use: { browserName: "chromium" } }] });
     const launch = config.use!.launchOptions!;
-    assert.deepEqual(launch.args, ["--mine", "--force-renderer-accessibility", "--remote-debugging-port=41002"]);
+    assert.deepEqual(launch.args, ["--mine", "--force-renderer-accessibility", "--remote-debugging-port=0", "--foresay-browser=mark-of-slot-0"]);
     assert.equal(launch.ignoreDefaultArgs, undefined);
     assert.equal(launch.executablePath, undefined);
     assert.equal(config.use!.channel, undefined);
     assert.equal(config.projects![0]!.use!.launchOptions!.executablePath, undefined);
-    assert.deepEqual(config.projects![0]!.use!.launchOptions!.args, ["--force-renderer-accessibility", "--remote-debugging-port=41002"]);
+    assert.deepEqual(config.projects![0]!.use!.launchOptions!.args, ["--force-renderer-accessibility", "--remote-debugging-port=0", "--foresay-browser=mark-of-slot-0"]);
   });
 });
 
@@ -110,7 +110,7 @@ test("a launch is left to the browser the team chose: a headless launch left to 
   const own = inWorker({ launchOptions: { executablePath: "/team/chrome" } });
   assert.equal(own.use!.launchOptions!.executablePath, "/team/chrome");
   assert.equal(own.use!.channel, undefined);
-  assert.ok(own.use!.launchOptions!.args!.includes("--remote-debugging-port=41002"));
+  assert.ok(own.use!.launchOptions!.args!.includes("--foresay-browser=mark-of-slot-0"));
 });
 
 test("a channel the team set at the top is seen from a project that sets none, and the project is not given another", () => {
@@ -121,14 +121,14 @@ test("a channel the team set at the top is seen from a project that sets none, a
 
 test("a chromium project is given the flags whether or not it shares the config's use with a firefox project, and the firefox project is not", () => {
   const config = inWorker({}, [{ name: "plain" }, { name: "ff", use: { browserName: "firefox" } }, { name: "c", use: { browserName: "chromium" } }]);
-  assert.ok(config.use!.launchOptions!.args!.includes("--remote-debugging-port=41002"));
-  assert.ok(config.projects![2]!.use!.launchOptions!.args!.includes("--remote-debugging-port=41002"));
+  assert.ok(config.use!.launchOptions!.args!.includes("--foresay-browser=mark-of-slot-0"));
+  assert.ok(config.projects![2]!.use!.launchOptions!.args!.includes("--foresay-browser=mark-of-slot-0"));
   assert.deepEqual(config.projects![1]!.use, { browserName: "firefox" });
 });
 
 test("a config with no `use`, and a project with none in it, are given the flags: without them nothing is predicted and nothing says so", () => {
   const bundle = fakeBundle();
-  const flags = ["--force-renderer-accessibility", "--remote-debugging-port=41002"];
+  const flags = ["--force-renderer-accessibility", "--remote-debugging-port=0", "--foresay-browser=mark-of-slot-0"];
   withEnv({ ANNOUNCEMENT_EMULATOR_BUNDLE: bundle, [RUN_ENV]: run(bundle), TEST_PARALLEL_INDEX: "0" }, () => {
     assert.deepEqual(withAnnouncements({}).use!.launchOptions!.args, flags);
     const config = withAnnouncements({ projects: [{ name: "plain" }, { name: "ff", use: { browserName: "firefox" } }] });
@@ -168,7 +168,7 @@ test("the package's pins name the version the bundle is looked up by", () => {
 test("a project's launchOptions replace the config's, as Playwright merges them: the flags are put on the project's own", () => {
   const config = inWorker({ launchOptions: { executablePath: "/team/chrome" } }, [{ name: "a", use: { browserName: "chromium", launchOptions: { slowMo: 50 } } }]);
   assert.equal(config.projects![0]!.use!.launchOptions!.slowMo, 50);
-  assert.deepEqual(config.projects![0]!.use!.launchOptions!.args, ["--force-renderer-accessibility", "--remote-debugging-port=41002"]);
+  assert.deepEqual(config.projects![0]!.use!.launchOptions!.args, ["--force-renderer-accessibility", "--remote-debugging-port=0", "--foresay-browser=mark-of-slot-0"]);
 });
 
 const FLEET = { width: 1920, height: 1009 };

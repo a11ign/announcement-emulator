@@ -111,8 +111,8 @@ class AProcessWhoseParentIsKilled(Killable):
 
     def test_a_reader_in_the_middle_of_a_read_ends(self):
         browser = FakeBrowser(fast_close=False); self.addCleanup(browser.listener.close)
-        parent, pid, said = self.under_a_parent(page_reader.command(browser.port, False))
-        self.say(parent, json.dumps({'page': 'A'})); self.assertEqual(said.get(timeout=10), {'attached': True})
+        parent, pid, said = self.under_a_parent(page_reader.command(False))
+        self.say(parent, json.dumps({'page': 'A', 'browser': f'ws://127.0.0.1:{browser.port}/devtools'})); self.assertEqual(said.get(timeout=10), {'attached': True})
         browser.pages['A'].gate.clear()      # its answers to a read are held back
         self.say(parent, json.dumps({'read': 1, 'visits': [], 'loaded': False}))
         with self.assertRaises(queue.Empty): said.get(timeout=1)
@@ -133,7 +133,7 @@ class AnInputThatIsCutShort(Killable):
 
     def test_a_reader_ends(self):
         browser = FakeBrowser(fast_close=False); self.addCleanup(browser.listener.close)
-        self.ends_after_half_a_line(page_reader.command(browser.port, False))
+        self.ends_after_half_a_line(page_reader.command(False))
 
 
 class TheWaits(unittest.TestCase):

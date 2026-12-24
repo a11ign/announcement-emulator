@@ -1,8 +1,8 @@
 """Each page's tree is read and converted in a reader process of its own, with its own DevTools connection (A11-613). Receiving and converting the tree of a very large page holds Python's lock for seconds: in the
 runtime's own process that is time in which no other page is read, so that a test that closed its page meanwhile had no prediction.
 
-    python -I page_reader.py --cdp <port> [--verify]
-stdin:  {"page": <targetId>}                                  once: the page this process reads
+    python -I page_reader.py [--verify]
+stdin:  {"page": <targetId>, "browser": <WebSocket address>}   once: the page this process reads, and the browser it is in
         {"read": n, "visits": [...], "loaded": bool}          one read a line: what the runtime's connection heard since the last
 stdout: {"attached": true}                                    the page is this process's
         {"read": n, "nodes": [[ix, node], ...]}               some of the nodes of read n's tree, as many lines as it takes: the ones that differ from the tree the last read gave (all, for the first)
@@ -12,7 +12,7 @@ stdout: {"attached": true}                                    the page is this p
         {"want": "loadComplete"}                              a document has loaded: the runtime's connection hears it too, but not always
         {"gone": "..."}                                       the page, or the browser, is no more: the last line there is
 
-It connects to the browser at once, so that it can be kept as a spare, and ends when its page goes, when its stdin does (after `sweeper.CHILD_END_WAIT` seconds, even in the middle of a read) or when the browser does. `PageReaders` is the runtime's side of it.
+It loads its modules at once, so that it can be kept as a spare; it connects when it is given its page, to the address the runtime's own connection proved (own_browser.py), which no other browser serves. It ends when its page goes, when its stdin does (after `sweeper.CHILD_END_WAIT` seconds, even in the middle of a read) or when the browser does. `PageReaders` is the runtime's side of it.
 """
 import os, sys
 
@@ -23,7 +23,8 @@ if __name__ == '__main__':
 import argparse, collections, json, queue, signal, subprocess, threading, traceback
 
 import sweeper
-from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools, connect
+from devtools import BROWSER_GONE, PAGE_CLOSED, Devtools
+from wsclient import WebSocket
 
 ATTACH_LIMIT = 2.0      # seconds a process has to take its page: to start, to connect and to attach
 READ_LIMIT = 60.0       # seconds a read is waited for: the round trips of a read each have their own timeout, this is for a process that says nothing at all
@@ -46,8 +47,8 @@ def line_of(message): return json.dumps(message, separators=(',', ':')) + '\n'
 
 # ------------------------------------------------------------------------------------------------ the runtime's side
 
-def command(port, verify):
-    return [sys.executable, '-I', os.path.join(HERE, 'page_reader.py'), '--cdp', str(port), *(['--verify'] if verify else [])]
+def command(verify):
+    return [sys.executable, '-I', os.path.join(HERE, 'page_reader.py'), *(['--verify'] if verify else [])]
 
 
 class Died(Exception):
@@ -66,10 +67,10 @@ class PageProcess:
 
     def alive(self): return self.child.poll() is None
 
-    def attach(self, target, on_want):
-        """Gives the process its page; `on_want(why)` is called when it says the page is to be read again."""
+    def attach(self, browser, target, on_want):
+        """Gives the process its page of the browser at `browser`; `on_want(why)` is called when it says the page is to be read again."""
         self.on_want = on_want
-        self._say({'page': target})
+        self._say({'page': target, 'browser': browser})
 
     def read(self, visits, loaded):
         """One read of the page (`Answer`). Raises RuntimeError where the read failed or the page is gone, and `Died` where the process is of no more use."""
@@ -130,6 +131,7 @@ class PageReaders:
     """The reader processes of one runtime: one for each page that has been read, and a spare that is started ahead, because a test that is quick has closed its page before a process started for it would be up."""
     def __init__(self, argv, cap=CAP):
         self.argv, self.cap = argv, cap
+        self.browser = None      # the WebSocket address of the browser the pages are in (`Cdp._connect`)
         self.lock = threading.Lock(); self.pages = {}; self.started = []; self.closed = False; self.refill = None
         self.spare = self._start()
 
@@ -152,7 +154,7 @@ class PageReaders:
         process, self.spare = self.spare, None
         if process is None or not process.alive(): process = self._start()
         if process is None: return None
-        process.attach(target, on_want)
+        process.attach(self.browser, target, on_want)
         self.refill = threading.Thread(target=self._refill, daemon=True, name='page-reader-spare'); self.refill.start()      # off the path of the read
         return process
 
@@ -266,14 +268,11 @@ def telling_reader(verify, say):
     return Telling(verify=verify)
 
 
-def serve(inbox, say, port, verify, closed):
+def serve(inbox, say, verify):
     """Takes the page it is given and reads it when asked, until the page, the browser or the input (`None` in `inbox`, and `closed` set) is gone."""
-    ws, _ = connect(port, closed.is_set)
-    if ws is None: return
-    page = PageConnection(ws, say, inbox)
     asked = inbox.get()
     if asked is None: return
-    if 'gone' in asked: return say(asked)
+    page = PageConnection(WebSocket(asked['browser']), say, inbox)      # an address that cannot be reached ends the process, and the page is read in the runtime's (`Died`)
     try: page.attach(asked['page'])
     except RuntimeError: return say({'gone': PAGE_CLOSED})      # the browser has no such page: a quick test has closed it already
     say({'attached': True})
@@ -290,7 +289,7 @@ def serve(inbox, say, port, verify, closed):
 def main():
     signal.signal(signal.SIGTERM, sweeper.leave)
     import axtree, incremental      # now, while the browser is waited for: a page that closes in a few tens of ms is read from what is already loaded
-    ap = argparse.ArgumentParser(); ap.add_argument('--cdp', type=int, required=True); ap.add_argument('--verify', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('--verify', action='store_true')
     args = ap.parse_args()
     protocol = os.fdopen(os.dup(1), 'w', buffering=1, encoding='utf-8'); os.dup2(2, 1); sys.stdout = sys.stderr      # nothing else may be taken for an answer
     writing = threading.Lock()
@@ -299,10 +298,9 @@ def main():
         try:
             with writing: protocol.write(line); protocol.flush()
         except OSError: sweeper.leave()      # the runtime has gone: there is no one to tell
-    inbox = queue.Queue(); closed = threading.Event()
-    def ended(): closed.set(); inbox.put(None)
-    sweeper.read_input(lambda line: inbox.put(json.loads(line)), ended, sweeper.CHILD_END_WAIT)
-    try: serve(inbox, say, args.cdp, args.verify, closed)
+    inbox = queue.Queue()
+    sweeper.read_input(lambda line: inbox.put(json.loads(line)), lambda: inbox.put(None), sweeper.CHILD_END_WAIT)
+    try: serve(inbox, say, args.verify)
     except Exception: traceback.print_exc()
     sweeper.leave()      # not by returning: the thread that reads stdin may hold its lock, which the interpreter's own end would wait for and abort on
 
