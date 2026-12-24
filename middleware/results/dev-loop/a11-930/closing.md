@@ -55,6 +55,8 @@ Each replaced page has one unit fewer in the figure with its new records. Its re
 | 18114 | 1 | nodes that arrive with their listeners after the first tree. Not captured again, not established |
 | 18686 | 1 | nodes that arrive with their listeners (159), or gain them after a tree read while loading (160). Not captured again, not established |
 
+For the last four, what was ruled out is a change to the predictor's rule: a size rule and a time against `load` do not separate what NVDA says from what it does not (above, and the plan's findings), and the rule is right for 18653 and 18538. What is left to find out is whether today's NVDA says these words, which only a capture tells.
+
 A recapture of these five is asked for as a follow-up.
 
 ## The 11 the ticket lists as said by NVDA only
