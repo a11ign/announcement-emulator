@@ -132,5 +132,13 @@ class TheRuntimeReadsItsOwnBrowser(WithProfiles):
             self.finder.connect(lambda: bool(waited))
         self.assertEqual(waited, [0.05 * own_browser.LOOK_SHARE])
 
+    def test_a_browser_that_is_slow_to_be_refused_does_not_make_the_next_look_late(self):
+        theirs = self.browser('theirs'); self.profile(theirs.port, theirs.path); theirs.answering.clear()
+        threading.Timer(0.3, theirs.answering.set).start()
+        waited = []
+        def sleep(seconds): waited.append(seconds)
+        with mock.patch.object(own_browser.time, 'sleep', sleep), contextlib.redirect_stderr(io.StringIO()): self.finder.connect(lambda: bool(waited))
+        self.assertLess(waited[0], 0.1)
+
 
 if __name__ == '__main__': unittest.main()

@@ -8,7 +8,7 @@ import json, os, socket, sys, time
 from wsclient import Refused, WebSocket
 
 LOOK_EVERY = 0.01      # seconds between two looks for a browser, at least: Playwright makes its first page a few hundred ms after the browser starts
-LOOK_SHARE = 20        # and at least this many times as long as the last look took: a temporary folder of thousands of entries is not listed 100 times a second by each runtime, for the whole of a run that launches no browser
+LOOK_SHARE = 20        # and at least this many times as long as the last listing took (the listing alone: a sibling run's browser that was slow to answer says nothing of the folder): a temporary folder of thousands of entries is not listed 100 times a second by each runtime, for the whole of a run that launches no browser
 ANSWER_LIMIT = 2.0     # seconds a browser is given to answer
 ASK_AGAIN = 1.0        # seconds before an address that did not answer is asked again
 PORT_FILE = 'DevToolsActivePort'
@@ -75,12 +75,14 @@ class OwnBrowser:
         """(socket, the browser's `product`, its address), or (None, None, None) once `stopped()`."""
         while not stopped():
             began = time.monotonic()
-            for path in port_files(self.profiles):
+            paths = port_files(self.profiles)
+            listed = time.monotonic() - began
+            for path in paths:
                 address = address_in(path)
                 found = self._try(address) if self._due(address) else None
                 if found: return (*found, address)
                 if stopped(): break
-            time.sleep(max(LOOK_EVERY, LOOK_SHARE * (time.monotonic() - began)))
+            time.sleep(max(LOOK_EVERY, LOOK_SHARE * listed))
         return None, None, None
 
     def _due(self, address):
