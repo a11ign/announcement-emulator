@@ -7,11 +7,12 @@ import type { Page } from "@playwright/test";
 // page is not scrolled. Only a box the reader of the page can scroll is moved (`auto` or `scroll`): a page's wrapper that clips what is drawn past its side (`hidden`) is left where it is.
 // Nothing here knows about a screen reader, a site or a carousel library.
 export const MAX_STRIPS = 20;
+export const MAX_PIECES = 100;      // of one strip: what its edge cuts is looked for among these, in document order
 export const STRIP_PAUSE_MS = 250;      // the page hears the scroll, and draws what it showed, before the walk goes on
 
 /** Moves on by one view each strip of the page whose edge cuts something a reader reads, in document order. Gives the number of strips that moved. */
 export async function readThrough(page: Page): Promise<number> {
-  const moved = await page.evaluate((maxStrips) => {
+  const moved = await page.evaluate(({ maxStrips, maxPieces }) => {
     const overflows = (value: string) => value === "auto" || value === "scroll";
     const holdsMoreSidewaysOnly = (box: Element) => box.scrollWidth > box.clientWidth + 1 && box.scrollHeight <= box.clientHeight + 1;
     const isStrip = (box: Element) => holdsMoreSidewaysOnly(box) && overflows(getComputedStyle(box).overflowX);
@@ -23,7 +24,8 @@ export async function readThrough(page: Page): Promise<number> {
     const cutsAPiece = (box: Element) => {
       const bounds = box.getBoundingClientRect();
       const edge = onward(box) === 1 ? bounds.left + box.clientLeft + box.clientWidth : bounds.left + box.clientLeft;
-      return [...box.querySelectorAll("*")].some((el) => isPiece(el) && isRead(el) && el.getBoundingClientRect().left < edge - 1 && el.getBoundingClientRect().right > edge + 1);
+      const pieces = [...box.querySelectorAll("*")].filter((el) => isPiece(el) && isRead(el)).slice(0, maxPieces);
+      return pieces.some((piece) => piece.getBoundingClientRect().left < edge - 1 && piece.getBoundingClientRect().right > edge + 1);
     };
     let count = 0;
     for (const strip of [...document.querySelectorAll("body *")].filter((box) => isStrip(box) && isRead(box) && cutsAPiece(box)).slice(0, maxStrips)) {
@@ -32,7 +34,7 @@ export async function readThrough(page: Page): Promise<number> {
       if (strip.scrollLeft !== was) count += 1;
     }
     return count;
-  }, MAX_STRIPS);
+  }, { maxStrips: MAX_STRIPS, maxPieces: MAX_PIECES });
   if (moved > 0) await page.waitForTimeout(STRIP_PAUSE_MS);
   return moved;
 }

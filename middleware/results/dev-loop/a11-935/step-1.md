@@ -18,7 +18,7 @@ Seconds after the page was opened. Box times are from the two fleet records' `di
 
 ## The rule
 
-`sample-suite/tests/corpus/read-through.ts`, in the corpus walk after the scroll pass: a box that scrolls sideways and not down (`overflow-x` `auto` or `scroll`), is read (not `inert` or `aria-hidden`) and whose edge cuts something a reader reads, is moved on by one view. The page is not scrolled and nothing is pressed or focused. `large` and `structure` keep their walk.
+`sample-suite/tests/corpus/read-through.ts`, in the corpus walk after the scroll pass: a box that scrolls sideways and not down (`overflow-x` `auto` or `scroll`), is read (not `inert` or `aria-hidden`) and whose edge cuts something a reader reads (looked for among its first 100 pieces), is moved on by one view. The page is not scrolled and nothing is pressed or focused. `large` and `structure` keep their walk.
 
 Two wider rules were read first and dropped:
 
