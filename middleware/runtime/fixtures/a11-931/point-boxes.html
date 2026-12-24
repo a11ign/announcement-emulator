@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Boxes of no size</title>
+<style>
+  body { margin: 0; min-height: 1400px; font: 16px/20px sans-serif }
+  a, button, input { margin: 0; padding: 0; border: 0; appearance: none }
+  .point { width: 0; height: 0 }
+  .clip { position: relative; overflow: hidden; width: 600px }
+</style>
+</head>
+<body>
+<!-- a clipping box near the top of the page, taller than it is far from the top: nothing in its middle is at or past an edge -->
+<div class="clip" style="height: 200px; margin-left: 40px">
+  <button class="point" style="position: absolute; left: 100px; top: 80px" aria-label="In the middle of a clipping box"></button>
+</div>
+<!-- 18167: nothing above it clips -->
+<div style="position: relative; height: 60px">
+  <button class="point" style="position: absolute; left: 300px; top: 30px" aria-label="Nothing clips it"></button>
+</div>
+<!-- 18116: a carousel's strip, its links flush with its top -->
+<div style="position: relative; margin-left: 40px">
+  <div class="clip" style="height: 80px">
+    <a class="point" style="display: block; position: relative; left: 90px" href="/block" aria-label="Block link at the top"></a>
+    <div style="font-size: 0; line-height: 0; position: absolute; left: 0; top: 0"><a style="margin-left: 90px" href="/inline" aria-label="Inline link at the top"></a></div>
+  </div>
+</div>
+<!-- 18659: a clipping section lower on the page than it is tall -->
+<div class="clip" style="height: 100px; margin: 200px 0 0 40px">
+  <input type="radio" class="point" style="position: absolute; left: 100px; top: 40px" aria-label="Past the height of its section">
+</div>
+<!-- the same section, and a box past two of its edges: given both sides, it is outside the box -->
+<div class="clip" style="height: 100px; margin: 0 0 0 40px">
+  <button class="point" style="position: absolute; left: -40px; top: 40px" aria-label="Past two edges"></button>
+</div>
+<!-- 18608: at the document's right edge, with nothing but the document round it -->
+<a style="position: absolute; left: 1280px; top: 20px" href="/edge" aria-label="At the right edge of the document"></a>
+</body>
+</html>
