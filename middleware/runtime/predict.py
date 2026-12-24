@@ -686,7 +686,7 @@ class Page:
         self.tab_target = None      # the node NVDA's Tab sends the focus to from its caret (`tab_from_the_caret`), `{'uid', 't'}`, until the browser's focus move for that Tab arrives
         self.heard_doc = None      # the document (`doc`, cdp.py) of the last key or focus move that was answered on this page (`page_typed_on`)
         self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
-        self.nvda_focus = None      # the node NVDA's Tab focused and the browser never did, as the page cancelled no key NVDA kept from it (`focused_by_nvda`), until a `focusin` moves the focus
+        self.nvda_focus = None      # the node NVDA's Tab focused while the browser's focus stayed on the document, as the page cancels the test's own Tab (`take_nvdas_focus`), until a `focusin` moves the focus
         self.silent_tab = None      # a Tab whose `focusin` has not come (`tell_silent_tab`), `{'t', 'tree'}`: `tree` is the first one whose read began at the key's millisecond or later
 
 
@@ -1321,7 +1321,6 @@ class Predictor:
 
     def sampled_focus(self, page, snap, t, final=False):
         f = focus_node(snap)
-        self.drop_removed_nvda_focus(page, snap)
         if page.nvda_focus is not None:
             if f is snap['nodes'][0]: return      # the browser's focus is still on the document: NVDA's stays where its Tab put it
             page.nvda_focus = None
@@ -1679,14 +1678,14 @@ class Predictor:
     def tell_silent_tab(self, page, before=float('inf')):
         """The stop of a Tab that no `focusin` answered, once something bounds it at `before`: the next key, a later move, or the end of the walk. The fleet records a stop for each Tab press, so it is told with what
         NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. With no such tree, or another
-        element in it, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`focused_by_nvda`), the stop is NVDA's."""
+        element in it, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`take_nvdas_focus`), the stop is NVDA's."""
         tab, page.silent_tab = page.silent_tab, None
         if tab is None: return
         tree = tab['tree']
         if tree is not None and page.focus_name is not None: tree = named_while_focused(tree, page.focus_uid, page.focus_name)      # as `name_the_focus` names the page's trees
         node = focus_node(tree) if tree is not None and tree['t'] < before else None
         if node is not None and node is tree['nodes'][0]:
-            held = self.focused_by_nvda(page, tree, tab)
+            held = self.take_nvdas_focus(page, tree, tab)
             if held is not None and held['uid'] != page.focus_uid:
                 page.focus_sampled = 'told'      # a `focusin` that brings the browser's focus here later is this stop, and not a lost one
                 return self.move_focus(page, tree, held, tab['t'], judged_at={'t': tab['t']})
@@ -1700,18 +1699,13 @@ class Predictor:
         self.read_from(page.last)
         if node['uid'] != page.focus_uid: page.focus_uid, page.focus_name = node['uid'], None      # so that the Tab that comes back to the element is a new stop
 
-    def focused_by_nvda(self, page, tree, tab):
-        """The node that has NVDA's focus while the browser's is on the document, after the Tab `tab` that no `focusin` answered, or None. NVDA does not send on a Tab it overrides (`_tabOverride`, browseMode.py:2121-2170 of
+    def take_nvdas_focus(self, page, tree, tab):
+        """Gives NVDA the focus it took with the Tab `tab`, which no `focusin` answered, and returns the node of `tree` that has it while the browser's is on the document, or None. NVDA does not send on a Tab it overrides (`_tabOverride`, browseMode.py:2121-2170 of
         release-2026.3.2: with a document focused it always does), so a page that cancels Tab never hears it: the target gets the focus all the same, where the test's own key was cancelled (A11-942, 18515: a dialog's overlay
         cancels every key behind it). The next Tab is then pressed with the caret in the focus, is sent to the page, and is cancelled: the same node is the stop again."""
         target = page.tab_target
         if target is not None and target['t'] == tab['t'] and page.focus_uid == page.root_uid: page.nvda_focus, page.tab_target = target['uid'], None
         return by_uid(tree).get(page.nvda_focus)
-
-    def drop_removed_nvda_focus(self, page, snap):
-        """A node NVDA's Tab focused that `snap` no longer has: the focus is the document's again, and NVDA overrides the next Tab from its caret."""
-        if page.nvda_focus is None or page.nvda_focus in by_uid(snap): return
-        page.nvda_focus, page.focus_uid, page.focus_name = None, page.root_uid, None
 
     # ---- Tab from NVDA's caret (A11-797)
     def tab_from_the_caret(self, page, event):
@@ -1719,9 +1713,7 @@ class Predictor:
         focusable node from the caret itself. Asked here of the buffer, over the tree in force at the key, with the focus request caught and what it says discarded: the node it asks for is what the browser's own focus move for this Tab is
         compared with (`tab_override`). Nothing where NVDA does not override: focus mode (its browse-mode scripts are off), no tree in force, nothing focusable that way, or the caret moved by the focus (browseMode.py:1855)."""
         snap = tree_in_force(page.trees, event['t'])
-        if snap is None: return
-        self.drop_removed_nvda_focus(page, snap)
-        if page.nvda_focus is not None: return      # the caret is in NVDA's focus, so the key goes on to the page
+        if snap is None or page.nvda_focus is not None: return      # `nvda_focus`: the caret is in NVDA's focus, so the key goes on to the page
         asked = []
         try:
             self.document_for(page, snap)
