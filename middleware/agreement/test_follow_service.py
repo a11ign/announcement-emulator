@@ -2,7 +2,7 @@
 
 A11-941: the follower moves the shared frozen-pages server to main only when what the server runs has changed and nothing uses it, and says that it waits. Each test has a source repository and a service checkout of its own, a real
 server on 127.0.0.1 and ephemeral ports started by a stand-in systemctl, stand-ins for `fleet` and `journalctl`, and a temporary HOME: none touches the shared service, this host's reading lock or the fleet. Where a user systemd runs
-(the agents host; CI has none) one more test runs the real units, as a test instance of its own."""
+(the agents host, and CI's runner) one more test runs the real units, as a test instance of its own."""
 import contextlib, datetime, fcntl, io, json, os, shutil, signal, subprocess, sys, tempfile, time, unittest, urllib.request
 from unittest import mock
 
@@ -281,7 +281,7 @@ class Installed(service.Hosted):
         self.assertIn('nothing will update this server', said)
 
 
-@unittest.skipUnless(service.user_systemd(), 'no user systemd here (CI): the agents host runs this')
+@unittest.skipUnless(service.user_systemd(), 'no user systemd here')
 class AMergedChangeIsLiveWithoutAHand(unittest.TestCase):
     """The real units, under names, a home, a port, a lock and a source repository of the test's own: never the shared service or control's timer."""
     def setUp(self):
@@ -293,6 +293,7 @@ class AMergedChangeIsLiveWithoutAHand(unittest.TestCase):
         name = f'announcement-emulator-frozen-pages-follow-test-{os.getpid()}'
         self.unit, self.after = f'{name}.service', f'{name}-control.service'
         units = os.path.expanduser('~/.config/systemd/user')
+        os.makedirs(units, exist_ok=True)      # a host that never had a user unit of its own (CI's runner) has no such folder
         with open(os.path.join(units, self.after), 'w') as f: f.write('[Unit]\nDescription=a stand-in for control\'s unit\n[Service]\nType=oneshot\nExecStart=/bin/true\n')
         self.addCleanup(lambda: (os.remove(os.path.join(units, self.after)), shutil.rmtree(os.path.join(units, f'{self.after}.d'), ignore_errors=True), subprocess.run(['systemctl', '--user', 'daemon-reload'])))
         self.env = {**os.environ, 'FROZEN_HOME': self.home, 'FROZEN_SERVICE': self.unit, 'FROZEN_SERVICE_ENV': os.path.join(self.root, 'service.env'), 'FROZEN_SERVICE_CHECKOUT': os.path.join(self.root, 'checkout'),
@@ -317,11 +318,19 @@ class AMergedChangeIsLiveWithoutAHand(unittest.TestCase):
         # serve.json is watched, not the page: a read of the page is a use, and would hold the follower back
         deadline = time.monotonic() + 60
         while self.served_commit() != target:
-            if time.monotonic() > deadline: self.fail(subprocess.run(['journalctl', '--user', '-u', self.unit.replace('.service', '-follow.service'), '-n', '30', '--no-pager'], capture_output=True, text=True).stdout)
+            if time.monotonic() > deadline: self.fail(self.what_the_follower_said())
             time.sleep(0.5)
         while b'/*moved*/' not in self.page():
             if time.monotonic() > deadline: self.fail('the restarted server did not answer with the change')
             time.sleep(0.5)
+
+    def what_the_follower_said(self):
+        """Its state file, which says what it waits on where the journal cannot be read, and its journal."""
+        try:
+            with open(self.env['FROZEN_FOLLOW_STATE']) as f: state = f.read()
+        except OSError as e: state = f'no state: {e}'
+        journal = subprocess.run(['journalctl', '--user', '-u', self.unit.replace('.service', '-follow.service'), '-n', '30', '--no-pager'], capture_output=True, text=True)
+        return f'{state}\n{journal.stdout}{journal.stderr}'
 
     def served_commit(self):
         try:
