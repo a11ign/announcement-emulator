@@ -861,9 +861,16 @@ class Converter:
         return not any(a in nd['_dom']['attrs'] for a in NAMING_ATTRIBUTES) and min(box.get('width', 0), box.get('height', 0)) >= SMALLEST_DESCRIBED_IMAGE
 
     def offer_image_description(self, nodes):
-        """Names the page's first unlabelled image as Chromium names it to NVDA on the fleet."""
-        image = next((nd for nd in nodes if self.is_offered_a_description(nd)), None)
-        if image is not None: image.update(name=IMAGE_PROMPT, nameFrom='attribute', roleDescription=UNLABELLED_GRAPHIC, unnamedImage=True)      # `unnamedImage`: the name is the browser's, the page gave none
+        """Marks the images Chromium offers to describe as it does to NVDA on the fleet: each is an `Unlabelled graphic`, and the page's first is named by the offer. A link that has no name takes that one, as Edge
+        makes a link's name of what it holds, and NVDA says the link's name on its focus."""
+        offered = [nd for nd in nodes if self.is_offered_a_description(nd)]
+        if not offered: return
+        for image in offered: image['roleDescription'] = UNLABELLED_GRAPHIC
+        offered[0].update(name=IMAGE_PROMPT, nameFrom='attribute', unnamedImage=True)      # `unnamedImage`: the name is the browser's, the page gave none
+        parent = {c: p for p, nd in enumerate(nodes) for c in nd.get('childrenIx', ())}
+        p = parent.get(next(i for i, nd in enumerate(nodes) if nd is offered[0]))
+        while p is not None and nodes[p]['role'] != 'link': p = parent.get(p)
+        if p is not None and not nodes[p].get('name'): nodes[p].update(name=IMAGE_PROMPT, nameFrom='contents', unnamedImage=True)
 
     def defaults(self, nodes, parent_of):
         """A form's default button is its first submit button: Chromium marks it `default`. (A form-associated button outside the form, by the `form` attribute, is not found.)"""
