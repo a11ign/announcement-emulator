@@ -5,7 +5,7 @@
 
 A server that holds the home's recorded ports is borrowed only where it answers every recorded request of every page the pass reads as this working tree would (frozen_pages.py decides at serve time what a page gets,
 so equal files are not enough). Anything else is waited for, DEV_LOOP_PORT_WAIT seconds in all for a home, and named. The bind address is printed as `capture-host` (ADR 0047)."""
-import concurrent.futures, contextlib, errno, functools, http.client, json, os, re, socket, string, subprocess, sys, tempfile, threading, time, urllib.parse
+import concurrent.futures, contextlib, errno, functools, http.client, json, os, re, socket, subprocess, sys, tempfile, threading, time, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -129,21 +129,6 @@ def reference(directories):
             for server, _ in servers: server.shutdown(); server.server_close()
 
 
-def request_path(index, url):
-    """The path the browser asks the snapshot's server for a recorded address."""
-    path = fp.path_of(url)
-    if fp.origin_of(url) not in index['origins']: path = fp.PREFIX + urllib.parse.urlsplit(url).netloc + path
-    return urllib.parse.quote(path, safe=string.punctuation)
-
-
-def recorded_requests(directory):
-    """(method, path) of every request the snapshot recorded, and of every one its repairs answer. A page served as another origin's document is asked for that origin's files both root-relative and under /__o."""
-    index = fp.load(os.path.join(directory, 'index.json'))
-    asked, readings = [key.split(' ', 1) for key in index['entries']], (index, fp.with_document_origin(index))
-    recorded = dict.fromkeys((method, request_path(reading, url)) for reading in readings for method, url in asked)      # each once, in order
-    return [*recorded, *(('GET', path) for path in fp.ONE_STATE_PAGES.get(index['address'], {}).get('answers', {}))]
-
-
 def answer_of(host, port, method, path, seconds):
     """What a browser gets for one request, on a connection of its own (a kept one stalls, as the server writes headers and body apart)."""
     connection = http.client.HTTPConnection(host, port, timeout=seconds)
@@ -165,7 +150,7 @@ def first_difference(bind, needed, seconds):
             if theirs != answer_of('127.0.0.1', own_port, method, path, seconds): return True, f'port {port} answers {method} {path} differently from this working tree'
             return None
 
-        requests = [(port, own_port, *request) for port, own_port in zip(ports, own_ports) for request in recorded_requests(needed[port])]
+        requests = [(port, own_port, *request) for port, own_port in zip(ports, own_ports) for request in fp.recorded_requests(needed[port])]
         with concurrent.futures.ThreadPoolExecutor(THREADS) as pool:
             for found in pool.map(compare, requests):
                 if found:

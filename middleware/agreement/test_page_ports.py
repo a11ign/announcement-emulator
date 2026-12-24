@@ -152,7 +152,7 @@ class RecordedRequests(fixtures.Base):
                                          fixtures.entry('https://portal.example.test/assets/site.css', mime='text/css', body='h1 {}')]}}
         fp.build(self.write('page-000.har', recording), self.path('page-000'), 'https://short.example.test/')
         with mock.patch.dict(fp.ONE_STATE_PAGES, {'https://short.example.test/': {'document_origin': 'https://portal.example.test'}}):
-            requests = page_ports.recorded_requests(self.path('page-000'))
+            requests = fp.recorded_requests(self.path('page-000'))
         self.assertEqual(sorted(requests), [('GET', '/'), ('GET', '/__o/portal.example.test/'), ('GET', '/__o/portal.example.test/assets/site.css'), ('GET', '/assets/site.css')])
 
 
@@ -205,10 +205,18 @@ class AReadingOfABorrowedServer(ShellSteps):
                 'serve_frozen() { serve_extra_homes; }; plan_sweeps() { :; }; stamp() { :; }\n'
                 'choose_shards() { SHARDS=2; SHARDS_FROM=stub; SHORT_LEASE=""; }\n'
                 f"read_corpus() {{ build_widest=1; mkdir -p '{reading}'; echo '{run}' > '{reading}/run.json'; echo '{{}}' > '{reading}/../report.json'; {during_the_reading}; }}\n"
-                + self.function('serve_extra_homes') + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
+                + self.function('serve_extra_homes') + self.function('served_identity') + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
         result = self.shell(code)
         kept = os.path.exists(os.path.join(self.root, 'readings', self.BUILD, 'report.json'))
         return result, kept
+
+    def test_a_reading_during_which_what_served_the_pages_changed_is_not_kept(self):
+        """A11-941: the server says it is other code at the end of the reading than at its start."""
+        self.serve()
+        restarted = '{"server": {"pid": %s, "commit": "later"}, "pages": [{"port": 1, "path": "/", "served": "other"}]}'
+        result, kept = self.read(f"printf '{restarted}' $$ > '{os.path.join(self.home, 'serve.json')}'")
+        self.assertEqual((result.stdout, kept), ('status:1\n', False), result.stderr)
+        self.assertIn('what served the saved pages changed during the reading', result.stderr)
 
     def test_a_reading_during_which_the_server_stayed_is_kept(self):
         self.serve()

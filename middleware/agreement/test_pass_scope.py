@@ -377,7 +377,7 @@ class Exam(Scoped):
         self.npx_reads()
         done = self.script('read', 'frozen', '160')
         self.assertEqual(done.wait(60), 0, self.output())
-        self.assertEqual(sorted(os.listdir(self.reading)), ['report.json', 'run.json', 'times.json'])
+        self.assertEqual(sorted(os.listdir(self.reading)), ['report.json', 'run.json', 'served.json', 'times.json'])
         self.assertIn('keyboard walk of http://capture-host:18105/', read(os.path.join(self.reading, 'report.json')))
         self.assert_nothing_is_left()
         self.assert_the_lock_is_free()

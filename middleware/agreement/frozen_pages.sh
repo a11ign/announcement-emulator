@@ -6,7 +6,7 @@
 #     middleware/agreement/frozen_pages.sh gate        <dev-pages.json> <out frozen-pages.json>   the fidelity gate and the local half of the join check (frozen_join.py, about a minute a page); writes the frozen pages file
 #     middleware/agreement/frozen_pages.sh serve-stop
 #     middleware/agreement/frozen_pages.sh serving                            exit 0 when the shared server (a user service on the agents host, A11-722) serves this FROZEN_HOME, else 1
-#     middleware/agreement/frozen_pages.sh service-install <bind address> [port]   install and start that service from a fixed checkout of main (run again: it moves to the current main)
+#     middleware/agreement/frozen_pages.sh service-install <bind address> [port]   install and start that service from a fixed checkout of main, and its follower, which then keeps it on main by itself (A11-941)
 #     middleware/agreement/frozen_pages.sh service-uninstall
 #     (serve-start, serve-stop and record exit 3 while the service runs: a run never starts, stops or rewrites the shared server. `serve-start --own <address> <port>` and `serve-stop --own` are for a server of a run's own, on its own FROZEN_HOME and a port from 18300, but not one dev_loop.sh reads: results/dev-loop/README.md lists the ports to leave alone, A11-873)
 #     middleware/agreement/frozen_pages.sh collect     <fleet job ID>          fetch a finished capture job's records into $FROZEN_RECORDS_DIR (default $FROZEN_HOME/records; A11-644 collects into $FROZEN_HOME/records-1920x1080, so that A11-630's stay)
@@ -36,6 +36,11 @@ SERVICE_UNIT="${FROZEN_SERVICE_UNIT:-$HOME/.config/systemd/user/$SERVICE}"
 SERVICE_CHECKOUT="${FROZEN_SERVICE_CHECKOUT:-$HOME/.local/share/a11ign/frozen-pages-service/announcement-emulator}"
 SERVICE_SOURCE="${FROZEN_SERVICE_SOURCE:-https://github.com/a11ign/announcement-emulator.git}"
 SERVICE_REF="${FROZEN_SERVICE_REF:-origin/main}"
+# the follower (A11-941): it moves the service to $SERVICE_REF by itself, after each firing of control's timer for the `fleet` command. A service under another name (a test's) follows nothing unless told what after
+FOLLOW_SERVICE="${SERVICE%.service}-follow.service"
+FOLLOW_AFTER="${FROZEN_FOLLOW_AFTER-$([ "$SERVICE" != announcement-emulator-frozen-pages.service ] || echo a11ign-fleet-cli-follow.service)}"
+FOLLOW_UNIT="$(dirname "$SERVICE_UNIT")/$FOLLOW_SERVICE"
+FOLLOW_DROP_IN="$(dirname "$SERVICE_UNIT")/$FOLLOW_AFTER.d/${SERVICE%.service}.conf"
 RESERVED_FIRST=18100; RESERVED_LAST=18299      # the shared server's block: it serves 84 pages from 18100 today, and the exam's own starts at 18300
 SERVICE_REFUSAL="the shared frozen-pages server runs as $SERVICE; runs never start or stop it (use it as it is, or serve your own pages with --own: see middleware/results/frozen-pages/README.md)"
 
@@ -131,7 +136,7 @@ collect() {
   job="${1:?the fleet job ID}"
   rm -rf "${HOME_DIR:?}/job" "${FROZEN_RECORDS_DIR:?}"
   fleet job fetch "$job" --to "$HOME_DIR/job"
-  python3 "$HERE/frozen_pages.py" collect "$HOME_DIR/job/$job" "$FROZEN_RECORDS_DIR"
+  python3 "$HERE/frozen_pages.py" collect "$HOME_DIR/job/$job" "$FROZEN_RECORDS_DIR" --served-log "$HOME_DIR/served-log.jsonl"
 }
 
 join() { python3 "$HERE/frozen_join.py" records "$FROZEN_RECORDS_DIR" "${1:?the frozen pages file}" "$HOME_DIR/join.json"; }
@@ -164,13 +169,19 @@ read_side() {
     stamp "reading $side in $build with $workers workers"
     rm -rf "${dest:?}"      # a reading that is not kept leaves no earlier one to be scored in its place
     (cd "$project" && rm -rf test-results playwright-report)
+    [ -z "$host" ] || python3 "$HERE/served_by.py" identity "$HOME_DIR/served-before.json" "$HOME_DIR/serve.json"
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$pages" WORKERS="$workers" npx playwright test --project=corpus) > "$HOME_DIR/read-$side-$build.log" 2>&1 || true      # a test that fails is a reading too
     finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     if ! (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$build"); then
       echo "frozen_pages.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
     fi
+    if [ -n "$host" ]; then      # A11-941: what served the pages, the same before and after, or the reading is of two sets of pages
+      python3 "$HERE/served_by.py" identity "$HOME_DIR/served-after.json" "$HOME_DIR/serve.json"
+      cmp -s "$HOME_DIR/served-before.json" "$HOME_DIR/served-after.json" || { echo "frozen_pages.sh: what served the pages changed during the reading in $build: not kept" >&2; status=1; continue; }
+    fi
     mkdir -p "$dest"
+    [ -z "$host" ] || cp "$HOME_DIR/served-after.json" "$dest/served.json"
     if [ -n "$host" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$host" "$dest/report.json"
     else cp "$project/test-results/report.json" "$dest/report.json"; fi
     cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
@@ -229,11 +240,17 @@ update_service_checkout() {
   git -C "$SERVICE_CHECKOUT" checkout --quiet --detach "$SERVICE_REF"
 }
 
+# can something start the follower: control's unit is on this host
+follower_can_run() { [ -n "$FOLLOW_AFTER" ] && systemctl --user cat "$FOLLOW_AFTER" > /dev/null 2>&1; }
+
 write_service_files() {
-  template="$HERE/frozen-pages.service.in"; [ -f "$template" ] || die "no unit template at $template"
-  mkdir -p "$(dirname "$SERVICE_ENV")" "$(dirname "$SERVICE_UNIT")"
+  [ -f "$HERE/frozen-pages.service.in" ] || die "no unit template at $HERE/frozen-pages.service.in"
+  mkdir -p "$(dirname "$SERVICE_ENV")"
   printf 'FROZEN_HOME=%s\nFROZEN_BIND=%s\nFROZEN_BASE_PORT=%s\n' "$HOME_DIR" "$1" "$2" > "$SERVICE_ENV"
-  sed -e "s|@CHECKOUT@|$SERVICE_CHECKOUT|g" -e "s|@ENV_FILE@|$SERVICE_ENV|g" "$template" > "$SERVICE_UNIT"
+  alone=""; follower_can_run || alone=--no-follower
+  python3 "$HERE/follow_service.py" write-units $alone --checkout "$SERVICE_CHECKOUT" --ref "$SERVICE_REF" --env-file "$SERVICE_ENV" --unit "$SERVICE_UNIT" --follow-unit "$FOLLOW_UNIT" --drop-in "$FOLLOW_DROP_IN" \
+    --lock "${FROZEN_READING_LOCK:-$HOME/.local/share/a11ign/dev-loop-reading.lock}" --state "${FROZEN_FOLLOW_STATE:-$HOME/.local/state/a11ign/frozen-pages-follow.json}" \
+    --fleet "${FROZEN_FOLLOW_FLEET:-fleet}" --quiet-seconds "${FROZEN_FOLLOW_QUIET:-300}" --path "${FROZEN_FOLLOW_PATH:-$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin}"
 }
 
 wait_for_service() {
@@ -255,11 +272,13 @@ service_install() {
   wait_for_service "$bind" "$port"
   systemctl --user --no-pager status "$SERVICE" | head -4 || true
   echo "serving from $(git -C "$SERVICE_CHECKOUT" rev-parse --short HEAD)"
+  if follower_can_run; then echo "$FOLLOW_SERVICE runs after each $FOLLOW_AFTER and moves this server to $SERVICE_REF by itself"
+  else echo "nothing will update this server: there is no unit ${FOLLOW_AFTER:-to start the follower} on this host, so run service-install again after a merge"; fi
 }
 
 service_uninstall() {
   systemctl --user disable --now "$SERVICE" 2> /dev/null || true
-  rm -f "${SERVICE_UNIT:?}" "${SERVICE_ENV:?}"
+  rm -f "${SERVICE_UNIT:?}" "${SERVICE_ENV:?}" "${FOLLOW_UNIT:?}" "${FOLLOW_DROP_IN:?}"
   systemctl --user daemon-reload
   echo "$SERVICE is removed (its checkout and $HOME_DIR stay)"
 }
