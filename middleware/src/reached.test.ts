@@ -36,3 +36,14 @@ test("a firefox or webkit project, and a test that opened no browser, are not ju
   const tests = [ran(0, 0, { use: { browserName: "firefox" } }), ran(0, 1000, { use: { defaultBrowserType: "webkit" } }), ran(0, 2000, { steps: [{ title: 'Fixture "request"' }] })];
   assert.deepEqual(missedTitles(tests, []), []);
 });
+
+test("a later test that uses the page an earlier one of its process opened is told of too, and an API test or one with no step is not (A11-945)", () => {
+  const api = [{ category: "pw:api", title: "Create request context" }, { category: "pw:api", title: 'GET "/x"' }];
+  const tests = [ran(0, 0, { steps: [{ category: "pw:api", title: 'Press "Tab"' }] }), ran(0, 1000), ran(0, 2000, { steps: [{ category: "pw:api", title: 'Press "Tab"' }] }), ran(0, 3000, { steps: api }), ran(0, 4000, { steps: [] })];
+  assert.deepEqual(missedTitles(tests, []), ["t1000", "t2000"]);
+});
+
+test("a test.step of the team's own that is titled as Playwright titles a launch is no launch, and a launch inside one is", () => {
+  assert.equal(openedBrowser([{ category: "test.step", title: "Create page" }]), false);
+  assert.equal(openedBrowser([{ category: "test.step", title: "open the shop", steps: [{ category: "pw:api", title: "Create page" }] }]), true);
+});

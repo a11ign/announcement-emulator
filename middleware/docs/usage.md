@@ -50,7 +50,7 @@ The package also exports the types `Options` and `Viewport`, `FLEET_VIEWPORT` (t
 - **Not** a `launchPersistentContext` with a folder of your own as its profile: the browser writes its DevTools port into that folder, and Foresay looks in the ones Playwright makes. With `''` as the folder it is observed.
 - **Not** a browser you connect to remotely, or a test whose `test.use` replaces `launchOptions`: neither gets the arguments.
 
-A Chromium test that opened a browser or a page Foresay did not reach says `WARNING: Foresay did not reach this test's browser, so no speech is predicted here.` in its report (`browserNotReached` in the JSON, an annotation, and `browserNotReachedTests` in `run.json`). The test's result is not changed. Each browser chooses its own port and is read only once it has shown its run's mark, so two runs on one machine cannot be told each other's pages.
+When Foresay never reached a worker's browser, each Chromium test there that opened or used it says `WARNING: Foresay did not reach this test's browser, so no speech is predicted here.` in its report (`browserNotReached` in the JSON, an annotation, and `browserNotReachedTests` in `run.json`). The test's result is not changed. A second browser beside one Foresay did reach is not flagged, and a Firefox or WebKit chosen by `test.use` inside a Chromium project is. Each browser chooses its own port and is read only once it has shown its run's mark, so two runs on one machine cannot be told each other's pages.
 
 ## Environment variables
 

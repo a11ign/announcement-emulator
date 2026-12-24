@@ -7,7 +7,8 @@ import json, os, socket, sys, time
 
 from wsclient import Refused, WebSocket
 
-LOOK_EVERY = 0.01      # seconds between two looks for a browser: Playwright makes its first page a few hundred ms after the browser starts
+LOOK_EVERY = 0.01      # seconds between two looks for a browser, at least: Playwright makes its first page a few hundred ms after the browser starts
+LOOK_SHARE = 20        # and at least this many times as long as the last look took: a temporary folder of thousands of entries is not listed 100 times a second by each runtime, for the whole of a run that launches no browser
 ANSWER_LIMIT = 2.0     # seconds a browser is given to answer
 ASK_AGAIN = 1.0        # seconds before an address that did not answer is asked again
 PORT_FILE = 'DevToolsActivePort'
@@ -44,13 +45,18 @@ def ask(ws, number, method):
     return message['result']
 
 
+def carries(command_line, mark):
+    """Whether `command_line` (`SystemInfo.getInfo`) holds the whole switch of `mark`, quoted as Windows writes it or not."""
+    return MARK + mark in command_line.replace('"', ' ').split()
+
+
 def proven(address, mark):
     """(socket, version) of the browser at `address` whose launch carries `mark`, on the very socket it said so on, so that nothing can change between the proof and the use. Raises `Refused` for one that answers and is
     not it, and OSError for one that does not answer."""
     ws = WebSocket(address, timeout=ANSWER_LIMIT)
     try:
         ws.sock.settimeout(ANSWER_LIMIT)
-        if MARK + mark not in str(ask(ws, 1, 'SystemInfo.getInfo').get('commandLine', '')).replace('"', ' ').split(): raise Refused("its launch does not carry this runtime's mark")
+        if not carries(ask(ws, 1, 'SystemInfo.getInfo').get('commandLine', ''), mark): raise Refused("its launch does not carry this runtime's mark")
         version = ask(ws, 2, 'Browser.getVersion')
         ws.sock.settimeout(None)
     except BaseException:
@@ -68,15 +74,24 @@ class OwnBrowser:
     def connect(self, stopped):
         """(socket, the browser's `product`, its address), or (None, None, None) once `stopped()`."""
         while not stopped():
+            began = time.monotonic()
             for path in port_files(self.profiles):
                 address = address_in(path)
-                if address is None or address in self.refused or time.monotonic() < self.later.get(address, 0): continue
-                try: ws, version = proven(address, self.mark)
-                except Refused as why:
-                    self.refused.add(address)
-                    print(f'foresay: the browser at {address.split("/")[2]} is not this worker\'s and is not read: {why}', file=sys.stderr)
-                except (OSError, ValueError): self.later[address] = time.monotonic() + ASK_AGAIN
-                else: return ws, version.get('product'), address
+                found = self._try(address) if self._due(address) else None
+                if found: return (*found, address)
                 if stopped(): break
-            time.sleep(LOOK_EVERY)
+            time.sleep(max(LOOK_EVERY, LOOK_SHARE * (time.monotonic() - began)))
         return None, None, None
+
+    def _due(self, address):
+        return address is not None and address not in self.refused and time.monotonic() >= self.later.get(address, 0)
+
+    def _try(self, address):
+        """(socket, `product`) where the browser at `address` is this runtime's; else None, and what was learnt of the address is kept."""
+        try: ws, version = proven(address, self.mark)
+        except Refused as why:
+            self.refused.add(address)
+            print(f'foresay: the browser at {address.split("/")[2]} is not this worker\'s and is not read: {why}', file=sys.stderr)
+        except (OSError, ValueError): self.later[address] = time.monotonic() + ASK_AGAIN
+        else: return ws, version.get('product')
+        return None

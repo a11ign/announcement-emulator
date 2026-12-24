@@ -123,5 +123,14 @@ class TheRuntimeReadsItsOwnBrowser(WithProfiles):
         mine = self.browser('mine'); self.profile(mine.port, mine.path, name='a-suites-own-folder-')
         self.assertIsNone(self.find(0.3)[0]); self.assertEqual(mine.connections, 0)
 
+    def test_a_slow_listing_of_the_temporary_folder_is_made_less_often(self):
+        waited = []; began = []
+        def listing(profiles):      # takes 50 ms, on a clock of its own
+            began.append(True); return []
+        clock = iter([0.0, 0.05, 1.0, 1.05])
+        with mock.patch.object(own_browser, 'port_files', listing), mock.patch.object(own_browser.time, 'monotonic', lambda: next(clock)), mock.patch.object(own_browser.time, 'sleep', waited.append):
+            self.finder.connect(lambda: bool(waited))
+        self.assertEqual(waited, [0.05 * own_browser.LOOK_SHARE])
+
 
 if __name__ == '__main__': unittest.main()
