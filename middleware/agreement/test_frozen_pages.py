@@ -1,6 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 frozen_pages.py on a HAR, a fleet job and censuses made up for the purpose (no third party's content): a page served the same twice, and what the two sides are made from."""
+import functools
 import contextlib, glob, hashlib, io, json, os, re, shutil, signal, socket, struct, subprocess, sys, tarfile, tempfile, threading, unittest, urllib.error, urllib.request
 from unittest import mock
 
@@ -716,6 +717,19 @@ class HungUp(Served):
         printed = self.logged()
         self.assertIn('Exception occurred', printed)
         self.assertIn('ValueError: a fault in the handler', printed)
+
+
+class HandlersOwnScripts(Served):
+    """A11-937's cut server is a handler with a `with_scripts` of its own: what it returns is what is served."""
+    def test_a_subclass_shapes_the_html_the_server_sends(self):
+        out, index = self.built()
+        class Cut(fp.SnapshotHandler):
+            def with_scripts(self, body): return super().with_scripts(body) + b'<!--cut-->'
+            def log_message(self, *args): pass
+        server = fp.SnapshotServer(('127.0.0.1', 0), functools.partial(Cut, snapshot=out, index=index, repairs=fp.page_repairs(out, index)))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        self.assertTrue(self.get(server.server_address[1], index['path'])[2].endswith(b'<!--cut-->'))
 
 
 class DocumentOrigin(Served):

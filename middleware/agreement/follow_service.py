@@ -50,10 +50,13 @@ def templates(o):
     return {o.unit: ('frozen-pages.service.in', values), o.follow_unit: ('frozen-pages-follow.service.in', values), o.drop_in: ('frozen-pages-follow.conf.in', values)}
 
 
-def rendered(template_dir, name, values):
-    with open(os.path.join(template_dir, name), encoding='utf-8') as f: text = f.read()
+def filled(text, values):
     for key, value in values.items(): text = text.replace(f'@{key}@', value)
     return text
+
+
+def rendered(template_dir, name, values):
+    with open(os.path.join(template_dir, name), encoding='utf-8') as f: return filled(f.read(), values)
 
 
 def read_or_none(path):
@@ -97,8 +100,7 @@ def server_changes(o, target):
     changed = [path for path, blob in server['files'].items() if blob_at(o, target, path) != blob]
     name, values = templates(o)[o.unit]
     template = os.path.relpath(os.path.join(HERE, name), CHECKOUT)
-    at_target = git(o, 'show', f'{target}:{template}')
-    for key, value in values.items(): at_target = at_target.replace(f'@{key}@', value)
+    at_target = filled(git(o, 'show', f'{target}:{template}'), values)
     if at_target.strip() != (read_or_none(o.unit) or '').strip(): changed.append('the unit')
     return changed
 
@@ -138,12 +140,19 @@ def uses(o, checks):
     found = []
     for check in checks:
         try: use = check(o)
-        except (Failed, ValueError, KeyError, TypeError) as e: use = f'{check.__name__} could not be read ({e})'
+        except (Failed, OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as e: use = f'{check.__name__} could not be read ({e})'
         if use: found.append(use)
     return found
 
 
-OUTSIDE = (fleet_jobs, fleet_leases, recent_requests)
+def stopped(o):
+    """Whether somebody stopped the service (to record its snapshots again, say): a restart would start it under them. A `failed` one is no such thing, and new code may be its repair."""
+    done = subprocess.run(['systemctl', '--user', 'is-active', os.path.basename(o.unit)], capture_output=True, text=True, timeout=COMMAND_SECONDS)
+    state = done.stdout.strip()
+    return None if state in ('active', 'activating', 'reloading', 'failed') else f'the service is {state or "in a state that could not be read"}'
+
+
+OUTSIDE = (stopped, fleet_jobs, fleet_leases, recent_requests)
 
 
 # ---- the state
@@ -167,13 +176,16 @@ def wait_for(o, current, target, found):
 
 # ---- the move
 
-def check_new_code(o, target):
-    """Builds every page's answers with the code of `target`, from a copy of it, so that a repair that no longer fits its snapshot fails before anything stops."""
+def why_refused(o, target):
+    """Builds every page's answers with the code of `target`, from a copy of it, so that a repair that no longer fits its snapshot fails before anything stops. Why that code cannot serve them, or None. Failed where no copy can
+    be made, which says nothing of the code."""
     home = service_env(o)['FROZEN_HOME']
     with tempfile.TemporaryDirectory() as copy:
         run('git', 'clone', '--quiet', '--shared', '--no-checkout', o.checkout, copy)
         run('git', '-C', copy, 'checkout', '--quiet', '--detach', target)
-        run(sys.executable, os.path.join(copy, 'middleware', 'agreement', 'frozen_pages.py'), 'check-served', os.path.join(home, 'snapshots'), env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
+        try: run(sys.executable, os.path.join(copy, 'middleware', 'agreement', 'frozen_pages.py'), 'check-served', os.path.join(home, 'snapshots'), env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
+        except Failed as e: return str(e)
+    return None
 
 
 def answers(url):
@@ -209,8 +221,8 @@ def record_failure(o, target, why):
 
 
 def move(o, current, target):
-    try: check_new_code(o, target)
-    except Failed as e: return record_failure(o, target, f'its code does not serve the snapshots, and nothing was stopped: {e}')
+    refused = why_refused(o, target)
+    if refused: return record_failure(o, target, f'its code does not serve the snapshots, and nothing was stopped: {refused}')
     with reading_lock(o.lock) as taken:
         if not taken: return wait_for(o, current, target, ['a reading holds the reading lock'])
         found = uses(o, OUTSIDE)      # again: the checks of the new code take a while
@@ -251,7 +263,7 @@ def follow(o):
 
 # ---- the command line
 
-# what the follower's unit passes on to the follower
+# what the follower's unit passes on to the follower. After a move, the unit is written by the process that ran BEFORE it: an option added here needs a default, and a new @NAME@ in a template a run of service-install
 OPTIONS = ('checkout', 'ref', 'env_file', 'unit', 'follow_unit', 'drop_in', 'lock', 'state', 'fleet', 'quiet_seconds', 'path')
 
 

@@ -567,8 +567,8 @@ class RecordedFile(str):
     """The name of a snapshot file served unchanged: its sha256, so that it stands for its bytes without being read."""
 
 
-def answer_for(directory, index, repairs, method, path):
-    """What the server of one snapshot answers to `method path`."""
+def answer_for(directory, index, repairs, add_scripts, method, path):
+    """What the server of one snapshot answers to `method path`. `add_scripts(body)` is what puts the server's scripts into an HTML body (with_scripts, or a handler's own: results/dev-loop/a11-937/cut_pages.py)."""
     urls = recorded_urls(index, path)
     if any(is_consent_script(url) or is_blocked_player(url) for url in urls): return BLOCKED
     made = repairs['answers'].get(path.partition('?')[0]) if method == 'GET' else None
@@ -578,7 +578,7 @@ def answer_for(directory, index, repairs, method, path):
     if not entry: return 404, None, b''
     name = entry['file']
     body = repairs['bodies'][name] if name in repairs['bodies'] else RecordedFile(name)
-    if mime_of(entry['contentType']) in HTML_TYPES: body = with_scripts(directory, index, body)
+    if mime_of(entry['contentType']) in HTML_TYPES: body = add_scripts(body_bytes(directory, body))
     return entry['status'], entry['contentType'], body
 
 
@@ -587,12 +587,12 @@ def body_bytes(directory, body):
     with open(os.path.join(directory, body), 'rb') as f: return f.read()
 
 
-def with_scripts(directory, index, body):
+def with_scripts(index, body):
     """The page's HTML with the clock script, the timers script, then the intervals script first in its head: the clock where the snapshot's index holds one, the timers where `timers_of` says frozen, the intervals where the page is listed with a limit."""
     limit = ONE_STATE_PAGES.get(index['address'], {}).get('max_intervals_per_callback')
     scripts = (clock_script(index['clock']) if index.get('clock') else '') + (timers_script() if timers_of(index) == 'frozen' else '') + (intervals_script(limit) if limit else '')
     if not scripts: return body
-    return insert_first_in_head(body_bytes(directory, body).decode('utf-8', 'surrogateescape'), scripts).encode('utf-8', 'surrogateescape')
+    return insert_first_in_head(body.decode('utf-8', 'surrogateescape'), scripts).encode('utf-8', 'surrogateescape')
 
 
 def request_path(index, url):
@@ -612,7 +612,8 @@ def recorded_requests(directory):
 
 def served_hash(directory, index, repairs):
     """What this code serves for one page, as one hash (served_by.py)."""
-    return served_by.page_hash(recorded_requests(directory), functools.partial(answer_for, directory, index, repairs), CONTENT_SECURITY_POLICY)
+    answer = functools.partial(answer_for, directory, index, repairs, functools.partial(with_scripts, index))
+    return served_by.page_hash(recorded_requests(directory), answer, CONTENT_SECURITY_POLICY)
 
 
 def loaded_snapshot(directory):
@@ -632,9 +633,11 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         length = int(self.headers.get('Content-Length') or 0)
         if length: self.rfile.read(length)
         method = 'GET' if self.command == 'HEAD' else self.command
-        status, content_type, body = answer_for(self.snapshot, self.index, self.repairs, method, self.path)
+        status, content_type, body = answer_for(self.snapshot, self.index, self.repairs, self.with_scripts, method, self.path)
         if body is None: return self.answer_empty()
         self.answer_with(status, content_type, body_bytes(self.snapshot, body))
+
+    def with_scripts(self, body): return with_scripts(self.index, body)
 
     def answer_with(self, status, content_type, body):
         self.send_response(status)
@@ -687,9 +690,10 @@ def serve(root, bind, base_port, out):
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM): signal.signal(name, lambda *_: stop.set())
     found = servers_for(root, bind, base_port)
-    pages = [{**page, 'served': served_hash(*(server.RequestHandlerClass.keywords[k] for k in ('snapshot', 'index', 'repairs')))} for server, page in found]
     server_facts, home = served_by.server_facts(), os.path.dirname(os.path.abspath(out))
     for server, _ in found: threading.Thread(target=server.serve_forever, args=(SHUTDOWN_POLL_SECONDS,), daemon=True).start()
+    # hashed once the pages are served: reading every page's snapshot takes seconds, which a restart must not add to the time no page answers
+    pages = [{**page, 'served': served_hash(*(server.RequestHandlerClass.keywords[k] for k in ('snapshot', 'index', 'repairs')))} for server, page in found]
     write_json_atomically(out, {'bind': bind, 'server': server_facts, 'pages': pages})
     served_by.log_start(home, server_facts, pages)
     indexes = [load(os.path.join(directory, 'index.json')) for directory in snapshot_dirs(root)]

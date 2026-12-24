@@ -71,7 +71,8 @@ class Following(unittest.TestCase):
 
     def stand_ins(self):
         server = f'{self.checkout}/middleware/agreement/frozen_pages.py'
-        stub(self.bin, 'systemctl', f'''echo "$@" >> "{self.root}/systemctl.log"
+        stub(self.bin, 'systemctl', f'''if [ "$2" = is-active ]; then cat "{self.root}/active" 2>/dev/null || echo active; exit 0; fi
+echo "$@" >> "{self.root}/systemctl.log"
 [ "$2" = restart ] || exit 0
 [ ! -f "{self.root}/server.pid" ] || kill "$(cat "{self.root}/server.pid")" 2>/dev/null || true
 "{sys.executable}" "{server}" serve "{self.home}/snapshots" --bind 127.0.0.1 --base-port 0 --out "{self.home}/serve.json" > "{self.root}/server.log" 2>&1 < /dev/null &
@@ -143,6 +144,9 @@ class Waiting(Following):
         self.assertIn(f'waiting since {self.state()["since"]} to move {self.first[:8]} to {self.target[:8]}: {use}', said)
         self.assertEqual((self.state()['from'], self.state()['to']), (self.first, self.target))
         self.assert_nothing_moved()
+
+    def test_it_waits_while_somebody_has_stopped_the_service(self):
+        self.answer('active', 'inactive\n'); self.assert_waits_for('the service is inactive')
 
     def test_it_waits_for_a_queued_fleet_job(self):
         self.answer('jobs-queued', '[{"id": "fj-queued"}]'); self.assert_waits_for('fleet job fj-queued')
@@ -218,6 +222,18 @@ class Moving(Following):
         self.assertIn('nothing was stopped', said)
         self.assert_nothing_moved()
         self.assertEqual(self.state()['failed'], target)
+
+    def test_a_copy_that_cannot_be_made_is_not_held_against_the_commit(self):
+        target = edit(self.source, *CHANGE_WHAT_IS_SERVED)
+        real = follow.run
+        def no_clone(*command, **options):
+            if 'clone' in command: raise follow.Failed('no space left on device')
+            return real(*command, **options)
+        with mock.patch.object(follow, 'run', no_clone): code, said = self.call()
+        self.assertEqual(code, 1, said)
+        self.assert_nothing_moved()
+        code, said = self.call()
+        self.assertEqual((code, self.head()), (0, target), said)
 
     def test_a_server_that_does_not_come_up_is_put_back_and_its_commit_is_not_tried_again_until_main_moves(self):
         bad = edit(self.source, 'frozen_pages.py', 'def serve(root, bind, base_port, out):\n', "def serve(root, bind, base_port, out):\n    raise SystemExit('broken')\n")
