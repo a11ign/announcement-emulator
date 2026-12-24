@@ -390,8 +390,10 @@ def build_platform_tree(flat):
 # ---------------------------------------------------------------- layer 3: storage (nvdaHelper/vbufBase/storage.cpp)
 
 def _xml_char(c, in_attr=False):
-    """appendCharToXML (storage.cpp): the characters it escapes."""
+    """appendCharToXML (nvdaHelper/common/xml.h): the characters it escapes. It is given one wchar_t at a time, so in an attribute each half of a surrogate pair, like any other character XML has no place for, becomes
+    U+FFFD: NVDA says two of them for an emoji in a description. In text the halves travel as `unich` elements and are joined again, so the character stays."""
     o = ord(c)
+    if in_attr and c not in '\t\n\r' and not (0x20 <= o <= 0xd7ff or 0xe000 <= o <= 0xfffd): return '\ufffd' * (2 if o > 0xffff else 1)
     if c == '<': return '&lt;'
     if c == '>': return '&gt;'
     if c == '&': return '&amp;'
