@@ -2,7 +2,7 @@
 
 Counts and causes only: the recordings, captures and reports quote third parties' pages and stay on the agents host (ADR 0047), under `~/.local/share/a11ign/dev-loop-a11-942/`.
 
-**Only 18515 is fixed, and 18170's header is the page's own variation. 18514, 18170's slide order and 18170's footer are NOT met:** each cause is shown, and none is fixed.
+18515 is fixed, and 18170's header is the page's own variation. 18514, 18170's slide order and 18170's footer are **not fixed**: each has its cause shown, and is accepted as done by the ticket's [Decisions](https://linear.app/a11ign/issue/A11-942/foresay-what-a11-935-left-on-18170-18514-and-18515-23-misses-a-build), entry "Accepted: 18514, 18170's slide order and 18170's footer are done with their causes shown in closing.md".
 
 ## Counts, agreed / units
 
@@ -37,7 +37,7 @@ The search field's text, in the sweeps (`formFields` and `landmarks`):
 
 On 2026-12-24 the box threw React's errors 425, 418 and 423, as this host does, and `header`, `main` and `footer` held React's keys. So no script of the served copy is at fault. The boxes' time zone (`Europe/London`) and languages (`en-GB`, `en`, `en-US`), given to Chromium here, did not stop the redraw. What made the two captures of 2026-12-22 differ is not shown. The units stay missed against those records.
 
-## 18170, footer: cause shown, not fixed
+## 18170, footer: cause shown, accepted unfixed
 
 The footer's content is in a `display: none` block until the page is scrolled near it.
 
@@ -46,13 +46,13 @@ The footer's content is in a `display: none` block until the page is scrolled ne
 
 The scroll pass is there for pages whose lower part the boxes do have (18419). What decides how far a box's read-through scrolls is not known, so no rule was made.
 
-## 18170, slide order: cause shown, not fixed
+## 18170, slide order: cause shown, accepted unfixed
 
 The strip moves itself by one slide (450 px) every 4 s, until something scrolls it. In the box's page: `scrollLeft` 450 at 4 s, then 900, 1350 and on to 3150 at 28 s, then from 0 again. So where it rests is where it was when NVDA first scrolled it.
 
 The boxes' `link` lists begin one slide on from ours in all 4 captures. Their `graphic` lists differ among themselves (6 and 7 units of the sweep on each day), but the units missed do not all move with them, so this is not written off as variation. Foresay's read-through moves the strip one view when it gets there, seconds after the load. Bringing each slide that is read into view here moved nothing. A rule would have to copy NVDA's timing, and none was made.
 
-## 18514: cause shown, not fixed
+## 18514: cause shown, accepted unfixed
 
 The hero's panels change with the scroll position alone: at the top the first panel is the interactive one, and at the end the fourth is, whose 3 images are then visible. Both box passes swept at `scrollY` 11165 of 12174, and the 3 `graphic` units missed are those images. The region's and the main landmark's first words (2 units) and one link are not shown to follow the scroll.
 
