@@ -1,8 +1,9 @@
 """A11-945: the runtime reads its own worker's browser and no other (own_browser.py). Against fake browsers: each answers on a port of its own, at one WebSocket path, with the command line it was "launched" with,
 and keeps what it was asked. No Chromium and no NVDA."""
-import base64, contextlib, hashlib, io, json, os, pathlib, socket, tempfile, threading, time, unittest, uuid
+import argparse, base64, contextlib, hashlib, io, json, os, pathlib, queue, socket, tempfile, threading, time, unittest, uuid
 from unittest import mock
 
+import main
 import own_browser
 from test_fast_close import frame
 from wsclient import GUID, WebSocket
@@ -139,6 +140,14 @@ class TheRuntimeReadsItsOwnBrowser(WithProfiles):
         def sleep(seconds): waited.append(seconds)
         with mock.patch.object(own_browser.time, 'sleep', sleep), contextlib.redirect_stderr(io.StringIO()): self.finder.connect(lambda: bool(waited))
         self.assertLess(waited[0], 0.1)
+
+
+class TheMiddlewaresRuntime(unittest.TestCase):
+    def test_given_a_mark_and_no_port_it_looks_for_its_own_browser_and_listens_for_nothing(self):
+        args = argparse.Namespace(browser_mark='mine', profiles='/p', cdp=0)
+        finder = main.browser_finder(args)
+        self.assertEqual((type(finder), finder.mark, finder.profiles), (own_browser.OwnBrowser, 'mine', '/p'))
+        self.assertIsNone(main.start_collector(None, queue.Queue()))
 
 
 if __name__ == '__main__': unittest.main()

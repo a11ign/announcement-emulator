@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { FullConfig } from "@playwright/test/reporter";
 import AnnouncementsReporter from "./reporter.ts";
+import { RUN_ENV } from "./run.ts";
 import { ANNOTATION, ATTACH_JSON, ATTACH_TEXT } from "./label.ts";
 
 interface Worker { lost?: number; failedSweeps?: number; skippedSweeps?: number; failure?: string; bootMs?: number; heard?: { page: number; t: number | null; url: string | null; keys: number; focusMoves: number }[]; pressed?: number; tests?: number; records?: Record<string, unknown>[]; opened?: boolean }
@@ -155,4 +157,25 @@ test("the terminal names at most 5 tests with no browser reached and then counts
   const { said } = await endOfRun([{ opened: true, records: [], tests: 7 }]);
   assert.equal(said.split("\n").filter((line) => /^foresay: "t0/.test(line)).length, 5);
   assert.match(said, /foresay: and 2 more tests did not reach their browser/);
+});
+
+test("each worker slot of a run has a mark of its own, two runs share none, and no port is published (A11-945)", async () => {
+  const bundle = mkdtempSync(join(tmpdir(), "ae-reporter-bundle-"));
+  mkdirSync(join(bundle, "python", "bin"), { recursive: true });
+  writeFileSync(join(bundle, "python", "bin", "python3"), `#!/bin/sh\necho '{"type":"ready","bootMs":1}'\nread line\n`, { mode: 0o755 });
+  const before = process.env[RUN_ENV];
+  const published = async () => {
+    const reporter = new AnnouncementsReporter({ bundle });
+    await reporter.onBegin({ rootDir: mkdtempSync(join(tmpdir(), "ae-reporter-run-")), workers: 2 } as FullConfig);
+    const run = JSON.parse(process.env[RUN_ENV]!) as { marks: string[] };
+    await Promise.all((reporter as unknown as { runtimes: { ready: Promise<number>; stop(): Promise<void> }[] }).runtimes.map(async (r) => { await r.ready; await r.stop(); }));
+    return run;
+  };
+  try {
+    const first = await published(), second = await published();
+    assert.equal(new Set([...first.marks, ...second.marks]).size, 4);
+    assert.equal("ports" in first, false);
+  } finally {
+    if (before === undefined) delete process.env[RUN_ENV]; else process.env[RUN_ENV] = before;
+  }
 });
