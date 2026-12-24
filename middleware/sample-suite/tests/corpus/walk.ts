@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { tabWalk } from "./memory.ts";
 
 // A keyboard walk of a page: Tab through it as far as the fleet's focus probe can (screenreader-worker `probeFocusOrder`, read at 5cfcc5a), written as plain Playwright. Nothing here knows about a screen reader.
 // The probe stops at its cap of 150 (`FLEET_CAP`), or where the last three things NVDA SAID are the first three again. A test cannot know what would be said, and the probe often goes round a page more than once: a control reads
@@ -20,9 +21,6 @@ export const TAB_PACE_MS = 300;
 export type Walk = { stops: string[]; ended: "cycled" | "cap" };
 
 const cycled = (stops: string[]): boolean => stops.length >= CYCLE * 2 && stops.slice(-CYCLE).every((stop, i) => stop === stops[i]);
-
-/** Where the walk of the test that runs now is, for the memory probe to say when a page grew (memory.ts, A11-940). */
-export const tabWalk: { state: "not begun" | "under way" | "done" } = { state: "not begun" };
 
 /** The stops the walk met, as `tag#id:text` of the element that had the focus after each Tab (`""` where none did), and whether the first three stops came again on the way (`"cycled"`) or had not by the cap (`"cap"`). */
 export async function tabThrough(page: Page): Promise<Walk> {
