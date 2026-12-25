@@ -196,6 +196,8 @@ When a line surprises you:
 2. Treat the line as a hint about where to listen, not as a finding.
 3. Confirm with NVDA on Windows before you change your page or report a defect.
 
+One thing Foresay says that your browser may not: for a video or audio that cannot be played, on Chromium 160 and later it still says `Unable to play media.`, as the Edge it is measured against (156) does. NVDA on a newer browser may not say it.
+
 Two real misses from the latest measurement ([all of them](../results/agreement-round-4/held-out/160.0.8195.19/devtools-linux/misses.json), Chromium 160 on Linux):
 
 **Extra characters** (a link on `https://www.doi.gov/`):
