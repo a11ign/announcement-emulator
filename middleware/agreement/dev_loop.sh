@@ -191,7 +191,7 @@ UNFINISHED_BUILD="$HOME_DIR/build.unfinished"      # there while a build runs, a
 FINISHED_READINGS=""      # the name a reading that reads every build is given
 if [ -z "$SCORE_ONLY" ]; then
   if ! take_turn; then
-    [ "${DEV_LOOP_TURN:-}" != waits ] || exit 76      # taken between the wait and here: reading_turn.py gives the lease back and waits again
+    [ "${DEV_LOOP_TURN:-}" != waits ] || exit 76      # reading_turn.py's LOST_TURN: taken between the wait and here: reading_turn.py gives the lease back and waits again
     exec 7>&- 8>&- 9>&-      # this run's own locks, so that it is not named among the holders
     echo "dev_loop.sh: another reading is running: $(python3 "$HERE/reading_turn.py" holder "$HOME_DIR/reading.lock" "$LOCK" "$LOCK2")" >&2; exit 2
   fi
@@ -370,14 +370,14 @@ serve_extra_homes() {
     if [ -d "$home" ]; then eval "exec $fd>> \"\$home/readers.lock\""; flock -s "$fd"; fd=$((fd + 1)); fi      # held until this pass ends, however it does
     status=0
     python3 "$HERE/page_ports.py" serve "$home" "$PAGES" "$BIND" "$BORROWED" "$OUT/serve-$folder.log" 3>&- 4>&- 5>&- 7>&- 8>&- 9>&- > /dev/null || status=$?
-    [ "$status" -ne 3 ] || give_way
+    [ "$status" -ne 3 ] || give_way      # page_ports.py's DIFFERS
     [ "$status" -eq 0 ] || exit 1
   done
 }
 
 # the server another reading started answers differently from this tree: the lease is given back and the wait goes on (reading_turn.py)
 give_way() {
-  [ "${DEV_LOOP_TURN:-}" != waits ] || exit 77
+  [ "${DEV_LOOP_TURN:-}" != waits ] || exit 77      # reading_turn.py's NEEDS_ALONE
   echo "dev_loop.sh: it cannot read the server another reading uses: start it again when that one has ended (--wait <seconds>)" >&2; exit 2
 }
 

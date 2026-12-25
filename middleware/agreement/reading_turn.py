@@ -136,8 +136,9 @@ def holder(lock):
 
 def holders(locks):
     """(their PIDs, the words for them) of the held ones among `locks`, each reading named once."""
-    found = dict((words, pid) for pid, words in map(holder, [path for path in locks if is_held(path)] or locks[:1]))
-    return tuple(found.values()), ' and '.join(found)
+    held = [path for path in locks if is_held(path)] or locks[:1]      # none held by now: the first still gets words
+    named = {words: pid for pid, words in map(holder, held)}      # by the words: a reading holds its home's lock and a slot, and is one reading
+    return tuple(named.values()), ' and '.join(named)
 
 
 def say(text): print(f'dev_loop.sh: {text}', file=sys.stderr, flush=True)

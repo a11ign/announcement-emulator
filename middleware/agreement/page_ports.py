@@ -182,6 +182,10 @@ class Holder:
         self.bind, self.needed, self.seconds = bind, needed, seconds
         self.differed = (None, None)
 
+    def answered_differently(self, why):
+        """Whether `why`, from `look`, is that the server answered and not as this working tree would, and not that it could not be asked."""
+        return why == self.differed[1]
+
     def identities(self): return {str(port): identity_of(self.bind, port) for port in sorted(self.needed)}
 
     def look(self):
@@ -208,12 +212,12 @@ def start_own(home, bind, port, log):
         return subprocess.run(['systemd-run', '--user', '--scope', '--quiet', '--collect', sys.executable, os.path.abspath(__file__), 'keep', home, bind, str(port)], stdout=out).returncode == 0
 
 
-def server(home, *words):
+def run_frozen_pages(home, *words):
     return subprocess.run(['sh', SCRIPT, *words], env={**os.environ, 'FROZEN_HOME': home}).returncode
 
 
 def keep(home, bind, port):
-    status = server(home, 'serve-start', '--own', bind, port)
+    status = run_frozen_pages(home, 'serve-start', '--own', bind, port)
     if status == 0:
         shutil.copyfile(os.path.join(home, 'serve.pid'), os.path.join(home, KEPT))
         subprocess.Popen([sys.executable, os.path.abspath(__file__), 'keeper', home], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -250,7 +254,7 @@ def keeper(home, look=1):
         while server_pid_alive(home):
             try: fcntl.flock(readers, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError: time.sleep(look)
-            else: return server(home, 'serve-stop', '--own')
+            else: return run_frozen_pages(home, 'serve-stop', '--own')
     return 0
 
 
@@ -273,7 +277,7 @@ def serve_home(home, pages_file, bind, log, wait=WAIT_SECONDS, look=LOOK_SECONDS
             say(bind, f'{name} is borrowed, and left running: it answers as this working tree does, and {holder_of(bind, min(needed))}')
             return 'borrowed', identities
         found = f'{name}: {holder_of(bind, held[0])}: {why}'
-        if why == holder.differed[1] and is_a_readings(home): raise Differs(found)
+        if holder.answered_differently(why) and is_a_readings(home): raise Differs(found)
         left = deadline - time.monotonic()
         if left <= 0: raise Refused(f'the wait of {wait:g} s ran out: {found}')
         if found != said: say(bind, f'waiting up to {left:.0f} s for {found}')
