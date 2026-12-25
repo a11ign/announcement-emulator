@@ -676,6 +676,7 @@ def marked(*marks):
     return record
 
 
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
 class LoadDidNotEnd(unittest.TestCase):
     """A11-967: a page read before its load ended is in another page state than the one the passive browser read."""
     TIMED_OUT = {'event': 'pageLoadTimedOut'}
