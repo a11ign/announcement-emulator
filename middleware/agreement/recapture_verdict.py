@@ -1,14 +1,16 @@
-"""A11-961's rule for nine pages captured again, from the fleet's records alone: whether a page's new pair of captures replaces its stored pair. Fixed and committed before the first of those captures.
+"""A11-961's rule for pages captured again: whether a page's new pair of captures replaces its stored pair. The verdicts of A11-961's nine pages came from this file at 0f56d8d, committed before the first of those captures.
+The ticket's Decisions then added one way for a capture to be void (`under_half_reason`), which any later recapture runs with.
 
-    python3 recapture_verdict.py --stored <records dir> [--stored <records dir> ...] --new <records dir> [--out <file>] <port> ...
+    python3 recapture_verdict.py --stored <records dir> [--stored <records dir> ...] --new <records dir> --foresay <report.json> [--out <file>] <port> ...
 
-A page is `http://capture-host:<port>/`. `--stored` holds the records a round had before any replacement (`round2_records.py unpack`), `--new` the records `frozen_pages.py collect` wrote, its `.fleet-jobs` among them. No
-argument takes a reading of Foresay's. The output holds counts, list names and versions, and no words of a page.
+A page is `http://capture-host:<port>/`. `--stored` holds the records a round had before any replacement (`round2_records.py unpack`), `--new` the records `frozen_pages.py collect` wrote, its `.fleet-jobs` among them, `--foresay`
+the Playwright report of a Foresay reading of the pages. Foresay's reading only says which captures are void: the two pairs are compared with each other alone. The output holds counts, list names and versions, and no words of a page.
 
 For one page, over every list of `measure.CHANNELS`, of the Tab walk its first lap:
   unsettled    the units the two new captures disagree on (`measure.compare`, both directions, the larger for each list);
   difference   a unit the two new captures agree on that neither stored capture has, or one the stored two agree on that neither new one has (the larger of the two for each list);
   cut short    a list whose sweep gave up (`measure.unfinished_sweeps`) in either new capture is left out and named; one that gave up in a stored capture and in neither new one is a difference.
+Void: a new capture that did not succeed, has another title, ran on other versions, was served an unknown page, or holds under half of the headings and links that both stored captures and the Foresay reading have.
 The verdict: `varies` where more than VARIES_PERCENT of the page's units are unsettled, else `replace` where there is a difference, else `stays`; `no verdict` where a capture is void."""
 import argparse, glob, json, os, sys
 
@@ -19,6 +21,7 @@ import measure      # noqa: E402
 import served_by      # noqa: E402
 
 VARIES_PERCENT = 5
+DRAWN = ('headings', 'links')      # the lists that show whether a page drew
 VARIES, REPLACE, STAYS, NO_VERDICT = 'varies', 'replace', 'stays', 'no verdict'
 EXPECTED = {'workerCode': 'e0750baae1d7c498', 'screenReaderVersion': '2026.3.2', 'browserVersion': '156.0.4314.42', 'windowsBuild': '26300.9711'}
 
@@ -35,8 +38,20 @@ def channels_of(record):
 def title_of(channels): return measure.norm((channels['title'] or [''])[0])
 
 
-def void_reason(record, served, stored_titles, expected):
-    """Why a new capture does not count, or None. `served` is what the page server's log says served it, `stored_titles` the stored captures' titles in `measure.norm`'s form."""
+def agreed_drawn(stored, foresay):
+    """{list: the headings or links that both stored captures and Foresay's reading have}, `stored` the two captures' lists and `foresay` the reading's."""
+    return {ch: agreed_units(ch, agreed_units(ch, stored[0][ch], stored[1][ch]), foresay[ch]) for ch in DRAWN}
+
+
+def under_half_reason(channels, agreed):
+    """Why a capture that holds under half of the `agreed` units does not count, or None."""
+    total = sum(map(len, agreed.values()))
+    held = total - sum(len(missed(ch, units, channels[ch])) for ch, units in agreed.items())
+    return f'it holds {held} of the {total} headings and links that the stored captures and Foresay agree on' if 2 * held < total else None
+
+
+def void_reason(record, served, stored_titles, agreed, expected):
+    """Why a new capture does not count, or None. `served` is what the page server's log says served it, `stored_titles` the stored captures' titles in `measure.norm`'s form, `agreed` what `agreed_drawn` found."""
     channels = channels_of(record)
     if channels is None: return 'the capture is not done'
     if title_of(channels) not in stored_titles: return "the title is not the page's"
@@ -44,7 +59,7 @@ def void_reason(record, served, stored_titles, expected):
     for key, value in expected.items():
         if environment.get(key) != value: return f'{key} is {environment.get(key)}, not {value}'
     if not served or served['served'] == served_by.UNKNOWN: return "the server's log does not say which page was served throughout"
-    return None
+    return under_half_reason(channels, agreed)
 
 
 # ---- the two pairs
@@ -92,12 +107,14 @@ def verdict_of(counts, percent=VARIES_PERCENT):
     return REPLACE if counts['difference'] else STAYS
 
 
-def judge(stored, new, served, expected=EXPECTED):
-    """One page's entry: `stored` and `new` its two records each, None for one that is not there, `served` what served each new one."""
+def judge(stored, new, served, foresay, expected=EXPECTED):
+    """One page's entry: `stored` and `new` its two records each, None for one that is not there, `served` what served each new one, `foresay` the lists of Foresay's reading, None where it has none."""
     if any(record is None or channels_of(record) is None for record in stored): return {'verdict': NO_VERDICT, 'reasons': ['a stored capture is not there or not done']}
-    titles = {title_of(channels_of(record)) for record in stored}
+    if foresay is None: return {'verdict': NO_VERDICT, 'reasons': ['there is no Foresay reading of the page']}
+    before = [channels_of(record) for record in stored]
+    titles, agreed = {title_of(channels) for channels in before}, agreed_drawn(before, foresay)
     reasons = [f'pass {k}: {reason}' for k, (record, by) in enumerate(zip(new, served), 1)
-               if (reason := 'there is no record' if record is None else void_reason(record, by, titles, expected))]
+               if (reason := 'there is no record' if record is None else void_reason(record, by, titles, agreed, expected))]
     if not reasons and new[0].get('worker') == new[1].get('worker'): reasons = ['both new captures were made on one box']
     if reasons: return {'verdict': NO_VERDICT, 'reasons': reasons}
     counts = compare_pairs(stored, new)
@@ -124,10 +141,15 @@ def served_in(folder):
     return found
 
 
-def judge_page(address, stored_dirs, new_dir, served):
+def foresay_in(report):
+    """{page: the lists Foresay's reading in a Playwright report has for it}."""
+    return {address: measure.passive_channels(prediction)[0] for address, prediction in measure.passive_predictions(load(report)).items()}
+
+
+def judge_page(address, stored_dirs, new_dir, served, foresay):
     passes = range(1, capture_fleet.PASSES + 1)
     names = [capture_fleet.file_name(address, k) for k in passes]
-    return judge([record_in(stored_dirs, n) for n in names], [record_in([new_dir], n) for n in names], [served.get(address, {}).get(str(k)) for k in passes])
+    return judge([record_in(stored_dirs, n) for n in names], [record_in([new_dir], n) for n in names], [served.get(address, {}).get(str(k)) for k in passes], foresay.get(address))
 
 
 def line_of(port, entry):
@@ -141,10 +163,10 @@ def line_of(port, entry):
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); ap.add_argument('--stored', action='append', required=True); ap.add_argument('--new', required=True)
-    ap.add_argument('--out'); ap.add_argument('ports', nargs='+', type=int)
+    ap.add_argument('--foresay', required=True); ap.add_argument('--out'); ap.add_argument('ports', nargs='+', type=int)
     a = ap.parse_args(argv)
-    served = served_in(a.new)
-    entries = {port: judge_page(f'http://capture-host:{port}/', a.stored, a.new, served) for port in a.ports}
+    served, foresay = served_in(a.new), foresay_in(a.foresay)
+    entries = {port: judge_page(f'http://capture-host:{port}/', a.stored, a.new, served, foresay) for port in a.ports}
     for port, entry in entries.items(): print(line_of(port, entry))
     if a.out:
         with open(a.out, 'w', encoding='utf-8') as f: json.dump({'variesAbovePercent': VARIES_PERCENT, 'pages': entries}, f, indent=1); f.write('\n')

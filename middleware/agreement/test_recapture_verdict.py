@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 recapture_verdict.py on records made up for the purpose (A11-961)."""
-import contextlib, io, json, os, sys, tempfile, unittest, unittest.mock
+import base64, contextlib, io, json, os, sys, tempfile, unittest, unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -28,7 +28,7 @@ def record(links=None, box='a11y-worker-10', title='A page', stops=(), lists=Non
 def pair(**values): return [record(box='a11y-worker-10', **values), record(box='a11y-worker-13', **values)]
 
 
-def judge(stored, new, served=(SERVED, SERVED)): return rv.judge(stored, new, served)
+def judge(stored, new, served=(SERVED, SERVED), foresay=None): return rv.judge(stored, new, served, rv.channels_of(stored[0]) if foresay is None else foresay)
 
 
 def numbered(n, changed=()): return [f'link, {"other" if i in changed else "item"} {i}' for i in range(n)]
@@ -63,7 +63,7 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(judge(pair(stops=lap), pair(stops=lap + lap))['verdict'], rv.STAYS)
 
     def test_a_list_cut_short_in_a_new_capture_is_left_out_and_named(self):
-        new = [record(links=numbered(3)), record(links=numbered(19), box='a11y-worker-13', cut=('links',))]
+        new = [record(links=numbered(10)), record(links=numbered(19), box='a11y-worker-13', cut=('links',))]
         found = judge(pair(links=numbered(19)), new)
         self.assertEqual((found['verdict'], found['leftOut'], found['units']), (rv.STAYS, ['links'], 1))
 
@@ -92,20 +92,56 @@ class Void(unittest.TestCase):
         self.assertEqual(self.reason(record()), ['both new captures were made on one box'])
 
 
+class UnderHalfDrawn(unittest.TestCase):
+    """A capture of a page that did not draw, told by the headings and links the stored captures and Foresay agree on."""
+    def judged(self, held, **how):
+        new = [record(links=numbered(19)), record(links=numbered(held), box='a11y-worker-13')]
+        return judge(pair(links=numbered(19)), new, **how)
+
+    def test_under_half_is_void_and_says_how_much_it_holds(self):
+        self.assertEqual(self.judged(9), {'verdict': rv.NO_VERDICT, 'reasons': ['pass 2: it holds 9 of the 19 headings and links that the stored captures and Foresay agree on']})
+        self.assertNotEqual(self.judged(10)['verdict'], rv.NO_VERDICT)
+
+    def test_exactly_half_counts(self):
+        new = [record(links=numbered(18)), record(links=numbered(9), box='a11y-worker-13')]
+        self.assertNotEqual(judge(pair(links=numbered(18)), new)['verdict'], rv.NO_VERDICT)
+
+    def test_headings_and_links_are_one_count(self):
+        headings = [f'part {i}, heading, level 2' for i in range(20)]
+        both = dict(links=numbered(19), lists={'headings': headings})
+        new = [record(**both), record(links=[], lists={'headings': headings}, box='a11y-worker-13')]
+        self.assertNotEqual(judge(pair(**both), new)['verdict'], rv.NO_VERDICT)
+
+    def test_only_what_foresay_has_too_is_counted(self):
+        foresay = rv.channels_of(record(links=numbered(8)))
+        self.assertNotEqual(self.judged(9, foresay=foresay)['verdict'], rv.NO_VERDICT)
+
+    def test_a_page_foresay_did_not_read_has_no_verdict(self):
+        self.assertEqual(rv.judge(pair(), pair(), (SERVED, SERVED), None)['reasons'], ['there is no Foresay reading of the page'])
+
+
+def report_of(address, links):
+    """A Playwright report whose one walk read `links` on the page at `address`."""
+    prediction = {'predictedSpeech': [], 'sweeps': [{'trigger': 'load', 'lists': {'links': links}}]}
+    attached = [{'name': 'predicted-nvda-speech.json', 'body': base64.b64encode(json.dumps(prediction).encode()).decode()}]
+    return {'suites': [{'specs': [{'title': f'keyboard walk of {address}', 'tests': [{'results': [{'attachments': attached}]}]}]}]}
+
+
 class CommandLine(unittest.TestCase):
     def test_the_folders_are_read_and_the_output_holds_no_words_of_the_page(self):
         address = 'http://capture-host:18170/'
         names = [rv.capture_fleet.file_name(address, k) for k in (1, 2)]
         with tempfile.TemporaryDirectory() as root:
-            stored, new, out = (os.path.join(root, n) for n in ('stored', 'new', 'out.json'))
+            stored, new, out, foresay = (os.path.join(root, n) for n in ('stored', 'new', 'out.json', 'report.json'))
             os.makedirs(stored); os.makedirs(os.path.join(new, '.fleet-jobs'))
-            for folder, records in ((stored, pair(links=['link, secretword'], title='Hidden title')), (new, pair(links=['link, otherword'], title='Hidden title'))):
+            for folder, records in ((stored, pair(links=['link, kept', 'link, secretword'], title='Hidden title')), (new, pair(links=['link, kept', 'link, otherword'], title='Hidden title'))):
                 for name, value in zip(names, records):
                     with open(os.path.join(folder, name), 'w') as f: json.dump(value, f)
             job = {'job': 'fj-1-a', 'submittedAt': '2026-12-25T00:00:00Z', 'names': {address: dict(zip('12', names))}, 'servedBy': {address: {'1': SERVED, '2': SERVED}}}
             with open(os.path.join(new, '.fleet-jobs', 'fj-1-a.json'), 'w') as f: json.dump(job, f)
+            with open(foresay, 'w') as f: json.dump(report_of(address, ['link, kept', 'link, secretword']), f)
             printed = io.StringIO()
-            with contextlib.redirect_stdout(printed): rv.main(['--stored', stored, '--new', new, '--out', out, '18170'])
+            with contextlib.redirect_stdout(printed): rv.main(['--stored', stored, '--new', new, '--foresay', foresay, '--out', out, '18170'])
             with open(out) as f: written = f.read()
         self.assertEqual(json.loads(written)['pages']['18170']['verdict'], rv.REPLACE)
         for word in ('secretword', 'otherword', 'Hidden'): self.assertNotIn(word, written + printed.getvalue())

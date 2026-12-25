@@ -192,10 +192,6 @@
     "http://capture-host:18706/": {
      "1": "capture-host-18706-802b9a7f.f1.json",
      "2": "capture-host-18706-802b9a7f.f2.json"
-    },
-    "http://capture-host:18657/": {
-     "1": "capture-host-18657-ab1d4e6e.f1.json",
-     "2": "capture-host-18657-ab1d4e6e.f2.json"
     }
    },
    "servedBy": {
@@ -207,16 +203,6 @@
      "2": {
       "commit": "8f5972bf2785549a96c44775a8dcc2b0edc2b229",
       "served": "f52be65fe0da719d525170ff5bcfc5df230da74acab2b8d56eb2dfd4c4b9dbca"
-     }
-    },
-    "http://capture-host:18657/": {
-     "1": {
-      "commit": "8f5972bf2785549a96c44775a8dcc2b0edc2b229",
-      "served": "32cc0dbad4301fb92f1253eb626c94da938151a0dd67729f31e0186dfbfc14ae"
-     },
-     "2": {
-      "commit": "8f5972bf2785549a96c44775a8dcc2b0edc2b229",
-      "served": "32cc0dbad4301fb92f1253eb626c94da938151a0dd67729f31e0186dfbfc14ae"
      }
     }
    }
