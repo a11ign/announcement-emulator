@@ -1637,6 +1637,10 @@ class Predictor:
         """A focus move no tree of its page has the element of: counted, and reported with the rest of what was lost."""
         self.stats['unresolvedFocus'] += 1; self.unfound.append((e, 'ignored' if 'axIgnored' in e else 'no-node'))
 
+    def tell_move_or_lose_it(self, page, snap, node, e):
+        """The focus move the page's `focusin` `e` told of, to `node`; one that makes no stop is lost as `silent`."""
+        if self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog')), event=e) is None: self.record_lost(e, 'silent')
+
     def answer_focus(self, page, e, final, may_wait=True):
         """The element's own DOM node answers first: in the newest tree, else in an earlier one, at once, for it was there and has gone, and waiting would tell the move after the ones that followed it. Only then
         is the newest tree asked by name (`match_focus`), so that a namesake is not taken for an element that has gone; at the last try by a guess.
@@ -1675,11 +1679,11 @@ class Predictor:
             sampled, page.focus_sampled = page.focus_sampled, None
             if sampled == 'told': pass      # the tree's own focus told this element already (`sampled_focus`): the page's report of it is the same stop, not a second
             elif sampled == 'silent' and self.report_focus and node['role'] in PASSED_OVER_IN_BROWSE_MODE:      # the tree's own focus came first and has no `stop_if_silent`, having no event: the event makes the stop (A11-960)
-                if self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog')), event=e) is None: self.record_lost(e, 'silent')
+                self.tell_move_or_lose_it(page, snap, node, e)
             else: self.record_lost(e, 'silent' if sampled == 'silent' else 'same-node')      # `silent`: the tree's own focus moved there and NVDA said nothing, so this report is the one stop and it is not told
         else:
             page.focus_sampled = None
-            if self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog')), event=e) is None: self.record_lost(e, 'silent')
+            self.tell_move_or_lose_it(page, snap, node, e)
         return True
 
     def tell_dialogs(self, page):

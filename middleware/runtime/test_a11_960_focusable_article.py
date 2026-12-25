@@ -49,12 +49,13 @@ class ReplayOutsideAgreementMode(unittest.TestCase):
 
 class ACardTheTreeShowedFirst(Predicting):
     """No NVDA: the predictor runs on the stand-ins of `test_node_loss.py`, and `speak` is one that says nothing and records a stop only where `stop_if_silent` asks for one, as `Predictor.speak` does of a move NVDA
-    says nothing on."""
+    says nothing on. `tries` counts how often the card was given to `speak` as a focus move."""
     def told(self, role, report_focus=True):
         self.predictor = predict.Predictor(self.records.append, report_focus=report_focus)
-        stops = []
+        stops = []; self.tries = 0
 
         def speak(cause, t, page, node, action, stop_if_silent=False, **kwargs):
+            self.tries += cause == 'focus' and node['name'] == 'Glazing pots'
             if cause == 'focus' and stop_if_silent and report_focus: stops.append(node['name']); return True
 
         self.predictor.speak = speak
@@ -80,8 +81,9 @@ class ACardTheTreeShowedFirst(Predicting):
     def test_any_other_silent_move_stays_lost(self):
         self.assertEqual(self.told('group'), ([], [('focusin', 'silent')]))
 
-    def test_outside_agreement_mode_it_stays_lost(self):
+    def test_outside_agreement_mode_it_stays_lost_and_is_not_told_again(self):
         self.assertEqual(self.told('article', report_focus=False), ([], [('focusin', 'silent')]))
+        self.assertEqual(self.tries, 1)      # the tree's own, and none for the event
 
 
 if __name__ == '__main__': unittest.main()
