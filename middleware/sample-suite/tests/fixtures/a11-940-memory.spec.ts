@@ -34,7 +34,7 @@ test("a reading sums the browser and the copy, and takes the largest renderer", 
     [13, 12, "headless (shell)", 300 * MB, 40 * MB, 350 * MB], [14, 12, "headless (shell)", 20 * MB, 0, 500 * MB], [15, 10, "python3", 80 * MB, 0, 0], [99, 1, "node", 4000 * MB, 0, 0],
   ]);
   const ofBrowser = [{ id: 12, type: "browser" }, { id: 13, type: "renderer" }, { id: 14, type: "renderer" }, { id: 77, type: "renderer" }];      // 77 has ended
-  expect(readSample(root, 10, ofBrowser)).toEqual({ renderer: 340, rendererRss: 500, browser: 560, copy: 790, copyProcesses: { node: 2, "headless (shell)": 3, python3: 1 } });
+  expect(readSample(root, 10, ofBrowser)).toEqual({ renderer: 340, rendererRss: 500, browser: 560, copy: 790, renderers: [{ pid: 13, mb: 350 }, { pid: 14, mb: 500 }, { pid: 77, mb: 0 }], copyProcesses: { node: 2, "headless (shell)": 3, python3: 1 } });
 });
 
 test("a page that does not grow has its peaks attached and is not closed", async ({ page }) => {
@@ -50,14 +50,24 @@ test("a page that does not grow has its peaks attached and is not closed", async
   expect(page.isClosed()).toBe(false);
 });
 
-test("a tab over the limit is closed, and nothing read after that is counted", async ({ page }) => {
+for (const growing of ["grows.html", "busy.html"]) test(`a tab over the limit is closed, and it alone (${growing})`, async ({ context, page }) => {
+  test.skip(process.platform !== "linux", "memory is read from /proc");
+  const beside = await context.newPage();
+  await beside.goto("/a11-940/still.html");
+  const watch = await watchMemory({ browser: page.context().browser()!, context, info: test.info(), address: "a page", limitMb: 400, everyMs: 100 });
+  await page.goto(`/a11-940/${growing}`);
+  await expect.poll(() => page.isClosed(), { timeout: 20_000 }).toBe(true);
+  await expect(watch.finish()).rejects.toThrow(/over the limit of 400 MB/);
+  expect(beside.isClosed()).toBe(false);
+  await expect(beside.locator("h1")).toHaveText("A page that does not grow");
+});
+
+test("a tab already over the limit is closed at the first reading", async ({ page }) => {
   test.skip(process.platform !== "linux", "memory is read from /proc");
   const watch = await watchMemory({ browser: page.context().browser()!, context: page.context(), info: test.info(), address: "a page", limitMb: 1, everyMs: 50 });
   await expect.poll(() => page.isClosed()).toBe(true);
   await new Promise((done) => setTimeout(done, 300));
   await expect(watch.finish()).rejects.toThrow(/^the tab of a page held \d+ MB, over the limit of 1 MB$/);
-  const report = JSON.parse(test.info().attachments.filter((a) => a.name === "test-memory.json").at(-1)!.body!.toString()) as { samples: number };
-  expect(report.samples).toBe(1);
 });
 
 test("a host with no /proc says so, and the walk goes on", async ({ page }) => {
@@ -65,4 +75,3 @@ test("a host with no /proc says so, and the walk goes on", async ({ page }) => {
   expect(report.unavailable).toContain("ENOENT");
   await expect(page.locator("h1")).toHaveText("A page that does not grow");
 });
-

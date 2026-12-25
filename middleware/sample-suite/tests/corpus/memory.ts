@@ -58,20 +58,22 @@ export function residentMb(root: string, pid: number): number {
 
 /** `renderer` is the largest one (Pss and swap), `rendererRss` the largest resident one; `browser` and `copy` are sums. All in MB. */
 export type Sizes = { renderer: number; rendererRss: number; browser: number; copy: number };
-export type Sample = Sizes & { copyProcesses: Record<string, number> };
+/** `renderers` is each renderer with what the limit reads of it. */
+export type Sample = Sizes & { renderers: { pid: number; mb: number }[]; copyProcesses: Record<string, number> };
 type BrowserProcess = { id: number; type: string };
 
 /** One reading: of the browser whose processes the browser itself names, and of the copy under `runner`. */
 export function readSample(root: string, runner: number, ofBrowser: BrowserProcess[]): Sample {
   const processes = readProcesses(root);
   const sum = (pids: number[]) => pids.reduce((total, pid) => total + heldMb(root, pid), 0);
-  const renderers = ofBrowser.filter((p) => p.type === "renderer").map((p) => p.id);
+  const renderers = ofBrowser.filter((p) => p.type === "renderer").map(({ id }) => ({ pid: id, held: heldMb(root, id), rss: residentMb(root, id) }));
   const tree = treeOf(processes, runner);
   const copyProcesses: Record<string, number> = {};
   for (const pid of tree) { const { name } = processes.get(pid)!; copyProcesses[name] = (copyProcesses[name] ?? 0) + 1; }
   return {
-    renderer: Math.max(0, ...renderers.map((pid) => heldMb(root, pid))),
-    rendererRss: Math.max(0, ...renderers.map((pid) => residentMb(root, pid))),
+    renderer: Math.max(0, ...renderers.map((r) => r.held)),
+    rendererRss: Math.max(0, ...renderers.map((r) => r.rss)),
+    renderers: renderers.map(({ pid, held, rss }) => ({ pid, mb: Math.max(held, rss) })),      // the larger: what is swapped out is held too
     browser: sum(ofBrowser.filter((p) => p.type === "browser").flatMap((p) => treeOf(processes, p.id))),
     copy: sum(tree),
     copyProcesses,
@@ -92,6 +94,7 @@ export type Report = {
   tabWalk: { start: Sizes | null; end: Sizes | null };
   /** How many processes of each name the copy held at its peak, so that it can be seen that the runtime and its readers are in it. */
   copyProcesses: Record<string, number>;
+  /** The first tab found over the limit. */
   overLimit?: { mb: number; atS: number; phase: Phase };
 };
 
@@ -104,11 +107,13 @@ const phaseNow = (info: TestInfo): Phase => {
   return info.attachments.some((a) => a.name === "test-opens.json") ? "before the Tab walk" : "load";
 };
 
-function addSample(report: Report, { copyProcesses, ...sizes }: Sample, at: { atS: number; phase: Phase }): void {
+function addSample(report: Report, read: Sample, at: { atS: number; phase: Phase }): void {
+  const { renderer, rendererRss, browser, copy, copyProcesses } = read;
+  const sizes: Sizes = { renderer, rendererRss, browser, copy };
   report.samples += 1;
   if (sizes.copy > (report.peak.copy?.mb ?? -1)) report.copyProcesses = copyProcesses;
   for (const [key, mb] of Object.entries(sizes) as [keyof Sizes, number][]) if (mb > (report.peak[key]?.mb ?? -1)) report.peak[key] = { mb, ...at };
-  if (at.phase !== "Tab walk") return;
+  if (at.phase !== "Tab walk" || report.overLimit) return;      // what is read once a tab is ended would stand as the end of its Tab walk
   report.tabWalk.start ??= sizes;
   report.tabWalk.end = sizes;
 }
@@ -125,6 +130,19 @@ async function openSession(browser: Browser, root: string): Promise<CDPSession |
   }
 }
 
+// ---- the end of a tab over the limit
+
+/**
+ * Ends the renderers `pids`, and closes the pages that crash with them; the other tabs go on. The process is ended, and the page not looked for first: a tab that runs without end answers no question about what it holds.
+ * A renderer that holds a frame of a page alone takes that frame with it, and the page stays; the test fails all the same.
+ */
+function endTabs(context: BrowserContext, pids: number[], reason: string): void {
+  for (const page of context.pages()) page.once("crash", () => { page.close({ reason }).catch(() => {}); });      // a page that is already gone needs no close
+  for (const pid of pids) {
+    try { process.kill(pid, "SIGKILL"); } catch { /* it is gone already */ }
+  }
+}
+
 /** Watches the memory of one test until `finish`, which attaches what was seen, and throws where a tab passed the limit. */
 export async function watchMemory({ browser, context, info, address, limitMb = TAB_LIMIT_MB, root = "/proc", everyMs = SAMPLE_MS }: Watch): Promise<MemoryProbe> {
   tabWalk.state = "not begun";
@@ -133,20 +151,24 @@ export async function watchMemory({ browser, context, info, address, limitMb = T
   const report: Report = { workers: info.config.workers, limitMb, samples: 0, failedSamples: 0, peak: {}, tabWalk: { start: null, end: null }, copyProcesses: {} };
   const startedAt = Date.now();
   let refusal: string | undefined, timer: NodeJS.Timeout | undefined, stopped = false;
+  const ended = new Set<number>();      // one may still be listed while it exits
 
+  const enforceLimit = ({ renderers }: Sample, at: { atS: number; phase: Phase }) => {
+    const over = renderers.filter((r) => r.mb > limitMb && !ended.has(r.pid));
+    if (!over.length) return;
+    for (const { pid } of over) ended.add(pid);
+    const mb = Math.max(...over.map((r) => r.mb));
+    report.overLimit ??= { mb, ...at };
+    refusal ??= `the tab of ${address} held ${mb} MB, over the limit of ${limitMb} MB`;
+    endTabs(context, over.map((r) => r.pid), refusal);
+  };
   const sample = async () => {
-    if (refusal) return;      // the page is closed: what is read from now is not what it held, and would stand as the end of its Tab walk
     try {
       const { processInfo } = await session.send("SystemInfo.getProcessInfo");
       const read = readSample(root, process.ppid, processInfo);
       const at = { atS: Math.round((Date.now() - startedAt) / 1000), phase: phaseNow(info) };
       addSample(report, read, at);
-      const mb = Math.max(read.renderer, read.rendererRss);      // the larger: what is swapped out is held too
-      if (mb <= limitMb) return;
-      report.overLimit = { mb, ...at };
-      refusal = `the tab of ${address} held ${mb} MB, over the limit of ${limitMb} MB`;
-      // the walk's next step on a closed page fails with the reason; a page that is already gone needs no close
-      await Promise.all(context.pages().map((page) => page.close({ reason: refusal }).catch(() => {})));
+      enforceLimit(read, at);
     } catch (error) {
       report.failedSamples += 1;
       report.lastFailure = String(error).split("\n")[0];

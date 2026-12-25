@@ -1,6 +1,6 @@
 # A11-940, step 1 of 2: each page's peak memory is in the report, and a tab that grows fails alone
 
-The corpus walk now reads, once a second, what its browser and its whole copy hold (`sample-suite/tests/corpus/memory.ts`), attaches the peaks to each test as `test-memory.json`, and closes a tab over 1500 MB, which fails that page alone. `agreement/page_memory.py table <readings dir>...` prints the pages by their whole copy, and `suggest` the figure step 2 sets.
+The corpus walk now reads, once a second, what its browser and its whole copy hold (`sample-suite/tests/corpus/memory.ts`), attaches the peaks to each test as `test-memory.json`, and closes a tab over 1500 MB, which fails that page alone: the probe ends that renderer process and closes the page that crashes with it. It does not ask the tab first, since a tab in a loop that never ends answers nothing. `agreement/page_memory.py table <readings dir>...` prints the pages by their whole copy, and `suggest` the figure step 2 sets.
 
 The next full pass gives the table of the 10 largest pages only if it is read from a `main` that holds this step.
 
@@ -30,7 +30,25 @@ The comment in `dev_loop.sh` that says one saved page grows its tab without end 
 
 The renderer columns are `Pss` + `SwapPss`; the limit also reads `VmRSS`. Of the 6 guard pages read beside them, the largest whole copy was 851 MB (18609). No page of these 8 held more than 965 MB.
 
-Some pages grow by more than half of a small start over the Tab walk (18137 and 18179, from about 45 MB to about 105 MB). Their peaks are far under the limit and their causes were not looked into.
+## The pages that grow by more than half over their Tab walk
+
+In the table of the reading (all 8 pages), three do: 18113 (largest renderer 79 to 131 MB), 18137 (52 to 105) and 18179 (41 to 101). These come from the 8 shards of that reading; each was then walked alone, one page at a time, and read as resident memory, 2026-12-25.
+
+| page | walk with no Foresay | with Foresay | with Foresay, a second walk of 160 Tabs after the first |
+|---|---|---|---|
+| 18113 | 160 to 166 MB | 183 to 238 MB | 233 MB |
+| 18137 | 123 to 129 MB | 146 to 206 MB | 201 MB |
+| 18179 | 121 to 127 MB | 141 to 205 MB | 202 MB |
+
+(The plain figures are from the first and last sample of the Tab walk; the Foresay ones from a reading before and after each walk, and every 5 s between.)
+
+The four ordinary causes:
+
+* **The page's own script, or a timer frozen by the copy:** no. With no Foresay the same walk adds 6 MB.
+* **A list Foresay keeps:** not found. Its page script alone (`LISTENER`, `runtime/cdp.py`) left 18179 and 18113 as a plain browser does (+4 and +5 MB). The runtime's own lists are in its Python process, not in the tab. A list in the tab that grew with each Tab would grow on the second walk, and none did.
+* **A cache:** yes, Chromium's, from what Foresay asks of the tab to read it. `Accessibility.enable` alone added 29 MB on 18179 (46 to 75), and 1 MB on 18113. It was not given back when accessibility was turned off again. Which of the runtime's other reads accounts for the rest was not isolated.
+
+It levels off: the rise is in the first walk, and the second adds nothing. It is the price of reading a page's tree, so nothing was changed in Foresay.
 
 ## The marks
 
