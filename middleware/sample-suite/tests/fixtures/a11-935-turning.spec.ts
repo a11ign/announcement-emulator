@@ -38,6 +38,20 @@ test("a page that loads itself again is waited for no longer than the cap", asyn
   expect(waitedMs).toBeLessThan(10_000);
 });
 
+// What a look meets just after a page has loaded itself again: the new document, still being parsed, with the script that sets its timer not yet run. That is not a page with no timer.
+test("a document still being parsed is not taken for one with no repeating timer", async ({ page }) => {
+  await open(page, "none");
+  await page.evaluate(() => {
+    document.open();
+    document.write("<p id='late'>Slide 1</p>");
+    setTimeout(() => {
+      document.write("<script>let lateTurns = 1; setInterval(() => { document.getElementById('late').textContent = 'Slide ' + (lateTurns += 1); }, 1000);</script>");
+      document.close();
+    }, 500);
+  });
+  expect((await waitForTurning(page, { capMs: 4000 })).capped).toBe(true);
+});
+
 test("a timer that changes nothing is waited for twice its period", async ({ page }) => {
   await open(page, "idle");
   const { capped, waitedMs } = await waitForTurning(page);

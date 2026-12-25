@@ -64,12 +64,14 @@ export async function waitForTurning(page: Page, { capMs = TURNING_CAP_MS }: { c
   let changed = began;
   for (;;) {
     const now = await page.evaluate(look, TIMERS).catch((error: Error) => {
-      if (/context was destroyed/.test(error.message)) return { periods: [MIN_PERIOD_MS], sinceLoadMs: 0, shown: "" };      // the page is loading again
+      if (/context was destroyed/.test(error.message)) return { periods: [MIN_PERIOD_MS], parsing: false, sinceLoadMs: 0, shown: "" };      // the page is loading again
       throw error;
     });
     const waitedMs = Date.now() - began;
-    if (now.periods.length === 0) return { waitedMs, capped: false };
-    if (now.shown !== shown) [shown, changed] = [now.shown, Date.now()];
+    // a document still being parsed may have its timer yet to set (a page that has just loaded itself again): it is looked at again
+    const noTimers = now.periods.length === 0;
+    if (noTimers && !now.parsing) return { waitedMs, capped: false };
+    if (noTimers || now.shown !== shown) [shown, changed] = [now.shown, Date.now()];
     else if (Date.now() - changed >= 2 * Math.max(...now.periods)) return { waitedMs, capped: false };
     if (now.sinceLoadMs >= capMs || waitedMs >= capMs) {
       console.warn(`waitForTurning: ${page.url()} was still turning ${capMs} ms after its load, and is read as it is`);
@@ -80,10 +82,11 @@ export async function waitForTurning(page: Page, { capMs = TURNING_CAP_MS }: { c
 }
 
 /** In the page: its live repeating periods, how long since it was opened, and what it shows: each visible piece with text of its own, or picture, and where it is in the document. */
-function look(name: string): { periods: number[]; sinceLoadMs: number; shown: string } {
+function look(name: string): { periods: number[]; parsing: boolean; sinceLoadMs: number; shown: string } {
   const periods: number[] = (window as unknown as Noting)[Symbol.for(name)]?.() ?? [];
+  const parsing = document.readyState === "loading";
   const sinceLoadMs = performance.now();
-  if (periods.length === 0) return { periods, sinceLoadMs, shown: "" };
+  if (periods.length === 0) return { periods, parsing, sinceLoadMs, shown: "" };
   const shown: string[] = [];
   for (const el of document.querySelectorAll("body *")) {
     const text = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent!.trim()).join("");
@@ -92,5 +95,5 @@ function look(name: string): { periods: number[]; sinceLoadMs: number; shown: st
     const at = el.getBoundingClientRect();
     shown.push(`${Math.round(at.left + window.scrollX)},${Math.round(at.top + window.scrollY)} ${text}${picture}`);
   }
-  return { periods, sinceLoadMs, shown: shown.join("\n") };
+  return { periods, parsing, sinceLoadMs, shown: shown.join("\n") };
 }
