@@ -12,17 +12,12 @@ import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { VIEWPORT, holdToServer, pooled, poolSize } from "./frozen_record.mjs";
+import { residentMb } from "../sample-suite/tests/corpus/resident_mb.mjs";
 
 export const TIMES = { watchMs: 45_000, longestMs: 120_000, afterReloadMs: 5_000, settleMs: 2_500, tabMs: 100, sampleMs: 500 };
 const TAB_STOPS = 150;               // the fleet's walk takes as many
 const SCROLL_STEPS = 60;             // a page that grows as it is scrolled has no bottom
 const TYPED = "hello";
-const KB_PER_MB = 1024;
-
-/** The resident memory of a process in MB, which is what the worker's own limit reads (its working set), or null where the process has gone. */
-export function residentMb(pid) {
-  try { return Math.round(Number(/^VmRSS:\s+(\d+) kB/m.exec(readFileSync(`/proc/${pid}/status`, "utf8"))[1]) / KB_PER_MB); } catch { return null; }
-}
 
 /** The largest renderer of `browser` in MB, or null where none could be read. */
 async function largestRendererMb(session) {

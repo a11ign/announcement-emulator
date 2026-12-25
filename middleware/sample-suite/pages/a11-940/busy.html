@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>A page that grows and never answers</title></head>
+<body>
+<h1>A page that grows and never answers</h1>
+<script>
+  // after the load it takes 800 MB in one task and never ends that task, so nothing sent to the tab is answered
+  const kept = [];
+  addEventListener("load", () => setTimeout(() => { for (;;) if (kept.length < 100) kept.push(new Uint8Array(8 << 20).fill(1)); }, 50));
+</script>
+</body>
+</html>
