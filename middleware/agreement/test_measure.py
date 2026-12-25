@@ -781,6 +781,13 @@ class PredictedFirstLap(unittest.TestCase):
         predicted = (page * 4)[:160]
         self.assertEqual([p for _, p in measure.predicted_lap(predicted, page)], page)
 
+    def test_a_frames_document_stops_do_not_hide_a_second_lap(self):
+        document = 'University, document, focused, read only'
+        page = self.walk(30)
+        first = [*page[:5], document, *page[5:10], document, *page[10:]]
+        again = [*page[:3], document, *page[3:8], document, *page[8:27]]
+        self.assertEqual([p for _, p in measure.predicted_lap(first + again, first)], first)
+
     def test_a_level_said_first_is_not_the_controls_name(self):
         page = [f'level 1, Item {k}, list item' for k in range(10)]
         self.assertEqual([p for _, p in measure.predicted_lap(page + page, page)], page)

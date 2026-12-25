@@ -20,7 +20,7 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             kept under the kind `second-lap`. Both captures are cut this way before they are set beside anything. `outside` and `lap` apply from round three (A11-610): round
             two's figures stay as they were measured.
             From A11-965 the predicted walk of each passive run is cut to its first lap too (`predicted_lap`), so that a stop is never compared with, or paired by `order` with, a later lap's. Its laps differ in
-            states, so it is read by the controls' names: the second begins at the first place, `LAP_CONFIRM` stops or more on, where the next `LAP_CONFIRM` names are the walk's first ones and the names from there
+            states, so it is read by the controls' names, a frame's `document` stops left out: the second begins at the first place, `LAP_CONFIRM` stops or more on, where the next `LAP_CONFIRM` names are the walk's first ones and the names from there
             on are `LAP_ALIKE` like those from its start, over as many stops as the shorter of the two has: what came before the return, or what follows it. Where the same rule finds a return inside the fleet's compared stops, the predicted walk is left whole. Figures published before A11-965 keep the
             figures they were measured with.
   not reached  of the fleet's `stops`, only those the test got to are compared when the test of the page did not finish (its last result is not `passed`: it hit its time limit or failed), as a test that ended says nothing
@@ -172,13 +172,15 @@ def first_lap(stops):
 # ---- the predicted Tab walk: its first lap too (A11-965)
 
 def predicted_lap_end(phrases):
-    """Where the second lap of a walk of these phrases begins, read by the controls' names, or their number where it never comes round. A `level N` said first is not the name: it moves between laps."""
-    names = [control_name(LEVEL_SAID_FIRST.sub('', phrase)) for phrase in phrases]
+    """Where the second lap of a walk of these phrases begins, read by the controls' names, or their number where it never comes round. A `level N` said first is not the name: it moves between laps. A frame's
+    `document` stops are left out of the reading: which of them a lap has is the load's timing."""
+    read = [(index, control_name(LEVEL_SAID_FIRST.sub('', phrase))) for index, phrase in enumerate(phrases) if phrase.split(', ')[1:2] != ['document']]
+    names = [name for _, name in read]
     for start in range(LAP_CONFIRM, len(names) - LAP_CONFIRM + 1):
         if names[start:start + LAP_CONFIRM] != names[:LAP_CONFIRM]: continue
         length = min(start, len(names) - start)      # one lap against the next, never the walk against itself shifted: that is alike after any early return
-        if difflib.SequenceMatcher(None, names[:length], names[start:start + length], autojunk=False).ratio() >= LAP_ALIKE: return start
-    return len(names)
+        if difflib.SequenceMatcher(None, names[:length], names[start:start + length], autojunk=False).ratio() >= LAP_ALIKE: return read[start][0]
+    return len(phrases)
 
 
 def predicted_lap(predicted, fleet_compared):
