@@ -15,6 +15,7 @@ round="$(basename "$round_dir")"; work="$out/work/$round"; scored="$out/scored/$
 mkdir -p "$work" "$scored"
 cp "$pages" "$scored/held-out-pages.json"
 cp "$round_dir/fleet-records.tar.gz" "$round_dir/fleet-records.sha256" "$scored/"
+[ ! -f "$round_dir/host-records.json" ] || cp "$round_dir/host-records.json" "$scored/"      # later steps read the records again from here (A11-961)
 (cd "$MW" && python3 agreement/round2_records.py unpack "$round_dir" "$work/records" > /dev/null)
 for build in "$@"; do
   [ -f "$readings/$build/report.json" ] || { echo "score_round.sh: no reading of $build under $readings" >&2; exit 1; }
