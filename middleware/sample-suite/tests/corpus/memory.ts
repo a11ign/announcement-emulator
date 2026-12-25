@@ -4,6 +4,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
+import { residentMb } from "./resident_mb.mjs";
 import type { Browser, BrowserContext, CDPSession, TestInfo } from "@playwright/test";
 
 /** What frozen_join.py already refuses a page at (MEMORY_LIMIT_MB). */
@@ -51,11 +52,6 @@ export function heldMb(root: string, pid: number): number {
   return toMb(kbOf(rollup, "Pss") + kbOf(rollup, "SwapPss"));
 }
 
-/** The resident memory of a process in MB, which is what the worker's own limit reads (its working set). */
-export function residentMb(root: string, pid: number): number {
-  return toMb(kbOf(readOrGone(join(root, String(pid), "status")) ?? "", "VmRSS"));
-}
-
 /** `renderer` is the largest one (Pss and swap), `rendererRss` the largest resident one; `browser` and `copy` are sums. All in MB. */
 export type Sizes = { renderer: number; rendererRss: number; browser: number; copy: number };
 /** `renderers` is each renderer with what the limit reads of it. */
@@ -66,7 +62,7 @@ type BrowserProcess = { id: number; type: string };
 export function readSample(root: string, runner: number, ofBrowser: BrowserProcess[]): Sample {
   const processes = readProcesses(root);
   const sum = (pids: number[]) => pids.reduce((total, pid) => total + heldMb(root, pid), 0);
-  const renderers = ofBrowser.filter((p) => p.type === "renderer").map(({ id }) => ({ pid: id, held: heldMb(root, id), rss: residentMb(root, id) }));
+  const renderers = ofBrowser.filter((p) => p.type === "renderer").map(({ id }) => ({ pid: id, held: heldMb(root, id), rss: residentMb(id, root) ?? 0 }));
   const tree = treeOf(processes, runner);
   const copyProcesses: Record<string, number> = {};
   for (const pid of tree) { const { name } = processes.get(pid)!; copyProcesses[name] = (copyProcesses[name] ?? 0) + 1; }
