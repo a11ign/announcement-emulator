@@ -119,7 +119,7 @@ fi
 END=$(date +%s)
 python3 "$HERE/replay_pass.py" finish "$WORK" "$RECORDINGS" $((END - START)) $((REPLAYED - START)) ${FULL:+--full "$FULL"} --final "$OUT"
 # the files that say a replay is whole go last, and the folders it makes anew go whole: a replayed/only.txt of an earlier --only run would refuse a whole set
-python3 "$HERE/pass_scope.py" promote "$WORK" "$OUT" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace replayed replay-work only units
+python3 "$HERE/pass_scope.py" promote "$WORK" "$OUT" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace replayed replayed-before replay-work only units
 # the table of units says in every row which folder it was made from: it is made again, of the folder the pass is in now
 [ -n "$ASKED" ] || sh "$HERE/units/units.sh" build "$OUT" "$OUT/replayed" || echo "replay_pass.sh: the table of units was not built" >&2
 [ -z "$SIZE" ] || python3 "$HERE/pass_time.py" record replay "$SCOPE" --pages "$PAGE_READS" --cores "$CORES" --seconds $((END - START)) || true

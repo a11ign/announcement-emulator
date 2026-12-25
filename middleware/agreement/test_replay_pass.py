@@ -466,7 +466,8 @@ class ARecordedPass(top.Made):
             told = (cut or {}).get(replayed[-1])
             write_json(to, {'records': [], 'stats': {}, **({'cut': told} if told else {})}); return to
         def rebuild_batch(batch, folder, to):
-            write_json(os.path.join(to, 'report.json'), rp.loop.load(os.path.join(batch, 'report.json'))); write_json(os.path.join(to, 'run.json'), {'workers': [], 'tests': 1})
+            ran = os.path.join(batch, 'run.json')
+            write_json(os.path.join(to, 'report.json'), rp.loop.load(os.path.join(batch, 'report.json'))); write_json(os.path.join(to, 'run.json'), rp.loop.load(ran) if os.path.exists(ran) else {'workers': [], 'tests': 1})
         with mock.patch.object(rp, 'replay_one', replay_one), mock.patch.object(rp, 'rebuild_batch', rebuild_batch): rp.replay_command(readings, out, 1, only=only)
         return out, sorted(replayed)
 
@@ -548,6 +549,25 @@ class ARecordingThatWasCut(ARecordedPass):
         replayed = os.path.join(out, 'replayed')
         self.assertEqual(rp.still_held(replayed, [top.ONE, top.TWO]), [top.ONE])
         with self.assertRaisesRegex(SystemExit, 'no page asked for'): rp.still_held_command(replayed, [top.TWO])
+
+    def killed(self, readings, *folders):
+        for folder in folders: write_json(os.path.join(readings, top.A, folder, 'run.json'), {'workers': [{'failure': 'the runtime exited SIGKILL', 'startup': {}}], 'tests': 2})
+
+    def test_a_reading_whose_runtime_was_killed_is_scored_to_the_cut_on_both_sides(self):
+        readings = self.recorded()
+        self.killed(readings, '', os.path.join('batches', 'pages-000'))
+        out, _ = self.cut_replay(readings)
+        op.score(out, os.path.join(out, 'replayed'), str(top.ONE), recordings=readings)
+        result = rp.loop.load(os.path.join(out, 'only-pages.json'))
+        self.assertEqual([(p['port'], sorted(p['builds'])) for p in result['asked']], [(top.ONE, sorted([top.A, top.B]))])
+        self.assertEqual([(p['port'], sorted(p['builds'])) for p in result['guard']], [(top.GUARD, sorted([top.A, top.B]))])
+        self.assertEqual(rp.loop.load(os.path.join(readings, top.A, 'run.json'))['workers'][0]['failure'], 'the runtime exited SIGKILL')      # the recorded reading is left as it was
+
+    def test_a_runtime_that_failed_with_its_recording_whole_is_still_told_of(self):
+        readings = self.recorded()
+        self.killed(readings, os.path.join('batches', 'pages-000'))
+        out, _ = self.replay(readings)
+        self.assertEqual(rp.loop.load(os.path.join(out, 'replayed', top.A, 'run.json'))['workers'][0]['failure'], 'the runtime exited SIGKILL')
 
     def test_an_asked_page_that_one_build_lost_is_compared_in_the_other(self):
         readings = self.recorded()

@@ -245,6 +245,7 @@ def rebuild_build(build, batches, outputs, work, results, index, readings, parti
         cuts = cuts_of(workers, outputs, build, batch)
         if cuts:
             out = leave_out_cut(made, cuts); left = (left or []) + out
+            forget_failures(os.path.join(folder, 'made', 'run.json'), lambda worker: worker in cuts or (partial and worker not in workers))      # one not replayed has no test in the report
             say_cut(cuts, workers, out, pages_of_workers(batch, index.get('bind')))
     merged = os.path.join(work, build, 'merged'); loop.merge_folders(kept, merged)
     os.makedirs(results, exist_ok=True)
@@ -334,6 +335,25 @@ def leave_out_cut(path, cuts):
     before = ports_in_report(path)
     narrow(path, lambda result, spec: result['parallelIndex'] not in cuts or (started_ms(result) < cuts[result['parallelIndex']]['closedAt'] and port_of_spec(spec) in {None, *cuts[result['parallelIndex']]['ports']}))
     return sorted(before - ports_in_report(path))
+
+
+def forget_failures(path, of):
+    """Takes `failure` out of the workers `of` says yes to (their index) in the run.json at `path`: what a killed runtime was is told by the cut, and the scorer refuses a reading that still says so."""
+    run = loop.load(path)
+    loop.write_json(path, {**run, 'workers': [{k: v for k, v in worker.items() if k != 'failure'} if of(i) else worker for i, worker in enumerate(run.get('workers', []))]})
+
+
+def recorded_to_the_cut(recorded, replayed, out):
+    """The recorded reading as far as the replay of it goes, to be BEFORE: a folder `out` of it without the tests the replay left out. `recorded` itself where nothing was cut."""
+    path = os.path.join(replayed, CUT)
+    if not os.path.exists(path): return recorded
+    for build, left in loop.load(path).items():
+        folder = os.path.join(out, build); os.makedirs(folder, exist_ok=True)
+        for name in ('report.json', 'run.json', 'times.json', 'served.json'):
+            if os.path.exists(os.path.join(recorded, build, name)): shutil.copy(os.path.join(recorded, build, name), folder)
+        narrow(os.path.join(folder, 'report.json'), lambda result, spec: port_of_spec(spec) not in left)
+        forget_failures(os.path.join(folder, 'run.json'), lambda worker: True)      # one that failed of a whole recording is in the replayed reading still
+    return out
 
 
 def cuts_of(workers, outputs, build, batch):
