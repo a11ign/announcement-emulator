@@ -699,13 +699,14 @@ class RecordedPass(unittest.TestCase):
                 for batch in ('pages-000', 'pages-001'):
                     kept = os.path.join(d, 'home', 'readings', 'pass-1', build, 'batches', batch)
                     self.assertEqual(sorted(os.listdir(kept)), ['recording-42.jsonl.gz', 'records-0.json', 'report.json', 'run.json'])
+                    with open(os.path.join(kept, 'recording-42.jsonl.gz')) as f: self.assertEqual(f.read(), '{}\n')      # as the runtime wrote it: nothing packs it again
             self.assertFalse(os.path.exists(os.path.join(d, 'home', 'batches')))
 
     def test_a_runtime_is_told_where_to_record_and_what_it_is_recorded_with(self):
         with tempfile.TemporaryDirectory() as d:
             self.pass_with(d)
             with open(os.path.join(d, 'asked')) as f: asked = f.read().split('\n')[0].split(' ', 1)
-        self.assertRegex(asked[0], r'/batches/pages-000/recording-%p\.jsonl$'); self.assertEqual(asked[1], '{"commit":"abc"}')
+        self.assertRegex(asked[0], r'/batches/pages-000/recording-%p\.jsonl\.gz$'); self.assertEqual(asked[1], '{"commit":"abc"}')
 
     def test_the_pass_is_indexed_with_its_builds_and_the_loop_points_at_it(self):
         with tempfile.TemporaryDirectory() as d:

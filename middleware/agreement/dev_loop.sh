@@ -410,15 +410,14 @@ read_batch() {
   mkdir -p "$here"
   if [ -n "$RECORD" ]; then      # each runtime writes its own recording, beside the batch's report, and says in it what it was made with
     meta="$(unbuilt python3 "$HERE/replay_pass.py" meta "$build")" || { echo "dev_loop.sh: the recordings' header could not be made" >&2; exit 1; }
-    export AE_RECORD="$here/recording-%p.jsonl" AE_RECORD_META="$meta"
+    export AE_RECORD="$here/recording-%p.jsonl.gz" AE_RECORD_META="$meta"      # `.gz`: the runtime packs it as it writes it (A11-970), so the plain file never reaches the disk
   fi
   run_corpus "$pages" "$proj" "$each" >> "$log_to" 2>&1 || true      # a test that fails is a reading too
   unset AE_RECORD AE_RECORD_META
   for log in "$proj"/test-results/announcement-emulator/*.log; do [ ! -f "$log" ] || cp "$log" "$OUT/runtime-$build-$(basename "$here")-$(basename "$log")"; done      # the next batch removes test-results
   cp "$proj/test-results/report.json" "$proj/test-results/announcement-emulator/run.json" "$here/" || { echo "dev_loop.sh: a batch of $build left no reading" >&2; return 1; }
-  if [ -n "$RECORD" ]; then      # the records the reporter was sent are what a replay's are compared with; the recordings are packed, as the others are
+  if [ -n "$RECORD" ]; then      # the records the reporter was sent are what a replay's are compared with
     cp "$proj"/test-results/announcement-emulator/records-*.json "$here/" || { echo "dev_loop.sh: a batch of $build left no records" >&2; return 1; }
-    for recording in "$here"/recording-*.jsonl; do [ ! -f "$recording" ] || gzip -f "$recording"; done
   fi
 }
 

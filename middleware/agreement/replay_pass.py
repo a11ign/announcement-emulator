@@ -8,6 +8,7 @@
     python3 replay_pass.py check <readings dir>                        refuses (exit 1) when this tree's capture side is not the one the recordings were made with
     python3 replay_pass.py replay <readings dir> <out dir> [--jobs n] [--plans <file>] [--only <ports>]  every recording through this tree's runtime/replay.py, and the readings it would have been: <out dir>/replayed/<build>/{report.json,run.json,times.json}. With --only (A11-876), the recordings that hold those pages alone, each whole
     python3 replay_pass.py only-recorded <readings dir>                 the pages an `--only --record` reading was of (only.txt beside its recordings), or nothing
+    python3 replay_pass.py still-held <replayed dir> <ports>            of <ports>, those the replayed reading holds; refused when none (a cut recording, A11-970)
     python3 replay_pass.py finish <out dir> <readings dir> <seconds> <replay seconds> [--full <why>]   marks <out dir>/pass.json as a replay pass
     python3 replay_pass.py equal <live out dir> <replay out dir>       exit 0 only when the figure and every unit of the two passes are equal
     python3 replay_pass.py diff-records <records.json> <replayed records.json>   where two lists of records (each a list, or a `replay.py --out` file) first differ, ignoring the times measured (`ms`)
@@ -15,7 +16,7 @@
 
 What is capture and what is predictor, and the rule for a pass, are in results/dev-loop/replay.md. The recordings hold third parties' pages: they stay under $DEV_LOOP_HOME and are never committed (ADR 0047).
 """
-import argparse, collections, concurrent.futures, glob, gzip, hashlib, json, os, shutil, subprocess, sys, urllib.parse
+import argparse, collections, concurrent.futures, datetime, glob, gzip, hashlib, json, os, shutil, subprocess, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MW = os.path.dirname(HERE)
@@ -26,6 +27,7 @@ import frozen_pages                # noqa: E402
 PREDICTOR_SIDE = ('predict.py', 'sweeper.py', 'flags.py', 'replay.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
 SKIPPED_DIRS = {'__pycache__', 'node_modules', 'test-results', 'playwright-report', 'dist', 'fixtures'}
 RECORDINGS = 'recordings.json'
+CUT = 'cut.json'      # in a replayed reading with a recording that was cut: {build: the ports left out}
 ONLY = 'only.txt'      # beside the recordings, or a replayed reading, of a few pages (A11-876): their ports, and the full scorer refuses the folder
 WALK = 'keyboard walk of '      # the title of a corpus test is this and the address of its page
 RECORDED_HOST = 'capture-host'      # what a kept reading names this host's saved pages (frozen_pages.name_report)
@@ -133,7 +135,7 @@ def recording_key(path):
     it was told, which is the worker's first `navigation` (several workers can be reached in the same millisecond, and each begins on a page of its own)."""
     reached = tree = None
     with gzip.open(path, 'rt', encoding='utf-8') as f:
-        for line in f:
+        for line in before_the_cut(f):
             head = line[:40]
             if reached is None and '"ready"' in head:
                 row = json.loads(line)
@@ -144,6 +146,12 @@ def recording_key(path):
             if reached is not None and tree is not None: break
     if reached is None: raise ValueError(f'{path} was never told that the browser was reached: it is not a recording of a worker')
     return reached, tree
+
+
+def before_the_cut(lines):
+    """`lines` up to where a packed file ends early (A11-970: the recording of a runtime that was killed)."""
+    try: yield from lines
+    except EOFError: return
 
 
 def worker_key(records):
@@ -225,13 +233,19 @@ def rebuild_batch(batch, folder, out):
 
 
 def rebuild_build(build, batches, outputs, work, results, index, readings, partial=False):
-    """The reading of one build as it would have been: each batch's report made again from its replays, the batches joined, the address of this host out of the report, and the live reading's times beside them."""
-    kept = []
+    """The reading of one build as it would have been: each batch's report made again from its replays, the batches joined, the address of this host out of the report, and the live reading's times beside them.
+    None, or where a recording was cut the ports whose tests were left out."""
+    kept, left = [], None
     for batch, workers in batches.items():
         folder = os.path.join(work, build, os.path.basename(os.path.normpath(batch)))
         write_replayed_batch(folder, {w: outputs[(build, batch, w)] for w in workers})
         rebuild_batch(batch, folder, os.path.join(folder, 'made')); kept.append(os.path.join(folder, 'made'))
-        if partial: narrow_report(os.path.join(folder, 'made', 'report.json'), set(workers))
+        made = os.path.join(folder, 'made', 'report.json')
+        if partial: narrow_report(made, set(workers))
+        cuts = cuts_of(workers, outputs, build, batch)
+        if cuts:
+            out = leave_out_cut(made, cuts); left = (left or []) + out
+            say_cut(cuts, workers, out, pages_of_workers(batch, index.get('bind')))
     merged = os.path.join(work, build, 'merged'); loop.merge_folders(kept, merged)
     os.makedirs(results, exist_ok=True)
     with open(os.path.join(merged, 'report.json'), encoding='utf-8') as f: text = f.read()
@@ -240,6 +254,7 @@ def rebuild_build(build, batches, outputs, work, results, index, readings, parti
     shutil.copy(os.path.join(readings, build, 'times.json'), os.path.join(results, 'times.json'))
     served = os.path.join(readings, build, 'served.json')      # what served the recorded reading (A11-941): a replay reads no page again
     if os.path.exists(served): shutil.copy(served, os.path.join(results, 'served.json'))
+    return None if left is None else sorted(left)
 
 
 # ---- the pages of a recording (A11-876): a recording is one worker's whole session, and what the predictor holds from the pages before goes into what it says, so it is replayed whole or not at all
@@ -277,21 +292,73 @@ def chosen_recordings(readings, index, ports):
     return chosen
 
 
-def narrowed_suite(suite, workers):
+def narrowed_suite(suite, keep):
+    """`suite` with the results `keep` says yes to, and what holds none of them left out; None when nothing is left."""
     specs = []
     for spec in suite.get('specs', []):
-        tests = [{**test, 'results': [r for r in test.get('results', []) if r['parallelIndex'] in workers]} for test in spec.get('tests', [])]
+        tests = [{**test, 'results': [r for r in test.get('results', []) if keep(r, spec)]} for test in spec.get('tests', [])]
         tests = [test for test in tests if test['results']]
         if tests: specs.append({**spec, 'tests': tests})
-    suites = [n for n in (narrowed_suite(s, workers) for s in suite.get('suites', [])) if n]
+    suites = [n for n in (narrowed_suite(s, keep) for s in suite.get('suites', [])) if n]
     return {**suite, 'specs': specs, 'suites': suites} if specs or suites else None
 
 
 def narrow_report(path, workers):
     """Leaves in the report at `path` the tests of `workers` alone: a worker that was not replayed has no records, and must never appear as one that said nothing."""
+    narrow(path, lambda result, spec: result['parallelIndex'] in workers)
+
+
+def narrow(path, keep):
     report = loop.load(path)
-    suites = [n for n in (narrowed_suite(s, workers) for s in report.get('suites', [])) if n]
+    suites = [n for n in (narrowed_suite(s, keep) for s in report.get('suites', [])) if n]
     loop.write_json(path, {**report, 'suites': suites})
+
+
+# ---- a recording that was cut (A11-970): its runtime was killed, and it is replayed up to its last whole page (runtime/replay.py `cut`)
+
+def started_ms(result): return datetime.datetime.fromisoformat(result['startTime'].replace('Z', '+00:00')).timestamp() * 1000
+
+
+def port_of_spec(spec): return urllib.parse.urlsplit(spec.get('title', '').removeprefix(WALK)).port
+
+
+def ports_in_report(path):
+    """The ports of the saved pages the report at `path` holds a test of."""
+    return {port_of_spec(spec) for spec in specs_of({'suites': loop.load(path).get('suites', [])})} - {None}
+
+
+def leave_out_cut(path, cuts):
+    """Takes out of the report at `path` the tests of each worker in `cuts` ({worker: cut}) whose page was not replayed: a page that was not replayed must never look like one that said nothing. The ports that lost their test.
+    A test is kept when it started before the cut and its page's port is one of the whole pages'. The start alone does not tell: `closedAt` is when the runtime saw the page close, and the next test has often begun by
+    then (23 of 122 page changes of pass owner-9's first build)."""
+    before = ports_in_report(path)
+    narrow(path, lambda result, spec: result['parallelIndex'] not in cuts or (started_ms(result) < cuts[result['parallelIndex']]['closedAt'] and port_of_spec(spec) in {None, *cuts[result['parallelIndex']]['ports']}))
+    return sorted(before - ports_in_report(path))
+
+
+def cuts_of(workers, outputs, build, batch):
+    """{worker: cut} of the replays of a batch whose recording was cut."""
+    found = {worker: loop.load(outputs[(build, batch, worker)]).get('cut') for worker in workers}
+    return {worker: cut for worker, cut in found.items() if cut}
+
+
+def say_cut(cuts, recordings, left, pages):
+    """Names each cut recording of a batch and the pages of it that were left out."""
+    for worker, cut in sorted(cuts.items()):
+        own = sorted(set(left) & pages.get(worker, set()))
+        print(f"replay_pass: {recordings[worker]} was cut: replayed up to its last whole page ({cut['pages']} pages); left out: {', '.join(map(str, own)) or 'no page'}")
+
+
+def still_held(replayed, ports):
+    """Of `ports`, those the replayed reading holds a test of in some build."""
+    held = set().union(*(ports_in_report(path) for path in glob.glob(os.path.join(replayed, '*', 'report.json'))))
+    return [port for port in ports if port in held]
+
+
+def still_held_command(replayed, ports):
+    held = still_held(replayed, ports)
+    if not held: raise SystemExit('replay_pass: no page asked for is in the part of the recordings that could be replayed: record them again')
+    print(','.join(map(str, held)))
 
 
 def only_recorded(readings):
@@ -310,7 +377,10 @@ def replay_command(readings, out_dir, jobs, plans=None, only=None):
     tasks = [(build, batch, worker, recording) for build, batches in pairs.items() for batch, workers in batches.items() for worker, recording in workers.items()]
     tasks.sort(key=lambda task: -os.path.getsize(task[3]))      # the longest first: the pass ends when the last one does
     outputs = run_replays(jobs, work, tasks, bundles, readings, plans)
-    for build, batches in pairs.items(): rebuild_build(build, batches, outputs, work, os.path.join(replayed, build), index, readings, partial=bool(only))
+    left = {build: rebuild_build(build, batches, outputs, work, os.path.join(replayed, build), index, readings, partial=bool(only)) for build, batches in pairs.items()}
+    cut_file = os.path.join(replayed, CUT)
+    if os.path.exists(cut_file): os.remove(cut_file)
+    if any(ports is not None for ports in left.values()): loop.write_json(cut_file, {build: ports or [] for build, ports in left.items()})
     marked = only or only_recorded(readings)
     if marked:
         with open(os.path.join(replayed, ONLY), 'w', encoding='utf-8') as f: f.write(','.join(map(str, marked)) + '\n')
@@ -324,7 +394,7 @@ def replay_size(readings, only=None):
     pages = recordings = 0
     for batches in chosen.values():
         for batch, workers in batches.items():
-            suites = [n for n in (narrowed_suite(s, set(workers)) for s in loop.load(os.path.join(batch, 'report.json')).get('suites', [])) if n]
+            suites = [n for n in (narrowed_suite(s, lambda result, spec: result['parallelIndex'] in workers) for s in loop.load(os.path.join(batch, 'report.json')).get('suites', [])) if n]
             pages += sum(1 for suite in suites for _ in specs_of(suite)); recordings += len(workers)
     return pages, recordings
 
@@ -333,7 +403,8 @@ def finish_command(out_dir, readings, seconds, replay_seconds, full=None, final=
     """pass.json of a replay pass: the scorer's, marked as a replay, with the recordings' pass, its time, the commit that replayed and, for a whole set, why (A11-876). `final` is the folder the out folder is moved into."""
     path = os.path.join(out_dir, 'pass.json'); scored = loop.load(path)
     index = read_index(readings)
-    loop.write_json(path, {**scored, 'replay': True, 'recordings': readings, 'recordedAt': index['commit'], 'wallSeconds': int(seconds), 'replaySeconds': int(replay_seconds), 'scoreSeconds': scored.get('wallSeconds'), 'readings': os.path.join(final or out_dir, 'replayed'),
+    cut_file = os.path.join(out_dir, 'replayed', CUT)
+    loop.write_json(path, {**scored, **({'cut': loop.load(cut_file)} if os.path.exists(cut_file) else {}), 'replay': True, 'recordings': readings, 'recordedAt': index['commit'], 'wallSeconds': int(seconds), 'replaySeconds': int(replay_seconds), 'scoreSeconds': scored.get('wallSeconds'), 'readings': os.path.join(final or out_dir, 'replayed'),
                             'commit': commit(), **({'full': full} if full else {})})
 
 
@@ -435,6 +506,7 @@ def main(argv):
     c = sub.add_parser('check'); c.add_argument('readings'); c.add_argument('--out', default='<out>')
     r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int, default=int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2)); r.add_argument('--plans'); r.add_argument('--only', type=lambda text: [int(p) for p in text.split(',')])
     sub.add_parser('only-recorded').add_argument('readings')
+    s = sub.add_parser('still-held'); s.add_argument('replayed'); s.add_argument('ports', type=lambda text: [int(p) for p in text.split(',')])
     z = sub.add_parser('size'); z.add_argument('readings'); z.add_argument('--only', type=lambda text: [int(p) for p in text.split(',')])
     n = sub.add_parser('finish'); n.add_argument('out'); n.add_argument('readings'); n.add_argument('seconds'); n.add_argument('replay_seconds'); n.add_argument('--full'); n.add_argument('--final')
     e = sub.add_parser('equal'); e.add_argument('live'); e.add_argument('replay')
@@ -448,6 +520,7 @@ def main(argv):
     elif a.command == 'index': write_index(a.readings, a.bind, a.specs)
     elif a.command == 'check': return refuse_command(a.readings, a.out)
     elif a.command == 'replay': replay_command(a.readings, a.out, max(1, a.jobs), a.plans, a.only)
+    elif a.command == 'still-held': still_held_command(a.replayed, a.ports)
     elif a.command == 'only-recorded': print(','.join(map(str, only_recorded(a.readings))))
     elif a.command == 'size': print(*replay_size(a.readings, a.only))
     elif a.command == 'finish': finish_command(a.out, a.readings, a.seconds, a.replay_seconds, a.full, a.final)

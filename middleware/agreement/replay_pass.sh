@@ -108,6 +108,8 @@ PAGE_READS="${SIZE% *}"; CORES="${JOBS:-$(nproc)}"
 python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$WORK" ${JOBS:+--jobs "$JOBS"} ${PLANS:+--plans "$PLANS"} ${ONLY:+--only "$ASKED"}
 REPLAYED=$(date +%s)
 if [ -n "$ASKED" ]; then
+  # a cut recording (A11-970) is replayed up to its last whole page: a page that no build holds any more is not scored
+  ASKED="$(python3 "$HERE/replay_pass.py" still-held "$WORK/replayed" "$ASKED")"
   python3 "$HERE/only_pages.py" score "$WORK" --readings "$WORK/replayed" --only "$ASKED" --replay "$RECORDINGS" ${BEFORE:+--before "$BEFORE"} --final "$OUT"
 else
   # the builds the pass was recorded in, as dev_loop.sh names them (<chromium build>=<@playwright/test version>)

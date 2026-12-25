@@ -438,7 +438,10 @@ def score(out_dir, readings, selector, named_before=None, recordings=None, final
     before, asked, guard, builds, warnings = chosen_of_a_replay(readings, selector, named_before, recordings) if recordings else chosen_to_score(readings, selector, named_before)
     refuse_out_dir(out_dir, before)
     addresses = pages_on([*asked, *guard])
-    guard_builds = builds_holding(guard, addresses, builds, {'before': before['readings'], 'after': readings}) if recordings else {port: builds for port in guard}
+    # a replay's builds do not all hold the same pages: the two builds' workers share them out differently, and a cut recording (A11-970) has lost its last ones
+    def holding(ports):
+        return builds_holding(ports, addresses, builds, {'before': before['readings'], 'after': readings}) if recordings else {port: builds for port in ports}
+    asked_builds, guard_builds = holding(asked), holding(guard)
     tested = ports_tested(readings, builds, addresses)
     guard_not_read = [port for port in guard if port not in tested or not guard_builds[port]]
     guard = [port for port in guard if port not in guard_not_read]
@@ -453,7 +456,7 @@ def score(out_dir, readings, selector, named_before=None, recordings=None, final
     earlier = not_main_warnings(before['commit']) if recorded else []
     named = os.path.join(os.path.abspath(final), os.path.relpath(readings, out_dir)) if final else readings
     result = {'note': HEADING, 'before': before, 'after': named, 'builds': builds, 'warnings': [*commit_warnings(before['commit']), *earlier, *warnings],
-              'asked': compare_pages({port: builds for port in asked}, addresses, sides), 'guard': compare_pages({port: guard_builds[port] for port in guard}, addresses, sides), 'guardNotRead': guard_not_read}
+              'asked': compare_pages(asked_builds, addresses, sides), 'guard': compare_pages({port: guard_builds[port] for port in guard}, addresses, sides), 'guardNotRead': guard_not_read}
     return write_report(out_dir, result)
 
 

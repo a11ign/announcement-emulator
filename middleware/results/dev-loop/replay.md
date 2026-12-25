@@ -30,6 +30,12 @@ The pass runs in a scope of its own (`agreement/pass_scope.py`, A11-874): howeve
 
 `replay_pass.py equal <live out> <replay out>` exits 0 only when `dev-figure.json` and every file under `scored/` (what `round.py report` and `round2_records.py runs` and `bars` write: the figure of each reading, each unit's class, the cause table) are equal; it names each unit that differs, with its round, page and class on each side. `replay_pass.py diff-records <records-i.json> <replayed records>` says where two lists of records first differ, ignoring `ms` and `sweepMs` (times measured), to find where a difference starts. `replay_pass.py rebuild-check <readings dir> <work dir>` makes each recorded batch's report again from the records its own run wrote, which must be the batch's own report: it is the check that `replay_report.mjs` writes a report as the reporter does.
 
+## A recording is packed as it is written, and a cut one replays to its last whole page (A11-970)
+
+`dev_loop.sh --record` asks each runtime for `recording-%p.jsonl.gz`, and a name that ends in `.gz` is packed by the runtime as it writes (`runtime/packed_file.py`: gzip level 1, on a thread of its own, with a queue that never holds the reader's thread up). The plain file never reaches the disk. At its end the writer prints one line to the runtime's log: the bytes in, the bytes out and the most that waited to be written. A write that fails ends the recording there and not the reading. Any other name is written plain.
+
+The file is flushed at each page's end (the page's `closed` row) and at the drain. A recording with its drain is whole, whether or not the gzip trailer was written. One with no drain (its runtime was killed) is replayed up to the last `closed` row at which no other page was open, the drain's end is called there, and `replay.py` says so (`cut` in its output). `replay_pass.py` names each cut recording and the pages left out: their tests are taken out of the replayed report, so that a page that was not replayed never looks like one that said nothing, and `pass.json` has `cut`. With `--only`, a page that no build holds any more is taken off the list, one that one build lost is compared in the other, and the replay stops when none is left. A cut recording with no whole page is refused. A full replay of a cut recording scores fewer pages, which `dev_loop.py keep` refuses as a figure.
+
 ## A few pages (`--only`, A11-876)
 
     replay_pass.sh <out> --only <ports | worst:<n> | cause:<name>> [--recordings <readings dir> | --pass <n>] [--before <out dir>]

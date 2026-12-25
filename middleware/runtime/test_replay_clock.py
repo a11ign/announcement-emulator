@@ -3,6 +3,7 @@
 The first classes need nothing but Python. The last needs the emulator's virtualenv and NVDA's source ($EMU_DOWNLOADS, `setup.sh` or the bundle), and is skipped without them: it replays two recordings that
 `main.py` made, and finds in each the records the run sent. fixtures/replay-clock/README.md says how they were made, and `python3 test_replay_clock.py --make` makes them again."""
 import gzip, json, os, pathlib, subprocess, sys, tempfile, unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -115,6 +116,20 @@ class Recording(unittest.TestCase):
             r.step('snap', arrived=1.0, body={}); stamped = shim.time(); r.close()
             self.assertEqual(self.rows(d)[1]['predict'], [stamped])
             self.assertTrue(callable(shim.perf_counter))
+
+    def test_a_name_that_ends_in_gz_is_packed_and_any_other_is_written_plain(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, start in (('r.jsonl.gz', b'\x1f\x8b'), ('r.jsonl', b'{"')):
+                r = main.Recording(os.path.join(d, name)); r.close(); r.join(30)
+                with open(os.path.join(d, name), 'rb') as f: self.assertEqual(f.read(2), start)
+
+    def test_the_file_is_marked_after_the_row_of_a_closed_page_and_after_the_drain_s_and_no_other(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = main.Recording(os.path.join(d, 'r.jsonl.gz')); told = []
+            with mock.patch.object(r.file, 'write', lambda text: told.append(json.loads(text)['k'])), mock.patch.object(r.file, 'mark', lambda: told.append('mark')):
+                r.step('page', arrived=1.0, body={'e': 'keydown'}); r.step('page', arrived=2.0, body={'e': 'closed'}); r.step('tick', arrived=3.0); r.step('drained', id=1); r.flush()
+            r.close(); r.join(30)
+        self.assertEqual(told, ['page', 'page', 'mark', 'tick', 'drained', 'mark'])
 
     def test_with_no_recording_asked_for_there_is_none(self):
         saved = os.environ.pop('AE_RECORD', None)

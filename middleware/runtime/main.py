@@ -10,7 +10,7 @@ The sweeps are made by a process of the runtime's own (sweeper.py), unless `--no
 stdin: {"cmd": "drain", "id": n} (finish what is queued, run the sweeps, derive the flags), {"cmd": "quit"}.
 The end of stdin is a quit, and the process is ended END_WAIT seconds after it whatever it is doing, a drain too: a test process that was killed leaves no runtime behind (A11-871). A quit alone sets no clock.
 The middleware gives a mark, and the browser is found by it (own_browser.py). `--cdp` and `--port` are for the tests and the fixtures' recordings: nothing in a run posts to the collector (the page's listener speaks through a DevTools binding), so the middleware starts none (A11-945).
-AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646).
+AE_RECORD=<file> keeps everything the runtime was told, and everything the predictor was driven by between two events, for replay.py (`Recording`, A11-646); a file that ends in `.gz` is packed as it is written (A11-970).
 
 This is GPL code, as the emulator is. The middleware that starts it is a separate program and never imports it (ADR 0047, Decision 3).
 """
@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import import_trace; import_trace.install()      # first, so that an import that fails is in the trace; only when ANNOUNCEMENT_EMULATOR_IMPORT_TRACE is set: what the run read from the bundle (A11-231)
 import argparse, http.server, json, queue, threading, time
+import packed_file
 from sweeper import read_input
 QUIET = 0.25      # seconds without anything new before a drain takes the queue as complete
 REORDER_WAIT = 0.4      # how long a snapshot is held for the one before it, which was posted first and may arrive second
@@ -233,22 +234,27 @@ class Recording:
     """AE_RECORD: one row for each thing the runtime did, for replay.py. A row is written when the next begins, with what the runtime read from the clock while it did it, for the loop (`clock`) and for the predictor
     (`predict`: predict.py's own `time.time()`), and with the answers of the browser's side that it asked (`busy`) and the sweeps' results that it took (`taken`). A replay gives each call the same time and the same answers,
     so what the predictor does is what it did, whatever the machine is doing meanwhile (A11-646). A row of what the browser's side told is the old recording's (`k`, `arrived`, `body`), and `drain` marks one taken in a drain.
-    The body is written as it came, before the predictor indexes it."""
+    The body is written as it came, before the predictor indexes it.
+    A path that ends in `.gz` is packed as it is written (`packed_file.py`, A11-970), and is flushed at a page's end (the row of its `closed` event) and at the drain, so that the file of a run that was killed can be
+    replayed up to there."""
     VERSION = 2
 
     def __init__(self, path, **meta):
-        self.file = open(path, 'a', buffering=1); self.row = None
+        self.packed = path.endswith('.gz'); self.row = None
+        self.file = packed_file.PackedFile(path) if self.packed else open(path, 'a', buffering=1)
         self.file.write(json.dumps({'k': 'meta', 'v': self.VERSION, **meta}, separators=(',', ':')) + '\n')
 
     def step(self, kind, **fields):
         self.flush()
-        self.row = {'head': json.dumps({'k': kind, **fields}, separators=(',', ':')), 'clock': [], 'predict': [], 'extra': {}}
+        ends = kind == 'drained' or (kind == 'page' and fields['body'].get('e') == 'closed')
+        self.row = {'head': json.dumps({'k': kind, **fields}, separators=(',', ':')), 'ends': ends, 'clock': [], 'predict': [], 'extra': {}}
 
     def flush(self):
         row, self.row = self.row, None
         if row is None: return
         extra = {k: v for k, v in {'clock': row['clock'], 'predict': row['predict'], **row['extra']}.items() if v or v == 0}
         self.file.write(row['head'][:-1] + ''.join(f',"{k}":{json.dumps(v, separators=(",", ":"))}' for k, v in extra.items()) + '}\n')
+        if row['ends'] and self.packed: self.file.mark()
 
     def clock(self): return self.read(time.time(), 'clock')
 
@@ -262,6 +268,10 @@ class Recording:
         if self.row is not None: self.row['extra'].update(fields)
 
     def close(self): self.flush(); self.file.close()
+
+    def join(self, timeout):
+        """Waits, after `close`, for a packed file's end to be written."""
+        if self.packed: self.file.join(timeout)
 
 
 class RecordedTime:
@@ -344,6 +354,7 @@ def main():
     if cdp: cdp.stop()      # the reader processes end meanwhile with the sweeper: they are all given the 3 s before the middleware kills this process
     if sweeper: sweeper.close()
     if cdp: cdp.join()
+    if record: record.join(END_WAIT)      # last: the other processes of this run are not kept waiting for the recording's end
     if server: server.shutdown()
 
 

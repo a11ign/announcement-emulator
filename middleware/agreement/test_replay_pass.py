@@ -428,7 +428,7 @@ SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'replay_pass.s
 def walk_of(port, headings, worker, host=BIND):
     spec = top.walk(port, headings)
     spec['title'] = f'keyboard walk of http://{host}:{port}/'
-    spec['tests'][0]['results'][0]['parallelIndex'] = worker
+    spec['tests'][0]['results'][0].update(parallelIndex=worker, startTime=f'1970-01-01T00:00:0{port - 18000}.000Z')      # ONE's test starts at 1000 ms, TWO's at 2000, GUARD's at 3000
     return spec
 
 
@@ -458,12 +458,13 @@ class ARecordedPass(top.Made):
         if only: write(os.path.join(readings, rp.ONLY), only + '\n')
         return readings
 
-    def replay(self, readings, only=None, out='replay'):
-        """Replays with stand-ins for NVDA and for replay_report.mjs, which hands back every test of the batch: what was not replayed is dropped by the code under test."""
+    def replay(self, readings, only=None, out='replay', cut=None):
+        """Replays with stand-ins for NVDA and for replay_report.mjs, which hands back every test of the batch: what was not replayed is dropped by the code under test. `cut`: {(build, recording): the cut replay.py says of it}."""
         out = os.path.join(self.root, out); replayed = []
         def replay_one(bundle, readings, path, to, plans):
             replayed.append((path.split(os.sep)[-4], os.path.basename(path)))
-            write_json(to, {'records': [], 'stats': {}}); return to
+            told = (cut or {}).get(replayed[-1])
+            write_json(to, {'records': [], 'stats': {}, **({'cut': told} if told else {})}); return to
         def rebuild_batch(batch, folder, to):
             write_json(os.path.join(to, 'report.json'), rp.loop.load(os.path.join(batch, 'report.json'))); write_json(os.path.join(to, 'run.json'), {'workers': [], 'tests': 1})
         with mock.patch.object(rp, 'replay_one', replay_one), mock.patch.object(rp, 'rebuild_batch', rebuild_batch): rp.replay_command(readings, out, 1, only=only)
@@ -511,6 +512,57 @@ class OnlyTheRecordingsThatHoldThePages(ARecordedPass):
     def test_a_full_recording_s_replay_is_not_marked(self):
         out, replayed = self.replay(self.recorded())
         self.assertEqual((len(replayed), os.path.exists(os.path.join(out, 'replayed', rp.ONLY))), (4, False))
+
+
+class ARecordingThatWasCut(ARecordedPass):
+    """A11-970: the worker of ONE and TWO in build A was killed after ONE's page closed."""
+    CUT = {(top.A, 'recording-1000.jsonl.gz'): {'closedAt': 2000, 'pages': 1, 'ports': [top.ONE]}}
+
+    def cut_replay(self, readings, only=None, cut=None):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said): out, _ = self.replay(readings, only, cut=cut or self.CUT)
+        return out, said.getvalue()
+
+    def test_the_tests_that_started_at_or_after_the_cut_are_in_no_report_and_it_is_said(self):
+        readings = self.recorded()
+        out, said = self.cut_replay(readings)
+        self.assertEqual((self.ports_in(out, top.A), self.ports_in(out, top.B)), ([top.ONE, top.GUARD], [top.ONE, top.TWO, top.GUARD]))
+        self.assertRegex(said, rf'recording-1000\.jsonl\.gz was cut: replayed up to its last whole page \(1 pages\); left out: {top.TWO}\n')
+        write_json(os.path.join(out, 'pass.json'), {})
+        rp.finish_command(out, readings, '60', '50')
+        self.assertEqual(rp.loop.load(os.path.join(out, 'pass.json'))['cut'], {top.A: [top.TWO], top.B: []})
+
+    def test_a_test_that_began_before_the_runtime_saw_the_last_page_close_is_left_out_all_the_same(self):
+        out, _ = self.cut_replay(self.recorded(), cut={(top.A, 'recording-1000.jsonl.gz'): {'closedAt': 2500, 'pages': 1, 'ports': [top.ONE]}})      # TWO's test began at 2000
+        self.assertEqual(self.ports_in(out, top.A), [top.ONE, top.GUARD])
+
+    def test_a_replay_of_whole_recordings_says_nothing_of_a_cut_and_drops_an_earlier_one_s(self):
+        readings = self.recorded()
+        self.cut_replay(readings)
+        out, _ = self.replay(readings)
+        self.assertFalse(os.path.exists(os.path.join(out, 'replayed', rp.CUT)))
+
+    def test_a_page_that_no_build_holds_is_taken_off_the_list_and_none_left_is_refused(self):
+        both = {**self.CUT, (top.B, 'recording-1000.jsonl.gz'): self.CUT[top.A, 'recording-1000.jsonl.gz']}
+        out, _ = self.cut_replay(self.recorded(), cut=both)
+        replayed = os.path.join(out, 'replayed')
+        self.assertEqual(rp.still_held(replayed, [top.ONE, top.TWO]), [top.ONE])
+        with self.assertRaisesRegex(SystemExit, 'no page asked for'): rp.still_held_command(replayed, [top.TWO])
+
+    def test_an_asked_page_that_one_build_lost_is_compared_in_the_other(self):
+        readings = self.recorded()
+        out, _ = self.cut_replay(readings, [top.TWO])
+        op.score(out, os.path.join(out, 'replayed'), str(top.TWO), recordings=readings)
+        result = rp.loop.load(os.path.join(out, 'only-pages.json'))
+        self.assertEqual([(p['port'], list(p['builds'])) for p in result['asked']], [(top.TWO, [top.B])])
+
+    def test_a_recording_that_ends_early_is_still_paired(self):
+        path = recording(os.path.join(self.root, 'recording-1.jsonl.gz'), 5000, [first_page(5300, 'u')[1]])
+        with open(path, 'rb') as f: whole = f.read()
+        with open(path, 'wb') as f: f.write(whole[:-8])      # no trailer, as a killed writer leaves it
+        self.assertEqual(rp.recording_key(path), (5000, (5300, 'u')))
+        records_of(os.path.join(self.root, 'records-0.json'), 5000, [first_page(5300, 'u')[0]])
+        self.assertEqual(list(rp.pair(self.root)), [0])
 
 
 class BeforeAndAfterOfAReplay(ARecordedPass):
@@ -604,7 +656,7 @@ class TheFormsOfTheScript(unittest.TestCase):
     def run_script(self, *args, few=None, budgeted=True, in_scope=False, size=''):
         with tempfile.TemporaryDirectory() as tmp:
             log, out = os.path.join(tmp, 'calls.log'), os.path.join(tmp, 'out')
-            stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; "replay_pass.py size") echo {size} ;; esac\n',
+            stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; "replay_pass.py size") echo {size} ;; "replay_pass.py still-held") echo "$3" ;; esac\n',
                      'atomaut': f'echo lease >> {log}\n', 'systemd-run': f'case "$*" in *" true") exit 0 ;; esac\necho "scope $*" >> {log}\n',      # `true` is the script asking what systemd-run takes
                      # the scoring asks the kernel whether it is in the pass's scope, which it is not here: it and the table of units are logged and not run
                      'sh': f'case "$1" in */dev_loop.sh|*/units.sh) echo "$(basename "$1") $*" >> {log}; exit 0 ;; esac\nexec /bin/sh "$@"\n'}
