@@ -20,11 +20,11 @@ SETTLED_FOR = 8.0      # seconds the made recordings wait before the drain: more
 class FakePredictor:
     """What `main.Feed` calls, written down."""
     def __init__(self): self.calls = []; self.sweeping = {}
-    def on_snapshot(self, snap): self.calls.append(('snapshot', snap['seq']))
-    def on_page_event(self, event): self.calls.append(('page', event['e']))
+    def on_snapshot(self, snap, arrived=None): self.calls.append(('snapshot', snap['seq']))
+    def on_page_event(self, event, arrived=None): self.calls.append(('page', event['e']))
     def restart(self): self.calls.append(('restart',))
     def settle_events(self, now): self.calls.append(('settle_events', now))
-    def settle_states(self, now): self.calls.append(('settle_states', now))
+    def settle_states(self, now, reading=False): self.calls.append(('settle_states', now))
     def awaiting_tree(self, now): return False
     def run_sweep(self): self.calls.append(('run_sweep',))
     def collect_sweeps(self, wait=False): self.calls.append(('collect_sweeps',)); self.sweeping.pop(1, None)

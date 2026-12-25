@@ -33,7 +33,7 @@ mark = sys.argv[2]
 class Predictor:
     def __init__(self, *a, **how): self.sweeping = {}
     def settle_events(self, now): pass
-    def settle_states(self, now): pass
+    def settle_states(self, now, reading=False): pass
     def awaiting_tree(self, now): return False
     def run_sweep(self): return False
     def finish(self):
