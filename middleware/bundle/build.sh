@@ -34,6 +34,11 @@ trap 'rm -rf "${W:?}"' EXIT
 
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 
+# a connection that hangs is given up and tried again: with no limit, one frozen download held a whole pass for as long as the kernel kept the connection. download <url> <file>; git's fetches have the same limit
+STALL_SECONDS="${STALL_SECONDS:-20}"
+download() { curl -fsSL --connect-timeout "$STALL_SECONDS" --speed-limit 1024 --speed-time "$STALL_SECONDS" --retry 8 --retry-all-errors -o "$2" "$1"; }
+export GIT_HTTP_LOW_SPEED_LIMIT=1024 GIT_HTTP_LOW_SPEED_TIME="$STALL_SECONDS"
+
 case "$PLATFORM" in
   linux-x64)    TRIPLE=x86_64-unknown-linux-gnu;  PBS_SHA="$PBS_SHA256_LINUX_X64" ;;
   linux-arm64)  TRIPLE=aarch64-unknown-linux-gnu; PBS_SHA="$PBS_SHA256_LINUX_ARM64" ;;
@@ -55,12 +60,13 @@ mkdir -p "$B/cldr-src/locale/en"; cp "$W/cldr/locale/en/cldr.dic" "$B/cldr-src/l
 if [ -n "$FULL_DIR" ]; then
   mkdir -p "$B/chromium-src"
   for p in $CHROMIUM_FILES; do
-    curl -fsSL "https://chromium.googlesource.com/chromium/src/+/refs/tags/$CHROME/$p?format=TEXT" | base64 -d > "$B/chromium-src/$(basename "$p")"
+    download "https://chromium.googlesource.com/chromium/src/+/refs/tags/$CHROME/$p?format=TEXT" "$W/source.b64"
+    base64 -d < "$W/source.b64" > "$B/chromium-src/$(basename "$p")"
   done
 fi
 # 4. a self-contained Python, from python-build-standalone, refused unless it is the pinned build (install_only_stripped); the packages go straight into it, with no virtualenv
 PBS_FILE="cpython-$PYTHON%2B$PBS_RELEASE-$TRIPLE-install_only_stripped.tar.gz"
-curl -fsSL -o "$W/python.tar.gz" "https://github.com/astral-sh/python-build-standalone/releases/download/$PBS_RELEASE/$PBS_FILE"
+download "https://github.com/astral-sh/python-build-standalone/releases/download/$PBS_RELEASE/$PBS_FILE" "$W/python.tar.gz"
 [ "$(sha256 "$W/python.tar.gz")" = "$PBS_SHA" ] || { echo "python-build-standalone $PBS_RELEASE for $TRIPLE is not the pinned build" >&2; exit 1; }
 tar -xzf "$W/python.tar.gz" -C "$B"
 # fast-diff-match-patch has no wheel for 3.13 and is built here (so a C++ compiler is needed); setuptools 85 refuses its setup.cfg, so the build uses the one it was measured with
