@@ -1,6 +1,6 @@
-# A11-963: a mirrored frame's root path (step 1 of 2)
+# A11-963: a mirrored frame's root path
 
-A frame saved from another host asks for its files by a root path, and the saved-pages server answered 404 although it held them. The rule that answers them (`mirrored_root_paths`, `frozen_pages.py`) is in and **no page has it on**, so what is served has not changed: the `served` hash of all 246 pages of the three homes is the same from this branch as from `main` (`eb92c16`).
+A frame saved from another host asks for its files by a root path, and the saved-pages server answered 404 although it held them. The rule that answers them (`mirrored_root_paths`, `frozen_pages.py`) is per page, and **18182 alone has it on** (step 2, below). The list was made before any page had it: then the `served` hash of all 246 pages of the three homes was the same as `main`'s (`eb92c16`).
 
 ## How the list was made
 
@@ -62,3 +62,36 @@ journalctl --user -u announcement-emulator-frozen-pages.service -o cat > <journa
 atomaut budget run --name=a11-963-page-list -- python3 held_404s.py list.json --units <pass>/units/units.jsonl --journal <journal>
 atomaut budget run --name=a11-963-second-hop -- python3 held_404s.py second-hop.json --units <pass>/units/units.jsonl --switched list.json
 ```
+
+## Step 2: 18182 captured again and switched on
+
+The entry for `https://www.census.gov/` has `mirrored_root_paths` and one `script_edits` edit that tells the frame's router its base path: the rule alone replaced the empty frame with the app's own "404 error" page. Across the 246 pages, 18182's `served` hash is the only one that differs from `main` (`f0a56ef`).
+
+`search_field.sh` serves the saved page and loads it in a plain Chromium: the frame's script is 200 and the search field is in the frame's accessibility tree. On `main` it is 404 and there is no field.
+
+### The captures
+
+Job `fj-20261225T082500Z-02147e`, boxes 10 and 13, `--passes 2 --steps 600 --probe typing,dialog`, no body file, worker 0.30.7 (`e0750baae1d7c498`), NVDA 2026.3.2, Edge 156.0.4314.42, Windows 26300.9711. Both are done, have the page's title, hold the search field and logged no load timeout. They were served on port 19700 by this branch (`e69a01e`); `:19700` was renamed to `:18182` in a copy of the job and of the served log before `collect`.
+
+`recapture_verdict.py` with each of `owner-6`'s readings: neither capture is void, 0 of 297 units unsettled, 8 settled differences from the stored pair (Tab stops 2, typed field 1, landmarks 1, form fields 3, frames 1). The new records are on the host, named by `../../frozen-pages-1920x1080-nvda-2026-3-2/host-records.json`, in the one folder that file can name (A11-961's).
+
+**The old records came from worker 0.26.0**, so a changed unit can also be the worker's doing, not the repair's alone. The newer worker also reads the page in a 1896x988 viewport, not 1904x1041.
+
+A reader that takes committed records only (CI) gets the old 18182 records beside the new capture's `served` hash, as it does for 18170. Until the shared server moves to `main`, a reading from this code sets 18182 aside, because its hash differs.
+
+### 18182 alone, before and after
+
+Each side read from its own scratch copy whose one round holds this page, with its own `DEV_LOOP_HOME`; no full pass. Before: `main`, the stored records, the shared server. After: this branch, the new records, the branch's server. Agreed of fleet units, the same on both builds (159.0.8154.6 and 160.0.8195.19):
+
+| | agreed | units |
+|---|---|---|
+| before | 294 | 294 |
+| after | 297 | 297 |
+
+The 3 more units are form fields: the frame's search field and its buttons are now there to be read.
+
+### The walk's field
+
+The first "after" reading was 296 of 297. The one miss, on both builds, was the typed field: the fleet typed into the frame's search bar and Foresay into "Enter your email address", further down the page. NVDA's edit-field key goes into frames, and the walk (`sample-suite/tests/corpus/field.ts`) looked in the top document alone. It now takes the first reachable field in document order, frames included (`a11-963-framed-field.spec.ts`; its two frame cases fail on `main`).
+
+Each of the 246 saved pages was then loaded once, scrolled, and asked for the walk's field: on 18182 alone is it in a frame, so no other page's reading changes. The load does not Tab through the page as the walk does first.

@@ -796,8 +796,10 @@ class MirroredRootPaths(Served):
         self.assertEqual(hashed({}), fp.served_by.page_hash(fp.recorded_requests(out), answer, fp.CONTENT_SECURITY_POLICY))      # as it was before the rule
         self.assertNotEqual(hashed(self.ON), hashed({}))
 
-    def test_no_page_has_the_switch_on(self):
-        self.assertEqual([address for address, listed in fp.ONE_STATE_PAGES.items() if listed.get('mirrored_root_paths')], [])
+    def test_the_switch_is_on_for_the_page_captured_again_alone_and_its_frames_router_is_told_its_base(self):
+        self.assertEqual([address for address, listed in fp.ONE_STATE_PAGES.items() if listed.get('mirrored_root_paths')], ['https://www.census.gov/'])
+        self.assertEqual(fp.ONE_STATE_PAGES['https://www.census.gov/'], {'mirrored_root_paths': True, 'script_edits': {'/assets/index-f7c57a57.js': (
+            ('il=aCe({history:Tye("/")', 'il=aCe({history:Tye("/__o/data.census.gov/")'),)}})
 
 
 class DocumentOrigin(Served):

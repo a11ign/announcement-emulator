@@ -329,6 +329,29 @@
      }
     }
    }
+  },
+  {
+   "job": "fj-20261225T082500Z-02147e",
+   "label": "A11-963",
+   "submittedAt": "2026-12-25T08:25:00.033Z",
+   "names": {
+    "http://capture-host:18182/": {
+     "1": "capture-host-18182-8ddd2476.f1.json",
+     "2": "capture-host-18182-8ddd2476.f2.json"
+    }
+   },
+   "servedBy": {
+    "http://capture-host:18182/": {
+     "1": {
+      "commit": "e69a01e334751916546b27b9b07a7dd5fd5630af",
+      "served": "061fdc67b4a7a68812d6f7ff448a811af0b75e1ce46ad6af0aa2f1056585272c"
+     },
+     "2": {
+      "commit": "e69a01e334751916546b27b9b07a7dd5fd5630af",
+      "served": "061fdc67b4a7a68812d6f7ff448a811af0b75e1ce46ad6af0aa2f1056585272c"
+     }
+    }
+   }
   }
  ]
 }
