@@ -55,3 +55,5 @@ From each job's own report (`selfAgreement`). The old column is A11-669's overal
 **Records replaced by A11-872 (2026-12-22):** 18116 (both passes). The job table and the self-agreement figures above are of the records as A11-833 captured them. See [the write-up](../dev-loop/a11-872/README.md).
 
 **Records replaced by A11-961 (2026-12-25):** 18170 (both passes), captured again on worker 0.30.7 (jobs `fj-20261225T051136Z-16b5a3` and `fj-20261225T061156Z-178805`). On the agents host, not in the archive: `host-records.json` names each by its SHA-256, and `round2_records.py` puts the host's bytes in place of the archive's. The job table and the self-agreement figures above are of the records as first captured. See [the write-up](../dev-loop/a11-961/closing.md).
+
+**Records replaced by A11-963 (2026-12-25):** 18182 (both passes), captured again on worker 0.30.7 (job `fj-20261225T082500Z-02147e`) as the page is now served: its search frame draws (`mirrored_root_paths`). On the agents host, in the folder `host-records.json` already names (the file holds one per round), and not in the archive. See [the write-up](../dev-loop/a11-963/README.md).

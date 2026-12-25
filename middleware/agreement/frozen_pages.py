@@ -98,6 +98,10 @@ ONE_STATE_PAGES = {
     )}},
     # An empty document that sends the window to the portal at once (a meta refresh), so the capture read another address. The page is the portal's, and only at that origin are its style sheet and scripts recorded.
     'https://hawaii.gov/': {'document_origin': 'https://portal.ehawaii.gov'},
+    # The data.census.gov search frame never rendered: its script and style sheet are asked for by root paths. Once served, its router reads its own address under /__o/ as a page it does not have, so it is told that base (A11-963).
+    'https://www.census.gov/': {'mirrored_root_paths': True, 'script_edits': {'/assets/index-f7c57a57.js': (
+        ('il=aCe({history:Tye("/")', 'il=aCe({history:Tye("/__o/data.census.gov/")'),
+    )}},
 }
 HTML_TYPES = ('text/html', 'application/xhtml+xml')
 REWRITTEN_TYPES = HTML_TYPES + ('text/css', 'text/javascript', 'application/javascript', 'application/x-javascript', 'application/json')
