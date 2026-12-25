@@ -49,6 +49,11 @@ export async function watchTimers(context: BrowserContext): Promise<void> {
   }, { name: TIMERS, min: MIN_PERIOD_MS, max: MAX_PERIOD_MS });
 }
 
+/** Whether the page has a live repeating timer now, as `watchTimers` noted it. False where the context was not watched. */
+export async function hasRepeatingTimer(page: Page): Promise<boolean> {
+  return page.evaluate((name) => ((window as unknown as Noting)[Symbol.for(name)]?.() ?? []).length > 0, TIMERS);
+}
+
 export type Turning = { waitedMs: number; capped: boolean };
 
 /** Waits while the page turns, to `capMs` after its load at most, and never longer than `capMs` (a page that loads itself again starts its clock again). Gives how long it waited, and whether the page was still turning
