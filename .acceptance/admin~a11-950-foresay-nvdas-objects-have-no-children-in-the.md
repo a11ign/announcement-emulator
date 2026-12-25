@@ -4,7 +4,6 @@ An NVDAObject now has its children everywhere, and a tab panel or ARIA dialog ge
 
 Acceptance:
 ```bash
-export EMU_DOWNLOADS="${EMU_DOWNLOADS:-$HOME/.local/share/a11ign/dev-loop/cache/160.0.8195.19/0.0.0-linux-x64}"
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_950_children.py' -v
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_891_alerts.py' -v
+env EMU_DOWNLOADS="$HOME/.local/share/a11ign/dev-loop/cache/160.0.8195.19/0.0.0-linux-x64" python3 -m unittest discover -s middleware/runtime -t middleware/runtime -v -p 'test_a11_950_children.py'
+env EMU_DOWNLOADS="$HOME/.local/share/a11ign/dev-loop/cache/160.0.8195.19/0.0.0-linux-x64" python3 -m unittest discover -s middleware/runtime -t middleware/runtime -v -p 'test_a11_891_alerts.py'
 ```
