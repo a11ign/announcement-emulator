@@ -13,7 +13,7 @@ const playwright = join(dirname(createRequire(import.meta.url).resolve("@playwri
 test("the corpus walk has moved a page's strip on by its first Tab", async ({}, info) => {
   test.setTimeout(180_000);      // the walk goes on to its cap, at the pace of a Tab every 300 ms
   const pages = info.outputPath("pages.json");
-  writeFileSync(pages, JSON.stringify([{ address: "/a11-935/strips.html" }]));
+  writeFileSync(pages, JSON.stringify([{ address: "/a11-972/strips-turning.html" }]));
   // a run of its own: a server on a port of its own (base.config.ts), and its results kept out of this run's
   const report = execFileSync(process.execPath, [playwright, "test", "--config", "playwright.plain.config.ts", "--project=corpus", "--reporter=json", "--output", info.outputPath("corpus")],
     { cwd: suite, env: { ...process.env, CORPUS_PAGES: pages, SAMPLE_SUITE_PORT: "" }, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
