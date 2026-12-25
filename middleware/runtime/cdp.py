@@ -556,7 +556,7 @@ class Cdp(Devtools):
     def _tell_closed(self, number): self._deliver({'e': 'closed', 't': round(time.time() * 1000), 'page': number})
 
     def _deliver(self, event, pending=False):
-        """Hands an event to `on_event` in the order the page made them: one that waits for the browser's answer (a `focusin`, see `Resolution`) holds back the events after it, so that a key typed after a focus move is heard after it. Returns the entry to `_release`."""
+        """Hands an event to `on_event` in the order its page made them: one that waits for the browser's answer (a `focusin`, see `Resolution`) holds back the events after it of that page, so that a key typed after a focus move is heard after it, and those of no other. Returns the entry to `_release`."""
         entry = {'event': event, 'ready': not pending}
         with self.out: self.outbox.append(entry); self._flush()
         return entry
@@ -572,7 +572,11 @@ class Cdp(Devtools):
         with self.out: entry['ready'] = True; self._flush()
 
     def _flush(self):
-        while self.outbox and self.outbox[0]['ready']: self.on_event(self.outbox.pop(0)['event'])
+        waiting, at = set(), 0      # `waiting`: the pages that have an event held
+        while at < len(self.outbox):
+            page = self.outbox[at]['event'].get('page')
+            if self.outbox[at]['ready'] and page not in waiting: self.on_event(self.outbox.pop(at)['event'])
+            else: waiting.add(page); at += 1
 
     def busy(self):
         """Whether the browser's side still has something to give: an event that waits (for its own `Resolution`, or behind one), or a tree that is wanted or being read."""
@@ -874,11 +878,11 @@ class Resolution:
         """A wait has ended: the move is told as one the browser did not answer in time, unless the page's reads have held the question up (the class) and it is waited for still."""
         with self.lock:
             if self.told: return
-            longer = self.longer()
-            if longer > 0: return self.wait_for(longer)
+            more = self.seconds_more()
+            if more > 0: return self.wait_for(more)
         self.tell('timeout')
 
-    def longer(self):
+    def seconds_more(self):
         """How many seconds more the move is waited for, none or fewer where it is over. Called with the lock held."""
         now = time.monotonic(); left = self.began + self.LIMIT - now
         if self.identified: return 0      # the element is named: all that could still come is its focus tree, which is too late (`add_focus_tree`)

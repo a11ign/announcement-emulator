@@ -2,7 +2,7 @@
 did; and a `keyup` that a script dispatched is no key of the test's. The pages here are made up."""
 import json, shutil, subprocess, time, unittest
 
-import cdp, predict
+import cdp, main, predict
 from test_cdp import A_PAGE, reader
 
 WAIT, LIMIT = 0.2, 1.0      # the class's 1.5 and 20 seconds, made short
@@ -87,6 +87,13 @@ class ABusyBrowser(unittest.TestCase):
         self.c.frames['f'] = {'page': 's', 'id': 'F', 'number': 1}; self.read_begins(); self.focus(session='f'); time.sleep(WAIT * 2)
         self.assertEqual(self.told, [])
 
+    def test_a_move_that_waits_holds_back_the_events_of_its_page_and_of_no_other(self):
+        self.c.target_of['other'] = 'u'; self.read_begins(); self.focus()
+        for session, key in (('s', 'a'), ('other', 'b')): self.c._handle({'method': 'Runtime.bindingCalled', 'sessionId': session, 'params': {'name': '__ae', 'payload': json.dumps({'e': 'keydown', 'key': key})}})
+        self.assertEqual([e['key'] for e in self.told], ['b'])
+        self.element(); self.named()
+        self.assertEqual([e.get('key', e['e']) for e in self.told], ['b', 'focusin', 'a'])
+
     def test_a_hundred_moves_that_wait_at_once_all_find_their_element(self):
         self.read_begins()
         for seq in range(1, 101): self.focus(seq)
@@ -154,6 +161,11 @@ class ThePageScript(unittest.TestCase):
 
     def test_the_elements_of_a_hundred_moves_are_all_still_kept(self):
         self.assertEqual(self.run_page(FOCUSES), [100, 'l0'])
+
+
+class TheDrainAtTheEnd(unittest.TestCase):
+    def test_a_drain_outlasts_the_longest_wait_for_a_move(self):
+        self.assertGreater(main.DRAIN_LIMIT, cdp.Resolution.LIMIT)
 
 
 class AScriptedKeyAndTheTree(unittest.TestCase):

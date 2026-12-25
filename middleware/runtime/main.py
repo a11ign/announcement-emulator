@@ -24,7 +24,7 @@ from sweeper import read_input
 QUIET = 0.25      # seconds without anything new before a drain takes the queue as complete
 REORDER_WAIT = 0.4      # how long a snapshot is held for the one before it, which was posted first and may arrive second
 END_WAIT = 2      # seconds the runtime is given to end after its input has: with the CHILD_END_WAIT of its own processes (sweeper.py), under the 5 s within which a killed run leaves nothing (A11-871)
-DRAIN_LIMIT = 10      # seconds a drain waits at most for the browser's side: more than a `Resolution` with no read to wait for (1.5 s) and a first read are given (6 s); a move still waiting for a busy page then is lost as `undelivered`
+DRAIN_LIMIT = 25      # seconds a drain waits at most for the browser's side: more than a `Resolution` waits at most (`Resolution.LIMIT`, 20 s) and than a first read is given (6 s)
 
 
 def start_record(kind, body, arrived_at):
