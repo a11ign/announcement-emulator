@@ -1,0 +1,110 @@
+# A11-961: nine suspect pages captured again
+
+Development figures on seen pages (ADR 0047). Counts and short quotes only.
+
+**Was 18170 read before its scripts ran?** Partly. In the stored captures the lists were read before the header's script had changed the search hint, and the Tab walk after it: they say both "Search Walmart", the
+hint of the page as served, and "Search everything at Walmart online and in store", the hint Foresay reads. Both new captures say only "Search Walmart", from start to end. So the rule replaces the stored pair
+with one that is further from what Foresay reads. Why the script's change never showed in the new captures is not established. The missing footer is not evidence either way (A11-942).
+
+## The verdicts
+
+`recapture_verdict.py`, committed in `0f56d8d` (2026-12-25T05:09:07Z) before the first job was submitted (05:11:36Z) and not changed after it.
+
+| page | verdict | strictly | units | unsettled | settled differences | new captures on boxes |
+|---|---|---|---|---|---|---|
+| 18170 | **replace** | replace | 89 | 0 | 26 | 6, 13 |
+| 18663 | varies | varies | 142 | 141 | 129 | 10, 13 |
+| 18157 | varies | varies | 170 | 17 | 2 | 13, 10 |
+| 18686 | stays | varies | 321 | 13 (4.0%) | 0 | 13, 6 |
+| 18706 | **replace** | varies | 268 | 6 (2.2%) | 123 | 10, 13 |
+| 18114 | varies | varies | 334 | 167 | 0 | 10, 13 |
+| 18606 | varies | varies | 202 | 197 | 19 | 13, 8 |
+| 18125 | no verdict | | | | | pass 2 void twice |
+| 18657 | **replace** | replace | 118 | 0 | 275 | 10, 13 |
+
+Two verdicts rest on the 5%: 18686 and 18706.
+
+* **Replaced:** 18170, 18706, 18657.
+* **Stays, and its misses are Foresay's to mend:** 18686.
+* **Varies, stored pair kept:** 18663, 18157, 18114, 18606.
+* **No verdict, stored pair kept:** 18125. Pass 2 on box 10 read an empty page titled with its address; the second try on box 8 failed with NVDA running and not speaking.
+
+**Two "varies" rest on one empty capture each.** 18663's pass 1 (box 10) and 18606's pass 2 (box 8) are `done` with the page's title and almost nothing else (18663: no heading and no link; 18606: no heading,
+6 links). The rule's void definition does not name an empty page, so they count. It was not widened after the captures. 18663's other new capture also differs from the stored pair (38 links in the page against 56).
+On 18114 the capture that differs is pass 1 (box 10); pass 2 differs from the stored pair in one landmark.
+
+## What state the replaced captures were in
+
+"Served" is the page's HTML without its scripts. "Foresay" is its own load in `owner-6`, after scripts. Heading and link counts are the browser's at the capture's load.
+
+| page | stored captures | new captures | served | Foresay |
+|---|---|---|---|---|
+| 18170 headings / links | 1 / 20 | 1 / 22 | 1 / 68 `<a>` | 1 / 43 |
+| 18706 headings / links | 20 / 116 | 19 and 23 / 109 | 73 / 322 | 20 / 116 |
+| 18657 headings / links | 82 / 171 | 7 / 35 | 7 / 77 | 82 / 171 |
+
+* **18170:** see above. The new captures' carousel also reads "Pause carousel" where the stored one's lists read "Play carousel", and `clickable` is gone from the main landmark.
+* **18657:** the stored captures were read **after** the page's scripts had drawn its content, and agree with Foresay's counts. The new captures hold the served page's 7 headings: they were read without that
+  content. The stored pair was the better reading of the page as Foresay sees it, and the rule replaces it.
+* **18706:** the stored Tab walk has 25 stops and the new ones 111. The stored captures say "menu button, collapsed, sub Menu" where the new say "button, collapsed". Why the stored walk ended early, and why the
+  menus are read differently, is not established. The worker changed from 0.26.0 to 0.30.7 between the pairs, so part of the difference can be the worker's.
+
+**The spare port is not the cause.** The exam-5 pages were served on 196NN and renamed. A local headless Chromium reads 18657 with the same 7 headings on 19957, on 18657, and from another run's server on 18657.
+That local load disagrees with `owner-6`'s 82 headings, which is not explained. All nine served hashes equalled `owner-6`'s before the jobs were submitted. 18170, served by the shared service on its own port,
+shows the same kind of less-run state.
+
+## The score
+
+Replayed from `owner-6`'s recordings at `27c762493c`, no browser and no new reading, on two copies of that commit: one with its own records ("before"), one with the replaced records packed into its archives
+("after", kept on the host). In each copy:
+
+```
+atomaut budget run --name=replay-pass -- sh middleware/agreement/replay_pass.sh <out> --only 18170,18663,18157,18686,18706,18114,18606,18125,18657 --recordings ~/.local/share/a11ign/dev-loop-owner-1222/readings/pass-owner-6
+```
+
+Each side is its own copy's AFTER column. "Before" gives `owner-6`'s counts for all nine pages. No other page moved: the 88 guard pages score the same, and no page's predicted words differ between the two replays.
+
+Misses (units in the figure), before -> after:
+
+| page | 159.0.8154.6 | 160.0.8195.19 |
+|---|---|---|
+| 18170 | 13 (81) -> **24** (89) | 13 (81) -> **24** (89) |
+| 18706 | 2 (180) -> **44** (262) | 2 (180) -> **44** (262) |
+| 18657 | 3 (330) -> **13** (118) | 4 (330) -> **12** (118) |
+| 18663 | 4 -> 4 | 2 -> 2 |
+| 18157 | 2 -> 2 | 2 -> 2 |
+| 18686 | 13 -> 13 | 4 -> 4 |
+| 18114 | 2 -> 2 | 2 -> 2 |
+| 18606 | 1 -> 1 | 1 -> 1 |
+| 18125 | 3 -> 3 | 3 -> 3 |
+| nine pages, agreed of units | 1919 of 1962 -> 1734 of 1840 | 1929 of 1962 -> 1746 of 1840 |
+
+The whole set is `owner-6`'s total with the nine pages' units exchanged:
+
+| build | before | the sum | after |
+|---|---|---|---|
+| 159.0.8154.6 | 27262 of 27486 (99.2%) | 27262 - 1919 + 1734 of 27486 - 1962 + 1840 | **27077 of 27364 (98.95%)** |
+| 160.0.8195.19 | 27286 of 27486 (99.3%) | 27286 - 1929 + 1746 of 27486 - 1962 + 1840 | **27103 of 27364 (99.05%)** |
+
+Coverage: 27486 of 27867 fleet units in the figure before (98.6%), 27364 of 27741 after (98.6%), in both builds.
+
+All three replaced pages got worse. On 18706 more of the page is now in the figure (the longer Tab walk), and worker 0.30.7's words differ from Foresay's on `clickable` and `opens dialog`. 18170's and 18657's new
+captures show less of the page than Foresay reads.
+
+## The jobs
+
+Worker 0.30.7 (code `e0750baae1d7c498`), NVDA 2026.3.2, Edge 156.0.4314.42, Windows 26300.9711; `--passes 2 --steps 600 --probe typing,dialog`.
+
+| job | pages | boxes | result |
+|---|---|---|---|
+| `fj-20261225T051136Z-16b5a3` | 18170, 18157, 18114, 18125 | 10, 13 | 1 failed: 18170 pass 1 (NVDA in focus mode after the dialog probe) |
+| `fj-20261225T051137Z-0d6530` | 18663, 18686, 18706, 18606, 18657 | 10, 13 | 2 failed: 18686 pass 2 (focus mode), 18606 pass 2 (calming style not applied) |
+| `fj-20261225T061156Z-178805` (second tries) | 18170, 18125 | 6, 8 | 1 failed: 18125 (NVDA not speaking) |
+| `fj-20261225T061156Z-350f93` (second tries) | 18686, 18606 | 6, 8 | none failed |
+
+Void captures: 18170 pass 1, 18686 pass 2, 18606 pass 2 and 18125 pass 2 (empty page). Each had one second try.
+
+## Where the replaced records are
+
+On the agents host, `~/.local/share/a11ign/fleet-records/a11-961/<round>/`, one copy. `host-records.json` in each of the two rounds names them by SHA-256. A missing or different file ends the run and names it.
+Tests that run where the files are absent set `AE_COMMITTED_RECORDS_ONLY`, which reads the archive alone and says so.
