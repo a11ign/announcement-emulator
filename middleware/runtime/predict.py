@@ -1935,7 +1935,7 @@ class Predictor:
         replace is not and the notice opened more than NOTICE_BEFORE_THE_READ_MS after the state began: the page is then still the tree before (A11-606: a notice that opens at the end of the test, as amtrak's and
         nationwide's do, is not what the fleet's NVDA reads). A notice that opens within that time is open when it reads, and replaces the page as any tree does (A11-686). The fullest tree is kept too, for a sweep that finds next to nothing (`retried`)."""
         state = page.state
-        state['seen'] = self.seen_now(); state['held'] = False; state['trees'] += 1; state['last'] = snap
+        state['seen'] = self.seen_now(); state['read_in_flight'] = False; state['trees'] += 1; state['last'] = snap
         if not KEY_READS.isdisjoint(snap.get('why') or ()): state['key_read'] = True
         if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
         began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
@@ -1985,7 +1985,7 @@ class Predictor:
         the last tree's arrival to the start of this one's read; a read that was in flight by then, as this tree's own times or an idle moment (`settle_states`) show, holds the state for BUSY_HOLD at most. A predictor that
         is behind would otherwise find no page quiet, and sweep no load again (A11-959)."""
         if arrived is None or not page.state: return
-        hold = BUSY_HOLD if page.state.get('held') else min(read_ms / 1000, BUSY_HOLD)
+        hold = BUSY_HOLD if page.state.get('read_in_flight') else min(read_ms / 1000, BUSY_HOLD)
         if arrived - page.state['seen'] - STATE_QUIET > hold: self.end_state(page, 'quiet')
 
     def settle_states(self, now, reading=False):
@@ -1994,7 +1994,7 @@ class Predictor:
             if not page.state: continue
             quiet = now - page.state['seen']
             if quiet > STATE_QUIET + (BUSY_HOLD if reading else 0): self.end_state(page, 'quiet')
-            elif reading and quiet > STATE_QUIET: page.state['held'] = True
+            elif reading and quiet > STATE_QUIET: page.state['read_in_flight'] = True
 
     def sweep_dialog(self, page):
         """The first tree at or after the page's report of a dialog that has a dialog in it."""
