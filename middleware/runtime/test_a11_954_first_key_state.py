@@ -20,6 +20,9 @@ def page(t, *states, why=('mutation',), backend=None):
     return snapshot([root(list(range(1, len(states) + 1))), *buttons], t, why=list(why))
 
 
+def states_of(tree): return [n['state'] for n in tree['nodes'][1:]]
+
+
 class TheStateTheFirstKeySet(StandInThatListsFormFields):
     def setUp(self):
         super().setUp()
@@ -38,7 +41,7 @@ class TheStateTheFirstKeySet(StandInThatListsFormFields):
         for snap in snaps: self.predictor.on_snapshot(snap)
         self.predictor.finish()
         (tree,) = self.swept
-        return [n['state'] for n in tree['nodes'][1:]]
+        return states_of(tree)
 
     def test_a_state_the_first_key_added_is_not_swept(self):
         self.assertEqual(self.states_swept(page(1, {}), page(2, COLLAPSED, why=KEY)), [{}])
@@ -63,6 +66,17 @@ class TheStateTheFirstKeySet(StandInThatListsFormFields):
 
     def test_a_state_whose_first_tree_is_a_keys_read_is_swept_as_read(self):
         self.assertEqual(self.states_swept(page(1, COLLAPSED, why=KEY)), [COLLAPSED])
+
+    def test_a_state_a_second_key_set_is_swept_where_the_first_came_with_the_load(self):
+        self.assertEqual(self.states_swept(page(1, COLLAPSED, why=('loadComplete', 'keydown')), page(2, EXPANDED, why=KEY)), [EXPANDED])
+
+    def test_a_late_load_opened_after_the_first_key_is_swept_with_what_a_later_key_set(self):
+        self.predictor.on_snapshot(page(1, COLLAPSED))
+        self.predictor.on_snapshot(page(2, COLLAPSED, why=KEY))
+        self.predictor.settle_states(2e12)
+        for snap in (page(3, COLLAPSED, {}), page(4, COLLAPSED), page(5, EXPANDED, {}, why=KEY)): self.predictor.on_snapshot(snap)      # a late draw, drawn away again, and then a key
+        self.predictor.finish()
+        self.assertEqual(states_of(self.swept[-1]), [EXPANDED, {}])
 
     def test_a_tab_stop_is_still_answered_from_the_tree_as_read(self):
         before, after = page(1, {}), page(2, COLLAPSED, why=KEY)

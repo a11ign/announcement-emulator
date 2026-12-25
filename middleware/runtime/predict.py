@@ -308,6 +308,12 @@ def with_expansion_of(was, node):
     return node if restored == state else {**node, 'state': restored}
 
 
+def no_key_read_yet(state):
+    """Whether no tree of the state was read for a key, so that the next such read is the test's first: a quick test's first Tab can be merged into the read of the load, and a `late` state may be opened after it. From
+    either, a state that a later key set is the page's to say (A11-954)."""
+    return 'late' not in state and not state.get('key_read')
+
+
 def holds_most_of_the_page(nodes, place):
     """Whether more than half of the tree's nodes, listed depth first, are under the one at `place`."""
     end = place + 1
@@ -1315,7 +1321,7 @@ class Predictor:
             if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before
             else:
                 first_key = keyed and page.state['trigger'] == 'load'
-                self.keep_in_state(page, with_expansion_as_before(page.state['last'], snap) if first_key else snap)
+                self.keep_in_state(page, with_expansion_as_before(page.state['last'], snap) if first_key and no_key_read_yet(page.state) else snap)
                 if first_key: page.state['acted'] = True      # the first key's own read, where it took nothing away, is the last tree of the load, whether or not the focus had moved in it: a page that draws late (18173: 20 nodes 1.5 s after the load) is in it or not by the page's timing, and a read that came with the key and one that came before it are alike (A11-740)
         elif page.quiet and loaded: self.late_tree(page, snap)
         self.sweep_dialog(page)
@@ -1816,6 +1822,7 @@ class Predictor:
         nationwide's do, is not what the fleet's NVDA reads). A notice that opens within that time is open when it reads, and replaces the page as any tree does (A11-686). The fullest tree is kept too, for a sweep that finds next to nothing (`retried`)."""
         state = page.state
         state['seen'] = time.time(); state['trees'] += 1; state['last'] = snap
+        if not KEY_READS.isdisjoint(snap.get('why') or ()): state['key_read'] = True
         if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
         began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
         if state['trigger'] == 'load' and not_the_dialog_s_reading(snap, focused_dialog_uid(state['snap']), began): return
