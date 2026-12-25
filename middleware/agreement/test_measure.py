@@ -670,6 +670,41 @@ class PressedOpen(unittest.TestCase):
             for key in ('setAside', 'pressedOpen'): self.assertNotIn(key, status)
 
 
+def marked(*marks):
+    record = fleet_record()
+    record['capture']['diagnostics'] += marks
+    return record
+
+
+class LoadDidNotEnd(unittest.TestCase):
+    """A11-967: a page read before its load ended is in another page state than the one the passive browser read."""
+    TIMED_OUT = {'event': 'pageLoadTimedOut'}
+
+    def measure_page(self, f1, f2):
+        run = {PAGE: prediction()}
+        rows, status = measure.measure([PAGE], {measure.slug(PAGE): [f1, f2]}, [run, run])
+        return rows, status[PAGE]
+
+    def test_the_page_is_set_aside_and_counted_when_either_capture_s_load_did_not_end(self):
+        loaded = marked({'event': 'pageLoaded'})
+        for f1, f2 in ((marked(self.TIMED_OUT), loaded), (loaded, marked(self.TIMED_OUT))):
+            rows, status = self.measure_page(f1, f2)
+            self.assertEqual((status['status'], status['reason']), ('other page state', "the page's load did not end"))
+            self.assertTrue(rows); self.assertEqual({r['kind'] for r in rows}, {'page-state'})
+            self.assertRegex(measure.report(rows, {PAGE: status}), r"the page's load did not end: [1-9]\d* units not compared")
+
+    def test_a_capture_that_does_not_say_is_scored_as_one_that_loaded(self):
+        unknown, _ = self.measure_page(fleet_record(), fleet_record())
+        loaded, status = self.measure_page(marked({'event': 'pageLoaded'}), marked({'event': 'pageLoaded'}))
+        self.assertEqual((unknown, status['status']), (loaded, 'comparable'))
+        self.assertIn('fleet-vs-passive', {r['kind'] for r in unknown})
+
+    def test_a_second_capture_that_failed_is_not_read_and_sets_nothing_aside(self):
+        failed = marked(self.TIMED_OUT)
+        failed['status'] = 500
+        self.assertEqual(self.measure_page(fleet_record(), failed)[1]['status'], 'comparable')
+
+
 class FirstLap(unittest.TestCase):
     """A11-610: the fleet's walk is scored to the end of its first lap of the page. These need no NVDA source."""
 

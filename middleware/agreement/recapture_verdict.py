@@ -10,13 +10,14 @@ For one page, over every list of `measure.CHANNELS`, of the Tab walk its first l
   unsettled    the units the two new captures disagree on (`measure.compare`, both directions, the larger for each list);
   difference   a unit the two new captures agree on that neither stored capture has, or one the stored two agree on that neither new one has (the larger of the two for each list);
   cut short    a list whose sweep gave up (`measure.unfinished_sweeps`) in either new capture is left out and named; one that gave up in a stored capture and in neither new one is a difference.
-Void: a new capture that did not succeed, has another title, ran on other versions, was served an unknown page, or holds under half of the headings and links that both stored captures and the Foresay reading have.
+Void: a new capture that did not succeed, does not show that its load ended (load_state.py, A11-967), has another title, ran on other versions, was served an unknown page, or holds under half of the headings and links that both stored captures and the Foresay reading have.
 The verdict: `varies` where more than VARIES_PERCENT of the page's units are unsettled, else `replace` where there is a difference, else `stays`; `no verdict` where a capture is void."""
 import argparse, glob, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))
 import capture_fleet      # noqa: E402
+import load_state      # noqa: E402
 import measure      # noqa: E402
 import served_by      # noqa: E402
 
@@ -54,6 +55,9 @@ def void_reason(record, served, stored_titles, agreed, expected):
     """Why a new capture does not count, or None. `served` is what the page server's log says served it, `stored_titles` the stored captures' titles in `measure.norm`'s form, `agreed` what `agreed_drawn` found."""
     channels = channels_of(record)
     if channels is None: return 'the capture is not done'
+    loaded = load_state.load_state(record)
+    if loaded == load_state.DID_NOT_END: return measure.LOAD_DID_NOT_END
+    if loaded != load_state.ENDED: return "the record does not say that the page's load ended"
     if title_of(channels) not in stored_titles: return "the title is not the page's"
     environment = record['capture'].get('environment') or {}
     for key, value in expected.items():

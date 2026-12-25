@@ -98,7 +98,7 @@ def retag(miss, name, blocked):
 
 
 def page_state_misses(set_dir, build, name):
-    """(the units `measure.py` kept under the kind `page-state`, which are a whole page with a banner open on one side only, or what was read after the first press on a page whose Tab walk started with disclosures left open, as misses
+    """(the units `measure.py` kept under the kind `page-state`, which are a whole page with a banner open on one side only or one whose load did not end, or what was read after the first press on a page whose Tab walk started with disclosures left open, as misses
     of `page state` where the two sides differ; how many units and pages those are). The reading is refused when a page it compared records no banner state (banner_state.require)."""
     with open(os.path.join(set_dir, build, name, 'agreement.json')) as f: agreement = json.load(f)
     banner_state.require(agreement['status'])
@@ -311,7 +311,7 @@ def render_reading(name, rates, previous):
     out(f"  {name}: {h['agreed']} of {h['units']} units = {rate((h['agreed'], h['units']))} on {rates['pages']} pages; the fleet agrees with itself on {c['agreed']} of {c['units']} = {rate((c['agreed'], c['units']))}"
         f" (the ceiling: agreement above it cannot be told from the oracle's noise)" + ('' if c['units'] == every_unit['units'] else f"; NOTE the ceiling is over {c['units']} units and the figure over {every_unit['units']}: a page lacks a second fleet capture"))
     other = rates['otherPageState']
-    if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages in another page state (a cookie banner open on one side only, or disclosures the fleet's sweep left open); the ones that differ are the `page state` misses")
+    if other['units']: out(f"    not in the figure: {other['units']} units of {other['pages']} pages in another page state (a cookie banner open on one side only, disclosures the fleet's sweep left open, or a load that did not end); the ones that differ are the `page state` misses")
     pressed, with_pressed = rates.get('pressedOpen'), rates.get('headlineWithPressedOpen')
     if pressed and pressed['units']:      # of the units just named: the lists a press set aside on pages that stay compared (A11-620)
         out(f"      of them {pressed['units']} units of {pressed['pages']} pages are lists the fleet's probe pressed a control open before it read (the pages stay compared); "

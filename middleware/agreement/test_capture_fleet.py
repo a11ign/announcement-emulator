@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_capture_fleet.py   (from the repository root)
 
 capture_fleet.py against a stand-in `fleet` command (q3/fleet_stub.py): what it submits, and what it writes from the job's results."""
-import json, os, sys, tempfile, unittest
+import json, os, sys, tempfile, unittest, unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))
@@ -22,6 +22,7 @@ class CaptureFleet(unittest.TestCase):
         self.out = os.path.join(self.dir, 'fleet'); self.pages = os.path.join(self.dir, 'pages.json')
         with open(self.pages, 'w') as f: json.dump({'sample': [{'url': p} for p in PAGES]}, f)
         self.stub = FleetStub(self)
+        self.connect = unittest.mock.patch.object(capture_fleet.host_network, 'connect', lambda: None); self.connect.start(); self.addCleanup(self.connect.stop)
 
     def submit(self, *extra, boxes='3'): return run([self.pages, self.out, '--boxes', boxes, '--label', 'A11-246', *extra])
     def collect(self, **results):
@@ -37,6 +38,11 @@ class CaptureFleet(unittest.TestCase):
         (submit,) = self.stub.submits()
         self.assertEqual((code, out.strip()), (0, FleetStub.JOB)); self.assertEqual(submit['pages'], PAGES)
         self.assertEqual({k: submit['options'][k] for k in ('--passes', '--steps', '--probe', '--boxes', '--label')}, {'--passes': '2', '--steps': '600', '--probe': 'typing,dialog', '--boxes': '3', '--label': 'A11-246'})
+
+    def test_nothing_is_submitted_while_the_host_is_losing_connections(self):
+        def lost(): raise TimeoutError
+        with unittest.mock.patch.object(capture_fleet.host_network, 'connect', lost): code, _, err = self.submit()
+        self.assertEqual((code, self.stub.calls()), (1, [])); self.assertIn('nothing is submitted: this host is losing network connections', err)
 
     def test_boxes_may_be_names_or_ready_and_a_freeze_is_passed_on(self):
         self.submit('--freeze', 'freeze.json', boxes='a11y-worker-13,a11y-worker-14')
