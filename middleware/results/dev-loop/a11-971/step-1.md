@@ -22,14 +22,14 @@ So the plan's rule applies (a step that loses more than it gains takes back the 
 
 ## The committed code, over the pages read
 
-The five ticket pages, the six guards, and the 18 other pages both fleet passes loaded again (the set the second load was judged on, read again without it).
+The five ticket pages, the six guards, and the 18 other pages both fleet passes loaded again (the set the second load was judged on, read again without it). The five were read twice on this code; a range is the two readings.
 
 | page | 160: before, after | 159: before, after | a lost unit |
 |---|---|---|---|
 | 18135 | 261, 270 | 261, 270 | |
-| 18139 | 195, 197 | 195, 198 | |
+| 18139 | 195, 197–198 | 195, 198 | |
 | 18602 | 204, 205 | 205, 205 | |
-| 18663 | 231, 232 | 231, 232 | |
+| 18663 | 231, 232 | 231, 232–234 | |
 | 18627 | 200, 200 | 200, 200 | |
 | 18123 | 325, 327 | 325, 327 | |
 | 18128 | 252, 253 | 252, 253 | |
