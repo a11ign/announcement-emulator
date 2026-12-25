@@ -8,12 +8,14 @@ import { readThrough } from "./read-through.ts";
 import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { openPage } from "./open.ts";
+import { scrollToWalkStart, type WalkStart } from "./walk-start.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
 import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
 
 // The pages are the ones of ./pages.json, or of the file CORPUS_PAGES names: a list of `{ address }`, or select_pages.py's output (its `sample`). The steps below do not depend on which.
 // A page may carry the `viewport` its fleet records say it was captured in (agreement/capture_viewport.py, A11-644): it is read at that size. One that carries none is read at the project's, which is Foresay's own default, the fleet's.
-type Page = { address: string; viewport?: { width: number; height: number } };
+// Its `walkStart` is where the box's walk started from (walk-start.ts, A11-971): a page that carries none is walked from the top.
+type Page = { address: string; viewport?: { width: number; height: number }; walkStart?: WalkStart };
 const listed = JSON.parse(readFileSync(process.env.CORPUS_PAGES ?? new URL("./pages.json", import.meta.url), "utf8")) as Page[] | { sample: Page[] };
 const pages = Array.isArray(listed) ? listed : listed.sample;
 // The size is set before the test body, which stays the walk the structure and large projects take unchanged.
@@ -41,6 +43,9 @@ const readSideways = async (page: BrowserPage) => {
   if (timeout) test.setTimeout(timeout + TURNING_CAP_MS);
   await waitForTurning(page);
 };
+// Where the box's sweeps left the page is where its walk started, after the lists are swept (walk-start.ts, A11-971). Above the constants too: the structure and large projects walk from the top.
+const walkStarts = new Map(pages.map((p) => [p.address, p.walkStart]));
+const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkStart(page, walkStarts.get(address));
 
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
@@ -55,6 +60,7 @@ for (const { address } of pages) {
     await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
     await readSideways(page);
     await page.waitForTimeout(2500);
+    await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);
 
     const { stops, ended } = await tabThrough(page);

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>A header shown only while the page is scrolled down</title></head>
+<body>
+  <header id="header" style="position: fixed; top: 0; display: none"><a href="#apply">Apply</a></header>
+  <p><a href="#first">First link of the page</a></p>
+  <div style="height: 3000px"></div>
+  <script>
+    addEventListener("scroll", () => { document.getElementById("header").style.display = scrollY > 100 ? "block" : "none"; });
+  </script>
+</body>
+</html>

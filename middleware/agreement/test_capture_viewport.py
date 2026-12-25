@@ -44,6 +44,31 @@ class Pages(unittest.TestCase):
         self.assertNotIn('viewport', pages['sample'][0], 'the pages file given is not changed')
 
 
+def walked(reloaded, scroll_y):
+    marks = [{'event': 'sweepPageExtent', 'after': {'scrollY': scroll_y}}, {'event': 'walkStartReload', 'reloaded': reloaded}]
+    return {'status': 200, 'capture': {'environment': {'innerWidth': 1904, 'innerHeight': 1041}, 'diagnostics': marks}}
+
+
+class WalkStartOf(unittest.TestCase):
+    """A11-971: where the box's Tab walk started from."""
+
+    def test_a_page_both_passes_loaded_again_is_at_the_top(self):
+        self.assertEqual(cv.walk_start_of([walked(True, 655), walked(True, 0)]), {'scrollY': 0})
+
+    def test_a_page_not_loaded_again_is_where_the_sweeps_left_it(self):
+        self.assertEqual(cv.walk_start_of([walked(False, 7879), walked(False, 7879)]), {'scrollY': 7879})
+
+    def test_there_is_none_where_the_passes_differ_say_nothing_or_one_is_missing(self):
+        for records_ in ([walked(False, 7879), walked(True, 7879)], [walked(False, 1), walked(False, 2)], [walked(True, 0), record(1904, 1041)],
+                         [record(1904, 1041), record(1904, 1041)], [walked(True, 0)], [walked(False, None), walked(False, None)], []):
+            self.assertIsNone(cv.walk_start_of(records_), records_)
+
+    def test_it_is_put_on_the_page_beside_the_viewport(self):
+        found = cv.with_viewports({'sample': [{'address': 'a'}, {'address': 'b'}]}, lambda p: [walked(False, 5), walked(False, 5)] if p['address'] == 'a' else [walked(False, 5), walked(False, 6)])
+        viewport = {'width': 1904, 'height': 1041}
+        self.assertEqual(found['sample'], [{'address': 'a', 'viewport': viewport, 'walkStart': {'scrollY': 5}}, {'address': 'b', 'viewport': viewport}])
+
+
 class Sources(unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.root = d.name
