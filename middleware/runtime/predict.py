@@ -1510,7 +1510,7 @@ class Predictor:
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
             if page:      # told before the key's own tree is read
-                self.settle_before(page, arrived)
+                self.settle_before(page, arrived, key_at=event['t'])
                 before = tree_before_the_key(page, event)
                 if before is not None: self.sweep_at_rest(page, before)
                 page.quiet = None
@@ -1942,15 +1942,18 @@ class Predictor:
         if state['trigger'] == 'load' and not_the_dialog_s_reading(snap, self.dialog_read_from(page, state['snap']), focused_dialog_uid(state['snap']), began): return
         if not hides_the_page(snap, state['snap'], began): state['snap'] = snap
 
-    def end_state(self, page, ended_by):
-        """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`)."""
+    def end_state(self, page, ended_by, key_at=math.inf):
+        """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`). A `load` that ends quiet with no key heard on its document is one a later tree may open again
+        (`late_tree`, `sweep_at_rest`). One that ends quiet after a key is not: the walk kept the browser busy past the test's first key, and what the page shows by then may be what the test opened (A11-968).
+        `key_at` is the time of a key whose arrival ends the state (`settle_before`): that key is not one that was pressed while the state was open."""
         state, page.state = page.state, None
         if not state: return
         late = state.get('late')
         made_before = late and sweep_key(self.walked_for(page, state['snap'], state['trigger'])) in page.swept      # a page that changed and changed back lists what it did, and is not swept again: it keeps its one late sweep
         self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
         if late and not made_before: page.late_sweeps += 1
-        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and (page.quiet if late else True) and not (late and made_before):
+        open_to_later_trees = page.quiet if late else not self.key_heard_before(page, key_at)      # a late state's `quiet` was cleared by any key since it opened
+        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and open_to_later_trees and not (late and made_before):
             page.quiet = quiet_of(state, self.dialog_read_from(page, state['snap']), page.quiet if late else None)      # a late sweep is the tree a later one is told apart from; a page the test has begun to act on (`page.quiet` cleared) is not swept again (A11-713)
 
     def late_tree(self, page, snap):
@@ -1970,7 +1973,8 @@ class Predictor:
 
     def sweep_at_rest(self, page, snap):
         """The test's first key has come to a page whose `load` went quiet, and `snap` is the tree before it: what the page rests on, and what NVDA had read by then. It is swept as a late `load` where it lists something
-        other than the last sweep did, the late sweeps used up or not (A11-935: a slider that stops on its second slide after a round was reported on its fourth). Once a page: `quiet` is cleared by the key."""
+        other than the last sweep did, the late sweeps used up or not (A11-935: a slider that stops on its second slide after a round was reported on its fourth). Once a document: `quiet` is cleared by the key, and a load
+        that ends after a key sets none (`end_state`, A11-968)."""
         quiet = page.quiet
         if not quiet or listed_signature(snap) == quiet.listed or not_what_nvda_reads(snap, quiet): return      # a late state still open then ends as it would have
         page.state = None      # a late state still open: this tree is what it came to
@@ -1980,13 +1984,13 @@ class Predictor:
         """When the tree in hand came; the clock's time for one that no one dated."""
         return time.time() if self.arrived is None else self.arrived
 
-    def settle_before(self, page, arrived, read_ms=0):
+    def settle_before(self, page, arrived, read_ms=0, key_at=math.inf):
         """Before a tree or a key of the page that came at `arrived` is handled: the state that had gone quiet before it is over, as it is when nothing waits to be handled (`main.idle`). Quiet is more than STATE_QUIET from
         the last tree's arrival to the start of this one's read; a read that was in flight by then, as this tree's own times or an idle moment (`settle_states`) show, holds the state for BUSY_HOLD at most. A predictor that
         is behind would otherwise find no page quiet, and sweep no load again (A11-959)."""
         if arrived is None or not page.state: return
         hold = BUSY_HOLD if page.state.get('read_in_flight') else min(read_ms / 1000, BUSY_HOLD)
-        if arrived - page.state['seen'] - STATE_QUIET > hold: self.end_state(page, 'quiet')
+        if arrived - page.state['seen'] - STATE_QUIET > hold: self.end_state(page, 'quiet', key_at)
 
     def settle_states(self, now, reading=False):
         """Sweep the states whose page has not changed for STATE_QUIET seconds. While the browser is `reading`, a tree may yet show that a page had not stopped: its state is held, for BUSY_HOLD at most (A11-875)."""
@@ -2146,7 +2150,9 @@ class Predictor:
             for page in self.pages.values(): self.tell_silent_tab(page); self.tell_held_focus(page); self.say_unseen_alerts(page)
             self.report_lost()
             for page in self.pages.values(): self.end_state(page, 'restart'); self.tell_dialogs(page)
-        finally: self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set()      # what is known of the old browser's pages is of no use to the new one's, whatever failed above (A11-619)
+        finally:      # what is known of the old browser's pages is of no use to the new one's, whatever failed above (A11-619); nor are the keys heard from them, under numbers that the new one's pages take (A11-968)
+            self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set()
+            self.key_times = {}
 
     # ---- the end
     def finish(self):
