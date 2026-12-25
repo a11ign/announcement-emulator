@@ -17,8 +17,12 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
   outside   a stop of the fleet's Tab walk on one of Edge's own controls (`BROWSER_UI`): the walk left the page for the toolbar. It is not the page's, and is in no figure: kept under the kind `outside-page`.
   lap       of the fleet's `stops`, only the first lap of the page is compared. The second begins where the walk, with the stops outside the page taken out, is back on the control it started on and the rest
             of it repeats what followed that start, over at least `LAP_CONFIRM` stops with the returning one. The returning stop may read differently after its name. What is from there on is in no figure:
-            kept under the kind `second-lap`. Both captures are cut this way before they are set beside anything; the predicted walk is not cut. `outside` and `lap` apply from round three (A11-610): round
+            kept under the kind `second-lap`. Both captures are cut this way before they are set beside anything. `outside` and `lap` apply from round three (A11-610): round
             two's figures stay as they were measured.
+            From A11-965 the predicted walk of each passive run is cut to its first lap too (`predicted_lap`), so that a stop is never compared with, or paired by `order` with, a later lap's. Its laps differ in
+            states, so it is read by the controls' names: the second begins at the first place, `LAP_CONFIRM` stops or more on, where the next `LAP_CONFIRM` names are the walk's first ones and the names from there
+            on are `LAP_ALIKE` like the walk's own from its start. Where the same rule finds a return inside the fleet's compared stops, the predicted walk is left whole. Figures published before A11-965 keep the
+            figures they were measured with.
   not reached  of the fleet's `stops`, only those the test got to are compared when the test of the page did not finish (its last result is not `passed`: it hit its time limit or failed), as a test that ended says nothing
             of the stops it never pressed Tab for. The oracle-side run's walk is read as far as the last stop its prediction reached: the lap is cut at the longer of the predicted stops and the last of the
             fleet's stops matched in the order-preserving matching. The lap's stops from there on are in no figure: kept under the kind `not-reached`. The corpus test types only after its walk, so when
@@ -75,6 +79,8 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
   order     from A11-755, in the `stops` channel only, a Tab stop that is on both sides but out of place is not a miss: it is one unit of the class `order` for each stop that moved (a swap of two stops is two, one stop moved
             anywhere is one, a block of k moved together is k, a permutation inside n places is at most n). It is paired by its exact phrase with the nearest free stop of the other side, and is not agreed: it stays in the
             figure as a difference, in its own class. A stop whose phrase changed is a content difference and stays a miss. Figures published before A11-755 keep the figures they were measured with.
+  history   a miss that is what the reader's session said before, not the page: it differs from the fleet's phrase only in `visited`, or (from A11-965) only in where `level N` stands on a list item or a tree
+            view item, which NVDA says first where the level differs from the last such item it spoke and last otherwise. It stays a miss. Figures published before A11-965 keep the classes they were measured with.
   shape     q3/shapes.py's shape of the oracle's unit (ROLE, STATE, NAME, LEVEL, COUNT, POSITION); the shapes are ranked by the number of units over every channel.
   stable    both fleet captures of the page give the same list in the channel, and both passive runs do. A channel that is not stable on a page is counted and not compared.
   comparable the page's title and its heading and link counts are the same in the fleet's census and the tree. A page that is not is listed and not compared.
@@ -82,7 +88,7 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             different code`: it is named with both commits and gives no unit and no miss. A side that records nothing is compared as before, and the report says how many such pages there are.
 Beside the figure: the two fleet captures against each other and the two passive runs against each other, by the same rules, so that how far the page itself moves between two readings is on the page.
 Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
-import argparse, base64, bisect, collections, hashlib, json, os, re, sys
+import argparse, base64, bisect, collections, difflib, hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -103,6 +109,7 @@ READ_WHILE_OPEN = ('formFields', 'graphics', 'links', 'lists', 'frames')      # 
 EXPANDED, COLLAPSED, FOCUSED = 'expanded', 'collapsed', 'focused'      # the state words of a phrase, and the word `reportCurrentFocus` adds for the control that has the focus
 PHRASES_NAMED = 3      # of the disclosures left open, in a page's reason
 LAP_CONFIRM = 3        # as the corpus test's `CYCLE` and screenreader-worker's `FOCUS_CYCLE_CONFIRM`: the stops, with the returning one, that show a walk has come round
+LAP_ALIKE = 0.9        # of the predicted walk, how alike the names from a return on are to the walk's own from its start, for the return to be a second lap and not a passage said again (A11-965)
 # Edge's own controls, which a Tab walk reaches when it leaves the page. Read from round two's committed records (Edge 156.0.4314.42), each with the number of the 5 captures that walked out of the page (of 44) it is in. A record does not say
 # whether a stop was in the document, so the list is closed, and each pattern takes enough of Edge's wording that a page's own "Back" or "Refresh" button is not one.
 BROWSER_UI = tuple(re.compile(pattern) for pattern in (
@@ -157,6 +164,26 @@ def first_lap(stops):
     for index, phrase in enumerate(stops): (outside if outside_page(phrase) else inside).append((index, phrase))
     end = lap_end([phrase for _, phrase in inside])
     return inside[:end], inside[end:], outside
+
+
+# ---- the predicted Tab walk: its first lap too (A11-965)
+
+def predicted_lap_end(phrases):
+    """Where the second lap of a walk of these phrases begins, read by the controls' names, or their number where it never comes round."""
+    names = [control_name(phrase) for phrase in phrases]
+    for start in range(LAP_CONFIRM, len(names) - LAP_CONFIRM + 1):
+        if names[start:start + LAP_CONFIRM] != names[:LAP_CONFIRM]: continue
+        since = names[start:]
+        if difflib.SequenceMatcher(None, names[:len(since)], since, autojunk=False).ratio() >= LAP_ALIKE: return start
+    return len(names)
+
+
+def predicted_lap(predicted, fleet_compared):
+    """The first lap of a predicted walk, as (index in `predicted`, phrase) with the stops outside the page left out. The whole walk where the fleet's compared stops come round by the same rule: they hold more
+    than one lap by it, and a cut would make misses of the rest."""
+    if predicted_lap_end(fleet_compared) < len(fleet_compared): return list(enumerate(predicted))
+    inside = [(index, phrase) for index, phrase in enumerate(predicted) if not outside_page(phrase)]
+    return inside[:predicted_lap_end([phrase for _, phrase in inside])]
 
 
 # ---- what each side said, as lists per channel
@@ -464,6 +491,16 @@ def compare(channel, oracle, predicted):
     return rows
 
 
+LEVEL_ROLES = {'list item', 'tree view item'}      # the items whose `level N` NVDA places by the level of the last one it spoke, which outlives the page (A11-965)
+LEVEL = re.compile(r'level \d+\Z')
+
+
+def level_moved(expected, predicted):
+    """Whether two different phrases, each as its parts, are of such an item and say the same with `level N` somewhere else."""
+    def split_level(parts): return [p for p in parts if LEVEL.match(p)], [p for p in parts if not LEVEL.match(p)]
+    return bool(LEVEL_ROLES & set(expected)) and split_level(expected) == split_level(predicted)
+
+
 def classify(row):
     """The cause of a miss where a rule with evidence names one (q3/measure.py's `classify`, which is this ticket's too); anything else is `unexplained`."""
     e, q = row['expected'], row['predicted']
@@ -471,7 +508,7 @@ def classify(row):
     if 'Unlabelled graphic' in e or 'To get missing image descriptions' in e: return 'prompt'
     if q is None: return 'no counterpart'
     te, tq = [t.strip() for t in e.split(',')], [t.strip() for t in q.split(',')]
-    if te != tq and [t for t in te if t != 'visited'] == [t for t in tq if t != 'visited']: return 'history'
+    if te != tq and ([t for t in te if t != 'visited'] == [t for t in tq if t != 'visited'] or level_moved(te, tq)): return 'history'
     ce, cq = collections.Counter(te), collections.Counter(tq)
     oe, oq = list((ce - cq).elements()), list((cq - ce).elements())
     if any('(not supported)' in t for t in oe + oq) or ('English' in oe and not oq): return 'language'
@@ -655,6 +692,8 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if not finished: stop_where_the_test_did(walk, walk2, p1['stops'])
         c1 = {**c1, 'stops': walk.phrases()}
         if c2 is not None: c2 = {**c2, 'stops': walk2.phrases()}
+        p1 = {**p1, 'stops': [phrase for _, phrase in predicted_lap(p1['stops'], c1['stops'])]}
+        if p2 is not None: p2 = {**p2, 'stops': [phrase for _, phrase in predicted_lap(p2['stops'], c1['stops'])]}
         unreached = [ch for ch in never_reached(c1, p1, finished) if not (other or ch in status[address].get('setAside', ()))]
         left_out = out_of_figure(walk, [c1[ch] for ch in unreached])
         if any(left_out.values()): status[address]['outOfFigure'] = left_out
