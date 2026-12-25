@@ -285,6 +285,14 @@ class OneAtATime(unittest.TestCase):
     def run_script(self, home, *args, **env):
         return subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**{k: v for k, v in os.environ.items() if k not in reading_turn.IN_A_LEASE}, 'HOME': home, 'FROZEN_HOME': os.path.join(home, 'exam'), **env})
 
+    def test_an_exam_reading_waits_for_the_second_slot_too(self):
+        with tempfile.TemporaryDirectory() as home:
+            os.makedirs(os.path.join(home, '.local/share/a11ign'))
+            with open(os.path.join(home, '.local/share/a11ign/dev-loop-reading-2.lock'), 'w') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                done = self.run_script(home, 'read', 'live', '160.0.8195.19', LOCK_WAIT_SECONDS='1')
+        self.assertIn('another reading held the lock for 1 s', done.stderr)
+
     def test_a_reading_waits_for_the_hosts_lock_and_names_its_holder(self):
         with tempfile.TemporaryDirectory() as home:
             os.makedirs(os.path.join(home, '.local/share/a11ign'))

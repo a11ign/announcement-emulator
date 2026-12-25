@@ -7,7 +7,7 @@
 #     middleware/agreement/production_exam.sh score <frozen-pages.json> <out dir> [old-walk]       the frozen Linux readings, and the live and macOS ones that are there
 #
 # Then `frozen_pages.sh serve-start --own <address> 18300` (A11-722: --own, since the shared server runs as a service), and `serve-stop --own` when the last frozen reading ends. Everything stays under $FROZEN_HOME (default ~/.local/share/a11ign/$EXAM): third parties' pages and
-# speech are never committed (ADR 0047). The reading takes the host-wide lock dev_loop.sh takes, and waits LOCK_WAIT_SECONDS (1200) for it.
+# speech are never committed (ADR 0047). The reading is read alone: it takes both of the slots dev_loop.sh's readings take, and waits LOCK_WAIT_SECONDS (1200) for it.
 # A frozen reading reads each page at the viewport its own fleet records say (A11-665; A11-644's way in frozen_pages.sh), from FROZEN_RECORDS_DIR (default $FROZEN_HOME/records), and Foresay's default where there is none.
 # build, read and score each run in a systemd scope of their own under pass_scope.py (A11-874): nothing of theirs is left running however they end, and what a `read` or a `score` that failed wrote is never where a
 # finished one's results are. A `build` that was stopped is refused by `read`.
@@ -29,7 +29,7 @@ SHARDS="${SHARDS:-1}"
 BATCH_PAGES=25
 UNFINISHED_BUILD="$HOME_DIR/build.unfinished"      # there while a build runs, and after one that was stopped
 BUILDS="${DEV_LOOP_BUILDS:-160.0.8195.19=1.66.0 159.0.8154.6=1.65.2}"
-LOCK="$HOME/.local/share/a11ign/dev-loop-reading.lock"
+LOCK="$HOME/.local/share/a11ign/dev-loop-reading.lock"; LOCK2="${LOCK%.lock}-2.lock"      # the two slots of reading_turn.py
 MEMINFO="${MEMINFO:-/proc/meminfo}"
 LINUX=devtools-linux
 MACOS=devtools-macos
@@ -64,6 +64,7 @@ old_walk_project() {
 # ---- the package of the working tree, in one project for each build (dev_loop.sh's build_and_install, under the exam's home)
 build() {
   mkdir -p "$HOME_DIR/bundle" "$HOME_DIR/pack" "$HOME_DIR/projects" "$HOME_DIR/mirror"
+  exec 6>> "$(git -C "$MW" rev-parse --absolute-git-dir)/foresay-build.lock"; flock 6      # one build at a time from a working tree, as dev_loop.sh's
   touch "$UNFINISHED_BUILD"
   rm -f "${HOME_DIR:?}"/bundle/*.xz "${HOME_DIR:?}"/bundle/*.sha256 "${HOME_DIR:?}"/bundle/pin-*.json "${HOME_DIR:?}"/pack/*.tgz
   stamp "bundle"; sh "$MW/bundle/build.sh" linux-x64 "$HOME_DIR/bundle" > "$HOME_DIR/build.log" 2>&1
@@ -73,12 +74,12 @@ build() {
    pnpm install --frozen-lockfile >> "$HOME_DIR/build.log" 2>&1 && pnpm run build >> "$HOME_DIR/build.log" 2>&1 && npm pack --pack-destination "$HOME_DIR/pack" >> "$HOME_DIR/build.log" 2>&1)
   version="$(node -p "require('$MW/package.json').version")"
   ln -sfn "$HOME_DIR/bundle" "$HOME_DIR/mirror/v$version"
-  port=$((20000 + $$ % 20000))
-  (cd "$HOME_DIR/mirror" && exec python3 -m http.server "$port" --bind 127.0.0.1 > /dev/null 2>&1) &
+  : > "$HOME_DIR/mirror.log"
+  (cd "$HOME_DIR/mirror" && exec python3 -u -m http.server 0 --bind 127.0.0.1 > "$HOME_DIR/mirror.log" 2>&1) 6>&- &
   mirror=$!
   trap 'kill "$mirror" 2>/dev/null || true' EXIT
   trap 'exit 130' INT TERM
-  sleep 1
+  port="$(mirror_port "$HOME_DIR/mirror.log" "$mirror")" || exit 1
   stamp "projects"
   for spec in $BUILDS; do
     name="${spec%%=*}"; playwright="${spec#*=}"; project="$HOME_DIR/projects/$name"; cache="$HOME_DIR/cache/$name"
@@ -97,7 +98,7 @@ scope_args() { echo "-p MemoryHigh=$1 -p MemorySwapMax=0"; }
 
 sized() { python3 "$HERE/production_exam.py" sizing "$MEMINFO"; }
 
-holder() { python3 "$HERE/reading_turn.py" holder "$LOCK"; }
+holder() { python3 "$HERE/reading_turn.py" holder "$LOCK" "$LOCK2"; }
 
 read_locked() {
   side="${1:?frozen or live}"; name="${2:?the Chromium build}"
@@ -105,12 +106,17 @@ read_locked() {
   walk="$(walk_suffix "${3:-}")"
   [ -z "$walk" ] || [ "$side" = frozen ] || die "the old walk is read on the frozen copies only, not $side"
   wait="${LOCK_WAIT_SECONDS:-1200}"
-  mkdir -p "$(dirname "$LOCK")"; exec 9> "$LOCK"
-  if ! flock -n 9; then
+  mkdir -p "$(dirname "$LOCK")"; exec 9>> "$LOCK"; exec 8>> "$LOCK2"
+  exec 5>> "${LOCK%.lock}-alone.lock"; flock -s 5      # nothing new joins the running reading meanwhile (reading_turn.py)
+  if ! { flock -n 9 && flock -n 8; }; then
     # A11-947: a wait inside a lease holds the cores and memory the running reading could use
     [ -z "${ATOMAUT_BUDGET_RUN:-}${ATOMAUT_BUDGET_JOBS:-}${AGENT_ORG_BUDGET_JOBS:-}" ] || die "another reading is running: $(holder). This run is inside a lease, and nothing is waited for while one is held: run it outside \`atomaut budget run\`"
+    until_at=$(( $(date +%s) + wait ))
     flock -w "$wait" 9 || die "another reading held the lock for $wait s: $(holder)"
+    left=$(( until_at - $(date +%s) )); [ "$left" -ge 0 ] || left=0
+    flock -w "$left" 8 || die "another reading held the lock for $wait s: $(holder)"
   fi
+  : > "$LOCK"; exec 5>&-      # no line in slot 1: no reading starts beside this one
   [ ! -f "$UNFINISHED_BUILD" ] || die "the last build was stopped part way: what it installed is not the tree's package (build again)"
   [ -d "$HOME_DIR/projects/$name$walk/node_modules/@playwright" ] || die "no project at $HOME_DIR/projects/$name$walk (build first)"
   answer="$(sized)"; high="${answer% *}"; workers="${answer#* }"

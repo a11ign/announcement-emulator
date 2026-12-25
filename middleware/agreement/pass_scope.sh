@@ -16,6 +16,16 @@ exec_in_pass_scope() {
   exec systemd-run --user --scope --quiet --collect $inherit $properties python3 "$HERE/pass_scope.py" run ${caller:+--with "$caller"} -- "$@"
 }
 
+# the port the kernel gave the package mirror of this pass (`http.server 0`), read from its log `$1`; `$2` is its PID. A mirror that did not start ends the pass (A11-947: a port chosen here could be another reading's mirror)
+mirror_port() {
+  for _ in $(seq 1 100); do
+    found="$(sed -n 's/^Serving HTTP on .* port \([0-9]*\) .*/\1/p' "$1")"; [ -z "$found" ] || { echo "$found"; return 0; }
+    kill -0 "$2" 2>/dev/null || break
+    sleep 0.1
+  done
+  echo "${0##*/}: the package mirror did not start: $(tail -1 "$1")" >&2; return 1
+}
+
 # the kernel slows the run once it holds what was free as it started less 8 GB, and never kills it for that (dev_loop.sh's rule)
 memory_rule() {
   room="$(less_headroom MemAvailable)"

@@ -156,6 +156,35 @@ class RecordedRequests(fixtures.Base):
         self.assertEqual(sorted(requests), [('GET', '/'), ('GET', '/__o/portal.example.test/'), ('GET', '/__o/portal.example.test/assets/site.css'), ('GET', '/assets/site.css')])
 
 
+class KeptWhileRead(Home):
+    """A11-947: a server a reading started stays while any reading holds the home's readers lock, and ends itself after."""
+    def reader(self):
+        code = f'import fcntl, time\nf = open({os.path.join(self.home, "readers.lock")!r}, "a"); fcntl.flock(f, fcntl.LOCK_SH); print("held", flush=True); time.sleep(300)'
+        process = subprocess.Popen([sys.executable, '-c', code], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(self.end, process)
+        self.assertEqual(process.stdout.readline(), 'held\n')
+        return process
+
+    def test_the_server_stays_while_a_second_reading_holds_it_and_is_gone_soon_after_the_last_is_killed(self):
+        first, second = self.reader(), self.reader()
+        self.assertEqual(self.serve_home(), ('own', {}))
+        self.end(first); time.sleep(2.5)
+        self.assertTrue(page_ports.is_held(BIND, self.port), 'the server of a reading that another still reads was stopped')
+        second.send_signal(signal.SIGKILL); second.wait()
+        end = time.monotonic() + 15
+        while page_ports.is_held(BIND, self.port):
+            self.assertLess(time.monotonic(), end, 'the server outlived every reading')
+            time.sleep(0.1)
+
+    def test_a_server_that_a_reading_started_and_that_differs_is_not_waited_for(self):
+        other = self.serve(patch="fp.CONTENT_SECURITY_POLICY = 'default-src *'")
+        for name in ('serve.pid', page_ports.KEPT):
+            with open(os.path.join(self.home, name), 'w') as f: f.write(str(other.pid))
+        began = time.monotonic()
+        with self.assertRaisesRegex(page_ports.Differs, 'differently'): self.serve_home(wait=60)
+        self.assertLess(time.monotonic() - began, 30)
+
+
 class AfterAReading(Home):
     def setUp(self):
         super().setUp()
@@ -233,16 +262,16 @@ class AReadingOfABorrowedServer(ShellSteps):
 
 
 class TheShellsOwnSteps(ShellSteps):
-    """dev_loop.sh's serve_extra_homes and stop_frozen, with the real frozen_pages.sh."""
+    """dev_loop.sh's serve_extra_homes, with the real frozen_pages.sh."""
     def run_shell(self, **env):
         os.makedirs(os.path.join(self.root, 'out'), exist_ok=True)
-        return self.shell('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; SERVED_PAGES="$ROOT/served.json"; STARTED_SERVER=0; OWN_HOMES=""\n'
-                          + self.function('serve_extra_homes') + self.function('stop_frozen') + 'trap stop_frozen EXIT\nserve_extra_homes\necho "own:$OWN_HOMES"\n', **env)
+        return self.shell('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"; SERVED_PAGES="$ROOT/served.json"; STARTED_SERVER=0\n'
+                          + self.function('give_way') + self.function('serve_extra_homes') + 'serve_extra_homes\necho served\n', **env)
 
     def test_a_port_held_by_a_server_of_the_same_snapshots_is_shared_and_left_running(self):
         other = self.serve()
         result = self.run_shell()
-        self.assertEqual((result.returncode, result.stdout), (0, 'own:\n'), result.stderr)
+        self.assertEqual((result.returncode, result.stdout), (0, 'served\n'), result.stderr)
         self.assertIn(f'{FOLDER} is borrowed, and left running', result.stderr)
         self.assertIn(f'held by PID {other.pid} (', result.stderr)
         self.assertIsNone(other.poll(), "the pass stopped another run's server")
@@ -271,9 +300,15 @@ class TheShellsOwnSteps(ShellSteps):
         other = self.stranger()
         threading.Timer(2, other.kill).start()
         result = self.run_shell(DEV_LOOP_PORT_WAIT='60')
-        self.assertEqual((result.returncode, result.stdout), (0, f'own: {FOLDER}\n'), result.stderr)
+        self.assertEqual((result.returncode, result.stdout), (0, 'served\n'), result.stderr)
         self.assertIn('waiting up to', result.stderr)
-        self.assertFalse(page_ports.is_held(BIND, self.port), "stop_frozen left the pass's own server")
+        self.assert_the_port_is_let_go()
+
+    def assert_the_port_is_let_go(self, seconds=15):
+        end = time.monotonic() + seconds
+        while page_ports.is_held(BIND, self.port):
+            self.assertLess(time.monotonic(), end, "the reading's server outlived every reading")
+            time.sleep(0.1)
 
 
 if __name__ == '__main__': unittest.main()

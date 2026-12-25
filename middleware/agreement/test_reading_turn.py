@@ -2,6 +2,7 @@
 
 A11-947: a reading waits for its turn before it asks for a lease. The lock's holders are real processes in a temporary `HOME`; `atomaut` is a stand-in that says what it was asked. No test asks the host's board."""
 import fcntl, glob, os, re, shutil, signal, subprocess, sys, tempfile, time, unittest
+from unittest import mock
 
 from test_dev_loop import kernel_says, path_without_atomaut, write_fake
 from test_dev_loop_ends import Loop
@@ -18,17 +19,28 @@ if sys.argv[2] == 'wait':
     print('open', flush=True); sys.stdin.readline()
     fcntl.flock(f, fcntl.LOCK_EX)
 else:
-    fcntl.flock(f, fcntl.LOCK_EX); print('held', flush=True); time.sleep(300)
+    fcntl.flock(f, fcntl.LOCK_EX)
+    if sys.argv[2] == 'written':      # as a reading of this code does: its PID in the file
+        import os; f.truncate(0); print(os.getpid(), os.environ.get('SHARDS_HELD', '3'), file=f, flush=True)
+    print('held', flush=True); time.sleep(300)
 """
 
 
-class Turn(unittest.TestCase):
+class Holders(unittest.TestCase):
+    """The fixtures: a temporary HOME, a stand-in `atomaut` and processes that hold locks."""
     def setUp(self):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
         self.home = os.path.realpath(folder.name)
         self.lock = os.path.join(self.home, '.local/share/a11ign/dev-loop-reading.lock'); os.makedirs(os.path.dirname(self.lock))
         self.bin, self.leases = os.path.join(self.home, 'bin'), os.path.join(self.home, 'leases'); os.makedirs(self.bin)
         self.atomaut()
+        self.shared_server()
+
+    def shared_server(self, state='active'):
+        """The shared page server as frozen_pages.sh's `serving` sees it, for this HOME: without it a reading runs alone."""
+        write_fake(self.bin, 'systemctl', f'echo {state}')
+        env = os.path.join(self.home, '.config', 'a11ign', 'announcement-emulator-frozen-pages.env'); os.makedirs(os.path.dirname(env), exist_ok=True)
+        with open(env, 'w') as f: f.write(f'FROZEN_HOME={os.path.join(self.home, ".local/share/a11ign/frozen-pages")}\n')
 
     def atomaut(self, then='exit 0'): write_fake(self.bin, 'atomaut', f'echo "$@" >> "{self.leases}"\n{then}')
 
@@ -38,9 +50,10 @@ class Turn(unittest.TestCase):
         clean = {k: v for k, v in os.environ.items() if k not in (*reading_turn.IN_A_LEASE, reading_turn.STARTED, 'SHARDS', 'WORKERS', 'ATOMAUT_TICKET')}
         return {**clean, 'HOME': self.home, 'DEV_LOOP_HOME': os.path.join(self.home, 'loop'), 'PATH': f'{self.bin}:{path_without_atomaut()}', **more}
 
-    def holding(self, ticket='A11-941', how='hold'):
-        env = self.env(**({'ATOMAUT_TICKET': ticket} if ticket else {}))
-        process = subprocess.Popen([sys.executable, '-c', HOLDS, self.lock, how], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, text=True)
+    def holding(self, ticket='A11-941', how='hold', lock=None, shards=3):
+        env = self.env(SHARDS_HELD=str(shards), **({'ATOMAUT_TICKET': ticket} if ticket else {}))
+        os.makedirs(os.path.dirname(lock or self.lock), exist_ok=True)
+        process = subprocess.Popen([sys.executable, '-c', HOLDS, lock or self.lock, how], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, text=True)
         self.addCleanup(process.communicate); self.addCleanup(process.kill)
         self.assertTrue(process.stdout.readline())
         return process
@@ -70,6 +83,8 @@ class Turn(unittest.TestCase):
             if time.monotonic() > end: self.fail(f'no {what}:\n{self.output()}')
             time.sleep(0.05)
 
+
+class Turn(Holders):
     def test_a_run_that_waits_names_whose_reading_it_waits_for_and_asks_for_no_lease(self):
         holder = self.holding()
         done = self.run_it(self.only('--wait', '2'))
@@ -90,7 +105,7 @@ class Turn(unittest.TestCase):
         self.holding(ticket='')
         done = self.run_it(self.only())
         self.assertEqual((done.returncode, self.asked()), (2, []), done.stderr)
-        self.assertIn('another reading is running: one at a time: a reading of no ticket (PID ', done.stderr)
+        self.assertIn('another reading is running: a reading of no ticket (PID ', done.stderr)
 
     def test_inside_a_lease_nothing_is_waited_for(self):
         self.holding()
@@ -105,7 +120,7 @@ class Turn(unittest.TestCase):
 
     def turn(self, *command, wait='0', pages=None, **env):
         counted = ['--pages', str(pages)] if pages else []
-        return [sys.executable, TURN, 'start', self.lock, '--wait', wait, '--min-jobs', '4', '--copy-mib', '1280', *counted, '--', *command], self.env(**env)
+        return [sys.executable, TURN, 'start', self.lock, '--home', os.path.join(self.home, 'loop'), '--wait', wait, '--min-jobs', '4', '--copy-mib', '1280', *counted, '--', *command], self.env(**env)
 
     def sizes(self, started):
         """The jobs and memory of the one lease that the run `started` asks for."""
@@ -185,7 +200,7 @@ class Turn(unittest.TestCase):
             env = {**kernel_says(self.home), reading_turn.STARTED: started, 'FROZEN_BIND': ''}
             done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(self.home, 'out'), '--pass', '1', '--no-build', '--primary-only', '--full', 'a test'], env=env, capture_output=True, text=True, timeout=60)
             self.assertEqual(done.returncode, status, done.stderr)
-        self.assertIn("another reading is running: one at a time: A11-941's reading", done.stderr)
+        self.assertIn("another reading is running: A11-941's reading", done.stderr)
 
     def test_the_jobs_asked_for_follow_workers_and_shards_and_the_fewest_never_pass_them(self):
         for started, env, jobs, fewest in ((self.full, {}, 8, 4), (self.only, {}, 7, 2), (self.full, {'WORKERS': '3'}, 3, 3), (self.only, {'SHARDS': '6'}, 6, 2), (self.only, {'SHARDS': '1'}, 7, 2), (self.only, {'SHARDS': '12'}, 7, 2), (self.only, {'SHARDS': '8', 'WORKERS': '2'}, 7, 2), (self.only, {'SHARDS': '1', 'WORKERS': '2'}, 2, 2)):
@@ -255,6 +270,151 @@ class Turn(unittest.TestCase):
                 waiting.send_signal(sig)
                 self.assertEqual(waiting.wait(30), status, self.output())
                 self.wait_for(lambda: not alive(int(lines(queued)[0])), 'end of the ask')
+
+
+class TwoAtOnce(Holders):
+    """A11-947, step 3: a second reading beside one of this code, never a third."""
+    def second(self): return reading_turn.second_of(self.lock)
+
+    def test_beside_a_reading_that_wrote_its_line_a_second_one_leases_the_shards_that_one_leaves(self):
+        for held, jobs in ((3, 3), (4, 2), (2, 4)):
+            with self.subTest(held=held):
+                if os.path.exists(self.leases): os.remove(self.leases)
+                holder = self.holding(how='written', shards=held)
+                done = self.run_it(self.only())
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn(f'--jobs={jobs} --min-jobs=2 --memory={jobs * 1280}M --', self.asked()[0])
+                self.release(holder)
+
+    def test_beside_a_reading_that_leaves_fewer_than_two_shards_a_second_one_waits(self):
+        for held in (5, 8):
+            with self.subTest(held=held):
+                holder = self.holding(how='written', shards=held)
+                done = self.run_it(self.only('--wait', '1'))
+                self.assertEqual((done.returncode, self.asked()), (75, []), done.stderr)
+                self.release(holder)
+
+    def test_a_full_pass_waits_to_be_alone_and_is_never_narrowed(self):
+        self.holding(how='written')
+        done = self.run_it(self.full('--wait', '1'))
+        self.assertEqual((done.returncode, self.asked()), (75, []), done.stderr)
+        self.assertEqual(self.in_scope().returncode, 2)
+
+    def test_beside_a_holder_that_left_no_line_or_anothers_a_second_one_waits(self):
+        for line in ('', '1 3\n', f'{os.getpid()}\n'):
+            with self.subTest(line=line):
+                holder = self.holding()
+                with open(self.lock, 'w') as f: f.write(line)
+                done = self.run_it(self.only('--wait', '1'))
+                self.assertEqual((done.returncode, self.asked()), (75, []), done.stderr)
+                self.release(holder)
+
+    def test_with_both_slots_held_a_third_asks_for_no_lease_and_is_told_of_both(self):
+        first = self.holding(how='written')
+        second = self.holding(ticket='A11-940', lock=self.second())
+        done = self.run_it(self.only('--wait', '1'))
+        self.assertEqual((done.returncode, self.asked()), (75, []), done.stderr)
+        for words in (f"A11-941's reading (PID {first.pid}, ", f"A11-940's reading (PID {second.pid}, "):
+            self.assertIn(words, done.stderr)
+
+    def test_a_second_reading_in_the_same_loop_home_waits(self):
+        self.holding(how='written')
+        self.holding(ticket='A11-941', lock=os.path.join(self.home, 'loop', reading_turn.HOME_LOCK))
+        done = self.run_it(self.only('--wait', '1'))
+        self.assertEqual((done.returncode, self.asked()), (75, []), done.stderr)
+
+    def test_with_no_shared_page_server_a_reading_runs_alone(self):
+        self.shared_server('inactive')
+        self.holding(how='written')
+        done = self.run_it(self.only('--wait', '1'))
+        self.assertEqual((done.returncode, self.asked()), (75, []), done.stderr)
+
+    def test_nothing_new_joins_while_something_waits_to_be_alone(self):
+        self.holding(how='written')
+        waiting = self.start_it(self.full('--wait', '60'))
+        self.wait_for(lambda: 'waiting for its turn' in self.output(), 'wait')
+        self.assertEqual(reading_turn.room_beside(self.lock), 0)
+        waiting.terminate(); waiting.wait()
+        self.assertEqual(reading_turn.room_beside(self.lock), 3)
+
+    def test_with_slot_2_alone_held_a_new_reading_waits_for_its_holder_to_take_slot_1(self):
+        self.holding(lock=self.second())
+        done = self.run_it(self.only('--wait', '1'))
+        self.assertEqual((done.returncode, self.asked()), (75, []), done.stderr)
+        self.assertEqual(self.in_scope().returncode, 2)
+
+    def test_a_limit_of_one_takes_no_second_slot(self):
+        self.holding(how='written')
+        with mock.patch.object(reading_turn, 'READINGS_AT_ONCE', 1):
+            self.assertEqual(reading_turn.room_beside(self.lock), 0)
+        self.assertEqual(reading_turn.room_beside(self.lock), 3)
+
+    def test_a_reading_that_cannot_run_beside_the_other_gives_its_lease_back_and_waits_until_it_is_alone(self):
+        once = os.path.join(self.home, 'once')
+        self.atomaut(f'[ -f "{once}" ] || {{ touch "{once}"; exit {reading_turn.NEEDS_ALONE}; }}\nexit 0')
+        holder = self.holding(how='written')
+        waiting = self.start_it(self.only('--wait', '60'))
+        self.wait_for(lambda: 'waiting for its turn' in self.output(), 'wait')
+        self.assertEqual(len(self.asked()), 1)
+        self.release(holder)
+        self.assertEqual(waiting.wait(30), 0, self.output())
+        self.assertEqual(len(self.asked()), 2)
+
+    def in_scope(self, started=''):
+        """The run as it is under its lease and scope, with no pages: it takes its turn and ends."""
+        env = {**kernel_says(self.home), reading_turn.STARTED: started, 'FROZEN_BIND': ''}
+        return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(self.home, 'out'), '--pass', '1', '--no-build', '--primary-only', '--full', 'a test'], env=env, capture_output=True, text=True, timeout=60)
+
+    def few_in_scope(self):
+        """As `in_scope`, for a reading of a few pages: the selection is stood in for."""
+        write_fake(self.bin, 'python3', f'case "$1 $2" in */only_pages.py\\ select) printf "%s\\n" "{self.home}/before" 18527 18500; exit 0 ;; */replay_pass.py\\ commit) exit 0 ;; esac\nexec "{sys.executable}" "$@"')
+        kernel = kernel_says(self.home)
+        del kernel['FROZEN_HOME']      # the shared server's home is the default one; a run with another has no shared server and reads alone
+        env = {**kernel, reading_turn.STARTED: '', 'FROZEN_BIND': '', 'PATH': f"{self.bin}:{kernel['PATH']}"}
+        return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(self.home, 'out'), '--pass', '1', '--no-build', '--only', '18527'], env=env, capture_output=True, text=True, timeout=60)
+
+    def test_the_run_takes_the_second_slot_beside_a_reading_of_this_code_and_none_beside_two(self):
+        self.holding(how='written')
+        done = self.few_in_scope()
+        self.assertNotIn('another reading is running', done.stderr)
+        self.holding(ticket='A11-940', lock=self.second())
+        done = self.few_in_scope()
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn('another reading is running', done.stderr)
+        self.assertNotIn('--in-scope', done.stderr.split('another reading is running')[1])
+
+    def test_the_second_reading_takes_slot_1_once_it_is_free_and_lets_slot_2_go(self):
+        first = self.holding(how='written')
+        os.makedirs(os.path.dirname(self.second()), exist_ok=True)
+        shell = subprocess.Popen(['sh', '-c', f'exec 9>> "{self.lock}" 8>> "{self.second()}"; flock -n 8; "{sys.executable}" "{TURN}" promote $$ 3 & echo held; read line'],
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=self.env())
+        self.addCleanup(shell.communicate); self.addCleanup(shell.kill)
+        self.assertEqual(shell.stdout.readline(), 'held\n')
+        self.assertTrue(reading_turn.is_held(self.second()))
+        self.release(first)
+        self.wait_for(lambda: not reading_turn.is_held(self.second()), 'slot 2 let go')
+        self.assertTrue(reading_turn.is_held(self.lock))
+        self.assertEqual(read(self.lock), f'{shell.pid} 3\n')
+        self.assertEqual(reading_turn.room_beside(self.lock), 3)
+
+
+class Builds(Holders):
+    def test_two_builds_from_one_working_tree_do_not_overlap(self):
+        agreement = os.path.join(self.home, 'tree', 'middleware', 'agreement')
+        shutil.copytree(HERE, agreement, ignore=shutil.ignore_patterns('__pycache__', 'fixtures'))
+        subprocess.run(['git', 'init', '-q', os.path.join(self.home, 'tree')], check=True)
+        built = os.path.join(self.home, 'built')
+        write_fake(self.bin, 'sh', f'case "$1" in */bundle/build.sh) echo built >> "{built}"; exit 1 ;; esac\nexec /bin/sh "$@"\n')
+        code = 'set -eu\nOUT="$HOME/out"; HOME_DIR="$HOME/loop"; MW="$HOME/tree/middleware"; UNFINISHED_BUILD="$HOME_DIR/build.unfinished"; BUILDS=""; MIRROR=""\nmkdir -p "$OUT"; stamp() { :; }\n' \
+            + subprocess.run(['sed', '-n', '/^build_and_install()/,/^}/p', SCRIPT], capture_output=True, text=True, check=True).stdout + 'build_and_install\n'
+        lock = os.path.join(self.home, 'tree', '.git', 'foresay-build.lock')
+        holder = self.holding(lock=lock)
+        building = self.start_it((['/bin/sh', '-c', code], self.env()))
+        time.sleep(1)
+        self.assertEqual((building.poll(), os.path.exists(built)), (None, False), self.output())
+        self.release(holder)
+        building.wait(30)
+        self.assertEqual(read(built), 'built\n')
 
 
 class UnderALease(Loop):

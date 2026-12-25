@@ -1,11 +1,13 @@
 """A11-873: the page server of one extra snapshot home (dev_loop.sh's `serve_extra_homes`), when another run may hold its ports.
 
-    python3 page_ports.py serve <home> <pages file> <bind> <borrowed file> <server log>   prints `own` (a server of this pass was started: stop it), `borrowed` or `unneeded`
+    python3 page_ports.py serve <home> <pages file> <bind> <borrowed file> <server log>   prints `own` (a server was started: it ends itself), `borrowed` or `unneeded`; exits 3 where a server that a reading started
+                                                                                        answers differently
+    python3 page_ports.py keep <home> <bind> <port>                                       (in a scope of its own) starts the home's server and leaves a keeper that stops it once no reading holds <home>/readers.lock
     python3 page_ports.py check <bind> <borrowed file>                                  exits 1 where a borrowed server is no longer the process it was
 
 A server that holds the home's recorded ports is borrowed only where it answers every recorded request of every page the pass reads as this working tree would (frozen_pages.py decides at serve time what a page gets,
 so equal files are not enough). Anything else is waited for, DEV_LOOP_PORT_WAIT seconds in all for a home, and named. The bind address is printed as `capture-host` (ADR 0047)."""
-import concurrent.futures, contextlib, errno, functools, http.client, json, os, re, socket, subprocess, sys, tempfile, threading, time, urllib.parse
+import concurrent.futures, contextlib, errno, fcntl, functools, http.client, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -19,12 +21,20 @@ WAIT_SECONDS = 600
 LOOK_SECONDS = 5
 ANSWER_SECONDS = 10
 THREADS = 4
+READERS = 'readers.lock'
+STARTING = 'start.lock'
+KEPT = 'kept.pid'      # the PID of the server that a reading started, beside frozen_pages.sh's serve.pid
+DIFFERS = 3
 EVERY_ADDRESS = ('0.0.0.0', '*', '[::]')
 COMPARED_HEADERS = ('Content-Type', 'Content-Security-Policy')
 
 
 class Refused(Exception):
     """The pass cannot go on with this home."""
+
+
+class Differs(Exception):
+    """A server that a reading started answers differently from this working tree. It ends once no reading uses it, and waiting for that here would hold the lease, and this pass's own hold on it."""
 
 
 def say(bind, text): print(f'dev_loop.sh: {text.replace(bind, SERVER_NAME)}', file=sys.stderr, flush=True)
@@ -186,28 +196,77 @@ class Holder:
 # ---- the decision
 
 def start_own(home, bind, port, log):
+    """A server that outlives this pass where another reads it: in a scope of its own, which no pass's end kills."""
     with open(log, 'w', encoding='utf-8') as out:
-        return subprocess.run(['sh', SCRIPT, 'serve-start', '--own', bind, str(port)], stdout=out, env={**os.environ, 'FROZEN_HOME': home}).returncode == 0
+        return subprocess.run(['systemd-run', '--user', '--scope', '--quiet', '--collect', sys.executable, os.path.abspath(__file__), 'keep', home, bind, str(port)], stdout=out).returncode == 0
+
+
+def server(home, *words):
+    return subprocess.run(['sh', SCRIPT, *words], env={**os.environ, 'FROZEN_HOME': home}).returncode
+
+
+def keep(home, bind, port):
+    status = server(home, 'serve-start', '--own', bind, port)
+    if status == 0:
+        shutil.copyfile(os.path.join(home, 'serve.pid'), os.path.join(home, KEPT))
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), 'keeper', home], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return status
+
+
+def is_a_readings(home):
+    """Whether the server the home's serve.pid names is one a reading started."""
+    try:
+        with open(os.path.join(home, KEPT), encoding='utf-8') as kept, open(os.path.join(home, 'serve.pid'), encoding='utf-8') as running: same = kept.read() == running.read()
+    except OSError: return False
+    return same and server_pid_alive(home)
+
+
+@contextlib.contextmanager
+def starting(home):
+    """One reading at a time looks at the home's ports and starts its server: two that both found them free would write one serve.pid."""
+    with open(os.path.join(home, STARTING), 'a', encoding='utf-8') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def server_pid_alive(home):
+    try:
+        with open(os.path.join(home, 'serve.pid'), encoding='utf-8') as f: pid = int(f.read())
+        os.kill(pid, 0)
+    except (OSError, ValueError): return False
+    return True
+
+
+def keeper(home, look=1):
+    """Stops the home's server once no reading holds its readers lock: the kernel lets that go however a reading ends. It is held while the server stops, so that a reading that comes then finds the ports free."""
+    with open(os.path.join(home, READERS), 'a', encoding='utf-8') as readers:
+        while server_pid_alive(home):
+            try: fcntl.flock(readers, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError: time.sleep(look)
+            else: return server(home, 'serve-stop', '--own')
+    return 0
 
 
 def serve_home(home, pages_file, bind, log, wait=WAIT_SECONDS, look=LOOK_SECONDS, seconds=ANSWER_SECONDS):
-    """('own' | 'borrowed' | 'unneeded', {port: identity} of a borrowed server). Raises Refused where the wait runs out, or the pass's own server fails with no port of the block held."""
+    """('own' | 'borrowed' | 'unneeded', {port: identity} of a borrowed server). Raises Refused where the wait runs out, or the pass's own server fails with no port of the block held, and Differs where a server that a reading started answers differently."""
     name, block = os.path.basename(home), recorded_block(home)
     needed = needed_pages(home, pages_file, block)
     holder = Holder(bind, needed, seconds)
     deadline, said = time.monotonic() + wait, None
     while True:
-        held = [port for port in block if is_held(bind, port)]
-        if not held:
-            if start_own(home, bind, block[0], log): return 'own', {}
+        with starting(home):
             held = [port for port in block if is_held(bind, port)]
-            if not held: raise Refused(f'the snapshot server of {name} did not start')
+            if not held:
+                if start_own(home, bind, block[0], log): return 'own', {}
+                held = [port for port in block if is_held(bind, port)]
+                if not held: raise Refused(f'the snapshot server of {name} did not start')
         if not needed: return 'unneeded', {}
         identities, why = holder.look()
         if identities:
             say(bind, f'{name} is borrowed, and left running: it answers as this working tree does, and {holder_of(bind, min(needed))}')
             return 'borrowed', identities
         found = f'{name}: {holder_of(bind, held[0])}: {why}'
+        if why == holder.differed[1] and is_a_readings(home): raise Differs(found)
         left = deadline - time.monotonic()
         if left <= 0: raise Refused(f'the wait of {wait:g} s ran out: {found}')
         if found != said: say(bind, f'waiting up to {left:.0f} s for {found}')
@@ -230,6 +289,8 @@ def changed_holders(bind, borrowed_file):
 
 def main(argv):
     command, *args = argv
+    if command == 'keep': return keep(*args)
+    if command == 'keeper': return keeper(*args)
     if command == 'check':
         bind, borrowed_file = args
         found = changed_holders(bind, borrowed_file)
@@ -241,6 +302,9 @@ def main(argv):
     except Refused as e:
         say(bind, str(e))
         return 1
+    except Differs as e:
+        say(bind, str(e))
+        return DIFFERS
     if state == 'borrowed':
         with open(borrowed_file, 'a', encoding='utf-8') as f: f.write(json.dumps({'home': os.path.basename(home), 'ports': identities}) + '\n')
     print(state)

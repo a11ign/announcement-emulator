@@ -162,6 +162,11 @@ class Waiting(Following):
             fcntl.flock(lock, fcntl.LOCK_EX)
             self.assert_waits_for('a reading holds the reading lock')
 
+    def test_it_waits_for_a_reading_in_the_second_slot(self):
+        with open(self.path('reading-2.lock'), 'w') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.assert_waits_for('a reading holds the reading lock')
+
     def test_it_waits_while_the_service_answers_requests(self):
         self.answer('journal', '10.0.0.1 - - [24/Dec/2026 19:45:35] "GET /guide/ HTTP/1.1" 200 -\n'); self.assert_waits_for('the service answered 1 requests in the last 300 s')
 
