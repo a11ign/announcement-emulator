@@ -18,10 +18,15 @@ def setUpModule(): NO_SHAPES.start()
 def tearDownModule(): NO_SHAPES.stop()
 
 
-def record(links=None, box='a11y-worker-10', title='A page', stops=(), lists=None, cut=(), environment=None, status=200):
+LOADED = ({'event': 'pageLoaded'},)
+NO_EVENT = 'CDP: no Page.loadEventFired within 30000ms'
+TIMED_OUT = ({'event': 'pageLoadTimedOut', 'error': NO_EVENT},)
+
+
+def record(links=None, box='a11y-worker-10', title='A page', stops=(), lists=None, cut=(), environment=None, status=200, marks=LOADED):
     links = [f'link, item {i}' for i in range(19)] if links is None else links
     capture = {'structure': {'links': links, **(lists or {})}, 'interaction': {'focusOrder': list(stops)}, 'environment': {**rv.EXPECTED, **(environment or {})},
-               'diagnostics': [{'event': 'documentReady', 'title': title}], 'observed': {ch: {'stop': {'prev': 'silent', 'next': 'cap'}} for ch in cut}}
+               'diagnostics': [*marks, {'event': 'documentReady', 'title': title}], 'observed': {ch: {'stop': {'prev': 'silent', 'next': 'cap'}} for ch in cut}}
     return {'worker': box, 'status': status, 'capture': capture}
 
 
@@ -87,6 +92,19 @@ class Void(unittest.TestCase):
         unsure = [SERVED, {'commit': 'c', 'served': rv.served_by.UNKNOWN}]
         self.assertIn("pass 2: the server's log", self.reason(record(**box), unsure)[0])
         self.assertIn("pass 2: the server's log", self.reason(record(**box), [SERVED, None])[0])
+
+    def test_a_capture_whose_load_timed_out_is_void_and_two_that_agree_replace_nothing(self):
+        # A11-961's case: both new captures log the timeout, agree with each other and differ from the stored pair
+        new = [record(links=numbered(19, {3}), marks=TIMED_OUT, box=box) for box in ('a11y-worker-10', 'a11y-worker-13')]
+        found = judge(pair(links=numbered(19)), new)
+        self.assertEqual(found, {'verdict': rv.NO_VERDICT, 'reasons': [f"pass {k}: the page's load did not end" for k in (1, 2)]})
+
+    def test_a_reload_that_timed_out_is_a_load_that_did_not_end(self):
+        marks = (*LOADED, {'event': 'pressStartReload', 'error': NO_EVENT})
+        self.assertEqual(self.reason(record(marks=marks, box='a11y-worker-13')), ["pass 2: the page's load did not end"])
+
+    def test_a_new_capture_that_says_nothing_of_its_load_is_void(self):
+        self.assertEqual(self.reason(record(marks=(), box='a11y-worker-13')), ["pass 2: the record does not say that the page's load ended"])
 
     def test_two_captures_on_one_box_give_no_verdict(self):
         self.assertEqual(self.reason(record()), ['both new captures were made on one box'])

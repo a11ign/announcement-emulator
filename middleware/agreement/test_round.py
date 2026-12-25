@@ -313,7 +313,7 @@ class PageState(unittest.TestCase):
             with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/misses.json') as f: misses = json.load(f)['misses']
             aside = [m for m in misses if m['address'] == TFL]
             self.assertEqual([(m['cause'], m['reason'], m['expected']) for m in aside], [('page state', 'the banner was dismissed for the fleet and open for the passive browser', 'd')])
-            self.assertIn('not in the figure: 2 units of 1 pages in another page state (a cookie banner open on one side only, or disclosures the fleet\'s sweep left open)', text)
+            self.assertIn('not in the figure: 2 units of 1 pages in another page state (a cookie banner open on one side only, disclosures the fleet\'s sweep left open, or a load that did not end)', text)
 
     def build_left_open(self, root):
         d = f'{root}/held-out/156.0.8078.4'
@@ -337,7 +337,7 @@ class PageState(unittest.TestCase):
             with open(f'{root}/out/held-out/156.0.8078.4/extension-linux/misses.json') as f: misses = json.load(f)['misses']
             aside = [m for m in misses if m['address'] == LEFT_OPEN_PAGE]
             self.assertEqual([(m['cause'], m['reason'], m['expected']) for m in aside], [('page state', LEFT_OPEN_REASON, 'f')])
-            self.assertIn('not in the figure: 2 units of 1 pages in another page state (a cookie banner open on one side only, or disclosures the fleet\'s sweep left open); the ones that differ are the `page state` misses', text)
+            self.assertIn('not in the figure: 2 units of 1 pages in another page state (a cookie banner open on one side only, disclosures the fleet\'s sweep left open, or a load that did not end); the ones that differ are the `page state` misses', text)
 
     def test_a_page_that_records_no_banner_state_is_refused(self):
         with tempfile.TemporaryDirectory() as root:

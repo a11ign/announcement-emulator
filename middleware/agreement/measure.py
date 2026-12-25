@@ -31,6 +31,7 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             (A11-608): a user's suite sets its own, and a limit only moves the line. Applies from round three: round two's figures stay as they were measured.
   banner    each reading records whether a cookie-consent banner was open, dismissed or none, and how that was told (banner_state.py, A11-583). A page whose fleet reading and passive reading differ
             in that is `other page state`: none of its units is agreed or missed, and its rows are kept under the kind `page-state`, which round.py lists as misses of that cause.
+  loaded    a page where the load of either fleet capture that is read did not end (load_state.py, A11-967) is `other page state` too, on every round. A record that does not say is not one of them.
   leftOpen  from capture protocol 25 the fleet's record names the disclosures that were not shown closed when its Tab walk started (`observed.focusOrder.leftOpen`, A11-595). The sweep presses
             them while it reads the form fields, so a list that is not empty on the oracle capture says that what was read from then on was not of the page as loaded: that page's `formFields`, `graphics`,
             `links`, `lists`, `frames`, `stops`, `field` and `typed` are kept under the kind `page-state` and are in no figure (A11-602). `title`, `headings` and `landmarks` are read before the
@@ -94,6 +95,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'q3'))
 import banner_state      # noqa: E402
+import load_state      # noqa: E402
 import served_by      # noqa: E402
 import sweep_plans      # noqa: E402
 from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source from $EMU_DOWNLOADS)
@@ -547,8 +549,12 @@ def second_reading(fleet, runs):
     return {k: v[::-1] for k, v in fleet.items()}, runs[::-1]
 
 
-def compared_status(banner, walks_left_open, walks_pressed_open=(None, None)):
-    """The status of a page whose two readings can be set beside each other: `comparable`, or `other page state`, saying both states, when the banner was open on one side only. `walks_left_open` is each
+LOAD_DID_NOT_END = "the page's load did not end"
+
+
+def compared_status(banner, walks_left_open, walks_pressed_open=(None, None), load_did_not_end=False):
+    """The status of a page whose two readings can be set beside each other: `comparable`, or `other page state`, saying both states, when the banner was open on one side only, or when `load_did_not_end`, a
+    fleet capture's page having not finished loading (A11-967). `walks_left_open` is each
     fleet capture's `left_open`: where the first one's is not empty, `setAside` names the channels read after the sweep pressed a disclosure. A capture that says nothing of it (protocol 24) has only what it
     pressed (`walks_pressed_open`, `pressed_open`, A11-620), and `setAside` is then the sweep's lists. `reason` says each thing that set units aside."""
     status = {'status': 'comparable', 'unstable': [], 'bannerState': banner, 'leftOpen': {'fleet': walks_left_open}}
@@ -556,6 +562,9 @@ def compared_status(banner, walks_left_open, walks_pressed_open=(None, None)):
     if banner_state.differ(fleet, passive):
         status['status'] = banner_state.OTHER_PAGE_STATE
         reasons.append(f"the banner was {fleet['state']} for the fleet and {passive['state']} for the passive browser")
+    if load_did_not_end:
+        status['status'] = banner_state.OTHER_PAGE_STATE
+        reasons.append(LOAD_DID_NOT_END)
     if walks_left_open[0]:
         status['setAside'] = list(READ_AFTER_A_PRESS)
         reasons.append(left_open_reason(walks_left_open[0]))
@@ -679,7 +688,8 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         problems = comparable(f1, c1, p1, census1)
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
-        status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None])
+        unloaded = any(load_state.load_state(record) == load_state.DID_NOT_END for record, channels in ((f1, c1), (f2, c2)) if channels is not None)      # a failed second capture is not read
+        status[address] = compared_status(banner, [left_open(f1), left_open(f2)], [pressed_open(f1) or None, pressed_open(f2) or None], unloaded)
         if identity: status[address]['servedBy'] = identity
         other = status[address]['status'] == banner_state.OTHER_PAGE_STATE
         counted = lambda ch: not (other or ch in status[address].get('setAside', ()))      # a list set aside for another reason keeps that kind
