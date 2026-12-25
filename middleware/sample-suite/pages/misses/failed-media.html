@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Videos that cannot be played</title>
+<style>video { width: 160px; height: 90px } audio { display: block }</style></head>
+<body>
+<!-- A11-962: the fleet's browser says "Unable to play media." of a video that cannot be played, and Chromium 160 no longer does. Every video here but the three marked playable fails. -->
+<h1>Videos that cannot be played</h1>
+
+<video id="decode" src="failed-media-not-a-video.mp4"></video>
+<a href="#decode"><video src="failed-media-not-a-video.mp4"></video> Research</a>
+<video id="missing" src="no-such-video.mp4" controls></video>
+<a href="#missing"><video src="no-such-video.mp4" controls></video> Research</a>
+<video id="refused" src="refused.mp4" autoplay></video>
+<a href="#refused"><video src="refused.mp4" autoplay></video> Research</a>
+<video><source src="no-such-video.mp4" type="video/mp4"></video>
+<a href="#none"><video></video> No source</a>
+
+<a href="#between">foo <video src="no-such-video.mp4"></video> bar</a>
+<a href="#news">Latest News <video src="no-such-video.mp4" title="A man reading"></video></a>
+<a href="#thrice">Research <video src="no-such-video.mp4" title="Research"></video> Research</a>
+<a href="#only"><video src="no-such-video.mp4"></video></a>
+<a href="#tip" title="Tip"><video src="no-such-video.mp4"></video></a>
+<a href="#labelled" aria-label="Watch the talk"><video src="no-such-video.mp4"></video> Research</a>
+<a href="#two"><video src="no-such-video.mp4"></video> and <video src="no-such-video.mp4"></video></a>
+<a href="#deep"><span>Deep <b><video src="no-such-video.mp4"></video></b></span> end</a>
+<a href="#twice">Twice   spaced
+  <video src="no-such-video.mp4"></video></a>
+<button type="button"><video src="no-such-video.mp4"></video> Play it</button>
+<h2><video src="no-such-video.mp4"></video> A heading</h2>
+<table><tr><th>Film</th></tr><tr><td><video src="no-such-video.mp4"></video> A cell</td></tr></table>
+
+<video src="no-such-video.mp4" title="Titled video"></video>
+<video src="no-such-video.mp4" aria-label="Labelled video"></video>
+<p id="about">About the talk</p>
+<video src="no-such-video.mp4" title="Described video" aria-describedby="about"></video>
+<video src="no-such-video.mp4" role="img" aria-label="A picture"></video>
+<audio src="no-such-audio.mp3" controls></audio>
+<a href="#sound"><audio src="no-such-audio.mp3" controls></audio> Listen</a>
+
+<!-- playable, not tried: the tree calls these disabled for `aria-disabled` alone -->
+<a href="#off-itself"><video src="never-fetched.mp4" preload="none" aria-disabled="true" title="Off itself"></video> Itself</a>
+<div aria-disabled="true"><a href="#off-above"><video src="never-fetched.mp4" preload="none" title="Off above"></video> Above</a></div>
+
+<!-- playable and focusable, under `aria-disabled`; and a failed one under a disabled fieldset, which does not reach a video -->
+<div aria-disabled="true"><video src="never-fetched.mp4" preload="none" controls title="Controls above"></video></div>
+<fieldset disabled><a href="#fieldset"><video src="never-fetched.mp4" preload="none" title="In a fieldset"></video> Fieldset</a></fieldset>
+
+<!-- a list's markers are no part of a name, and a link whose video has the notice is not offered to the image prompt -->
+<a href="#list"><ul><li><video src="no-such-video.mp4"></video></li><li>two</li></ul></a>
+<a href="#picture"><video src="no-such-video.mp4"></video><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="50" height="50"></a>
+<!-- playable, disabled by an `aria-disabled` that is no attribute above it in the document: its owner's, and a custom element's own -->
+<div aria-disabled="true" aria-owns="owned"></div>
+<video id="owned" src="never-fetched.mp4" preload="none" controls title="Owned"></video>
+<disabled-host><video src="never-fetched.mp4" preload="none" controls title="Hosted"></video></disabled-host>
+<script>customElements.define("disabled-host", class extends HTMLElement { constructor() { super(); const internals = this.attachInternals(); internals.role = "group"; internals.ariaDisabled = "true"; } });</script>
+
+<a href="#later"><video id="later" src="no-such-video.mp4" preload="none"></video> Later</a>
+<button type="button" id="try" onclick="const v = document.getElementById('later'); v.preload = 'auto'; v.load()">Try the last video</button>
+</body>
+</html>
