@@ -1,13 +1,21 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 recapture_verdict.py on records made up for the purpose (A11-961)."""
-import contextlib, io, json, os, sys, tempfile, unittest
+import contextlib, io, json, os, sys, tempfile, unittest, unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import recapture_verdict as rv
 
 SERVED = {'commit': 'c', 'served': 'h'}
+# `measure.compare` names each unit's shape from NVDA's source, which a plain runner does not have; the rule reads no shape
+NO_SHAPES = unittest.mock.patch.object(rv.measure, 'shape_of', lambda text: ())
+
+
+def setUpModule(): NO_SHAPES.start()
+
+
+def tearDownModule(): NO_SHAPES.stop()
 
 
 def record(links=None, box='a11y-worker-10', title='A page', stops=(), lists=None, cut=(), environment=None, status=200):
