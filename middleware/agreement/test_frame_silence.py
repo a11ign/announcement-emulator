@@ -9,15 +9,17 @@ OLD, NEW = 'a' * 64, 'b' * 64
 IN_FRAME = ['A#:one', 'IFRAME#games:', 'IFRAME#games:']
 
 
-def write_pass(root, name, stops=IN_FRAME, frame_url='about:srcdoc', script=OLD, index=True, capture=None, page=PAGE):
+def write_pass(root, name, stops=IN_FRAME, frame_url='about:srcdoc', script=OLD, index=True, capture=None, page=PAGE, packed=True):
     capture = capture or name
     batch = os.path.join(root, name, '160.0', 'batches', 'pages-000'); os.makedirs(batch)
     walk = {'name': 'test-walk.json' if stops is not None else 'error-context', 'body': base64.b64encode(json.dumps({'stops': stops}).encode()).decode()}
     report = {'suites': [{'specs': [{'title': f'keyboard walk of {page}', 'tests': [{'results': [{'attachments': [walk]}]}]}]}]}
     with open(os.path.join(batch, 'report.json'), 'w') as f: json.dump(report, f)
     told = [(kind, url) for url in (page, frame_url) if url for kind in ('keydown', 'focusin')]
-    with gzip.open(os.path.join(batch, f'recording-{name}.jsonl.gz'), 'wt') as f:
-        for row in [{'k': 'meta', 'capture': capture}] + [{'k': 'page', 'body': {'url': url, 'e': kind, 'pageUrl': page}} for kind, url in told]:
+    opened, ending = (gzip.open, '.gz') if packed else (open, '')
+    top = lambda url: {'doc': 'd1'} if url.startswith(page) else {}      # the script names the document in what the top window tells, and not in what a frame tells
+    with opened(os.path.join(batch, f'recording-{name}.jsonl{ending}'), 'wt') as f:
+        for row in [{'k': 'meta', 'capture': capture}] + [{'k': 'page', 'body': {'url': url, 'e': kind, 'pageUrl': page, **top(url)}} for kind, url in told]:
             f.write(json.dumps(row, separators=(',', ':')) + '\n')
     if index:
         with open(os.path.join(root, name, 'recordings.json'), 'w') as f: json.dump({'commit': 'f00dfeed+changes', 'capture': capture, 'captureFiles': {'runtime/cdp.py': script}}, f)
@@ -53,6 +55,14 @@ class FrameSilence(unittest.TestCase):
     def test_a_jump_within_the_page_is_not_a_frame(self):
         write_pass(self.root, 'pass-1', frame_url=PAGE + '#main')
         self.assertEqual(self.run_count()[0]['pass-1']['frame'], 'silent')
+
+    def test_an_address_the_page_changed_itself_is_not_a_frame(self):
+        write_pass(self.root, 'pass-1', frame_url=PAGE + '?tab=2')      # after `pushState`, before `pageUrl` has followed
+        self.assertEqual(self.run_count()[0]['pass-1']['frame'], 'silent')
+
+    def test_a_recording_that_is_not_packed_is_not_read_as_silent(self):
+        write_pass(self.root, 'pass-1', packed=False)
+        self.assertEqual(self.run_count()[0], {})
 
     def test_a_reading_whose_walk_was_not_kept_is_heard_where_its_frame_told(self):
         write_pass(self.root, 'pass-1', stops=None)

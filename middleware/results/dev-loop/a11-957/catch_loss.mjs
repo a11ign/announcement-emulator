@@ -1,5 +1,6 @@
 // A11-957: loads the saved 18116 with the runtime's page script, its renewal of a replaced frame held back and kept callable, and looks for the loss: a frame that tells no key and no focus move. No screen reader, no runtime.
-// Where one is caught: are the frame's listeners gone or there and not reached, and does the real renewal restore them? Prints counts only, never the page's speech or address (ADR 0047).
+// Where one is caught: are the frame's listeners gone or there and not reached, and does the real renewal restore them? Prints counts only, never the page's speech (ADR 0047).
+// The corpus walk's own warnings name the page's address, so the output is not committed.
 //
 //   node catch_loss.mjs <folder whose node_modules hold @playwright/test> <address of 18116> [--loads 40] [--jobs 1] [--early-read] [--shipped] [--control]
 //
@@ -136,25 +137,41 @@ async function tabInFrame(page, told) {
   return { moved, keydown: count("keydown"), focusin: count("focusin"), other: heard.length - count("keydown") - count("focusin") };
 }
 
+/** Puts the script, and the early read where asked, into a page's documents: gives what the script tells and the script contexts there are. */
+async function attach(context, page) {
+  const session = await context.newCDPSession(page);
+  const told = [], contexts = [];
+  session.on("Runtime.bindingCalled", (event) => { if (event.name === "__ae") told.push(JSON.parse(event.payload)); });
+  session.on("Runtime.executionContextCreated", (event) => contexts.push(event.context));
+  await session.send("Runtime.enable");
+  await session.send("Runtime.addBinding", { name: "__ae" });
+  await session.send("Page.enable");
+  await session.send("Page.addScriptToEvaluateOnNewDocument", { source: values.shipped ? script : listener });
+  if (values["early-read"]) await session.send("Page.addScriptToEvaluateOnNewDocument", { source: EARLY_READ });
+  return { session, told, contexts };
+}
+
+// What a silent frame is asked: are its listeners there, are they called, and (where the renewal is held) does it restore them? The shipped script has renewed the frame by itself, and there is nothing left to call.
+async function examine(page, { session, told }, inside) {
+  const listeners = await countListeners(session, inside);
+  const again = await tabAndCountCalls(page, told, session, inside);
+  if (values.shipped) return { listeners, again };
+  await page.evaluate((selector) => document.querySelector(selector).contentWindow.__aeRenewHeld(), FRAME);
+  const afterRenewal = { ...(await tabAndCountCalls(page, told, session, inside)), listeners: await countListeners(session, inside) };
+  return { listeners, again, afterRenewal };
+}
+
 async function load() {
   const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
   try {
     const context = await browser.newContext({ viewport: VIEWPORT, userAgent: BOXES_EDGE, reducedMotion: "reduce" });
     await watchTimers(context);
     const first = await context.newPage();
-    const session = await context.newCDPSession(first);
-    const told = [];
-    session.on("Runtime.bindingCalled", (event) => { if (event.name === "__ae") told.push(JSON.parse(event.payload)); });
-    const contexts = [];
-    session.on("Runtime.executionContextCreated", (event) => contexts.push(event.context));
-    await session.send("Runtime.enable");
-    await session.send("Runtime.addBinding", { name: "__ae" });
-    await session.send("Page.enable");
-    await session.send("Page.addScriptToEvaluateOnNewDocument", { source: values.shipped ? script : listener });
-    if (values["early-read"]) await session.send("Page.addScriptToEvaluateOnNewDocument", { source: EARLY_READ });
+    const attached = await attach(context, first);
+    const { session, told, contexts } = attached;
     const page = await walkUpToTheFirstTab(context, first);
-    const replaced = await page.evaluate((selector) => { const frame = document.querySelector(selector); return frame.hasAttribute("srcdoc") && typeof frame.contentWindow.__aeRenew === "function"; }, FRAME);
-    if (!replaced) throw new Error("the frame is not a srcdoc frame that runs the script");
+    const runsTheScript = await page.evaluate((selector) => { const frame = document.querySelector(selector); return frame.hasAttribute("srcdoc") && typeof frame.contentWindow.__aeRenew === "function"; }, FRAME);
+    if (!runsTheScript) throw new Error("the frame is not a srcdoc frame that runs the script");
     const inside = await frameContext(session, contexts);
     // The script's `load` listener is on the document it was run in. A document with none took the window over after the script ran, which is the only case the renewal acts on.
     const replacedDocument = values.shipped ? null : !(await countListeners(session, inside)).document.load;
@@ -163,11 +180,7 @@ async function load() {
     const seen = { build: browser.version(), replacedDocument, tabs: await tabInFrame(page, told) };
     if (seen.tabs.moved === 0) throw new Error("no Tab moved the focus in the frame");
     if (seen.tabs.keydown || seen.tabs.focusin) return { ...seen, lost: false };
-    seen.listeners = await countListeners(session, inside);
-    seen.again = await tabAndCountCalls(page, told, session, inside);
-    await page.evaluate((selector) => document.querySelector(selector).contentWindow.__aeRenewHeld(), FRAME);
-    seen.afterRenewal = { ...(await tabAndCountCalls(page, told, session, inside)), listeners: await countListeners(session, inside) };
-    return { ...seen, lost: true };
+    return { ...seen, ...(await examine(page, attached, inside)), lost: true };
   } finally {
     await browser.close();
   }

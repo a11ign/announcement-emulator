@@ -3,7 +3,8 @@
     python3 frame_silence.py --page <port> <readings dir> [<readings dir> ...]
 
 A readings dir holds recorded passes (`<pass>/<build>/batches/pages-<n>/{report.json,recording-*.jsonl.gz}`, `<pass>/recordings.json`). For each reading of the page, the walk's stops on an `IFRAME` (`test-walk.json`) are set against the
-`keydown` and `focusin` records told from a frame: those whose `url` is not the page's `pageUrl`. A reading is silent where the walk has such stops and no frame told either kind, and heard where a frame told one. Where the test failed before its walk was kept, a heard frame is still heard, and a silent one is `unknown`.
+`keydown` and `focusin` records told from a frame: those whose `url` is not the page's `pageUrl` and that name no `doc`, which the script gives for the top window alone.
+All of a page's frames are counted together, as are both runs of a test that was run again: `keydown` and `focusin` beside `frameStops` show a frame that was only partly heard. A reading is silent where the walk has such stops and no frame told either kind, and heard where a frame told one. Where the test failed before its walk was kept, a heard frame is still heard, and a silent one is `unknown`.
 A pass copied to another dev-loop home is counted once. The page script that was run is named by the hash of
 `runtime/cdp.py` in `recordings.json`, never by commit: a pass of a tree with changes holds the commit it started from. A pass without that file (unfinished) is given the hash of a pass with the same capture fingerprint.
 `renews` says whether the committed `cdp.py` of that hash holds the frame renewal of A11-902 (`-` where no commit holds that file). Only counts, ports, builds and pass names are printed, never what a page says (ADR 0047)."""
@@ -22,7 +23,7 @@ def batches_under(folder):
     """The batch folders under `folder` that hold a report and a recording."""
     for here, dirs, names in os.walk(folder):
         dirs[:] = sorted(d for d in dirs if d not in NOT_READINGS)
-        if 'report.json' in names and any(n.startswith('recording-') for n in names): yield here
+        if 'report.json' in names and any(n.startswith('recording-') and n.endswith('.jsonl.gz') for n in names): yield here
 
 
 def walk_of(batch, port):
@@ -49,7 +50,7 @@ def told_by_frames(batch, port):
                 if '"page"' not in head or f':{port}/' not in line: continue
                 body = json.loads(line).get('body', {})
                 url, page = body.get('url'), body.get('pageUrl')
-                if body.get('e') in TOLD and url and page and page_of(page) == port and url.split('#')[0] != page.split('#')[0]: told[body['e']] += 1
+                if body.get('e') in TOLD and 'doc' not in body and url and page and page_of(page) == port and url.split('#')[0] != page.split('#')[0]: told[body['e']] += 1
     return told, capture
 
 
@@ -95,8 +96,9 @@ def readings(folders, port):
             seen.add(copy)
             told, capture = told_by_frames(batch, port)
             rows.append({'pass': os.path.relpath(kept, os.path.dirname(os.path.dirname(folder))), 'build': build, 'page': port, 'frameStops': frame_stops, **{kind: told[kind] for kind in TOLD}, 'script': index[1] if index else None, 'capture': capture})
-    for r in rows: r['script'] = r['script'] or scripts.get(r.pop('capture'))
-    for r in rows: r.pop('capture', None)
+    for r in rows:
+        capture = r.pop('capture')
+        r['script'] = r['script'] or scripts.get(capture)
     return rows
 
 
