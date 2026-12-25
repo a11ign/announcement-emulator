@@ -1,7 +1,7 @@
 """systemd-run --user --scope --collect python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_reading_turn.py'   (from the repository root)
 
 A11-947: a reading waits for its turn before it asks for a lease. The lock's holders are real processes in a temporary `HOME`; `atomaut` is a stand-in that says what it was asked. No test asks the host's board."""
-import fcntl, glob, os, re, signal, subprocess, sys, tempfile, time, unittest
+import fcntl, glob, os, re, shutil, signal, subprocess, sys, tempfile, time, unittest
 
 from test_dev_loop import kernel_says, path_without_atomaut, write_fake
 from test_dev_loop_ends import Loop
@@ -84,7 +84,7 @@ class Turn(unittest.TestCase):
         self.assertEqual(self.asked(), [])
         self.release(holder)
         self.assertEqual(waiting.wait(30), 0, self.output())
-        self.assertEqual(self.asked(), [f'budget run --name=foresay-reading --jobs=8 --min-jobs=2 -- sh {SCRIPT} {self.home}/out --only 18527 --wait 60'])
+        self.assertEqual(self.asked(), [f'budget run --name=foresay-reading --jobs=7 --min-jobs=2 --memory=8960M -- sh {SCRIPT} {self.home}/out --only 18527 --wait 60'])
 
     def test_with_no_wait_a_held_lock_is_refused_at_once_with_the_holder_named(self):
         self.holding(ticket='')
@@ -103,8 +103,41 @@ class Turn(unittest.TestCase):
                 self.assertIn("A11-941's reading", done.stderr)
                 self.assertIn('run dev_loop.sh outside it, with `--wait <seconds>`', done.stderr)
 
-    def turn(self, *command, wait='0', **env):
-        return [sys.executable, TURN, 'start', self.lock, '--wait', wait, '--min-jobs', '4', '--', *command], self.env(**env)
+    def turn(self, *command, wait='0', pages=None, **env):
+        counted = ['--pages', str(pages)] if pages else []
+        return [sys.executable, TURN, 'start', self.lock, '--wait', wait, '--min-jobs', '4', '--copy-mib', '1280', *counted, '--', *command], self.env(**env)
+
+    def sizes(self, started):
+        """The jobs and memory of the one lease that the run `started` asks for."""
+        if os.path.exists(self.leases): os.remove(self.leases)
+        done = self.run_it(started)
+        self.assertEqual((done.returncode, len(self.asked())), (0, 1), done.stderr)
+        return re.search(r'--jobs=(\d+) .*--memory=(\d+M) --', self.asked()[0]).groups()
+
+    def test_a_job_and_the_memory_of_a_copy_are_asked_for_each_shard_and_there_are_no_more_shards_than_pages(self):
+        for pages, env, asked in ((2, {}, ('2', '2560M')), (20, {}, ('8', '10240M')), (20, {'WORKERS': '3'}, ('3', '3840M')), (2, {'SHARDS': '6'}, ('2', '2560M'))):
+            with self.subTest(pages=pages, env=env):
+                self.assertEqual(self.sizes(self.turn('true', pages=pages, **env)), asked)
+
+    def test_a_reading_of_a_few_pages_asks_for_a_shard_to_each_of_them_and_of_the_guard_pages(self):
+        six_guards = '18113'      # one of the six guard pages: asked for, it is still read once
+        for selector, asked in ((six_guards, ('6', '7680M')), ('18527', ('7', '8960M')), ('18527,18521,18522', ('8', '10240M')), ('worst:3', ('8', '10240M'))):      # worst: with no pass to choose from: the run refuses, and the lease does not guess low
+            with self.subTest(selector):
+                argv, env = self.only()
+                argv[argv.index('--only') + 1] = selector
+                self.assertEqual(self.sizes((argv, env)), asked)
+        self.assertEqual(self.sizes(self.full()), ('8', '10240M'))
+
+    def test_the_memory_of_a_copy_is_the_one_budget_sh_names(self):
+        """A tree of this one with another figure in budget.sh."""
+        middleware = os.path.join(self.home, 'tree', 'middleware'); agreement = os.path.join(middleware, 'agreement')
+        shutil.copytree(HERE, agreement, ignore=shutil.ignore_patterns('__pycache__', 'fixtures'))
+        budget = os.path.join(agreement, 'budget.sh'); text = read(budget)
+        self.assertEqual(text.count('\nCOPY_MIB=1280\n'), 1)
+        with open(budget, 'w') as f: f.write(text.replace('\nCOPY_MIB=1280\n', '\nCOPY_MIB=2000\n'))
+        argv, env = self.full()
+        argv[1] = os.path.join(agreement, 'dev_loop.sh')
+        self.assertEqual(self.sizes((argv, env)), ('8', '16000M'))
 
     def test_inside_a_lease_a_free_turn_is_read_in_that_lease_and_no_second_one_is_asked_for(self):
         done = self.run_it(self.turn('sh', '-c', 'echo read', ATOMAUT_BUDGET_RUN='1:mine'))
@@ -155,11 +188,11 @@ class Turn(unittest.TestCase):
         self.assertIn("another reading is running: one at a time: A11-941's reading", done.stderr)
 
     def test_the_jobs_asked_for_follow_workers_and_shards_and_the_fewest_never_pass_them(self):
-        for started, env, jobs, fewest in ((self.full, {}, 8, 4), (self.only, {}, 8, 2), (self.full, {'WORKERS': '3'}, 3, 3), (self.only, {'SHARDS': '6'}, 6, 2), (self.only, {'SHARDS': '1'}, 8, 2), (self.only, {'SHARDS': '12'}, 8, 2), (self.only, {'SHARDS': '8', 'WORKERS': '2'}, 8, 2), (self.only, {'SHARDS': '1', 'WORKERS': '2'}, 2, 2)):
+        for started, env, jobs, fewest in ((self.full, {}, 8, 4), (self.only, {}, 7, 2), (self.full, {'WORKERS': '3'}, 3, 3), (self.only, {'SHARDS': '6'}, 6, 2), (self.only, {'SHARDS': '1'}, 7, 2), (self.only, {'SHARDS': '12'}, 7, 2), (self.only, {'SHARDS': '8', 'WORKERS': '2'}, 7, 2), (self.only, {'SHARDS': '1', 'WORKERS': '2'}, 2, 2)):
             with self.subTest(env=env, fewest=fewest):
                 if os.path.exists(self.leases): os.remove(self.leases)
                 self.assertEqual(self.run_it(started(**env)).returncode, 0)
-                self.assertIn(f'--jobs={jobs} --min-jobs={fewest} --', self.asked()[0])
+                self.assertIn(f'--jobs={jobs} --min-jobs={fewest} --memory={jobs * 1280}M --', self.asked()[0])
 
     def test_a_wait_that_is_not_seconds_or_is_for_a_pass_that_only_scores_is_refused(self):
         for args, words in ((('--only', '1', '--wait', 'soon'), 'whole seconds'), (('--score-only', self.home, 'devtools-macos', '--wait', '5'), 'takes no turn')):

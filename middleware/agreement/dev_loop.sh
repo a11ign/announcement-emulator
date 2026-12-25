@@ -90,7 +90,10 @@ held() {
 if [ -z "$IN_SCOPE" ] && [ -z "$SCORE_ONLY" ] && [ -z "${DEV_LOOP_TURN:-}" ]; then
   # the fewest jobs a reading starts with: a few pages do not wait for a wide lease
   min_jobs=4; [ -z "$ONLY" ] || min_jobs=2
-  exec python3 "$HERE/reading_turn.py" start "$LOCK" --wait "${WAIT:-0}" --min-jobs "$min_jobs" -- sh "$0" "$@"
+  # a job and COPY_MIB of memory to each shard, and no more shards than pages. Where the pages cannot be counted, as many are asked for as a reading may take, and the run says what is wrong
+  pages=""; [ -z "$ONLY" ] || pages="$(python3 "$HERE/only_pages.py" count "$ONLY" ${BEFORE:+--before "$BEFORE"} 2>/dev/null)" || pages=""
+  . "$HERE/budget.sh"
+  exec python3 "$HERE/reading_turn.py" start "$LOCK" --wait "${WAIT:-0}" --min-jobs "$min_jobs" --copy-mib "$COPY_MIB" ${pages:+--pages "$pages"} -- sh "$0" "$@"
 fi
 if [ -z "$IN_SCOPE" ]; then
   properties="$(memory_rule)" || { echo "dev_loop.sh: not read" >&2; exit 1; }
@@ -434,7 +437,7 @@ read_pages() {
     choose_shards      # each build is a new ask
     if [ "$SHARDS" -gt 1 ]; then workers="$SHARDS"; stamp "reading in $build with $SHARDS shards ($SHARDS_FROM)"
     else workers="$(pick_workers)" || give_up; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
-    [ -z "$SHORT_LEASE" ] || [ "${DEV_LOOP_TURN:-}" = waits ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: started outside a lease, this script asks for its own, of 8"
+    [ -z "$SHORT_LEASE" ] || [ "${DEV_LOOP_TURN:-}" = waits ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: started outside a lease, this script asks for its own, of at most 8"
     (cd "$project" && rm -rf test-results playwright-report)
     [ -z "$BIND" ] || served_identity "$HOME_DIR/served-before.json"
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
