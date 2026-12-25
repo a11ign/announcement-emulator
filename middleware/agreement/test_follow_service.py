@@ -272,6 +272,7 @@ class Installed(service.Hosted):
         self.assertIn('stub-follow.service runs after each control.service', said)
         with open(os.path.join(self.units, 'control.service.d', 'stub.conf')) as f: drop_in = f.read()
         self.assertIn('OnSuccess=stub-follow.service\nOnFailure=stub-follow.service\n', drop_in)
+        with open(os.path.join(self.units, 'stub-follow.service')) as f: self.assertIn('\nSuccessExitStatus=SIGTERM\n', f.read(), 'a follower stopped on purpose is no failed unit')
         self.assertEqual(self.run_script('service-uninstall', env=self.env).returncode, 0)
         self.assertEqual(self.written(), [])
 
