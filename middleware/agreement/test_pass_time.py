@@ -64,6 +64,7 @@ class Expected(unittest.TestCase):
                 self.assertEqual(status, 1)
                 self.assertIn(f"this pass's time is not kept: {self.times} cannot be read", err)
                 with open(self.times) as f: self.assertEqual(f.read(), text)
+                self.assertEqual(os.listdir(os.path.dirname(self.times)), [os.path.basename(self.times)])
 
     def test_a_file_that_cannot_be_opened_is_said_too(self):
         os.makedirs(self.times)      # a folder where the file goes

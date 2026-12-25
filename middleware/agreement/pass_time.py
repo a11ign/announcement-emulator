@@ -34,8 +34,9 @@ def record(mode, scope, pages, cores, seconds, path=None):
     path = path or os.path.expanduser(TIMES)
     if min(pages, cores, seconds) <= 0: return
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    times = {**load(path), f'{mode}-{scope}': {'pages': pages, 'cores': min(cores, pages), 'seconds': seconds}}      # read first: a file that cannot be read leaves no half file beside it
     moving = f'{path}.{os.getpid()}'
-    with open(moving, 'w', encoding='utf-8') as f: json.dump({**load(path), f'{mode}-{scope}': {'pages': pages, 'cores': min(cores, pages), 'seconds': seconds}}, f)
+    with open(moving, 'w', encoding='utf-8') as f: json.dump(times, f)
     os.replace(moving, path)
 
 
