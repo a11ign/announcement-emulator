@@ -788,6 +788,16 @@ class PredictedFirstLap(unittest.TestCase):
         again = [*page[:3], document, *page[3:8], document, *page[8:27]]
         self.assertEqual([p for _, p in measure.predicted_lap(first + again, first)], first)
 
+    def test_a_walk_that_starts_on_a_document_stop_keeps_none_of_the_second_lap(self):
+        page = ['University, document, focused, read only', *self.walk()]
+        self.assertEqual([p for _, p in measure.predicted_lap(page + page, page)], page)
+
+    def test_a_document_stop_inside_the_first_lap_is_still_scored(self):
+        fleet = [*self.walk()[:5], 'University, document, focused, read only', *self.walk()[5:]]
+        predicted = [p.replace(', read only', '') for p in fleet]
+        rows, _ = self.stops(fleet, predicted + predicted)
+        self.assertEqual(self.missed(rows), [(5, 'University, document, focused', 'unexplained')])
+
     def test_a_level_said_first_is_not_the_controls_name(self):
         page = [f'level 1, Item {k}, list item' for k in range(10)]
         self.assertEqual([p for _, p in measure.predicted_lap(page + page, page)], page)

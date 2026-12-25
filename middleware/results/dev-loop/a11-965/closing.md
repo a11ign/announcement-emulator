@@ -19,7 +19,7 @@ From the stop lists of pass-6 and pass-7 (the fleet walks 116 stops of 18506, 79
 
 ## The rule
 
-* Foresay's walk is cut to its first lap before its stops are compared (`predicted_lap`). The lap is found by the controls' names, one lap against the next, at 90% alike, with a frame's `document` stops left out. Where the fleet's compared stops come round by the same rule, the walk is left whole.
+* Foresay's walk is cut to its first lap before its stops are compared (`predicted_lap`). The lap is found by the controls' names, one lap against the next, at 90% alike, with a frame's `document` stops left out of the names ([the ticket's Decisions](https://linear.app/a11ign/issue/A11-965/foresay-tab-stops-are-scored-out-of-order-on-18506-18139-and-18107)): every stop inside the first lap is still compared and scored. Where the fleet's compared stops come round by the same rule, the walk is left whole.
 * A miss that differs only in where `level N` stands, on a list item or a tree view item, is `history`: NVDA says it first or last by the last level its session spoke.
 
 ## The figure, stored readings scored before and after

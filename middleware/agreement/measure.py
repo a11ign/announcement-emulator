@@ -179,7 +179,7 @@ def predicted_lap_end(phrases):
     for start in range(LAP_CONFIRM, len(names) - LAP_CONFIRM + 1):
         if names[start:start + LAP_CONFIRM] != names[:LAP_CONFIRM]: continue
         length = min(start, len(names) - start)      # one lap against the next, never the walk against itself shifted: that is alike after any early return
-        if difflib.SequenceMatcher(None, names[:length], names[start:start + length], autojunk=False).ratio() >= LAP_ALIKE: return read[start][0]
+        if difflib.SequenceMatcher(None, names[:length], names[start:start + length], autojunk=False).ratio() >= LAP_ALIKE: return read[start][0] - read[0][0]      # the second lap begins with the `document` stops the walk itself began with
     return len(phrases)
 
 
