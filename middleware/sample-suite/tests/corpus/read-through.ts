@@ -5,8 +5,8 @@ import { hasRepeatingTimer } from "./turning.ts";
 // by the time the element lists are read. A page may stop its turning when that happens (18170: its "Pause carousel" is "Play carousel" from then on). The walk reads only by key presses that the page sees, so it moves the
 // strips itself: a box that scrolls sideways, and not down, and whose edge cuts something a reader reads, is moved on by one view (a small move would be snapped back). A box whose edge cuts nothing shows whole what
 // it shows, as a slideshow of one slide at a time does, and is left alone (18114's, which the boxes did not move). It is not put back, as the boxes did not put it back. Nothing is pressed or focused, and the
-// page is not scrolled. A strip is moved only on a page that turns, one with a live repeating timer (turning.ts `watchTimers`): the move is there to stop the turning, and on a page at rest the boxes' strips were where
-// the page put them (18685, whose video strip our move left on another view than the boxes read, A11-972). Only a box the reader of the page can scroll is moved (`auto` or `scroll`): a page's wrapper that clips what is drawn past its side (`hidden`) is left where it is.
+// page is not scrolled. A strip is moved only on a page that turns, one with a live repeating timer (turning.ts `watchTimers`): the move is there to stop the turning. On 18685, a page at rest, the boxes' video strip was
+// where the page put it, and our move left it on another view than they read (A11-972; 18662 has a strip each way, results/dev-loop/a11-972/closing.md). Only a box the reader of the page can scroll is moved (`auto` or `scroll`): a page's wrapper that clips what is drawn past its side (`hidden`) is left where it is.
 // Nothing here knows about a screen reader, a site or a carousel library.
 export const MAX_STRIPS = 20;
 export const MAX_PIECES = 100;      // of one strip: what its edge cuts is looked for among these, in document order
