@@ -9,6 +9,6 @@ Acceptance:
 ```bash
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_frozen_pages.py'
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_round2_records.py'
-(cd middleware/sample-suite && ../node_modules/.bin/playwright test --config playwright.plain.config.ts --project=field a11-963)
+sh -c 'cd middleware/sample-suite && ../node_modules/.bin/playwright test --config playwright.plain.config.ts --project=field a11-963'
 sh middleware/results/dev-loop/a11-963/search_field.sh
 ```
