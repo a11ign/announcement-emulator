@@ -399,6 +399,18 @@ class TwoAtOnce(Holders):
 
 
 class Builds(Holders):
+    def test_what_reads_pins_json_waits_for_a_build_of_the_same_tree(self):
+        tree = os.path.join(self.home, 'tree'); subprocess.run(['git', 'init', '-q', tree], check=True)
+        with open(SCRIPT, encoding='utf-8') as f: script = f.read()
+        unbuilt = next(line for line in script.splitlines() if line.startswith('unbuilt()'))
+        holder = self.holding(lock=os.path.join(tree, '.git', 'foresay-build.lock'))
+        reading = self.start_it((['sh', '-c', f'MW="{tree}"\n{unbuilt}\nunbuilt echo read'], self.env()))
+        time.sleep(1)
+        self.assertIsNone(reading.poll(), self.output())
+        self.release(holder)
+        self.assertEqual((reading.wait(30), self.output()), (0, 'read\n'))
+        self.assertEqual(re.findall(r'(\S+) python3 "\$HERE/replay_pass\.py" (?:commit|meta|index)', script), ['COMMIT="$(unbuilt', 'meta="$(unbuilt', 'unbuilt'])
+
     def test_two_builds_from_one_working_tree_do_not_overlap(self):
         agreement = os.path.join(self.home, 'tree', 'middleware', 'agreement')
         shutil.copytree(HERE, agreement, ignore=shutil.ignore_patterns('__pycache__', 'fixtures'))

@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 A11-873: a port of an extra snapshot home that another run holds. Real servers on 127.0.0.1 and free ports the test finds, never the recorded ones."""
-import contextlib, http.server, io, json, os, random, signal, socket, subprocess, sys, tempfile, threading, time, unittest
+import contextlib, fcntl, http.server, io, json, os, random, signal, socket, subprocess, sys, tempfile, threading, time, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -154,6 +154,18 @@ class RecordedRequests(fixtures.Base):
         with mock.patch.dict(fp.ONE_STATE_PAGES, {'https://short.example.test/': {'document_origin': 'https://portal.example.test'}}):
             requests = fp.recorded_requests(self.path('page-000'))
         self.assertEqual(sorted(requests), [('GET', '/'), ('GET', '/__o/portal.example.test/'), ('GET', '/__o/portal.example.test/assets/site.css'), ('GET', '/assets/site.css')])
+
+
+class OneStartAtATime(Home):
+    def test_a_reading_looks_at_the_ports_only_once_no_other_is_starting_a_server(self):
+        holding = open(os.path.join(self.home, page_ports.STARTING), 'a'); self.addCleanup(holding.close)
+        fcntl.flock(holding, fcntl.LOCK_EX)
+        answered = []
+        other = threading.Thread(target=lambda: answered.append(self.serve_home()), daemon=True); other.start()
+        other.join(1.5)
+        self.assertEqual((answered, page_ports.is_held(BIND, self.port)), ([], False))
+        fcntl.flock(holding, fcntl.LOCK_UN); other.join(60)
+        self.assertEqual(answered, [('own', {})])
 
 
 class KeptWhileRead(Home):
