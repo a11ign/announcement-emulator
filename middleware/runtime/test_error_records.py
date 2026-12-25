@@ -17,7 +17,7 @@ class Raising:
     def collect_sweeps(self): self.fail('collect_sweeps')
     def restart(self): self.fail('restart')
     def settle_events(self, now): self.fail('idle')
-    def settle_states(self, now): pass
+    def settle_states(self, now, reading=False): pass
     def awaiting_tree(self, now): return False
     def run_sweep(self): pass
 

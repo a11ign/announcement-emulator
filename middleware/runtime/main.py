@@ -74,7 +74,7 @@ def idle(predictor, cdp_busy, held, now):
     """What the runtime does when nothing has come: it answers what has waited long enough, and runs or sends one sweep, between two events. Nothing is answered while the browser's side still has something to give:
     the tree being read may hold the element that the one before it does not."""
     if not (held or cdp_busy): predictor.settle_events(now)
-    if not held: predictor.settle_states(now - predictor.BUSY_HOLD if cdp_busy else now)      # a tree being read may show that the page had not stopped (A11-875: the full page's read began 1.6 s before it arrived)
+    if not held: predictor.settle_states(now, reading=cdp_busy)      # a tree being read may show that the page had not stopped (A11-875: the full page's read began 1.6 s before it arrived)
     if may_sweep(cdp_busy, predictor.awaiting_tree(now), held): predictor.run_sweep()
 
 

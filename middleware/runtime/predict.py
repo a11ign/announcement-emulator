@@ -740,6 +740,7 @@ class Page:
         self.held = []      # the trees whose focus is the document's first, held back (`sampled_focus`) until the page's own event answers it: (tree, time), one for each focus they show
         self.tab_target = None      # the node NVDA's Tab sends the focus to from its caret (`tab_from_the_caret`), `{'uid', 't'}`, until the browser's focus move for that Tab arrives
         self.heard_doc = None      # the document (`doc`, cdp.py) of the last key or focus move that was answered on this page (`page_typed_on`)
+        self.focus_unknown = False      # the focus moved to an element the browser never named (`lose_unanswered`), and NVDA has not followed it
         self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
         self.nvda_focus = None      # the node NVDA's Tab focused while the browser's focus stayed on the document, as the page cancels the test's own Tab (`take_nvdas_focus`), until a `focusin` moves the focus
         self.silent_tab = None      # a Tab whose `focusin` has not come (`tell_silent_tab`), `{'t', 'tree'}`: `tree` is the first one whose read began at the key's millisecond or later
@@ -939,6 +940,7 @@ def trees_around(trees, t, settle=0):
     return before, (later[-1] if later[-1]['t'] >= t + SCROLL_LIMIT_MS else None)
 
 
+NEXT_MOVE = 'next move'      # what `Predictor.answer` says of a focus move that waits for the page's next one to be heard (`tree_that_shows`)
 SCROLLING = 'scrolling'      # what `Predictor.answer` says of a focus move that waits for the browser to have scrolled
 
 
@@ -1229,8 +1231,6 @@ def focus_facts(e):
 
 
 class Predictor:
-    BUSY_HOLD = BUSY_HOLD      # for `main.idle`, which does not import this module (that boots NVDA)
-
     def __init__(self, emit, sweeps=True, report_focus=False, sweep_with=None):
         """`sweep_with` is a `Sweeper` (sweeper.py), which sweeps in a process of its own; without one a sweep is made here, where nothing else is waiting for Python's lock (replay.py)."""
         nvda = self.nvda = boot_nvda()
@@ -1340,7 +1340,7 @@ class Predictor:
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.reports_focus = False; page.heard_doc = None; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None
             page.keys_since = t if replaced else 0; page.modal_dialogs = set()
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         before = page.last      # the tree in force before this one
@@ -1447,7 +1447,7 @@ class Predictor:
         silent_is_a_stop = event is not None and (bool(event.get('frame')) or node['role'] in PASSED_OVER_IN_BROWSE_MODE)      # a frame's document (A11-627) or a focused article (A11-960): a stop NVDA says nothing on
         told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **placeholder_to_keep(node), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
         self.read_from(page.last)
-        page.focus_uid, page.focus_name = node['uid'], name
+        page.focus_uid, page.focus_name, page.focus_unknown = node['uid'], name, False
         return told
 
     def alert_the_new(self, page, snap, t):
@@ -1566,16 +1566,16 @@ class Predictor:
 
     def events_until(self, t, final=False):
         """Answer the page's events that happened by `t` (all of them at the end), each against the newest tree of its page. A focus the tree does not have yet is tried again with the next tree."""
-        waiting, scrolling, behind = [], set(), set()      # `behind`: the pages with an event still waiting: a move is not told before what happened ahead of it
+        waiting, stopped, behind = [], set(), set()      # `behind`: the pages with an event still waiting: a move is not told before what happened ahead of it
         for e in self.events:
             page = self.page_of(e) or self.page_left(e) or (self.page_typed_on(e) if final else None)
             needs_tree = e['e'] in ('focusin', 'keydown')
             unread = page is not None and needs_tree and not final and not tree_has_come(page, e, t, page.uid in behind)
-            if page is None or unread or page.uid in scrolling:
+            if page is None or unread or page.uid in stopped:
                 if page is not None: behind.add(page.uid)
                 waiting.append(e); continue      # what happens after a focus move that waits for the browser's scroll waits too: NVDA is told a page's events in the order they happened (a key typed after the Tab is typed into the field the Tab came to)
             told = self.answer(page, e, final)
-            if told is SCROLLING: waiting.append(dict(e, counted=True)); scrolling.add(page.uid)
+            if told is SCROLLING or told is NEXT_MOVE: waiting.append(dict(e, counted=True, **({'awaited': True} if told is NEXT_MOVE else {}))); stopped.add(page.uid)
             elif not told: waiting.append(dict(e, tries=e.get('tries', 0) + 1))
         self.events = waiting
 
@@ -1688,6 +1688,7 @@ class Predictor:
         self.give_up(e, 'unanswered')
         page.reports_focus = True      # the page tells its focus moves: the tree's own focus, sampled, is not to speak for them
         page.focus_uid = page.focus_name = page.focus_sampled = page.tab_target = page.stepped_over = None
+        page.focus_unknown = True      # NVDA is still where it was: no Tab is taken from its caret, and a key typed into a field has no echo (`on_key`)
         page.held = []
 
     def tell_move_or_lose_it(self, page, snap, node, e):
@@ -1707,7 +1708,7 @@ class Predictor:
             return True
         if e.get('backendNodeId') is not None: page.reports_focus = True      # the browser has said an element took the focus: the tree's own focus, sampled, is not to speak for it while it waits for its node
         snap = self.tree_that_shows(page, e, may_wait=may_wait and not final)
-        if snap is None: return False
+        if snap is None: return NEXT_MOVE
         node = node_of_element(snap, e)
         if node is None:
             snap, node = held_before(page, e)
@@ -1752,7 +1753,7 @@ class Predictor:
         over, after = pair
         if self.tab_target_of(page, over, node_of_element(over, e), e) is not None: return page.last      # NVDA's own Tab went elsewhere (`tab_override`): what is told is not the element that tree shows the focus on
         next_move = next_focus_move(self.moves_heard, e)
-        if next_move is None: return None if may_wait and not e.get('tries') and focus_has_left(after, e) else page.last
+        if next_move is None: return None if may_wait and not e.get('awaited') and focus_has_left(after, e) else page.last
         return over if after['t'] >= next_move['t'] else page.last      # in one millisecond too: the move is what that tree was read for
 
     def tell_dialogs(self, page):
@@ -1782,6 +1783,9 @@ class Predictor:
             if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}
         elif acts_on_the_focus(event): self.return_to_the_browsers_focus(page)
         if event.get('ctrl') or event.get('alt') or event.get('meta') or len(event.get('key') or '') != 1: return
+        if page.focus_unknown:
+            if (event.get('at') or {}).get('editable'): self.record_lost(event, 'unanswered')      # typed into a field NVDA was never brought to
+            return
         self.document_for(page, page.last)      # a sweep may have used the buffer since the last event
         if not (event.get('at') or {}).get('editable') or not self.doc.b.passThrough: return
         import speech.speech
@@ -1834,7 +1838,7 @@ class Predictor:
         focusable node from the caret itself. Asked here of the buffer, over the tree in force at the key, with the focus request caught and what it says discarded: the node it asks for is what the browser's own focus move for this Tab is
         compared with (`tab_override`). Nothing where NVDA does not override: focus mode (its browse-mode scripts are off), no tree in force, nothing focusable that way, or the caret moved by the focus (browseMode.py:1855)."""
         snap = tree_in_force(page.trees, event['t'])
-        if snap is None or page.nvda_focus is not None: return      # `nvda_focus`: the caret is in NVDA's focus, so the key goes on to the page
+        if snap is None or page.nvda_focus is not None or page.focus_unknown: return      # `nvda_focus`: the caret is in NVDA's focus, so the key goes on to the page
         asked = []
         try:
             self.document_for(page, snap)
@@ -1931,7 +1935,7 @@ class Predictor:
         replace is not and the notice opened more than NOTICE_BEFORE_THE_READ_MS after the state began: the page is then still the tree before (A11-606: a notice that opens at the end of the test, as amtrak's and
         nationwide's do, is not what the fleet's NVDA reads). A notice that opens within that time is open when it reads, and replaces the page as any tree does (A11-686). The fullest tree is kept too, for a sweep that finds next to nothing (`retried`)."""
         state = page.state
-        state['seen'] = self.seen_now(); state['trees'] += 1; state['last'] = snap
+        state['seen'] = self.seen_now(); state['held'] = False; state['trees'] += 1; state['last'] = snap
         if not KEY_READS.isdisjoint(snap.get('why') or ()): state['key_read'] = True
         if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
         began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
@@ -1978,14 +1982,19 @@ class Predictor:
 
     def settle_before(self, page, arrived, read_ms=0):
         """Before a tree or a key of the page that came at `arrived` is handled: the state that had gone quiet before it is over, as it is when nothing waits to be handled (`main.idle`). Quiet is more than STATE_QUIET from
-        the last tree's arrival to the start of this one's read; a read that was in flight by then holds the state for BUSY_HOLD at most. A predictor that is behind would otherwise find no page quiet, and sweep no load again (A11-959)."""
+        the last tree's arrival to the start of this one's read; a read that was in flight by then, as this tree's own times or an idle moment (`settle_states`) show, holds the state for BUSY_HOLD at most. A predictor that
+        is behind would otherwise find no page quiet, and sweep no load again (A11-959)."""
         if arrived is None or not page.state: return
-        if arrived - page.state['seen'] - STATE_QUIET > min(read_ms / 1000, BUSY_HOLD): self.end_state(page, 'quiet')
+        hold = BUSY_HOLD if page.state.get('held') else min(read_ms / 1000, BUSY_HOLD)
+        if arrived - page.state['seen'] - STATE_QUIET > hold: self.end_state(page, 'quiet')
 
-    def settle_states(self, now):
-        """Sweep the states whose page has not changed for STATE_QUIET seconds."""
+    def settle_states(self, now, reading=False):
+        """Sweep the states whose page has not changed for STATE_QUIET seconds. While the browser is `reading`, a tree may yet show that a page had not stopped: its state is held, for BUSY_HOLD at most (A11-875)."""
         for page in self.pages.values():
-            if page.state and now - page.state['seen'] > STATE_QUIET: self.end_state(page, 'quiet')
+            if not page.state: continue
+            quiet = now - page.state['seen']
+            if quiet > STATE_QUIET + (BUSY_HOLD if reading else 0): self.end_state(page, 'quiet')
+            elif reading and quiet > STATE_QUIET: page.state['held'] = True
 
     def sweep_dialog(self, page):
         """The first tree at or after the page's report of a dialog that has a dialog in it."""

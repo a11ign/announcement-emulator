@@ -84,6 +84,16 @@ class QuietIsJudgedByWhenThingsCame(Fed):
             self.feed.drained()
             self.assertEqual(self.ended(), expected)
 
+    def test_a_read_an_idle_moment_saw_holds_the_state_though_it_began_after_the_quiet(self):
+        for late in (('page', tab(LOAD + 2), LOAD + 2), ('snap', read(LOAD + 3, 2, links=60), LOAD + 3)):
+            self.new_run()
+            self.come('snap', read(LOAD, 1, links=5), LOAD)
+            self.handled_at = LOAD + predict.STATE_QUIET + 0.1
+            self.feed.tick(lambda: True)
+            self.come(*late)
+            self.assertIsNotNone(self.state())
+            self.assertEqual(self.loads(), [])
+
     def test_the_page_s_clock_says_nothing_of_the_quiet(self):
         self.come('snap', read(LOAD, 1, links=5), LOAD)
         self.come('snap', dict(read(LOAD + 1, 2, links=60), t=9_000_000_000), LOAD + 1)
@@ -170,6 +180,21 @@ class AMoveTheBrowserNeverExplained(Moving):
         self.assertIsNone(self.predictor.pages[1].focus_uid)
 
 
+class AfterAMoveTheBrowserNeverExplained(Moving):
+    def typing(self, t, editable=True): return {'e': 'keydown', 't': t, 'key': 'a', 'page': 1, 'url': URL, 'pageUrl': URL, 'at': {'editable': editable}}
+
+    def test_a_key_typed_into_a_field_is_lost_with_it_and_one_elsewhere_is_no_event_to_tell(self):
+        self.see(window(1000), move(1010, resolution='timeout'), window(1100), self.typing(1110), self.typing(1120, editable=False), window(1200))
+        self.assertEqual(sorted(self.lost()), [(1010, 'unanswered'), (1110, 'unanswered')])
+
+    def test_no_tab_is_taken_from_where_nvda_was_left_until_a_move_is_told_again(self):
+        self.see(window(1000), move(1010, resolution='timeout'), window(1100))
+        page = self.predictor.pages[1]
+        self.assertTrue(page.focus_unknown)
+        with mock.patch.object(self.predictor, 'document_for') as used: self.predictor.tab_from_the_caret(page, tab(1.15))
+        used.assert_not_called()
+
+
 class AMoveShownByTheTreeBeingRead(Moving):
     """The focus goes to `Save` (link 3) while a tree is read, and then on to link 1. The browser's answer comes after that tree was handled."""
     SAVE, ON = 3, 1
@@ -200,6 +225,14 @@ class AMoveShownByTheTreeBeingRead(Moving):
         self.predictor.pages[1].tab_target = {'uid': 2, 't': 1005}
         self.see(window(1500, focus=self.ON))
         self.assertEqual(self.told[0], (1500, self.SAVE))
+
+    def test_what_came_after_a_move_that_waits_is_answered_after_it(self):
+        answered = []
+        with mock.patch.object(self.predictor, 'on_key', side_effect=lambda page, event: answered.append('key')):
+            self.see(window(900), window(1000, focus=self.SAVE), move(1010, element=self.SAVE), dict(tab(1.2), t=1200), window(1400, focus=self.ON))
+            self.assertEqual((self.told, answered), ([], []))
+            self.see(move(1210, element=self.ON), window(1500, focus=self.ON))
+        self.assertEqual((self.told[0], answered), ((1000, self.SAVE), ['key']))
 
     def test_the_next_tree_tells_it_where_that_was_read_before_the_focus_left(self):
         self.assertEqual(self.saved(next_read_at=1300), (1300, self.SAVE))
