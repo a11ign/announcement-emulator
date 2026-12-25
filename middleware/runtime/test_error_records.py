@@ -12,8 +12,8 @@ class Raising:
     sweeping = []
     def __init__(self, **works): self.works = works
     def fail(self, name): raise TypeError(f'{name} broke')
-    def on_page_event(self, event): self.fail('on_page_event')
-    def on_snapshot(self, snap): self.fail('on_snapshot')
+    def on_page_event(self, event, arrived=None): self.fail('on_page_event')
+    def on_snapshot(self, snap, arrived=None): self.fail('on_snapshot')
     def collect_sweeps(self): self.fail('collect_sweeps')
     def restart(self): self.fail('restart')
     def settle_events(self, now): self.fail('idle')
