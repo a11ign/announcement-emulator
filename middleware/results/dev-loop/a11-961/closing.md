@@ -72,12 +72,17 @@ The other five pages get the same verdict as in the table above, 18170 and 18706
 
 ## Why 18657 draws 7 headings now: not found
 
-One local load with every error logged, and the logs of the readings.
+One local load with every error logged, then the saved page's files, the boxes' capture logs and the page server's request log. No further load: the ticket's Decisions allow one.
 
 * **Not missing files (A11-963):** no script, style or data request got a 404. Eight images did, and the snapshot holds none of them on any host.
 * **Not different bytes from the server:** Foresay read the page at 03:48Z on 2026-12-25 in `owner-6`, with 82 headings, and the hash of what the server served it (`served.json`) is the hash for these captures, which began after 05:11Z.
 * **What the load shows:** the page reports no script error and draws 7 headings, though its HTML holds the text of many of the others. Requests to hosts outside the snapshot are refused by the page's content policy, as on every saved page.
-* **Still open:** what differs between Foresay's load, which draws the content, and a plain load or a box's, which does not. The stored fleet pair drew it on 2026-12-22 with worker 0.26.0.
+* **Not a script a box missed:** both boxes were sent all 23 scripts the page names for a current browser, within 2 seconds.
+* **The boxes' page never finished loading:** both new captures of 18657 log `pageLoadTimedOut` (no load event in 30 seconds). The stored pair, on 2026-12-22 with worker 0.26.0, loaded at once, showed the same 7 headings at first and 82 later.
+* **Still open:** what keeps the load event pending on a box, and why the content never draws. The timeout is not a full explanation: my local load fired its load event and drew 7 headings too.
+
+**The load timeout is not only 18657's.** 16 of the 18 new captures of the nine pages log it, 18170's (served by the shared page server) and 18706's among them. None of the 76 stored exam-5 captures does, and neither do the 70 other captures by this worker version that I found on the host (other pages, so not a controlled comparison).
+So the new captures that replaced 18170 and 18706 were also read on pages that had not finished loading. The ticket's Decisions on those two were made without this.
 
 ## The score
 

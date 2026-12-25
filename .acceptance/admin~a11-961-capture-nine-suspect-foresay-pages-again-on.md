@@ -1,6 +1,6 @@
 # A11-961: nine suspect pages captured again, under a rule fixed before the captures
 
-`recapture_verdict.py` says from fleet records alone whether a page's new pair of captures replaces its stored pair. It replaced 18170, 18657 and 18706. Their records stay on the host, named by hash in
+`recapture_verdict.py` says from fleet records alone whether a page's new pair of captures replaces its stored pair. A11-961 replaced 18170 and 18706. It did not replace 18657: the rule said to, and the ticket's Decisions keep its stored records. The replaced records stay on the host, named by hash in
 each round's `host-records.json`. The block needs Python only. It runs the rule's tests, the host-record tests and the CI reader of a changed round, then checks that no record archive changed and that no
 added line holds an address.
 
