@@ -1,0 +1,6 @@
+{
+ "note": "1, 5 and 15 minute load averages of the agents host (16 cores), as `uptime` printed them at the start and the end of each reading, 2026-12-25 (UTC). The base reading's start was taken before it waited about 17 minutes for its turn.",
+ "base": { "pass": 46, "start": { "at": "06:44:14", "load": [18.68, 16.95, 12.49] }, "end": { "at": "07:06:03", "load": [4.27, 5.48, 8.16] } },
+ "calm": { "pass": 47, "start": { "at": "07:52:37", "load": [4.23, 5.16, 4.47] }, "end": { "at": "08:00:53", "load": [2.84, 3.61, 3.95] } },
+ "busy": { "pass": 48, "start": { "at": "08:11:12", "load": [5.96, 4.50, 1.99] }, "end": { "at": "08:16:49", "load": [5.22, 7.62, 4.37] } }
+}
