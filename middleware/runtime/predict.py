@@ -295,7 +295,7 @@ def with_expansion_as_before(before, snap):
     nothing differs; else another tree, and `snap` and its nodes are left as they were, since a Tab stop is told from them."""
     old = by_identity(before)
     nodes = [with_expansion_of(old.get(identity(node)), node) for node in snap['nodes']]
-    if all(node is was for node, was in zip(nodes, snap['nodes'])): return snap
+    if all(node is read for node, read in zip(nodes, snap['nodes'])): return snap
     return index_children(dict(snap, nodes=nodes))
 
 
