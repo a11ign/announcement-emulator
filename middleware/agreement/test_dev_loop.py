@@ -327,7 +327,7 @@ class OneReadingHeldBack(unittest.TestCase):
             done = self.whole_pass(d, killed=3)
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(os.path.join(d, 'out', 'pass.json')) as f: saved = json.load(f)
-            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '15')      # five pages to a worker's browser, without being asked
+            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '25')      # five pages to a worker's browser, without being asked
         self.assertEqual(saved['memoryKills'], 3)
         self.assertIn('processes killed at the memory cap: 3', done.stdout)
 
@@ -402,13 +402,13 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(self.opening(done)[0], f'reading in {A} with 2 shards (default: lowered to WORKERS=2)')
         with tempfile.TemporaryDirectory() as d:
             done = self.whole_pass(d, SHARDS='1', ATOMAUT_BUDGET_JOBS='11')
-            self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 workers, in batches (SHARDS=1)')
-            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '15')
+            self.assertEqual(self.opening(done)[0], f'reading in {A} with 5 workers, in batches (SHARDS=1)')
+            with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '25')
 
     def test_with_no_budget_and_shards_unset_the_batch_path_is_kept(self):
         with tempfile.TemporaryDirectory() as d:
             done = self.whole_pass(d)
-            self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 workers, in batches (default: no budget)')
+            self.assertEqual(self.opening(done)[0], f'reading in {A} with 5 workers, in batches (default: no budget)')
             self.assertNotIn('--jobs=8', done.stdout)
 
     def pressed(self, d, *jobs):
@@ -616,13 +616,16 @@ class OneReadingHeldBack(unittest.TestCase):
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn('another reading is running', done.stderr)
 
-    def test_a_reading_has_one_worker_to_4_gb_of_its_share_at_least_2_at_most_8_and_fewer_when_asked_or_when_the_budget_gave_fewer_jobs(self):
+    def test_a_reading_has_one_worker_to_the_memory_of_a_copy_of_its_share_at_least_2_at_most_8_and_fewer_when_asked_or_when_the_budget_gave_fewer_jobs(self):
         with open(SCRIPT) as f: script = f.read()
         picking = script[script.index('pick_workers() {'):script.index('\n}', script.index('pick_workers() {')) + 2]
-        picked = lambda share, **asked: subprocess.run(['sh', '-c', f'. "{BUDGET}"; GIB={GIB}; CGROUP=/nowhere; cat() {{ echo {share * GIB}; }}\n{picking}\npick_workers'], capture_output=True, text=True,
+        picked = lambda share, then='pick_workers', **asked: subprocess.run(['sh', '-c', f'. "{BUDGET}"; GIB={GIB}; CGROUP=/nowhere; cat() {{ echo {share * GIB}; }}\n{picking}\n{then}'], capture_output=True, text=True,
                                                        env={**{k: v for k, v in os.environ.items() if k != 'WORKERS' and not k.startswith('ATOMAUT_')}, 'PATH': path_without_atomaut(), **asked}).stdout.strip()
-        self.assertEqual((picked(4), picked(14), picked(30), picked(14, WORKERS='1'), picked(14, WORKERS='16')), ('2', '3', '7', '1', '3'))
-        self.assertEqual((picked(36), picked(60), picked(60, ATOMAUT_BUDGET_JOBS='6'), picked(14, ATOMAUT_BUDGET_JOBS='6'), picked(60, ATOMAUT_BUDGET_JOBS='12', WORKERS='5')), ('8', '8', '6', '3', '5'))
+        self.assertEqual((picked(4), picked(14), picked(16), picked(14, WORKERS='1'), picked(14, WORKERS='16')), ('2', '6', '7', '1', '6'))
+        self.assertEqual((picked(36), picked(60), picked(60, ATOMAUT_BUDGET_JOBS='6'), picked(14, ATOMAUT_BUDGET_JOBS='12'), picked(60, ATOMAUT_BUDGET_JOBS='12', WORKERS='5')), ('8', '8', '6', '6', '5'))
+        # the batch path here and a round reader's `budget_workers` take the one figure budget.sh names
+        other = 'COPY_MIB=4096; '
+        self.assertEqual((picked(16, then=other + 'pick_workers'), picked(16, then=other + 'budget_workers', ATOMAUT_BUDGET_JOBS='8', ATOMAUT_BUDGET_MEMORY=str(16 * GIB))), ('4', '4'))
 
 class SpoiledReading(unittest.TestCase):
     """A11-627: a runtime killed at the memory cap left the rest of its worker's pages without predictions, and the pass was scored all the same, 5 to 7 points down."""

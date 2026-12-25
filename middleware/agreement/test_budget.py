@@ -120,9 +120,9 @@ class BudgetWorkers(unittest.TestCase):
     def test_the_jobs_the_board_gives_are_the_count(self):
         self.assertEqual(self.workers(ATOMAUT_BUDGET_JOBS='5'), '5')
 
-    def test_one_worker_to_each_4_gib_of_the_budgets_memory_at_least_one(self):
+    def test_one_worker_to_each_copy_of_the_budgets_memory_at_least_one(self):
         self.assertEqual((self.workers(ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(8 * GIB)), self.workers(ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(GIB)),
-                          self.workers(ATOMAUT_BUDGET_JOBS='2', ATOMAUT_BUDGET_MEMORY=str(64 * GIB))), ('2', '1', '2'))
+                          self.workers(ATOMAUT_BUDGET_JOBS='2', ATOMAUT_BUDGET_MEMORY=str(64 * GIB))), ('3', '1', '2'))
 
     def test_never_more_than_eight(self):
         self.assertEqual(self.workers(ATOMAUT_BUDGET_JOBS='16'), '8')
