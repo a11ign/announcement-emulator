@@ -8,7 +8,7 @@ One run fixes, measures, and fixes again, against the fleet captures already com
 
 ## Page servers and ports (A11-873)
 
-**Leave these ports alone: 18500-18541 (exam 4, `production-exam-4-a11-765`) and 18600-18719 (exam 5, `production-exam-5`).** A run that serves those homes for work of its own takes ports from 19000-19999 (19500 and 19600, say) and passes `frozen_pages.py serve` an `--out` file of its own, so that the home's `serve.json` keeps the recorded ports. 20000 and up is not free: `dev_loop.sh` takes its download mirror's port there.
+**Leave these ports alone: 18500-18541 (exam 4, `production-exam-4-a11-765`) and 18600-18719 (exam 5, `production-exam-5`).** A run that serves those homes for work of its own takes ports from 19000-19999 (19500 and 19600, say) and passes `frozen_pages.py serve` an `--out` file of its own, so that the home's `serve.json` keeps the recorded ports. Above 32768 is where the kernel gives ports from, and `dev_loop.sh` takes its download mirror's port there.
 
 A pass that finds a port of these held does not fail at once. A server that answers every recorded request of the pages the pass reads as the pass's working tree would (status, content type, content security policy, body) is borrowed, named, and left running: the browser gets the same bytes from the same address, so the figure is not changed. Anything else is waited for, 10 minutes for each home (`DEV_LOOP_PORT_WAIT`, in seconds), with its PID, command and systemd unit named; then the pass ends with exit 1 before any reading. A reading during which a borrowed server was replaced or stopped is not kept.
 
@@ -21,13 +21,23 @@ A pass that finds a port of these held does not fail at once. A server that answ
 
 ## Waiting for a reading's turn (A11-947)
 
-One reading runs at a time on this host. **Call `dev_loop.sh` directly, with `--wait <seconds>` where another may be reading** (`dev_loop.sh <out> --only ... --wait 1800`). Never put it under `atomaut budget run`, and never write a `flock` of your own round it: a run that waits inside a lease holds the cores and memory that the running reading needs.
+**At most two readings run at once on this host, with no more than 6 shards together** (below). **Call `dev_loop.sh` directly, with `--wait <seconds>` where another may be reading** (`dev_loop.sh <out> --only ... --wait 1800`). Never put it under `atomaut budget run`, and never write a `flock` of your own round it: a run that waits inside a lease holds the cores and memory that a running reading needs.
 
 * The script waits for its turn **before** it asks the board for anything, and says whose reading it waits for (ticket, PID, command, how long). It then asks for its own lease, `foresay-reading`, starting with no fewer than 2 jobs for `--only` and 4 for `--full`.
 * **What the lease holds follows the shards** (A11-947): one job and `COPY_MIB` of memory (`middleware/agreement/budget.sh`, 2304 MB since [A11-940](a11-940/step-2.md)) to each shard. There are as many shards as pages read (for `--only`, the pages asked for and the guard pages), at most 8, and fewer where `WORKERS` or `SHARDS` take fewer: 8 shards ask for 18 GB, 2 (`SHARDS=2`) for 4.5 GB. Do not name a memory figure yourself. Where the board grants fewer jobs, the memory falls with them and the reading takes that many shards.
-* `--wait 0`, the default, is refused at once (status 2) while another reading runs. A wait that runs out ends with 75, and nothing was read.
+* `--wait 0`, the default, is refused at once (status 2) where the reading cannot start now. A wait that runs out ends with 75, and nothing was read.
 * Started inside a lease while another reading runs, it ends at once with status 2 and the holder's name, whatever `--wait` says. `production_exam.sh read` does the same, with status 1.
 * Without `atomaut` (CI, another host) it waits the same way and reads with no lease.
+
+### Two at once
+
+The limit is `READINGS_AT_ONCE` (2) and `SHARDS_AT_ONCE` (6) in `middleware/agreement/reading_turn.py`, the one place for both. 6 is the number of shards that was proved ([`a11-947/proof.md`](a11-947/proof.md)); a later proof may raise it.
+
+* **The first reading takes what it takes** (up to 8 shards). A second starts beside it only where at least 2 of the 6 are left, and takes no more than those. A reading of 5 or more shards therefore runs alone. **Give `SHARDS=3` to an `--only` run** so that another can read beside it.
+* **What runs alone:** a `--full` pass (it is never narrowed: it waits), `production_exam.sh read` (held-out evidence), `unexplained_split.sh`, and `follow_service.py`'s restart.
+* **Each reading has its own `DEV_LOOP_HOME`.** A second one in the same home waits.
+* **A script from before two could run** (a branch without this) never reads beside another: the second slot is taken only beside a reading that wrote its line in the lock file.
+* **What the two share:** builds from one working tree take turns. A page server that a reading starts for an exam's home runs in a scope of its own and ends itself once no reading uses it. Where the other reading's server answers differently from this working tree, the reading gives its lease back and waits to be alone. Older passes are tidied only when no other reading runs. A reading that starts beside another is slowed at twice its leased memory.
 
 **How long a pass takes is said, not guessed.** As it starts, `dev_loop.sh` (and [`replay_pass.sh`](replay.md)) says how long the pass is expected to take and the time it should end, from the last pass's time a page and the cores it has (`pass_time.py`; the figures are in `~/.local/share/a11ign/dev-loop-pass-times.json`, one file for every loop home). Until a pass of that kind has been timed it says that it is not known. A file of figures that cannot be read is named, with the reason, and left as it is for you to repair or remove; the pass goes on. **Do not wrap either script in a `timeout`**: a guess that is too short loses the pass.
 

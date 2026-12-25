@@ -1,19 +1,32 @@
-"""A11-947: a reading waits for its turn BEFORE it asks the board for a lease, so that one that waits holds no cores and no memory. dev_loop.sh's start; the lock itself is still taken by the run, in one place.
+"""A11-947: a reading waits for its turn BEFORE it asks the board for a lease, so that one that waits holds no cores and no memory. dev_loop.sh's start; the locks themselves are still taken by the run, in one place.
 
-    python3 reading_turn.py holder <lock>                                                  who holds the lock, in words
+READINGS_AT_ONCE readings run at once, each in a slot: `<lock>` is slot 1 and `<name>-2.lock` slot 2. Slot 2 is taken only beside a reading whose slot-1 file holds its PID and its shards: code from before two could run empties that
+file, and its browser may be heard by another. The two have no more than SHARDS_AT_ONCE shards together: the second takes what the first leaves. What must be alone (`--alone`: a full pass, which is not narrowed) waits for both
+slots; the exam's readings take both, slot 1 first. Two readings never share a DEV_LOOP_HOME: each holds `<home>/reading.lock` too.
+
+    python3 reading_turn.py holder <lock>...                                               who holds the locks, in words
+    python3 reading_turn.py held <lock>...                                                 exit 0 when any of them is held
+    python3 reading_turn.py beside <lock>                                                  prints the shards left for a second reading; exit 1 when none may start beside slot 1's holder
+    python3 reading_turn.py promote <pid> <shards>                                         (slot 2's reading) waits for slot 1 on descriptor 9, writes <pid> <shards> there and lets slot 2 (descriptor 8) go
     python3 reading_turn.py jobs                                                           the most jobs a reading takes (WORKERS, SHARDS)
-    python3 reading_turn.py start <lock> --wait <seconds> --min-jobs <n> --copy-mib <n> [--pages <n>] -- <command>...
-                                                                                          waits for the lock to be free, then runs the command under a lease of its own:
+    python3 reading_turn.py start <lock> --home <dir> --wait <seconds> --min-jobs <n> --copy-mib <n> [--pages <n>] [--alone] -- <command>...
+                                                                                          waits for a slot and the home to be free, then runs the command under a lease of its own:
                                                                                           a job and --copy-mib of memory to each shard, no more shards than --pages
 
-`start` ends with the command's status; with 2 where a reading runs and it may not wait (`--wait 0`, or its caller holds a lease); with 75 where the wait ran out. It only looks at the lock: the command takes it, and ends
-with LOST_TURN where another reading took it meanwhile. That gives the lease back and the wait goes on, with the time that is left."""
-import argparse, ctypes, fcntl, os, shutil, signal, subprocess, sys, time
+`start` ends with the command's status; with 2 where a reading runs and it may not wait (`--wait 0`, or its caller holds a lease); with 75 where the wait ran out. It only looks at the locks: the command takes them, and ends
+with LOST_TURN where another reading took its turn meanwhile, or with NEEDS_ALONE where it cannot read beside the one that runs. That gives the lease back and the wait goes on, with the time that is left."""
+import argparse, contextlib, ctypes, fcntl, os, shutil, signal, subprocess, sys, time
 
 LOOK_SECONDS = 5
 NOT_YOURS = 2
 RAN_OUT = 75
 LOST_TURN = 76
+NEEDS_ALONE = 77
+# the limit, in this one place: how many readings, and how many shards they have together. 6 is what was proved (results/dev-loop/a11-947): a later proof may raise it
+READINGS_AT_ONCE = 2      # 1 or 2
+SHARDS_AT_ONCE = 6
+FEWEST_BESIDE = 2      # one shard would be dev_loop.sh's batch path, whose workers follow the memory
+HOME_LOCK = 'reading.lock'
 # set for every command started from here, so that dev_loop.sh never starts itself through this again (A11-740 was such a loop). WAITS: this script stays above the command, which ends with LOST_TURN; ONCE: nothing does
 STARTED = 'DEV_LOOP_TURN'
 WAITS, ONCE = 'waits', 'once'
@@ -37,6 +50,44 @@ def is_held(lock):
 
 def read(path):
     with open(path, 'rb') as f: return f.read().decode('utf-8', 'replace')
+
+
+def second_of(lock): return f'{lock.removesuffix(".lock")}-2.lock'
+
+
+def wanted_of(lock): return f'{lock.removesuffix(".lock")}-alone.lock'      # held, shared, by what waits to be alone: nothing new joins meanwhile, or it could wait for ever
+
+
+@contextlib.contextmanager
+def every_slot(lock):
+    """For what must be alone: yields whether both slots were taken, without waiting, and holds them meanwhile."""
+    os.makedirs(os.path.dirname(lock), exist_ok=True)
+    with open(lock, 'a', encoding='utf-8') as first, open(second_of(lock), 'a', encoding='utf-8') as second:
+        try:
+            for f in (first, second): fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: yield False
+        else: yield True
+
+
+def room_beside(lock):
+    """The shards a second reading may take beside slot 1's holder. 0 where none may start: the file does not hold the PID of a process that has the lock, and its shards."""
+    if READINGS_AT_ONCE < 2 or (os.path.exists(wanted_of(lock)) and is_held(wanted_of(lock))): return 0
+    try:
+        status = os.stat(lock)
+        pid, shards = map(int, read(lock).split()[:2])
+        if not holds(pid, (status.st_dev, status.st_ino)): return 0
+    except (OSError, ValueError): return 0
+    left = SHARDS_AT_ONCE - shards
+    return left if left >= FEWEST_BESIDE else 0
+
+
+def in_the_way(lock, home, alone=False):
+    """The held locks that keep a reading in `home` from starting now; none where it may start. `alone`: it may not read beside another."""
+    home_lock = os.path.join(home, HOME_LOCK)
+    held = [path for path in (home_lock, lock, second_of(lock)) if is_held(path)]
+    if alone or home_lock in held: return held
+    if second_of(lock) not in held and (lock not in held or room_beside(lock)): return []
+    return held      # slot 2 alone held: its reading is about to take slot 1 (`promote`), and is waited for
 
 
 def holds(pid, wanted):
@@ -83,25 +134,44 @@ def holder(lock):
     except (OSError, ValueError, IndexError): return None, UNKNOWN
 
 
+def holders(locks):
+    """(their PIDs, the words for them) of the held ones among `locks`, each reading named once."""
+    held = [path for path in locks if is_held(path)] or locks[:1]      # none held by now: the first still gets words
+    named = {words: pid for pid, words in map(holder, held)}      # by the words: a reading holds its home's lock and a slot, and is one reading
+    return tuple(named.values()), ' and '.join(named)
+
+
 def say(text): print(f'dev_loop.sh: {text}', file=sys.stderr, flush=True)
 
 
-def wait_for_turn(lock, limit, waited):
-    """Looks until the lock is free, and returns the seconds waited so far, `waited` among them. It ends the run where it may not wait, or has waited `limit` seconds."""
-    told = ()      # the holder last named, by PID: not None, which is a holder that cannot be seen and is named once too
+@contextlib.contextmanager
+def wanting_alone(lock, alone):
+    """Says, while the block runs, that a reading waits to be alone."""
+    if not alone:
+        yield
+        return
+    os.makedirs(os.path.dirname(lock), exist_ok=True)
+    with open(wanted_of(lock), 'a', encoding='utf-8') as f:
+        fcntl.flock(f, fcntl.LOCK_SH)
+        yield
+
+
+def wait_for_turn(lock, home, limit, waited, alone):
+    """Looks until a reading may start, and returns the seconds waited so far, `waited` among them. It ends the run where it may not wait, or has waited `limit` seconds."""
+    told = None      # the holders last named, by PID
     began = time.monotonic() - waited
-    while is_held(lock):
-        pid, words = holder(lock)
+    while blocking := in_the_way(lock, home, alone):
+        pids, words = holders(blocking)
         left = limit - (time.monotonic() - began)
         if not limit:
-            say(f'another reading is running: one at a time: {words}. `--wait <seconds>` waits for its turn')
+            say(f'another reading is running: {words}. `--wait <seconds>` waits for its turn')
             sys.exit(NOT_YOURS)
         if left <= 0:
             say(f'waited {limit} s for its turn, and another reading still runs: {words}. Nothing was read')
             sys.exit(RAN_OUT)
-        if pid != told:
+        if pids != told:
             say(f'waiting for its turn, at most {limit} s: {words}')
-            told = pid
+            told = pids
         time.sleep(min(LOOK_SECONDS, left))
     return time.monotonic() - began
 
@@ -144,10 +214,17 @@ def hand_over(command):
     os.execvpe(command[0], command, {**os.environ, STARTED: ONCE})
 
 
-def start(lock, wait, min_jobs, copy_mib, pages, command):
+def promote(pid, shards):
+    """Slot 2's reading takes slot 1 once it is free, so that a later reading finds it there and takes slot 2, and code from before two could run does not."""
+    fcntl.flock(9, fcntl.LOCK_EX)
+    with open(f'{PROC}/self/fd/9', 'w', encoding='utf-8') as f: print(pid, shards, file=f)
+    fcntl.flock(8, fcntl.LOCK_UN)
+
+
+def start(lock, home, wait, min_jobs, copy_mib, pages, command, alone=False):
     if any(os.environ.get(name) for name in IN_A_LEASE):
-        if is_held(lock):
-            say(f'another reading is running: {holder(lock)[1]}. This run is inside a lease (`atomaut budget run`), and nothing is waited for while one is held: '
+        if blocking := in_the_way(lock, home, alone):
+            say(f'another reading is running: {holders(blocking)[1]}. This run is inside a lease (`atomaut budget run`), and nothing is waited for while one is held: '
                 'run dev_loop.sh outside it, with `--wait <seconds>`, and it asks for its own')
             return NOT_YOURS
         hand_over(command)
@@ -155,28 +232,40 @@ def start(lock, wait, min_jobs, copy_mib, pages, command):
     jobs = min(jobs_to_ask(), pages or MOST_JOBS)      # one job to a shard, and no shard without a page
     waited = 0
     while True:
-        waited = wait_for_turn(lock, wait, waited)
+        with wanting_alone(lock, alone): waited = wait_for_turn(lock, home, wait, waited, alone)
         if not atomaut and not wait: hand_over(command)      # CI, another host: no lease, and no second wait to stay for
-        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={jobs}', f'--min-jobs={min(min_jobs, jobs)}', f'--memory={jobs * copy_mib}M', '--'] if atomaut else []
+        asked = min(jobs, room_beside(lock)) if is_held(lock) else jobs      # beside another reading, no more than it leaves
+        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={asked}', f'--min-jobs={min(min_jobs, asked)}', f'--memory={asked * copy_mib}M', '--'] if atomaut else []
         status = run_child([*lease, *command])
-        if status != LOST_TURN: return status
-        say('another reading took the turn first: the lease is given back')
+        if status not in (LOST_TURN, NEEDS_ALONE): return status
+        alone = alone or status == NEEDS_ALONE
+        say(('this reading cannot run beside the one that does' if status == NEEDS_ALONE else 'another reading took the turn first') + ': the lease is given back')
 
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='verb', required=True)
-    h = sub.add_parser('holder'); h.add_argument('lock')
+    for verb in ('holder', 'held'): sub.add_parser(verb).add_argument('locks', nargs='+')
+    sub.add_parser('beside').add_argument('lock')
+    m = sub.add_parser('promote'); m.add_argument('pid', type=int); m.add_argument('shards', type=int)
     sub.add_parser('jobs')
-    s = sub.add_parser('start'); s.add_argument('lock'); s.add_argument('--wait', type=int, required=True); s.add_argument('--min-jobs', type=int, required=True); s.add_argument('--copy-mib', type=int, required=True); s.add_argument('--pages', type=int); s.add_argument('command', nargs='+')
+    s = sub.add_parser('start'); s.add_argument('lock'); s.add_argument('--home', required=True); s.add_argument('--wait', type=int, required=True); s.add_argument('--min-jobs', type=int, required=True); s.add_argument('--copy-mib', type=int, required=True); s.add_argument('--pages', type=int); s.add_argument('--alone', action='store_true'); s.add_argument('command', nargs='+')
     a = ap.parse_args(argv)
     if a.verb == 'holder':
-        print(holder(a.lock)[1])
+        print(holders(a.locks)[1])
         return 0
+    if a.verb == 'held': return 0 if any(map(is_held, a.locks)) else 1
+    if a.verb == 'beside':
+        left = room_beside(a.lock)
+        print(left)
+        return 0 if left else 1
+    if a.verb == 'promote':
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+        return promote(a.pid, a.shards)
     if a.verb == 'jobs':
         print(jobs_to_ask())
         return 0
     signal.signal(signal.SIGINT, signal.SIG_DFL)      # an interrupted wait ends as a signal does, without a traceback
-    return start(a.lock, a.wait, a.min_jobs, a.copy_mib, a.pages, a.command)
+    return start(a.lock, a.home, a.wait, a.min_jobs, a.copy_mib, a.pages, a.command, a.alone)
 
 
 if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

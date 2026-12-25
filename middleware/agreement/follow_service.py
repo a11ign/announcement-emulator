@@ -5,11 +5,12 @@ command (frozen-pages-follow.conf.in), so it has no timer of its own.
     python3 follow_service.py write-units <options>    render the service's unit, this follower's and the drop-in (`frozen_pages.sh service-install`)
 
 The server is restarted only for a change of a file it loaded (serve.json's `server.files`) or of the unit template. Any other commit moves the checkout alone. It never restarts while a fleet job is queued or running, a box is leased,
-a reading holds the reading lock, or the service answered a request in the quiet window; an answer it cannot read counts as in use."""
-import argparse, contextlib, datetime, fcntl, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
+a reading holds a slot of the reading lock, or the service answered a request in the quiet window; an answer it cannot read counts as in use."""
+import argparse, datetime, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import reading_turn      # noqa: E402
 import served_by      # noqa: E402
 
 CHECKOUT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -125,16 +126,6 @@ def recent_requests(o):
     return f'the service answered {count} requests in the last {o.quiet_seconds} s' if count else None
 
 
-@contextlib.contextmanager
-def reading_lock(path):
-    """The lock dev_loop.sh and the exam's readings take, without waiting: yields whether it was taken."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'a', encoding='utf-8') as f:
-        try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError: yield False
-        else: yield True
-
-
 def uses(o, checks):
     """What is using the server, by the checks given. A check that cannot be read says so, and counts."""
     found = []
@@ -223,7 +214,7 @@ def record_failure(o, target, why):
 def move(o, current, target):
     refused = why_refused(o, target)
     if refused: return record_failure(o, target, f'its code does not serve the snapshots, and nothing was stopped: {refused}')
-    with reading_lock(o.lock) as taken:
+    with reading_turn.every_slot(o.lock) as taken:
         if not taken: return wait_for(o, current, target, ['a reading holds the reading lock'])
         found = uses(o, OUTSIDE)      # again: the checks of the new code take a while
         if found: return wait_for(o, current, target, found)
@@ -253,7 +244,7 @@ def follow(o):
     if state.get('failed') == target:
         say(f'{target[:8]} failed before and is not tried again until {o.ref} moves: {state["why"]}')
         return 1
-    with reading_lock(o.lock) as free:
+    with reading_turn.every_slot(o.lock) as free:
         found = [] if free else ['a reading holds the reading lock']
     found += uses(o, OUTSIDE)
     if found: return wait_for(o, current, target, found)

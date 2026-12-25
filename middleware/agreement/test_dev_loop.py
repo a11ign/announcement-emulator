@@ -198,14 +198,17 @@ class TwoSnapshotHomes(unittest.TestCase):
         self.assertNotIn('reading in', done.stdout)
 
     def test_the_run_starts_a_server_on_the_first_port_of_the_homes_serve_json_and_stops_it_when_it_ends(self):
-        import urllib.request
+        import socket, time
         port = self.free_port()
         with tempfile.TemporaryDirectory() as d:
             done, home = self.run_pass(d, {'bind': '127.0.0.1', 'pages': [{'address': 'https://exam.test/', 'port': port, 'path': '/', 'url': f'http://127.0.0.1:{port}/'}]})
             with open(os.path.join(d, 'out.unfinished', f'serve-{self.HOME}.log')) as f: started = f.read()      # no page is read, so the pass is not finished
+            # the server ends itself once no reading holds the home (A11-947): waited for while the home is still there
+            deadline = time.monotonic() + 30
+            while os.path.exists(os.path.join(home, 'serve.pid')) and time.monotonic() < deadline: time.sleep(0.2)
+            self.assertFalse(os.path.exists(os.path.join(home, 'serve.pid')), 'the run\'s own server is still running')
+            with socket.socket() as s: self.assertNotEqual(s.connect_ex(('127.0.0.1', port)), 0)
         self.assertIn('ready 1 pages', started)
-        with self.assertRaises(OSError): urllib.request.urlopen(f'http://127.0.0.1:{port}/', timeout=3)      # the run's own server is gone with the run
-        self.assertFalse(os.path.exists(os.path.join(home, 'serve.pid')))
 
 
 class OneReadingHeldBack(unittest.TestCase):

@@ -5,6 +5,7 @@ A pass is a reading (`readings/pass-<n>`) with the out folders that name it, or 
 recordings, working files and logs are removed (`removable`): the figures, `pass.json`, `scored/` and anything unknown stay. Symlinks are never followed."""
 import collections, contextlib, dataclasses, datetime, fcntl, glob, json, os, re, shutil, stat, sys, time
 
+import reading_turn
 import tidy_disk
 import tidy_keeps
 from only_pages import last_full_file
@@ -30,7 +31,7 @@ OUT_NAMES = ('work', 'replay-work', 'replayed', 'units', os.path.join('only', '*
 TIDIED = 'tidy.json'      # in a home whose first removal was made (or that never had one to make): a pass's own end tidies only there
 KEEP_FILE = 'keep'
 REPLAY_SCRIPT = 'replay_pass.sh'
-LOCK = os.path.join('.local', 'share', 'a11ign', 'dev-loop-reading.lock')      # dev_loop.sh's: one reading at a time on this host
+LOCK = os.path.join('.local', 'share', 'a11ign', 'dev-loop-reading.lock')      # dev_loop.sh's slot 1; reading_turn.py holds the second beside it
 
 
 @dataclasses.dataclass
@@ -428,15 +429,9 @@ def mark_tidied(folder, *keys):
     with open(os.path.join(folder, TIDIED), 'w', encoding='utf-8') as f: json.dump(marks, f); f.write('\n')
 
 
-@contextlib.contextmanager
 def reading_lock():
-    """Yields whether the lock of the host's one reading was taken, without waiting."""
-    path = os.path.join(os.path.expanduser('~'), LOCK)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'a', encoding='utf-8') as f:
-        try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError: yield False
-        else: yield True
+    """Yields whether no reading runs and none can start meanwhile, without waiting."""
+    return reading_turn.every_slot(os.path.join(os.path.expanduser('~'), LOCK))
 
 
 def after_pass_home(home):
