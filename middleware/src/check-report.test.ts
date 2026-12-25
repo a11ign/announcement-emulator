@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -69,6 +69,38 @@ test("a flag the suite is not built to raise is counted and printed and does not
   assert.equal(flagged.status, 0, flagged.stderr); assert.match(flagged.stdout, /1 flag\(s\) the suite is not built to raise for that test: a page: unheard-error/);
   const unsaid = check(...Object.values(report([{ title: "a page", data: { ...ok, treeSource: "extension" } }], 5)));
   assert.equal(unsaid.status, 1); assert.match(unsaid.stderr, /does not say its tree came through the DevTools port/);
+});
+
+/** `path`'s report with one more test, whose one result has `status` and no attachments. */
+function withSilentTest(path: string, status: string): string {
+  const written = JSON.parse(readFileSync(path, "utf8"));
+  written.suites.push({ specs: [{ title: "a test with no speech", tests: [{ results: [{ status, attachments: [] }] }] }] });
+  writeFileSync(path, JSON.stringify(written));
+  return path;
+}
+
+test("a test skipped before it started is counted and not held to speech, and one that ran without speech fails", () => {
+  const ok = { treeSource: "devtools", predictedSpeech: speech, sweeps: sweep };
+  const started = () => report([{ title: "the cookie panel opens", data: { ...ok, flags: [{ flag: "silent-dialog" }] } }], 5);
+  const skipped = started();
+  const passed = check(withSilentTest(skipped.report, "skipped"), skipped.run);
+  assert.equal(passed.status, 0, passed.stderr);
+  assert.match(passed.stdout, /^1 tests, .*a page load for 1 of 1 tests, tree through the DevTools port; 1 skipped before they started/);
+  const ran = started();
+  const failed = check(withSilentTest(ran.report, "passed"), ran.run);
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /a test with no speech: no predicted-speech attachments/);
+});
+
+test("a test that skipped itself, and so has its attachments, is held to them", () => {
+  const { report: path, run } = report([{ title: "a page", data: { treeSource: "extension", predictedSpeech: speech, sweeps: sweep } }], 5);
+  const written = JSON.parse(readFileSync(path, "utf8"));
+  written.suites[0].specs[0].tests[0].results[0].status = "skipped";
+  writeFileSync(path, JSON.stringify(written));
+  const result = check(path, run);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /a page: the output does not say its tree came through the DevTools port/);
+  assert.doesNotMatch(result.stdout, /skipped before they started/);
 });
 
 test("a run in which most tests have no page load fails", () => {
