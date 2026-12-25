@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/bundle -t middleware/bundle   (from the repository root)
 
 The inputs of the runtime bundle: one file holds the pins, and the archive it is made into is the same bytes for the same files."""
-import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile, time, unittest
+import hashlib, json, os, pathlib, re, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -61,6 +61,28 @@ class Pins(unittest.TestCase):
             script = f'sha256() {{ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d" " -f1; else shasum -a 256 "$1" | cut -d" " -f1; fi; }}\nW={d}; PBS_SHA={"0" * 64}; PBS_RELEASE=r; TRIPLE=t\n{check}\necho unpacked'
             ran = subprocess.run(['sh', '-c', script], capture_output=True, text=True)
         self.assertEqual(ran.returncode, 1); self.assertIn('is not the pinned build', ran.stderr); self.assertNotIn('unpacked', ran.stdout)
+
+    def test_a_download_whose_connection_hangs_is_given_up_and_made_again(self):
+        """The function build.sh downloads with, against a server that never answers its first connection."""
+        text = (ROOT / 'middleware/bundle/build.sh').read_text()
+        download = next(l for l in text.splitlines() if l.startswith('download() {'))
+        with socket.create_server(('127.0.0.1', 0)) as server, tempfile.TemporaryDirectory() as d:
+            taken = []
+
+            def serve():
+                taken.append(server.accept()[0])      # held open, never answered
+                second = server.accept()[0]; taken.append(second)
+                second.recv(4096); second.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nwhole')
+            threading.Thread(target=serve, daemon=True).start()
+            out = pathlib.Path(d, 'file')
+            script = f'set -eu; STALL_SECONDS=1; {download}\ndownload "$1" "$2"'
+            subprocess.run(['sh', '-c', script, 'sh', f'http://127.0.0.1:{server.getsockname()[1]}/', str(out)], check=True, timeout=30, capture_output=True)
+            for connection in taken: connection.close()
+            self.assertEqual((out.read_bytes(), len(taken)), (b'whole', 2))
+
+    def test_the_build_downloads_with_nothing_but_that_function(self):
+        lines = (ROOT / 'middleware/bundle/build.sh').read_text().splitlines()
+        self.assertEqual([l for l in lines if re.search(r'(^|[;|&{(]\s*)\s*(curl|wget) ', l) and not l.startswith('download() {')], [])
 
     def test_the_chromium_files_are_the_seven_the_tables_are_made_from(self):
         files = subprocess.run(['sh', '-c', f'. "{ROOT}/pins.env"; echo $CHROMIUM_FILES'], capture_output=True, text=True, check=True).stdout.split()
