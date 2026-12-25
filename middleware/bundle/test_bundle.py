@@ -118,7 +118,7 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo c291cmNl > "$2"; shift; done""",
                                  env={**os.environ, 'PATH': f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}, timeout=60, capture_output=True, text=True)
             self.assertIn('is not the pinned build', run.stderr)
             curls = noted.read_text().splitlines()
-            self.assertEqual(['chromium.googlesource.com' in curl for curl in curls], [True] * 7 + [False])
+            self.assertEqual([curl.endswith('?format=TEXT') for curl in curls], [True] * 7 + [False])
             self.assertIn('python-build-standalone', curls[-1])
             for curl in curls: self.assertRegex(curl, r'--speed-limit 1024 --speed-time 20 --retry 8 ')
 
