@@ -2,7 +2,9 @@
 
     python3 reading_turn.py holder <lock>                                                  who holds the lock, in words
     python3 reading_turn.py jobs                                                           the most jobs a reading takes (WORKERS, SHARDS)
-    python3 reading_turn.py start <lock> --wait <seconds> --min-jobs <n> -- <command>...   waits for the lock to be free, then runs the command under a lease of its own
+    python3 reading_turn.py start <lock> --wait <seconds> --min-jobs <n> --copy-mib <n> [--pages <n>] -- <command>...
+                                                                                          waits for the lock to be free, then runs the command under a lease of its own:
+                                                                                          a job and --copy-mib of memory to each shard, no more shards than --pages
 
 `start` ends with the command's status; with 2 where a reading runs and it may not wait (`--wait 0`, or its caller holds a lease); with 75 where the wait ran out. It only looks at the lock: the command takes it, and ends
 with LOST_TURN where another reading took it meanwhile. That gives the lease back and the wait goes on, with the time that is left."""
@@ -142,7 +144,7 @@ def hand_over(command):
     os.execvpe(command[0], command, {**os.environ, STARTED: ONCE})
 
 
-def start(lock, wait, min_jobs, command):
+def start(lock, wait, min_jobs, copy_mib, pages, command):
     if any(os.environ.get(name) for name in IN_A_LEASE):
         if is_held(lock):
             say(f'another reading is running: {holder(lock)[1]}. This run is inside a lease (`atomaut budget run`), and nothing is waited for while one is held: '
@@ -150,12 +152,12 @@ def start(lock, wait, min_jobs, command):
             return NOT_YOURS
         hand_over(command)
     atomaut = shutil.which('atomaut')
-    jobs = jobs_to_ask()
+    jobs = min(jobs_to_ask(), pages or MOST_JOBS)      # one job to a shard, and no shard without a page
     waited = 0
     while True:
         waited = wait_for_turn(lock, wait, waited)
         if not atomaut and not wait: hand_over(command)      # CI, another host: no lease, and no second wait to stay for
-        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={jobs}', f'--min-jobs={min(min_jobs, jobs)}', '--'] if atomaut else []
+        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={jobs}', f'--min-jobs={min(min_jobs, jobs)}', f'--memory={jobs * copy_mib}M', '--'] if atomaut else []
         status = run_child([*lease, *command])
         if status != LOST_TURN: return status
         say('another reading took the turn first: the lease is given back')
@@ -165,7 +167,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='verb', required=True)
     h = sub.add_parser('holder'); h.add_argument('lock')
     sub.add_parser('jobs')
-    s = sub.add_parser('start'); s.add_argument('lock'); s.add_argument('--wait', type=int, required=True); s.add_argument('--min-jobs', type=int, required=True); s.add_argument('command', nargs='+')
+    s = sub.add_parser('start'); s.add_argument('lock'); s.add_argument('--wait', type=int, required=True); s.add_argument('--min-jobs', type=int, required=True); s.add_argument('--copy-mib', type=int, required=True); s.add_argument('--pages', type=int); s.add_argument('command', nargs='+')
     a = ap.parse_args(argv)
     if a.verb == 'holder':
         print(holder(a.lock)[1])
@@ -174,7 +176,7 @@ def main(argv):
         print(jobs_to_ask())
         return 0
     signal.signal(signal.SIGINT, signal.SIG_DFL)      # an interrupted wait ends as a signal does, without a traceback
-    return start(a.lock, a.wait, a.min_jobs, a.command)
+    return start(a.lock, a.wait, a.min_jobs, a.copy_mib, a.pages, a.command)
 
 
 if __name__ == '__main__': sys.exit(main(sys.argv[1:]))

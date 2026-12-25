@@ -380,12 +380,12 @@ class OneReadingHeldBack(unittest.TestCase):
             done = self.whole_pass(d, batches=3, ATOMAUT_BUDGET_JOBS='3')
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 shards (default: min of 8 and 3 jobs)')
-            self.assertIn('only 3 jobs are leased: started outside a lease, this script asks for its own, of 8', done.stdout)
+            self.assertIn('only 3 jobs are leased: started outside a lease, this script asks for its own, of at most 8', done.stdout)
         with tempfile.TemporaryDirectory() as d:
             done = self.whole_pass(d, ATOMAUT_BUDGET_JOBS='1')
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(self.opening(done)[0], f'reading in {A} with 1 workers, in batches (default: min of 8 and 1 jobs)')
-            self.assertIn('only 1 jobs are leased: started outside a lease, this script asks for its own, of 8', done.stdout)
+            self.assertIn('only 1 jobs are leased: started outside a lease, this script asks for its own, of at most 8', done.stdout)
             with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '5')
 
     def test_a_full_lease_says_nothing_of_asking_for_more(self):

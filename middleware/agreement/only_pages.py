@@ -3,6 +3,7 @@ dev-figure.json, no scored/ of a pass and no rate summed over the pages.
 
     python3 only_pages.py select   <ports | worst:<n> | cause:<name>> [--before <out dir>] [--out <out dir>]   three lines: the BEFORE pass's out dir, the ports asked for, the guard ports beside them
     python3 only_pages.py select   <selector> --replay <recordings dir> [--before <out dir>] [--out <out dir>]   one line: the ports asked for, checked before anything is replayed
+    python3 only_pages.py count    <selector> [--before <out dir>]                how many pages `select` would name, asked and guard together
     python3 only_pages.py score    <out dir> --readings <dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--replay <recordings dir>] [--final <out dir>]
     python3 only_pages.py remember <out dir>                                     names a full pass as the last one on this host, the default BEFORE
 
@@ -188,6 +189,12 @@ def selection(selector, named_before):
     guard = [port for port in guard_ports() if port not in asked]
     pages_on([*asked, *guard])
     return before, asked, guard
+
+
+def page_count(selector, named_before):
+    """How many pages `--only` reads, the asked and the guard ones, each once: the lease is sized by it before it is asked for (A11-947). A list of ports needs no BEFORE; `selection` refuses what is wrong with it later."""
+    before = before_of(named_before) if selector.startswith((WORST, CAUSE)) else None
+    return len({*asked_ports(selector, before), *guard_ports()})
 
 
 # ---- a replay (replay_pass.sh): the pages of whole recordings, the recorded reading BEFORE
@@ -492,6 +499,7 @@ def command_line():
     c = sub.add_parser('score'); c.add_argument('out'); c.add_argument('--readings', required=True); c.add_argument('--only', required=True); c.add_argument('--before')
     c.add_argument('--replay', help='the recordings that the readings are a replay of')
     c.add_argument('--final', help='the folder the out folder is moved into')
+    n = sub.add_parser('count'); n.add_argument('selector'); n.add_argument('--before')
     sub.add_parser('remember').add_argument('out')
     return ap
 
@@ -508,6 +516,7 @@ def main(argv):
             if a.out: refuse_out_dir(os.path.abspath(a.out), before)
             print(f'--only: {len(asked)} pages asked for, {len(guard)} guard pages beside them', file=sys.stderr)
             print('\n'.join([before['out'], ','.join(map(str, asked)), ','.join(map(str, guard))]))
+        elif a.command == 'count': print(page_count(a.selector, a.before))
         elif a.command == 'score': print(score(a.out, a.readings, a.only, a.before, a.replay, a.final))
         else: print(remember(a.out))
     except (Refused, OSError, ValueError) as refused:      # ValueError: a file that is not the JSON it should be
