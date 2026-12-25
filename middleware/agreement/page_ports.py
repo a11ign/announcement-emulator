@@ -129,11 +129,18 @@ def reference(directories):
             for server, _ in servers: server.shutdown(); server.server_close()
 
 
-def answer_of(host, port, method, path, seconds):
+def requests_of(directory):
+    """(method, path, Referer or None) of everything the two servers are compared on: the recorded requests, and those only the Referer of a mirrored frame can get an answer to (A11-963), asked whatever this tree's switch says: the other server's may differ."""
+    index, repairs = fp.loaded_snapshot(directory)
+    return [*((method, path, None) for method, path in fp.recorded_requests(directory)),
+            *((method, path, f'{fp.PREFIX}{host}/') for method, path, host in fp.mirrored_requests(directory, index, repairs))]
+
+
+def answer_of(host, port, method, path, referer, seconds):
     """What a browser gets for one request, on a connection of its own (a kept one stalls, as the server writes headers and body apart)."""
     connection = http.client.HTTPConnection(host, port, timeout=seconds)
     try:
-        connection.request(method, path, headers={'Connection': 'close'})
+        connection.request(method, path, headers={'Connection': 'close', **({'Referer': f'http://{host}:{port}{referer}'} if referer else {})})
         response = connection.getresponse()
         return (response.status, *(response.getheader(name) for name in COMPARED_HEADERS), response.read())
     finally: connection.close()
@@ -144,13 +151,13 @@ def first_difference(bind, needed, seconds):
     ports = sorted(needed, key=needed.get)
     with reference([needed[port] for port in ports]) as own_ports:
         def compare(request):
-            port, own_port, method, path = request
-            try: theirs = answer_of(bind, port, method, path, seconds)
+            port, own_port, method, path, referer = request
+            try: theirs = answer_of(bind, port, method, path, referer, seconds)
             except (OSError, http.client.HTTPException) as e: return False, f'no answer yet on port {port} to {method} {path} ({type(e).__name__})'
-            if theirs != answer_of('127.0.0.1', own_port, method, path, seconds): return True, f'port {port} answers {method} {path} differently from this working tree'
+            if theirs != answer_of('127.0.0.1', own_port, method, path, referer, seconds): return True, f'port {port} answers {method} {path} differently from this working tree'
             return None
 
-        requests = [(port, own_port, *request) for port, own_port in zip(ports, own_ports) for request in fp.recorded_requests(needed[port])]
+        requests = [(port, own_port, *request) for port, own_port in zip(ports, own_ports) for request in requests_of(needed[port])]
         with concurrent.futures.ThreadPoolExecutor(THREADS) as pool:
             for found in pool.map(compare, requests):
                 if found:

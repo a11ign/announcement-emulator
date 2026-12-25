@@ -1,0 +1,547 @@
+{
+ "units_of_the_pass": 27867,
+ "pages_loaded": 246,
+ "not_loaded": [],
+ "pages": [
+  {
+   "home": "frozen-pages",
+   "port": 18102,
+   "units": 187,
+   "loaded": [
+    {
+     "host": "www.youtube.com",
+     "referer": "mirrored",
+     "count": 4
+    }
+   ],
+   "journal_404s": 2364,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18104,
+   "units": 150,
+   "loaded": [
+    {
+     "host": "www.youtube.com",
+     "referer": "mirrored",
+     "count": 4
+    }
+   ],
+   "journal_404s": 2364,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18115,
+   "units": 302,
+   "loaded": [
+    {
+     "host": "cdn.privacy-mgmt.com",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 375,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18117,
+   "units": 359,
+   "loaded": [],
+   "journal_404s": 375,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18120,
+   "units": 144,
+   "loaded": [
+    {
+     "host": "cdn.dictionary.com",
+     "referer": "mirrored",
+     "count": 7
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18124,
+   "units": 144,
+   "loaded": [
+    {
+     "host": "cdn.thesaurus.com",
+     "referer": "mirrored",
+     "count": 7
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18147,
+   "units": 0,
+   "loaded": [],
+   "journal_404s": 1773,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18155,
+   "units": 161,
+   "loaded": [
+    {
+     "host": "www.youtube.com",
+     "referer": "mirrored",
+     "count": 4
+    }
+   ],
+   "journal_404s": 2364,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18160,
+   "units": 292,
+   "loaded": [
+    {
+     "host": "cdn-us1.syrenis.io",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18172,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "nodeassets.nbcnews.com",
+     "referer": "mirrored",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18173,
+   "units": 356,
+   "loaded": [
+    {
+     "host": "cmpv2.independent.co.uk",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 375,
+   "second_hop": 0
+  },
+  {
+   "home": "frozen-pages",
+   "port": 18182,
+   "units": 294,
+   "loaded": [
+    {
+     "host": "data.census.gov",
+     "referer": "mirrored",
+     "count": 2
+    }
+   ],
+   "journal_404s": 871,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-4-a11-765",
+   "port": 18503,
+   "units": 315,
+   "loaded": [
+    {
+     "host": "app.polimorphic.com",
+     "referer": "mirrored",
+     "count": 55
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-4-a11-765",
+   "port": 18504,
+   "units": 237,
+   "loaded": [
+    {
+     "host": "www.youtube.com",
+     "referer": "mirrored",
+     "count": 47
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-4-a11-765",
+   "port": 18509,
+   "units": 222,
+   "loaded": [
+    {
+     "host": "player.vimeo.com",
+     "referer": "mirrored",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-4-a11-765",
+   "port": 18511,
+   "units": 227,
+   "loaded": [
+    {
+     "host": "events.wesleyan.edu",
+     "referer": "root",
+     "count": 2
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-4-a11-765",
+   "port": 18526,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "richmond.scoreyourdeal.com",
+     "referer": "mirrored",
+     "count": 10
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-4-a11-765",
+   "port": 18528,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "illini-spirit.pages.dev",
+     "referer": "mirrored",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-4-a11-765",
+   "port": 18538,
+   "units": 165,
+   "loaded": [
+    {
+     "host": "player.vimeo.com",
+     "referer": "mirrored",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18601,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "patterns-stg.boston.gov",
+     "referer": "mirrored",
+     "count": 4
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18610,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "bot.citibot.io",
+     "referer": "root",
+     "count": 1
+    },
+    {
+     "host": "www.youtube.com",
+     "referer": "mirrored",
+     "count": 16
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18614,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "www.youtube.com",
+     "referer": "mirrored",
+     "count": 4
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18629,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "prod.ally.ac",
+     "referer": "root",
+     "count": 2
+    },
+    {
+     "host": "www.youtube.com",
+     "referer": "mirrored",
+     "count": 12
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18642,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "player.vimeo.com",
+     "referer": "mirrored",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18650,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "solve-widget.forethought.ai",
+     "referer": "mirrored",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18652,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "cdn.jsdelivr.net",
+     "referer": "mirrored",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18658,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "player.vimeo.com",
+     "referer": "mirrored",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18666,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "edge.personalizer.io",
+     "referer": "root",
+     "count": 3
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18670,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "media.9gtb.com",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18672,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "clientside-collector-614357087518.us-central1.run.app",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18679,
+   "units": 360,
+   "loaded": [
+    {
+     "host": "static.wbur.org",
+     "referer": "mirrored",
+     "count": 2
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18682,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "cdn.privacy-mgmt.com",
+     "referer": "root",
+     "count": 1
+    },
+    {
+     "host": "e.infogram.com",
+     "referer": "mirrored",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18684,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "www.youtube.com",
+     "referer": "mirrored",
+     "count": 4
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18690,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "winston.scoreyourdeal.com",
+     "referer": "mirrored",
+     "count": 10
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18691,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "cdn.privacy-mgmt.com",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18692,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "cdns.eu1.gigya.com",
+     "referer": "root",
+     "count": 1
+    },
+    {
+     "host": "eulogin.gedi.it",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18695,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "cdn.privacy-mgmt.com",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18696,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "cdn.overleaf.com",
+     "referer": "mirrored",
+     "count": 11
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  }
+ ]
+}
