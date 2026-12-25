@@ -11,4 +11,6 @@ Environment=PATH=@PATH@
 # how this host reaches the control machine, for `fleet`. Where it is missing the fleet cannot be asked, which counts as in use
 EnvironmentFile=-%h/.config/a11ign/fleet.env
 TimeoutStartSec=10min
+# a stop on purpose (`service-uninstall`, a test's clean-up) ends it by SIGTERM, which is no failure to report; a start that takes too long still is one
+SuccessExitStatus=SIGTERM
 ExecStart=/usr/bin/env python3 follow_service.py run @OPTIONS@
