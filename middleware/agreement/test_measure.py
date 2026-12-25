@@ -775,6 +775,16 @@ class PredictedFirstLap(unittest.TestCase):
         rows, _ = self.stops(fleet[:6] + fleet[9:], fleet)      # nor where the fleet's walk holds no return
         self.assertEqual(self.missed(rows), [])
 
+    def test_a_passage_said_again_early_in_a_long_walk_does_not_cut_it(self):
+        menu = ['Home, link', 'Shop, link', 'Help, link']
+        page = [*menu, *[f'Card {k}, link' for k in range(3)], *menu, *[f'Body {k}, link' for k in range(31)]]
+        predicted = (page * 4)[:160]
+        self.assertEqual([p for _, p in measure.predicted_lap(predicted, page)], page)
+
+    def test_a_level_said_first_is_not_the_controls_name(self):
+        page = [f'level 1, Item {k}, list item' for k in range(10)]
+        self.assertEqual([p for _, p in measure.predicted_lap(page + page, page)], page)
+
     def test_a_return_inside_the_fleets_compared_stops_leaves_foresays_walk_whole(self):
         page = self.walk(4)
         fleet = page + ['Stop 0, link, focused, visited'] + page[1:]      # not `first_lap`'s word-for-word return, so all of it is compared
@@ -807,6 +817,7 @@ class LevelMoved(unittest.TestCase):
         self.assertEqual(self.cause('Search, list item, focused, level 1', 'level 1, Search, list item'), 'unexplained')
         self.assertEqual(self.cause('Search, list item, focused, level 1', 'level 2, Search, list item, focused'), 'unexplained')
         self.assertEqual(self.cause('Search, heading, level 1', 'level 1, Search, heading'), 'unexplained')
+        self.assertEqual(self.cause('Search, heading, level 2, list item', 'level 2, Search, heading, list item'), 'unexplained')
 
 
 def stops_of(rows, kind): return [(r['i'], r['expected']) for r in rows if r['channel'] == 'stops' and r['kind'] == kind]

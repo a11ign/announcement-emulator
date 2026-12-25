@@ -21,7 +21,7 @@ Definitions, fixed before the first fleet capture of this ticket (they are among
             two's figures stay as they were measured.
             From A11-965 the predicted walk of each passive run is cut to its first lap too (`predicted_lap`), so that a stop is never compared with, or paired by `order` with, a later lap's. Its laps differ in
             states, so it is read by the controls' names: the second begins at the first place, `LAP_CONFIRM` stops or more on, where the next `LAP_CONFIRM` names are the walk's first ones and the names from there
-            on are `LAP_ALIKE` like the walk's own from its start. Where the same rule finds a return inside the fleet's compared stops, the predicted walk is left whole. Figures published before A11-965 keep the
+            on are `LAP_ALIKE` like those from its start, over as many stops as the shorter of the two has: what came before the return, or what follows it. Where the same rule finds a return inside the fleet's compared stops, the predicted walk is left whole. Figures published before A11-965 keep the
             figures they were measured with.
   not reached  of the fleet's `stops`, only those the test got to are compared when the test of the page did not finish (its last result is not `passed`: it hit its time limit or failed), as a test that ended says nothing
             of the stops it never pressed Tab for. The oracle-side run's walk is read as far as the last stop its prediction reached: the lap is cut at the longer of the predicted stops and the last of the
@@ -109,7 +109,10 @@ READ_WHILE_OPEN = ('formFields', 'graphics', 'links', 'lists', 'frames')      # 
 EXPANDED, COLLAPSED, FOCUSED = 'expanded', 'collapsed', 'focused'      # the state words of a phrase, and the word `reportCurrentFocus` adds for the control that has the focus
 PHRASES_NAMED = 3      # of the disclosures left open, in a page's reason
 LAP_CONFIRM = 3        # as the corpus test's `CYCLE` and screenreader-worker's `FOCUS_CYCLE_CONFIRM`: the stops, with the returning one, that show a walk has come round
-LAP_ALIKE = 0.9        # of the predicted walk, how alike the names from a return on are to the walk's own from its start, for the return to be a second lap and not a passage said again (A11-965)
+LAP_ALIKE = 0.9        # of the predicted walk, how alike the names of the lap after a return are to those of the lap before it, for the return to be a second lap and not a passage said again (A11-965)
+LEVEL_ROLES = {'list item', 'tree view item'}      # the items whose `level N` NVDA says first where it is not the level of the last one it spoke, else last; that level outlives the page (A11-965)
+LEVEL = re.compile(r'level \d+\Z')
+LEVEL_SAID_FIRST = re.compile(r'\Alevel \d+, ')
 # Edge's own controls, which a Tab walk reaches when it leaves the page. Read from round two's committed records (Edge 156.0.4314.42), each with the number of the 5 captures that walked out of the page (of 44) it is in. A record does not say
 # whether a stop was in the document, so the list is closed, and each pattern takes enough of Edge's wording that a page's own "Back" or "Refresh" button is not one.
 BROWSER_UI = tuple(re.compile(pattern) for pattern in (
@@ -169,12 +172,12 @@ def first_lap(stops):
 # ---- the predicted Tab walk: its first lap too (A11-965)
 
 def predicted_lap_end(phrases):
-    """Where the second lap of a walk of these phrases begins, read by the controls' names, or their number where it never comes round."""
-    names = [control_name(phrase) for phrase in phrases]
+    """Where the second lap of a walk of these phrases begins, read by the controls' names, or their number where it never comes round. A `level N` said first is not the name: it moves between laps."""
+    names = [control_name(LEVEL_SAID_FIRST.sub('', phrase)) for phrase in phrases]
     for start in range(LAP_CONFIRM, len(names) - LAP_CONFIRM + 1):
         if names[start:start + LAP_CONFIRM] != names[:LAP_CONFIRM]: continue
-        since = names[start:]
-        if difflib.SequenceMatcher(None, names[:len(since)], since, autojunk=False).ratio() >= LAP_ALIKE: return start
+        length = min(start, len(names) - start)      # one lap against the next, never the walk against itself shifted: that is alike after any early return
+        if difflib.SequenceMatcher(None, names[:length], names[start:start + length], autojunk=False).ratio() >= LAP_ALIKE: return start
     return len(names)
 
 
@@ -184,6 +187,11 @@ def predicted_lap(predicted, fleet_compared):
     if predicted_lap_end(fleet_compared) < len(fleet_compared): return list(enumerate(predicted))
     inside = [(index, phrase) for index, phrase in enumerate(predicted) if not outside_page(phrase)]
     return inside[:predicted_lap_end([phrase for _, phrase in inside])]
+
+
+def cut_to_first_lap(channels, fleet_compared):
+    """A passive run's lists with its Tab walk cut as `predicted_lap` cuts it."""
+    return {**channels, 'stops': [phrase for _, phrase in predicted_lap(channels['stops'], fleet_compared)]}
 
 
 # ---- what each side said, as lists per channel
@@ -491,13 +499,10 @@ def compare(channel, oracle, predicted):
     return rows
 
 
-LEVEL_ROLES = {'list item', 'tree view item'}      # the items whose `level N` NVDA places by the level of the last one it spoke, which outlives the page (A11-965)
-LEVEL = re.compile(r'level \d+\Z')
-
-
 def level_moved(expected, predicted):
     """Whether two different phrases, each as its parts, are of such an item and say the same with `level N` somewhere else."""
     def split_level(parts): return [p for p in parts if LEVEL.match(p)], [p for p in parts if not LEVEL.match(p)]
+    if 'heading' in expected: return False      # a heading's level is its own, and stands where it is
     return bool(LEVEL_ROLES & set(expected)) and split_level(expected) == split_level(predicted)
 
 
@@ -692,8 +697,8 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if not finished: stop_where_the_test_did(walk, walk2, p1['stops'])
         c1 = {**c1, 'stops': walk.phrases()}
         if c2 is not None: c2 = {**c2, 'stops': walk2.phrases()}
-        p1 = {**p1, 'stops': [phrase for _, phrase in predicted_lap(p1['stops'], c1['stops'])]}
-        if p2 is not None: p2 = {**p2, 'stops': [phrase for _, phrase in predicted_lap(p2['stops'], c1['stops'])]}
+        p1 = cut_to_first_lap(p1, c1['stops'])
+        if p2 is not None: p2 = cut_to_first_lap(p2, c1['stops'])
         unreached = [ch for ch in never_reached(c1, p1, finished) if not (other or ch in status[address].get('setAside', ()))]
         left_out = out_of_figure(walk, [c1[ch] for ch in unreached])
         if any(left_out.values()): status[address]['outOfFigure'] = left_out
