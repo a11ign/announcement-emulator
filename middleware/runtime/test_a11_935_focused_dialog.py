@@ -28,12 +28,6 @@ class TheDialogWithTheFocus(unittest.TestCase):
     def test_the_same_dialog_without_the_focus_is_none(self):
         self.assertIsNone(predict.dialog_with_the_focus(window(1, focus=2)))
 
-    def test_a_focus_that_a_key_of_the_test_put_there_does_not_count(self):
-        self.assertIsNone(predict.dialog_with_the_focus(window(1, why=['keydown'])))
-
-    def test_nor_one_in_a_read_that_the_load_was_merged_into(self):
-        self.assertIsNone(predict.dialog_with_the_focus(window(1, why=['keydown', 'loadComplete'])))
-
     def test_the_buffer_holds_the_dialog_and_what_is_in_it_alone(self):
         nodes = read_for_a_sweep(dict(window(1), rootedAt=106))
         self.assertEqual([(n['name'], n['depth']) for n in nodes], [('Your age', 0), ('Enter', 1), ('', 1), ('Leave', 2)])
@@ -79,6 +73,10 @@ class TheSweepOfAPageWithAFocusedDialog(StandInNvda):
         self.predictor.on_snapshot(window(2, focus=0, dialog=False)); self.predictor.settle_states(QUIET)
         second = window(1 + predict.NOTICE_BEFORE_THE_READ_MS + 1, extra='Newsletter'); second['nodes'][3]['uid'] = 160
         self.assertEqual(self.read(second), [['Leave'], ['Offers']])
+
+    def test_a_focus_that_a_key_of_the_test_put_there_does_not_count(self):
+        self.predictor.on_page_event({'e': 'keydown', 't': 0, 'key': 'Tab', 'page': 1, 'url': 'http://x/'})
+        self.assertEqual(self.read(window(1, why=['keydown'])), [['Offers', 'Leave']])
 
     def test_a_dialog_closed_again_leaves_the_page(self):
         self.assertEqual(self.read(window(1), window(2, focus=0, dialog=False)), [['Offers']])

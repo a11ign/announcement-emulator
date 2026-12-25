@@ -93,7 +93,7 @@ class StatesOfAPageThatHides(unittest.TestCase):
         shown = page(1, 2, nodes=[node(1, 'link', 'one'), node(2, 'link', 'two')])
         padded = page(1, 2, nodes=[node(1, 'link', 'one'), node(2, 'genericContainer', kids=[3, 4], ariaHidden=7), node(3, 'link', 'two'), node(4, 'link', 'three')])
         state = {'snap': shown, 'fullest': shown, 'last': shown, 'trees': 0, 'seen': 0, 't': 0, 'trigger': 'load'}
-        predict.Predictor.keep_in_state(None, types.SimpleNamespace(state=state), padded)
+        predict.Predictor.keep_in_state(types.SimpleNamespace(dialog_read_from=lambda page, snap: None), types.SimpleNamespace(state=state), padded)
         self.assertIs(state['fullest'], shown)
 
 
