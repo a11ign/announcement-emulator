@@ -45,7 +45,9 @@ def main(out):
     differing = 0
     for first, second in PAIRS:
         try: beside = pages(out, second)
-        except FileNotFoundError: return 2
+        except FileNotFoundError:      # not read yet: a pair that differed already ends the proof
+            print(f'pairs that differ so far: {differing}')
+            return 1 if differing else 2
         differing += bool(table(first, second, alone[first], beside, kept))
     print(f'pairs that differ: {differing} of {len(PAIRS)}; pages compared: {len({port for _, port in kept})}')
     return 1 if differing else 0
