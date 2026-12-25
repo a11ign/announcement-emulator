@@ -82,8 +82,11 @@ function checkShapeRates(title, data, body) {
   return { problems, rated, weak };
 }
 
-const tests = [];
-(function walk(suite) { for (const s of suite.suites ?? []) walk(s); for (const spec of suite.specs ?? []) for (const t of spec.tests) tests.push({ title: spec.title, results: t.results }); })({ suites: report.suites });
+// A test skipped before it started (its group is for another platform) ran no fixture, so there is no speech to hold it to. One that skips itself has its attachments, and is held as before.
+const neverStarted = ({ results }) => results.at(-1).status === "skipped" && !results.at(-1).attachments.length;
+const all = [];
+(function walk(suite) { for (const s of suite.suites ?? []) walk(s); for (const spec of suite.specs ?? []) for (const t of spec.tests) all.push({ title: spec.title, results: t.results }); })({ suites: report.suites });
+const tests = all.filter((t) => !neverStarted(t)), notStarted = all.length - tests.length;
 
 let workers = [];
 try { workers = JSON.parse(readFileSync(runPath ?? "test-results/announcement-emulator/run.json", "utf8")).workers; } catch { /* no run summary: no worker is held to a build */ }
@@ -130,5 +133,5 @@ if (expectedBuild) {
   if (!workers.length) problems.push("no run summary: cannot say which Chromium the workers ran in");
   workers.forEach((w, i) => { if (w.startup?.chromium !== expectedBuild) problems.push(`worker ${i}: ran in Chromium ${w.startup?.chromium}, wanted ${expectedBuild}`); });
 }
-console.log(`${tests.length} tests, ${speech} predicted utterances, ${sweeps} sweeps, ${flags} flags; a page load for ${loads} of ${tests.length} tests, tree through the DevTools port` + (extra.length ? `; ${extra.length} flag(s) the suite is not built to raise for that test: ${extra.join("; ")}` : "") + (expectedBuild ? `; Chromium ${expectedBuild}, agreement ${unmeasured ? "not measured" : "measured"}` : "") + (expectShapeRates ? `; a rate by shape on ${rated} utterances (${weak} low confidence)` : ""));
+console.log(`${tests.length} tests, ${speech} predicted utterances, ${sweeps} sweeps, ${flags} flags; a page load for ${loads} of ${tests.length} tests, tree through the DevTools port` + (notStarted ? `; ${notStarted} skipped before they started` : "") + (extra.length ? `; ${extra.length} flag(s) the suite is not built to raise for that test: ${extra.join("; ")}` : "") + (expectedBuild ? `; Chromium ${expectedBuild}, agreement ${unmeasured ? "not measured" : "measured"}` : "") + (expectShapeRates ? `; a rate by shape on ${rated} utterances (${weak} low confidence)` : ""));
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
