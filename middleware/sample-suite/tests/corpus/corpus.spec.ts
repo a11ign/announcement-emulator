@@ -3,7 +3,7 @@ import process from "node:process";
 import { test, type Page as BrowserPage } from "@playwright/test";
 import { tabThrough } from "./walk.ts";
 import { asCaptured } from "./as-captured.ts";
-import { scrollThrough } from "./settle.ts";
+import { restAtEnd, scrollThrough } from "./settle.ts";
 import { readThrough } from "./read-through.ts";
 import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
 import { startAtDocumentStart } from "./start.ts";
@@ -32,14 +32,16 @@ test.beforeEach(async ({ browser, context }, info) => {
 });
 test.afterEach(() => memory?.finish());
 
-// What scrolls sideways is read through before the load goes quiet (read-through.ts), and a page that turns is waited for until it rests (turning.ts; both A11-935). Above the constants, as the viewport is: from there on
-// the structure and large projects take the walk, and they read no strip through and wait for no timer. The time the wait may take is added to the test's own.
+// Before the load goes quiet the page is put as the fleet sweeps it: on a page that turns, what scrolls sideways is read through (read-through.ts) and the page is waited for until it rests (turning.ts; both A11-935),
+// and the page is then left scrolled to its end (settle.ts, A11-972). Above the constants, as the viewport is: from there on the structure and large projects take the walk, and they do none of this.
+// The time the wait may take is added to the test's own.
 test.beforeEach(({ context }) => watchTimers(context));
-const readSideways = async (page: BrowserPage) => {
+const leaveAsSwept = async (page: BrowserPage) => {
   await readThrough(page);
   const { timeout } = test.info();      // 0: none, and none is set
   if (timeout) test.setTimeout(timeout + TURNING_CAP_MS);
   await waitForTurning(page);
+  await restAtEnd(page);      // last, and nothing scrolls back before the first Tab: the load is swept there
 };
 
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
@@ -53,7 +55,7 @@ for (const { address } of pages) {
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
     await asCaptured(page);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
     await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
-    await readSideways(page);
+    await leaveAsSwept(page);
     await page.waitForTimeout(2500);
     await startAtDocumentStart(page);
 

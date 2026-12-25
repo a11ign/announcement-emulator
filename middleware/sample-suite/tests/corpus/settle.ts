@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 // The page as the fleet's walk finds it: drawn all the way down. A page that keeps its lower part out of its accessibility tree until it is scrolled near (18419: a load swept at 1.5 s of quiet read 684 nodes and 15 headings,
 // and the same page scrolled 2,103 nodes and 43; the fleet's records have 43) is read in whichever state the host's load left it in at the first quiet. So the walk scrolls the page down once, in steps of 90% of the window
 // (as the worker's `scrollPass` does, screenreader-worker `src/frozen-page.ts`), and back to the top, before the quiet that the load is swept at (A11-761). Nothing here knows about a screen reader.
+// The walk's quiet is not made at the top: after this pass, and whatever else it does to the page, it leaves the page at its end (`restAtEnd`), where the fleet's sweeps find it (A11-972).
 // The way back is made in the same steps (the worker jumps): a page may hide its header on a scroll down and show it on a scroll up, and judges that from each scroll event, so one jump to the top left the menu hidden for the whole walk (18540, A11-902).
 export const SCROLL_STEP = 0.9;
 export const SCROLL_MAX_STEPS = 40;
@@ -31,6 +32,12 @@ async function waitForRedraw(page: Page, capMs: number): Promise<boolean> {
 export async function scrollThrough(page: Page, { redrawCapMs = REDRAW_CAP_MS }: { redrawCapMs?: number } = {}): Promise<number> {
   const steps = await scrollPass(page);
   return (await waitForRedraw(page, redrawCapMs)) ? steps + (await scrollPass(page)) : steps;
+}
+
+/** Leaves the page scrolled to its end, in one jump, as the fleet's walk has it for its sweeps: the worker puts NVDA's caret there (`Control+End`) before it reads the element lists, so a page that shows one thing
+ * at its top and another at its end (18514's panels) is swept showing the second (A11-972). A page that fits its window has nowhere to go, and nothing is scrolled sideways. */
+export async function restAtEnd(page: Page): Promise<void> {
+  await page.evaluate(() => window.scrollTo({ top: (document.scrollingElement ?? document.documentElement).scrollHeight, behavior: "instant" }));
 }
 
 /** Scrolls down in steps until the bottom is reached and the page has not grown since the step before (or at the step cap), then back to the top in steps. Gives the number of steps made on the way down. */
