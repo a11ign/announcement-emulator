@@ -92,6 +92,17 @@ test("a test skipped before it started is counted and not held to speech, and on
   assert.match(failed.stderr, /a test with no speech: no predicted-speech attachments/);
 });
 
+test("a test that skipped itself, and so has its attachments, is held to them", () => {
+  const { report: path, run } = report([{ title: "a page", data: { treeSource: "extension", predictedSpeech: speech, sweeps: sweep } }], 5);
+  const written = JSON.parse(readFileSync(path, "utf8"));
+  written.suites[0].specs[0].tests[0].results[0].status = "skipped";
+  writeFileSync(path, JSON.stringify(written));
+  const result = check(path, run);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /a page: the output does not say its tree came through the DevTools port/);
+  assert.doesNotMatch(result.stdout, /skipped before they started/);
+});
+
 test("a run in which most tests have no page load fails", () => {
   const { report: path, run } = report([{ title: "a", data: { treeSource: "devtools" }, text: `PREDICTED NVDA SPEECH: ADVISORY, NOT A READING OF NVDA, NEVER EVIDENCE\n` }], 0);
   const result = check(path, run);
