@@ -80,9 +80,47 @@ class Pins(unittest.TestCase):
             for connection in taken: connection.close()
             self.assertEqual((out.read_bytes(), len(taken)), (b'whole', 2))
 
-    def test_the_build_downloads_with_nothing_but_that_function(self):
-        lines = (ROOT / 'middleware/bundle/build.sh').read_text().splitlines()
-        self.assertEqual([l for l in lines if re.search(r'(^|[;|&{(]\s*)\s*(curl|wget) ', l) and not l.startswith('download() {')], [])
+    def test_a_build_whose_git_fetch_hangs_ends(self):
+        """build.sh itself, with git's GitHub sent to a server that takes every connection and answers none."""
+        with socket.create_server(('127.0.0.1', 0)) as server, tempfile.TemporaryDirectory() as d:
+            taken = []
+
+            def serve():
+                try:
+                    while True: taken.append(server.accept()[0])
+                except OSError: pass      # the test is over and the server closed
+            threading.Thread(target=serve, daemon=True).start()
+            env = {**os.environ, 'STALL_SECONDS': '1', 'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': f'url.http://127.0.0.1:{server.getsockname()[1]}/.insteadOf', 'GIT_CONFIG_VALUE_0': 'https://github.com/',
+                   'GIT_TERMINAL_PROMPT': '0', 'no_proxy': '127.0.0.1'}
+            run = subprocess.run(['sh', str(HERE / 'build.sh'), 'linux-x64', str(pathlib.Path(d, 'out'))], env=env, timeout=30, capture_output=True, text=True)
+            for connection in taken: connection.close()
+            self.assertNotEqual(run.returncode, 0)
+            self.assertGreater(len(taken), 0, run.stderr)
+
+    def test_every_download_the_build_makes_has_the_limit_and_the_retries(self):
+        """build.sh itself, as far as the check of its last download, with a git and a curl that fetch nothing: what curl is started with is noted."""
+        with tempfile.TemporaryDirectory() as d:
+            bin_dir, noted = pathlib.Path(d, 'bin'), pathlib.Path(d, 'curls')
+            bin_dir.mkdir()
+            tree = 'source/locale/en copying.txt tests/system/libraries/SystemTestSpy tests/system/nvdaSettingsFiles'
+            stubs = {
+                'git': f"""case " $* " in
+  *" clone "*) for last; do :; done; mkdir -p "$last/locale/en"; echo names > "$last/locale/en/cldr.dic" ;;
+  *" archive "*) t="$(mktemp -d)"; for p in {tree}; do mkdir -p "$t/$p"; done; tar -cf - -C "$t" .; rm -rf "$t" ;;
+esac""",
+                'curl': f"""echo "$*" >> "{noted}"
+while [ $# -gt 0 ]; do [ "$1" = -o ] && echo c291cmNl > "$2"; shift; done""",
+            }
+            for name, body in stubs.items():
+                stub = bin_dir / name
+                stub.write_text('#!/bin/sh\n' + body + '\n'); stub.chmod(0o755)
+            run = subprocess.run(['sh', str(HERE / 'build.sh'), 'linux-x64', str(pathlib.Path(d, 'out')), '--full-dir', str(pathlib.Path(d, 'full')), '--layout-only'],
+                                 env={**os.environ, 'PATH': f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}, timeout=60, capture_output=True, text=True)
+            self.assertIn('is not the pinned build', run.stderr)
+            curls = noted.read_text().splitlines()
+            self.assertEqual(['chromium.googlesource.com' in curl for curl in curls], [True] * 7 + [False])
+            self.assertIn('python-build-standalone', curls[-1])
+            for curl in curls: self.assertRegex(curl, r'--speed-limit 1024 --speed-time 20 --retry 8 ')
 
     def test_the_chromium_files_are_the_seven_the_tables_are_made_from(self):
         files = subprocess.run(['sh', '-c', f'. "{ROOT}/pins.env"; echo $CHROMIUM_FILES'], capture_output=True, text=True, check=True).stdout.split()
