@@ -18,7 +18,8 @@ T = json.loads((HERE / 'tables.json').read_text())
 CONST = {**T['ole'], **T['ia2_role'], **T['ia2_state']}
 XML_ROLES = {'article': 'article', 'figure': 'figure', 'region': 'region', 'switch': 'switch', 'main': 'main', 'navigation': 'navigation',
              'header': 'banner', 'footer': 'contentinfo',      # Q3 (a11y-worker oracle, 2026-10-20): NVDA says "banner landmark" and "content info landmark" for a page-level <header> and <footer> with no role attribute, which chrome.automation reports as 'header' and 'footer'; a nested <header> is 'sectionHeader'. Inferred from the dev split's fleet transcripts, not read in Chromium's source.
-             'banner': 'banner', 'treeGrid': 'treegrid', 'gridCell': 'gridcell', 'complementary': 'complementary', 'contentInfo': 'contentinfo', 'form': 'form', 'search': 'search'}
+             'banner': 'banner', 'treeGrid': 'treegrid', 'gridCell': 'gridcell', 'complementary': 'complementary', 'contentInfo': 'contentinfo', 'form': 'form', 'search': 'search',
+             'tabPanel': 'tabpanel', 'dialog': 'dialog', 'alertDialog': 'alertdialog'}      # NVDA takes its `Dialog` class, which describes an object by the text of its children, from one whose words are `tabpanel` or `dialog` (ia2Web.py `findExtraOverlayClasses`)
 EMBED = '￼'
 EMPTY_TEXT = ' '
 NO_ACCESSIBLE_TEXT = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot', 'video')      # the roles whose platform node has no IAccessibleText (IsImageOrVideo, ax_role_properties.cc)
@@ -320,9 +321,11 @@ class PN:
         a, raw = {}, self.raw
         # xml-roles is Chromium's kRole string (the role=... attribute; ax_platform_node_base.cc:1073). chrome.automation does NOT expose it
         # (measured, Q1), so it is RECONSTRUCTED from the automation role for the roles NVDA reads it for (gecko_ia2.py:179-199, 482-550).
-        # This over-reports where an element has the role natively and Chromium sets no kRole, and cannot see a role that differs. An article is the one role cut back to the attribute (below): a tree without `authorRole` (the old extension's) gives it none.
+        # This over-reports where an element has the role natively and Chromium sets no kRole, and cannot see a role that differs. Two are cut back (below) in a tree without `authorRole` (an older recording): an article, and a
+        # dialog whose element may be a `<dialog>`. No element is natively a tab panel or an alert dialog.
         xr = XML_ROLES.get(self.role)
         if self.role == 'article' and not raw.get('authorRole'): xr = None      # a native <article> has no role attribute, so Chromium sets no kRole and NVDA speaks the document (A11-781: the fleet's record of a focused feed item says `document, focused, read only`); only role="article" is an article to NVDA
+        if self.role == 'dialog' and not raw.get('authorRole') and raw.get('htmlTag') in (None, 'dialog'): xr = None      # a native <dialog> has no kRole either, and NVDA describes it by its text
         if xr and raw.get('authorRole'): xr = raw['authorRole']      # the role attribute as the page wrote it (a tree read with the DOM has it): `role="secondary-navigation"` is a landmark of no kind to NVDA, which reads the words of this string (gecko_ia2.py:179-185), and `role="social navigation"` is a navigation
         if xr: a['xml-roles'] = xr
         if self.role == 'layoutTable': a['layout-guess'] = 'true'      # ax_platform_node_base.cc:1342

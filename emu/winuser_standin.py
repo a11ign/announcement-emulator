@@ -30,15 +30,5 @@ m.getCursorPos = lambda: tuple(m._cursor)      # NVDA's mouse-click fallback for
 m.setCursorPos = lambda x, y: m._cursor.__setitem__(slice(0, 2), [int(x), int(y)])
 
 
-@contextlib.contextmanager
-def with_children():
-    """While this holds, an NVDAObject has its children: NVDA keeps those whose window is a descendant of the object's (`IAccessible._get_children`), there is one window here, and NVDA's `isDescendantWindow`
-    says yes of a window and itself. It is held for the alert handler alone (middleware/runtime/predict.py `raise_alert_event`): held for all speech, a tab panel is described by all its text, which the fleet's NVDA
-    does not say (A11-891)."""
-    held = m.isDescendantWindow
-    m.isDescendantWindow = lambda parent, child: parent == child
-    try: yield
-    finally: m.isDescendantWindow = held
-
-
-m.with_children = with_children
+m.isDescendantWindow = lambda parent, child: parent == child      # one window here, and NVDA's says yes of a window and itself: it is what keeps an object's children (`IAccessible._get_children`)
+m.with_children = contextlib.nullcontext      # does nothing: predict.py `raise_alert_event` still calls it, from when the children were answered for the alert handler alone (A11-891)
