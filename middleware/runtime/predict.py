@@ -787,6 +787,13 @@ def with_number_selected(snap, uid):
     return dict(snap, nodes=[dict(m, textSelStart=0, textSelEnd=len(value)) if m is n else m for m in snap['nodes']])
 
 
+def with_tab_selected(snap, uid):
+    """`snap` with the tab `uid` selected, where the browser selects it for having the focus (axtree.py `tabs_selected_by_focus`)."""
+    n = node_of(snap, uid)
+    if not n.get('selectsOnFocus'): return snap
+    return dict(snap, nodes=[dict(m, selected=True) if m is n else m for m in snap['nodes']])
+
+
 def tabbed_to(heard, t):
     """Whether the focus move at `t` was a Tab's, and the value it selected is still the field's. `heard` is the page's keys and focus moves as they arrived: the last key at `t` is a Tab (with no Ctrl, Alt or Meta) no more than
     TAB_FOCUS_MS before, no other focus move came between them (a click, a handler that sends the focus on), and no key since has changed a number without typing it."""
@@ -1442,6 +1449,7 @@ class Predictor:
         if judged is not None: snap, node = not_yet_shut(page.trees, snap, node, judged)
         focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event), shown=shown_on_focus(event))
         if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, node['uid'])
+        focused = with_tab_selected(focused, node['uid'])
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
         silent_is_a_stop = event is not None and (bool(event.get('frame')) or node['role'] in PASSED_OVER_IN_BROWSE_MODE)      # a frame's document (A11-627) or a focused article (A11-960): a stop NVDA says nothing on

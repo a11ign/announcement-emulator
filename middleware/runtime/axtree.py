@@ -469,6 +469,7 @@ CELL_ROLES = {'cell', 'gridCell', 'columnHeader', 'rowHeader'}
 ROW_GROUP_TAGS = {'thead', 'tbody', 'tfoot'}
 MAX_COLSPAN = 1000
 TABLE_ROLES = {'table', 'grid', 'treeGrid'}
+SELECTING_CONTAINERS = ('comboBoxGrouping', 'comboBoxMenuButton', 'grid', 'listBox', 'listGrid', 'menu', 'menuBar', 'menuListPopup', 'radioGroup', 'tabList', 'toolbar', 'tree', 'treeGrid')      # `ui::IsContainerWithSelectableChildren`
 TEXT_FIELDS = ('textField', 'searchBox', 'textFieldWithComboBox', 'spinButton')
 
 
@@ -1050,6 +1051,23 @@ class Converter:
                 if i in items: nd['posInSet'], nd['setSize'] = items[i]
         self.radio_groups(nodes, roles, parent)
         self.details_groups(nodes, roles, parent)
+        self.tabs_selected_by_focus(nodes, roles, parent)
+
+    @staticmethod
+    def tabs_selected_by_focus(nodes, roles, parent):
+        """Marks (`selectsOnFocus`) each `tab` that Chromium calls selected only while it has the focus (`AXNodeObject::IsSelected` and `MaybeDisallowImplicitSelectionWithCleanLayout`, read at 160.0.8195.19; A11-971, 18139): its nearest container of
+        selectable items is not multiselectable, and no tab of that container has `aria-selected` or `aria-expanded`. A tree read after the focus moved on calls it not selected, so predict.py selects it at the focus."""
+        def container(i):
+            i = parent.get(i)
+            while i is not None and roles[i] not in SELECTING_CONTAINERS: i = parent.get(i)
+            return i
+        tabs_of = {}
+        for i, role in enumerate(roles):
+            if role == 'tab': tabs_of.setdefault(container(i), []).append(i)
+        for holder, tabs in tabs_of.items():
+            if holder is None or nodes[holder]['state'].get('multiselectable'): continue
+            if any(said in nodes[i]['_dom'].get('attrs', {}) for i in tabs for said in ('aria-selected', 'aria-expanded')): continue
+            for i in tabs: nodes[i]['selectsOnFocus'] = True
 
     @staticmethod
     def details_groups(nodes, roles, parent):
