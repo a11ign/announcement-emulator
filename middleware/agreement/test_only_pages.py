@@ -6,6 +6,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them)
 import only_pages as op
 import dev_loop as dl
 import round2_records as r2
