@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 round2_records.py on records, figures and runs made up for the purpose, and, once round 2's results are committed, on those."""
-import base64, json, os, shutil, subprocess, sys, tempfile, unittest, unittest.mock
+import base64, contextlib, io, json, os, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -64,7 +64,10 @@ class HostRecords(Base):
     def test_the_environment_reads_the_archive_alone(self):
         self.hold(); os.remove(r2.host_path('a11-961/round', self.name))
         os.environ[r2.COMMITTED_ONLY] = '1'
-        self.assertEqual(self.read(r2.records_in(self.round)), record())
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said): found = r2.records_in(self.round)
+        self.assertEqual(self.read(found), record())
+        self.assertIn(r2.COMMITTED_ONLY + ' is set', said.getvalue())
 
     def test_a_round_without_the_file_is_unchanged(self):
         self.assertEqual(self.read(r2.records_in(self.round)), record())
