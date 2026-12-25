@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_tidy_passes.py'   (from the repository root)"""
-import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, time, unittest
+import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, time, unittest, unittest.mock
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,6 +15,16 @@ READING_GOES = (f'{BUILD}/batches/pages-000/recording-1.jsonl.gz', f'{BUILD}/rep
 READING_STAYS = (f'{BUILD}/run.json', f'{BUILD}/times.json')
 OUT_GOES = ('work/held-out/x.json', 'replay-work/pages.json', 'replayed/r.json', 'units/index.html', 'only/before/work/w.json', 'build.log', 'runtime-1.log')
 OUT_STAYS = ('dev-figure.json', 'dev-figure.txt', 'dev-pages.json', 'scored/round/misses.json', 'only/before/scored/s.json', 'only-pages.txt', 'run.json', 'times.json')
+
+
+# the rounds' host records are not where these run, in CI or under a made-up HOME (A11-961): every reader, the scripts run here included, takes the committed records
+COMMITTED = unittest.mock.patch.dict(os.environ, {'AE_COMMITTED_RECORDS_ONLY': '1'})
+
+
+def setUpModule(): COMMITTED.start()
+
+
+def tearDownModule(): COMMITTED.stop()
 
 
 def write(path, text='x'):

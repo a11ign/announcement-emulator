@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_only_pages.py'   (from the repository root)
 
 only_pages.py on rounds, fleet records and readings made up for the purpose, scored by the tooling a pass is scored with."""
-import base64, contextlib, io, json, os, shutil, sys, tempfile, unittest
+import base64, contextlib, io, json, os, shutil, sys, tempfile, unittest, unittest.mock
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,6 +14,16 @@ A, B = '160.0.8195.19', '159.0.8154.6'
 ONE, TWO, GUARD = 18001, 18002, 18003
 HEADINGS = ['Welcome, heading, level 1', 'News, heading, level 2', 'Contact, heading, level 2']
 JOB = 'fj-20261214T000000Z-abc123'
+
+
+# the rounds' host records are not where these run, in CI or under a made-up HOME (A11-961): every reader, the scripts run here included, takes the committed records
+COMMITTED = unittest.mock.patch.dict(os.environ, {'AE_COMMITTED_RECORDS_ONLY': '1'})
+
+
+def setUpModule(): COMMITTED.start()
+
+
+def tearDownModule(): COMMITTED.stop()
 
 
 def address(port): return f'http://capture-host:{port}/'

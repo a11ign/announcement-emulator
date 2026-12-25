@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_dev_loop.py'   (from the repository root)"""
-import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, unittest
+import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,6 +9,16 @@ SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev_loop.sh')
 BUDGET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'budget.sh')
 
 A, B = '160.0.8195.19', '159.0.8154.6'
+
+
+# the rounds' host records are not where these run, in CI or under a made-up HOME (A11-961): every reader, the scripts run here included, takes the committed records
+COMMITTED = unittest.mock.patch.dict(os.environ, {'AE_COMMITTED_RECORDS_ONLY': '1'})
+
+
+def setUpModule(): COMMITTED.start()
+
+
+def tearDownModule(): COMMITTED.stop()
 
 
 def write_fake(directory, name, body):

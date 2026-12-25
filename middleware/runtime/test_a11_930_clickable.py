@@ -30,7 +30,7 @@ def strings(value):
 
 def clickable_counts(folder, port):
     """For each of the page's two records, how many of its strings hold NVDA's `clickable`."""
-    records = round2_records.records_in(HERE.parent / 'results' / folder)
+    records = round2_records.records_in(HERE.parent / 'results' / folder, committed_only=True)      # CI has no host records (A11-961)
     return [sum('clickable' in said for said in strings(json.loads(data))) for name, data in sorted(records.items()) if name.startswith(f'capture-host-{port}-')]
 
 
