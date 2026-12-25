@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_budget.py'   (from the repository root)
 
 budget.sh (A11-783): how many jobs the board gives a reader now, never past the lease `atomaut budget run` took, and what a round reader's run is given."""
-import os, subprocess, tempfile, unittest
+import os, re, subprocess, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUDGET = os.path.join(HERE, 'budget.sh')
@@ -123,6 +123,14 @@ class BudgetWorkers(unittest.TestCase):
     def test_one_worker_to_each_copy_of_the_budgets_memory_at_least_one(self):
         self.assertEqual((self.workers(ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(8 * GIB)), self.workers(ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(GIB)),
                           self.workers(ATOMAUT_BUDGET_JOBS='2', ATOMAUT_BUDGET_MEMORY=str(64 * GIB))), ('3', '1', '2'))
+
+    def test_a_tab_at_its_limit_stays_inside_a_copys_memory(self):
+        """A11-940: the rest of a copy beside its largest renderer held at most 1076 MB over the corpus."""
+        def figure(path, pattern):
+            with open(os.path.join(HERE, path)) as f: return int(re.search(pattern, f.read(), re.M).group(1))
+        limit = figure('../sample-suite/tests/corpus/memory.ts', r'^export const TAB_LIMIT_MB = (\d+);')
+        self.assertLessEqual(limit + 1076, figure('budget.sh', r'^COPY_MIB=(\d+)$'))
+        self.assertEqual(figure('frozen_join.py', r'^LOCAL_LIMIT_MB = (\d+)'), limit)      # no page joins which every walk would end
 
     def test_never_more_than_eight(self):
         self.assertEqual(self.workers(ATOMAUT_BUDGET_JOBS='16'), '8')

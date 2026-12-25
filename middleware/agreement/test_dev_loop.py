@@ -619,7 +619,7 @@ class OneReadingHeldBack(unittest.TestCase):
     def test_a_reading_has_one_worker_to_the_memory_of_a_copy_of_its_share_at_least_2_at_most_8_and_fewer_when_asked_or_when_the_budget_gave_fewer_jobs(self):
         with open(SCRIPT) as f: script = f.read()
         picking = script[script.index('pick_workers() {'):script.index('\n}', script.index('pick_workers() {')) + 2]
-        picked = lambda share, then='pick_workers', **asked: subprocess.run(['sh', '-c', f'. "{BUDGET}"; GIB={GIB}; CGROUP=/nowhere; cat() {{ echo {share * GIB}; }}\n{picking}\n{then}'], capture_output=True, text=True,
+        picked = lambda share, then='pick_workers', **asked: subprocess.run(['sh', '-c', f'. "{BUDGET}"; CGROUP=/nowhere; cat() {{ echo {share * GIB}; }}\n{picking}\n{then}'], capture_output=True, text=True,
                                                        env={**{k: v for k, v in os.environ.items() if k != 'WORKERS' and not k.startswith('ATOMAUT_')}, 'PATH': path_without_atomaut(), **asked}).stdout.strip()
         self.assertEqual((picked(4), picked(14), picked(16), picked(14, WORKERS='1'), picked(14, WORKERS='16')), ('2', '6', '7', '1', '6'))
         self.assertEqual((picked(36), picked(60), picked(60, ATOMAUT_BUDGET_JOBS='6'), picked(14, ATOMAUT_BUDGET_JOBS='12'), picked(60, ATOMAUT_BUDGET_JOBS='12', WORKERS='5')), ('8', '8', '6', '6', '5'))
