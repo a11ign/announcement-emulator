@@ -110,11 +110,11 @@ read_locked() {
   exec 5>> "${LOCK%.lock}-alone.lock"; flock -s 5      # nothing new joins the running reading meanwhile (reading_turn.py)
   if ! { flock -n 9 && flock -n 8; }; then
     # A11-947: a wait inside a lease holds the cores and memory the running reading could use
-    [ -z "${ATOMAUT_BUDGET_RUN:-}${ATOMAUT_BUDGET_JOBS:-}${AGENT_ORG_BUDGET_JOBS:-}" ] || die "another reading is running: $(holder). This run is inside a lease, and nothing is waited for while one is held: run it outside \`atomaut budget run\`"
+    [ -z "${ATOMAUT_BUDGET_RUN:-}${ATOMAUT_BUDGET_JOBS:-}${AGENT_ORG_BUDGET_JOBS:-}" ] || { exec 8>&- 9>&-; die "another reading is running: $(holder). This run is inside a lease, and nothing is waited for while one is held: run it outside \`atomaut budget run\`"; }
     until_at=$(( $(date +%s) + wait ))
     flock -w "$wait" 9 || die "another reading held the lock for $wait s: $(holder)"
     left=$(( until_at - $(date +%s) )); [ "$left" -ge 0 ] || left=0
-    flock -w "$left" 8 || die "another reading held the lock for $wait s: $(holder)"
+    flock -w "$left" 8 || { exec 8>&- 9>&-; die "another reading held the lock for $wait s: $(holder)"; }      # slot 1 let go: this run is no holder to name
   fi
   : > "$LOCK"; exec 5>&-      # no line in slot 1: no reading starts beside this one
   [ ! -f "$UNFINISHED_BUILD" ] || die "the last build was stopped part way: what it installed is not the tree's package (build again)"

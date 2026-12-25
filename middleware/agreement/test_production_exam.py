@@ -295,6 +295,7 @@ class OneAtATime(unittest.TestCase):
                 done = self.run_script(home, 'read', 'live', '160.0.8195.19', LOCK_WAIT_SECONDS='1')
             with open(first) as f: kept = f.read()
         self.assertIn('another reading held the lock for 1 s', done.stderr)
+        self.assertNotIn('production_exam.sh read', done.stderr.split('held the lock')[1], 'the refused run names itself as a holder')
         self.assertEqual(kept, '4321 3\n', 'a refused exam emptied the line that lets a second reading join the first')
 
     def test_a_reading_waits_for_the_hosts_lock_and_names_its_holder(self):

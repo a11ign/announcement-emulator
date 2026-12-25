@@ -13,7 +13,8 @@ export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/frozen-pages}"
 
 LOCK="$HOME/.local/share/a11ign/dev-loop-reading.lock"; LOCK2="${LOCK%.lock}-2.lock"
 mkdir -p "$HOME/.local/share/a11ign"; exec 9>> "$LOCK"; exec 8>> "$LOCK2"
-{ flock -n 9 && flock -n 8; } || { echo "unexplained_split.sh: a reading is running, and this runs alone: $(python3 "$HERE/reading_turn.py" holder "$LOCK" "$LOCK2")" >&2; exit 2; }
+# refused: its own locks are let go first, so that it is not named among the holders
+{ flock -n 9 && flock -n 8; } || { exec 8>&- 9>&-; echo "unexplained_split.sh: a reading is running, and this runs alone: $(python3 "$HERE/reading_turn.py" holder "$LOCK" "$LOCK2")" >&2; exit 2; }
 : > "$LOCK"      # no line in slot 1: no reading starts beside this one
 python3 "$HERE/unexplained_split.py" job "$OUT/split-job.json" "$OUT/scored/frozen-pages"
 FROZEN_BIND="${FROZEN_BIND:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$FROZEN_HOME/serve.json")}"

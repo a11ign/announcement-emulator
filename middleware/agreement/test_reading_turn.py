@@ -11,6 +11,7 @@ from test_pass_scope import ENDINGS, HERE, IN_A_SCOPE, alive, lines, read
 import reading_turn
 
 SCRIPT = os.path.join(HERE, 'dev_loop.sh')
+EXAM, SPLIT = os.path.join(HERE, 'production_exam.sh'), os.path.join(HERE, 'unexplained_split.sh')
 TURN = os.path.join(HERE, 'reading_turn.py')
 # holds the lock, or (`wait`) opens it before the holder does and then waits for it: an older process that has no lock
 HOLDS = """import fcntl, sys, time
@@ -59,6 +60,8 @@ class Holders(unittest.TestCase):
         return process
 
     def release(self, holder): holder.kill(); holder.wait()
+
+    def second(self): return reading_turn.second_of(self.lock)
 
     def full(self, *args, **env): return ['sh', SCRIPT, os.path.join(self.home, 'out'), '--full', 'a test', *args], self.env(**env)
 
@@ -274,8 +277,6 @@ class Turn(Holders):
 
 class TwoAtOnce(Holders):
     """A11-947, step 3: a second reading beside one of this code, never a third."""
-    def second(self): return reading_turn.second_of(self.lock)
-
     def test_beside_a_reading_that_wrote_its_line_a_second_one_leases_the_shards_that_one_leaves(self):
         for held, jobs in ((3, 3), (4, 2), (2, 4)):
             with self.subTest(held=held):
@@ -412,21 +413,48 @@ class Builds(Holders):
         self.assertEqual(re.findall(r'(\S+) python3 "\$HERE/replay_pass\.py" (?:commit|meta|index)', script), ['COMMIT="$(unbuilt', 'meta="$(unbuilt', 'unbuilt'])
 
     def test_two_builds_from_one_working_tree_do_not_overlap(self):
+        """The loop's build and the exam's write one pins.json: each waits for the tree's build lock."""
         agreement = os.path.join(self.home, 'tree', 'middleware', 'agreement')
         shutil.copytree(HERE, agreement, ignore=shutil.ignore_patterns('__pycache__', 'fixtures'))
         subprocess.run(['git', 'init', '-q', os.path.join(self.home, 'tree')], check=True)
-        built = os.path.join(self.home, 'built')
-        write_fake(self.bin, 'sh', f'case "$1" in */bundle/build.sh) echo built >> "{built}"; exit 1 ;; esac\nexec /bin/sh "$@"\n')
-        code = 'set -eu\nOUT="$HOME/out"; HOME_DIR="$HOME/loop"; MW="$HOME/tree/middleware"; UNFINISHED_BUILD="$HOME_DIR/build.unfinished"; BUILDS=""; MIRROR=""\nmkdir -p "$OUT"; stamp() { :; }\n' \
-            + subprocess.run(['sed', '-n', '/^build_and_install()/,/^}/p', SCRIPT], capture_output=True, text=True, check=True).stdout + 'build_and_install\n'
         lock = os.path.join(self.home, 'tree', '.git', 'foresay-build.lock')
-        holder = self.holding(lock=lock)
-        building = self.start_it((['/bin/sh', '-c', code], self.env()))
-        time.sleep(1)
-        self.assertEqual((building.poll(), os.path.exists(built)), (None, False), self.output())
-        self.release(holder)
-        building.wait(30)
-        self.assertEqual(read(built), 'built\n')
+        for script, function in ((SCRIPT, 'build_and_install'), (EXAM, 'build')):
+            with self.subTest(os.path.basename(script)):
+                built = os.path.join(self.home, f'built-{function}')
+                write_fake(self.bin, 'sh', f'case "$1" in */bundle/build.sh) echo built >> "{built}"; exit 1 ;; esac\nexec /bin/sh "$@"\n')
+                code = 'set -eu\nOUT="$HOME/out"; HOME_DIR="$HOME/loop"; MW="$HOME/tree/middleware"; UNFINISHED_BUILD="$HOME_DIR/build.unfinished"; BUILDS=""; MIRROR=""\nmkdir -p "$OUT"; stamp() { :; }\n' \
+                    + subprocess.run(['sed', '-n', f'/^{function}()/,/^}}/p', script], capture_output=True, text=True, check=True).stdout + f'{function}\n'
+                holder = self.holding(lock=lock)
+                building = self.start_it((['/bin/sh', '-c', code], self.env()))
+                time.sleep(1)
+                waited = (building.poll(), os.path.exists(built))
+                self.release(holder)
+                building.wait(30)
+                self.assertEqual((waited, read(built)), ((None, False), 'built\n'), self.output())
+
+
+class WhatRunsAlone(Holders):
+    """unexplained_split.sh serves the saved pages while a browser presses: no reading runs beside it."""
+    def split(self):
+        out, readings = os.path.join(self.home, 'out'), os.path.join(self.home, 'readings')
+        for folder in (out, readings): os.makedirs(folder, exist_ok=True)
+        return subprocess.run(['sh', SPLIT, out, readings], env=self.env(), capture_output=True, text=True, timeout=60)
+
+    def test_the_unexplained_split_is_refused_while_a_reading_holds_the_second_slot(self):
+        with open(self.lock, 'w') as f: f.write('4321 3\n')
+        self.holding(ticket='A11-940', lock=self.second())
+        done = self.split()
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn('a reading is running, and this runs alone: A11-940', done.stderr)
+        self.assertEqual(read(self.lock), '4321 3\n', 'a refused run emptied the line that lets a second reading join the first')
+
+    def test_the_unexplained_split_holds_both_slots_and_leaves_no_line_a_reading_could_join(self):
+        with open(self.lock, 'w') as f: f.write('4321 3\n')
+        seen = os.path.join(self.home, 'seen')
+        looks = f'flock -n "{self.lock}" true || echo slot 1 held; flock -n "{self.second()}" true || echo slot 2 held; echo "line: $(cat "{self.lock}")"'
+        write_fake(self.bin, 'python3', f'case "$1" in */unexplained_split.py) {{ {looks}; }} > "{seen}"; exit 7 ;; esac\nexec "{sys.executable}" "$@"')
+        done = self.split()
+        self.assertEqual((done.returncode, read(seen)), (7, 'slot 1 held\nslot 2 held\nline: \n'), done.stderr)
 
 
 class UnderALease(Loop):
