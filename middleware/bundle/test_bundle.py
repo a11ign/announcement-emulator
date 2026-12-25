@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/bundle -t middleware/bundle   (from the repository root)
 
 The inputs of the runtime bundle: one file holds the pins, and the archive it is made into is the same bytes for the same files."""
-import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile, time, unittest
+import hashlib, json, os, pathlib, re, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -61,6 +61,66 @@ class Pins(unittest.TestCase):
             script = f'sha256() {{ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d" " -f1; else shasum -a 256 "$1" | cut -d" " -f1; fi; }}\nW={d}; PBS_SHA={"0" * 64}; PBS_RELEASE=r; TRIPLE=t\n{check}\necho unpacked'
             ran = subprocess.run(['sh', '-c', script], capture_output=True, text=True)
         self.assertEqual(ran.returncode, 1); self.assertIn('is not the pinned build', ran.stderr); self.assertNotIn('unpacked', ran.stdout)
+
+    def test_a_download_whose_connection_hangs_is_given_up_and_made_again(self):
+        """The function build.sh downloads with, against a server that never answers its first connection."""
+        text = (ROOT / 'middleware/bundle/build.sh').read_text()
+        download = next(l for l in text.splitlines() if l.startswith('download() {'))
+        with socket.create_server(('127.0.0.1', 0)) as server, tempfile.TemporaryDirectory() as d:
+            taken = []
+
+            def serve():
+                taken.append(server.accept()[0])      # held open, never answered
+                second = server.accept()[0]; taken.append(second)
+                second.recv(4096); second.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nwhole')
+            threading.Thread(target=serve, daemon=True).start()
+            out = pathlib.Path(d, 'file')
+            script = f'set -eu; STALL_SECONDS=1; {download}\ndownload "$1" "$2"'
+            subprocess.run(['sh', '-c', script, 'sh', f'http://127.0.0.1:{server.getsockname()[1]}/', str(out)], check=True, timeout=30, capture_output=True)
+            for connection in taken: connection.close()
+            self.assertEqual((out.read_bytes(), len(taken)), (b'whole', 2))
+
+    def test_a_build_whose_git_fetch_hangs_ends(self):
+        """build.sh itself, with git's GitHub sent to a server that takes every connection and answers none."""
+        with socket.create_server(('127.0.0.1', 0)) as server, tempfile.TemporaryDirectory() as d:
+            taken = []
+
+            def serve():
+                try:
+                    while True: taken.append(server.accept()[0])
+                except OSError: pass      # the test is over and the server closed
+            threading.Thread(target=serve, daemon=True).start()
+            env = {**os.environ, 'STALL_SECONDS': '1', 'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': f'url.http://127.0.0.1:{server.getsockname()[1]}/.insteadOf', 'GIT_CONFIG_VALUE_0': 'https://github.com/',
+                   'GIT_TERMINAL_PROMPT': '0', 'no_proxy': '127.0.0.1'}
+            run = subprocess.run(['sh', str(HERE / 'build.sh'), 'linux-x64', str(pathlib.Path(d, 'out'))], env=env, timeout=30, capture_output=True, text=True)
+            for connection in taken: connection.close()
+            self.assertNotEqual(run.returncode, 0)
+            self.assertGreater(len(taken), 0, run.stderr)
+
+    def test_every_download_the_build_makes_has_the_limit_and_the_retries(self):
+        """build.sh itself, as far as the check of its last download, with a git and a curl that fetch nothing: what curl is started with is noted."""
+        with tempfile.TemporaryDirectory() as d:
+            bin_dir, noted = pathlib.Path(d, 'bin'), pathlib.Path(d, 'curls')
+            bin_dir.mkdir()
+            tree = 'source/locale/en copying.txt tests/system/libraries/SystemTestSpy tests/system/nvdaSettingsFiles'
+            stubs = {
+                'git': f"""case " $* " in
+  *" clone "*) for last; do :; done; mkdir -p "$last/locale/en"; echo names > "$last/locale/en/cldr.dic" ;;
+  *" archive "*) t="$(mktemp -d)"; for p in {tree}; do mkdir -p "$t/$p"; done; tar -cf - -C "$t" .; rm -rf "$t" ;;
+esac""",
+                'curl': f"""echo "$*" >> "{noted}"
+while [ $# -gt 0 ]; do [ "$1" = -o ] && echo c291cmNl > "$2"; shift; done""",
+            }
+            for name, body in stubs.items():
+                stub = bin_dir / name
+                stub.write_text('#!/bin/sh\n' + body + '\n'); stub.chmod(0o755)
+            run = subprocess.run(['sh', str(HERE / 'build.sh'), 'linux-x64', str(pathlib.Path(d, 'out')), '--full-dir', str(pathlib.Path(d, 'full')), '--layout-only'],
+                                 env={**os.environ, 'PATH': f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}, timeout=60, capture_output=True, text=True)
+            self.assertIn('is not the pinned build', run.stderr)
+            curls = noted.read_text().splitlines()
+            self.assertEqual([curl.endswith('?format=TEXT') for curl in curls], [True] * 7 + [False])
+            self.assertIn('python-build-standalone', curls[-1])
+            for curl in curls: self.assertRegex(curl, r'--speed-limit 1024 --speed-time 20 --retry 8 ')
 
     def test_the_chromium_files_are_the_seven_the_tables_are_made_from(self):
         files = subprocess.run(['sh', '-c', f'. "{ROOT}/pins.env"; echo $CHROMIUM_FILES'], capture_output=True, text=True, check=True).stdout.split()
