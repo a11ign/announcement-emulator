@@ -2,7 +2,7 @@
 
     python3 recapture_verdict.py --stored <records dir> [--stored <records dir> ...] --new <records dir> [--out <file>] <port> ...
 
-A page is `http://capture-host:<port>/`. `--stored` holds the records a round committed (`round2_records.py unpack`), `--new` the records `frozen_pages.py collect` wrote, its `.fleet-jobs` among them. No
+A page is `http://capture-host:<port>/`. `--stored` holds the records a round had before any replacement (`round2_records.py unpack`), `--new` the records `frozen_pages.py collect` wrote, its `.fleet-jobs` among them. No
 argument takes a reading of Foresay's. The output holds counts, list names and versions, and no words of a page.
 
 For one page, over every list of `measure.CHANNELS`, of the Tab walk its first lap:

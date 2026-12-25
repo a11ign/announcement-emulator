@@ -13,7 +13,9 @@ every reading, what each passive run was, and the owner's bars read off them. Th
 the same records.
 
 A record captured again that may not be committed (A11-961) stays on the host. `host-records.json` beside the archive names it, its SHA-256 and its folder under HOST_ROOT, and `records_in` puts the host's bytes in the
-place of the archive's. Where the file is missing or is another one the run ends: the old record is never used in its place without saying so. A record that holds an IPv4 address, a Windows user's folder or a key named like a secret is refused: the repository is public."""
+place of the archive's. Where the file is missing or is another one the run ends: the old record is never used in its place without saying so.
+
+A record that holds an IPv4 address, a Windows user's folder or a key named like a secret is refused: the repository is public."""
 import argparse, collections, gzip, hashlib, io, json, os, re, sys, tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
