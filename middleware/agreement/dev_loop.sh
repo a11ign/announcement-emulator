@@ -24,7 +24,7 @@
 # At its end a pass tidies the passes before it (A11-904, `dev_loop.py tidy`; results/dev-loop/README.md), and before it reads it says where the drive is low.
 #
 # The rounds are the lines of middleware/results/dev-loop/rounds.txt. Reports hold third parties' speech and the repository is public (ADR 0047): they stay under $DEV_LOOP_HOME (default
-# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each 4 GB of the run's share (2 to 8; under `atomaut budget run` no more than
+# ~/.local/share/a11ign/dev-loop) and only counts and tables are committed. Playwright's own workers are the shards: the corpus project is fullyParallel and reads one worker to each COPY_MIB (budget.sh) of the run's share (2 to 8; under `atomaut budget run` no more than
 # the jobs leased, the board asked again before each batch (budget.sh, A11-783); WORKERS=<n> takes fewer). Where the board gives no job, the pass waits and then reads with the whole lease, or after BUDGET_WAIT_SECONDS ends with 75 (A11-868). A11-786: under `atomaut budget run` a build is read in min(8, jobs) SHARDS by default (the opening line of each build says how many and why); SHARDS=<n> overrides it and SHARDS=1 takes the batch path, which is also the default with no budget. The pages are read DEV_LOOP_BATCH (five to a worker) to a run, each run with a browser and runtimes of its own. The run is a systemd scope of its own, slowed at the free memory less 8 GB (and, beside another reading, at twice its leased memory) and never capped, and at most two readings run at once (the ticket's MEMORY LIMIT: eight workers took the agents host down). Output: <out dir>/dev-figure.txt, dev-figure.json, pass.json (workers, wall time, processes killed at the cap), <round>/bars.txt.
 # The scope runs under pass_scope.py (A11-874): however the pass ends, nothing it started is left running. It works in <out dir>.unfinished, moved into <out dir> once it is finished, and reads into readings/unfinished/,
 # renamed to readings/pass-<n> once every build was read. A pass that failed leaves what <out dir> holds as it was. No script deletes unfinished readings.
@@ -300,10 +300,10 @@ give_up() {
   exit 75
 }
 
-# ---- how many workers: one to each 4 GB of what the run may hold, at least 2 and never more than 8 (A11-738: the ticket asks for 8 shards whenever 8 are possible, and the scope's MemoryHigh slows the run before the host is
+# ---- how many workers: one to each COPY_MIB (budget.sh) of what the run may hold, at least 2 and never more than 8 (A11-738: the ticket asks for 8 shards whenever 8 are possible, and the scope's MemoryHigh slows the run before the host is
 # short), and no more than the jobs the board gives the run now (budget.sh: asked again each time, never past what `atomaut budget run` leased, $ATOMAUT_BUDGET_JOBS); WORKERS=<n> takes fewer
 pick_workers() {
-  n=$(( $(cat "$CGROUP/memory.high") / (4 * GIB) ))
+  n=$(( $(cat "$CGROUP/memory.high") / (COPY_MIB * 1048576) ))
   [ "$n" -ge 2 ] || n=2
   [ "$n" -le 8 ] || n=8
   jobs="$(budget_jobs)" || return $?

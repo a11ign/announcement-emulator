@@ -24,7 +24,7 @@ from sweeper import read_input
 QUIET = 0.25      # seconds without anything new before a drain takes the queue as complete
 REORDER_WAIT = 0.4      # how long a snapshot is held for the one before it, which was posted first and may arrive second
 END_WAIT = 2      # seconds the runtime is given to end after its input has: with the CHILD_END_WAIT of its own processes (sweeper.py), under the 5 s within which a killed run leaves nothing (A11-871)
-DRAIN_LIMIT = 10      # seconds a drain waits at most for the browser's side: more than a `Resolution` waits (1.5 s) and a first read is given (6 s)
+DRAIN_LIMIT = 25      # seconds a drain waits at most for the browser's side: more than a `Resolution` waits at most (`Resolution.LIMIT`, 20 s) and than a first read is given (6 s)
 
 
 def start_record(kind, body, arrived_at):
@@ -70,14 +70,11 @@ def start_sweeper(sweeps, inbox):
     return sweeper.Sweeper(lambda result: inbox.put(('swept', result, time.time())))
 
 
-BUSY_HOLD = 10      # seconds a tree being read may hold a state open past its quiet (A11-875): a page that keeps a read wanted would otherwise be swept by the drain alone, and get no late sweep
-
-
 def idle(predictor, cdp_busy, held, now):
     """What the runtime does when nothing has come: it answers what has waited long enough, and runs or sends one sweep, between two events. Nothing is answered while the browser's side still has something to give:
     the tree being read may hold the element that the one before it does not."""
     if not (held or cdp_busy): predictor.settle_events(now)
-    if not held: predictor.settle_states(now - BUSY_HOLD if cdp_busy else now)      # a tree being read may show that the page had not stopped (A11-875: the full page's read began 1.6 s before it arrived)
+    if not held: predictor.settle_states(now, reading=cdp_busy)      # a tree being read may show that the page had not stopped (A11-875: the full page's read began 1.6 s before it arrived)
     if may_sweep(cdp_busy, predictor.awaiting_tree(now), held): predictor.run_sweep()
 
 
@@ -141,7 +138,7 @@ def make_handler(inbox):
 
 class Ordered:
     """Snapshots in the order the runtime read them: a page's reads are made without waiting for one another, and `seq` says which came first."""
-    def __init__(self): self.expected = None; self.held = {}; self.lost = 0
+    def __init__(self): self.expected = None; self.held = {}; self.lost = 0; self.arrived = {}      # `arrived`: by `seq`, when each snapshot that `ready` has just given came
 
     def add(self, snap, now):
         if self.expected is None: self.expected = snap['seq']
@@ -150,9 +147,10 @@ class Ordered:
     def reset(self): self.expected = None; self.held = {}
 
     def ready(self, now, final=False):
-        out = []
+        out = []; self.arrived = {}
         while self.held:
-            if self.expected in self.held: out.append(self.held.pop(self.expected)[0]); self.expected += 1; continue
+            if self.expected in self.held:
+                snap, self.arrived[self.expected] = self.held.pop(self.expected); out.append(snap); self.expected += 1; continue
             first = min(self.held)
             if final or now - self.held[first][1] > REORDER_WAIT: self.lost += first - self.expected; self.expected = first; continue      # the missing one is not coming
             break
@@ -179,7 +177,7 @@ class Feed:
     def handle(self, kind, body, arrived_at=0):
         try:
             if kind in ('snap', 'failed'): pass      # a failed read is for AE_DUMP alone: a later tree may still answer what waits
-            elif kind == 'page': self.predictor.on_page_event(body)
+            elif kind == 'page': self.predictor.on_page_event(body, self.dated(body, arrived_at))
             elif kind == 'swept': self.collect_sweeps()
             elif kind in ('error', 'verify'): self.send({'type': 'record', 'rec': {'kind': kind, **body}})
             elif kind == 'facts': self.send({'type': 'record', 'rec': {'kind': 'page-facts', **body}})      # agreement mode's, for the table of units (cdp.py)
@@ -187,6 +185,10 @@ class Feed:
         except BaseException as e:
             import traceback; traceback.print_exc()
             self.send({'type': 'record', 'rec': self.error_record(kind, e, body)})
+
+    def dated(self, event, arrived):
+        """When `event` came, by which the predictor tells what had gone quiet before it, or None where that says nothing: while a snapshot that came before it is still held, and for one taken from the browser's side as the run ends."""
+        return None if self.ordered.held or event.get('undelivered') else arrived
 
     def collect_sweeps(self):
         """What the sweeper has sent back; how many results that took is what a recording keeps of it (`Recording.swept`)."""
@@ -196,7 +198,7 @@ class Feed:
 
     def snapshots(self, final=False):
         for snap in self.ordered.ready(self.clock(), final):
-            try: self.predictor.on_snapshot(snap)
+            try: self.predictor.on_snapshot(snap, self.ordered.arrived.get(snap.get('seq')))
             except BaseException as e:
                 import traceback; traceback.print_exc()
                 self.send({'type': 'record', 'rec': self.error_record('snapshot', e, snap)})
@@ -204,7 +206,7 @@ class Feed:
     def arrive(self, kind, body, arrived):
         """One thing that came while the runtime was not draining."""
         if kind == 'snap': self.ordered.add(body, arrived); self.snapshots()
-        elif kind == 'page': self.handle('page', body)
+        elif kind == 'page': self.handle('page', body, arrived)
         elif kind == 'ready':      # the browser was reached again (Playwright replaced the worker's browser): what it told before is done with, and its numbers begin again
             self.snapshots(final=True); self.ordered.reset(); guarded(self.send, 'restart', self.predictor.restart, self.told, self.now_ms); self.handle(kind, body, arrived)
         else: self.handle(kind, body, arrived)
@@ -212,7 +214,7 @@ class Feed:
     def take(self, kind, body, arrived):
         """One thing that came while a drain waits."""
         if kind == 'snap': self.ordered.add(body, arrived)
-        elif kind == 'page': self.handle('page', body)
+        elif kind == 'page': self.handle('page', body, arrived)
         else: self.handle(kind, body, arrived)
 
     def tick(self, busy):

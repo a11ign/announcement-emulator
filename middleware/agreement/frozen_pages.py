@@ -70,6 +70,7 @@ MAX_INTERVALS_PER_CALLBACK = 8
 #   script_edits                {a part of a .js file's path: ((a text it holds exactly once, what is served in its place), ...)}; exactly one recorded file must match, and a file has one entry
 #   answers                     {request path: the id of the document's table whose rows answer it} (datatables_answer)
 #   document_origin             the recorded origin whose document the page is, served first (with_document_origin)
+#   mirrored_root_paths         True: a root path that would be a 404, asked for by a document under /__o/<host>/, is answered with that host's file (mirrored_path, A11-963). Switched on together with the page's new recording: it changes what is served.
 ONE_STATE_PAGES = {
     # On a scroll this script replaces the products the server sent with its own tiles, so a capture reads one set or the other. Without it the page is the server's HTML.
     'https://www.homedepot.com/': {'unserved_scripts': ('HomepageMetadataContainer.',)},
@@ -567,8 +568,26 @@ class RecordedFile(str):
     """The name of a snapshot file served unchanged: its sha256, so that it stands for its bytes without being read."""
 
 
-def answer_for(directory, index, repairs, add_scripts, method, path):
-    """What the server of one snapshot answers to `method path`. `add_scripts(body)` is what puts the server's scripts into an HTML body (with_scripts, or a handler's own: results/dev-loop/a11-937/cut_pages.py)."""
+def mirrored_path(index, path, referer):
+    """`/__o/<host><path>` for a root `path` asked for by a document under /__o/<host>/ (`referer`), where the page is listed with `mirrored_root_paths`; else None. A frame saved from another host asks for its files so."""
+    if not ONE_STATE_PAGES.get(index['address'], {}).get('mirrored_root_paths') or not path.startswith('/') or path.startswith(PREFIX): return None
+    try: asked_by = urllib.parse.urlsplit(referer or '').path
+    except ValueError: return None
+    found = re.match(re.escape(PREFIX) + r'([^/]+)', asked_by)
+    return PREFIX + found[1] + path if found else None
+
+
+def answer_for(directory, index, repairs, add_scripts, method, path, referer=None):
+    """What the server of one snapshot answers to `method path`, asked for by `referer`. `add_scripts(body)` is what puts the server's scripts into an HTML body (with_scripts, or a handler's own: results/dev-loop/a11-937/cut_pages.py)."""
+    answer = own_answer(directory, index, repairs, add_scripts, method, path)
+    mirrored = mirrored_path(index, path, referer) if answer[0] == 404 else None
+    if not mirrored: return answer
+    found = own_answer(directory, index, repairs, add_scripts, method, mirrored)
+    return answer if found[0] == 404 else found
+
+
+def own_answer(directory, index, repairs, add_scripts, method, path):
+    """The answer to `method path` itself, whoever asks."""
     urls = recorded_urls(index, path)
     if any(is_consent_script(url) or is_blocked_player(url) for url in urls): return BLOCKED
     made = repairs['answers'].get(path.partition('?')[0]) if method == 'GET' else None
@@ -610,10 +629,21 @@ def recorded_requests(directory):
     return [*recorded, *(('GET', path) for path in ONE_STATE_PAGES.get(index['address'], {}).get('answers', {}))]
 
 
+def mirrored_requests(directory, index, repairs):
+    """(method, root path, host) of every recorded file of a mirrored host whose root path is itself a 404: what only `mirrored_root_paths` can answer, whether or not this page is listed with it. No recorded request reaches these."""
+    asked = (key.split(' ', 1) for key in index['entries'])
+    mirrored = dict.fromkeys((method, urllib.parse.quote(path_of(url), safe=string.punctuation), urllib.parse.urlsplit(url).netloc) for method, url in asked if origin_of(url) not in index['origins'])
+    return [(method, path, host) for method, path, host in mirrored if own_answer(directory, index, repairs, lambda body: body, method, path)[0] == 404]
+
+
 def served_hash(directory, index, repairs):
-    """What this code serves for one page, as one hash (served_by.py)."""
-    answer = functools.partial(answer_for, directory, index, repairs, functools.partial(with_scripts, index))
-    return served_by.page_hash(recorded_requests(directory), answer, CONTENT_SECURITY_POLICY)
+    """What this code serves for one page, as one hash (served_by.py). A request the rule of `mirrored_root_paths` answers is named `<path> <host>`: a path holds no space."""
+    def answer(method, asked):
+        path, _, host = asked.partition(' ')
+        return answer_for(directory, index, repairs, functools.partial(with_scripts, index), method, path, f'{PREFIX}{host}/' if host else None)
+
+    mirrored = [(method, f'{path} {host}') for method, path, host in mirrored_requests(directory, index, repairs) if answer(method, f'{path} {host}')[0] != 404]      # none where the page is not listed
+    return served_by.page_hash([*recorded_requests(directory), *mirrored], answer, CONTENT_SECURITY_POLICY)
 
 
 def loaded_snapshot(directory):
@@ -633,7 +663,7 @@ class SnapshotHandler(http.server.BaseHTTPRequestHandler):
         length = int(self.headers.get('Content-Length') or 0)
         if length: self.rfile.read(length)
         method = 'GET' if self.command == 'HEAD' else self.command
-        status, content_type, body = answer_for(self.snapshot, self.index, self.repairs, self.with_scripts, method, self.path)
+        status, content_type, body = answer_for(self.snapshot, self.index, self.repairs, self.with_scripts, method, self.path, self.headers.get('Referer'))
         if body is None: return self.answer_empty()
         self.answer_with(status, content_type, body_bytes(self.snapshot, body))
 

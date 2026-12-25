@@ -117,7 +117,7 @@ A frame of another site that takes the focus, as a signup offer that covers the 
 | `sweeps[]` | `atMs`, `trigger`, `url`, `lists` (what each kind would read), `counts`, and `cutShort` where a list may be incomplete |
 | `sweepsNotMade[]` | `atMs`, `trigger`, `url`, `reason` |
 | `flags[]` | `flag`, `atMs`, `detail`, `node` |
-| `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons` |
+| `lostEvents[]` | keys, focus moves and other events that could not be told: `cause`, `count`, `byKind`, `atMs`, `url`, sometimes `reasons`. The cause `unanswered` is a focus move the browser was too busy to explain: which element took the focus is not known, and none is guessed by its name |
 | `nearlySilent` | present only when the test is nearly silent (below): `cause` (`unheard` or `untold`), `keysPressed`, `keysHeard`, `focusMovesHeard`, `focusMovesPredicted` |
 | `runtimeFailure` | present only if the runtime stopped before the run ended |
 
@@ -195,6 +195,8 @@ When a line surprises you:
 1. Look at its bracket. A low rate or `low confidence` means this kind of announcement is often wrong.
 2. Treat the line as a hint about where to listen, not as a finding.
 3. Confirm with NVDA on Windows before you change your page or report a defect.
+
+One thing Foresay says that your browser may not: for a video or audio that cannot be played, on Chromium 160 and later it still says `Unable to play media.`, as the Edge it is measured against (156) does. NVDA on a newer browser may not say it. Foresay does not say it for a failed video under `aria-disabled`.
 
 Two real misses from the latest measurement ([all of them](../results/agreement-round-4/held-out/160.0.8195.19/devtools-linux/misses.json), Chromium 160 on Linux):
 

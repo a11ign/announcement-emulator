@@ -1,11 +1,12 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 round2_records.py on records, figures and runs made up for the purpose, and, once round 2's results are committed, on those."""
-import base64, json, os, shutil, subprocess, sys, tempfile, unittest
+import base64, contextlib, io, json, os, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import round2_records as r2
+import capture_viewport
 
 ROUND = os.path.join(HERE, '..', 'results', 'agreement-round-2')
 A, B = 'https://a.example/', 'https://b.example/'
@@ -33,6 +34,75 @@ class Base(unittest.TestCase):
 
     def bytes_of(self, name):
         with open(os.path.join(self.round, name), 'rb') as f: return f.read()
+
+
+class HostRecords(Base):
+    """A record captured again and kept on the host (A11-961)."""
+    def setUp(self):
+        super().setUp()
+        r2.pack(self.records, self.round)
+        self.name = r2.names_of(A)[0]
+        self.new = record(structure={'links': ['link, new']}, structureSteps=1)
+        self.write(os.path.join(self.records, self.name), self.new)
+        patch = unittest.mock.patch.object(r2, 'HOST_ROOT', os.path.join(self.root, 'host'))
+        patch.start(); self.addCleanup(patch.stop)
+        environment = unittest.mock.patch.dict(os.environ); environment.start(); self.addCleanup(environment.stop)
+        os.environ.pop(r2.COMMITTED_ONLY, None)
+
+    def hold(self): r2.hold(self.records, self.round, 'a11-961/round', [self.name])
+
+    def read(self, records): return json.loads(records[self.name])
+
+    def test_the_hosts_record_is_used(self):
+        self.hold()
+        self.assertEqual(self.read(r2.records_in(self.round)), self.new)
+
+    def test_committed_only_reads_the_archive_alone(self):
+        self.hold(); os.remove(r2.host_path('a11-961/round', self.name))
+        self.assertEqual(self.read(r2.records_in(self.round, committed_only=True)), record())
+
+    def test_the_environment_reads_the_archive_alone(self):
+        self.hold(); os.remove(r2.host_path('a11-961/round', self.name))
+        os.environ[r2.COMMITTED_ONLY] = '1'
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said): found = r2.records_in(self.round)
+        self.assertEqual(self.read(found), record())
+        self.assertIn(r2.COMMITTED_ONLY + ' is set', said.getvalue())
+
+    def test_a_round_without_the_file_is_unchanged(self):
+        self.assertEqual(self.read(r2.records_in(self.round)), record())
+
+    def test_a_missing_file_ends_the_run_and_is_named(self):
+        self.hold(); os.remove(r2.host_path('a11-961/round', self.name))
+        with self.assertRaisesRegex(SystemExit, self.name): r2.records_in(self.round)
+
+    def test_a_file_that_is_another_one_ends_the_run_and_is_named(self):
+        self.hold(); self.write(r2.host_path('a11-961/round', self.name), record())
+        with self.assertRaisesRegex(SystemExit, self.name + ' is not the record'): r2.records_in(self.round)
+
+    def test_an_unpack_gives_the_hosts_record_and_passes_sha256sum(self):
+        self.hold()
+        out = os.path.join(self.root, 'out')
+        r2.unpack(self.round, out)
+        with open(os.path.join(out, self.name)) as f: self.assertEqual(json.load(f), self.new)
+        done = subprocess.run(['sha256sum', '-c', r2.MANIFEST], cwd=out, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_the_viewports_and_step_plans_are_made_from_the_hosts_record(self):
+        self.hold()
+        held = capture_viewport.records_in_round(self.round)({'url': A})
+        self.assertEqual(held[0], self.new)
+
+
+class NoHostRecordIsCommitted(unittest.TestCase):
+    """A record kept on the host may not be committed (A11-961): no round's archive holds one, under any name."""
+    def test_no_archive_holds_a_record_that_a_round_keeps_on_the_host(self):
+        results = os.path.join(HERE, '..', 'results')
+        rounds = [os.path.join(results, name) for name in sorted(os.listdir(results))]
+        held = {digest for folder in rounds if os.path.exists(os.path.join(folder, r2.HOST_RECORDS)) for digest in r2.load(os.path.join(folder, r2.HOST_RECORDS))['records'].values()}
+        committed = {digest for folder in rounds if os.path.exists(os.path.join(folder, r2.MANIFEST)) for digest in r2.manifest_of(folder).values()}
+        self.assertTrue(held)
+        self.assertEqual(held & committed, set())
 
 
 class Pack(Base):

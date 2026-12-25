@@ -3,13 +3,19 @@ every reading, what each passive run was, and the owner's bars read off them. Th
 
     python3 round2_records.py pack   <records dir> <round dir>          fleet-records.tar.gz, fleet-records.sha256 and fleet-job.json from the records measure.py read
     python3 round2_records.py unpack <round dir> <dir>                  checks the manifest and writes the records back under the names measure.py reads
+    python3 round2_records.py hold   <records dir> <round dir> <folder> <name> ...   keeps these records under HOST_ROOT/<folder> and names them, by hash, in host-records.json
     python3 round2_records.py banner <round dir>                        banner-states.json: every fleet record and passive run of every page
     python3 round2_records.py runs   <round dir> <where>=<dir> ...      passive-runs.json from the runs under each directory (run_round2_readings.sh and the workflow lay them out)
     python3 round2_records.py causes <round dir>                        the listed readings' misses in groups, by what the run did on the page: what the write-up's fix tickets are counted from
     python3 round2_records.py bars   <round dir>                        for each build and listed reading: the figure against 90%, each class of `causes` against 2% of the units, the pages compared against 20, and the run-to-run spread
 
 `<round dir>` is a round's folder (middleware/results/agreement-round-3): it holds held-out-pages.json and, once round.py has written them, held-out/<build>/<reading>/misses.json. The archive is the same bytes each time it is made from
-the same records. A record that holds an IPv4 address, a Windows user's folder or a key named like a secret is refused: the repository is public."""
+the same records.
+
+A record captured again that may not be committed (A11-961) stays on the host. `host-records.json` beside the archive names it, its SHA-256 and its folder under HOST_ROOT, and `records_in` puts the host's bytes in the
+place of the archive's. Where the file is missing or is another one the run ends: the old record is never used in its place without saying so.
+
+A record that holds an IPv4 address, a Windows user's folder or a key named like a secret is refused: the repository is public."""
 import argparse, collections, gzip, hashlib, io, json, os, re, sys, tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +26,9 @@ import round as scoring    # noqa: E402
 
 ARCHIVE, MANIFEST, JOBS, BANNERS, RUNS, PAGES = 'fleet-records.tar.gz', 'fleet-records.sha256', 'fleet-job.json', 'banner-states.json', 'passive-runs.json', 'held-out-pages.json'
 PENDING = '.fleet-jobs'
+HOST_RECORDS = 'host-records.json'
+HOST_ROOT = os.path.join('~', '.local', 'share', 'a11ign', 'fleet-records')
+COMMITTED_ONLY = 'AE_COMMITTED_RECORDS_ONLY'      # set by the tests that run the loop's scripts where the host's files are not (CI): every reader then takes the archive alone
 FORBIDDEN = (('an IPv4 address', re.compile(r'(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\d|\.\d)')),
              ("a Windows user's folder", re.compile(r'[A-Za-z]:(?:\\+|/)Users(?:\\+|/)', re.I)))
 SECRET_KEY = re.compile(r'token|secret|passw|api[-_]?key|authori[sz]ation|credential', re.I)
@@ -111,15 +120,56 @@ def manifest_of(round_dir):
     with open(os.path.join(round_dir, MANIFEST)) as f: return {name: digest for digest, name in (line.split() for line in f.read().splitlines())}
 
 
-def records_in(round_dir):
-    """{file name: bytes} from the archive, checked against the manifest: the archive's hash, and every record's."""
+def records_in(round_dir, committed_only=False):
+    """{file name: bytes} from the archive, checked against the manifest: the archive's hash, and every record's. A record `host-records.json` names is then the host's (`host_records`), unless `committed_only`,
+    for a reader that runs where the host's files are not, or where the environment sets COMMITTED_ONLY."""
     manifest = manifest_of(round_dir)
     with open(os.path.join(round_dir, ARCHIVE), 'rb') as f: archive = f.read()
     if sha256(archive) != manifest.pop(ARCHIVE, None): sys.exit(f'round2_records.py: {ARCHIVE} is not the one {MANIFEST} names')
     with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as t:
         records = {member.name: t.extractfile(member).read() for member in t.getmembers()}
     if {name: sha256(data) for name, data in records.items()} != manifest: sys.exit(f'round2_records.py: the records in {ARCHIVE} are not the ones {MANIFEST} names')
-    return records
+    if committed_only: return records
+    if os.environ.get(COMMITTED_ONLY):
+        if os.path.exists(os.path.join(round_dir, HOST_RECORDS)): print(f'round2_records.py: {COMMITTED_ONLY} is set, so the records {HOST_RECORDS} names are read as committed, not from the host', file=sys.stderr)
+        return records
+    return {**records, **host_records(round_dir, records)}
+
+
+# ---- the records kept on the host
+
+def host_path(folder, name): return os.path.join(os.path.expanduser(HOST_ROOT), folder, name)
+
+
+def host_records(round_dir, committed):
+    """{file name: bytes} of the records `host-records.json` names, each checked against its hash there; none for a round without the file."""
+    path = os.path.join(round_dir, HOST_RECORDS)
+    if not os.path.exists(path): return {}
+    held, found = load(path), {}
+    for name, digest in held['records'].items():
+        file = host_path(held['folder'], name)
+        if name not in committed: sys.exit(f'round2_records.py: {HOST_RECORDS} names {name}, which {ARCHIVE} does not hold')
+        if not os.path.exists(file): sys.exit(f'round2_records.py: {HOST_RECORDS} names {name} and there is no {file}')
+        with open(file, 'rb') as f: found[name] = f.read()
+        if sha256(found[name]) != digest: sys.exit(f'round2_records.py: {file} is not the record {HOST_RECORDS} names')
+    return found
+
+
+def hold(records_dir, round_dir, folder, names):
+    """Copy these records to the host's folder and name them in the round's `host-records.json`, beside any it names already in the same folder."""
+    path = os.path.join(round_dir, HOST_RECORDS)
+    held = load(path) if os.path.exists(path) else {'folder': folder, 'records': {}}
+    if held['folder'] != folder: sys.exit(f'round2_records.py: {HOST_RECORDS} names the folder {held["folder"]}, not {folder}')
+    committed = records_in(round_dir, committed_only=True)
+    unknown = sorted(set(names) - set(committed))
+    if unknown: sys.exit(f'round2_records.py: {ARCHIVE} holds no {", ".join(unknown)}: nothing is held')
+    os.makedirs(host_path(folder, ''), exist_ok=True)
+    for name in names:
+        with open(os.path.join(records_dir, name), 'rb') as f: data = f.read()
+        with open(host_path(folder, name), 'wb') as f: f.write(data)
+        held['records'][name] = sha256(data)
+    write_json(path, {'folder': folder, 'records': dict(sorted(held['records'].items()))})
+    return f'{len(names)} records held in {host_path(folder, "")}'
 
 
 def unpack(round_dir, out):
@@ -128,6 +178,8 @@ def unpack(round_dir, out):
     with open(os.path.join(round_dir, ARCHIVE), 'rb') as f: archive = f.read()
     for name, data in {**records, ARCHIVE: archive}.items():      # the archive too, so that `sha256sum -c` of the manifest passes where they land
         with open(os.path.join(out, name), 'wb') as f: f.write(data)
+    if os.path.exists(os.path.join(round_dir, HOST_RECORDS)):      # the host's records are not the manifest's: the folder gets one that names what it holds
+        with open(os.path.join(out, MANIFEST), 'w') as f: f.writelines([*(f'{sha256(records[name])}  {name}\n' for name in sorted(records)), f'{sha256(archive)}  {ARCHIVE}\n'])
     return f'{len(records)} records written to {out}'
 
 
@@ -414,6 +466,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     p = sub.add_parser('pack'); p.add_argument('records'); p.add_argument('round')
     u = sub.add_parser('unpack'); u.add_argument('round'); u.add_argument('out')
+    h = sub.add_parser('hold'); h.add_argument('records'); h.add_argument('round'); h.add_argument('folder'); h.add_argument('names', nargs='+')
     b = sub.add_parser('banner'); b.add_argument('round')
     r = sub.add_parser('runs'); r.add_argument('round'); r.add_argument('sources', nargs='+', metavar='WHERE=DIR')
     c = sub.add_parser('causes'); c.add_argument('round')
@@ -421,6 +474,7 @@ def main(argv):
     a = ap.parse_args(argv)
     if a.command == 'pack': print(pack(a.records, a.round))
     elif a.command == 'unpack': print(unpack(a.round, a.out))
+    elif a.command == 'hold': print(hold(a.records, a.round, a.folder, a.names))
     elif a.command == 'banner': print(banner(a.round))
     elif a.command == 'causes': print(causes_text(causes(a.round)))
     elif a.command == 'bars': print(bars_text(bars(a.round)))

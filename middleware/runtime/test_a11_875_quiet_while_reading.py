@@ -42,9 +42,9 @@ class QuietWhileATreeIsRead(StandInNvda):
         """No sweep is made while the browser is busy, so what is asked is whether the state is over."""
         self.predictor.on_snapshot(page(1, links=5))
         (state_page,) = self.predictor.pages.values()
-        self.idle(predict.STATE_QUIET + main.BUSY_HOLD - 0.5, busy=True)
+        self.idle(predict.STATE_QUIET + predict.BUSY_HOLD - 0.5, busy=True)
         self.assertIsNotNone(state_page.state)
-        self.idle(predict.STATE_QUIET + main.BUSY_HOLD + 1, busy=True)
+        self.idle(predict.STATE_QUIET + predict.BUSY_HOLD + 1, busy=True)
         self.assertIsNone(state_page.state)
 
     def test_with_nothing_being_read_the_state_ends_after_the_quiet(self):

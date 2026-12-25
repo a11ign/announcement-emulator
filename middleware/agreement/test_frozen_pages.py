@@ -420,8 +420,8 @@ class VideoPlayers(unittest.TestCase):
 
 class Served(Base):
     """A snapshot of a made-up recording, served in this process."""
-    def get(self, port, path, method='GET', data=None):
-        request = urllib.request.Request(f'http://127.0.0.1:{port}{path}', method=method, data=data)
+    def get(self, port, path, method='GET', data=None, headers=()):
+        request = urllib.request.Request(f'http://127.0.0.1:{port}{path}', method=method, data=data, headers=dict(headers))
         try:
             with urllib.request.urlopen(request, timeout=10) as r: return r.status, r.headers, r.read()
         except urllib.error.HTTPError as e:
@@ -730,6 +730,74 @@ class HandlersOwnScripts(Served):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
         self.assertTrue(self.get(server.server_address[1], index['path'])[2].endswith(b'<!--cut-->'))
+
+
+class MirroredRootPaths(Served):
+    """A11-963: a frame saved from another host asks for its files by a root path."""
+    FRAME = '/__o/frame.example.test/widget'
+    ON = {PAGE: {'mirrored_root_paths': True}}
+    # (path, Referer path) of what only the rule answers, or must not
+    ASKED = (('/assets/app.js', FRAME), ('/assets/style.css?v=1', FRAME), ('/assets/app.js', None), ('/assets/app.js', '/guide'), ('/assets/app.js', '/__o/cdn.example.test/site.css'), ('/never.js', FRAME))
+
+    def recording(self):
+        page = har()
+        page['log']['entries'] += [
+            entry('https://frame.example.test/widget', body='<html><head><script src="/assets/app.js"></script></head></html>'),
+            entry('https://frame.example.test/assets/app.js', mime='text/javascript', body='frame()'),
+            entry('https://frame.example.test/assets/style.css?v=1', mime='text/css', body='p {}'),
+            entry('https://www.example.test/shared.js', mime='text/javascript', body='own()'),
+            entry('https://frame.example.test/shared.js', mime='text/javascript', body='theirs()'),
+            entry('https://cmp.osano.com/banner.js', mime='text/javascript', body='banner()'),
+        ]
+        return page
+
+    def served(self, listed):
+        patched = mock.patch.dict(fp.ONE_STATE_PAGES, listed)      # for the whole test: the switch is read at each request
+        patched.start(); self.addCleanup(patched.stop)
+        return self.serve_har(self.recording(), {})
+
+    def ask(self, port, path, referer=None):
+        status, headers, body = self.get(port, path, headers={'Referer': f'http://127.0.0.1:{port}{referer}'} if referer else {})
+        return status, {name: value for name, value in headers.items() if name != 'Date'}, body
+
+    def test_a_held_file_is_found_by_the_mirrored_documents_referer_with_and_without_a_query(self):
+        port = self.served(self.ON)[0]
+        self.assertEqual(self.ask(port, '/assets/app.js', self.FRAME)[::2], (200, b'frame()'))
+        self.assertEqual(self.ask(port, '/assets/style.css?v=1', self.FRAME)[::2], (200, b'p {}'))
+        self.assertEqual(self.ask(port, '/assets/app.js', '/__o/frame.example.test')[::2], (200, b'frame()'))      # the frame at its host's root, no slash
+
+    def test_a_file_held_at_the_root_wins(self):
+        port = self.served(self.ON)[0]
+        self.assertEqual(self.ask(port, '/shared.js', self.FRAME)[::2], (200, b'own()'))
+
+    def test_a_file_held_nowhere_and_a_referer_that_does_not_name_its_host_are_404(self):
+        port = self.served(self.ON)[0]
+        for path, referer in self.ASKED[2:]:
+            self.assertEqual(self.ask(port, path, referer)[::2], (404, b''), (path, referer))
+        self.assertEqual(self.get(port, '/assets/app.js', headers={'Referer': 'http://[x'})[0], 404)
+
+    def test_a_blocked_host_stays_blocked(self):
+        port = self.served(self.ON)[0]
+        self.assertEqual(self.ask(port, '/banner.js', '/__o/cmp.osano.com/frame')[::2], (204, b''))
+
+    def test_with_the_switch_off_every_answer_is_the_one_given_without_a_referer(self):
+        port = self.served({})[0]
+        for path, referer in (*self.ASKED, ('/shared.js', self.FRAME), ('/banner.js', '/__o/cmp.osano.com/frame'), ('/guide?lang=en', self.FRAME)):
+            self.assertEqual(self.ask(port, path, referer), self.ask(port, path), (path, referer))
+        self.assertEqual(self.ask(port, '/assets/app.js', self.FRAME)[::2], (404, b''))
+
+    def test_the_served_hash_is_another_with_the_switch_on_and_the_same_with_it_off(self):
+        out = self.served({})[2]
+        def hashed(listed):
+            with mock.patch.dict(fp.ONE_STATE_PAGES, listed): return fp.served_hash(out, *fp.loaded_snapshot(out))
+
+        index, repairs = fp.loaded_snapshot(out)
+        answer = functools.partial(fp.own_answer, out, index, repairs, functools.partial(fp.with_scripts, index))
+        self.assertEqual(hashed({}), fp.served_by.page_hash(fp.recorded_requests(out), answer, fp.CONTENT_SECURITY_POLICY))      # as it was before the rule
+        self.assertNotEqual(hashed(self.ON), hashed({}))
+
+    def test_no_page_has_the_switch_on(self):
+        self.assertEqual([address for address, listed in fp.ONE_STATE_PAGES.items() if listed.get('mirrored_root_paths')], [])
 
 
 class DocumentOrigin(Served):

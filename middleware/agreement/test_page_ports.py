@@ -84,6 +84,17 @@ class Decision(Home):
         with self.assertRaisesRegex(page_ports.Refused, rf'ran out.*port {self.port} answers GET /__o/cdn\.example\.test/site\.css differently from this working tree'):
             self.serve_home()
 
+    def test_a_server_that_does_not_answer_a_mirrored_frames_root_path_as_this_tree_does_is_not_borrowed(self):
+        self.serve()      # its code has the page's switch off; this tree's, on (A11-963)
+        with mock.patch.dict(fp.ONE_STATE_PAGES, {self.live[0]: {'mirrored_root_paths': True}}):
+            with self.assertRaisesRegex(page_ports.Refused, rf'ran out.*port {self.port} answers GET /site\.css differently from this working tree'):
+                self.serve_home()
+
+    def test_a_server_that_answers_a_mirrored_frames_root_path_where_this_tree_does_not_is_not_borrowed(self):
+        self.serve(patch=f"fp.ONE_STATE_PAGES[{self.live[0]!r}] = {{'mirrored_root_paths': True}}")
+        with self.assertRaisesRegex(page_ports.Refused, rf'ran out.*port {self.port} answers GET /site\.css differently from this working tree'):
+            self.serve_home()
+
     def test_a_server_that_differs_is_compared_once(self):
         self.serve(patch="fp.CONTENT_SECURITY_POLICY = 'default-src *'")      # the headers a page runs under count as what it is served
         compared, real = [], page_ports.first_difference

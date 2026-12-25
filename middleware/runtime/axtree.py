@@ -21,6 +21,8 @@ nodes and the page's state changed, and incremental.py reads the nodes that can 
 import collections, json, os, re, unicodedata
 from urllib.parse import urljoin, urlsplit
 
+import media_notice
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROLES = {int(k): v for k, v in json.load(open(os.path.join(HERE, 'roles.json'))).items()}      # Chromium's Role enum: number -> chrome.automation's name
 # Roles that Chromium 156 numbers beyond roles.json (made from 155's ax_enums.mojom), as the companion extension names them for the same elements in Playwright 1.64.1's Chromium (156.0.8078.4): a native <select> and a grid cell.
@@ -559,6 +561,7 @@ class Retained:
         self.order, self.parent_of, self.roles, self.keys, self.ix_of, self.ix_of_backend = order, parent_of, roles, keys, ix_of, ix_of_backend
         self.nodes, self.base, self.linked, self.viewport, self.focus, self.dom = nodes, base, set(linked), viewport, focus, dom
         self.url = ''      # the page's address when it was made: a link to the top is one to the page's own
+        self.restored = set()      # the failed videos and every node above one (`media_notice.restore`): `patch` does not take the browser's words for them
         self.top_links = []      # `Converter.top_links` of the page: the DOM does not change while a conversion is patched, and these hang on nodes that `patch` does not move
 
 
@@ -620,6 +623,7 @@ class Converter:
             mark = dom.hidden_by(n.get('backendDOMNodeId'))      # such a node is in the browser's tree only once the focus has been among what hid it: a sweep leaves it out (predict.py `without_aria_hidden`)
             if mark is not None: nodes[i]['ariaHidden'] = mark
         self.relations(nodes, order, ix_of, ix_of_backend)
+        restored = media_notice.restore(nodes, kids, parent_of, [n.get('name', {}).get('sources') for n, _, _ in order], dom)      # before the image prompt: a link that has the notice is not unnamed
         self.offer_image_description(nodes)
         self.counts(nodes, kids, roles)
         self.defaults(nodes, parent_of)
@@ -635,7 +639,7 @@ class Converter:
         focus = flagged[-1] if flagged else -1
         for i in flagged[:-1]: del nodes[i]['state']['focused']
         top = self.top_links(nodes, kids, parent_of, ix_of_backend, dom, page, viewport)
-        if retain: self.context = Retained(order, parent_of, roles, keys, ix_of, ix_of_backend, nodes, base, self.linked, viewport, focus, dom); self.context.top_links = top; self.context.url = page['url']
+        if retain: self.context = Retained(order, parent_of, roles, keys, ix_of, ix_of_backend, nodes, base, self.linked, viewport, focus, dom); self.context.top_links = top; self.context.url = page['url']; self.context.restored = restored
         return with_top_links({'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'viewport': viewport, 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}, top)
 
     def top_links(self, nodes, kids, parent_of, ix_of_backend, dom, page, viewport):
@@ -712,6 +716,7 @@ class Converter:
         fresh = self.node(i, n, depth, p, c.roles[i], dom, page, viewport, c.keys[i], c.parent_of, c.roles, nodes[p]['language'] if p >= 0 and 'backendDOMNodeId' not in n else None, c.roles[p] if p >= 0 else None)
         changed = [k for k in fresh.keys() | kept.keys() if k not in INTERNAL and fresh.get(k, MISSING) != kept.get(k, MISSING)]
         for k in changed:
+            if i in c.restored and k in ('name', 'nameFrom', 'description', 'descriptionFrom'): raise Unpatchable('the words for a failed video, or for what holds one, changed')
             if k == 'state':
                 now, was = fresh['state'], kept['state']
                 if any(now.get(x) != was.get(x) for x in now.keys() | was.keys() if x not in ('focused', 'offscreen')): raise Unpatchable('the state of a node changed')

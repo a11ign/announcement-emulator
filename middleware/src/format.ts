@@ -71,9 +71,10 @@ const LOSS_REASONS: Record<string, string> = {
   replaced: "its page's document was replaced (a reload) before the move could be told, and the new document is not where it happened",
   silent: "NVDA said nothing when the focus moved to it",
   "same-node": "the element that took the focus was the one that already had it",
+  unanswered: "the browser was too busy to say which element took the focus",
 };
 /** The causes that name one focus move that is no stop of the predicted walk: what came after it was told. */
-const ONE_MOVE_CAUSES = new Set(["silent", "same-node"]);
+const ONE_MOVE_CAUSES = new Set(["silent", "same-node", "unanswered"]);
 const EVENT_NAMES: Record<string, [string, string]> = {
   keydown: ["key", "keys"], focusin: ["focus move", "focus moves"], live: ["live-region change", "live-region changes"], observe: ["dialog or error report", "dialog or error reports"],
 };

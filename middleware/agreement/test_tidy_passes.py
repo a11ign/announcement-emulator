@@ -3,6 +3,7 @@ import contextlib, fcntl, io, json, os, shutil, subprocess, sys, tempfile, time,
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them)
 import dev_loop as dl
 import replay_pass
 import test_dev_loop as loop_tests      # its stand-ins for a whole pass; imported as a module, so that its tests do not run twice

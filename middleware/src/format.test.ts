@@ -220,6 +220,11 @@ test("a focus move that no tree held an element for is said to be that", () => {
   assert.match(text, /1 event of this test was not told \(1 focus move\): no accessibility tree of its page held the element that took the focus\./);
 });
 
+test("a focus move the browser never explained says it was too busy, and is one move that is no stop", () => {
+  const { text } = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "unanswered", resolution: "timeout" })], null);
+  assert.match(text, /1 event of this test was not told \(1 focus move\): the browser was too busy to say which element took the focus \(the browser's answer: timeout 1\)\. It is not among the predicted stops\./);
+});
+
 test("a focus move lost to a reload says the document was replaced, and is not among the one-move causes", () => {
   const { text } = describe(w("t", 1000, 2000), [lost(1200, { event: "focusin", cause: "replaced" })], null);
   assert.match(text, /1 event of this test was not told \(1 focus move\): its page's document was replaced \(a reload\) before the move could be told, and the new document is not where it happened\./);

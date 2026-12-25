@@ -1,0 +1,77 @@
+{
+ "units_of_the_pass": 27867,
+ "pages_loaded": 26,
+ "not_loaded": [],
+ "pages": [
+  {
+   "home": "frozen-pages",
+   "port": 18182,
+   "units": 294,
+   "loaded": [
+    {
+     "host": "data.census.gov",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 1
+  },
+  {
+   "home": "production-exam-4-a11-765",
+   "port": 18503,
+   "units": 315,
+   "loaded": [
+    {
+     "host": "app.polimorphic.com",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 1
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18610,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "bot.citibot.io",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18629,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "prod.ally.ac",
+     "referer": "root",
+     "count": 2
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  },
+  {
+   "home": "production-exam-5",
+   "port": 18682,
+   "units": 0,
+   "loaded": [
+    {
+     "host": "cdn.privacy-mgmt.com",
+     "referer": "root",
+     "count": 1
+    }
+   ],
+   "journal_404s": 0,
+   "second_hop": 0
+  }
+ ]
+}
