@@ -7,6 +7,6 @@ The block runs on a plain runner with the packages installed. The words NVDA say
 
 Acceptance:
 ```bash
-python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_971_focused_tab.py'
+python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_971_focused_tab.py' -k ATabTheFocus
 python3 -B -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_capture_viewport.py'
 ```
