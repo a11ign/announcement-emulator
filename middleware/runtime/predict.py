@@ -52,6 +52,7 @@ SELECTS_ITS_ITEMS = ('listBox', 'tree')      # NVDA renders the selected item al
 RAISES_AN_EVENT = ('role', 'name', 'value', 'description', 'checked', 'selected', 'restriction', 'invalidState', 'hierarchicalLevel', 'hasPopup', 'ariaCurrentState', 'sortDirection', 'roleDescription',
                    'placeholder', 'autoComplete', 'liveStatus', 'liveAtomic', 'liveRelevant', 'liveBusy')      # what a node changes in for Chromium to send one of the events NVDA renders it again on (1406-1422)
 SILENT_STATES = ('offscreen', 'focused')      # the states that change with no such event, or one that renders nothing again (focus: 1446-1453)
+EXPANSION_STATES = ('expanded', 'collapsed')      # the two states a load takes from before the test's first key (`with_expansion_as_before`; A11-954)
 
 
 JS_SPACE = r'[\s\ufeff]'      # JavaScript's `\s`, which takes the zero-width mark U+FEFF; Python's does not
@@ -286,6 +287,25 @@ def keep_read_actions(before, snap):
         which = identity(nodes[place])
         if which not in fresh: nodes[place] = {**nodes[place], 'defaultActionVerb': old[which]['defaultActionVerb']}
     snap['nodes'] = nodes
+
+
+def with_expansion_as_before(before, snap):
+    """`snap`, the tree read for the test's first key, with each node that `before`, the tree read before it, also has saying `expanded` or `collapsed` as it did there. The fleet's NVDA reads its lists before it presses Tab, and a
+    page's script may set the state at the key (18540: `aria-expanded="false"` on a button at the first Tab). What else the read shows stays, a late draw too (A11-740). A node new in `snap` keeps its own state. `snap` itself where
+    nothing differs; else another tree, and `snap` and its nodes are left as they were, since a Tab stop is told from them."""
+    old = by_identity(before)
+    nodes = [with_expansion_of(old.get(identity(node)), node) for node in snap['nodes']]
+    if all(node is was for node, was in zip(nodes, snap['nodes'])): return snap
+    return index_children(dict(snap, nodes=nodes))
+
+
+def with_expansion_of(was, node):
+    """`node` saying `expanded` and `collapsed` as `was`, the same node read before, did; `node` itself where it does already, or where there is no `was`."""
+    if was is None: return node
+    state, earlier = node.get('state', {}), was.get('state', {})
+    restored = {key: value for key, value in state.items() if key not in EXPANSION_STATES}
+    restored.update({key: earlier[key] for key in EXPANSION_STATES if key in earlier})
+    return node if restored == state else {**node, 'state': restored}
 
 
 def holds_most_of_the_page(nodes, place):
@@ -1294,8 +1314,9 @@ class Predictor:
         if page.state and loaded and not page.state.get('acted'):
             if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before
             else:
-                self.keep_in_state(page, snap)
-                if keyed and page.state['trigger'] == 'load': page.state['acted'] = True      # the first key's own read, where it took nothing away, is the last tree of the load, whether or not the focus had moved in it: a page that draws late (18173: 20 nodes 1.5 s after the load) is in it or not by the page's timing, and a read that came with the key and one that came before it are alike (A11-740)
+                first_key = keyed and page.state['trigger'] == 'load'
+                self.keep_in_state(page, with_expansion_as_before(page.state['last'], snap) if first_key else snap)
+                if first_key: page.state['acted'] = True      # the first key's own read, where it took nothing away, is the last tree of the load, whether or not the focus had moved in it: a page that draws late (18173: 20 nodes 1.5 s after the load) is in it or not by the page's timing, and a read that came with the key and one that came before it are alike (A11-740)
         elif page.quiet and loaded: self.late_tree(page, snap)
         self.sweep_dialog(page)
         if loaded:
