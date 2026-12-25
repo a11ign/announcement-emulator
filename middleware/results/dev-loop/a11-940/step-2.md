@@ -58,4 +58,12 @@ The logs before this ticket show 8.0 to 18.0 GB reserved. `dev_loop.sh` asks for
 
 ## The largest page, read 3 times
 
-READINGS
+`dev_loop.sh <out> --only 18116`, one at a time, 2026-12-25, both builds, the 6 guard pages beside it (7 shards, `budget: 7 jobs, 15.8 GB`), against `owner-6`.
+
+| reading | commit | whole copy MB, 159 | whole copy MB, 160 | largest renderer MB | units of 18116, before and after |
+|---|---|---|---|---|---|
+| 1 (pass 3) | `9936e82` | 1440 | 1422 | 562 | 303 of 303 in both builds |
+| 2 (pass 4) | `9936e82` and uncommitted tests and this note | 1462 | 1430 | 565 | 303 of 303 in both builds |
+| 3 (pass 5) | `5354313` (`main` merged) | 1462 | 1454 | 577 | 303 of 303 in both builds |
+
+All are under 2304 MB. In each reading the guard pages gained no miss and kept the same units in the figure. Several attempts at reading 3 ended in the bundle build, on fetches from GitHub, before a page was read.
