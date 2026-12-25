@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import type { PlaywrightTestConfig } from "@playwright/test";
 import { STATE } from "./tests/banner/state.ts";
 
@@ -8,12 +9,23 @@ process.env.SAMPLE_SUITE_PORT ||= execFileSync(process.execPath, ["-e", `const s
 const port = process.env.SAMPLE_SUITE_PORT;
 const origin = `http://127.0.0.1:${port}`;
 
-// What a box's Edge tells a page of its browser, for the corpus project, which is read beside the fleet's records (A11-934). A team's own tests keep their browser's.
+// A box's Edge shows its scrollbars, which headless Chromium hides: a page is laid out 15 px narrower there than its `innerWidth` (18135, A11-971).
+// A corpus reading (CORPUS_PAGES set) also runs its browser with the boxes' fonts (tests/corpus/box-fonts.mjs), and stops where they cannot be had. Fetched once, in a child process, as the port is found.
+// Both are a Linux reading's: a macOS one, which has Arial, is read as it was.
+function boxesLaunch() {
+  if (process.platform !== "linux") return {};
+  const scrollbars = { ignoreDefaultArgs: ["--hide-scrollbars"] };
+  if (!process.env.CORPUS_PAGES) return scrollbars;
+  process.env.BOX_FONTS_CONFIG ||= execFileSync(process.execPath, [fileURLToPath(new URL("./tests/corpus/box-fonts.mjs", import.meta.url))], { encoding: "utf8" }).trim();
+  return { ...scrollbars, env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
+}
+
+// What a box's Edge is to a page, for the corpus project, which is read beside the fleet's records (A11-934). A team's own tests keep their browser's.
 const BOXES_EDGE = {
   // The boxes run Edge, and a page reads it in the user agent: Edge's reduced form, with the major version of the primary rounds' records (`environment.browserVersion` 156.0.4314.42). 18536: "Add to Edge" there, "Add to Chrome" without it.
   userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
   // No automation drives a box's Edge, so `navigator.webdriver` is false there; Playwright makes it true. 18511: the page's consent script returns at once when it is true.
-  launchOptions: { args: ["--disable-blink-features=AutomationControlled"] },
+  launchOptions: { args: ["--disable-blink-features=AutomationControlled"], ...boxesLaunch() },
 };
 
 // The suite's configuration as a team has it. Nothing here mentions a screen reader.
