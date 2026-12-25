@@ -1,11 +1,9 @@
-# A11-959, step 2: quiet is judged by when things came, and a move with no answer is said to have none
+# A11-959, step 1: the browser is asked until it can answer, and a script's key is no key
 
-A predictor that is behind settles a page's state by when its trees came to the runtime. A focus move the browser never explained is lost as `unanswered`, never matched by a name. A move is told from the tree that was being read as it was made where the next one was read after the focus had left.
+A focus move is waited for while its page's tree is read, to 20 s; with no read it ends at 1.5 s as before. The page script keeps 1,024 focused elements. An untrusted `keyup` is noted as `scripted-key`.
 
 Acceptance:
 ```bash
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_959_backlog.py' -v
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_875_quiet_while_reading.py' -v
-python3 middleware/results/dev-loop/a11-959/check_loads.py
-cd middleware && npx rstest run src/format.test.ts
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_959_slow_browser.py' -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_resolution_wait.py' -v
 ```
