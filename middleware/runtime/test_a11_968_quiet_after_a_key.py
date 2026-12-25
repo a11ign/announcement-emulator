@@ -106,6 +106,13 @@ class QuietAndTheFirstKey(StandInNvda):
         self.predictor.finish()
         self.assertEqual(self.loads(), [5, 6, 8])
 
+    def test_nor_do_they_keep_a_focused_dialog_of_the_new_one_from_being_read_alone(self):
+        self.press(KEY_AT)
+        self.predictor.restart()
+        self.predictor.on_snapshot(window(5000))
+        self.predictor.finish()
+        self.assertTrue([r for r in self.records if r['kind'] == 'sweep' and r['trigger'] == 'load'][-1]['tree'].get('dialogOnly'))
+
     def test_a_new_document_after_keys_on_the_one_before_still_gets_its_late_sweep(self):
         self.predictor.on_snapshot(page(1, links=5))
         self.press(KEY_AT)
