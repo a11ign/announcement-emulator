@@ -85,7 +85,7 @@ class ImportTrace(unittest.TestCase):
     def test_main_and_replay_start_the_trace_before_they_import_anything_else(self):
         for name in ('main.py', 'replay.py'):
             text = (HERE / name).read_text()
-            self.assertLess(text.index('import_trace.install()'), text.index('import argparse, http.server' if name == 'main.py' else 'import gzip'), name)
+            self.assertLess(text.index('import_trace.install()'), text.index('import argparse, http.server' if name == 'main.py' else 'import collections'), name)
 
 
 if __name__ == '__main__': unittest.main()

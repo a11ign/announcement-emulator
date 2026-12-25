@@ -410,15 +410,14 @@ read_batch() {
   mkdir -p "$here"
   if [ -n "$RECORD" ]; then      # each runtime writes its own recording, beside the batch's report, and says in it what it was made with
     meta="$(unbuilt python3 "$HERE/replay_pass.py" meta "$build")" || { echo "dev_loop.sh: the recordings' header could not be made" >&2; exit 1; }
-    export AE_RECORD="$here/recording-%p.jsonl" AE_RECORD_META="$meta"
+    export AE_RECORD="$here/recording-%p.jsonl.gz" AE_RECORD_META="$meta"      # `.gz`: the runtime packs it as it writes it (A11-970), so the plain file never reaches the disk
   fi
   run_corpus "$pages" "$proj" "$each" >> "$log_to" 2>&1 || true      # a test that fails is a reading too
   unset AE_RECORD AE_RECORD_META
   for log in "$proj"/test-results/announcement-emulator/*.log; do [ ! -f "$log" ] || cp "$log" "$OUT/runtime-$build-$(basename "$here")-$(basename "$log")"; done      # the next batch removes test-results
   cp "$proj/test-results/report.json" "$proj/test-results/announcement-emulator/run.json" "$here/" || { echo "dev_loop.sh: a batch of $build left no reading" >&2; return 1; }
-  if [ -n "$RECORD" ]; then      # the records the reporter was sent are what a replay's are compared with; the recordings are packed, as the others are
+  if [ -n "$RECORD" ]; then      # the records the reporter was sent are what a replay's are compared with
     cp "$proj"/test-results/announcement-emulator/records-*.json "$here/" || { echo "dev_loop.sh: a batch of $build left no records" >&2; return 1; }
-    for recording in "$here"/recording-*.jsonl; do [ ! -f "$recording" ] || gzip -f "$recording"; done
   fi
 }
 
@@ -478,6 +477,33 @@ plan_sweeps() {
   [ ! -f "$SWEEP_PLANS_FILE" ] || export AE_SWEEP_PLANS="$SWEEP_PLANS_FILE"
 }
 
+# ---- what a build's reading leaves, kept under the readings folder `$1`: its report, its run summary, its times and, with --record, the batches. `$2` is which note of what served the pages goes with it (before | after)
+keep_build() {
+  dest="$1/$build"; mkdir -p "$dest"
+  [ -z "$BIND" ] || cp "$HOME_DIR/served-$2.json" "$dest/served.json"
+  [ -z "$ONLY" ] || echo "$ASKED" > "$1/only.txt"      # written with the first build kept, so that a pass that gave up before one leaves its number free
+  if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
+  else cp "$project/test-results/report.json" "$dest/report.json"; fi
+  cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
+  if [ -n "$RECORD" ]; then      # the next build's reading removes the batches: they are kept with this one
+    mkdir -p "$dest/batches"; for batch in $kept; do mv "$batch" "$dest/batches/$(basename "$batch")"; done
+  fi
+  printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$build" "$started" "$finished" "$build_widest" > "$dest/times.json"
+}
+
+# A11-970: a runtime that was killed leaves a recording that replays to its last whole page, and the batches are removed as the pass ends. Those of a spoiled reading are kept apart, in a readings folder of their own
+# that replay_pass.sh takes by name: never in the pass's, so that the reading is never scored or pointed at
+SPOILED_BUILDS=""
+keep_spoiled_recordings() {
+  [ -n "$RECORD" ] || return 0
+  spoiled="$HOME_DIR/readings/spoiled-$(basename "$READINGS")"; SPOILED_BUILDS="$SPOILED_BUILDS $spec"
+  keep_build "$spoiled" before
+  [ -z "${AE_SWEEP_PLANS:-}" ] || cp "$AE_SWEEP_PLANS" "$spoiled/sweep-plans.json"
+  # shellcheck disable=SC2086
+  unbuilt python3 "$HERE/replay_pass.py" index "$spoiled" "$BIND" $SPOILED_BUILDS || { echo "dev_loop.sh: the recordings of the spoiled reading were not indexed" >&2; return 0; }
+  echo "dev_loop.sh: what its runtimes recorded is kept: replay it with replay_pass.sh <new out dir> --recordings $spoiled" >&2
+}
+
 # ---- one reading of every page, in each build, in the order given
 read_pages() {
   widest=0
@@ -503,7 +529,9 @@ read_pages() {
       echo "dev_loop.sh: the reading in $build ran in another Chromium build (or none): not kept" >&2; status=1; continue
     fi
     if ! python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2; then      # not copied, so that it cannot be scored
-      echo "dev_loop.sh: the reading in $build is spoiled: read it again (with fewer WORKERS where they were killed for memory); its logs are $OUT/read-$build.log and $OUT/runtime-$build-*.log" >&2; status=1; continue
+      echo "dev_loop.sh: the reading in $build is spoiled: read it again (with fewer WORKERS where they were killed for memory); its logs are $OUT/read-$build.log and $OUT/runtime-$build-*.log" >&2
+      keep_spoiled_recordings
+      status=1; continue
     fi
     if [ -f "${BORROWED:-}" ] && ! python3 "$HERE/page_ports.py" check "$BIND" "$BORROWED"; then      # A11-873: its owner stops a borrowed server
       echo "dev_loop.sh: the reading in $build may have read another server's pages, or none: not kept" >&2; status=1; continue
@@ -512,16 +540,7 @@ read_pages() {
       served_identity "$HOME_DIR/served-after.json"
       cmp -s "$HOME_DIR/served-before.json" "$HOME_DIR/served-after.json" || { echo "dev_loop.sh: what served the saved pages changed during the reading in $build: not kept" >&2; status=1; continue; }
     fi
-    mkdir -p "$dest"
-    [ -z "$BIND" ] || cp "$HOME_DIR/served-after.json" "$dest/served.json"
-    [ -z "$ONLY" ] || echo "$ASKED" > "$READINGS/only.txt"      # written with the first build kept, so that a pass that gave up before one leaves its number free
-    if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$project/test-results/report.json" "$BIND" "$dest/report.json"      # the address of this host is in no file that is kept
-    else cp "$project/test-results/report.json" "$dest/report.json"; fi
-    cp "$project/test-results/announcement-emulator/run.json" "$dest/run.json"
-    if [ -n "$RECORD" ]; then      # the next build's reading removes the batches: they are kept with this one
-      mkdir -p "$dest/batches"; for batch in $kept; do mv "$batch" "$dest/batches/$(basename "$batch")"; done
-    fi
-    printf '{ "reading": "%s", "set": "held-out", "chromium": "%s", "run": 1, "startedAt": "%s", "finishedAt": "%s", "workers": %s }\n' "$LINUX" "$build" "$started" "$finished" "$build_widest" > "$dest/times.json"
+    keep_build "$READINGS" after
     (cd "$project" && rm -rf test-results playwright-report)
   done
   rm -rf "${HOME_DIR:?}/batches"

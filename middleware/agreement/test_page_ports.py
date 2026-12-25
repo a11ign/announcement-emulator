@@ -257,7 +257,7 @@ class AReadingOfABorrowedServer(ShellSteps):
                 'serve_frozen() { serve_extra_homes; }; plan_sweeps() { :; }; stamp() { :; }\n'
                 'choose_shards() { SHARDS=2; SHARDS_FROM=stub; SHORT_LEASE=""; }\n'
                 f"read_corpus() {{ build_widest=1; mkdir -p '{reading}'; echo '{run}' > '{reading}/run.json'; echo '{{}}' > '{reading}/../report.json'; {during_the_reading}; }}\n"
-                + self.function('serve_extra_homes') + self.function('served_identity') + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
+                + self.function('serve_extra_homes') + self.function('served_identity') + self.function('keep_build') + self.function('read_pages') + 'status=0; read_pages || status=$?; echo "status:$status"\n')
         result = self.shell(code)
         kept = os.path.exists(os.path.join(self.root, 'readings', self.BUILD, 'report.json'))
         return result, kept

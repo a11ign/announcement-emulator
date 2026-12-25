@@ -466,6 +466,7 @@ case "$1" in
   */replay_pass.py) case "$2" in
       replay) mkdir -p "$4/replayed"; echo half > "$4/replayed/report"; {self.leave}{replaying} ;;
       only-recorded) echo 1 ;;
+      still-held) echo "$4" ;;
       finish) shift; exec "{sys.executable}" "{HERE}/replay_pass.py" "$@" ;;
     esac ;;
 esac

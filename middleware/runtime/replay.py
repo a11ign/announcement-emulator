@@ -8,6 +8,9 @@ A recording of a runtime that kept its own inputs (its first row is `meta`, `mai
 from the clock while it did it, the answers it was given (`busy`), and the sweeps' results it took. The sweeps are made in a `sweeper.Sweeper` process, as a run makes them. The records are those the run sent, with
 the same `t`, and where the predictor's code is the run's the same in everything but the milliseconds it took to make them (`ms`, `sweepMs`).
 
+A recording of a runtime that was killed has no drain (A11-970). It is replayed up to the last page that was closed with no other page open, the drain's end is called there, and what was cut is said (`cut` of
+the output: `closedAt`, the time in ms of that page's `closed` event, `pages`, how many were closed by then, and `ports`, those their addresses name). With no such page it is refused. A packed file that ends early is read as far as it goes.
+
 An older recording has no more than what the browser's side told: `--quiet` takes a gap in it longer than STATE_QUIET as a time in which the runtime had nothing to do, and the states that are quiet are swept in it, as
 they are in a run (without it a state is swept when the recording ends, from the last tree it had), and a sweep is made where the predictor is, with nothing else waiting for Python's lock.
 """
@@ -15,15 +18,62 @@ import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import import_trace; import_trace.install()      # first, so that an import that fails is in the trace; only when ANNOUNCEMENT_EMULATOR_IMPORT_TRACE is set: what the run read from the bundle (A11-231)
-import gzip, collections, itertools, json, time
+import collections, itertools, json, time, urllib.parse, zlib
 import sweeper
 
+DRAINED = b'{"k":"drained"'      # how the row of a run's drain begins (main.py `Recording.step`)
 
-def read_rows(path):
+
+def packed_lines(path, missing_end_is_the_end=False):
+    """The whole lines of a gzip file, as bytes. One that ends early (its writer was killed) raises EOFError after its last whole line, or ends there with `missing_end_is_the_end`. Damaged data raises in both."""
+    unpacker, started, parts = zlib.decompressobj(31), False, []
+    with open(path, 'rb') as f:
+        while data := f.read(1 << 20):
+            while data:
+                text, started = unpacker.decompress(data), True
+                data = b''
+                if unpacker.eof: data, unpacker, started = unpacker.unused_data, zlib.decompressobj(31), False      # a gzip file may be several, one after another
+                if b'\n' not in text: parts.append(text); continue
+                first, *lines = text.split(b'\n')
+                yield b''.join(parts) + first
+                parts = [lines.pop()] if lines else []
+                yield from lines
+    if (started or any(parts)) and not missing_end_is_the_end: raise EOFError(f'{path} ends early')
+
+
+def read_rows(path, missing_end_is_the_end=False):
     """The rows of a recording, one at a time."""
-    opener = gzip.open if path.endswith('.gz') else open
-    with opener(path, 'rt') as f:
-        for line in f: yield json.loads(line)
+    if path.endswith('.gz'):
+        for line in packed_lines(path, missing_end_is_the_end): yield json.loads(line)
+    else:
+        with open(path) as f:
+            for line in f: yield json.loads(line)
+
+
+def drained(path):
+    """Whether the recording holds its run's drain. No row is parsed: a row is large."""
+    if path.endswith('.gz'): return any(line.startswith(DRAINED) for line in packed_lines(path, True))
+    with open(path, 'rb') as f: return any(line.startswith(DRAINED) for line in f)
+
+
+def whole_pages(rows):
+    """What a recording with no drain can be replayed to: (how many of its rows, {closedAt, pages, ports}), up to the last `closed` row at which no other page is open; None where there is none. A page is open from its first
+    `page` or `snap` row to its `closed` row, and a row that comes late for a closed page does not open it. A browser reached again (`ready`) has none of the pages of the one before, and numbers its own from the start."""
+    found, open_pages, closed, pages, ports, port_of = None, set(), set(), 0, set(), {}
+    for n, row in enumerate(rows):
+        kind = row['k']
+        if kind == 'ready': open_pages.clear(); closed.clear(); port_of.clear()
+        if kind not in ('page', 'snap'): continue
+        body = row['body']; page = body.get('page')
+        if page is None: continue
+        url = body.get('url')
+        if page not in port_of and isinstance(url, str) and urllib.parse.urlsplit(url).port: port_of[page] = urllib.parse.urlsplit(url).port
+        if kind == 'page' and body.get('e') == 'closed':
+            open_pages.discard(page); closed.add(page); pages += 1
+            ports.update({port_of[page]} if page in port_of else ())
+            if not open_pages: found = (n + 1, {'closedAt': body['t'], 'pages': pages, 'ports': sorted(ports)})
+        elif page not in closed: open_pages.add(page)
+    return found
 
 
 class ReplayClock:
@@ -52,8 +102,8 @@ class RecordedSweeper(sweeper.Sweeper):
         return result
 
 
-def replay_recorded(meta, rows, sweeps=True, report_focus=False):
-    """The records and totals of a recording that kept the runtime's own inputs (`Recording`)."""
+def replay_recorded(meta, rows, sweeps=True, report_focus=False, drain_at_end=False):
+    """The records and totals of a recording that kept the runtime's own inputs (`Recording`). `drain_at_end`: the rows have no drain, and its end is called after the last (a recording that was cut)."""
     import predict
     from main import Feed
 
@@ -73,6 +123,7 @@ def replay_recorded(meta, rows, sweeps=True, report_focus=False):
             else:
                 if sweeping: sweeping.allowed = row.get('taken', 0)
                 (feed.take if row.get('drain') else feed.arrive)(kind, row.get('body', {}), row.get('arrived', 0))
+        if stats is None and drain_at_end: stats = feed.drained()      # so that what is held is told, and the waiting sweeps are made
     finally:
         predict.time = here
         if sweeping: sweeping.close()
@@ -106,11 +157,20 @@ def replay_old(rows, quiet=False, **options):
 
 
 def replay(path, quiet=False, **options):
+    """The records and totals of the recording at `path`."""
+    return replay_to_the_cut(path, quiet=quiet, **options)[:2]
+
+
+def replay_to_the_cut(path, quiet=False, **options):
+    """(records, totals, cut). `cut` is None for a recording that is whole, else what `whole_pages` says of the part that was replayed."""
     path = os.path.abspath(path)      # NVDA's boot changes the working directory
-    rows = read_rows(path)
-    first = next(rows, None)
-    if first is not None and first['k'] == 'meta': return replay_recorded(first, rows, **options)
-    return replay_old(itertools.chain([] if first is None else [first], rows), quiet=quiet, **options)
+    first = next(read_rows(path, True), None)
+    if first is None or first['k'] != 'meta': return (*replay_old(read_rows(path), quiet=quiet, **options), None)      # one of before cannot be told to be cut: a file that ends early raises
+    found = None if drained(path) else whole_pages(read_rows(path, True))
+    rows = read_rows(path, True); next(rows)
+    if found is None: return (*replay_recorded(first, rows, **options), None)      # whole, or cut with no whole page, which is refused there
+    count, cut = found
+    return (*replay_recorded(first, itertools.islice(rows, count - 1), drain_at_end=True, **options), cut)
 
 
 def main(argv):
@@ -118,8 +178,8 @@ def main(argv):
     if argv[-1:] == ['--out']: raise SystemExit('replay.py: --out needs a file')
     out = os.path.abspath(argv[argv.index('--out') + 1]) if '--out' in argv else None      # NVDA's boot changes the working directory
     if out: args = [a for a in args if os.path.abspath(a) != out]
-    records, stats = replay(args[0], quiet='--quiet' in argv, sweeps='--no-sweeps' not in argv, report_focus='--report-focus' in argv)
-    text = json.dumps({'records': records, 'stats': stats})
+    records, stats, cut = replay_to_the_cut(args[0], quiet='--quiet' in argv, sweeps='--no-sweeps' not in argv, report_focus='--report-focus' in argv)
+    text = json.dumps({'records': records, 'stats': stats, **({'cut': cut} if cut else {})})
     if out:
         with open(out, 'w', encoding='utf-8') as f: f.write(text)
     else: print(text)

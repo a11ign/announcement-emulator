@@ -276,7 +276,7 @@ class OneReadingHeldBack(unittest.TestCase):
         stood_in = f'*/only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
         write_fake(d, 'python3', f'case "$1 $2" in {real} {stood_in} esac\n'
-                                 f'case "$2" in pages) echo \'[{{"address": "a"}}]\' > "$3" ;; pages-file) echo /dev/null ;; only) echo "$4" > {d}/narrowed ;; batches) echo "$4${{6:+ $6}}" > {d}/batch-size; {batches} ;; meta) echo "{{}}" ;; '
+                                 f'case "$2" in whole) [ -z "$KILLED" ] || exit 1 ;; pages) echo \'[{{"address": "a"}}]\' > "$3" ;; pages-file) echo /dev/null ;; only) echo "$4" > {d}/narrowed ;; batches) echo "$4${{6:+ $6}}" > {d}/batch-size; {batches} ;; meta) echo "{{}}" ;; '
                                  f"index) echo '{{}}' > \"$3/recordings.json\" ;; figure) echo '{figure}' > \"$3/dev-figure.json\" ;; "
                                  'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
                                  'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
@@ -557,6 +557,21 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(os.readlink(os.path.join(d, 'home', 'recordings', 'current')), '/the/full/one')
             self.assertIn(f'replay_pass.sh <new out dir> --pass 1', done.stdout)
 
+    def test_the_recordings_of_a_reading_with_a_killed_runtime_are_kept_apart_and_it_is_no_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.a_before(d)
+            done = self.only_pass(d, '--only', '18527', '--record', npx=self.RECORDING, batches=1, SHARDS='1', KILLED='1')
+            self.assertNotEqual(done.returncode, 0)
+            readings = os.path.join(d, 'home', 'readings')
+            (spoiled,) = [name for name in os.listdir(readings) if name.startswith('spoiled-pass-1-')]
+            kept = os.path.join(readings, spoiled)
+            for build in (A, B):
+                self.assertEqual(sorted(os.listdir(os.path.join(kept, build, 'batches', 'pages-000'))), ['recording-42.jsonl.gz', 'records-0.json', 'report.json', 'run.json'])
+                self.assertEqual(sorted(os.listdir(os.path.join(kept, build))), ['batches', 'report.json', 'run.json', 'times.json'])
+            self.assertEqual(sorted(os.listdir(kept)), sorted([A, B, 'only.txt', 'recordings.json']))
+            self.assertFalse(os.path.exists(os.path.join(readings, 'pass-1')))
+            self.assertIn(f'--recordings {kept}', done.stderr)
+
     def last_full(self, d): return os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-last-full.json')
 
     def test_a_full_pass_keeps_its_reason_and_is_named_as_the_last_one_on_the_host(self):
@@ -699,13 +714,14 @@ class RecordedPass(unittest.TestCase):
                 for batch in ('pages-000', 'pages-001'):
                     kept = os.path.join(d, 'home', 'readings', 'pass-1', build, 'batches', batch)
                     self.assertEqual(sorted(os.listdir(kept)), ['recording-42.jsonl.gz', 'records-0.json', 'report.json', 'run.json'])
+                    with open(os.path.join(kept, 'recording-42.jsonl.gz')) as f: self.assertEqual(f.read(), '{}\n')      # as the runtime wrote it: nothing packs it again
             self.assertFalse(os.path.exists(os.path.join(d, 'home', 'batches')))
 
     def test_a_runtime_is_told_where_to_record_and_what_it_is_recorded_with(self):
         with tempfile.TemporaryDirectory() as d:
             self.pass_with(d)
             with open(os.path.join(d, 'asked')) as f: asked = f.read().split('\n')[0].split(' ', 1)
-        self.assertRegex(asked[0], r'/batches/pages-000/recording-%p\.jsonl$'); self.assertEqual(asked[1], '{"commit":"abc"}')
+        self.assertRegex(asked[0], r'/batches/pages-000/recording-%p\.jsonl\.gz$'); self.assertEqual(asked[1], '{"commit":"abc"}')
 
     def test_the_pass_is_indexed_with_its_builds_and_the_loop_points_at_it(self):
         with tempfile.TemporaryDirectory() as d:

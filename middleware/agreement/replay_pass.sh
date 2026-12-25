@@ -108,6 +108,8 @@ PAGE_READS="${SIZE% *}"; CORES="${JOBS:-$(nproc)}"
 python3 "$HERE/replay_pass.py" replay "$RECORDINGS" "$WORK" ${JOBS:+--jobs "$JOBS"} ${PLANS:+--plans "$PLANS"} ${ONLY:+--only "$ASKED"}
 REPLAYED=$(date +%s)
 if [ -n "$ASKED" ]; then
+  # a cut recording (A11-970) is replayed up to its last whole page: a page that no build holds any more is not scored
+  ASKED="$(python3 "$HERE/replay_pass.py" still-held "$WORK/replayed" "$ASKED")"
   python3 "$HERE/only_pages.py" score "$WORK" --readings "$WORK/replayed" --only "$ASKED" --replay "$RECORDINGS" ${BEFORE:+--before "$BEFORE"} --final "$OUT"
 else
   # the builds the pass was recorded in, as dev_loop.sh names them (<chromium build>=<@playwright/test version>)
@@ -117,7 +119,7 @@ fi
 END=$(date +%s)
 python3 "$HERE/replay_pass.py" finish "$WORK" "$RECORDINGS" $((END - START)) $((REPLAYED - START)) ${FULL:+--full "$FULL"} --final "$OUT"
 # the files that say a replay is whole go last, and the folders it makes anew go whole: a replayed/only.txt of an earlier --only run would refuse a whole set
-python3 "$HERE/pass_scope.py" promote "$WORK" "$OUT" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace replayed replay-work only units
+python3 "$HERE/pass_scope.py" promote "$WORK" "$OUT" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace replayed replayed-before replay-work only units
 # the table of units says in every row which folder it was made from: it is made again, of the folder the pass is in now
 [ -n "$ASKED" ] || sh "$HERE/units/units.sh" build "$OUT" "$OUT/replayed" || echo "replay_pass.sh: the table of units was not built" >&2
 [ -z "$SIZE" ] || python3 "$HERE/pass_time.py" record replay "$SCOPE" --pages "$PAGE_READS" --cores "$CORES" --seconds $((END - START)) || true
