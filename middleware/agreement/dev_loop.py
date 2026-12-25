@@ -65,7 +65,7 @@ def dev_pages(round_dirs):
     sample, seen = [], {}
     for round_dir in round_dirs:
         name = round_name(round_dir)
-        for page in capture_viewport.with_box_state(load(round_pages_file(round_dir)), capture_viewport.records_in_round(round_dir))['sample']:
+        for page in capture_viewport.with_viewports(load(round_pages_file(round_dir)), capture_viewport.records_in_round(round_dir))['sample']:
             if page['address'] in seen: raise ValueError(f"{page['address']} is in {seen[page['address']]} and in {name}")
             seen[page['address']] = name
             sample.append({**page, 'round': name})

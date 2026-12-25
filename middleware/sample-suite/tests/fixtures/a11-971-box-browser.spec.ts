@@ -1,32 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
-import { chromium, test, expect, type Page } from "@playwright/test";
+import { chromium, test, expect } from "@playwright/test";
 import { config } from "../../base.config.ts";
 import { boxFontsConfig, FONTS_FOLDER, HOME_FOLDER } from "../corpus/box-fonts.mjs";
-import { scrollThrough } from "../corpus/settle.ts";
-import { loadAgainAsTheBoxDid } from "../corpus/walk-start.ts";
 
-// The corpus walk reads a page in the state the box read it in (A11-971).
-const results = (page: Page) => page.getByRole("link", { name: /^Result \d+$/ });
-
-for (const [walkStart, held] of [[{ reloaded: true, scrollY: 0 }, 10], [{ reloaded: false, scrollY: 0 }, 20], [undefined, 20]] as const) {
-  test(`a page that loads more on a scroll holds ${held} results for the walk where walkStart is ${JSON.stringify(walkStart)}`, async ({ page }) => {
-    await page.goto("/a11-971/load-more.html");
-    await scrollThrough(page);
-    await expect(results(page)).toHaveCount(20);
-    const walked = await loadAgainAsTheBoxDid(page, "/a11-971/load-more.html", walkStart);
-    await expect(results(walked)).toHaveCount(held);
-    expect(await walked.evaluate(() => window.scrollY)).toBe(0);
-  });
-}
-
-test("the second load waits for a page that is drawn again, as the first does", async ({ page }) => {
-  const address = "/a11-971/draws-again-late.html";
-  const walked = await loadAgainAsTheBoxDid(page, address, { reloaded: true, scrollY: 0 });
-  await expect(walked.getByRole("link")).toHaveCount(20, { timeout: 1 });
-});
-
+// A corpus page is laid out as the box laid it out (A11-971).
 test.describe("the corpus project's browser", () => {
   test.skip(process.platform !== "linux", "the boxes' fonts and scrollbars are given to a Linux reading");
 

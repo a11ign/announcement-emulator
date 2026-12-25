@@ -969,7 +969,7 @@ def parser():
 def run_pages(a):
     kept = set(load(a.check)['kept']) if a.check else None
     named, real = frozen_pages(load(a.dev), load(a.served), kept)
-    if a.records: named, real = (capture_viewport.with_box_state(pages, capture_viewport.records_in_dir(a.records)) for pages in (named, real))
+    if a.records: named, real = (capture_viewport.with_viewports(pages, capture_viewport.records_in_dir(a.records)) for pages in (named, real))
     write_json(a.out, named)
     if a.real: write_json(a.real, real)
     print(f'{len(named["sample"])} frozen pages')

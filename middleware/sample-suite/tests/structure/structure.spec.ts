@@ -1,4 +1,4 @@
-import { test, type Page } from "@playwright/test";
+import { test } from "@playwright/test";
 import { tabThrough } from "../corpus/walk.ts";
 import { asCaptured } from "../corpus/as-captured.ts";
 import { scrollThrough } from "../corpus/settle.ts";
@@ -8,7 +8,6 @@ import { reachField, typeInto, walkField } from "../corpus/field.ts";
 import pages from "./pages.json" with { type: "json" };
 
 const readSideways: (page: unknown) => Promise<void> = async () => {};      // this measurement keeps its walk: no strip is read through (../corpus/corpus.spec.ts, A11-935)
-const loadAgain: (page: Page, address: string) => Promise<Page> = async (page) => page;      // nor loads a page again (A11-971)
 
 // The same keyboard walk as tests/corpus/corpus.spec.ts, on the table- and list-heavy pages of the structure measurement (A11-229, results/tree-source-structure/rule.md). A test holds the two bodies equal.
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may, press Escape, and type into the first text field.
@@ -18,13 +17,12 @@ const TYPED = "123456";
 
 for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page: first }) => {
-    const { page: opened, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
+    const { page, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
-    await asCaptured(opened);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
-    await scrollThrough(opened);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
-    await readSideways(opened);
-    await opened.waitForTimeout(2500);
-    const page = await loadAgain(opened, address);      // where the box did (walk-start.ts, A11-971)
+    await asCaptured(page);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
+    await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
+    await readSideways(page);
+    await page.waitForTimeout(2500);
     await startAtDocumentStart(page);
 
     const { stops, ended } = await tabThrough(page);

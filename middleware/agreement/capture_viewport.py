@@ -5,8 +5,7 @@ The old development set's records are not all one size: 107 of the 130 read 1008
 
     python3 capture_viewport.py pages <pages.json> <records dir> <out.json>      the pages file with `viewport` on each page whose records give one
 
-A page entry's `viewport` is `{ "width": W, "height": H }`: `corpus.spec.ts` sets it before the page is opened.
-Its `walkStart` is `{ "reloaded": bool, "scrollY": N }`, the state the box's Tab walk started from, where every pass says the same (A11-971, `sample-suite/tests/corpus/walk-start.ts`)."""
+A page entry's `viewport` is `{ "width": W, "height": H }`: `corpus.spec.ts` sets it before the page is opened."""
 import argparse, collections, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,32 +32,13 @@ def viewport_of(records):
     return {'width': width, 'height': height}
 
 
-def recorded_walk_start(record):
-    """`{reloaded, scrollY}` of the page one record's Tab walk started from, or None where the record does not say. `reloaded`: the worker loaded the page again before the walk (`walkStartReload`), which leaves it at the top.
-    `scrollY`: else where the sweeps before the walk left it (`sweepPageExtent.after`). The last mark of each counts: a retried capture adds a second."""
-    marks = ((record or {}).get('capture') or {}).get('diagnostics') or []
-    last = {mark.get('event'): mark for mark in marks}
-    reloaded = last.get('walkStartReload', {}).get('reloaded')
-    if reloaded is True: return {'reloaded': True, 'scrollY': 0}
-    scroll_y = (last.get('sweepPageExtent', {}).get('after') or {}).get('scrollY')
-    if reloaded is not False or not isinstance(scroll_y, (int, float)) or isinstance(scroll_y, bool) or scroll_y < 0: return None
-    return {'reloaded': False, 'scrollY': scroll_y}
-
-
-def walk_start_of(records):
-    """The walk start every pass of a page recorded, or None where the passes differ, one does not say, or one is missing: neither of two that differ is known to be the right one."""
-    found = [recorded_walk_start(record) for record in records]
-    return found[0] if len(found) == capture_fleet.PASSES and all(start == found[0] for start in found) else None
-
-
-def with_box_state(pages, records_of):
-    """The pages file `{sample: [...]}` with what its records say of the box put on each page: `viewport`, and `walkStart` (A11-971). `records_of(page)` is that page's records, in pass order. Where they give none, the page
-    is left as it is, and so is a `viewport` or `walkStart` it already holds."""
+def with_viewports(pages, records_of):
+    """The pages file `{sample: [...]}` with `viewport` put on each page whose records give one. `records_of(page)` is that page's records, in pass order. A page with none is left as it is, and so is a `viewport` it already
+    holds where its records give none."""
     sample = []
     for page in pages['sample']:
-        records_of_page = records_of(page)
-        said = {'viewport': viewport_of(records_of_page), 'walkStart': walk_start_of(records_of_page)}
-        sample.append({**page, **{key: value for key, value in said.items() if value}})
+        found = viewport_of(records_of(page))
+        sample.append({**page, 'viewport': found} if found else page)
     return {**pages, 'sample': sample}
 
 
@@ -90,7 +70,7 @@ def main(argv):
     a = ap.parse_args(argv)
     with open(a.pages, encoding='utf-8') as f: pages = json.load(f)
     records_of = records_in_dir(a.records)
-    found = with_box_state(pages, records_of)
+    found = with_viewports(pages, records_of)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, 'w', encoding='utf-8') as f: json.dump(found, f, indent=1, ensure_ascii=False); f.write('\n')
     print(f"{sum('viewport' in p for p in found['sample'])} of {len(found['sample'])} pages have a recorded viewport")
