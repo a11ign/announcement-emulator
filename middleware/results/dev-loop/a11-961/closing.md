@@ -8,7 +8,7 @@ with one that is further from what Foresay reads. Why the script's change never 
 
 ## The verdicts
 
-`recapture_verdict.py`, committed in `0f56d8d` (2026-12-25T05:09:07Z) before the first job was submitted (05:11:36Z) and not changed after it.
+`recapture_verdict.py`, committed in `0f56d8d` (2026-12-25T05:09:07Z) before the first job was submitted (05:11:36Z) and its code not changed after it (one later commit rewords a sentence of its docstring).
 
 | page | verdict | strictly | units | unsettled | settled differences | new captures on boxes |
 |---|---|---|---|---|---|---|
