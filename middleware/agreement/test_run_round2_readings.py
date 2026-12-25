@@ -92,8 +92,8 @@ class RunRound2Readings(unittest.TestCase):
         os.chmod(os.path.join(self.dir.name, 'bin', 'atomaut'), 0o755)
         self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='5'), ['5'] * 4)
 
-    def test_the_budgets_memory_is_4_gib_to_a_worker(self):
-        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(8 * 1024 ** 3)), ['2'] * 4)
+    def test_the_budgets_memory_is_a_copys_to_each_worker(self):
+        self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='6', ATOMAUT_BUDGET_MEMORY=str(8 * 1024 ** 3)), ['3'] * 4)
 
     def test_the_callers_own_workers_win_whatever_the_budget(self):
         self.assertEqual(self.workers_logged(*self.specs(), ATOMAUT_BUDGET_JOBS='6', WORKERS='1'), ['1'] * 4)
