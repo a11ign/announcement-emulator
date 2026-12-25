@@ -4,7 +4,7 @@ The measure of question 5, on records made up for the purpose. Needs NVDA's sour
 import base64, json, os, random, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'emu'))
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'emu')); sys.path.insert(0, os.path.join(HERE, 'units'))
 from paths import DOWNLOADS
 HAVE = (DOWNLOADS / 'nvda-src' / 'source').is_dir()
 def lcs_length(a, b):
@@ -16,6 +16,7 @@ def lcs_length(a, b):
 
 
 import measure      # reads NVDA's source only when it names a shape
+import build_units
 if HAVE:
     import round as rnd
 
@@ -241,6 +242,45 @@ PRESSED = "the fleet's form-field sweep pressed"
 PAGE = 'https://x.test/p'
 ASIDE = ['stops', 'field', 'typed', 'formFields', 'graphics', 'links', 'lists', 'frames']      # read after the sweep pressed a disclosure
 AS_LOADED = ('title', 'headings', 'landmarks')      # read before it
+
+
+def focus_move(text, role='link'):
+    return {'cause': 'focus', 'text': text, 'repeatFocus': text, 'node': {'role': role, 'name': text}}
+
+
+def walk_that_echoed_nothing(last_role, reached):
+    """A walk's prediction with two focus moves and no `typed` record, the last of them to a `last_role`, as the report holds it: `reached` is its `test-field.json`, or None where it attached none."""
+    made = {'predictedSpeech': [focus_move('Home, link'), focus_move('Search, edit, read only, blank', last_role)], 'sweeps': []}
+    attachments = {'predicted-nvda-speech.json': made, **({} if reached is None else {'test-field.json': {'reached': reached}})}
+    return measure.prediction_of({name: {'body': base64.b64encode(json.dumps(body).encode()).decode()} for name, body in attachments.items()})
+
+
+class FieldThatEchoedNothing(unittest.TestCase):
+    """A11-956: a read-only box echoes nothing, so no `typed` record says which focus move was the walk's click on its field."""
+
+    def lists(self, last_role, reached):
+        channels, _ = measure.passive_channels(walk_that_echoed_nothing(last_role, reached))
+        return channels['stops'], channels['field']
+
+    def test_the_click_on_a_field_that_echoed_nothing_is_the_field_and_not_a_stop(self):
+        for role in ('textField', 'searchBox'):
+            for reached in ('clicked', 'focused'):
+                with self.subTest(role=role, reached=reached):
+                    self.assertEqual(self.lists(role, reached), (['Home, link'], ['Search, edit, read only, blank']))
+
+    def test_a_last_move_that_is_not_to_a_text_field_is_a_stop(self):
+        self.assertEqual(self.lists('link', 'clicked'), (['Home, link', 'Search, edit, read only, blank'], []))
+
+    def test_a_walk_that_does_not_say_it_reached_a_field_has_none(self):
+        for reached in ('none', 'unfocused', None):
+            with self.subTest(reached=reached):
+                self.assertEqual(self.lists('textField', reached), (['Home, link', 'Search, edit, read only, blank'], []))
+
+    def test_the_unit_builder_finds_the_record_of_the_field_though_it_replaces_the_words(self):
+        prediction = walk_that_echoed_nothing('textField', 'clicked')
+        _, records = build_units.predicted_lists({**prediction, 'predictedSpeech': [{'cause': 'load', 'utterances': ['A, document']}, *prediction['predictedSpeech']]})
+        self.assertEqual([record['text'] for record in records['field']], ['Search, edit, read only, blank'])
+        self.assertEqual([record['text'] for record in records['stops']], ['Home, link'])
 
 
 @unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
