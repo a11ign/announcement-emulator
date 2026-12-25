@@ -39,7 +39,7 @@ class ViewportOf(unittest.TestCase):
 class Pages(unittest.TestCase):
     def test_a_page_is_given_its_records_viewport_and_one_with_none_is_left_as_it_is(self):
         pages = {'rule': 'x', 'sample': [{'address': 'a', 'round': 'one'}, {'address': 'b', 'viewport': {'width': 5, 'height': 6}}, {'address': 'c'}]}
-        found = cv.with_viewports(pages, lambda p: {'a': [record(1920, 1009)], 'b': [], 'c': [record(1000, 676)]}[p['address']])
+        found = cv.with_box_state(pages, lambda p: {'a': [record(1920, 1009)], 'b': [], 'c': [record(1000, 676)]}[p['address']])
         self.assertEqual(found['sample'], [{'address': 'a', 'round': 'one', 'viewport': {'width': 1920, 'height': 1009}}, {'address': 'b', 'viewport': {'width': 5, 'height': 6}}, {'address': 'c', 'viewport': {'width': 1000, 'height': 676}}])
         self.assertEqual(found['rule'], 'x')
         self.assertNotIn('viewport', pages['sample'][0], 'the pages file given is not changed')
@@ -65,7 +65,7 @@ class WalkStartOf(unittest.TestCase):
             self.assertIsNone(cv.walk_start_of(records_), records_)
 
     def test_it_is_put_on_the_page_beside_the_viewport(self):
-        found = cv.with_viewports({'sample': [{'address': 'a'}, {'address': 'b'}]}, lambda p: [walked(True, 0), walked(True, 0)] if p['address'] == 'a' else [walked(True, 0), walked(False, 0)])
+        found = cv.with_box_state({'sample': [{'address': 'a'}, {'address': 'b'}]}, lambda p: [walked(True, 0), walked(True, 0)] if p['address'] == 'a' else [walked(True, 0), walked(False, 0)])
         viewport = {'width': 1904, 'height': 1041}
         self.assertEqual(found['sample'], [{'address': 'a', 'viewport': viewport, 'walkStart': {'reloaded': True, 'scrollY': 0}}, {'address': 'b', 'viewport': viewport}])
 

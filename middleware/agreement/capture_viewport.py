@@ -51,13 +51,13 @@ def walk_start_of(records):
     return found[0] if len(found) == capture_fleet.PASSES and all(start == found[0] for start in found) else None
 
 
-def with_viewports(pages, records_of):
+def with_box_state(pages, records_of):
     """The pages file `{sample: [...]}` with what its records say of the box put on each page: `viewport`, and `walkStart` (A11-971). `records_of(page)` is that page's records, in pass order. Where they give none, the page
     is left as it is, and so is a `viewport` or `walkStart` it already holds."""
     sample = []
     for page in pages['sample']:
-        records_ = records_of(page)
-        said = {'viewport': viewport_of(records_), 'walkStart': walk_start_of(records_)}
+        records_of_page = records_of(page)
+        said = {'viewport': viewport_of(records_of_page), 'walkStart': walk_start_of(records_of_page)}
         sample.append({**page, **{key: value for key, value in said.items() if value}})
     return {**pages, 'sample': sample}
 
@@ -90,7 +90,7 @@ def main(argv):
     a = ap.parse_args(argv)
     with open(a.pages, encoding='utf-8') as f: pages = json.load(f)
     records_of = records_in_dir(a.records)
-    found = with_viewports(pages, records_of)
+    found = with_box_state(pages, records_of)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, 'w', encoding='utf-8') as f: json.dump(found, f, indent=1, ensure_ascii=False); f.write('\n')
     print(f"{sum('viewport' in p for p in found['sample'])} of {len(found['sample'])} pages have a recorded viewport")
