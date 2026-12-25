@@ -4,6 +4,8 @@
 
 * Fix and test on the failing pages: `middleware/agreement/dev_loop.sh <out> --only <ports | worst:<n> | cause:<name>>`, or `replay_pass.sh` with the same `--only` where the change is the predictor's alone.
 * One full pass (`--full "<why>"`) after a batch of fixes, made by the Owner or by a ticket that says so.
+* One reading runs at a time on the agents host. Call `dev_loop.sh <out> --only ... --wait 1800` directly: it waits for its turn, then asks the board for its own lease. Never put it under `atomaut budget run`, and never write a `flock` of your own round it (A11-947).
+* `dev_loop.sh` and `replay_pass.sh` say as they start how long the pass should take and when it should end. Never wrap either in a `timeout`.
 * A ticket's acceptance asks for its pages' before and after, not for a new figure.
 * The keep rule (`dev_loop.py keep`) judges the batch's full pass, not each fix.
 

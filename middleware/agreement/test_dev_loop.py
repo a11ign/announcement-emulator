@@ -268,11 +268,11 @@ class OneReadingHeldBack(unittest.TestCase):
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
-        real = f'*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note) exec "{sys.executable}" "$@" ;;'
+        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ jobs|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note) exec "{sys.executable}" "$@" ;;'
         stood_in = f'*/only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
         write_fake(d, 'python3', f'case "$1 $2" in {real} {stood_in} esac\n'
-                                 f'case "$2" in pages-file) echo /dev/null ;; only) echo "$4" > {d}/narrowed ;; batches) echo "$4${{6:+ $6}}" > {d}/batch-size; {batches} ;; meta) echo "{{}}" ;; '
+                                 f'case "$2" in pages) echo \'[{{"address": "a"}}]\' > "$3" ;; pages-file) echo /dev/null ;; only) echo "$4" > {d}/narrowed ;; batches) echo "$4${{6:+ $6}}" > {d}/batch-size; {batches} ;; meta) echo "{{}}" ;; '
                                  f"index) echo '{{}}' > \"$3/recordings.json\" ;; figure) echo '{figure}' > \"$3/dev-figure.json\" ;; "
                                  'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
                                  'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
@@ -300,6 +300,27 @@ class OneReadingHeldBack(unittest.TestCase):
 
     def guard(self):
         return [line.split()[0] for line in self.said(os.path.dirname(SCRIPT), 'guard-pages.txt').splitlines() if line and not line.startswith('#')]
+
+    def test_a_pass_says_as_it_starts_how_long_it_should_take_and_keeps_what_it_took(self):
+        with tempfile.TemporaryDirectory() as d:
+            times = os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-pass-times.json'); os.makedirs(os.path.dirname(times))
+            with open(times, 'w') as f: json.dump({'reading-full': {'pages': 2, 'cores': 1, 'seconds': 600}}, f)
+            npx = 'sleep 1; mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json'
+            done = self.whole_pass(d, npx=npx, SHARDS='2', ATOMAUT_BUDGET_JOBS='8')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            said = done.stdout.index('expected to take about 5 min and to end at about ')
+            self.assertLess(said, done.stdout.index(' reading in '))
+            self.assertIn('(2 pages on 2 cores, from the time a page of the last full reading)', done.stdout)      # one page in each of two builds
+            with open(times) as f: kept = json.load(f)['reading-full']
+        self.assertEqual((kept['pages'], kept['cores']), (2, 2))
+        self.assertTrue(2 <= kept['seconds'] < 60, kept)
+
+    def test_a_reading_on_a_lease_it_asked_for_itself_is_not_told_to_start_outside_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, batches=3, ATOMAUT_BUDGET_JOBS='3', DEV_LOOP_TURN='waits')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('with 3 shards', done.stdout)
+        self.assertNotIn('outside a lease', done.stdout)
 
     def test_a_pass_says_and_keeps_how_many_processes_the_cap_killed(self):
         with tempfile.TemporaryDirectory() as d:
@@ -359,12 +380,12 @@ class OneReadingHeldBack(unittest.TestCase):
             done = self.whole_pass(d, batches=3, ATOMAUT_BUDGET_JOBS='3')
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(self.opening(done)[0], f'reading in {A} with 3 shards (default: min of 8 and 3 jobs)')
-            self.assertIn('only 3 jobs are leased: `atomaut budget run --jobs=8` waits for a full lease', done.stdout)
+            self.assertIn('only 3 jobs are leased: started outside a lease, this script asks for its own, of 8', done.stdout)
         with tempfile.TemporaryDirectory() as d:
             done = self.whole_pass(d, ATOMAUT_BUDGET_JOBS='1')
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(self.opening(done)[0], f'reading in {A} with 1 workers, in batches (default: min of 8 and 1 jobs)')
-            self.assertIn('only 1 jobs are leased: `atomaut budget run --jobs=8` waits for a full lease', done.stdout)
+            self.assertIn('only 1 jobs are leased: started outside a lease, this script asks for its own, of 8', done.stdout)
             with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '5')
 
     def test_a_full_lease_says_nothing_of_asking_for_more(self):

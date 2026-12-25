@@ -4,6 +4,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import production_exam as pe
+import reading_turn
 import round2_records as records
 import round as round_mod
 
@@ -282,7 +283,7 @@ class Alone(unittest.TestCase):
 class OneAtATime(unittest.TestCase):
     """The script against a fake HOME: nothing is read."""
     def run_script(self, home, *args, **env):
-        return subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**os.environ, 'HOME': home, 'FROZEN_HOME': os.path.join(home, 'exam'), **env})
+        return subprocess.run(['sh', SCRIPT, *args], capture_output=True, text=True, timeout=60, env={**{k: v for k, v in os.environ.items() if k not in reading_turn.IN_A_LEASE}, 'HOME': home, 'FROZEN_HOME': os.path.join(home, 'exam'), **env})
 
     def test_a_reading_waits_for_the_hosts_lock_and_names_its_holder(self):
         with tempfile.TemporaryDirectory() as home:
@@ -292,6 +293,17 @@ class OneAtATime(unittest.TestCase):
                 done = self.run_script(home, 'read', 'live', '160.0.8195.19', LOCK_WAIT_SECONDS='1')
         self.assertNotEqual(done.returncode, 0)
         self.assertIn('another reading held the lock for 1 s', done.stderr)
+        self.assertIn(f'(PID {os.getpid()}, ', done.stderr)
+
+    def test_a_reading_inside_a_lease_waits_for_nothing_and_names_the_holder(self):
+        with tempfile.TemporaryDirectory() as home:
+            os.makedirs(os.path.join(home, '.local/share/a11ign'))
+            with open(os.path.join(home, '.local/share/a11ign/dev-loop-reading.lock'), 'w') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                done = self.run_script(home, 'read', 'live', '160.0.8195.19', LOCK_WAIT_SECONDS='600', ATOMAUT_BUDGET_RUN='1:exam')
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn(f'(PID {os.getpid()}, ', done.stderr)
+        self.assertIn('nothing is waited for while one is held', done.stderr)
 
     def script_in_a_fresh_home(self, *args, **env):
         with tempfile.TemporaryDirectory() as home:

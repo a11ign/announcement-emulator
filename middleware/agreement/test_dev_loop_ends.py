@@ -6,6 +6,7 @@ A11-874: `dev_loop.sh`, started as a person starts it, leaves nothing running ho
 scoring are stand-ins, and `HOME` is a temporary folder, so that no test uses this host's loop home, reading lock or page servers."""
 import fcntl, os, shutil, signal, sys, unittest
 
+from test_dev_loop import path_without_atomaut
 from test_pass_scope import ENDINGS, GIB_KB, HERE, Scoped, lines, read, write, write_json
 
 SCRIPT = os.path.join(HERE, 'dev_loop.sh')
@@ -16,7 +17,8 @@ READS = ('mkdir -p test-results/announcement-emulator; echo {} > test-results/re
          f'echo "read http://{ADDRESS}:18100/" > test-results/announcement-emulator/worker-0.log\n')
 
 
-class DevLoop(Scoped):
+class Loop(Scoped):
+    """`dev_loop.sh` in a temporary home, with stand-ins for what reads and scores: no test of its own, so that another module's tests can start a pass the same way (test_reading_turn.py)."""
     def setUp(self):
         super().setUp()
         self.bin, self.out, self.loop = (os.path.join(self.home, name) for name in ('bin', 'out', 'loop'))
@@ -37,7 +39,7 @@ class DevLoop(Scoped):
         """A `python3` that runs the supervisor and `pass.json`'s own writer, and stands in for the rest of the pass."""
         page = '[{"address": "http://capture-host:18100/"}]'
         batches = f'''for n in 0 1; do printf '%s' '{page}' > "$5/pages-$n.json"; echo "$5/pages-$n.json"; done'''
-        self.stand_in('python3', f'''case "$1 $2" in */pass_scope.py\\ *|*/replay_pass.py\\ note|-c\\ *) exec "{sys.executable}" "$@" ;;
+        self.stand_in('python3', f'''case "$1 $2" in */pass_scope.py\\ *|*/reading_turn.py\\ *|*/replay_pass.py\\ note|-c\\ *) exec "{sys.executable}" "$@" ;;
   */only_pages.py\\ select) printf '%s\\n' "{self.home}/before" 18527 18500; exit 0 ;;
   */only_pages.py\\ score) echo compared > "$3/only-pages.txt"; exit 0 ;;
   */only_pages.py\\ remember) echo "$3" > "{self.home}/remembered"; exit 0 ;;
@@ -60,7 +62,7 @@ while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done
 
     def loop_pass(self, *args, out=None, **env):
         base = {'HOME': self.home, 'DEV_LOOP_HOME': self.loop, 'FROZEN_HOME': os.path.join(self.home, 'frozen'), 'FROZEN_BIND': ADDRESS, 'MEMINFO': os.path.join(self.home, 'meminfo'),
-                'PATH': f'{self.bin}:{os.environ["PATH"]}', 'PASS_SCOPE_MAIN': '', 'DEV_LOOP_BUILDS': '', 'SHARDS': '1', 'WORKERS': '', 'ATOMAUT_BUDGET_JOBS': '', 'AGENT_ORG_BUDGET_JOBS': ''}
+                'PATH': f'{self.bin}:{path_without_atomaut()}', 'PASS_SCOPE_MAIN': '', 'ATOMAUT_BUDGET_RUN': '', 'DEV_LOOP_TURN': '', 'DEV_LOOP_BUILDS': '', 'SHARDS': '1', 'WORKERS': '', 'ATOMAUT_BUDGET_JOBS': '', 'AGENT_ORG_BUDGET_JOBS': ''}
         return self.start(['sh', SCRIPT, out or self.out, '--pass', '1', *args], {**base, **env})
 
     def full(self, *args, **env): return self.loop_pass('--primary-only', '--no-build', '--full', 'a test', *args, **env)
@@ -80,6 +82,9 @@ while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done
 
     def assert_the_lock_is_free(self):
         with open(os.path.join(self.home, '.local/share/a11ign/dev-loop-reading.lock'), 'a') as lock: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+class DevLoop(Loop):
 
     def stop_a_reading(self, **env):
         for sig, status in ENDINGS[:2]:

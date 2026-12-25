@@ -12,7 +12,7 @@ HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
 export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/frozen-pages}"
 
 mkdir -p "$HOME/.local/share/a11ign"; exec 9> "$HOME/.local/share/a11ign/dev-loop-reading.lock"
-flock -n 9 || { echo "unexplained_split.sh: a reading is running: one at a time" >&2; exit 2; }
+flock -n 9 || { echo "unexplained_split.sh: a reading is running: one at a time: $(python3 "$HERE/reading_turn.py" holder "$HOME/.local/share/a11ign/dev-loop-reading.lock")" >&2; exit 2; }
 python3 "$HERE/unexplained_split.py" job "$OUT/split-job.json" "$OUT/scored/frozen-pages"
 FROZEN_BIND="${FROZEN_BIND:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bind"])' "$FROZEN_HOME/serve.json")}"
 export FROZEN_BIND
