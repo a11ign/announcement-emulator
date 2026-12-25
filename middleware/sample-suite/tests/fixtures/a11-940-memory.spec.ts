@@ -70,6 +70,29 @@ test("a tab already over the limit is closed at the first reading", async ({ pag
   await expect(watch.finish()).rejects.toThrow(/^the tab of a page held \d+ MB, over the limit of 1 MB$/);
 });
 
+/** A watch under the walk's own limit (no `limitMb`): the browser and its renderers are real, and each renderer holds `heldMb` by the /proc it is read from. */
+async function watchedUnderTheWalksLimit(page: Page, heldMb: number) {
+  await page.goto("/a11-940/still.html");
+  const browser = page.context().browser()!;
+  const { processInfo } = await (await browser.newBrowserCDPSession()).send("SystemInfo.getProcessInfo");
+  const root = fakeProc(processInfo.filter((p) => p.type === "renderer").map(({ id }) => [id, 1, "renderer", heldMb * 1024, 0, 0]));
+  return watchMemory({ browser, context: page.context(), info: test.info(), address: "a page", root, everyMs: 100 });
+}
+
+test("a tab that holds 1200 MB is left open under the walk's own limit", async ({ page }) => {
+  test.skip(process.platform !== "linux", "memory is read from /proc");
+  const watch = await watchedUnderTheWalksLimit(page, 1200);
+  await watch.finish();      // it takes a last reading, so the limit has been held against this size
+  expect(page.isClosed()).toBe(false);
+});
+
+test("a tab that holds 1201 MB is closed under the walk's own limit", async ({ page }) => {
+  test.skip(process.platform !== "linux", "memory is read from /proc");
+  const watch = await watchedUnderTheWalksLimit(page, 1201);
+  await expect.poll(() => page.isClosed()).toBe(true);
+  await expect(watch.finish()).rejects.toThrow("the tab of a page held 1201 MB, over the limit of 1200 MB");
+});
+
 test("a host with no /proc says so, and the walk goes on", async ({ page }) => {
   const report = await watched(page, { root: join(tmpdir(), "no-such-proc") }, () => page.goto("/a11-940/still.html"));
   expect(report.unavailable).toContain("ENOENT");

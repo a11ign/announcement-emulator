@@ -38,8 +38,8 @@ class LocalStage(unittest.TestCase):
         self.assertEqual(found, "opened a dialog: alert 'Ajax error' after 7.6 s, at Tab stop 27, last focus input#search")
 
     def test_a_renderer_above_the_limit_is_refused_with_its_peak_and_one_at_the_limit_is_not(self):
-        self.assertEqual(fj.local_problem(reading(peakMb=1501)), 'held 1501 MB in one renderer (limit 1500 MB)')
-        self.assertIsNone(fj.local_problem(reading(peakMb=1500)))
+        self.assertEqual(fj.local_problem(reading(peakMb=1201)), 'held 1201 MB in one renderer (limit 1200 MB)')
+        self.assertIsNone(fj.local_problem(reading(peakMb=1200)))
 
     def test_a_copy_that_leaves_its_address_is_refused_with_where_it_went(self):
         self.assertEqual(fj.local_problem(reading(left=['https://live.test/'])), 'left its own address, for https://live.test/')
@@ -54,7 +54,7 @@ class LocalStage(unittest.TestCase):
         def read(pages): asked.extend(p['address'] for p in pages); return {'a': reading(), 'b': reading(peakMb=1600)}
         found = fj.local({'pages': [{'address': name, 'url': name} for name in 'abc']}, {'kept': ['a', 'b'], 'dropped': [{'address': 'c', 'reason': 'the title differs'}]}, read)
         self.assertEqual(asked, ['a', 'b'])
-        self.assertEqual(found, {'kept': ['a'], 'dropped': [{'address': 'c', 'reason': 'the title differs'}, {'address': 'b', 'reason': 'held 1600 MB in one renderer (limit 1500 MB)'}]})
+        self.assertEqual(found, {'kept': ['a'], 'dropped': [{'address': 'c', 'reason': 'the title differs'}, {'address': 'b', 'reason': 'held 1600 MB in one renderer (limit 1200 MB)'}]})
 
 
 class FleetStage(fixtures.Base):

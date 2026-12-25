@@ -168,7 +168,7 @@ The five pages add 1,295 units. They were captured from servers of the ticket's 
 | refused | local stage (`gate` runs it) | fleet stage (`join`, after `collect`) |
 |---|---|---|
 | opens a dialog | on load, on scroll, on a Tab stop, on typing in a field, or on a reload after typing | the worker ended the capture for one, or could not watch for them |
-| memory | a renderer above 1500 MB | a process above 1500 MB, or a capture ended for its memory |
+| memory | a renderer above 1200 MB (1500 until [A11-940](../dev-loop/a11-940/step-2.md): the corpus walk ends a tab there) | a process above 1500 MB, or a capture ended for its memory |
 | leaves its own address | its window goes to any other document | the page was not the one asked for, or the Tab walk ended elsewhere |
 | cannot finish | the load, or a walk of 150 Tab stops, has not ended after 120 s | the 520 s limit was passed, or a whole capture ended after 500 s |
 | cannot be read | the page or its memory could not be read | fewer than two captures, or any other failure |
