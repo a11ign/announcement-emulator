@@ -47,3 +47,12 @@ Written after the first set's two readings alone and before any reading of this 
 * **Pairs:** 3 (alone 1 and beside 1, alone 2 and beside 2, alone 1 and beside 3). A page that is left must have the same status, agreed units, units and unit list in each build of each pair; `not comparable` or `no passive reading` on either side is a difference. `compare.py` applies this.
 * **All 3 pairs equal:** two readings at once, up to 6 shards together. **A pair that differs:** one at a time, and no two-at-once code is merged.
 * **The host's reading turn** is taken for one reading of one build (alone) or one pair's side of one build (beside) at a time, and given back between them, so that other tickets' readings go in between.
+
+## Started again on the commit that holds the code (written before it is read)
+
+The first run of this page set, on `61312ad`, ended with the host's planned restart at 08:05Z after six of its ten units. All ten are read again, on `0f0dc0d`, the commit with the two-at-once code. The page set and the pass rule above are unchanged: no page is replaced, and which pages differ alone is decided by the new `alone1` and `alone2`.
+
+What the six units had shown, kept here and not counted again:
+
+- `alone1` against `alone2`: 18659 differed (159: 181/190 and 187/190) and so did 18685 (159: 261/270 and 262/270; 160: both 261/270, not the same units). Every other page was equal on both builds.
+- `alone1` against `beside1`, both builds, those two pages left out: every page equal (18135, 18662 and the six guard pages).
