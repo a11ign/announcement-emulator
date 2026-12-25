@@ -68,8 +68,9 @@ LISTENER = r"""(() => {
   const send = o => { try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...(window === window.top ? {doc: documentId} : {}), ...o})); } catch (x) {} };      // `doc`: which document of the page an event is of, as the tree's (a frame's own is not the page tree's)
   // A note that something changed, for the runtime to read the tree again after (the tree comes through this port: axtree.py). One note at a time, a moment after the change.
   let ticking = false, again = null;
-  const tick = why => { if (ticking) { again = why; return; } ticking = true; send({e: 'tick', why}); setTimeout(() => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
-  const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, () => tick(type)]);      // one handler each, made once: `arm` can add them again and none is doubled
+  const tick = why => { if (ticking) { if (why !== 'scripted-key' || !again) again = why; return; } ticking = true; send({e: 'tick', why}); setTimeout(() => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
+  // A `keyup` that a script dispatched is no key of the test's (predict.py `KEY_READS`): the tree is read for it all the same, under a reason of its own, which never takes the place of another that waits.
+  const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, e => tick(type === 'keyup' && !e.isTrusted ? 'scripted-key' : type)]);      // one handler each, made once: `arm` can add them again and none is doubled
   tick('installed');
   const onScroll = () => { last.scroll = Date.now(); };
   const onKeydown = e => {
@@ -114,7 +115,7 @@ LISTENER = r"""(() => {
     last.focusin = Date.now(); if (markEntered(el)) queueMicrotask(observe);      // a dialog the focus went into says so (`focusMovedIn`)
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
     for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
-    focused.set(++focusSeq, el); if (focused.size > 64) focused.delete(focused.keys().next().value);
+    focused.set(++focusSeq, el); if (focused.size > 1024) focused.delete(focused.keys().next().value);
     send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el)});
     if (carriedAway(el)) send({e: 'carried', seq: focusSeq});
   };
@@ -155,7 +156,7 @@ LISTENER = r"""(() => {
     setTimeout(() => {
       const at = document.activeElement;
       if (!document.hasFocus() || (at && at !== document.body && at !== document.documentElement)) return;
-      focused.set(++focusSeq, document); if (focused.size > 64) focused.delete(focused.keys().next().value);
+      focused.set(++focusSeq, document); if (focused.size > 1024) focused.delete(focused.keys().next().value);
       send({e: 'focusin', seq: focusSeq, tag: 'html', id: null, role: null, names: [words(document.title)].filter(Boolean), pictured: '', drawn: '', inDialog: false, frame: true});
     }, 0);
   };
@@ -443,7 +444,7 @@ class Cdp(Devtools):
         self.verify, self.on_verify, self.on_read_failed = verify, on_verify, on_read_failed
         self.on_facts, self.facts_asked = on_facts, {}      # `facts_asked`: session -> the root of the document whose facts have been asked for
         self.ws = None; self.browser = None; self.next_id = 0; self.stopped = False; self.installed = set(); self.lock = threading.Lock(); self.outbox = []; self.out = threading.Lock(); self.target_of = {}; self.url_of = {}
-        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
+        self.replies = {}; self.wanted = {}; self.wake = threading.Condition(); self.seq = 0; self.page_numbers = {}; self.readers = {}; self.generation = 0; self.hints = {}; self.loaded = set(); self.visited = {}; self.contexts = {}; self.reading = {}; self.serving = set(); self.read_ended = {}; self.tree_threads = {}; self.heard_load = {}; self.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}
         self.ending = None
         self.frames = {}; self.frame_count = {}; self.focus_frame = {}      # frames: a frame's session -> {'page': the page's session, 'id': the frame's id, 'number': its number in the page}; frame_count: a page's session -> how many frames it has had; focus_frame: a page's session -> the session of the frame that has the focus
         self.page_readers = None if RAW_LOG or CONVERSATION_LOG else page_reader.PageReaders(page_reader.command(verify))
@@ -545,7 +546,7 @@ class Cdp(Devtools):
 
     def _forget_session(self, session):
         with self.wake:
-            for held in (self.wanted, self.hints, self.visited, self.contexts, self.heard_load): held.pop(session, None)
+            for held in (self.wanted, self.hints, self.visited, self.contexts, self.heard_load, self.read_ended): held.pop(session, None)
             self.loaded.discard(session)
         for held in (self.frames, self.frame_count, self.focus_frame, self.facts_asked): held.pop(session, None)
 
@@ -715,7 +716,9 @@ class Cdp(Devtools):
                     self.serving.add(session)
                 try: took = self._serve(session, why)
                 finally:
-                    with self.wake: self.serving.discard(session)      # after the tree has been handed on, so that `busy` holds until it has
+                    with self.wake:
+                        self.serving.discard(session)      # after the tree has been handed on, so that `busy` holds until it has
+                        if session in self.target_of: self.read_ended[session] = time.monotonic()      # what waits for this read's page counts from here (`Resolution`)
                 if took > 0.1: time.sleep(min(took, 0.5))      # a page that is slow to read is not read more than half the time; a quick one is read again at once, because a test that is quick is closed in a few tens of milliseconds
         finally:
             with self.wake: self.tree_threads.pop(session, None); self.wake.notify()      # what was wanted of it since is for another reader to take
@@ -841,21 +844,50 @@ class Resolution:
     """Tells on one `focusin` after asking the browser which element it was, as the event arrives and without holding up the tree: the DOM node (`DOM.describeNode`; the number the accessibility tree holds as
     `backendDOMNodeId`), and the role and name the browser computed for it (`Accessibility.getPartialAXTree`). Matching by these is exact where the page script's guess at a name is not (a name that CSS or a hidden span adds
     to is not in the element's own text). Two round trips, asked before the tree is read again so that the read does not hold them up, and three more for the nearest list or menu (its subtree, its place in the tree and its DOM) (`focusTree`, A11-663), asked at once with the others. A page that is closed first, an element that is gone, a browser that does not answer
-    within WAIT seconds (a page stopped in an alert, a socket that dropped) leave the event as the page sent it. Every answer is handled on the thread that reads the socket; the timer is the only other."""
+    (a page stopped in an alert, a socket that dropped) leave the event as the page sent it. Every answer is handled on the thread that reads the socket; the timers are the only others.
+
+    The browser is given WAIT seconds, and longer while it is busy with the page: a read of the page's tree holds the page's main thread, on which the question is answered. While a read is in flight or wanted when WAIT
+    ends, the move goes on waiting, until WAIT after the reads have ended and LIMIT seconds from the question at most. A move whose element has been named waits for nothing more once WAIT is over."""
     WAIT = 1.5
+    LIMIT = 20      # seconds, as long as any call to the browser is given (devtools.py `call_many`)
 
     def __init__(self, cdp, session, event, entry):
         self.cdp, self.session, self.event, self.entry = cdp, session, event, entry
         self.frame = cdp.frames.get(session); self.context = None; self.held = None; self.root = None; self.identified = False; self.expected = {'node', 'ax'}; self.answers = {}; self.failure = None; self.told = False; self.lock = threading.Lock(); self.began = time.monotonic(); self.answered_at = {}
-        self.timer = threading.Timer(self.WAIT, self.tell, ('timeout',)); self.timer.daemon = True
+        self.page = self.frame['page'] if self.frame else session      # whose tree reads hold the question up: a frame's tree is read with its page's
+        self.timer = None; self.waited_for_a_read = False
 
     def start(self, context):
-        self.context = context; self.began = time.monotonic(); self.timer.start()
+        self.context = context; self.began = time.monotonic()
+        with self.lock: self.wait_for(self.WAIT)
         with self.cdp.wake: self.event['readInFlight'] = self.session in self.cdp.serving      # whether this page's tree was being read as the question was asked: a read holds the page's main thread
         expression = f'window.__aeFocused && window.__aeFocused.get({self.event["seq"]})'      # the element the listener kept (LISTENER)
         where = {'contextId': context} if context is not None else {}
         self.ask('Runtime.evaluate', {'expression': expression, **where}, self.on_element)
         if not self.frame: self.ask('Runtime.evaluate', {'expression': focus_tree.menu_root_expression(self.event['seq']), **where}, self.on_root)      # answered after the element's, in the order sent. A frame's elements are of another process, and its list or menu is not in the page's focus tree
+
+    def wait_for(self, seconds):
+        """Has `wait_over` called in `seconds`. Called with the lock held."""
+        self.timer = threading.Timer(seconds, self.wait_over); self.timer.daemon = True; self.timer.start()
+
+    def wait_over(self):
+        """A wait has ended: the move is told as one the browser did not answer in time, unless the page's reads have held the question up (the class) and it is waited for still."""
+        with self.lock:
+            if self.told: return
+            longer = self.longer()
+            if longer > 0: return self.wait_for(longer)
+        self.tell('timeout')
+
+    def longer(self):
+        """How many seconds more the move is waited for, none or fewer where it is over. Called with the lock held."""
+        now = time.monotonic(); left = self.began + self.LIMIT - now
+        if self.identified: return 0      # the element is named: all that could still come is its focus tree, which is too late (`add_focus_tree`)
+        with self.cdp.wake: busy = self.page in self.cdp.serving or self.page in self.cdp.wanted; ended = self.cdp.read_ended.get(self.page)
+        if busy:
+            self.waited_for_a_read = True
+            return min(self.WAIT, left)
+        if not self.waited_for_a_read or ended is None: return 0
+        return min(ended + self.WAIT - now, left)
 
     def ask(self, method, params, then, optional=False):
         try: self.cdp._post(method, params, self.session, then)
@@ -904,10 +936,12 @@ class Resolution:
                 if 'error' in reply and name in ('node', 'ax'): self.failure = self.failure or self.ended_without(reply, 'failed')      # a failed question for the focus tree leaves it out and is no failure of the resolution
                 named = {'node', 'ax'} <= self.answers.keys() and not self.identified
                 if named: self.identified = True
+                late = time.monotonic() - self.began > self.WAIT
             if named:
                 self.let_go_of_element()      # first: a browser that has gone leaves the event as the page sent it, and `closed`
                 with self.lock:
                     if not self.told: self.event.update(self.said_by_browser())      # the element is named as soon as the browser has said so: where the focus tree is not answered in time, the move is told with the node and not as the page sent it
+                if late: self.tell(self.failure or self.how_it_ended())      # named after WAIT: its focus tree would not be added
             if not self.expected <= self.answers.keys(): return
             if self.root: self.cdp._send('Runtime.releaseObject', {'objectId': self.root}, self.session)
             with self.lock:
@@ -932,7 +966,8 @@ class Resolution:
         self.cdp._send('Runtime.evaluate', {'expression': f'window.__aeFocused && window.__aeFocused.delete({self.event["seq"]})', **({'contextId': self.context} if self.context is not None else {})}, self.session)
 
     def add_focus_tree(self):
-        """The part of the browser's tree that holds the element, on the event as `focusTree`: only for an element the browser has in its tree, and where every answer it needs came and no command failed (`focus_tree.capture`)."""
+        """The part of the browser's tree that holds the element, on the event as `focusTree`: only for an element the browser has in its tree, and where every answer it needs came within WAIT and no command failed (`focus_tree.capture`). Later it may show a menu that has closed since."""
+        if time.monotonic() - self.began > self.WAIT: return
         if self.failure or 'axIgnored' in self.event or self.event.get('backendNodeId') is None or 'subtree' not in self.answers: return
         try: found = focus_tree.capture(self.event['backendNodeId'], self.answers['relatives'], self.answers['subtree'], self.answers['described'])
         except (KeyError, IndexError, TypeError, ValueError) as error:      # an answer of a shape the converter does not read: the focus tree is an addition, and the event is told without it
@@ -945,14 +980,15 @@ class Resolution:
         return 'node' if self.event.get('backendNodeId') is not None else 'failed'
 
     def tell(self, how='failed'):
-        """Told on, once, with how the resolution ended (`resolution` of the event; the predictor's `lost` record says it): `node`, `ignored`, `timeout` (no answer within WAIT), `no-element` (the listener no longer held the element), `failed` (a command failed), `closed` (the page or the browser went first)."""
+        """Told on, once, with how the resolution ended (`resolution` of the event; the predictor's `lost` record says it): `node`, `ignored`, `timeout` (no answer in the time the class gives), `no-element` (the listener no longer held the element), `failed` (a command failed), `closed` (the page or the browser went first)."""
         with self.lock:
             if self.told: return
             self.told = True      # from here on no answer writes to the event
             if how == 'timeout' and self.event.get('backendNodeId') is None and 'node' in self.answers: self.event.update(self.said_by_browser())      # the timer: the browser named the element and has not yet said its role and name, and the node alone matches it exactly
             self.event['resolution'] = self.how_it_ended() if self.event.get('backendNodeId') is not None else how      # a node the browser named is a `node`, whatever else failed
             self.event['resolveMs'] = dict(self.answered_at)
-        self.timer.cancel(); self.cdp._release(self.entry)
+        if self.timer: self.timer.cancel()
+        self.cdp._release(self.entry)
         if self.event.get('backendNodeId') is not None and not self.frame:      # the reader reads the nodes the focus has been on again (the page's reader: not those of a frame)
             with self.cdp.wake: self.cdp.visited.setdefault(self.session, set()).add(self.event['backendNodeId'])
         self.cdp._want(self.session, 'focusin')      # and now the tree is read
