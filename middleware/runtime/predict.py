@@ -1326,9 +1326,9 @@ class Predictor:
         if page.state and loaded and not page.state.get('acted'):
             if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before
             else:
-                first_key = keyed and page.state['trigger'] == 'load'
-                self.keep_in_state(page, with_expansion_as_before(page.state['last'], snap) if first_key and no_key_read_yet(page.state) else snap)
-                if first_key: page.state['acted'] = True      # the first key's own read, where it took nothing away, is the last tree of the load, whether or not the focus had moved in it: a page that draws late (18173: 20 nodes 1.5 s after the load) is in it or not by the page's timing, and a read that came with the key and one that came before it are alike (A11-740)
+                load_key_read = keyed and page.state['trigger'] == 'load'
+                self.keep_in_state(page, with_expansion_as_before(page.state['last'], snap) if load_key_read and no_key_read_yet(page.state) else snap)
+                if load_key_read: page.state['acted'] = True      # the first key's own read, where it took nothing away, is the last tree of the load, whether or not the focus had moved in it: a page that draws late (18173: 20 nodes 1.5 s after the load) is in it or not by the page's timing, and a read that came with the key and one that came before it are alike (A11-740)
         elif page.quiet and loaded: self.late_tree(page, snap)
         self.sweep_dialog(page)
         if loaded:
