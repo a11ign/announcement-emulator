@@ -1506,7 +1506,6 @@ class Predictor:
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
         note_typed(self.typed, event)
         if event['e'] in ('focusin', 'keydown'): self.moves_heard.append(event)
-        if event['e'] == 'keydown' and event.get('key') not in MODIFIER_KEYS: self.key_times.setdefault(event.get('page'), []).append(event['t'])
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
             if page:      # told before the key's own tree is read
@@ -1514,6 +1513,7 @@ class Predictor:
                 before = tree_before_the_key(page, event)
                 if before is not None: self.sweep_at_rest(page, before)
                 page.quiet = None
+            if event.get('key') not in MODIFIER_KEYS: self.key_times.setdefault(event.get('page'), []).append(event['t'])      # after what was at rest before the key is settled: a load that only the key's arrival ends was quiet before it (`end_state`)
 
     def note_modal(self, event):
         """Noted as the report arrives, and not as it is answered: a tree read after it must already be judged by it. A frame's report has no `shared`."""
@@ -1943,14 +1943,15 @@ class Predictor:
         if not hides_the_page(snap, state['snap'], began): state['snap'] = snap
 
     def end_state(self, page, ended_by):
-        """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`)."""
+        """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`). A `load` that ends quiet with no key heard on its document is one a later tree may open again
+        (`late_tree`, `sweep_at_rest`). One that ends quiet after a key is not: the walk kept the browser busy past the test's first key, and what the page shows by then may be what the test opened (A11-968)."""
         state, page.state = page.state, None
         if not state: return
         late = state.get('late')
         made_before = late and sweep_key(self.walked_for(page, state['snap'], state['trigger'])) in page.swept      # a page that changed and changed back lists what it did, and is not swept again: it keeps its one late sweep
         self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
         if late and not made_before: page.late_sweeps += 1
-        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and (page.quiet if late else True) and not (late and made_before):
+        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and (page.quiet if late else not self.key_heard_before(page, math.inf)) and not (late and made_before):
             page.quiet = quiet_of(state, self.dialog_read_from(page, state['snap']), page.quiet if late else None)      # a late sweep is the tree a later one is told apart from; a page the test has begun to act on (`page.quiet` cleared) is not swept again (A11-713)
 
     def late_tree(self, page, snap):
@@ -1970,7 +1971,8 @@ class Predictor:
 
     def sweep_at_rest(self, page, snap):
         """The test's first key has come to a page whose `load` went quiet, and `snap` is the tree before it: what the page rests on, and what NVDA had read by then. It is swept as a late `load` where it lists something
-        other than the last sweep did, the late sweeps used up or not (A11-935: a slider that stops on its second slide after a round was reported on its fourth). Once a page: `quiet` is cleared by the key."""
+        other than the last sweep did, the late sweeps used up or not (A11-935: a slider that stops on its second slide after a round was reported on its fourth). Once a document: `quiet` is cleared by the key, and a load
+        that ends after a key sets none (`end_state`, A11-968)."""
         quiet = page.quiet
         if not quiet or listed_signature(snap) == quiet.listed or not_what_nvda_reads(snap, quiet): return      # a late state still open then ends as it would have
         page.state = None      # a late state still open: this tree is what it came to
