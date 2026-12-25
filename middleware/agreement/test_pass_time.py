@@ -1,7 +1,8 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_pass_time.py'   (from the repository root)
 
 A11-947: a pass says at its start how long it should take and when it should end, from the last pass's time a page and the cores it has."""
-import json, os, tempfile, unittest
+import contextlib, io, json, os, tempfile, unittest
+from unittest import mock
 
 import pass_time as pt
 
@@ -34,6 +35,39 @@ class Expected(unittest.TestCase):
 
     def test_with_no_pass_timed_it_says_that_it_is_not_known(self):
         self.assertIn('how long this reading takes is not known', pt.line('reading', 'only', 2, 8, 0, self.times))
+
+    def damaged(self):
+        """Every way the file can be there and not be the pass times: cut off, another shape, an entry that cannot be worked with, not a file."""
+        os.makedirs(os.path.dirname(self.times), exist_ok=True)
+        for text in ('{"reading-full": ', '[]', '{"reading-full": {"pages": 0, "cores": 1, "seconds": 9}}', '{"reading-full": {"pages": 2}}', '{"reading-full": 9}'):
+            with open(self.times, 'w') as f: f.write(text)
+            yield text
+
+    def run_main(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(pt, 'TIMES', self.times), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err): status = pt.main(argv)
+        return status, out.getvalue(), err.getvalue()
+
+    def test_a_damaged_file_is_said_and_is_not_taken_for_no_pass_timed(self):
+        for text in self.damaged():
+            with self.subTest(text):
+                status, out, _ = self.run_main('say', 'reading', 'full', '--pages', '2', '--cores', '2')
+                self.assertEqual(status, 1)
+                self.assertIn(f'how long this reading takes is not known: {self.times} cannot be read', out)
+                self.assertIn('repair or remove it', out)
+                self.assertNotIn('none has been timed', out)
+
+    def test_a_damaged_file_is_left_as_it_is_and_the_time_that_was_not_kept_is_said(self):
+        for text in self.damaged():
+            with self.subTest(text):
+                status, _, err = self.run_main('record', 'reading', 'only', '--pages', '2', '--cores', '2', '--seconds', '9')
+                self.assertEqual(status, 1)
+                self.assertIn(f"this pass's time is not kept: {self.times} cannot be read", err)
+                with open(self.times) as f: self.assertEqual(f.read(), text)
+
+    def test_a_file_that_cannot_be_opened_is_said_too(self):
+        os.makedirs(self.times)      # a folder where the file goes
+        self.assertIn('cannot be read', self.run_main('say', 'replay', 'only', '--pages', '2', '--cores', '2')[1])
 
     def test_a_pass_that_read_nothing_is_not_kept(self):
         pt.record('reading', 'only', pages=2, cores=0, seconds=100, path=self.times)

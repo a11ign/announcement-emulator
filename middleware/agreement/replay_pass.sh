@@ -98,9 +98,9 @@ python3 "$HERE/dev_loop.py" pages "$WORK/replay-work/pages.json" $PRIMARY_DIRS
 python3 "$HERE/dev_loop.py" sweep-plans "$WORK/replay-work/pages.json" "$PLANS" $PRIMARY_DIRS ${BIND:+--bind "$BIND"}
 [ -f "$PLANS" ] || PLANS=""      # no record has one: the recorded copy is used
 stamp "replaying $RECORDINGS with ${JOBS:-all the} cores"
-# how long it should take (A11-947, pass_time.py): a replay has no more at work than it has recordings. A size that cannot be read says nothing, and the replay says what is wrong
+# how long it should take (A11-947, pass_time.py): a replay has no more at work than it has recordings. A size that cannot be read is said, and the replay goes on without the estimate
 SCOPE=full; [ -z "$ASKED" ] || SCOPE=only
-SIZE="$(python3 "$HERE/replay_pass.py" size "$RECORDINGS" ${ONLY:+--only "$ASKED"} 2>/dev/null)" || SIZE=""
+SIZE="$(python3 "$HERE/replay_pass.py" size "$RECORDINGS" ${ONLY:+--only "$ASKED"})" || { SIZE=""; echo "replay_pass.sh: how long this replay takes is not known: its size could not be read (above)" >&2; }
 PAGE_READS="${SIZE% *}"; CORES="${JOBS:-$(nproc)}"
 [ -z "$SIZE" ] || [ "$CORES" -le "${SIZE#* }" ] || CORES="${SIZE#* }"
 [ -z "$SIZE" ] || python3 "$HERE/pass_time.py" say replay "$SCOPE" --pages "$PAGE_READS" --cores "$CORES" || true

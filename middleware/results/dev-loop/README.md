@@ -28,7 +28,7 @@ One reading runs at a time on this host. **Call `dev_loop.sh` directly, with `--
 * Started inside a lease while another reading runs, it ends at once with status 2 and the holder's name, whatever `--wait` says. `production_exam.sh read` does the same, with status 1.
 * Without `atomaut` (CI, another host) it waits the same way and reads with no lease.
 
-**How long a pass takes is said, not guessed.** As it starts, `dev_loop.sh` (and [`replay_pass.sh`](replay.md)) says how long the pass is expected to take and the time it should end, from the last pass's time a page and the cores it has (`pass_time.py`; the figures are in `~/.local/share/a11ign/dev-loop-pass-times.json`, one file for every loop home). Until a pass of that kind has been timed it says that it is not known. **Do not wrap either script in a `timeout`**: a guess that is too short loses the pass.
+**How long a pass takes is said, not guessed.** As it starts, `dev_loop.sh` (and [`replay_pass.sh`](replay.md)) says how long the pass is expected to take and the time it should end, from the last pass's time a page and the cores it has (`pass_time.py`; the figures are in `~/.local/share/a11ign/dev-loop-pass-times.json`, one file for every loop home). Until a pass of that kind has been timed it says that it is not known. A file of figures that cannot be read is named, with the reason, and left as it is for you to repair or remove; the pass goes on. **Do not wrap either script in a `timeout`**: a guess that is too short loses the pass.
 
 ## How a pass ends (A11-874)
 

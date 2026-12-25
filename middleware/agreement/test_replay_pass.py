@@ -655,6 +655,14 @@ class TheFormsOfTheScript(unittest.TestCase):
         self.assertLess(said, replayed)
         self.assertTrue(any(c.startswith('pass_time.py record replay only --pages 20 --cores 1 --seconds ') for c in calls), calls)
 
+    def test_a_size_that_cannot_be_read_is_said_and_the_replay_goes_on(self):
+        code, calls, err, _ = self.run_script('--only', '18001', in_scope=True, size='why it could not >&2; exit 1')
+        self.assertEqual(code, 0, err)
+        self.assertIn('why it could not', err)
+        self.assertIn('how long this replay takes is not known', err)
+        self.assertTrue(any(c.startswith('replay_pass.py replay ') for c in calls), calls)
+        self.assertFalse(any(c.startswith('pass_time.py') for c in calls), calls)
+
     def test_before_is_handed_to_the_choice_and_to_the_scoring(self):
         _, calls, _, _ = self.run_script('--only', '18001', '--before', '/a/pass', in_scope=True)
         self.assertEqual(sum('--before /a/pass' in c for c in calls), 2, calls)

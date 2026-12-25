@@ -4,17 +4,30 @@
     python3 pass_time.py record <mode> <scope> --pages <n> --cores <n> --seconds <n>       keeps what the pass that just ended took
 
 <mode> is `reading` (dev_loop.sh) or `replay` (replay_pass.sh), <scope> `only` or `full`. `--pages` counts a page once for each build it is read or replayed in. The times are the host's, one file for every loop home:
-a ticket's own home has no pass behind it. A time of the other scope of the same mode stands in where this one has none."""
+a ticket's own home has no pass behind it. A time of the other scope of the same mode stands in where this one has none. A file that is there and cannot be read is said, by `say` and by `record` (status 1), and is left as
+it is: it is never taken for no pass timed, nor written over. The pass itself goes on."""
 import argparse, json, math, os, sys, time
 
 TIMES = os.path.join('~', '.local', 'share', 'a11ign', 'dev-loop-pass-times.json')
 SCOPES = ('only', 'full')
 
 
+class Unreadable(Exception):
+    """The file of pass times is there and is not one that can be read."""
+
+
+def is_timed(entry):
+    return isinstance(entry, dict) and all(isinstance(entry.get(name), (int, float)) and entry[name] > 0 for name in ('pages', 'cores', 'seconds'))
+
+
 def load(path):
+    """The pass times; none where there is no file yet."""
     try:
-        with open(path, encoding='utf-8') as f: return json.load(f)
-    except (OSError, ValueError): return {}
+        with open(path, encoding='utf-8') as f: times = json.load(f)
+    except FileNotFoundError: return {}
+    except (OSError, ValueError) as e: raise Unreadable(f'{path} cannot be read ({e})') from e
+    if not (isinstance(times, dict) and all(map(is_timed, times.values()))): raise Unreadable(f'{path} cannot be read (it does not hold pass times)')
+    return times
 
 
 def record(mode, scope, pages, cores, seconds, path=None):
@@ -49,8 +62,14 @@ def main(argv):
     ap.add_argument('verb', choices=('say', 'record')); ap.add_argument('mode', choices=('reading', 'replay')); ap.add_argument('scope', choices=SCOPES)
     ap.add_argument('--pages', type=int, required=True); ap.add_argument('--cores', type=int, required=True); ap.add_argument('--seconds', type=int)
     a = ap.parse_args(argv)
-    if a.verb == 'record': record(a.mode, a.scope, a.pages, a.cores, a.seconds or 0)
-    else: print(f'== {time.strftime("%H:%M:%S", time.gmtime())} {line(a.mode, a.scope, a.pages, a.cores, time.time())}', flush=True)
+    stamp = f'== {time.strftime("%H:%M:%S", time.gmtime())}'
+    try:
+        if a.verb == 'record': record(a.mode, a.scope, a.pages, a.cores, a.seconds or 0)
+        else: print(f'{stamp} {line(a.mode, a.scope, a.pages, a.cores, time.time())}', flush=True)
+    except Unreadable as why:
+        if a.verb == 'record': print(f"pass_time.py: this pass's time is not kept: {why}: repair or remove it", file=sys.stderr, flush=True)
+        else: print(f'{stamp} how long this {a.mode} takes is not known: {why}: repair or remove it. Do not wrap it in a `timeout`', flush=True)
+        return 1
     return 0
 
 
