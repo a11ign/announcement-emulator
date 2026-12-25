@@ -1095,13 +1095,29 @@ def typed_after(typed, event):
 def before_typing(trees, snap, node, event, typed_at):
     """(the tree and the node that tell a focus move that a printable key followed). `snap` is the tree that would answer. Where its read ended after the first key (`typed_at`) it shows the field with what was typed into it (the worker reads
     a field's words before it types, and a test types 7 to 79 ms after the focus, while a tree takes 130 to 300 ms to read), and what the page made of that (`invalid entry`): the answer is the newest tree whose read ended by the key
-    and that has the very DOM node of the element, with the whole node from it. No further back than the tree in force at the move (`held_before`); with none, `snap` and `node` as they were (A11-791)."""
+    and that has the very DOM node of the element, with the whole node from it. No further back than the tree in force at the move (`held_before`); with none, `snap` and `node` as they were (A11-791). An answer from an
+    earlier tree is told without a placeholder the page removed at the focus (`without_removed_placeholder`)."""
     if typed_at is None or snap['t'] + snap.get('ms', 0) <= typed_at: return snap, node
     for earlier in reversed(trees_since(trees, event['t'])):
         if earlier['t'] + earlier.get('ms', 0) > typed_at: continue
         found = node_of_element(earlier, event)
-        if found is not None: return earlier, found
+        if found is not None: return without_removed_placeholder(earlier, found, event)
     return snap, node
+
+
+def without_removed_placeholder(snap, node, event):
+    """(the tree and the node that tell a focus move) without the `placeholder` that the page took away as the element got the focus (18515, A11-956): NVDA says none, and a tree read before the focus still has it. The
+    evidence is the browser's part of the tree at the move (the event's `focusTree`): it holds the very DOM node, with its attributes read (`htmlTag`), an empty value (so it was read before anything was typed) and no
+    placeholder. A field named by its placeholder keeps it."""
+    if not node.get('placeholder') or node.get('nameFrom') == 'placeholder': return snap, node
+    at_focus = node_of_element(event.get('focusTree') or {'nodes': []}, event)
+    if at_focus is None or 'htmlTag' not in at_focus or at_focus.get('value') != '' or at_focus.get('placeholder'): return snap, node
+    return with_node_told(snap, node, {key: value for key, value in node.items() if key != 'placeholder'})
+
+
+def with_node_told(snap, node, told):
+    """(a copy of `snap` with `told` in the place of `node`, `told`): the tree the predictor keeps is left as it was read."""
+    return dict(snap, nodes=[told if other is node else other for other in snap['nodes']]), told
 
 
 def not_yet_shut(trees, snap, node, event):
@@ -1112,8 +1128,7 @@ def not_yet_shut(trees, snap, node, event):
     before = tree_in_force(trees, event['t'])
     was = None if before is None else node_of(before, node['uid'])
     if was is None or was.get('restriction') == 'disabled' or not out_of_view(was): return snap, node
-    told = {key: value for key, value in node.items() if key != 'restriction'}
-    return dict(snap, nodes=[told if other is node else other for other in snap['nodes']]), told
+    return with_node_told(snap, node, {key: value for key, value in node.items() if key != 'restriction'})
 
 
 def focused_within(event):
