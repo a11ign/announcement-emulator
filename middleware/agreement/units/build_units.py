@@ -111,13 +111,16 @@ def stop_places(oracle, predicted):
 
 
 def scored_places(channel, compared, predicted):
-    """{position in `compared`: place in `predicted`}: `standing`, with a stop's own place where the unit was scored against it (`stop_places`)."""
+    """{position in `compared`: place in `predicted`}: `standing`, with a stop's own place where the unit was scored against it (`stop_places`). The stops were compared with the walk's first lap (measure.predicted_lap,
+    A11-965), and their places are told in the whole walk."""
     oracle = [row['expected'] for row in compared]
-    placed = standing(oracle, predicted)
-    if channel == 'stops':
-        for position, place in stop_places(oracle, predicted).items():
-            if compared[position]['predicted'] == predicted[place]: placed[position] = place
-    return placed
+    if channel != 'stops': return standing(oracle, predicted)
+    lap = measure.predicted_lap(predicted, oracle)
+    words = [phrase for _, phrase in lap]
+    placed = standing(oracle, words)
+    for position, place in stop_places(oracle, words).items():
+        if compared[position]['predicted'] == words[place]: placed[position] = place
+    return {position: lap[place][0] for position, place in placed.items()}
 
 
 def places_of(rows, lists):

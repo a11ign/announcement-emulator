@@ -725,6 +725,118 @@ class FirstLap(unittest.TestCase):
         self.assertEqual(measure.first_lap(list(UI_STOPS))[0], [])
 
 
+@unittest.skipUnless(HAVE, "needs NVDA's source (setup.sh)")
+class PredictedFirstLap(unittest.TestCase):
+    """A11-965: Foresay's walk goes on into a second lap, and the scorer reads it to the end of its first. A stop that read differently in the first lap and like the fleet's in the second was paired with the later one, as a moved stop."""
+
+    def walk(self, n=10): return [f'Stop {k}, link, focused' for k in range(n)]
+
+    def stops(self, fleet, predicted, second_run=None):
+        record = fleet_record(stops=tuple(fleet))
+        runs = [{'http://x/': prediction(stops=tuple(p))} for p in (predicted, second_run or predicted)]
+        rows, status = measure.measure(['http://x/'], {measure.slug('http://x/'): [record, record]}, runs)
+        return [r for r in rows if r['channel'] == 'stops' and r['kind'] == 'fleet-vs-passive'], status['http://x/']
+
+    def missed(self, rows): return [(r['i'], r['predicted'], r['class']) for r in rows if not r['ok']]
+
+    def test_a_stop_that_reads_right_only_in_the_second_lap_is_a_miss_at_its_own_place(self):
+        fleet = self.walk()
+        first = [*fleet[:1], 'Stop 1, link, focused, off screen', *fleet[2:]]
+        rows, _ = self.stops(fleet, first + fleet)
+        self.assertEqual(self.missed(rows), [(1, 'Stop 1, link, focused, off screen', 'unexplained')])
+        self.assertFalse(any('order' in r for r in rows))
+
+    def test_a_state_that_only_the_second_lap_says_is_not_agreed(self):
+        fleet = [*self.walk()[:4], 'Status, tab, focused, selected, 2 of 6', *self.walk()[4:]]
+        first = [p.replace(', selected', '') for p in fleet]
+        rows, _ = self.stops(fleet, first + fleet)
+        self.assertEqual(self.missed(rows), [(4, 'Status, tab, focused, 2 of 6', 'unexplained')])
+
+    def test_a_stop_that_only_the_second_lap_has_has_no_counterpart(self):
+        fleet = [*self.walk()[:5], 'University, document, focused, read only', *self.walk()[5:]]
+        rows, _ = self.stops(fleet, self.walk() + fleet)
+        self.assertEqual(self.missed(rows), [(5, None, 'no counterpart')])
+
+    def test_the_second_run_is_cut_too(self):
+        fleet = self.walk()
+        rows, status = self.stops(fleet, fleet, second_run=fleet + fleet[:6])
+        self.assertEqual(status['unstable'], [])
+        self.assertEqual(self.missed(rows), [])
+
+    def test_two_stops_swapped_inside_the_first_lap_are_still_two_order_units(self):
+        fleet = self.walk()
+        swapped = [*fleet[:6], fleet[7], fleet[6], *fleet[8:]]
+        rows, _ = self.stops(fleet, swapped + fleet)
+        self.assertEqual([(r['i'], r['class']) for r in rows if not r['ok']], [(6, 'order'), (7, 'order')])
+
+    def test_the_first_three_names_coming_back_mid_page_before_other_stops_do_not_cut(self):
+        fleet = self.walk(6) + self.walk(3) + [f'Other {k}, link' for k in range(8)]
+        self.assertEqual(measure.predicted_lap(fleet, self.walk(6)), list(enumerate(fleet)))
+        rows, _ = self.stops(fleet[:6] + fleet[9:], fleet)      # nor where the fleet's walk holds no return
+        self.assertEqual(self.missed(rows), [])
+
+    def test_a_passage_said_again_early_in_a_long_walk_does_not_cut_it(self):
+        menu = ['Home, link', 'Shop, link', 'Help, link']
+        page = [*menu, *[f'Card {k}, link' for k in range(3)], *menu, *[f'Body {k}, link' for k in range(31)]]
+        predicted = (page * 4)[:160]
+        self.assertEqual([p for _, p in measure.predicted_lap(predicted, page)], page)
+
+    def test_a_frames_document_stops_do_not_hide_a_second_lap(self):
+        document = 'University, document, focused, read only'
+        page = self.walk(30)
+        first = [*page[:5], document, *page[5:10], document, *page[10:]]
+        again = [*page[:3], document, *page[3:8], document, *page[8:27]]
+        self.assertEqual([p for _, p in measure.predicted_lap(first + again, first)], first)
+
+    def test_a_walk_that_starts_on_a_document_stop_keeps_none_of_the_second_lap(self):
+        page = ['University, document, focused, read only', *self.walk()]
+        self.assertEqual([p for _, p in measure.predicted_lap(page + page, page)], page)
+
+    def test_a_document_stop_inside_the_first_lap_is_still_scored(self):
+        fleet = [*self.walk()[:5], 'University, document, focused, read only', *self.walk()[5:]]
+        predicted = [p.replace(', read only', '') for p in fleet]
+        rows, _ = self.stops(fleet, predicted + predicted)
+        self.assertEqual(self.missed(rows), [(5, 'University, document, focused', 'unexplained')])
+
+    def test_a_level_said_first_is_not_the_controls_name(self):
+        page = [f'level 1, Item {k}, list item' for k in range(10)]
+        self.assertEqual([p for _, p in measure.predicted_lap(page + page, page)], page)
+
+    def test_a_return_inside_the_fleets_compared_stops_leaves_foresays_walk_whole(self):
+        page = self.walk(4)
+        fleet = page + ['Stop 0, link, focused, visited'] + page[1:]      # not `first_lap`'s word-for-word return, so all of it is compared
+        rows, _ = self.stops(fleet, fleet)
+        self.assertEqual(self.missed(rows), [])
+
+    def test_the_stops_outside_the_page_are_not_part_of_the_lap(self):
+        page = self.walk()
+        lap = measure.predicted_lap([*page[:5], UI_STOPS[0], *page[5:], *page], page)
+        self.assertEqual(lap, [(i, p) for i, p in enumerate([*page[:5], UI_STOPS[0], *page[5:]]) if p != UI_STOPS[0]])
+
+    def test_the_unit_builder_places_a_stop_in_the_lap_it_was_scored_against(self):
+        fleet = self.walk()
+        predicted = ['Stop 0, link, focused', 'Stop 1, link, focused, off screen', *fleet[2:], *fleet]
+        rows, _ = self.stops(fleet, predicted)
+        places = build_units.places_of([{**r, 'address': 'http://x/'} for r in rows], {'stops': predicted})
+        self.assertEqual(places[('stops', 1)], 1)
+
+
+class LevelMoved(unittest.TestCase):
+    """A11-965: NVDA says `level N` before a list item or a tree view item where the level differs from the last one it spoke for one, else after it: what its session said before, not the page."""
+
+    def cause(self, expected, predicted): return measure.classify({'expected': expected, 'predicted': predicted})
+
+    def test_level_first_against_last_on_a_list_item_or_a_tree_view_item_is_history(self):
+        for role in ('list item', 'tree view item'):
+            self.assertEqual(self.cause(f'Search, {role}, focused, 5 of 5, level 1', f'level 1, Search, {role}, focused, 5 of 5'), 'history')
+
+    def test_it_is_not_history_with_another_word_changed_or_another_level_or_on_a_heading(self):
+        self.assertEqual(self.cause('Search, list item, focused, level 1', 'level 1, Search, list item'), 'unexplained')
+        self.assertEqual(self.cause('Search, list item, focused, level 1', 'level 2, Search, list item, focused'), 'unexplained')
+        self.assertEqual(self.cause('Search, heading, level 1', 'level 1, Search, heading'), 'unexplained')
+        self.assertEqual(self.cause('Search, heading, level 2, list item', 'level 2, Search, heading, list item'), 'unexplained')
+
+
 def stops_of(rows, kind): return [(r['i'], r['expected']) for r in rows if r['channel'] == 'stops' and r['kind'] == kind]
 
 
