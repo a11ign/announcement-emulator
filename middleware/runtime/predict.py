@@ -466,9 +466,7 @@ def rooted_at_the_dialog(nodes, address, uid=None):
 
 def dialog_with_the_focus(snap):
     """The innermost `dialog` or `alertDialog`, modal or not, that holds the focus of a tree, else None. NVDA gives it a buffer of its own as the focus enters it (`ia2Web.py` gives a dialog `WebDialog`, whose
-    `_get_shouldCreateTreeInterceptor` is true in a page that has one; NVDA's `behaviors.py`), so its sweeps read the dialog and not the page. None in a tree read with a key, one that a load was merged into included:
-    the test's key may have put the focus there, after NVDA's reads."""
-    if not KEY_READS.isdisjoint(snap.get('why') or ()): return None
+    `_get_shouldCreateTreeInterceptor` is true in a page that has one; NVDA's `behaviors.py`), so its sweeps read the dialog and not the page. Whether a load is swept from it is `Predictor.dialog_read_from`'s."""
     nodes = {n['ix']: n for n in snap['nodes']}
     parents = {kid: n['ix'] for n in snap['nodes'] for kid in n.get('childrenIx', [])}
     ix = snap.get('focusIx')
@@ -478,29 +476,29 @@ def dialog_with_the_focus(snap):
     return None
 
 
-def focused_dialog_uid(snap):
-    dialog = dialog_with_the_focus(snap)
-    return dialog and dialog['uid']
-
-
 def left_the_dialog(snap, uid):
     """Whether the dialog `uid`, which held the focus, is still in `snap` with the focus on the document: the walk takes it there before its first Tab, and NVDA had read the dialog by then. A focus that the page
     put on another element is the page's to be read."""
     return snap.get('focusIx') == snap['nodes'][0]['ix'] and any(n['uid'] == uid for n in swept_nodes(snap))
 
 
-def not_the_dialog_s_reading(snap, dialog, began):
-    """Whether a tree is not what NVDA read of a state that began `began`, with `dialog` the uid of the one that held the focus in the tree read before, or None: the page of that dialog with the focus taken out of
+def focused_dialog_uid(snap):
+    dialog = dialog_with_the_focus(snap)
+    return dialog and dialog['uid']
+
+
+def not_the_dialog_s_reading(snap, dialog, held, began):
+    """Whether a tree is not what NVDA read of a state that began `began`, with `dialog` the uid of the one the tree before was read from (`Predictor.dialog_read_from`) and `held` of the one that held the focus in it, either None: the page of that dialog with the focus taken out of
     it, or another dialog that took the focus after the fleet's NVDA reads (as a modal notice that late is, A11-686)."""
     if dialog is not None and left_the_dialog(snap, dialog): return True
-    return focused_dialog_uid(snap) not in (None, dialog) and opened_after_the_read(snap, began)
+    return focused_dialog_uid(snap) not in (None, held) and opened_after_the_read(snap, began)      # whatever it is read as: a late notice is not what was read, `aria-modal` or not
 
 
 def not_what_nvda_reads(snap, quiet):
     """Whether a tree after the quiet of a `load` is not one the fleet's NVDA read: a modal dialog, or one that took the focus, more than NOTICE_BEFORE_THE_READ_MS after the `load` (A11-686), or the page of a
     dialog that held the focus, with the focus gone from it."""
     if behind_a_modal_dialog(snap) and not quiet.modal and opened_after_the_read(snap, quiet.t): return True
-    return not_the_dialog_s_reading(snap, quiet.dialog, quiet.t)
+    return not_the_dialog_s_reading(snap, quiet.dialog, quiet.held, quiet.t)
 
 
 def opened_after_the_read(snap, began):
@@ -616,18 +614,22 @@ def tells_something(event):
     return event['e'] != 'observe' or bool(event['dialogs'] or event['errors'])      # what the dialog log (dialog_events.py) is told is not counted: an observe with only that is not an event a test can lose
 
 
+ModalReport = collections.namedtuple('ModalReport', 'holds_focus t')      # of a page's last report of its dialogs: whether an open `aria-modal` one is among them that the focus went into, and when it was said
+NO_MODAL_REPORT = ModalReport(False, None)
+
+
 def address_of(snap):
     """The address of the document as of this tree: the document's own (`docUrl`: the tree data's, which follows a pushState), else the web area's."""
     root = snap['nodes'][0]
     return root.get('docUrl') or root.get('url') or snap['url']
 
 
-Quiet = collections.namedtuple('Quiet', 'listed nodes modal t ever dialog')      # the tree a `load` was last swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, the state's time, and everything that any sweep of the load listed (A11-713), and the dialog that held the focus, by its uid
-def quiet_of(state, before=None):
+Quiet = collections.namedtuple('Quiet', 'listed nodes modal t ever dialog held')      # the tree a `load` was last swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, the state's time, and everything that any sweep of the load listed (A11-713), the dialog it was read from, by its uid, and the one that held the focus
+def quiet_of(state, dialog, before=None):
     """The `Quiet` of a state's swept tree. For a late sweep, `before` is the `Quiet` it follows: what the load was swept from stays whether it was a modal dialog alone, and everything listed so far is kept (A11-713)."""
-    snap = state['snap']; listed = listed_signature(snap); dialog = focused_dialog_uid(snap)
-    if before is None: return Quiet(listed, len(snap['nodes']), behind_a_modal_dialog(snap), state['t'], listed, dialog)
-    return before._replace(listed=listed, nodes=len(snap['nodes']), ever=before.ever | listed, dialog=dialog)
+    snap = state['snap']; listed = listed_signature(snap); held = focused_dialog_uid(snap)
+    if before is None: return Quiet(listed, len(snap['nodes']), behind_a_modal_dialog(snap), state['t'], listed, dialog, held)
+    return before._replace(listed=listed, nodes=len(snap['nodes']), ever=before.ever | listed, dialog=dialog, held=held)
 
 
 def tree_before_the_key(page, key):
@@ -678,6 +680,7 @@ class Page:
         self.later_sweeps = 0      # the walks scheduled for states other than a load, against PAGE_SWEEP_LIMIT
         self.passed = None      # a tree of the same load read scrolled to another depth than `low`: what both have at one place in the window is fixed in it (`stays_in_the_window`)
         self.low = None      # the loaded tree of the document's `load` read furthest down the page before the test's first key: the sweep of the `load` adds what it shows (`with_what_scrolling_shows`)
+        self.keys_since = 0; self.modal_dialogs = set()      # the time from which a key is of this document (0 for the page's first: a test can be faster than the first tree), and the dialogs a load is not read from as they are `aria-modal` (`dialog_read_from`)
         self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
         self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS
         self.trees = []      # the loaded trees of the current document that a focus move may still be answered from, in the order they were read
@@ -1164,7 +1167,7 @@ class Predictor:
         nvda = self.nvda = boot_nvda()
         self.boot, self.driver, self.live, self.livepage, self.sweep = nvda.boot, nvda.driver, nvda.live, nvda.livepage, nvda.sweep
         self.sweeper = sweep_with; self.sweeping = {}; self.sweeper_lost = False      # `sweeping`: the walks that are with the sweeper, by the number each was sent under
-        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set(); self.sweeps = sweeps; self.events = []; self.moves_heard = collections.deque(maxlen=64); self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `moves_heard`: the last keys and focus moves, as they arrived (`tabbed_to`); `unfound`: focus moves given up on, each with its cause, until they are reported
+        self.emit_record = emit; self.records = []; self.pages = {}; self.doc = None; self.doc_page = None; self.closed = set(); self.sweeps = sweeps; self.events = []; self.moves_heard = collections.deque(maxlen=64); self.modal_reports = {}; self.key_times = {}; self.typed = {}; self.unfound = []      # `typed`: the times of the printable keys the test typed into a field, for each page (`note_typed`); `moves_heard`: the last keys and focus moves, as they arrived (`tabbed_to`); `modal_reports`: by page, its last `ModalReport`; `key_times`: by page (None in a recording of before), when each key was pressed, a modifier alone being none (`dialog_read_from`); `unfound`: focus moves given up on, each with its cause, until they are reported
         self.heard = {}; self.refused_events = set(); self.page_time = None; self.report_focus = report_focus; self.pending_sweeps = []; self.sweep_count = 0; self.skipped_sweeps = 0
         self.stats = {'snapshots': 0, 'speechMs': 0.0, 'sweeps': [], 'keys': 0, 'focusEvents': 0, 'unresolvedFocus': 0, 'earlierTreeFocus': 0, 'lostEvents': 0, 'failedSweeps': 0, 'drawnUnread': 0, 'untoldTabs': 0}
 
@@ -1259,11 +1262,14 @@ class Predictor:
             if page.last is not None and page.spoke_load: self.answer_before_replacing(page, snap)
             self.tell_silent_tab(page)      # its tree is of the document that is going
             self.say_unseen_alerts(page, unless_of=snap)
+            replaced = page.last if page.spoke_load else None      # not the blank page a tab opens with: a key pressed there, or before the first tree, is this document's
+            if replaced: self.forget_modal(page.uid, replaced['t'])
             page.alerts = set(); page.frames = {0}; page.alerts_read_to = 0
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
             page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.reports_focus = False; page.heard_doc = None; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None
+            page.keys_since = t if replaced else 0; page.modal_dialogs = set()
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         before = page.last      # the tree in force before this one
         page.url = address_of(snap)
@@ -1423,15 +1429,27 @@ class Predictor:
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
         self.note_page_time(event['t'])
         if event.get('e') == 'alert': return self.note_alert(event)
+        if event.get('e') == 'observe': self.note_modal(event)
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
         note_typed(self.typed, event)
         if event['e'] in ('focusin', 'keydown'): self.moves_heard.append(event)
+        if event['e'] == 'keydown' and event.get('key') not in MODIFIER_KEYS: self.key_times.setdefault(event.get('page'), []).append(event['t'])
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
             if page:      # told before the key's own tree is read
                 before = tree_before_the_key(page, event)
                 if before is not None: self.sweep_at_rest(page, before)
                 page.quiet = None
+
+    def note_modal(self, event):
+        """Noted as the report arrives, and not as it is answered: a tree read after it must already be judged by it. A frame's report has no `shared`."""
+        shared = event.get('shared')
+        if shared: self.modal_reports[event.get('page')] = ModalReport(any(d.get('modal') and d.get('focusInside') for d in shared.get('open') or ()), event.get('t'))
+
+    def forget_modal(self, number, t):
+        """Drops a report of a document that is replaced, one dated by its last tree's time `t`: the new document's own can come ahead of its first tree."""
+        told = self.modal_reports.get(number, NO_MODAL_REPORT).t
+        if told is not None and told <= t: del self.modal_reports[number]
 
     def note_alert(self, event):
         """An alert the page script saw appear: kept until a tree shows it (`alert_the_new`), and said from these words where none does (`say_unseen_alerts`)."""
@@ -1516,7 +1534,7 @@ class Predictor:
     def forget_page(self, number):
         self.pages.pop(number, None)
         if self.doc_page == number: self.doc = None; self.doc_page = None
-        self.typed.pop(number, None)
+        self.typed.pop(number, None); self.modal_reports.pop(number, None); self.key_times.pop(number, None)
         self.moves_heard = collections.deque((e for e in self.moves_heard if e.get('page') != number), maxlen=self.moves_heard.maxlen)
         self.closed.discard(number)
 
@@ -1772,11 +1790,27 @@ class Predictor:
             page.low = snap
         elif page.passed is None: page.passed = snap
 
+    def dialog_read_from(self, page, snap):
+        """The uid of the dialog that a `load` is read from in `snap`, else None for the page. It is the one that holds the focus (`dialog_with_the_focus`), but for two:
+        one the test's keys may have put the focus in, after NVDA's reads: a key heard on the page before the tree. A tree's `why` does not tell it: a `keyup` is read where no key was pressed (18515).
+        one that is `aria-modal` over a page the tree still holds (18662). This is the fleet's Escape and not NVDA by itself: the worker presses Escape before it reads (`anchorToTop`), which closes such a notice, and the boxes'
+        records then hold the page. A dialog without `aria-modal` stays open after it (18515). A dialog once seen to be modal stays so after the page reports it closed, for the trees that still show it."""
+        dialog = dialog_with_the_focus(snap)
+        if dialog is None or self.key_heard_before(page, snap['t']): return None
+        if not behind_a_modal_dialog(snap):
+            if self.modal_reports.get(page.uid, NO_MODAL_REPORT).holds_focus: page.modal_dialogs.add(dialog['uid'])
+            if dialog['uid'] in page.modal_dialogs: return None
+        return dialog['uid']
+
+    def key_heard_before(self, page, t):
+        """Whether a key was pressed on the page's document before `t`; one of a recording of before, which numbers no page, is of any page."""
+        return any(page.keys_since <= pressed < t for number in (None, page.uid) for pressed in self.key_times.get(number, ()))
+
     def walked_for(self, page, snap, trigger):
         """The tree that is walked, and that `Page.swept` knows a sweep by, where `snap` is asked for by `trigger`: a `load` with what the tree read furthest down shows beside it (`with_what_scrolling_shows`), so that
         a state that lists something only once that is added is not one that was swept without it. A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
         if trigger != 'load' or behind_a_modal_dialog(snap): return snap
-        dialog = focused_dialog_uid(snap)
+        dialog = self.dialog_read_from(page, snap)
         if dialog is not None: return dict(snap, rootedAt=dialog)
         low = page.low
         if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
@@ -1797,7 +1831,7 @@ class Predictor:
         state['seen'] = time.time(); state['trees'] += 1; state['last'] = snap
         if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
         began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
-        if state['trigger'] == 'load' and not_the_dialog_s_reading(snap, focused_dialog_uid(state['snap']), began): return
+        if state['trigger'] == 'load' and not_the_dialog_s_reading(snap, self.dialog_read_from(page, state['snap']), focused_dialog_uid(state['snap']), began): return
         if not hides_the_page(snap, state['snap'], began): state['snap'] = snap
 
     def end_state(self, page, ended_by):
@@ -1809,7 +1843,7 @@ class Predictor:
         self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
         if late and not made_before: page.late_sweeps += 1
         if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and (page.quiet if late else True) and not (late and made_before):
-            page.quiet = quiet_of(state, page.quiet if late else None)      # a late sweep is the tree a later one is told apart from; a page the test has begun to act on (`page.quiet` cleared) is not swept again (A11-713)
+            page.quiet = quiet_of(state, self.dialog_read_from(page, state['snap']), page.quiet if late else None)      # a late sweep is the tree a later one is told apart from; a page the test has begun to act on (`page.quiet` cleared) is not swept again (A11-713)
 
     def late_tree(self, page, snap):
         """A tree of a page whose `load` went quiet and was swept: the page has changed since (A11-609). What the fleet's NVDA reads is the page some time after it loaded, and a widget that a page draws more than
