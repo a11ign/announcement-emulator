@@ -1952,7 +1952,8 @@ class Predictor:
         made_before = late and sweep_key(self.walked_for(page, state['snap'], state['trigger'])) in page.swept      # a page that changed and changed back lists what it did, and is not swept again: it keeps its one late sweep
         self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
         if late and not made_before: page.late_sweeps += 1
-        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and (page.quiet if late else not self.key_heard_before(page, key_at)) and not (late and made_before):
+        open_to_later_trees = page.quiet if late else not self.key_heard_before(page, key_at)      # a late state's `quiet` was cleared by any key since it opened
+        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and open_to_later_trees and not (late and made_before):
             page.quiet = quiet_of(state, self.dialog_read_from(page, state['snap']), page.quiet if late else None)      # a late sweep is the tree a later one is told apart from; a page the test has begun to act on (`page.quiet` cleared) is not swept again (A11-713)
 
     def late_tree(self, page, snap):
