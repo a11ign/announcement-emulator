@@ -56,3 +56,102 @@ What the six units had shown, kept here and not counted again:
 
 - `alone1` against `alone2`: 18659 differed (159: 181/190 and 187/190) and so did 18685 (159: 261/270 and 262/270; 160: both 261/270, not the same units). Every other page was equal on both builds.
 - `alone1` against `beside1`, both builds, those two pages left out: every page equal (18135, 18662 and the six guard pages).
+
+## Result: two readings at once, up to 6 shards
+
+Read on 2026-12-25 between 08:30Z and 10:16Z, at `0f0dc0d`. **All 3 pairs are equal in every page that was compared, on both builds.** By the rule above, two readings at once are allowed up to 6 shards together.
+
+- **Left out: 18685.** Its two readings alone differ on 160: both 261/270, but not the same units. It is equal on 159.
+- **Compared: 9 pages** (18135, 18662, 18659 and the six guard pages), in two builds.
+- 18659 was equal this time; in the interrupted run above its two readings alone differed on 159. So two of the four pages chosen from exam 5 have been seen to differ from themselves, as 18634 and 18602 did in the first set: a failing page's figure can move by a few units with nothing beside it.
+- **What this does not show:** 3 pairs on 9 pages cannot rule out a rare difference. The runs used copies of `dev_loop.sh` with a turn of their own each and with tidying and the time record off, so they show that two readings side by side read the same, and not that the two slots work: the tests do that.
+
+The other reading started before the measured one and ended after it in every pair side (times in UTC):
+
+| unit | measured reading | other reading |
+|---|---|---|
+| beside1-160 | 09:04:27–09:08:28 | 09:04:05–09:13:27 |
+| beside1-159 | 09:18:47–09:22:55 | 09:18:25–09:27:48 |
+| beside2-160 | 09:29:46–09:33:50 | 09:29:22–09:38:47 |
+| beside2-159 | 09:40:44–09:45:06 | 09:40:20–09:50:06 |
+| beside3-160 | 09:55:22–09:59:29 | 09:55:00–10:04:25 |
+| beside3-159 | 10:06:20–10:10:26 | 10:05:58–10:15:22 |
+
+Every row:
+
+| runs | build | page | first | second | |
+|---|---|---|---|---|---|
+| alone1 vs alone2 | 159 | 18113 | 193/193 | 193/193 | equal |
+| alone1 vs alone2 | 159 | 18135 | 259/279 | 259/279 | equal |
+| alone1 vs alone2 | 159 | 18137 | 93/93 | 93/93 | equal |
+| alone1 vs alone2 | 159 | 18179 | 137/137 | 137/137 | equal |
+| alone1 vs alone2 | 159 | 18502 | 162/162 | 162/162 | equal |
+| alone1 vs alone2 | 159 | 18510 | 130/130 | 130/130 | equal |
+| alone1 vs alone2 | 159 | 18609 | 141/141 | 141/141 | equal |
+| alone1 vs alone2 | 159 | 18659 | 181/190 | 181/190 | equal |
+| alone1 vs alone2 | 159 | 18662 | 296/301 | 296/301 | equal |
+| alone1 vs alone2 | 159 | 18685 | 261/270 | 261/270 | equal |
+| alone1 vs alone2 | 160 | 18113 | 193/193 | 193/193 | equal |
+| alone1 vs alone2 | 160 | 18135 | 259/279 | 259/279 | equal |
+| alone1 vs alone2 | 160 | 18137 | 93/93 | 93/93 | equal |
+| alone1 vs alone2 | 160 | 18179 | 137/137 | 137/137 | equal |
+| alone1 vs alone2 | 160 | 18502 | 162/162 | 162/162 | equal |
+| alone1 vs alone2 | 160 | 18510 | 130/130 | 130/130 | equal |
+| alone1 vs alone2 | 160 | 18609 | 141/141 | 141/141 | equal |
+| alone1 vs alone2 | 160 | 18659 | 181/190 | 181/190 | equal |
+| alone1 vs alone2 | 160 | 18662 | 293/301 | 293/301 | equal |
+| alone1 vs alone2 | 160 | 18685 | 261/270 | 261/270 | differs |
+| alone1 vs beside1 | 159 | 18113 | 193/193 | 193/193 | equal |
+| alone1 vs beside1 | 159 | 18135 | 259/279 | 259/279 | equal |
+| alone1 vs beside1 | 159 | 18137 | 93/93 | 93/93 | equal |
+| alone1 vs beside1 | 159 | 18179 | 137/137 | 137/137 | equal |
+| alone1 vs beside1 | 159 | 18502 | 162/162 | 162/162 | equal |
+| alone1 vs beside1 | 159 | 18510 | 130/130 | 130/130 | equal |
+| alone1 vs beside1 | 159 | 18609 | 141/141 | 141/141 | equal |
+| alone1 vs beside1 | 159 | 18659 | 181/190 | 181/190 | equal |
+| alone1 vs beside1 | 159 | 18662 | 296/301 | 296/301 | equal |
+| alone1 vs beside1 | 160 | 18113 | 193/193 | 193/193 | equal |
+| alone1 vs beside1 | 160 | 18135 | 259/279 | 259/279 | equal |
+| alone1 vs beside1 | 160 | 18137 | 93/93 | 93/93 | equal |
+| alone1 vs beside1 | 160 | 18179 | 137/137 | 137/137 | equal |
+| alone1 vs beside1 | 160 | 18502 | 162/162 | 162/162 | equal |
+| alone1 vs beside1 | 160 | 18510 | 130/130 | 130/130 | equal |
+| alone1 vs beside1 | 160 | 18609 | 141/141 | 141/141 | equal |
+| alone1 vs beside1 | 160 | 18659 | 181/190 | 181/190 | equal |
+| alone1 vs beside1 | 160 | 18662 | 293/301 | 293/301 | equal |
+| alone2 vs beside2 | 159 | 18113 | 193/193 | 193/193 | equal |
+| alone2 vs beside2 | 159 | 18135 | 259/279 | 259/279 | equal |
+| alone2 vs beside2 | 159 | 18137 | 93/93 | 93/93 | equal |
+| alone2 vs beside2 | 159 | 18179 | 137/137 | 137/137 | equal |
+| alone2 vs beside2 | 159 | 18502 | 162/162 | 162/162 | equal |
+| alone2 vs beside2 | 159 | 18510 | 130/130 | 130/130 | equal |
+| alone2 vs beside2 | 159 | 18609 | 141/141 | 141/141 | equal |
+| alone2 vs beside2 | 159 | 18659 | 181/190 | 181/190 | equal |
+| alone2 vs beside2 | 159 | 18662 | 296/301 | 296/301 | equal |
+| alone2 vs beside2 | 160 | 18113 | 193/193 | 193/193 | equal |
+| alone2 vs beside2 | 160 | 18135 | 259/279 | 259/279 | equal |
+| alone2 vs beside2 | 160 | 18137 | 93/93 | 93/93 | equal |
+| alone2 vs beside2 | 160 | 18179 | 137/137 | 137/137 | equal |
+| alone2 vs beside2 | 160 | 18502 | 162/162 | 162/162 | equal |
+| alone2 vs beside2 | 160 | 18510 | 130/130 | 130/130 | equal |
+| alone2 vs beside2 | 160 | 18609 | 141/141 | 141/141 | equal |
+| alone2 vs beside2 | 160 | 18659 | 181/190 | 181/190 | equal |
+| alone2 vs beside2 | 160 | 18662 | 293/301 | 293/301 | equal |
+| alone1 vs beside3 | 159 | 18113 | 193/193 | 193/193 | equal |
+| alone1 vs beside3 | 159 | 18135 | 259/279 | 259/279 | equal |
+| alone1 vs beside3 | 159 | 18137 | 93/93 | 93/93 | equal |
+| alone1 vs beside3 | 159 | 18179 | 137/137 | 137/137 | equal |
+| alone1 vs beside3 | 159 | 18502 | 162/162 | 162/162 | equal |
+| alone1 vs beside3 | 159 | 18510 | 130/130 | 130/130 | equal |
+| alone1 vs beside3 | 159 | 18609 | 141/141 | 141/141 | equal |
+| alone1 vs beside3 | 159 | 18659 | 181/190 | 181/190 | equal |
+| alone1 vs beside3 | 159 | 18662 | 296/301 | 296/301 | equal |
+| alone1 vs beside3 | 160 | 18113 | 193/193 | 193/193 | equal |
+| alone1 vs beside3 | 160 | 18135 | 259/279 | 259/279 | equal |
+| alone1 vs beside3 | 160 | 18137 | 93/93 | 93/93 | equal |
+| alone1 vs beside3 | 160 | 18179 | 137/137 | 137/137 | equal |
+| alone1 vs beside3 | 160 | 18502 | 162/162 | 162/162 | equal |
+| alone1 vs beside3 | 160 | 18510 | 130/130 | 130/130 | equal |
+| alone1 vs beside3 | 160 | 18609 | 141/141 | 141/141 | equal |
+| alone1 vs beside3 | 160 | 18659 | 181/190 | 181/190 | equal |
+| alone1 vs beside3 | 160 | 18662 | 293/301 | 293/301 | equal |
