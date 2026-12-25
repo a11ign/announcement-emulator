@@ -1,5 +1,5 @@
 import { stripVTControlCharacters } from "node:util";
-import { errors, expect, type Locator, type Page } from "@playwright/test";
+import { errors, expect, type FrameLocator, type Locator, type Page } from "@playwright/test";
 
 // The fields the walk's test types into, in document order: the ones NVDA's next-edit-field command lands on and its typing probe is made in (screenreader-worker `probeTypedFeedback`). An input of a text kind or a textarea,
 // and an editor an author made of another element: `contenteditable`, or a `textbox` or `searchbox` role (a multi-line cell editor, a rich-text box). A selector of the first kind alone left the second unreached, so the
@@ -13,16 +13,30 @@ export const TEXT_FIELD = [
 // The walk skips the same, and takes a read-only field as the fleet does.
 const UNREACHABLE = '[inert], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *';
 
-/** The field the walk types into: the first visible `TEXT_FIELD` that the fleet's edit-field key can reach. It matches nothing where the page has none.
- * It is chosen once and then held by its place among the visible fields, so that a page that hides its field once it has the focus does not move the walk to another. */
-export async function walkField(page: Page): Promise<Locator> {
-  const visible = page.locator(TEXT_FIELD).filter({ visible: true });
-  const reachable = page.locator(`:not(${UNREACHABLE})`);
-  const count = await visible.count();
+/** The walk's field in `scope` or in a frame of it, in document order, as the fleet's edit-field key goes into frames (A11-963), or null. It is held by its place among the visible fields of its own document. */
+async function fieldIn(scope: Page | FrameLocator): Promise<Locator | null> {
+  const fields = scope.locator(TEXT_FIELD).filter({ visible: true });
+  const fieldsAndFrames = scope.locator(`${TEXT_FIELD}, iframe`).filter({ visible: true });
+  const reachable = scope.locator(`:not(${UNREACHABLE})`);
+  const count = await fieldsAndFrames.count();
+  let fieldsPassed = 0;
   for (let i = 0; i < count; i += 1) {
-    if (await visible.nth(i).and(reachable).count()) return visible.nth(i);
+    const found = fieldsAndFrames.nth(i);
+    const isFrame = (await found.and(scope.locator("iframe")).count()) > 0;
+    const isReachable = (await found.and(reachable).count()) > 0;
+    if (isFrame) {
+      const framed = isReachable ? await fieldIn(found.contentFrame()) : null;
+      if (framed) return framed;
+    } else if (isReachable) return fields.nth(fieldsPassed);
+    else fieldsPassed += 1;
   }
-  return visible.nth(count);
+  return null;
+}
+
+/** The field the walk types into: the first visible `TEXT_FIELD` that the fleet's edit-field key can reach. It matches nothing where the page has none.
+ * It is chosen once and then held by its place, so that a page that hides its field once it has the focus does not move the walk to another. */
+export async function walkField(page: Page): Promise<Locator> {
+  return (await fieldIn(page)) ?? page.locator(":not(*)");
 }
 
 /** Matches the characters of `typed` in order, with anything between them. */
