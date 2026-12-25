@@ -1,6 +1,6 @@
 # A11-959, step 2: the proof
 
-Chromium 159, 2026-12-25, on the agents host (16 cores). The five pages (18148, 18153, 18180, 18679, 18705) and the six guard pages. No full pass.
+Chromium 159, 2026-12-25, on the agents host (16 cores). The five pages (18148, 18153, 18180, 18679, 18705) and the six guard pages. No full pass. The readings are of `9926c9e`, before `origin/main` (PR #314 and before) was merged into the branch; the tests were run again after the merge, the readings were not.
 
 ## Readings
 
@@ -30,7 +30,7 @@ Each miss:
 
 * **18679 (one stop) and 18705 (one field)** are in all three readings, the base's too.
 * **18180, base:** a typed `1` said as `English, 1`.
-* **18180, branch calm:** two landmarks. The load was swept a second time at the test's first key (`late`, `endedBy: key`), and that sweep lists `section, 1 day` as a fifth landmark. The base's predictor, replayed over the same recording with each row's own time, makes the same second sweep with the same five. It is what the page did in that reading, not this change.
+* **18180, branch calm:** two landmarks. The load was swept a second time at the test's first key (`late`, `endedBy: key`), and that sweep lists `section, 1 day` as a fifth landmark. The base's predictor, replayed over the same recording with each row's own time, also makes that second sweep, with five landmarks. It is what the page did in that reading, not this change.
 
 ## Replays of the recordings of pass owner-6, no browser
 
