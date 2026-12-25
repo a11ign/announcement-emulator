@@ -560,7 +560,7 @@ class ARecordingThatWasCut(ARecordedPass):
         op.score(out, os.path.join(out, 'replayed'), str(top.ONE), recordings=readings)
         result = rp.loop.load(os.path.join(out, 'only-pages.json'))
         self.assertEqual([(p['port'], sorted(p['builds'])) for p in result['asked']], [(top.ONE, sorted([top.A, top.B]))])
-        self.assertEqual([(p['port'], sorted(p['builds'])) for p in result['guard']], [(top.GUARD, sorted([top.A, top.B]))])
+        self.assertEqual([(p['port'], sorted(p['builds'])) for p in result['guard']], [(top.TWO, [top.B]), (top.GUARD, sorted([top.A, top.B]))])      # TWO was cut from build A, on both sides
         self.assertEqual(rp.loop.load(os.path.join(readings, top.A, 'run.json'))['workers'][0]['failure'], 'the runtime exited SIGKILL')      # the recorded reading is left as it was
 
     def test_a_runtime_that_failed_with_its_recording_whole_is_still_told_of(self):

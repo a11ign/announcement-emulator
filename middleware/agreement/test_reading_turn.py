@@ -410,7 +410,7 @@ class Builds(Holders):
         self.assertIsNone(reading.poll(), self.output())
         self.release(holder)
         self.assertEqual((reading.wait(30), self.output()), (0, 'read\n'))
-        self.assertEqual(re.findall(r'(\S+) python3 "\$HERE/replay_pass\.py" (?:commit|meta|index)', script), ['COMMIT="$(unbuilt', 'meta="$(unbuilt', 'unbuilt'])
+        self.assertEqual(re.findall(r'(\S+) python3 "\$HERE/replay_pass\.py" (?:commit|meta|index)', script), ['COMMIT="$(unbuilt', 'meta="$(unbuilt', 'unbuilt', 'unbuilt'])
 
     def test_two_builds_from_one_working_tree_do_not_overlap(self):
         """The loop's build and the exam's write one pins.json: each waits for the tree's build lock."""
