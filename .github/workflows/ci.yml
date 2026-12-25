@@ -100,7 +100,7 @@ jobs:
           cat "$log"
           if grep -qF "... skipped " "$log"; then echo "::error::an agreement test skipped where NVDA's source is"; exit 1; fi
 
-  # The sample suite's own tests, the projects of it that read local pages only (`base.config.ts`), run with no middleware and no network: `field` (A11-775), the helpers the corpus walk uses to reach a page's fields
+  # The sample suite's own tests, the projects of it that read local pages only (`base.config.ts`), run with no middleware and on local pages alone (the corpus project's Linux reading downloads the boxes' fonts from GitHub once, A11-971): `field` (A11-775), the helpers the corpus walk uses to reach a page's fields
   # (`tests/corpus/field.ts`, `walk.ts`, `start.ts`); `fixtures` (A11-921), its Tab walk, the menu that opens on focus, the settle step, the state a page is read in and the window it is read at, beside the
   # demo pages' own tests; and `contexts`, `misses`, `site-isolation` and `fields`, the pages the runtime's recordings are made from. The others are run by hand: `corpus`, `banner`, `structure`, `large` and
   # `paced` walk live sites, which change and refuse runners, and `heavy` takes minutes. `middleware-spike.yml` runs `fixtures` again with the runtime bundle attached. Its types and lint are held by the

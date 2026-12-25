@@ -17,7 +17,7 @@ export const REDRAW_CAP_MS = 30_000;
 export const sentElements = new WeakMap<Page, number>();
 
 /** Waits while the page holds fewer elements than it was sent with (by REDRAW_SHARE), `capMs` at most. Gives whether it waited at all. */
-async function waitForRedraw(page: Page, capMs: number): Promise<boolean> {
+export async function waitForRedraw(page: Page, capMs: number = REDRAW_CAP_MS): Promise<boolean> {
   const sent = sentElements.get(page);
   if (sent === undefined) return false;
   const isShort = async () => (await page.evaluate(() => document.getElementsByTagName("*").length)) < sent * REDRAW_SHARE;

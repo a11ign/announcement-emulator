@@ -21,6 +21,12 @@ for (const [walkStart, held] of [[{ reloaded: true, scrollY: 0 }, 10], [{ reload
   });
 }
 
+test("the second load waits for a page that is drawn again, as the first does", async ({ page }) => {
+  const address = "/a11-971/draws-again-late.html";
+  const walked = await loadAgainAsTheBoxDid(page, address, { reloaded: true, scrollY: 0 });
+  await expect(walked.getByRole("link")).toHaveCount(20, { timeout: 1 });
+});
+
 test.describe("the corpus project's browser", () => {
   test.skip(process.platform !== "linux", "the boxes' fonts and scrollbars are given to a Linux reading");
 

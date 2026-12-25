@@ -53,7 +53,7 @@ test("an archive with another checksum stops the reading, and nothing is kept of
   assert.equal(existsSync(join(folder, FONTS_FOLDER)), false);
 });
 
-test("the corpus project of a reading (CORPUS_PAGES) runs its browser with them, and another run does not", { skip: process.platform !== "linux" }, () => {
+test("the corpus project of a reading (CORPUS_PAGES) runs its browser with them, and another run does not; both show scrollbars", { skip: process.platform !== "linux" }, () => {
   const home = temporary();
   mkdirSync(join(home, ".local", "share", "a11ign", "fonts", FONTS_FOLDER), { recursive: true });
   const config = new URL("../sample-suite/base.config.ts", import.meta.url).href;
