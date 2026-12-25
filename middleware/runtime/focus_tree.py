@@ -28,6 +28,7 @@ def menu_root_expression(seq, listener='window.__aeFocused'):
 
 class Described(axtree.Dom):
     """The elements of a `DOM.describeNode` answer (depth -1) by backend id, shaped as `axtree.Dom` gives them: tag, attributes, parent and children, and no box or style."""
+    partial = True
     def __init__(self, described):
         self.by_backend = {}; self.frame_of_owner = {}; self.elements = []; self.shadowed = False
         self.add(described, None, None)

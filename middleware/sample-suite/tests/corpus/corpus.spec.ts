@@ -45,7 +45,7 @@ const readSideways = async (page: BrowserPage) => {
 };
 // Where the box's sweeps left the page is where its walk started, after the lists are swept (walk-start.ts, A11-971). Above the constants too: the structure and large projects walk from the top.
 const walkStarts = new Map(pages.map((p) => [p.address, p.walkStart]));
-const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkStart(page, walkStarts.get(address));
+const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkStart(page, process.platform === "linux" ? walkStarts.get(address) : undefined);      // a macOS reading stays as it was
 
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in

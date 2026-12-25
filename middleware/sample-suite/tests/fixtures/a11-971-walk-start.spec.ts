@@ -14,6 +14,13 @@ for (const [walkStart, first, scrollY] of [[{ scrollY: 1500 }, "Apply", 1500], [
   });
 }
 
+test("a page that puts itself back at the top is given up, not scrolled for ever", async ({ page }) => {
+  await page.goto("/a11-971/scrolled-header.html");
+  await page.evaluate(() => addEventListener("scroll", () => window.scrollTo(0, 0)));
+  await scrollToWalkStart(page, { scrollY: 2000 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("a page too short for the place is left at its end", async ({ page }) => {
   await page.goto("/a11-971/scrolled-header.html");
   await scrollToWalkStart(page, { scrollY: 100_000 });

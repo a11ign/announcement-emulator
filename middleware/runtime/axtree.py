@@ -192,6 +192,7 @@ def label_listeners(answer, snapshot):
 
 class Dom:
     """The elements of a DOMSnapshot by backendNodeId: tag, attributes, computed style and the box."""
+    partial = False      # whether it holds only a part of the page (focus_tree.py `Described`)
     def __init__(self, snapshot, listeners=()):
         strings = snapshot['strings']; table = strings + [None]; s = table.__getitem__      # a string by its number; -1, which the snapshot gives for none, is the last of the table
         listeners = set(listeners)
@@ -626,6 +627,7 @@ class Converter:
         self.relations(nodes, order, ix_of, ix_of_backend)
         restored = media_notice.restore(nodes, kids, parent_of, [n.get('name', {}).get('sources') for n, _, _ in order], dom)      # before the image prompt: a link that has the notice is not unnamed
         self.offer_image_description(nodes)
+        if not dom.partial: self.tabs_selected_by_focus(nodes, roles, parent_of)      # a part of a tree does not hold every tab of a list; before `counts`, which takes `_dom` away
         self.counts(nodes, kids, roles)
         self.defaults(nodes, parent_of)
         self.title_refused_frames(nodes, order, parent_of, roles, dom, page)
@@ -1051,7 +1053,6 @@ class Converter:
                 if i in items: nd['posInSet'], nd['setSize'] = items[i]
         self.radio_groups(nodes, roles, parent)
         self.details_groups(nodes, roles, parent)
-        self.tabs_selected_by_focus(nodes, roles, parent)
 
     @staticmethod
     def tabs_selected_by_focus(nodes, roles, parent):

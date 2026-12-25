@@ -5,13 +5,13 @@ import json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import axtree, predict
+import axtree, focus_tree, predict
 from test_replay import HAVE, replay_file
 
 UNSELECTED = {}
 
 
-def converted(*tabs, list_properties=()):
+def converted(*tabs, list_properties=(), partial=False):
     """The converted tree of a tab list whose tabs have the DOM attributes given, one dict for each."""
     strings = []
     def s(text):
@@ -27,6 +27,7 @@ def converted(*tabs, list_properties=()):
           {'nodeId': '2', 'parentId': '1', 'chromeRole': role('tabList'), 'childIds': [str(i) for i in ids], 'backendDOMNodeId': 2, 'properties': list(list_properties)},
           *[{'nodeId': str(i), 'parentId': '2', 'chromeRole': role('tab'), 'name': {'value': f'Tab {i}'}, 'childIds': [], 'backendDOMNodeId': i, 'properties': [{'name': 'selected', 'value': {'value': False}}]} for i in ids]]
     raw = {'ax': ax, '_dom': axtree.Dom(dom), 'page': {'url': 'http://shop.example/', 'title': 'Shop', 'readyState': 'complete', 'lang': 'en'}, 'viewport': {}, 'frames': {}}
+    raw['_dom'].partial = partial
     return axtree.Converter().convert(raw)
 
 
@@ -44,6 +45,10 @@ class ATabTheFocusSelects(unittest.TestCase):
 
 
 class ATabTheFocusLeavesAlone(unittest.TestCase):
+    def test_a_focus_tree_is_a_part(self): self.assertTrue(focus_tree.Described.partial)
+
+    def test_in_a_part_of_a_tree_which_may_not_hold_the_tab_that_says(self): self.assertEqual(selected_at_the_focus(converted(UNSELECTED, partial=True)), [False])
+
     def test_where_it_says_false(self): self.assertEqual(selected_at_the_focus(converted({'aria-selected': 'false'}, UNSELECTED)), [False, False])
 
     def test_where_another_tab_of_the_list_says_whether_it_is_selected(self): self.assertEqual(selected_at_the_focus(converted(UNSELECTED, {'aria-selected': 'true'})), [False, False])
