@@ -44,3 +44,18 @@ test("a frame within a frame is read too", async ({ page }) => {
   await typeAsTheWalk(page, `<iframe title="outer" srcdoc="<iframe title=search srcdoc='<input id=framed>'></iframe>"></iframe><input id="own">`);
   await expect(page.frameLocator('iframe[title="outer"]').frameLocator('iframe[title="search"]').locator("#framed")).toHaveValue(TYPED);
 });
+
+test("a frame that is itself a field keeps its place among the fields", async ({ page }) => {
+  await typeAsTheWalk(page, '<iframe role="textbox" aria-hidden="true"></iframe><input id="own">');
+  await expect(page.locator("#own")).toHaveValue(TYPED);
+
+  await page.setContent('<iframe role="textbox" title="editor"></iframe>');
+  await expect(await walkField(page)).toHaveAttribute("title", "editor");
+});
+
+test("a frame's field stays the walk's when a field before the frame goes", async ({ page }) => {
+  await page.setContent(`<input aria-hidden="true" id="gone">${FRAMED}`);
+  const field = await walkField(page);
+  await page.locator("#gone").evaluate((element) => element.remove());
+  await expect(field).toHaveAttribute("id", "framed");
+});

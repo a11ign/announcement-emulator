@@ -13,22 +13,28 @@ export const TEXT_FIELD = [
 // The walk skips the same, and takes a read-only field as the fleet does.
 const UNREACHABLE = '[inert], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *';
 
-/** The walk's field in `scope` or in a frame of it, in document order, as the fleet's edit-field key goes into frames (A11-963), or null. It is held by its place among the visible fields of its own document. */
+/** The walk's field in `scope` or in a frame of it, in document order, as the fleet's edit-field key goes into frames (A11-963), or null. A field is held by its place among the visible fields of its own document,
+ * and a frame by its place among the visible frames, so that a field that comes or goes does not move the walk to another frame. */
 async function fieldIn(scope: Page | FrameLocator): Promise<Locator | null> {
   const fields = scope.locator(TEXT_FIELD).filter({ visible: true });
+  const frames = scope.locator("iframe").filter({ visible: true });
   const fieldsAndFrames = scope.locator(`${TEXT_FIELD}, iframe`).filter({ visible: true });
   const reachable = scope.locator(`:not(${UNREACHABLE})`);
   const count = await fieldsAndFrames.count();
   let fieldsPassed = 0;
+  let framesPassed = 0;
   for (let i = 0; i < count; i += 1) {
     const found = fieldsAndFrames.nth(i);
-    const isFrame = (await found.and(scope.locator("iframe")).count()) > 0;
     const isReachable = (await found.and(reachable).count()) > 0;
-    if (isFrame) {
-      const framed = isReachable ? await fieldIn(found.contentFrame()) : null;
+    if (await found.and(scope.locator("iframe")).count()) {
+      const framed = isReachable ? await fieldIn(frames.nth(framesPassed).contentFrame()) : null;
       if (framed) return framed;
-    } else if (isReachable) return fields.nth(fieldsPassed);
-    else fieldsPassed += 1;
+      framesPassed += 1;
+      // a frame that an author made a field is one of `fields` too
+      if (!(await found.and(scope.locator(TEXT_FIELD)).count())) continue;
+    }
+    if (isReachable) return fields.nth(fieldsPassed);
+    fieldsPassed += 1;
   }
   return null;
 }
