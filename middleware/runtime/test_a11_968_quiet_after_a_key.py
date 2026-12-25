@@ -10,6 +10,7 @@ import os, sys, time, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import main, predict
+from test_a11_935_focused_dialog import window
 from test_empty_load_sweep import page
 from test_node_loss import StandInNvda
 
@@ -83,6 +84,27 @@ class QuietAndTheFirstKey(StandInNvda):
         self.predictor.on_page_event(tab(KEY_AT - 500), arrived=arrived + 2 * predict.STATE_QUIET + 1)
         self.predictor.finish()
         self.assertEqual(self.loads(), [7, 5])
+
+    def test_a_key_that_arrives_late_still_counts_for_the_tree_that_its_arrival_ends(self):
+        """The focus may be in the dialog because of the key: the load is read from the page, and not from the dialog alone."""
+        arrived = time.time()
+        self.predictor.on_snapshot(window(1, focus=0), arrived=arrived)
+        self.predictor.on_snapshot(window(KEY_AT), arrived=arrived)
+        self.predictor.on_page_event(tab(KEY_AT - 500), arrived=arrived + predict.STATE_QUIET + 1)
+        self.predictor.finish()
+        (first, *_) = [r for r in self.records if r['kind'] == 'sweep' and r['trigger'] == 'load']
+        self.assertNotIn('dialogOnly', first['tree'])
+
+    def test_keys_of_a_browser_that_was_replaced_say_nothing_of_the_new_one_s_pages(self):
+        """Its numbers for pages begin again."""
+        self.predictor.on_snapshot(page(1, links=5))
+        self.press(KEY_AT)
+        self.predictor.restart()
+        self.predictor.on_snapshot(page(5000, links=6))
+        self.idle(predict.STATE_QUIET + 1)
+        self.predictor.on_snapshot(page(6000, links=8))
+        self.predictor.finish()
+        self.assertEqual(self.loads(), [5, 6, 8])
 
     def test_a_new_document_after_keys_on_the_one_before_still_gets_its_late_sweep(self):
         self.predictor.on_snapshot(page(1, links=5))
