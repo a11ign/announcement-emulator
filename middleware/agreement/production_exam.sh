@@ -97,7 +97,7 @@ scope_args() { echo "-p MemoryHigh=$1 -p MemorySwapMax=0"; }
 
 sized() { python3 "$HERE/production_exam.py" sizing "$MEMINFO"; }
 
-holder() { lslocks -n -u -o PID,COMMAND,PATH 2>/dev/null | grep -F "$LOCK" || echo "unknown"; }
+holder() { python3 "$HERE/reading_turn.py" holder "$LOCK"; }
 
 read_locked() {
   side="${1:?frozen or live}"; name="${2:?the Chromium build}"
@@ -106,7 +106,11 @@ read_locked() {
   [ -z "$walk" ] || [ "$side" = frozen ] || die "the old walk is read on the frozen copies only, not $side"
   wait="${LOCK_WAIT_SECONDS:-1200}"
   mkdir -p "$(dirname "$LOCK")"; exec 9> "$LOCK"
-  flock -w "$wait" 9 || die "another reading held the lock for $wait s: $(holder)"
+  if ! flock -n 9; then
+    # A11-947: a wait inside a lease holds the cores and memory the running reading could use
+    [ -z "${ATOMAUT_BUDGET_RUN:-}${ATOMAUT_BUDGET_JOBS:-}${AGENT_ORG_BUDGET_JOBS:-}" ] || die "another reading is running: $(holder). This run is inside a lease, and nothing is waited for while one is held: run it outside \`atomaut budget run\`"
+    flock -w "$wait" 9 || die "another reading held the lock for $wait s: $(holder)"
+  fi
   [ ! -f "$UNFINISHED_BUILD" ] || die "the last build was stopped part way: what it installed is not the tree's package (build again)"
   [ -d "$HOME_DIR/projects/$name$walk/node_modules/@playwright" ] || die "no project at $HOME_DIR/projects/$name$walk (build first)"
   answer="$(sized)"; high="${answer% *}"; workers="${answer#* }"

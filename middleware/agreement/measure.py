@@ -299,6 +299,15 @@ def moved_walks(record, plan, predictions, counted):
     return moved
 
 
+FIELD_REACHED = ('clicked', 'focused')      # what a walk's `test-field.json` says where it got to its field (sample-suite/tests/corpus/field.ts)
+TEXT_FIELD_ROLES = ('textField', 'searchBox')
+
+
+def reached_text_field(prediction, last_move):
+    """Whether `last_move` is the walk's click on its field where nothing was echoed, as on a read-only box (A11-956): the walk says it reached its field, and the move is to a text field. It reads no words."""
+    return prediction.get('fieldReached') in FIELD_REACHED and (last_move.get('node') or {}).get('role') in TEXT_FIELD_ROLES
+
+
 def passive_channels(prediction):
     """The predicted lists from a test's `predicted-nvda-speech.json`, and the census of the tree it swept."""
     speech = prediction['predictedSpeech']
@@ -306,7 +315,8 @@ def passive_channels(prediction):
     loads = [s for s in every_load if not blank_load(s['utterances'])] or every_load      # a page that only ever was empty keeps what it said, and is not comparable
     first_typed = next((i for i, s in enumerate(speech) if s['cause'] == 'typed'), None)
     focus = [s for i, s in enumerate(speech) if s['cause'] == 'focus' and (first_typed is None or i < first_typed)]
-    field = focus.pop() if first_typed is not None and focus else None      # the click that put the focus in the text field is the last move before the typing, and is not a stop of the walk
+    ends_on_field = bool(focus) and (first_typed is not None or reached_text_field(prediction, focus[-1]))
+    field = focus.pop() if ends_on_field else None      # the click that put the focus in the text field is the last move before the typing (the last of all where nothing was echoed), and is not a stop of the walk
     sweep = chosen_sweep(prediction)
     out = {'title': [re.sub(r',? document$', '', loads[0]['utterances'][0])] if loads else [], 'stops': [s.get('repeatFocus', s['text']) for s in focus],
            'field': [field.get('repeatFocus', field['text'])] if field else [], 'typed': [s['text'] for s in speech if s['cause'] == 'typed']}
@@ -318,9 +328,10 @@ def attached(attachment): return json.loads(base64.b64decode(attachment['body'])
 
 
 def prediction_of(attachments):
-    """A walk's prediction from its test's attachments, with `bannerDismissed` where the walk says it dismissed a banner first."""
+    """A walk's prediction from its test's attachments, with `bannerDismissed` where the walk says it dismissed a banner first, and with `fieldReached`, how it says it got to the field it types into."""
     prediction = attached(attachments['predicted-nvda-speech.json'])
     if 'banner-dismissed.json' in attachments: prediction['bannerDismissed'] = attached(attachments['banner-dismissed.json'])['button']
+    if 'test-field.json' in attachments: prediction['fieldReached'] = attached(attachments['test-field.json']).get('reached')
     return prediction
 
 
