@@ -434,7 +434,7 @@ read_pages() {
     choose_shards      # each build is a new ask
     if [ "$SHARDS" -gt 1 ]; then workers="$SHARDS"; stamp "reading in $build with $SHARDS shards ($SHARDS_FROM)"
     else workers="$(pick_workers)" || give_up; stamp "reading in $build with $workers workers, in batches ($SHARDS_FROM)"; fi
-    [ -z "$SHORT_LEASE" ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: started outside a lease, this script asks for its own, of 8"
+    [ -z "$SHORT_LEASE" ] || [ "${DEV_LOOP_TURN:-}" = waits ] || stamp "only $ATOMAUT_BUDGET_JOBS jobs are leased: started outside a lease, this script asks for its own, of 8"
     (cd "$project" && rm -rf test-results playwright-report)
     [ -z "$BIND" ] || served_identity "$HOME_DIR/served-before.json"
     started=$(date -u +%Y-%m-%dT%H:%M:%SZ)

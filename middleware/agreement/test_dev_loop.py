@@ -315,6 +315,13 @@ class OneReadingHeldBack(unittest.TestCase):
         self.assertEqual((kept['pages'], kept['cores']), (2, 2))
         self.assertTrue(2 <= kept['seconds'] < 60, kept)
 
+    def test_a_reading_on_a_lease_it_asked_for_itself_is_not_told_to_start_outside_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, batches=3, ATOMAUT_BUDGET_JOBS='3', DEV_LOOP_TURN='waits')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('with 3 shards', done.stdout)
+        self.assertNotIn('outside a lease', done.stdout)
+
     def test_a_pass_says_and_keeps_how_many_processes_the_cap_killed(self):
         with tempfile.TemporaryDirectory() as d:
             done = self.whole_pass(d, killed=3)
