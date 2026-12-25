@@ -15,7 +15,7 @@ class FakeSocket:
 
 def reader():
     c = cdp.Cdp.__new__(cdp.Cdp)      # not connected: nothing is read from a browser
-    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.serving = set(); c.tree_threads = {}; c.page_numbers = {}; c.seq = 0; c.on_read_failed = lambda body: None; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.page_readers = None; c.ending = None; c.heard_load = {}; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock(); c.frames = {}; c.frame_count = {}; c.focus_frame = {}; c.installed = set(); c.url_of = {}; c.facts_asked = {}
+    c.ws = FakeSocket(); c.lock = threading.Lock(); c.next_id = 0; c.replies = {}; c.wanted = {}; c.wake = threading.Condition(); c.on_tree = lambda snap: None; c.readers = {}; c.hints = {}; c.loaded = set(); c.visited = {}; c.contexts = {}; c.reading = {}; c.serving = set(); c.read_ended = {}; c.tree_threads = {}; c.page_numbers = {}; c.seq = 0; c.on_read_failed = lambda body: None; c.verify = False; c.on_verify = lambda body: None; c.reads = {'full': 0, 'incremental': 0, 'verified': 0, 'differing': 0, 'failed': 0, 'inProcess': 0, 'fullMs': 0.0, 'incrementalMs': 0.0}; c.page_readers = None; c.ending = None; c.heard_load = {}; c.generation = 0; c.target_of = {}; c.outbox = []; c.out = threading.Lock(); c.frames = {}; c.frame_count = {}; c.focus_frame = {}; c.installed = set(); c.url_of = {}; c.facts_asked = {}
     return c
 
 
@@ -512,13 +512,13 @@ class Resolving(unittest.TestCase):
 
     def test_a_browser_that_does_not_answer_leaves_the_event_as_it_was_after_a_while_and_the_events_behind_it_are_not_held_for_ever(self):
         import time
-        cdp.Resolution.WAIT = 0.05
+        cdp.Resolution.WAIT, cdp.Resolution.LIMIT = 0.05, 0.2      # the key wants a tree that no thread here reads: the move is waited for to the limit (A11-959)
         try:
             self.setUp(); self.binding({'e': 'keydown', 'key': 'a'})
             for _ in range(100):
                 if len(self.told) == 2: break
                 time.sleep(0.02)
-        finally: cdp.Resolution.WAIT = 1.5
+        finally: cdp.Resolution.WAIT, cdp.Resolution.LIMIT = 1.5, 20
         self.assertEqual([e['e'] for e in self.told], ['focusin', 'keydown']); self.assertNotIn('backendNodeId', self.told[0])
         self.assertEqual(self.c.wanted, {'s': {'focusin', 'keydown'}})
 
