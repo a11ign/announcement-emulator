@@ -43,6 +43,7 @@ NEAR_EMPTY_ITEMS = 1      # a sweep that lists no more than this many items of a
 PAGE_CONTENT_NODES = 50      # a tree with more nodes than this (text boxes and line breaks not counted) is of a page with content: a sweep that finds next to nothing in one is not a prediction of it
 TEXT_NODES = ('inlineTextBox', 'lineBreak')
 DIALOG_ROLES = ('dialog', 'alertDialog')
+PASSED_OVER_IN_BROWSE_MODE = ('article', 'document')      # NVDA takes both for a DOCUMENT and says nothing of the focus of one that is not editable, in browse mode (`virtualBuffers/gecko_ia2.py` `_shouldIgnoreFocus`); an authored `role="article"` is an `article` here too, and is spoken (A11-960)
 # What makes NVDA's buffer render a node again, and so read its action again (NVDA 2026.3.2, `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`; `keep_read_actions`):
 ALWAYS_RENDERED_AGAIN = ('link', 'button', 'toggleButton', 'popUpButton', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'image', 'heading', 'tab', 'checkBox', 'radioButton')      # `nameIsContent` (786-796, 1031-1033): never reused, nor is what they hold
 UPDATES_ITS_PARENT = ('rowGroup', 'caption')      # `requiresParentUpdate` (891-907): what is in a table, above its rows. The table itself is not marked (`paccTable2` is null when it is rendered, 938-960)
@@ -1413,8 +1414,8 @@ class Predictor:
         if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, node['uid'])
         self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
         if name is not None: node = dict(node, name=name)
-        frame_document = event is not None and bool(event.get('frame'))
-        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **placeholder_to_keep(node), **({'stop_if_silent': True} if frame_document else {}), **geometry)
+        silent_is_a_stop = event is not None and (bool(event.get('frame')) or node['role'] in PASSED_OVER_IN_BROWSE_MODE)      # a frame's document (A11-627) or a focused article (A11-960): a stop NVDA says nothing on
+        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **placeholder_to_keep(node), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
         self.read_from(page.last)
         page.focus_uid, page.focus_name = node['uid'], name
         return told
@@ -1651,6 +1652,10 @@ class Predictor:
         """A focus move no tree of its page has the element of: counted, and reported with the rest of what was lost."""
         self.stats['unresolvedFocus'] += 1; self.unfound.append((e, 'ignored' if 'axIgnored' in e else 'no-node'))
 
+    def tell_move_or_lose_it(self, page, snap, node, e):
+        """The focus move the page's `focusin` `e` told of, to `node`; one that makes no stop is lost as `silent`."""
+        if self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog')), event=e) is None: self.record_lost(e, 'silent')
+
     def answer_focus(self, page, e, final, may_wait=True):
         """The element's own DOM node answers first: in the newest tree, else in an earlier one, at once, for it was there and has gone, and waiting would tell the move after the ones that followed it. Only then
         is the newest tree asked by name (`match_focus`), so that a namesake is not taken for an element that has gone; at the last try by a guess.
@@ -1688,10 +1693,12 @@ class Predictor:
         if node['uid'] == page.focus_uid:
             sampled, page.focus_sampled = page.focus_sampled, None
             if sampled == 'told': pass      # the tree's own focus told this element already (`sampled_focus`): the page's report of it is the same stop, not a second
+            elif sampled == 'silent' and self.report_focus and node['role'] in PASSED_OVER_IN_BROWSE_MODE:      # the tree's own focus came first and has no `stop_if_silent`, having no event: the event makes the stop (A11-960)
+                self.tell_move_or_lose_it(page, snap, node, e)
             else: self.record_lost(e, 'silent' if sampled == 'silent' else 'same-node')      # `silent`: the tree's own focus moved there and NVDA said nothing, so this report is the one stop and it is not told
         else:
             page.focus_sampled = None
-            if self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog')), event=e) is None: self.record_lost(e, 'silent')
+            self.tell_move_or_lose_it(page, snap, node, e)
         return True
 
     def tell_dialogs(self, page):

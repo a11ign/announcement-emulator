@@ -14,6 +14,7 @@ import frozen_pages as fp               # noqa: E402
 import measure                          # noqa: E402
 
 MEMORY_LIMIT_MB = 1500                  # the worker ends a capture whose renderer passes 2048 MB: a page this near it is lost to a small change
+LOCAL_LIMIT_MB = 1200                   # the local stage reads what the corpus walk reads: its tab limit (sample-suite/tests/corpus/memory.ts, TAB_LIMIT_MB), so that no page joins which every walk would end (A11-940)
 CAPTURE_LIMIT_S = 520                   # the worker's own
 LAST_END_S = 500                        # a capture that ends in the last 20 s is lost to a small change in a worker release (18116 went from 443 s to 475 s in three days)
 MS = 1000
@@ -40,7 +41,7 @@ def local_problem(reading):
     if reading['left']: return f'left its own address, for {reading["left"][0]}'
     if reading['dialogs']: return dialog_text(reading['dialogs'][0])
     peak = reading['peakMb']
-    if peak is not None and peak > MEMORY_LIMIT_MB: return f'held {peak} MB in one renderer (limit {MEMORY_LIMIT_MB} MB)'
+    if peak is not None and peak > LOCAL_LIMIT_MB: return f'held {peak} MB in one renderer (limit {LOCAL_LIMIT_MB} MB)'
     if reading.get('error'): return f'could not be read: {reading["error"]}'
     return 'its memory could not be read' if peak is None else None
 
@@ -50,7 +51,7 @@ def read_copies(pages):
     with tempfile.TemporaryDirectory() as folder:
         asked, answered = (os.path.join(folder, name) for name in ('pages.json', 'readings.json'))
         fp.write_json(asked, {'pages': pages})
-        subprocess.run(['node', os.path.join(HERE, 'frozen_join.mjs'), asked, answered, '--memory-limit', str(MEMORY_LIMIT_MB)], check=True)
+        subprocess.run(['node', os.path.join(HERE, 'frozen_join.mjs'), asked, answered, '--memory-limit', str(LOCAL_LIMIT_MB)], check=True)
         return {reading['address']: reading for reading in fp.load(answered)['pages']}
 
 

@@ -7,8 +7,8 @@ import process from "node:process";
 import { residentMb } from "./resident_mb.mjs";
 import type { Browser, BrowserContext, CDPSession, TestInfo } from "@playwright/test";
 
-/** What frozen_join.py already refuses a page at (MEMORY_LIMIT_MB). */
-export const TAB_LIMIT_MB = 1500;
+/** A tab at this stays inside a copy's figure (budget.sh COPY_MIB): the rest of a copy beside its largest renderer was at most 1076 MB in the full pass owner-6, and the largest tab there held 910 MB resident. */
+export const TAB_LIMIT_MB = 1200;
 export const SAMPLE_MS = 1000;
 const KB_PER_MB = 1024;
 
