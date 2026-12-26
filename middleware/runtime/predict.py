@@ -139,7 +139,17 @@ def with_parts(snap, parts):
     """`snap` with more nodes in it. `parts` is, by the ix of a node of `snap`, the parts to put under it in turn: `(before, nodes, root)`, where `before` is the ix of the child of `snap`'s they go before (None: after
     the last), `root` the ix of the part's top node, and `nodes` the part's nodes by their ix, which are of a numbering of their own. The nodes are listed and numbered anew in the depth-first order the buffer is built
     from (emu/standin.py `build_platform_tree`), every reference to a node with them; `snap` and the parts are not changed."""
-    if not parts: return snap
+    return renumbered_tree(snap, parts) if parts else snap
+
+
+def without_elements(snap, uids):
+    """`snap` without the nodes of `uids` and what is under each, numbered anew as `with_parts` numbers a tree; `snap` is not changed."""
+    gone = {n['ix'] for n in snap['nodes'] if n['uid'] in uids}
+    return renumbered_tree(dict(snap, nodes=[without_children(n, gone) for n in snap['nodes']]), {})
+
+
+def renumbered_tree(snap, parts):
+    """The tree of what `snap` and `parts` (`with_parts`) reach from its first node, listed and numbered anew."""
     own = {n['ix']: n for n in snap['nodes']}
     ix_of_uid = {n['uid']: n['ix'] for n in snap['nodes']}
     order = []      # (where a node is from, the node, its depth, where its children are from and their ix)
@@ -236,7 +246,8 @@ def top_links_of(snap, merged):
 
 def with_what_scrolling_shows(snap, low, other=None):
     """`snap` with what `low`, a tree of the same document read further down, shows and it lacks, each part at its place (A11-909). The fleet's NVDA scrolls the page as it reads and lists the page as the reading left
-    it, so a button a page shows only once it is scrolled, or a box it draws after its footer, is in the lists. Nothing is taken away: what a page hides on the way down, NVDA reads on its way back up.
+    it, so a button a page shows only once it is scrolled, or a box it draws after its footer, is in the lists. Nothing is taken away here: what a page hides on the way down, NVDA reads again only where its walk goes on from the
+    top. A walk that goes up from the end and reaches the top does not meet it (`unmet_walking_up`, A11-987).
     A part is an element the browser holds (`backendId`) that `snap` has no node for, under an element that it has; what has only moved is not added twice. Only what is fixed in the window (`stays_in_the_window`,
     told with `other`, a tree read at another depth) or stands after everything in `snap` is added: what else a tree read on the way down has and `snap` has not is mostly what the page has since taken away or drawn
     anew, such as the items of a carousel. Nor is a second copy of a menu (`repeats_navigation`). An added node is not `off screen`, and only the sweeps read one."""
@@ -245,6 +256,32 @@ def with_what_scrolling_shows(snap, low, other=None):
     merged = with_parts(snap, parts)
     if snap.get('topLinks'): merged['topLinks'] = top_links_of(snap, merged)
     return merged
+
+
+WALKED_UP_ONCE = {'heading': 'heading', 'link': 'link', 'image': 'graphic'}      # by role, the sweeps that may walk up to their elements from the page's end and no further (q3/sweep.py `forward_walk_after`)
+
+
+def needs_a_scroll(snap, node, low):
+    """Whether the page must be scrolled down to bring `node` of `snap`, by its place in the document, to the middle of the window. One that is fixed in the window (`stays_in_the_window`, told with `low`) is
+    shown without a scroll, and False too where the tree does not say the place."""
+    box, height = node.get('location'), (snap.get('viewport') or {}).get('clientHeight')
+    if box is None or height is None or stays_in_the_window(node, snap, low): return False
+    return box['top'] + box.get('height', 0) / 2 > height / 2
+
+
+def unmet_walking_up(snap, low, at_top):
+    """By sweep, the uids of the elements of `snap` that a walk up from the end of the page does not meet (A11-987, 18521): `at_top`, read before the page was scrolled, has them, `low`, the tree read furthest
+    down, has none, and `snap`, read after the scroll, has drawn them again. The walk meets such an element all the same where the next one of its kind below it needs no scroll: the page is then
+    drawn as it was when the walk goes on up (18128). The limit: a tree does not say at what depth a page drops an element, so one dropped only far down, above an element that needs a short scroll, is left out wrongly."""
+    held = {node.get('backendId') for node in low['nodes']}
+    dropped = {node['backendId'] for node in at_top['nodes'] if 'backendId' in node} - held
+    below, unmet = {}, {}      # `below`: the nearest element of each role, after the one at hand, that the scroll does not take
+    for node in reversed(swept_nodes(snap)):
+        role = node['role']
+        if role not in WALKED_UP_ONCE: continue
+        if node.get('backendId') not in dropped: below[role] = node
+        elif role in below and needs_a_scroll(snap, below[role], low): unmet.setdefault(WALKED_UP_ONCE[role], []).append(node['uid'])
+    return unmet
 
 
 SAME_PLACE = 3      # how many pixels a fixed element's place in the window may differ between two trees: whole pixels, as the browser rounds them
@@ -761,6 +798,7 @@ class Page:
         self.low = None      # the loaded tree of the document's `load` read furthest down the page before the test's first key: the sweep of the `load` adds what it shows (`with_what_scrolling_shows`)
         self.keys_since = 0; self.modal_dialogs = set()      # the time from which a key is of this document (0 for the page's first: a test can be faster than the first tree), and the dialogs a load is not read from as they are `aria-modal` (`dialog_read_from`)
         self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
+        self.at_top = None; self.scrolled_at = None      # the last tree of the document read before the page was first scrolled, a loading one too, and the time of the first tree read scrolled (`unmet_walking_up`)
         self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS
         self.trees = []      # the loaded trees of the current document that a focus move may still be answered from, in the order they were read
         self.first_read_end = None      # when the read of the current document's first tree ended: from then on a tree of it was in force, whether or not it is still kept
@@ -1392,9 +1430,11 @@ class Predictor:
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None; page.at_top = None; page.scrolled_at = None
             page.keys_since = t if replaced else 0; page.modal_dialogs = set()
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
+        if scrolled_to(snap): page.scrolled_at = page.scrolled_at or t
+        elif page.scrolled_at is None: page.at_top = snap
         before = page.last      # the tree in force before this one
         page.url = address_of(snap)
         loaded = root.get('docLoaded', True)
@@ -1977,7 +2017,10 @@ class Predictor:
         if dialog is not None: return dict(snap, rootedAt=dialog)
         low = page.low
         if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
-        return with_what_scrolling_shows(snap, low, page.passed)
+        walked = with_what_scrolling_shows(snap, low, page.passed)
+        drawn_again = page.at_top is not None and snap['t'] > page.scrolled_at
+        unmet = unmet_walking_up(snap, low, page.at_top) if drawn_again else {}
+        return dict(walked, unmetWalkingUp=unmet) if unmet else walked
 
     def opened_by_the_keys(self, page, snap):
         """Whether a tree read for a key shows what the test's own keys opened, and not the page as it loaded: two keys had been pressed when its read began, and it shows something at the focus that the state's last
