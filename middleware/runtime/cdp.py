@@ -153,7 +153,7 @@ LISTENER = r"""(() => {
   // Whether the transitions under way bring the element into the window, and into every box that clips it (A11-971, 18602's and 18663's skip links). A skip link that its focus style slides into the
   // window is still outside it here, and the tree can be read before it arrives, but NVDA says no `off screen` of it. So the transitions are put at their ends for this one look and then back, within one task: the
   // page is told of no event. An element that is there already says nothing: the page's own handlers run after this look, and may yet move it, which the trees show. A frame says nothing, since its own window is not the page's.
-  const settled = (els, look) => {
+  const withTransitionsEnded = (els, look) => {
     const under = els.flatMap(n => n.getAnimations()).filter(a => a instanceof CSSTransition && a.playState === 'running'), was = under.map(a => a.currentTime);
     try { under.forEach(a => { a.currentTime = a.effect.getComputedTiming().endTime; }); return look(); }
     finally { under.forEach((a, i) => { a.currentTime = was[i]; }); }
@@ -166,7 +166,7 @@ LISTENER = r"""(() => {
         const at = el.getBoundingClientRect();
         return at.width > 0 && at.height > 0 && at.right > 0 && at.bottom > 0 && at.left < innerWidth && at.top < innerHeight && !clippedAway(el, boxes);
       };
-      return !inside() && settled([el, ...boxes, document.body, document.documentElement].filter(Boolean), inside);
+      return !inside() && withTransitionsEnded([el, ...boxes, document.body, document.documentElement].filter(Boolean), inside);
     } catch (x) { return false; }      // not known: the trees are left to say it
   };
   // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's

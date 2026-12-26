@@ -701,8 +701,14 @@ def not_yet_back(quiet, snap):
 def scrolled_on(quiet, snap):
     """Whether `snap` is of the page scrolled further down than it was as its `load` was last swept. What differs in it may only follow the scroll (a header that drops its menu), and is not the page's
     own late loading: it opens no late sweep by itself (A11-971, 18631 and 18689, where the corpus walk scrolls to its start once the lists are read and stays there; the box swept first and was scrolled
-    after). The limit: what the page draws by itself while it stays scrolled further down is not swept either, since the trees do not say why a page changed; it is treated as acted on, as after a key (the ticket's Decisions, 2026-12-26). Once the page is back where it was swept, what it showed further down counts (A11-909), and a tree there is compared as before (A11-609, A11-713)."""
+    after). The limit: what the page draws by itself while it stays scrolled further down is not swept either, since the trees do not say why a page changed; it is treated as acted on, as after a key (the ticket's
+    Decisions, 2026-12-26). Once the page is back where it was swept, what it showed further down counts (A11-909), and a tree there is compared as before (A11-609, A11-713)."""
     return quiet is not None and scrolled_to(snap) > quiet.depth
+
+
+def left_by_a_scroll(quiet, snap):
+    """Whether `snap` is not the page at rest where its `load` was swept: scrolled further down, or back and not yet drawn as it was."""
+    return scrolled_on(quiet, snap) or not_yet_back(quiet, snap)
 
 
 def tree_before_the_key(page, key):
@@ -1399,7 +1405,7 @@ class Predictor:
             self.sweep_at_rest(page, before)
             page.quiet = None      # a page that went quiet is not opened again by what the test does to it
         if loaded and not keyed: self.keep_scrolled_trees(page, snap)
-        if loaded and not keyed and page.quiet and not scrolled_on(page.quiet, snap) and not not_yet_back(page.quiet, snap): page.quiet = page.quiet._replace(rested=snap)
+        if loaded and not keyed and page.quiet and not left_by_a_scroll(page.quiet, snap): page.quiet = page.quiet._replace(rested=snap)
         if page.state and keyed and page.state['trigger'] == 'load' and self.opened_by_the_keys(page, snap): page.state['acted'] = True
         if page.state and loaded and not page.state.get('acted') and not (page.state.get('late') and scrolled_on(page.quiet, snap)):
             if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before
@@ -2016,7 +2022,7 @@ class Predictor:
         other than the last sweep did, the late sweeps used up or not (A11-935: a slider that stops on its second slide after a round was reported on its fourth). Once a document: `quiet` is cleared by the key, and a load
         that ends after a key sets none (`end_state`, A11-968)."""
         quiet = page.quiet
-        if quiet and (scrolled_on(quiet, snap) or not_yet_back(quiet, snap)): snap = quiet.rested      # the page as it last was at rest where it was swept
+        if quiet and left_by_a_scroll(quiet, snap): snap = quiet.rested      # the page as it last was at rest where it was swept
         if not quiet or snap is None or listed_signature(snap) == quiet.listed or not_what_nvda_reads(snap, quiet): return      # a late state still open then ends as it would have
         page.state = None      # a late state still open: this tree is what it came to
         self.schedule_sweep(page, snap, quiet.t, 'load', self.late_state(snap, quiet), 'key', at_rest=True)
