@@ -352,7 +352,7 @@ class TheScriptUnderABudget(unittest.TestCase):
         import subprocess
         with tempfile.TemporaryDirectory() as tmp:
             bin_dir, log = os.path.join(tmp, 'bin'), os.path.join(tmp, 'calls.log')
-            write(os.path.join(bin_dir, tool_name), f'#!/bin/sh\necho "$@" >> {log}\nshift 4\n{hands_on}exec "$@"\n')
+            write(os.path.join(bin_dir, tool_name), f'#!/bin/sh\necho "$@" >> {log}\nwhile [ "$1" != -- ]; do shift; done; shift\n{hands_on}exec "$@"\n')
             os.chmod(os.path.join(bin_dir, tool_name), 0o755)
             env = {'PATH': f'{bin_dir}:/usr/bin:/bin', 'HOME': tmp, 'DEV_LOOP_HOME': tmp}
             done = subprocess.run(['sh', self.SCRIPT, os.path.join(tmp, 'out'), '--full', 'after a batch', '--recordings', os.path.join(tmp, 'none')], env=env, capture_output=True, text=True, timeout=30)
@@ -360,6 +360,14 @@ class TheScriptUnderABudget(unittest.TestCase):
             if os.path.exists(log):
                 with open(log) as f: calls = f.read().splitlines()
             return done.returncode, calls, done.stderr
+
+    def test_atomaut_is_asked_for_an_elastic_lease_with_no_number_of_jobs(self):
+        _, calls, err = self.run_under('atomaut', '')
+        self.assertTrue(calls[0].startswith('budget run --elastic --name=replay-pass -- sh '), (calls, err))
+
+    def test_the_older_tool_is_not_told_elastic(self):
+        _, calls, err = self.run_under('agent-org', '')
+        self.assertTrue(calls[0].startswith('budget run --name=replay-pass -- sh '), (calls, err))
 
     def test_a_tool_that_hands_on_no_variable_runs_the_script_under_it_once(self):
         code, calls, err = self.run_under('atomaut', '')
@@ -407,7 +415,7 @@ class TheReplayPoolSizeComesFromTheBudget(unittest.TestCase):
     def jobs_with(self, env):
         seen = {}
         with mock.patch.dict(os.environ, env, clear=False), \
-             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs, plans=None, only=None: seen.setdefault('jobs', jobs)):
+             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs, plans=None, only=None, ask=None: seen.setdefault('jobs', jobs)):
             for k in [k for k in os.environ if k.endswith('BUDGET_JOBS') and k not in env]: os.environ.pop(k)
             rp.main(['replay', 'readings', 'out'])
         return seen['jobs']
@@ -473,6 +481,81 @@ class ARecordedPass(top.Made):
 
     def ports_in(self, out, build):
         return sorted(int(spec['title'].rsplit(':', 1)[1].strip('/')) for spec in rp.specs_of({'suites': rp.loop.load(os.path.join(out, 'replayed', build, 'report.json'))['suites']}))
+
+
+class TheLongestRecordingStartsFirst(unittest.TestCase):
+    """A11-989: by the work the recording's own run did, not by the size of its file."""
+    def tasks(self, d, batches):
+        """Each of `batches` is its workers as (size of the recording, run.json's entry); a batch of None entries has no run.json. The tasks, named batch-worker."""
+        tasks = []
+        for n, workers in enumerate(batches):
+            batch = os.path.join(d, f'pages-{n:03}')
+            for worker, (size, _) in enumerate(workers): tasks.append((top.A, batch, worker, write(os.path.join(batch, f'recording-{worker}.jsonl.gz'), 'x' * size)))
+            if any(told is not None for _, told in workers): write_json(os.path.join(batch, 'run.json'), {'workers': [told for _, told in workers]})
+        return tasks
+
+    def order(self, *batches):
+        with tempfile.TemporaryDirectory() as d: return [f'{os.path.basename(batch)[-1]}-{worker}' for _, batch, worker, _ in rp.longest_first(self.tasks(d, batches))]
+
+    def test_by_the_work_of_the_recorded_run_where_the_size_says_otherwise(self):
+        self.assertEqual(self.order([(900, {'speechMs': 10, 'sweepMs': [1, 1]})], [(10, {'speechMs': 20, 'sweepMs': [300, 400]})], [(500, {'speechMs': 50, 'sweepMs': []})]), ['1-0', '2-0', '0-0'])
+
+    def test_each_worker_of_a_batch_by_its_own_figure(self):
+        self.assertEqual(self.order([(30, {'speechMs': 1, 'sweepMs': []}), (20, {'speechMs': 3, 'sweepMs': []}), (10, {'speechMs': 2, 'sweepMs': []})]), ['0-1', '0-2', '0-0'])
+
+    def test_one_whose_work_is_not_known_goes_first_the_larger_before_the_smaller(self):
+        self.assertEqual(self.order([(900, {'speechMs': 99, 'sweepMs': [99]})], [(10, None)], [(20, {'failure': 'killed'})], [(5, {'speechMs': 1})]), ['2-0', '1-0', '3-0', '0-0'])
+
+    def test_with_no_figure_at_all_the_order_is_by_size(self):
+        self.assertEqual(self.order([(10, None)], [(30, None)], [(20, None)]), ['1-0', '2-0', '0-0'])
+
+
+class TheOrderAndTheWidthChangeNoResult(ARecordedPass):
+    """A11-989: the replayed reading is the same files with the same content however the recordings are started."""
+    def files(self, readings, out, jobs, ask=None):
+        out = os.path.join(self.root, out)
+        def replay_one(bundle, readings, path, to, plans):
+            write_json(to, {'records': [{'of': os.path.basename(path)}], 'stats': {}}); return to
+        def rebuild_batch(batch, folder, to):
+            records = {name: rp.loop.load(os.path.join(folder, name)) for name in sorted(os.listdir(folder)) if name.startswith('records-')}
+            write_json(os.path.join(to, 'report.json'), {**rp.loop.load(os.path.join(batch, 'report.json')), 'said': records}); write_json(os.path.join(to, 'run.json'), {'workers': [], 'tests': 1})
+        with mock.patch.object(rp, 'replay_one', replay_one), mock.patch.object(rp, 'rebuild_batch', rebuild_batch), contextlib.redirect_stdout(io.StringIO()), mock.patch.object(rp.elastic_pool.time, 'sleep'): rp.replay_command(readings, out, jobs, ask=ask)
+        kept = {}
+        for folder, _, names in os.walk(os.path.join(out, 'replayed')):
+            for name in names:
+                with open(os.path.join(folder, name)) as f: kept[os.path.relpath(os.path.join(folder, name), out)] = f.read()
+        return out, kept
+
+    def test_the_same_files_for_two_orders_and_widths_and_only_an_asked_replay_keeps_what_it_asked(self):
+        readings = self.recorded()
+        plain, first = self.files(readings, 'one', 1)
+        with mock.patch.object(rp, 'longest_first', lambda tasks: list(reversed(sorted(tasks)))): asked, second = self.files(readings, 'three', 3, ask=lambda running, most, last: 3)
+        self.assertEqual(first, second); self.assertTrue(any('recording-' in text for text in first.values()), first)
+        self.assertFalse(os.path.exists(os.path.join(plain, 'replay-work', rp.LEASE)))
+        lease = rp.loop.load(os.path.join(asked, 'replay-work', rp.LEASE))
+        self.assertEqual((lease['width'], lease['asks'][-1]['running'], lease['asks'][-1]['left']), (3, 0, rp.SCORING))
+
+    def test_the_time_is_kept_against_the_mean_rounded_and_at_least_one_unless_the_width_never_changed(self):
+        for mean, answer, said in ((6.6, 4, 7), (0.2, 4, 1), (6.6, 12, 12)):
+            write_json(os.path.join(self.root, 'replay-work', rp.LEASE), {'width': 12, 'asks': [{'answer': answer}], 'meanUnderWay': mean})
+            self.assertEqual(rp.mean_width(self.root), said)
+
+
+class TheCommandAsksOnlyUnderALease(unittest.TestCase):
+    def asked_with(self, env, *args):
+        seen = {}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(rp.elastic_pool.shutil, 'which', lambda name, path=None: '/bin/atomaut'), \
+             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs, plans=None, only=None, ask=None: seen.setdefault('ask', ask)):
+            rp.main(['replay', 'readings', 'out', *args])
+        return seen['ask']
+
+    def test_a_smaller_number_of_jobs_given_by_hand_is_kept_and_the_leases_own_is_followed(self):
+        self.assertIsNone(self.asked_with({'ATOMAUT_BUDGET_JOBS': '8'}, '--jobs', '1'))
+        self.assertIs(self.asked_with({'ATOMAUT_BUDGET_JOBS': '8'}, '--jobs', '8'), rp.elastic_pool.share)
+
+    def test_under_a_lease_the_board_is_asked_and_outside_one_it_is_not(self):
+        self.assertIs(self.asked_with({'ATOMAUT_BUDGET_JOBS': '3'}), rp.elastic_pool.share)
+        self.assertIsNone(self.asked_with({}))
 
 
 class OnlyTheRecordingsThatHoldThePages(ARecordedPass):
@@ -673,10 +756,11 @@ class TheRecordedReadingIsNotMain(unittest.TestCase):
 
 class TheFormsOfTheScript(unittest.TestCase):
     """The script with a stand-in for every tool: python3 logs what it is asked, atomaut logs that a lease was asked for, and the scope the script starts itself again in is logged and does nothing. What runs in that scope is run here by its own form, `--in-scope` (A11-874)."""
-    def run_script(self, *args, few=None, budgeted=True, in_scope=False, size=''):
+    def run_script(self, *args, few=None, budgeted=True, in_scope=False, size='', mean=None):
         with tempfile.TemporaryDirectory() as tmp:
             log, out = os.path.join(tmp, 'calls.log'), os.path.join(tmp, 'out')
-            stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; "replay_pass.py size") echo {size} ;; "replay_pass.py still-held") echo "$3" ;; esac\n',
+            lease = 'mkdir -p "$3/replay-work"; echo "{}" > "$3/replay-work/lease.json"' if mean else ':'
+            stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "replay_pass.py replay") {lease} ;; "replay_pass.py mean-width") echo {mean or 0} ;; "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; "replay_pass.py size") echo {size} ;; "replay_pass.py still-held") echo "$3" ;; esac\n',
                      'atomaut': f'echo lease >> {log}\n', 'systemd-run': f'case "$*" in *" true") exit 0 ;; esac\necho "scope $*" >> {log}\n',      # `true` is the script asking what systemd-run takes
                      # the scoring asks the kernel whether it is in the pass's scope, which it is not here: it and the table of units are logged and not run
                      'sh': f'case "$1" in */dev_loop.sh|*/units.sh) echo "$(basename "$1") $*" >> {log}; exit 0 ;; esac\nexec /bin/sh "$@"\n'}
@@ -719,6 +803,11 @@ class TheFormsOfTheScript(unittest.TestCase):
         self.assertTrue(by['replay_pass.py replay'].endswith('--only 18527,18521'), calls)
         self.assertEqual(by['only_pages.py score'], 'only_pages.py score TMP/out.unfinished --readings TMP/out.unfinished/replayed --only 18527,18521 --replay TMP/readings --final TMP/out')
         self.assertFalse(any(c.startswith('dev_loop.sh ') for c in calls), calls); self.assertNotIn('--full', by['replay_pass.py finish'])
+
+    def test_a_replay_under_an_elastic_lease_keeps_its_time_against_the_recordings_under_way_on_the_mean(self):
+        code, calls, err, _ = self.run_script('--only', '18001', in_scope=True, size='40 12', mean=7)      # 2 cores were leased at the start
+        self.assertEqual(code, 0, err)
+        self.assertTrue(any(c.startswith('pass_time.py record replay only --pages 40 --cores 7 --seconds ') for c in calls), calls)
 
     def test_a_replay_says_as_it_starts_how_long_it_should_take_and_keeps_what_it_took(self):
         code, calls, err, _ = self.run_script('--only', '18001', in_scope=True, size='20 1')      # a replay has no more at work than it has recordings, whatever is leased

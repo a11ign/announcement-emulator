@@ -63,7 +63,10 @@ read_arguments "$@"
 JOBS="${ATOMAUT_BUDGET_JOBS:-${AGENT_ORG_BUDGET_JOBS:-}}"
 if [ -z "$IN_SCOPE" ] && [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
   for tool in agent-org atomaut; do
-    if command -v "$tool" > /dev/null 2>&1; then REPLAY_PASS_BUDGETED=1; PASS_SCOPE_CALLER=$$; export REPLAY_PASS_BUDGETED PASS_SCOPE_CALLER; exec "$tool" budget run --name=replay-pass -- sh "$0" "$@"; fi
+    # atomaut's lease is elastic (A11-989): the replay asks how many recordings may be under way and gives cores back as they run out. The older tool may not know the flag
+    elastic=""; [ "$tool" != atomaut ] || elastic=--elastic
+    # shellcheck disable=SC2086
+    if command -v "$tool" > /dev/null 2>&1; then REPLAY_PASS_BUDGETED=1; PASS_SCOPE_CALLER=$$; export REPLAY_PASS_BUDGETED PASS_SCOPE_CALLER; exec "$tool" budget run $elastic --name=replay-pass -- sh "$0" "$@"; fi
   done
 fi
 [ -d "$RECORDINGS" ] || { echo "replay_pass.sh: no recordings at $RECORDINGS (read them with dev_loop.sh <out> --only <pages> --record, or --full \"<why>\" --record)" >&2; exit 2; }
@@ -97,7 +100,7 @@ python3 "$HERE/dev_loop.py" pages "$WORK/replay-work/pages.json" $PRIMARY_DIRS
 # shellcheck disable=SC2086
 python3 "$HERE/dev_loop.py" sweep-plans "$WORK/replay-work/pages.json" "$PLANS" $PRIMARY_DIRS ${BIND:+--bind "$BIND"}
 [ -f "$PLANS" ] || PLANS=""      # no record has one: the recorded copy is used
-stamp "replaying $RECORDINGS with ${JOBS:-all the} cores"
+stamp "replaying $RECORDINGS with ${JOBS:-all the} cores to start with"
 # how long it should take (A11-947, pass_time.py): a replay has no more at work than it has recordings. A size that cannot be read is said, and the replay goes on without the estimate
 SCOPE=full; [ -z "$ASKED" ] || SCOPE=only
 SIZE="$(python3 "$HERE/replay_pass.py" size "$RECORDINGS" ${ONLY:+--only "$ASKED"})" || { SIZE=""; echo "replay_pass.sh: how long this replay takes is not known: its size could not be read (above)" >&2; }
@@ -122,5 +125,7 @@ python3 "$HERE/replay_pass.py" finish "$WORK" "$RECORDINGS" $((END - START)) $((
 python3 "$HERE/pass_scope.py" promote "$WORK" "$OUT" --last only-pages.json only-pages.txt dev-figure.json dev-figure.txt pass.json --replace replayed replayed-before replay-work only units
 # the table of units says in every row which folder it was made from: it is made again, of the folder the pass is in now
 [ -n "$ASKED" ] || sh "$HERE/units/units.sh" build "$OUT" "$OUT/replayed" || echo "replay_pass.sh: the table of units was not built" >&2
+# under an elastic lease the time is kept against the recordings under way on the mean, not those it started with
+if [ -f "$OUT/replay-work/lease.json" ]; then CORES="$(python3 "$HERE/replay_pass.py" mean-width "$OUT")" || CORES="${JOBS:-$(nproc)}"; fi
 [ -z "$SIZE" ] || python3 "$HERE/pass_time.py" record replay "$SCOPE" --pages "$PAGE_READS" --cores "$CORES" --seconds $((END - START)) || true
 echo "replay pass: $(( (END - START) / 60 )) min $(( (END - START) % 60 )) s ($(( REPLAYED - START )) s of replay, then scoring)"

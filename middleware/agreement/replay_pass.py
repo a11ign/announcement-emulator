@@ -7,6 +7,7 @@
     python3 replay_pass.py index <readings dir> <bind> <build=playwright> ...   writes <readings dir>/recordings.json for the recordings under <readings dir>/<build>/batches/
     python3 replay_pass.py check <readings dir>                        refuses (exit 1) when this tree's capture side is not the one the recordings were made with
     python3 replay_pass.py replay <readings dir> <out dir> [--jobs n] [--plans <file>] [--only <ports>]  every recording through this tree's runtime/replay.py, and the readings it would have been: <out dir>/replayed/<build>/{report.json,run.json,times.json}. With --only (A11-876), the recordings that hold those pages alone, each whole
+    python3 replay_pass.py mean-width <out dir>                        the recordings under way on the mean, of a replay that asked for its lease (A11-989)
     python3 replay_pass.py only-recorded <readings dir>                 the pages an `--only --record` reading was of (only.txt beside its recordings), or nothing
     python3 replay_pass.py still-held <replayed dir> <ports>            of <ports>, those the replayed reading holds; refused when none (a cut recording, A11-970)
     python3 replay_pass.py finish <out dir> <readings dir> <seconds> <replay seconds> [--full <why>]   marks <out dir>/pass.json as a replay pass
@@ -22,11 +23,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MW = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import dev_loop as loop            # noqa: E402
+import elastic_pool                # noqa: E402
 import frozen_pages                # noqa: E402
 
 PREDICTOR_SIDE = ('predict.py', 'sweeper.py', 'flags.py', 'replay.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
 SKIPPED_DIRS = {'__pycache__', 'node_modules', 'test-results', 'playwright-report', 'dist', 'fixtures'}
 RECORDINGS = 'recordings.json'
+LEASE = 'lease.json'      # in replay-work of a replay under an elastic lease (A11-989): what it asked the board and heard
+SCORING = 2      # only_pages.py score scores its two sides at once
 CUT = 'cut.json'      # in a replayed reading with a recording that was cut: {build: the ports left out}
 ONLY = 'only.txt'      # beside the recordings, or a replayed reading, of a few pages (A11-876): their ports, and the full scorer refuses the folder
 WALK = 'keyboard walk of '      # the title of a corpus test is this and the address of its page
@@ -207,16 +211,32 @@ def replay_one(bundle, readings, recording, out, plans=None):
     return out
 
 
-def run_replays(jobs, work, tasks, bundles, readings, plans=None):
-    """Replays `tasks` ([(build, batch dir, worker, recording)]) `jobs` at a time; {task: output file}."""
-    outputs = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = {}
-        for build, batch, worker, recording in tasks:
-            folder = os.path.join(work, build, os.path.basename(os.path.normpath(batch))); os.makedirs(folder, exist_ok=True)
-            futures[pool.submit(replay_one, bundles[build], readings, recording, os.path.join(folder, f'replay-{worker}.json'), plans)] = (build, batch, worker)
-        for future in concurrent.futures.as_completed(futures): outputs[futures[future]] = future.result()      # a failed replay raises here, and ends the pass
-    return outputs
+def run_replays(jobs, work, tasks, bundles, readings, plans=None, ask=None):
+    """Replays `tasks` ([(build, batch dir, worker, recording)]), started in their order, `jobs` at a time or as many as `ask` hears from the board (elastic_pool.py); ({task: output file}, what was asked)."""
+    def replay(task):
+        build, batch, worker, recording = task
+        folder = os.path.join(work, build, os.path.basename(os.path.normpath(batch))); os.makedirs(folder, exist_ok=True)
+        return replay_one(bundles[build], readings, recording, os.path.join(folder, f'replay-{worker}.json'), plans)
+    outputs, lease = elastic_pool.run(tasks, replay, jobs, ask=ask, afterwards=SCORING)      # a failed replay raises here, and ends the pass
+    return {task[:3]: output for task, output in outputs.items()}, lease
+
+
+def recorded_work(batch, worker):
+    """The ms of speech and sweeps the recording's own run took of this worker (run.json of its batch), or None where it says none: an older run, or a runtime that was killed."""
+    path = os.path.join(batch, 'run.json')
+    if not os.path.exists(path): return None
+    workers = loop.load(path).get('workers', [])
+    told = workers[worker] if worker < len(workers) else {}
+    return told['speechMs'] + sum(told['sweepMs']) if 'speechMs' in told and 'sweepMs' in told else None
+
+
+def longest_first(tasks):
+    """`tasks` by the work their recording's run did, the most first, so that no long one is left alone at the end. One whose work is not known goes before them all; among those, and between equals, the larger file."""
+    def rank(task):
+        _, batch, worker, recording = task
+        took = recorded_work(batch, worker)
+        return (took is not None, -(took or 0), -os.path.getsize(recording))
+    return sorted(tasks, key=rank)
 
 
 def write_replayed_batch(folder, paired):
@@ -388,15 +408,15 @@ def only_recorded(readings):
     with open(path, encoding='utf-8') as f: return [int(port) for port in f.read().strip().split(',')]
 
 
-def replay_command(readings, out_dir, jobs, plans=None, only=None):
+def replay_command(readings, out_dir, jobs, plans=None, only=None, ask=None):
     index = read_index(readings); home = os.path.dirname(os.path.dirname(os.path.abspath(readings)))
     work = os.path.join(out_dir, 'replay-work'); replayed = os.path.join(out_dir, 'replayed')
     pairs = chosen_recordings(readings, index, set(only)) if only else {build: {batch: pair(batch) for batch in batches_of(readings, build)} for build in index['builds']}
     pairs = {build: batches for build, batches in pairs.items() if batches}      # a build with no recording to replay has no replayed reading
     bundles = {build: bundle_of(home, build) for build in pairs}
     tasks = [(build, batch, worker, recording) for build, batches in pairs.items() for batch, workers in batches.items() for worker, recording in workers.items()]
-    tasks.sort(key=lambda task: -os.path.getsize(task[3]))      # the longest first: the pass ends when the last one does
-    outputs = run_replays(jobs, work, tasks, bundles, readings, plans)
+    outputs, lease = run_replays(jobs, work, longest_first(tasks), bundles, readings, plans, ask)
+    if ask: loop.write_json(os.path.join(work, LEASE), lease)
     left = {build: rebuild_build(build, batches, outputs, work, os.path.join(replayed, build), index, readings, partial=bool(only)) for build, batches in pairs.items()}
     cut_file = os.path.join(replayed, CUT)
     if os.path.exists(cut_file): os.remove(cut_file)
@@ -405,6 +425,14 @@ def replay_command(readings, out_dir, jobs, plans=None, only=None):
     if marked:
         with open(os.path.join(replayed, ONLY), 'w', encoding='utf-8') as f: f.write(','.join(map(str, marked)) + '\n')
     return replayed
+
+
+def mean_width(out_dir):
+    """What the time of the replay in `out_dir` is kept against (pass_time.py): the recordings under way on the mean, rounded and at least 1, since a lease that changes has no one width; the width it started with where
+    every answer was that."""
+    lease = loop.load(os.path.join(out_dir, 'replay-work', LEASE))
+    if all(ask['answer'] == lease['width'] for ask in lease['asks']): return lease['width']
+    return max(1, round(lease['meanUnderWay']))
 
 
 def replay_size(readings, only=None):
@@ -516,6 +544,14 @@ def rebuild_check_command(readings, work):
     return lines
 
 
+def pool_command(a):
+    """`replay`: the width is --jobs, else the lease's. The board is asked only where the width is the lease's own, so that a smaller --jobs given by hand is kept."""
+    leased = os.environ.get('ATOMAUT_BUDGET_JOBS')
+    jobs = a.jobs if a.jobs is not None else int(leased or os.cpu_count() or 2)
+    ask = elastic_pool.board() if a.jobs is None or str(a.jobs) == leased else None
+    replay_command(a.readings, a.out, max(1, jobs), a.plans, a.only, ask=ask)
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='command', required=True)
     f = sub.add_parser('fingerprint'); f.add_argument('--files', action='store_true')
@@ -524,8 +560,9 @@ def main(argv):
     t = sub.add_parser('note'); t.add_argument('path'); t.add_argument('--commit'); t.add_argument('--seconds', type=int); t.add_argument('--full')
     i = sub.add_parser('index'); i.add_argument('readings'); i.add_argument('bind'); i.add_argument('specs', nargs='+')
     c = sub.add_parser('check'); c.add_argument('readings'); c.add_argument('--out', default='<out>')
-    r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int, default=int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2)); r.add_argument('--plans'); r.add_argument('--only', type=lambda text: [int(p) for p in text.split(',')])
+    r = sub.add_parser('replay'); r.add_argument('readings'); r.add_argument('out'); r.add_argument('--jobs', type=int); r.add_argument('--plans'); r.add_argument('--only', type=lambda text: [int(p) for p in text.split(',')])
     sub.add_parser('only-recorded').add_argument('readings')
+    sub.add_parser('mean-width').add_argument('out')
     s = sub.add_parser('still-held'); s.add_argument('replayed'); s.add_argument('ports', type=lambda text: [int(p) for p in text.split(',')])
     z = sub.add_parser('size'); z.add_argument('readings'); z.add_argument('--only', type=lambda text: [int(p) for p in text.split(',')])
     n = sub.add_parser('finish'); n.add_argument('out'); n.add_argument('readings'); n.add_argument('seconds'); n.add_argument('replay_seconds'); n.add_argument('--full'); n.add_argument('--final')
@@ -539,9 +576,10 @@ def main(argv):
     elif a.command == 'note': note_pass(a.path, a.commit, a.seconds, a.full)
     elif a.command == 'index': write_index(a.readings, a.bind, a.specs)
     elif a.command == 'check': return refuse_command(a.readings, a.out)
-    elif a.command == 'replay': replay_command(a.readings, a.out, max(1, a.jobs), a.plans, a.only)
+    elif a.command == 'replay': pool_command(a)
     elif a.command == 'still-held': still_held_command(a.replayed, a.ports)
     elif a.command == 'only-recorded': print(','.join(map(str, only_recorded(a.readings))))
+    elif a.command == 'mean-width': print(mean_width(a.out))
     elif a.command == 'size': print(*replay_size(a.readings, a.only))
     elif a.command == 'finish': finish_command(a.out, a.readings, a.seconds, a.replay_seconds, a.full, a.final)
     elif a.command == 'equal':
