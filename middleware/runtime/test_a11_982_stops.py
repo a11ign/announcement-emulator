@@ -34,6 +34,18 @@ class TheNextKeyAnswers(Telling):
         self.told(of('one', 1), seen, tab(10), next_key(30), of('one', 40))
         self.assertEqual((seen['focusIx'], seen['nodes'][0]['state']), (3, {}))
 
+    def test_a_tree_in_between_that_has_the_focus_nowhere_does_not_answer(self):
+        stops, untold = self.told(of('one', 1), tab(10), of('one', 20, focused=-1), next_key(30), of('one', 40))
+        self.assertEqual((stops, untold), ([(10, 0, [], 'what NVDA+Tab says')], 0))
+
+    def test_a_tree_whose_read_had_not_ended_by_the_next_key_does_not_answer_over_it(self):
+        next_stop = dict(of('one', 29, focused=1), ms=100)      # its read began before the next key and ended after it: it has the next Tab's focus
+        stops, untold = self.told(of('one', 1), dict(field(5), doc='one'), of('one', 6, focused=3), tab(10), next_stop, next_key(30), of('one', 140))
+        self.assertEqual((stops, untold), ([(10, 0, [], 'what NVDA+Tab says')], 0))
+
+    def test_a_tree_in_between_that_has_the_focus_on_another_element_still_decides(self):
+        self.assertEqual(self.told(of('one', 1), dict(field(5), doc='one'), of('one', 6, focused=3), tab(10), of('one', 20, focused=1), next_key(30), of('one', 40)), ([], 1))
+
     def test_another_tag_leaves_it_untold(self):
         self.assertEqual(self.told(of('one', 1), tab(10), next_key(30, tag='INPUT'), of('one', 40)), ([], 1))
 

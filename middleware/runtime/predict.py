@@ -839,11 +839,16 @@ def named_while_focused(snap, uid, name):
     return dict(snap, nodes=[dict(m, name=name) if m is n else m for m in snap['nodes']])
 
 
+def says_the_focus(tree, before):
+    """Whether `tree` says where the focus was before `before`: its read had ended by then (one still being read can show the next move), and it has the focus on a node."""
+    return tree is not None and tree['t'] + tree.get('ms', 0) <= before and focus_node(tree) is not None
+
+
 def document_the_key_says(trees, tab, key):
-    """Where `key`, the `keydown` that ended the wait for the Tab `tab`, says the document has the focus (`at`, `document.activeElement` as it is pressed: BODY), the newest of `trees` read before it, as a copy
+    """Where `key`, the `keydown` that ended the wait for the Tab `tab`, says the document has the focus (`at`, `document.activeElement` as it is pressed: BODY), the newest of `trees` whose read had ended by then, as a copy
     with the focus on the document. Else None. The key has to be of the Tab's document: a key heard inside a frame names none, and its BODY is the frame's (A11-982). No other tag names one node."""
     if (key.get('at') or {}).get('tag') != 'BODY' or key.get('doc') is None or key['doc'] != tab['doc']: return None
-    snap = next((s for s in reversed(trees) if s['t'] < key['t']), None)
+    snap = tree_in_force(trees, key['t'])
     if snap is None or of_another_document(key, snap): return None
     return focused_on(snap, snap['nodes'][0])
 
@@ -1851,12 +1856,12 @@ class Predictor:
 
     def tell_silent_tab(self, page, before=float('inf'), key=None):
         """The stop of a Tab that no `focusin` answered, once something bounds it at `before`: the next key, a later move, or the end of the walk. The fleet records a stop for each Tab press, so it is told with what
-        NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. With no such tree, the next key (`key`)
+        NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. With no such tree that says where the focus is (`says_the_focus`), the next key (`key`)
         answers where it says the document (`document_the_key_says`). With neither, or another element in the tree, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`take_nvdas_focus`), the stop is NVDA's."""
         tab, page.silent_tab = page.silent_tab, None
         if tab is None: return
         tree = tab['tree']
-        if key is not None and (tree is None or tree['t'] >= before): tree = document_the_key_says(page.trees, tab, key) or tree      # a tree read between the two keys still decides
+        if key is not None and not says_the_focus(tree, before): tree = document_the_key_says(page.trees, tab, key) or tree      # a tree read between the two keys that says where the focus is still decides
         if tree is not None and page.focus_name is not None: tree = named_while_focused(tree, page.focus_uid, page.focus_name)      # as `name_the_focus` names the page's trees
         node = focus_node(tree) if tree is not None and tree['t'] < before else None
         if node is not None and node is tree['nodes'][0]:
