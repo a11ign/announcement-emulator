@@ -212,13 +212,14 @@ def replay_one(bundle, readings, recording, out, plans=None):
 
 
 def run_replays(jobs, work, tasks, bundles, readings, plans=None, ask=None):
-    """Replays `tasks` ([(build, batch dir, worker, recording)]), started in their order, `jobs` at a time or as many as `ask` hears from the board (elastic_pool.py); ({task: output file}, what was asked)."""
+    """Replays `tasks` ([(build, batch dir, worker, recording)]), started in their order, `jobs` at a time or as many as `ask` hears from the board (elastic_pool.py); {task: output file}. What was asked of the board is kept in `work`/lease.json."""
     def replay(task):
         build, batch, worker, recording = task
         folder = os.path.join(work, build, os.path.basename(os.path.normpath(batch))); os.makedirs(folder, exist_ok=True)
         return replay_one(bundles[build], readings, recording, os.path.join(folder, f'replay-{worker}.json'), plans)
     outputs, lease = elastic_pool.run(tasks, replay, jobs, ask=ask, afterwards=SCORING)      # a failed replay raises here, and ends the pass
-    return {task[:3]: output for task, output in outputs.items()}, lease
+    if ask: loop.write_json(os.path.join(work, LEASE), lease)
+    return {task[:3]: output for task, output in outputs.items()}
 
 
 def recorded_work(batch, worker):
@@ -415,8 +416,7 @@ def replay_command(readings, out_dir, jobs, plans=None, only=None, ask=None):
     pairs = {build: batches for build, batches in pairs.items() if batches}      # a build with no recording to replay has no replayed reading
     bundles = {build: bundle_of(home, build) for build in pairs}
     tasks = [(build, batch, worker, recording) for build, batches in pairs.items() for batch, workers in batches.items() for worker, recording in workers.items()]
-    outputs, lease = run_replays(jobs, work, longest_first(tasks), bundles, readings, plans, ask)
-    if ask: loop.write_json(os.path.join(work, LEASE), lease)
+    outputs = run_replays(jobs, work, longest_first(tasks), bundles, readings, plans, ask)
     left = {build: rebuild_build(build, batches, outputs, work, os.path.join(replayed, build), index, readings, partial=bool(only)) for build, batches in pairs.items()}
     cut_file = os.path.join(replayed, CUT)
     if os.path.exists(cut_file): os.remove(cut_file)

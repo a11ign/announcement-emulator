@@ -541,6 +541,16 @@ class TheOrderAndTheWidthChangeNoResult(ARecordedPass):
             self.assertEqual(rp.mean_width(self.root), said)
 
 
+class TheReplaysReturnTheirOutputs(unittest.TestCase):
+    """A11-989: {task: output file} with or without a board; what was asked of one is a file in the work folder, not part of what is returned."""
+    def test_the_outputs_by_task_and_the_lease_kept_only_where_the_board_was_asked(self):
+        for ask in (None, lambda running, most, last: 1):
+            with tempfile.TemporaryDirectory() as work, mock.patch.object(rp, 'replay_one', lambda bundle, readings, recording, to, plans: to), mock.patch.object(rp.elastic_pool.time, 'sleep'):
+                outputs = rp.run_replays(1, work, [(top.A, '/readings/pages-000/', 0, 'recording.jsonl.gz')], {top.A: '/bundle'}, '/readings', ask=ask)
+                self.assertEqual(outputs, {(top.A, '/readings/pages-000/', 0): os.path.join(work, top.A, 'pages-000', 'replay-0.json')})
+                self.assertEqual(os.path.exists(os.path.join(work, rp.LEASE)), ask is not None)
+
+
 class TheCommandAsksOnlyUnderALease(unittest.TestCase):
     def asked_with(self, env, *args):
         seen = {}
