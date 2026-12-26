@@ -34,11 +34,11 @@ document, and nothing covered a frame of the page's own origin, which has no tar
 | stress shape, without the fix, with the probe | 1 | 2 | 0 on 160, heard on 159 |
 | stress shape, with the fix | 3 | 6 | 7 |
 | plain, `cdp.py` before frames of another site's own frames were asked | 2 | 4 | 7 |
-| plain, the final `cdp.py` | 1 | 2 | 7 |
+| plain, with those asked | 1 | 2 | 7 |
 
 No guard page (18113, 18137, 18179, 18502, 18510, 18609) lost a unit in any of them. No line saying a page or frame could not be listened on was found in the logs of the readings with the fix.
 
-The stress shape with the fix was read with `cdp.py` as it was before two checks of one document were merged into one (`checking`) and before the frames of another site's own frames were asked. Only the last pass ran those two changes; after it, one more changed what is printed for a frame that runs no listener (18104 has none).
+Not all readings ran the final `cdp.py`. The stress shape with the fix was read before two checks of one document were merged into one (`checking`), before the frames inside a frame of another site were asked, and before a frame that runs no listener was said; the first two plain passes before the last two of these; the last pass before the last (18104 has no such frame).
 
 ## Not established, and not checked
 
