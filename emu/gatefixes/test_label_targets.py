@@ -46,7 +46,7 @@ class WhatChromiumLeavesOutIsPassedOver(unittest.TestCase):
     def test_a_target_not_in_the_tree_before_the_label(self):
         self.assertFalse(always_reports_its_name(NOT_IN_TREE, TEXT_LABEL))
 
-    def test_a_target_dropped_from_the_tree_the_emulator_was_given(self):      # the sweep drops `aria-hidden` nodes and renumbers nothing (predict.without_aria_hidden)
+    def test_a_target_dropped_from_the_tree_the_emulator_was_given(self):      # the sweep drops `aria-hidden` nodes and renumbers nothing (predictor/trees.py `without_aria_hidden`)
         self.assertFalse(always_reports_its_name(DROPPED, TEXT_LABEL))
 
     def test_the_control_itself_before_its_labels(self):

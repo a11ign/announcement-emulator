@@ -6,7 +6,7 @@ The recording is of sample-suite/tests/misses/focusable-articles.spec.ts: a feed
 `--report-focus`, so that each replay says which it is. The replay needs the emulator's virtualenv and NVDA's source, as test_replay.py's do."""
 import unittest
 
-import predict
+from predictor.predictor import Predictor
 from test_lost_events import Predicting, focus, page_tree
 from test_node_loss import node
 from test_replay import HAVE, replay
@@ -51,7 +51,7 @@ class ACardTheTreeShowedFirst(Predicting):
     """No NVDA: the predictor runs on the stand-ins of `test_node_loss.py`, and `speak` is one that says nothing and records a stop only where `stop_if_silent` asks for one, as `Predictor.speak` does of a move NVDA
     says nothing on. `tries` counts how often the card was given to `speak` as a focus move."""
     def told(self, role, report_focus=True):
-        self.predictor = predict.Predictor(self.records.append, report_focus=report_focus)
+        self.predictor = Predictor(self.records.append, report_focus=report_focus)
         stops = []; self.tries = 0
 
         def speak(cause, t, page, node, action, stop_if_silent=False, **kwargs):

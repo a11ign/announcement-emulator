@@ -1,11 +1,11 @@
 """A11-991: a page that loads more as the focus scrolls it holds a larger set by the time the tree is read than it did when NVDA spoke. The page counts the elements of the focused element's kind at the focus
-(cdp.py `LISTENER`, `ofKind`), and the move is told with the set as it was then (predict.py `set_as_at_focus`).
+(page_script.py `LISTENER`, `ofKind`), and the move is told with the set as it was then (predictor/as_at_focus.py `set_as_at_focus`).
 
 The recording is of sample-suite/tests/misses/a11-991-set-at-focus.spec.ts: a made-up feed of three `<article tabindex="0">`, whose third scrolls the page as it takes the focus, with three more arriving 150 ms later.
 The replay needs the emulator's virtualenv and NVDA's source, as test_replay.py's do."""
 import unittest
 
-import predict
+from predictor import as_at_focus
 from test_node_loss import node
 from test_replay import HAVE, replay
 
@@ -30,7 +30,7 @@ def feed(t, items, size, ms=10, holder_size=None):
 def told(trees, snap, of_kind=3, tag='li'):
     """`(position, size, the list's size)` the third item is told with, for a focus at time 100 that counted `of_kind` elements."""
     event = {'t': 100, 'tag': tag, **({} if of_kind is None else {'ofKind': of_kind})}
-    out, item = predict.set_as_at_focus(trees, snap, snap['nodes'][4], event)
+    out, item = as_at_focus.set_as_at_focus(trees, snap, snap['nodes'][4], event)
     return item['posInSet'], item['setSize'], out['nodes'][1]['setSize']
 
 

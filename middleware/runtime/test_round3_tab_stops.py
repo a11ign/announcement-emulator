@@ -5,13 +5,15 @@
 * `off screen on focus` (independent.co.uk 84, healthcare.gov 16, and six pages with 6 to 8): `focused_on` set `offscreen: False` on every focused node, on the ground that the browser scrolls a focused element into view.
   A link it cannot scroll to (left of the page, in a box fixed beyond the window, in a clipped container) stays off the screen, and NVDA says so.
 
-The rules of `predict.py` run with nothing built (the first two classes). The replay needs the emulator's virtualenv and NVDA's source, as test_replay.py's do: the page is made up
+The rules of the predictor run with nothing built (the first two classes). The replay needs the emulator's virtualenv and NVDA's source, as test_replay.py's do: the page is made up
 (sample-suite/pages/misses/round3-tab-stops.html) and the strings are NVDA's own for the shapes the fleet's records show (the same shapes as ucas.com's stops 40 and 43)."""
 import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor import as_at_focus, off_screen
+from predictor import names as predictor_names
+from predictor import trees as predictor_trees
 from test_focus_trees import Moving
 from test_lost_events import focus, focused, page_tree
 from test_node_loss import node
@@ -27,7 +29,7 @@ def tree_of(*nodes, focus_ix=0, t=1, ms=1):
     """A tree of buttons under one document, the focus where the tree says it is."""
     snap = page_tree(t)
     snap['nodes'] = [dict(snap['nodes'][0], childrenIx=[n['ix'] for n in nodes]), *nodes]
-    return predict.index_children(dict(snap, focusIx=focus_ix, ms=ms))
+    return predictor_trees.index_children(dict(snap, focusIx=focus_ix, ms=ms))
 
 
 class TheNodeThatTakesTheFocus(unittest.TestCase):
@@ -35,37 +37,37 @@ class TheNodeThatTakesTheFocus(unittest.TestCase):
         self.snap = tree_of(button(1, 'Save', state={'focused': True}), button(2, '', state={'offscreen': True}), focus_ix=1)
 
     def test_it_is_on_the_screen_where_nothing_says_that_the_browser_could_not_scroll_to_it(self):
-        moved = predict.focused_on(self.snap, self.snap['nodes'][2])
+        moved = as_at_focus.focused_on(self.snap, self.snap['nodes'][2])
         self.assertFalse(moved['nodes'][2]['state']['offscreen'])
 
     def test_it_is_off_the_screen_where_the_browser_could_not_scroll_to_it(self):
-        moved = predict.focused_on(self.snap, self.snap['nodes'][2], offscreen=True)
+        moved = as_at_focus.focused_on(self.snap, self.snap['nodes'][2], offscreen=True)
         self.assertTrue(moved['nodes'][2]['state']['offscreen'])
         self.assertEqual([bool(n['state'].get('focused')) for n in moved['nodes']], [False, False, True])
 
     def test_it_has_the_name_the_browser_gave_it_and_no_other_node_has(self):
-        moved = predict.focused_on(self.snap, self.snap['nodes'][2], name='Cancel')
+        moved = as_at_focus.focused_on(self.snap, self.snap['nodes'][2], name='Cancel')
         self.assertEqual([n['name'] for n in moved['nodes']], ['Courses', 'Save', 'Cancel'])
         self.assertEqual(self.snap['nodes'][2]['name'], '')      # the snapshot itself is not changed
 
     def test_it_keeps_the_name_the_tree_gave_it_where_none_is_given(self):
-        moved = predict.focused_on(self.snap, self.snap['nodes'][1])
+        moved = as_at_focus.focused_on(self.snap, self.snap['nodes'][1])
         self.assertEqual(moved['nodes'][1]['name'], 'Save')
 
 
 class TheNameOfAnElementThatHasTheFocus(unittest.TestCase):
     def test_a_node_the_tree_read_with_no_name_is_named_by_what_the_browser_said_of_the_element(self):
-        self.assertEqual(predict.named_on_focus(None, button(1, ''), {'axName': 'Featured Favourite this event'}), 'Featured Favourite this event')
+        self.assertEqual(predictor_names.named_on_focus(None, button(1, ''), {'axName': 'Featured Favourite this event'}), 'Featured Favourite this event')
 
     def test_a_name_that_is_not_text_is_no_name(self):
-        self.assertIsNone(predict.named_on_focus(None, button(1, ''), {'axName': 7}))
+        self.assertIsNone(predictor_names.named_on_focus(None, button(1, ''), {'axName': 7}))
 
     def test_a_node_the_tree_named_keeps_its_name(self):
-        self.assertIsNone(predict.named_on_focus(None, button(1, 'Save'), {'axName': 'Save as'}))
+        self.assertIsNone(predictor_names.named_on_focus(None, button(1, 'Save'), {'axName': 'Save as'}))
 
     def test_a_browser_that_said_no_name_or_nothing_gives_none(self):
         for event in ({'axName': ''}, {'axName': '  '}, {}, {'axIgnored': ['notRendered']}, None):
-            self.assertIsNone(predict.named_on_focus(None, button(1, ''), event), event)
+            self.assertIsNone(predictor_names.named_on_focus(None, button(1, ''), event), event)
 
 
 class TheTreesAroundAMove(unittest.TestCase):
@@ -77,18 +79,18 @@ class TheTreesAroundAMove(unittest.TestCase):
 
     def test_a_node_off_the_screen_before_and_after_with_nothing_else_moved_is_one_the_browser_could_not_scroll_to(self):
         trees = self.trees((True, True), (True, True))
-        self.assertTrue(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertTrue(off_screen.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_a_node_the_browser_scrolled_to_is_on_the_screen_where_the_tree_read_before_the_move_has_it_off(self):
         trees = self.trees((True, True), (False, True))
-        self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertFalse(off_screen.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_a_node_off_the_screen_in_both_but_with_another_come_into_view_between_them_is_taken_as_on_it(self):
         """The page was scrolled (the tree does not say where to, only which nodes are in the viewport; A11-208: the tree read after later stops has the page scrolled past the node): nothing says that the browser could not bring this node."""
-        self.assertFalse(predict.stays_off_screen(*self.args((True, True), (True, False))))
+        self.assertFalse(off_screen.stays_off_screen(*self.args((True, True), (True, False))))
 
     def test_a_node_off_the_screen_in_both_but_with_another_gone_from_the_view_between_them_is_taken_as_on_it(self):
-        self.assertFalse(predict.stays_off_screen(*self.args((True, False), (True, True))))
+        self.assertFalse(off_screen.stays_off_screen(*self.args((True, False), (True, True))))
 
     def args(self, before, after):
         trees = self.trees(before, after)
@@ -96,16 +98,16 @@ class TheTreesAroundAMove(unittest.TestCase):
 
     def test_a_node_on_the_screen_is_not_off_it(self):
         trees = self.trees((False, True), (False, True))
-        self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertFalse(off_screen.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_a_move_with_no_tree_before_it_or_none_after_it_is_taken_as_on_the_screen(self):
         trees = self.trees((True, True), (True, True))
-        self.assertFalse(predict.stays_off_screen(trees[1:], trees[1]['nodes'][1], {'t': 10, 'backendNodeId': 1}))      # no tree is in force: the only one was read after the move
-        self.assertFalse(predict.stays_off_screen(trees[:1], trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))      # no tree was read after it
+        self.assertFalse(off_screen.stays_off_screen(trees[1:], trees[1]['nodes'][1], {'t': 10, 'backendNodeId': 1}))      # no tree is in force: the only one was read after the move
+        self.assertFalse(off_screen.stays_off_screen(trees[:1], trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))      # no tree was read after it
 
     def test_a_node_a_tree_does_not_have_is_taken_as_on_the_screen(self):
         trees = self.trees((True, True), (True, True))
-        self.assertFalse(predict.stays_off_screen(trees, dict(trees[0]['nodes'][1], uid=99), {'t': 10, 'backendNodeId': 1}))
+        self.assertFalse(off_screen.stays_off_screen(trees, dict(trees[0]['nodes'][1], uid=99), {'t': 10, 'backendNodeId': 1}))
 
 
 class AControlItsContainersClipAway(unittest.TestCase):
@@ -115,7 +117,7 @@ class AControlItsContainersClipAway(unittest.TestCase):
         clip = lambda clipped: {'clippedBy': 7} if clipped else {}
         return [tree_of(button(1, 'Link', **clip(clipped)), button(2, 'Beside', state={'offscreen': True} if off else {}), t=t) for t, clipped, off in ((1, before, scrolled), (200, after, False))]
 
-    def told_off_screen(self, trees): return predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1})
+    def told_off_screen(self, trees): return off_screen.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1})
 
     def test_it_is_off_the_screen_when_it_takes_the_focus_though_the_page_was_scrolled(self):
         self.assertTrue(self.told_off_screen(self.trees(True, True)))
@@ -128,25 +130,25 @@ class AControlItsContainersClipAway(unittest.TestCase):
     def test_one_in_a_list_that_scrolled_between_the_trees_is_not_said_to_be_off_it(self):
         """Three Tabs through a list of one line: the second item is below it in the tree read before and above it in the one read after."""
         trees = [tree_of(button(1, 'Item 2', clippedBy=7, location={'top': top}), t=t) for t, top in ((1, 30), (200, -30))]
-        self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertFalse(off_screen.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_what_happens_to_another_node_of_the_box_says_nothing_of_it(self):
         """A skip link that the same box shows while it has the focus, and clips once it has not."""
         trees = [tree_of(button(1, 'Link', clippedBy=7, location={'top': 30}), button(2, 'Skip', **extra), t=t) for t, extra in ((1, {}), (200, {'clippedBy': 7}))]
-        self.assertTrue(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertTrue(off_screen.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_one_a_shut_box_holds_is_off_the_screen_though_the_browser_scrolled_it_within_that_box(self):
         """motherjones.com's drawer, 280 by 0: Chromium moves the link that takes the focus to the drawer's top, where it is still not to be seen."""
         trees = [tree_of(button(1, 'Guns', clippedBy=7, clippedShut=True, location={'top': top}), t=t) for t, top in ((1, 376), (200, 37))]
-        self.assertTrue(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertTrue(off_screen.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_one_that_another_box_clips_in_the_second_tree_is_not_said_to_be_off_it(self):
         trees = [tree_of(button(1, 'Link', clippedBy=box), t=t) for t, box in ((1, 7), (200, 8))]
-        self.assertFalse(predict.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertFalse(off_screen.stays_off_screen(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_a_move_to_it_waits_for_the_tree_that_shows_whether_it_was_uncovered(self):
         trees = self.trees(True, True)[:1]
-        self.assertTrue(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertTrue(off_screen.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
 
 class AMoveIsSpokenWithWhatTheFocusStyleDraws(Moving):
@@ -213,8 +215,8 @@ class WhatAFocusStyleDraws(unittest.TestCase):
         """The names of a link holding a title and an arrow (U+FAF8), and of the link after it, once it has taken the focus showing `drawn`."""
         nodes = [dict(node(1, 'link', 'Data \ufaf8'), childrenIx=[2, 3]), node(2, 'staticText', 'Data', backendId=2), node(3, 'staticText', '\ufaf8'), dict(node(4, 'link', 'More \ufaf8'), childrenIx=[5]), node(5, 'staticText', '\ufaf8')]
         for n in nodes: n['nameFrom'] = 'contents'
-        snap = predict.index_children({'nodes': nodes, 'focusIx': 1})
-        return [n['name'] for n in predict.redrawn(snap, snap['nodes'][0], drawn)['nodes']]
+        snap = predictor_trees.index_children({'nodes': nodes, 'focusIx': 1})
+        return [n['name'] for n in predictor_names.redrawn(snap, snap['nodes'][0], drawn)['nodes']]
 
     def test_the_character_shown_as_it_took_the_focus_is_the_one_said(self):
         self.assertEqual(self.card('\ufaf7'), ['Data \ufaf7', 'Data', '\ufaf7', 'More \ufaf8', '\ufaf8'])
@@ -223,7 +225,7 @@ class WhatAFocusStyleDraws(unittest.TestCase):
         """The names once a link holding the static texts `held`, each (name, whether an element is behind it), has taken the focus showing `drawn`."""
         texts = [dict(node(i, 'staticText', name, **({'backendId': i} if real else {})), nameFrom='contents') for i, (name, real) in enumerate(held, 2)]
         nodes = [dict(node(1, 'link', ' '.join(name for name, _ in held)), childrenIx=[t['ix'] for t in texts], nameFrom='contents'), *texts]
-        return [n['name'] for n in predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], drawn)['nodes']][1:]
+        return [n['name'] for n in predictor_names.redrawn(predictor_trees.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], drawn)['nodes']][1:]
 
     def test_a_character_of_the_pages_own_text_is_left_as_it_is(self):
         self.assertEqual(self.names('\ue001', ('\u4e2d', True), ('x', True)), ['\u4e2d', 'x'], 'a hidden icon is not taken for a real character')
@@ -232,12 +234,12 @@ class WhatAFocusStyleDraws(unittest.TestCase):
     def test_a_character_the_pages_own_words_have_too_is_left_as_it_is_where_no_name_holds_both(self):
         """A card named by nothing: a sentence with an arrow in it, and an icon drawing the same arrow."""
         nodes = [dict(node(1, 'generic'), childrenIx=[2, 3]), dict(node(2, 'staticText', 'Step 1 \u2192 2', backendId=2), nameFrom='contents'), dict(node(3, 'staticText', '\u2192'), nameFrom='contents')]
-        new = predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], '\u2197')
+        new = predictor_names.redrawn(predictor_trees.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], '\u2197')
         self.assertEqual([n['name'] for n in new['nodes']][1:], ['Step 1 \u2192 2', '\u2192'])
 
     def test_a_name_the_author_gave_is_not_changed_by_what_is_drawn(self):
         nodes = [dict(node(1, 'link', 'Next \u2192'), childrenIx=[2], nameFrom='attribute'), dict(node(2, 'staticText', '\u2192'), nameFrom='contents')]
-        new = predict.redrawn(predict.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], '\u2197')
+        new = predictor_names.redrawn(predictor_trees.index_children({'nodes': nodes, 'focusIx': 1}), nodes[0], '\u2197')
         self.assertEqual([n['name'] for n in new['nodes']], ['Next \u2192', '\u2197'])
 
     def test_one_drawn_character_that_would_become_two_is_left_as_it_is(self):
@@ -247,7 +249,7 @@ class WhatAFocusStyleDraws(unittest.TestCase):
         link = dict(node(1, 'link'), uid=7)
         for focus_ix, drawn in ((1, ''), (0, '\ufaf7')):
             snap = {'nodes': [node(0, 'rootWebArea'), link], 'focusIx': focus_ix}
-            self.assertEqual(predict.drawn_on_focus(snap, link, {'drawn': '\ufaf7'}), drawn, focus_ix)
+            self.assertEqual(predictor_names.drawn_on_focus(snap, link, {'drawn': '\ufaf7'}), drawn, focus_ix)
 
     def test_the_tree_stands_where_it_cannot_be_told_which_is_which(self):
         for drawn in ('', '\ufaf7\ufaf7', '\ufaf8'):
@@ -382,10 +384,10 @@ class AMoveThatWaitsForTheScroll(Moving):
 class TheNameOfTheFocusInALaterTree(unittest.TestCase):
     def test_a_focused_node_the_tree_read_with_none_is_named_and_no_other_is(self):
         snap = tree_of(button(1, ''), button(2, ''), button(3, 'Own'), focus_ix=1)
-        named = predict.named_while_focused(snap, snap['nodes'][1]['uid'], 'Fav')
+        named = predictor_names.named_while_focused(snap, snap['nodes'][1]['uid'], 'Fav')
         self.assertEqual([n['name'] for n in named['nodes'][1:]], ['Fav', '', 'Own'])
-        self.assertIs(predict.named_while_focused(snap, snap['nodes'][2]['uid'], 'Fav'), snap)      # the focus is not on it
-        self.assertIs(predict.named_while_focused(snap, snap['nodes'][3]['uid'], 'Fav'), snap)      # named by the tree
+        self.assertIs(predictor_names.named_while_focused(snap, snap['nodes'][2]['uid'], 'Fav'), snap)      # the focus is not on it
+        self.assertIs(predictor_names.named_while_focused(snap, snap['nodes'][3]['uid'], 'Fav'), snap)      # named by the tree
 
 
 class TheWaitForTheScroll(unittest.TestCase):
@@ -395,23 +397,23 @@ class TheWaitForTheScroll(unittest.TestCase):
 
     def test_a_move_to_a_node_off_the_screen_waits_for_a_tree_read_a_scroll_after_it(self):
         trees = self.trees(True, 16)
-        self.assertTrue(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertTrue(off_screen.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_it_waits_no_longer_once_there_is_one(self):
         trees = self.trees(True, 16, 111)
-        self.assertFalse(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertFalse(off_screen.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_a_node_on_the_screen_has_nothing_to_wait_for(self):
         trees = self.trees(False, 16)
-        self.assertFalse(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertFalse(off_screen.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
     def test_a_move_whose_element_the_event_does_not_name_has_nothing_to_wait_for(self):
         trees = self.trees(True, 16)
-        self.assertFalse(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10}))
+        self.assertFalse(off_screen.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10}))
 
     def test_a_move_with_no_tree_in_force_has_nothing_to_wait_for(self):
         trees = self.trees(True, 16)[1:]
-        self.assertFalse(predict.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
+        self.assertFalse(off_screen.waits_for_scroll(trees, trees[0]['nodes'][1], {'t': 10, 'backendNodeId': 1}))
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")

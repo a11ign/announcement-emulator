@@ -3,7 +3,9 @@ load is swept from (18702's lists) and the tree a focus move is told from (18702
 import os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import predict
+from predictor import names, off_screen
+from predictor import keys as predictor_keys
+from predictor import trees as predictor_trees
 from test_lost_events import Predicting, focus, key, page_tree
 from test_node_loss import node
 from test_round3_tab_stops import button, tree_of
@@ -17,7 +19,7 @@ def read(t, scrolled_to, offscreen):
     return dict(tree_of(link, t=t), viewport={'pageX': 0, 'pageY': scrolled_to})
 
 
-def stays(*trees): return predict.stays_off_screen(list(trees), trees[0]['nodes'][1], MOVE)
+def stays(*trees): return off_screen.stays_off_screen(list(trees), trees[0]['nodes'][1], MOVE)
 
 
 class OffScreenAfterTheKeysHaveScrolledOn(unittest.TestCase):
@@ -46,7 +48,7 @@ def tree_at(t, *extra, **fields):
     snap = page_tree(t)
     link = node(1, 'link', 'Law', backendId=1)
     nodes = [dict(snap['nodes'][0], childrenIx=[1, *(n['ix'] for n in extra)]), link, *extra]
-    return predict.index_children(dict(snap, nodes=nodes, **fields))
+    return predictor_trees.index_children(dict(snap, nodes=nodes, **fields))
 
 
 MENU = node(2, 'list', 'Products', backendId=2)
@@ -59,13 +61,13 @@ class AMenuBesideTheButtonThatOpenedIt(unittest.TestCase):
         snap = page_tree(1)
         holder = node(1, 'genericContainer', '', backendId=1, childrenIx=[2, *(k['ix'] for k in kids)])
         nodes = [dict(snap['nodes'][0], childrenIx=[1]), holder, node(2, 'popUpButton', 'Products', backendId=2), *kids]
-        return predict.index_children(dict(snap, nodes=nodes, focusIx=2))
+        return predictor_trees.index_children(dict(snap, nodes=nodes, focusIx=2))
 
     def test_what_is_new_beside_the_focus_was_opened_there(self):
-        self.assertTrue(predict.opened_at_the_focus(self.shown(node(3, 'list', 'Menu', backendId=3)), self.shown()))
+        self.assertTrue(predictor_keys.opened_at_the_focus(self.shown(node(3, 'list', 'Menu', backendId=3)), self.shown()))
 
     def test_a_tree_with_nothing_new_has_opened_nothing(self):
-        self.assertFalse(predict.opened_at_the_focus(self.shown(), self.shown()))
+        self.assertFalse(predictor_keys.opened_at_the_focus(self.shown(), self.shown()))
 
 
 class TheTreeALoadIsSweptFrom(Predicting):
@@ -131,8 +133,8 @@ class AFocusMoveWhileATreeWasBeingRead(Predicting):
 
     def test_the_characters_the_element_showed_are_kept_over_a_read_that_began_first(self):
         snap, moved = tree_at(100, focusIx=1), {'t': 101, 'drawn': 'x'}
-        self.assertEqual(predict.drawn_on_focus(snap, snap['nodes'][1], moved), 'x')
-        self.assertEqual(predict.drawn_on_focus(snap, snap['nodes'][1], dict(moved, t=99)), '')
+        self.assertEqual(names.drawn_on_focus(snap, snap['nodes'][1], moved), 'x')
+        self.assertEqual(names.drawn_on_focus(snap, snap['nodes'][1], dict(moved, t=99)), '')
 
     def test_a_tree_whose_read_had_ended_waits_for_the_next(self):
         self.assertEqual(self.told_from(400, 200, focus_ix=1), [])

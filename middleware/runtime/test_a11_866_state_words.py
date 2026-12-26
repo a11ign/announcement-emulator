@@ -5,7 +5,8 @@ A button that was off the screen as the focus reached it is told after the page 
 import types, unittest
 
 from test_a11_845_live_off import convert, element
-import predict
+from predictor import as_at_focus
+from predictor.predictor import Predictor
 
 
 def link(href=None, tag='a', role='link', **properties):
@@ -42,7 +43,7 @@ FOCUS = {'t': 100, 'backendNodeId': 1}
 
 def told(before, after, event=FOCUS):
     """(the tree and the node) that tell a focus move made between the reads of `before` and `after`."""
-    return predict.not_yet_shut([before, after], after, after['nodes'][1], event)
+    return as_at_focus.not_yet_shut([before, after], after, after['nodes'][1], event)
 
 
 class ShutAfterTheFocus(unittest.TestCase):
@@ -67,7 +68,7 @@ class ShutAfterTheFocus(unittest.TestCase):
 
     def test_with_no_tree_before_the_move_the_answering_tree_stands(self):
         after = button_tree(200, 'disabled')
-        self.assertIs(predict.not_yet_shut([after], after, after['nodes'][1], FOCUS)[1], after['nodes'][1])
+        self.assertIs(as_at_focus.not_yet_shut([after], after, after['nodes'][1], FOCUS)[1], after['nodes'][1])
 
 
 def spoken(before, after, judged_at=FOCUS):
@@ -79,7 +80,7 @@ def spoken(before, after, judged_at=FOCUS):
 
     stub = types.SimpleNamespace(stats={}, report_focus=False, moves_heard=[], document_for=lambda *a: None, node_info=dict, speak=speak,
                                  read_from=lambda snap: heard.setdefault('trees', []).append(snap))
-    predict.Predictor.move_focus(stub, page, after, after['nodes'][1], 100, judged_at=judged_at)
+    Predictor.move_focus(stub, page, after, after['nodes'][1], 100, judged_at=judged_at)
     return heard
 
 

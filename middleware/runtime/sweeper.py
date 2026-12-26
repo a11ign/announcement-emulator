@@ -11,6 +11,9 @@ It boots an NVDA of its own, as the runtime does, and ends when its stdin does: 
 import atexit, json, os, queue, signal, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)      # `python -I sweeper.py` does not have it, and the predictor's modules are imported from it
+from predictor.nvda import SweepSession, boot_nvda
+from predictor.trees import with_parts, without_elements
 QUIT_WAIT, TERM_WAIT = 1.5, 0.5      # seconds a sweeper is given to end by itself, and then when told to; the middleware kills the runtime 3 s after it says quit (runtime.ts), and must find it gone
 SWEEP_GUARD = 900      # seconds one sweep job (the reading, the sweeps and a planned sweep) may take before its clock ends it. A last resort, far above the longest complete sweep found (108 s): what ends a walk is its step limit, or the walk is as long as the machine is fast (A11-816)
 SWEEP_WAIT = SWEEP_GUARD + 60      # seconds a sweep that was sent may take to answer before a drain stops waiting for it: its guard, checked only between steps (`sweep_snapshot`), and the first sweep also waits for the sweeper's own NVDA to boot
@@ -35,11 +38,11 @@ def plan_of(url, environ=os.environ):
 
 
 def sweep_snapshot(snap, modules):
-    """What a sweep of one tree finds: the worker's structure sweep over a page whose browser takes no key. `modules` has NVDA's side (`predict.boot_nvda`).
+    """What a sweep of one tree finds: the worker's structure sweep over a page whose browser takes no key. `modules` has NVDA's side (`predictor.nvda.boot_nvda`).
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md).
     A page that the read-through ended at its bottom (`repeatBottom`) and that has a link to its top that the page shows only once it is scrolled (`topLinks`, axtree.py) is read again with that link in the tree:
     on the fleet NVDA's reading scrolled the page to its end, the page showed the link, and it is the last of what the sweeps began from (A11-689).
-    Elements that a walk up from the end does not meet (`unmetWalkingUp`, predict.py `unmet_walking_up`) are not in a list that was walked that way (`as_walked_up`).
+    Elements that a walk up from the end does not meet (`unmetWalkingUp`, predictor/scrolling.py `unmet_walking_up`) are not in a list that was walked that way (`as_walked_up`).
     Every walk here ends on its step limit; all of them share one clock limit (`SWEEP_GUARD`), and `readThrough` says how the reading that the sweeps began from ended."""
     started = time.perf_counter()
     deadline = time.time() + SWEEP_GUARD
@@ -83,7 +86,6 @@ def as_walked_up(snap, modules, deadline, structure, marks, errors, plan=None):
     unmet = snap.get('unmetWalkingUp') or {}
     lists, again_marks, errors = dict(structure), {}, list(errors)
     for kind in [mark['type'] for mark in marks if mark['type'] in unmet and mark.get('forward') == 'tail']:
-        from predict import without_elements      # predict.py imports this module
         _, _, walker, _ = read_through_of(without_elements(snap, set(unmet[kind])), modules, deadline - time.time())      # from a read-through of its own, as `planned_sweep` is
         again, swept = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}))
         lists[WALK_LISTS[kind]] = again[WALK_LISTS[kind]]
@@ -99,7 +101,6 @@ def walk_mark(mark):
 
 def read_through_of(snap, modules, time_for_the_reading):
     """A page read from the top to where the worker's reading ends: the session of the tree, its document, the walker with the caret where the reading ended, and how it ended (`go_where_the_read_through_ends`)."""
-    from predict import SweepSession      # predict.py imports this module
     session = SweepSession(snap)
     doc = modules.livepage.LivePage(session=session); doc.b._initialScrollObj = None
     walker = modules.sweep.Walker(doc, modules.driver)
@@ -108,8 +109,7 @@ def read_through_of(snap, modules, time_for_the_reading):
 
 def with_top_links_shown(snap):
     """The tree with the links to the top of the page that the page shows once it is scrolled (`topLinks` of axtree.py `Converter.top_links`) in it, each under the node it was made for and before the sibling it goes before
-    (`predict.py with_parts`); the tree it is made from is not changed."""
-    from predict import with_parts      # predict.py imports this module
+    (predictor/trees.py `with_parts`); the tree it is made from is not changed."""
     parts = {}
     for found in snap['topLinks']:
         nodes = {node['ix']: node for node in found['nodes']}
@@ -149,7 +149,7 @@ class Sweeper:
 
     def send(self, ident, snap):
         """Asks for a sweep of a tree; False when the process takes no more."""
-        tree = {k: v for k, v in snap.items() if not k.startswith('_')}      # `_pos` and the like are index_children's (predict.py), made from the nodes, and many times their size
+        tree = {k: v for k, v in snap.items() if not k.startswith('_')}      # `_pos` and the like are index_children's (predictor/trees.py), made from the nodes, and many times their size
         line = json.dumps({'id': ident, 'snap': tree}, separators=(',', ':')) + '\n'
         self.sent[ident] = time.monotonic()
         try: self.child.stdin.write(line); self.child.stdin.flush()
@@ -224,12 +224,10 @@ def read_input(take, ended, wait):
 
 def main():
     signal.signal(signal.SIGTERM, leave)
-    sys.path.insert(0, HERE)
     import import_trace; import_trace.install()      # first, as main.py does: what this process reads from the bundle is traced too
     protocol = os.fdopen(os.dup(1), 'w', buffering=1, encoding='utf-8'); os.dup2(2, 1); sys.stdout = sys.stderr      # nothing NVDA prints may be taken for a result
     inbox = queue.Queue(); read_input(inbox.put, lambda: inbox.put(None), CHILD_END_WAIT)      # before the boot: a runtime that is killed meanwhile is heard
-    import predict
-    modules = predict.boot_nvda()
+    modules = boot_nvda()
     def answer(line): protocol.write(line); protocol.flush()
     try: serve(iter(inbox.get, None), answer, lambda snap: sweep_snapshot(snap, modules))
     except BrokenPipeError: leave()      # the runtime has gone: there is no one to tell

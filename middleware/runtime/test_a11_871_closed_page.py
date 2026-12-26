@@ -128,7 +128,8 @@ class TheBrowsersSide(unittest.TestCase):
 
 PAGES = """import copy, json, os, sys, time, weakref
 sys.path.insert(0, '.')
-import predict
+from predictor import trees
+from predictor.predictor import Predictor
 
 FIXTURE = json.load(open(sys.argv[1]))
 ROOT, LINK = FIXTURE['nodes'][0], next(n for n in FIXTURE['nodes'] if n['role'] == 'link')
@@ -140,7 +141,7 @@ def made(page, nodes, t):
     return {**{k: v for k, v in FIXTURE.items() if k != 'nodes'}, 'nodes': [root, *links], 'focusIx': 1, 'sel': None, 't': t, 'page': page, 'url': f'http://fixture.invalid/{page}', 'ms': 1}
 
 def event(snap, t, e, **more):
-    url = predict.address_of(snap)
+    url = trees.address_of(snap)
     return {'e': e, 't': t, 'page': snap['page'], 'url': url, 'pageUrl': url, **more}
 
 def move(snap, t, name=None):
@@ -154,7 +155,7 @@ def idle(predictor):
 """
 
 HOLDS = PAGES + """
-predictor = predict.Predictor(lambda record: None, sweeps=False)
+predictor = Predictor(lambda record: None, sweeps=False)
 first, second = made(0, 5, 1000), made(1, 5, 1100)
 for snap in (second, first):
     predictor.on_snapshot(snap); predictor.on_page_event(move(snap, snap['t'] + 10))
@@ -176,7 +177,7 @@ print(json.dumps({'waiting': waiting['pages'], 'state': state['pages'], 'after':
 SAME = PAGES + """
 def run(closes):
     records = []
-    predictor = predict.Predictor(records.append, sweeps=False)
+    predictor = Predictor(records.append, sweeps=False)
     def close(page, t):
         if closes: predictor.on_page_event(closed(page, t))
     told, late, lost, held = (made(n, 5, 1000 * (n + 1)) for n in range(4))
@@ -196,7 +197,7 @@ print(json.dumps({'released': [with_closes[0], without[0]], 'records': [with_clo
 
 RELAUNCH = PAGES + """
 records = []
-predictor = predict.Predictor(records.append, sweeps=False)
+predictor = Predictor(records.append, sweeps=False)
 snap = made(0, 5, 1000)
 predictor.on_snapshot(snap)
 predictor.on_page_event(event(snap, 1010, 'observe', dialogs=[], errors=[], frameDialogs=[], shared={'open': [{'id': 1, 'role': 'dialog', 'name': 'Sign up', 'modal': True, 'focusInside': False, 'trigger': 'load'}], 'closed': []}))
@@ -205,7 +206,7 @@ print(json.dumps([e['name'] for r in records if r['kind'] == 'dialogs' for e in 
 """
 
 UNTOLD = PAGES + """
-predictor = predict.Predictor(lambda record: None, sweeps=False)
+predictor = Predictor(lambda record: None, sweeps=False)
 predictor.on_snapshot(made(0, 5, 1000)); predictor.on_page_event(closed(0, 1010))
 def fails(page): raise RuntimeError('cannot be told')
 predictor.tell_dialogs = fails
@@ -221,7 +222,7 @@ def resident():
     with open('/proc/self/statm') as f: return int(f.read().split()[1]) * os.sysconf('SC_PAGE_SIZE')
 
 NODES, sweeping = int(sys.argv[2]), sweeper.Sweeper() if sys.argv[3] == 'sweeps' else None
-predictor = predict.Predictor(lambda record: None, sweeps=bool(sweeping), sweep_with=sweeping)
+predictor = Predictor(lambda record: None, sweeps=bool(sweeping), sweep_with=sweeping)
 after = {}
 try:
     for n in range(100):

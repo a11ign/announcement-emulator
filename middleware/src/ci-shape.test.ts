@@ -792,7 +792,7 @@ function askedOfChange(step: Step, changed: string[], env: Record<string, string
 
 const KEEP_INPUT_FILES = ["pins.env", "middleware/bundle/keep/darwin-arm64.txt", "middleware/bundle/keep/nvda-system-tests.txt", "middleware/bundle/trace.sh", "middleware/bundle/keep.py",
   "middleware/bundle/compare_bundles.py", "middleware/runtime/import_trace.py"];
-const ORDINARY_FILES = ["middleware/src/format.ts", "middleware/runtime/predict.py", "middleware/bundle/lean.py", "middleware/bundle/build.sh", "docs/pins.env"];
+const ORDINARY_FILES = ["middleware/src/format.ts", "middleware/runtime/predictor/predictor.py", "middleware/bundle/lean.py", "middleware/bundle/build.sh", "docs/pins.env"];
 
 test("A11-836: the plan job says a change of a pin, a keep list or the trace tool decides the keep lists, and an ordinary source change does not", () => {
   const step = stepOf(SPIKE, "mode", "keep");

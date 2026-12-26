@@ -6,7 +6,9 @@ import os, queue, sys, threading, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import main, predict
+import main
+from predictor import lost_events as predictor_lost_events
+from predictor.predictor import Predictor
 from test_node_loss import StandInNvda, node, tree
 
 
@@ -27,7 +29,7 @@ class Predicting(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def hear(self, *events):
         for event in events: self.predictor.on_page_event(event)
@@ -282,7 +284,7 @@ class SweepsAndTheTreeReader(Predicting):
         self.hear(report(now * 1000))
         self.assertFalse(self.predictor.awaiting_tree(now))
         self.hear(key(now * 1000))
-        self.assertFalse(self.predictor.awaiting_tree(now + predict.AWAIT_TREE_MS / 1000 + 1))
+        self.assertFalse(self.predictor.awaiting_tree(now + predictor_lost_events.AWAIT_TREE_MS / 1000 + 1))
 
 
 class TheDrain(unittest.TestCase):

@@ -5,7 +5,7 @@ The stand-ins of test_acted_state.py list names without states, so these look at
 import os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import predict
+from predictor.predictor import Predictor
 from test_empty_load_sweep import snapshot, root
 from test_form_fields_links import StandInThatListsFormFields
 from test_node_loss import node
@@ -34,7 +34,7 @@ class TheStateTheFirstKeySet(StandInThatListsFormFields):
             self.swept.append(walker.snap)
             return listed(walker, deadline, leaf_walks)
         stand_in.structure_sweep = structure_sweep
-        self.predictor = predict.Predictor(lambda record: None)
+        self.predictor = Predictor(lambda record: None)
 
     def states_swept(self, *snaps):
         """The states of each button of the one tree the `load` is swept from."""

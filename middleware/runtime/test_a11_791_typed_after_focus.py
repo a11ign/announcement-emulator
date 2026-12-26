@@ -1,12 +1,14 @@
 """A11-791: a field's click is told as the tree held it when the test typed, and not as a tree read across the typing holds it (P1).
 
 The worker reads a field's words before it types into it (`focusBefore`); a test types its first key 7 to 79 ms after the focus, and a tree takes 130 to 300 ms to read. The tree in force at `page.last` when the focus is answered
-may therefore be one whose read ended after the key: it holds the field with what was typed (`123456`) and what the page made of it (`invalid entry`). Pure tests of predict.py `typed_after` and `before_typing` on small trees."""
+may therefore be one whose read ended after the key: it holds the field with what was typed (`123456`) and what the page made of it (`invalid entry`). Pure tests of predictor/keys.py `typed_after` and `before_typing` on small trees."""
 import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor import as_at_focus, keys
+from predictor import page as predictor_page
+from predictor.predictor import Predictor
 
 FIELD = 7      # the field's DOM node, as the browser numbers it
 
@@ -19,45 +21,45 @@ def tree(t, ms, value='', invalid=False, with_field=True):
 
 def focus(t=1000): return {'e': 'focusin', 't': t, 'backendNodeId': FIELD, 'tag': 'input'}
 def value(pair): return pair[1]['value']
-def answer(trees, snap, key=1039): return predict.before_typing(list(trees), snap, snap['nodes'][1], focus(), key)      # (the tree that answers, the field's node in it)
+def answer(trees, snap, key=1039): return as_at_focus.before_typing(list(trees), snap, snap['nodes'][1], focus(), key)      # (the tree that answers, the field's node in it)
 
 
 def key(t, page=3, **more): return dict({'e': 'keydown', 'page': page, 't': t, 'key': '1', 'at': {'editable': True}}, **more)
 def move(t, page=3, **more): return dict({'e': 'focusin', 'page': page, 't': t}, **more)
 def noted(*events):
     typed = {}
-    for e in events: predict.note_typed(typed, e)
+    for e in events: keys.note_typed(typed, e)
     return typed
 
 
 class TypedAfter(unittest.TestCase):
     def test_the_first_key_after_the_focus_is_the_one(self):
-        self.assertEqual(predict.typed_after(noted(move(1000), key(1039), key(1060)), move(1000)), 1039)
+        self.assertEqual(keys.typed_after(noted(move(1000), key(1039), key(1060)), move(1000)), 1039)
 
     def test_a_key_that_is_not_typing_is_not_noted(self):
         for e in (key(1039, key='Tab'), key(1039, ctrl=True), key(1039, at={'editable': False}), key(1039, at=None)):
             with self.subTest(e=e):
-                self.assertIsNone(predict.typed_after(noted(move(1000), e), move(1000)))
+                self.assertIsNone(keys.typed_after(noted(move(1000), e), move(1000)))
 
     def test_a_key_after_another_focus_move_is_not_this_ones(self):
-        self.assertIsNone(predict.typed_after(noted(move(1000), move(1040), key(1060)), move(1000)))
-        self.assertEqual(predict.typed_after(noted(move(1000), move(1040), key(1060)), move(1040)), 1060)
+        self.assertIsNone(keys.typed_after(noted(move(1000), move(1040), key(1060)), move(1000)))
+        self.assertEqual(keys.typed_after(noted(move(1000), move(1040), key(1060)), move(1040)), 1060)
 
     def test_a_key_before_the_focus_is_not_looked_at(self):
-        self.assertIsNone(predict.typed_after(noted(key(900), move(1000)), move(1000)))
+        self.assertIsNone(keys.typed_after(noted(key(900), move(1000)), move(1000)))
 
     def test_another_page_or_none_is_none(self):
-        self.assertIsNone(predict.typed_after(noted(key(1039, page=4)), move(1000)))
-        self.assertIsNone(predict.typed_after({}, move(1000)))
+        self.assertIsNone(keys.typed_after(noted(key(1039, page=4)), move(1000)))
+        self.assertIsNone(keys.typed_after({}, move(1000)))
 
     def test_a_key_of_another_document_is_not_this_ones(self):
-        self.assertIsNone(predict.typed_after(noted(key(1039, doc='b')), move(1000, doc='a')))
-        self.assertEqual(predict.typed_after(noted(key(1039, doc='a')), move(1000, doc='a')), 1039)
-        self.assertEqual(predict.typed_after(noted(key(1039)), move(1000, doc='a')), 1039)      # a recording that does not name its document
+        self.assertIsNone(keys.typed_after(noted(key(1039, doc='b')), move(1000, doc='a')))
+        self.assertEqual(keys.typed_after(noted(key(1039, doc='a')), move(1000, doc='a')), 1039)
+        self.assertEqual(keys.typed_after(noted(key(1039)), move(1000, doc='a')), 1039)      # a recording that does not name its document
 
     def test_only_the_newest_events_of_a_page_are_kept(self):
-        typed = noted(*[key(1000 + n) for n in range(predict.TYPING_KEPT * 2)])
-        self.assertEqual(len(typed[3]), predict.TYPING_KEPT)
+        typed = noted(*[key(1000 + n) for n in range(keys.TYPING_KEPT * 2)])
+        self.assertEqual(len(typed[3]), keys.TYPING_KEPT)
 
 
 class BeforeTyping(unittest.TestCase):
@@ -105,7 +107,7 @@ class BeforeTyping(unittest.TestCase):
 class ThroughThePredictor(unittest.TestCase):
     """The predictor's own event path: `on_page_event` notes the keys, and `answer_focus` tells the move from what it noted."""
     def predictor(self, page):
-        p = predict.Predictor.__new__(predict.Predictor)
+        p = Predictor.__new__(Predictor)
         p.events = []; p.typed = {}; p.pages = {}; p.page_time = None; p.report_focus = False; p.refused_events = set(); p.heard = {}; p.moves_heard = []; p.key_times = {}
         p.stats = {'focusEvents': 0, 'earlierTreeFocus': 0}; p.told = []
         p.move_focus = lambda page, snap, node, t, **more: p.told.append(snap) or True
@@ -114,7 +116,7 @@ class ThroughThePredictor(unittest.TestCase):
 
     def answer_with(self, typed_events):
         before, late = tree(900, 90), tree(1000, 300, value='123456')
-        page = predict.Page(3); page.trees = [before, late]; page.last = late; page.first_read_end = 990; page.focus_uid = None
+        page = predictor_page.Page(3); page.trees = [before, late]; page.last = late; page.first_read_end = 990; page.focus_uid = None
         p = self.predictor(page)
         for e in typed_events: p.on_page_event(e)
         p.answer_focus(page, dict(focus(), page=3), final=True)

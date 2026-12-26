@@ -2,7 +2,8 @@
 `addScriptToEvaluateOnNewDocument` is answered after the new document is made, so that document has no listener unless the script is run again."""
 import contextlib, io, unittest
 
-import cdp
+import frame_listening
+import page_script
 from devtools import BROWSER_GONE, PAGE_CLOSED
 from test_cdp import reader
 
@@ -15,7 +16,7 @@ def attached():
     return c
 
 
-def listens(c): return [m for m in c.ws.sent if m['method'] == 'Runtime.evaluate' and m['params']['expression'] == cdp.LISTENER]
+def listens(c): return [m for m in c.ws.sent if m['method'] == 'Runtime.evaluate' and m['params']['expression'] == page_script.LISTENER]
 
 
 def answer(c, message, error=None):
@@ -51,8 +52,8 @@ class ListenerAcrossANavigation(unittest.TestCase):
         c = attached()
         said = io.StringIO()
         with contextlib.redirect_stderr(said):
-            for n in range(cdp.LISTEN_TRIES): answer(c, listens(c)[n], NAVIGATED)
-        self.assertEqual(len(listens(c)), cdp.LISTEN_TRIES)
+            for n in range(frame_listening.LISTEN_TRIES): answer(c, listens(c)[n], NAVIGATED)
+        self.assertEqual(len(listens(c)), frame_listening.LISTEN_TRIES)
         self.assertIn('could not be listened on', said.getvalue())
 
 

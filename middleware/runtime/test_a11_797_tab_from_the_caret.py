@@ -13,11 +13,11 @@ from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 
 RUN = """import json, sys
 sys.path.insert(0, '.')
-import predict
+from predictor.predictor import Predictor
 scenario = json.load(open(sys.argv[1]))
 records = []
-if scenario.get('noOverride'): predict.Predictor.tab_from_the_caret = lambda self, page, event: None      # the predictor as it was before A11-797, for what must not change
-predictor = predict.Predictor(records.append, sweeps=False, report_focus=scenario.get('reportFocus', False))
+if scenario.get('noOverride'): Predictor.tab_from_the_caret = lambda self, page, event: None      # the predictor as it was before A11-797, for what must not change
+predictor = Predictor(records.append, sweeps=False, report_focus=scenario.get('reportFocus', False))
 for kind, body in scenario['feed']:
     if kind == 'snap': predictor.on_snapshot(body)
     elif kind == 'settle': predictor.settle_events(body)

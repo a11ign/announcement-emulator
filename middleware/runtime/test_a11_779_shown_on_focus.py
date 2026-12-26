@@ -1,11 +1,11 @@
-"""A11-779: a stop the tree reads `invisible` only because it was read after a menu closed is not `invisible` when the page says it was shown as it took the focus (cdp.py `LISTENER`, `shown`).
+"""A11-779: a stop the tree reads `invisible` only because it was read after a menu closed is not `invisible` when the page says it was shown as it took the focus (page_script.py `LISTENER`, `shown`).
 
-Pure tests of predict.py `focused_on` and `shown_on_focus` on a small snapshot."""
+Pure tests of predictor/as_at_focus.py `focused_on` and `shown_on_focus` on a small snapshot."""
 import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor import as_at_focus
 
 
 def snapshot():
@@ -17,16 +17,16 @@ def snapshot():
 
 def states(shown):
     snap = snapshot()
-    out = predict.focused_on(snap, snap['nodes'][1], shown=shown)
+    out = as_at_focus.focused_on(snap, snap['nodes'][1], shown=shown)
     return {n['uid']: n['state'] for n in out['nodes']}
 
 
 class ShownOnFocus(unittest.TestCase):
     def test_only_a_page_that_says_shown_is_taken(self):
-        self.assertIs(predict.shown_on_focus({'shown': True}), True)
+        self.assertIs(as_at_focus.shown_on_focus({'shown': True}), True)
         for event in ({'shown': False}, {'shown': None}, {}, None):
             with self.subTest(event=event):
-                self.assertIsNone(predict.shown_on_focus(event))
+                self.assertIsNone(as_at_focus.shown_on_focus(event))
 
 
 class FocusedOn(unittest.TestCase):
@@ -45,7 +45,7 @@ class FocusedOn(unittest.TestCase):
 
     def test_a_node_the_snapshot_already_has_visible_is_not_touched(self):
         snap = snapshot(); snap['nodes'][1]['state'] = {'focusable': True}
-        out = predict.focused_on(snap, snap['nodes'][1], shown=True)
+        out = as_at_focus.focused_on(snap, snap['nodes'][1], shown=True)
         self.assertEqual(out['nodes'][1]['state'], {'focusable': True, 'focused': True, 'offscreen': False})
 
 

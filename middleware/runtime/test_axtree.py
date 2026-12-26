@@ -2,7 +2,8 @@
 The assertions are the node list `emu/ext2/tree.js` makes of the same pages (measured on 2026-10-24 by comparing the two, field by field), for the fields the emulator reads."""
 import gzip, json, os, re, unittest
 
-import axtree, cdp, incremental
+import axtree, incremental
+import page_script
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -29,7 +30,7 @@ class SignUp(unittest.TestCase):
         self.assertEqual(len(self.tree['nodes']), 30)
 
     def test_a_node_names_the_dom_node_the_browser_holds_for_it_and_a_node_with_no_element_names_none(self):
-        """The page's focus is matched to a node by this number (predict.py `match_focus`): the AX node's own `backendDOMNodeId`."""
+        """The page's focus is matched to a node by this number (predictor/matching.py `match_focus`): the AX node's own `backendDOMNodeId`."""
         with gzip.open(os.path.join(HERE, 'fixtures', 'devtools', 'signup.json.gz'), 'rt') as f: raw = json.load(f)
         backend = {n['name']['value']: n['backendDOMNodeId'] for n in raw['ax'] if n.get('role', {}).get('value') == 'link' and 'backendDOMNodeId' in n}
         self.assertEqual(find(self.tree, 'link', 'Home')['backendId'], backend['Home'])
@@ -556,7 +557,7 @@ class WhichBoxClips(unittest.TestCase):
 class WhatClipsIsWatched(unittest.TestCase):
     """A11-627: an incremental read keeps the boxes and styles of the last full one, so a change of any style `clipped_by` reads must ask for a full one: the probe's layout digest covers each that the restyle does not copy."""
     def test_every_style_read_is_copied_by_a_restyle_or_is_in_the_layout_digest(self):
-        digest = cdp.LISTENER[cdp.LISTENER.index('const boxesOf'):cdp.LISTENER.index('return {boxes, shadows, active}')]
+        digest = page_script.LISTENER[page_script.LISTENER.index('const boxesOf'):page_script.LISTENER.index('return {boxes, shadows, active}')]
         for style in set(axtree.STYLES) - set(incremental.COSMETIC):
             camel = re.sub(r'-(\w)', lambda m: m.group(1).upper(), style)
             self.assertIn(f'cs.{camel}', digest, style)

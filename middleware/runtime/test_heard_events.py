@@ -7,7 +7,7 @@ import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor.predictor import Predictor
 from test_lost_events import Predicting, key, focus, page_tree
 
 
@@ -25,7 +25,7 @@ class WhatThePagesGave(Predicting):
         self.predictor.on_snapshot(page_tree(100))
         self.hear(key(40, page=1), key(300, page=1))
         self.assertEqual([(h['t'], h['keys']) for h in self.predictor.finish()['heard']], [(40, 2)])
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
         self.hear(key(300, page=1))
         self.predictor.on_snapshot(page_tree(100))
         self.assertEqual([(h['t'], h['keys']) for h in self.predictor.finish()['heard']], [(100, 1)])

@@ -8,7 +8,9 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict, replay
+import replay
+from predictor import sweeps as predictor_sweeps
+from predictor.predictor import Predictor
 from test_replay import HAVE, replay_file
 
 FIXTURE = os.path.join(HERE, 'fixtures', 'node-loss', 'open-dialog.jsonl.gz')
@@ -65,7 +67,7 @@ class TheNamesOfAWalk(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def see(self, snapshot, *reports):
         for report in reports: self.predictor.on_page_event(report)
@@ -116,7 +118,7 @@ class TheNamesOfAWalk(StandInNvda):
         self.assertEqual([trigger for trigger, *_ in self.swept()], ['load', 'route'])
 
     def test_a_tree_the_limit_refused_is_refused_once_and_owes_no_name(self):
-        with mock.patch.object(predict, 'PAGE_SWEEP_LIMIT', 0):
+        with mock.patch.object(predictor_sweeps, 'PAGE_SWEEP_LIMIT', 0):
             self.see(tree(1), dialog_report(1))      # the dialog's alone: the load's state is not over, and a load is never refused
         self.assertEqual((self.swept(), self.predictor.skipped_sweeps, self.predictor.pending_sweeps), ([], 1, []))
         self.assertEqual([r['trigger'] for r in self.records if r['kind'] == 'sweep-skipped'], ['dialog'])

@@ -1,11 +1,12 @@
 """A11-971: a tab with no `aria-selected` is selected while it has the focus (18139), as Chromium has it (`AXNodeObject::IsSelected`).
 
-The tree of the move is read after the test's next Tab, so it calls the tab not selected. The converter marks the tabs the browser would select, and predict.py selects the marked one at the focus."""
+The tree of the move is read after the test's next Tab, so it calls the tab not selected. The converter marks the tabs the browser would select, and predictor/as_at_focus.py selects the marked one at the focus."""
 import json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import axtree, focus_tree, predict
+import axtree, focus_tree
+from predictor import as_at_focus
 from test_replay import HAVE, replay_file
 
 UNSELECTED = {}
@@ -34,7 +35,7 @@ def converted(*tabs, list_properties=(), partial=False):
 def selected_at_the_focus(snap):
     """`selected` of each tab in the tree the move onto the first one is told from."""
     first = next(n for n in snap['nodes'] if n['role'] == 'tab')
-    return [n['selected'] for n in predict.with_tab_selected(snap, first['uid'])['nodes'] if n['role'] == 'tab']
+    return [n['selected'] for n in as_at_focus.with_tab_selected(snap, first['uid'])['nodes'] if n['role'] == 'tab']
 
 
 class ATabTheFocusSelects(unittest.TestCase):

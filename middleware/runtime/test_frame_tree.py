@@ -6,7 +6,9 @@ import copy, gzip, json, os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import cdp, frame_tree, predict
+import frame_tree
+from resolution import Resolution
+from predictor import matching
 from test_cdp import reader
 
 with gzip.open(os.path.join(HERE, 'fixtures', 'late-dialog', 'page-and-frame.json.gz'), 'rt') as f: PAIR = json.load(f)
@@ -88,14 +90,14 @@ class TheFirstStopInsideTheDialog(unittest.TestCase):
     def test_a_focus_move_in_the_frame_is_matched_to_the_node_by_the_frames_number_of_the_element(self):
         tree = spliced()
         event = {'e': 'focusin', 'tag': 'input', 'backendNodeId': 1099511627777, 'axName': 'Phone number', 'axRole': 'textField'}
-        node = predict.match_focus(tree, event)
+        node = matching.match_focus(tree, event)
         self.assertEqual((node['role'], node['name']), ('textField', 'Phone number'))
 
     def test_the_same_number_in_the_page_is_not_taken_for_the_frames_element(self):
         tree = spliced()
         page_own = next(n for n in tree['nodes'] if n.get('backendId') == 1 or n.get('backendId') == 4)
         self.assertNotEqual(page_own['role'], 'textField')
-        self.assertNotEqual(predict.match_focus(tree, {'e': 'focusin', 'tag': 'input', 'backendNodeId': 1}), tree['nodes'][tree['focusIx']])
+        self.assertNotEqual(matching.match_focus(tree, {'e': 'focusin', 'tag': 'input', 'backendNodeId': 1}), tree['nodes'][tree['focusIx']])
 
 
 class TheFramesSession(unittest.TestCase):
@@ -161,10 +163,10 @@ class TheFramesSession(unittest.TestCase):
 class TheResolutionOfAFramesElement(unittest.TestCase):
     def test_its_dom_node_is_the_frames_number_of_it_and_it_is_not_one_the_pages_reader_reads_again(self):
         c = reader(); c.frames = {'frame-session': {'page': 'page-session', 'id': 'f', 'number': 3}}
-        r = cdp.Resolution(c, 'frame-session', {'e': 'focusin', 'seq': 1}, {'ready': False, 'event': {}})
+        r = Resolution(c, 'frame-session', {'e': 'focusin', 'seq': 1}, {'ready': False, 'event': {}})
         said = r.of_frame({'backendNodeId': 7, 'axName': 'Phone number'})
         self.assertEqual(said, {'backendNodeId': 3298534883335, 'axName': 'Phone number'})      # 7 + 3 * 2**40
-        page = cdp.Resolution(c, 'page-session', {'e': 'focusin', 'seq': 1}, {'ready': False, 'event': {}})
+        page = Resolution(c, 'page-session', {'e': 'focusin', 'seq': 1}, {'ready': False, 'event': {}})
         self.assertEqual(page.of_frame({'backendNodeId': 7}), {'backendNodeId': 7})
 
 

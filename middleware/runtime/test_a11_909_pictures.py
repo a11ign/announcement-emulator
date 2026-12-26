@@ -117,7 +117,8 @@ class AnUnnamedImageInALink(unittest.TestCase):
 
 FOCUS_ON_AN_AREA = """import json, sys
 sys.path.insert(0, '.')
-import predict
+from predictor import nvda
+from predictor.predictor import Predictor
 top = json.load(open('fixtures/pseudo-element-image/snapshot.json'))
 nodes = top['nodes']
 def add(like, depth, above, **changed):
@@ -127,8 +128,8 @@ def add(like, depth, above, **changed):
 image = add('image', 2, nodes[1], htmlTag='img', name='Map of states', nameFrom='attribute', url='http://fixture.invalid/map.png')
 area = add('link', 3, image, htmlTag='area', name='North', nameFrom='attribute', url='http://fixture.invalid/north', state={'focusable': True, 'linked': True})
 records = []
-predict.boot_nvda()
-predictor = predict.Predictor(records.append, sweeps=False)
+nvda.boot_nvda()
+predictor = Predictor(records.append, sweeps=False)
 there = dict(t=top['t'], tag='area', names=['North'], backendNodeId=area['backendId'], url=top['url'], pageUrl=top['url'], page=top['page'])
 predictor.on_snapshot(dict(top, focusIx=0))
 predictor.on_page_event(dict(there, e='focusin', t=top['t'] + 1001))

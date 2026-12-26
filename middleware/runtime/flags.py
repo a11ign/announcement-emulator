@@ -19,7 +19,7 @@ def words(text): return re.findall(r"\w+", str(text).lower())
 
 
 def derive_flags(records):
-    """The flags for a run's records, in time order. `records` are the runtime's speech and observation records (see predict.py)."""
+    """The flags for a run's records, in time order. `records` are the runtime's speech and observation records (see predictor/predictor.py)."""
     speech = [r for r in records if r['kind'] == 'speech']
     flags = []
     for r in speech:

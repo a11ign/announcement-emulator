@@ -1,7 +1,7 @@
 """The part of the browser's tree that holds an element, taken as the focus reached it (A11-663).
 
 A menu that a page draws only while the focus is in it (`:focus-within`, or a `display: none` list that a `:focus` rule shows) has its links in the browser's accessibility tree only while one of them has the focus. The trees the
-runtime reads come some time after a move, and a test that has tabbed on by then leaves no tree that holds them. `cdp.py` `Resolution` asks the browser for the small part that does, as the `focusin` arrives, and carries it on the
+runtime reads come some time after a move, and a test that has tabbed on by then leaves no tree that holds them. `resolution.py` `Resolution` asks the browser for the small part that does, as the `focusin` arrives, and carries it on the
 event (`focusTree`): `capture` makes it from the browser's answers, and `graft` places it in the tree that was in force at the move, so that the move is told from what the browser had at the time.
 
 Nothing here reads a page. The tree it makes is the converter's own (`axtree.Converter`), with the DOM of what the browser described in place of a snapshot of the page: tags and attributes, and no boxes or styles."""
@@ -9,6 +9,7 @@ import zlib
 
 import axtree
 from frame_tree import RELATIONS
+from predictor.trees import index_children
 
 FOCUS_TREE_LIMIT = 300      # the most AX nodes in the nearest list or menu that are taken: a page whose nearest list is most of the page is left to its trees
 
@@ -145,8 +146,7 @@ def graft(snap, event):
     _renumber_relations([out[number] for number in added], placed)      # only now has every node its place: a relation may name a node placed after it
     grafted = {**snap, 'nodes': in_tree_order(out, order + added)}
     for key in ('_pos', '_index', '_parent'): grafted.pop(key, None)
-    import predict
-    return predict.index_children(grafted)
+    return index_children(grafted)
 
 
 

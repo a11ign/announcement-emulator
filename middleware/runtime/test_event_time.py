@@ -1,4 +1,4 @@
-"""A11-619: a page event whose time is not a number poisoned the runtime. The listener (cdp.py `LISTENER`) runs in the page, with the page's `Date.now` and `JSON.stringify`, and a page that patches either (a
+"""A11-619: a page event whose time is not a number poisoned the runtime. The listener (page_script.py `LISTENER`) runs in the page, with the page's `Date.now` and `JSON.stringify`, and a page that patches either (a
 `Number.prototype.toJSON` that returns a string) sends a `t` that is a string. One such event among the numbers of the others made every sort of the predictor's events raise, for every page the runtime served after it;
 the drain was outside any `try`, so the runtime exited 1, with its pending sweeps and without a `sweep-skipped` record for any of them.
 
@@ -8,7 +8,9 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import cdp, main, predict
+import cdp, main
+from predictor import clock
+from predictor.predictor import Predictor
 from test_cdp import reader
 from test_main import FIXTURES, HAVE, PYTHON, ask_to_quit, end, started_runtime
 from paths import DOWNLOADS      # test_main puts the emulator's `emu` directory on the path
@@ -80,7 +82,7 @@ class TheTimeOfAnEventAtTheBoundary(unittest.TestCase):
 
 
 class AnEventOfNoTimeNeverEntersTheList(Predicting):
-    """predict.py: the second layer, for a recording or any other way in. Before, the event was appended and then the sort raised, and the event stayed in the list for every sort after it."""
+    """predictor/page_events.py: the second layer, for a recording or any other way in. Before, the event was appended and then the sort raised, and the event stayed in the list for every sort after it."""
     def test_an_event_with_a_string_time_among_numbers_is_dropped_and_the_next_page_still_speaks(self):
         self.hear(key(10), key('20'), key(30))      # raised a TypeError at the second on main
         self.predictor.on_snapshot(page_tree(40))
@@ -102,7 +104,7 @@ class AnEventOfNoTimeNeverEntersTheList(Predicting):
         self.assertIn('focusin event of http://x/', told[1]['message']); self.assertIn('keydown event of http://y/', told[2]['message'])
 
     def test_a_time_that_is_a_huge_whole_number_is_a_time(self):
-        self.assertTrue(predict.is_time(10 ** 400))      # `math.isfinite` raises for it
+        self.assertTrue(clock.is_time(10 ** 400))      # `math.isfinite` raises for it
         self.hear(key(10 ** 400)); self.assertEqual(len(self.predictor.events), 1)
 
     def test_a_restart_that_fails_still_forgets_the_old_browsers_pages(self):
@@ -122,8 +124,8 @@ class AnEventOfNoTimeNeverEntersTheList(Predicting):
 class TheTimeOfARefusedEventIsThePagesAndNotTheWallClock(Predicting):
     """A11-625: the `error` record of a refused event was dated by the wall clock at replay time, so two replays of one recording differed in its `t` (the `transcripts` check, which compares the full bundle's replay with the lean one's byte for byte)."""
     def refused(self, wall, *steps):
-        self.records.clear(); self.predictor = predict.Predictor(self.records.append)
-        with mock.patch('predict.time.time', return_value=wall):
+        self.records.clear(); self.predictor = Predictor(self.records.append)
+        with mock.patch('predictor.clock.time.time', return_value=wall):
             for step in steps: step()
         return [r for r in self.records if r['kind'] == 'error' and r['where'] == 'page-event']
 
@@ -155,7 +157,7 @@ class ADrainThatFailsStillAnswers(StandInNvda):
         super().setUp()
         quiet = contextlib.redirect_stderr(io.StringIO()); quiet.__enter__(); self.addCleanup(quiet.__exit__, None, None, None)      # the traceback of what is told goes to stderr
         self.sent = []; self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def broken(self, message='the finish broke'):
         def finish(): raise TypeError(message)
@@ -193,7 +195,7 @@ class ADrainThatFailsStillAnswers(StandInNvda):
         self.assertEqual(main.finished(self.predictor, self.sent.append)['failedSweeps'], 1)
 
     def test_a_run_without_sweeps_has_none_to_tell(self):
-        self.predictor = predict.Predictor(self.records.append, sweeps=False)
+        self.predictor = Predictor(self.records.append, sweeps=False)
         self.predictor.on_snapshot(page_tree(1)); self.broken()
         stats = main.finished(self.predictor, self.sent.append)
         self.assertEqual((self.skipped(), stats['failedSweeps']), ([], 0))

@@ -24,9 +24,10 @@ class TheStartOfASweep(unittest.TestCase):
 # fixtures/sweeps-start-mid-page: a heading, four paragraphs, the same four again, which the read-through ends on as a page read round, and a second heading below them, with a line after it.
 SWEEP = """import gzip, json, sys
 sys.path.insert(0, '.')
-import axtree, predict, sweeper
+import axtree, sweeper
+from predictor import nvda
 tree = axtree.Converter().convert(json.load(gzip.open('fixtures/sweeps-start-mid-page/tree.json.gz', 'rt')))
-print(json.dumps(sweeper.sweep_snapshot(dict(tree, sel=None, url='http://times.test/', t=0), predict.boot_nvda())['lists']['headings']))"""
+print(json.dumps(sweeper.sweep_snapshot(dict(tree, sel=None, url='http://times.test/', t=0), nvda.boot_nvda())['lists']['headings']))"""
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")

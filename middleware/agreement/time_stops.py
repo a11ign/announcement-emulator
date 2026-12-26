@@ -10,7 +10,7 @@ import base64, json, re, sys
 OLD_LIMIT = 60      # seconds the reading before a sweep had until A11-816
 ATTACHMENT = 'predicted-nvda-speech.json'      # src/format.ts `attachments`
 RAN_OUT = "the sweep's time ran out"      # src/format.ts `CUT_SHORT_STOPS`
-GIVEN_UP = 'the sweeper gave no result within'      # predict.py `sweeps_late`
+GIVEN_UP = 'the sweeper gave no result within'      # predictor/sweeps.py `sweeps_late`
 PORT = re.compile(r':(\d+)/')
 HEADINGS = {'list on deadline': 'lists ended on `deadline`', 'reading on deadline': 'readings ended on `deadline`', 'given up': 'given up on by the drain',
             'old and long': f'no `readThrough`, {OLD_LIMIT} s or more'}

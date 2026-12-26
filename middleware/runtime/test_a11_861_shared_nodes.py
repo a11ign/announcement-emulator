@@ -4,7 +4,8 @@ The sharing is tried on trees of the tests' own. That the predictor uses it is r
 import copy, json, os, pathlib, subprocess, sys, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import focus_tree, predict
+import focus_tree
+from predictor import as_at_focus, names, read_again, trees
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +25,7 @@ def read(made):
 
 
 def shared(before, after):
-    predict.share_nodes(before, after)
+    read_again.share_nodes(before, after)
     return after
 
 
@@ -62,9 +63,9 @@ class Sharing(unittest.TestCase):
         self.assertEqual((self.before, self.after), self.as_read)
 
     def test_what_makes_a_tree_from_the_new_one_leaves_the_old_one_as_it_was(self):
-        after = predict.index_children(shared(self.before, self.after))
-        focused = predict.focused_on(after, after['nodes'][2], name='Shut', offscreen=True, described={'description': 'now'}, shown=True)
-        named = predict.named_while_focused(after, 101, 'Named')
+        after = trees.index_children(shared(self.before, self.after))
+        focused = as_at_focus.focused_on(after, after['nodes'][2], name='Shut', offscreen=True, described={'description': 'now'}, shown=True)
+        named = names.named_while_focused(after, 101, 'Named')
         grafted = focus_tree.graft(after, {'focusTree': {'ancestors': [101], 'nodes': [{'ix': 0, 'depth': 0, 'backendId': 200, 'role': 'menuItem', 'name': 'Open'}]}})
         self.assertEqual((focused['nodes'][2]['name'], named['nodes'][1]['name'], len(grafted['nodes'])), ('Shut', 'Named', len(after['nodes']) + 1))      # each did change what it made
         self.assertEqual(self.before, self.as_read[0])
@@ -72,14 +73,15 @@ class Sharing(unittest.TestCase):
 
 SCRIPT = """import json, sys
 sys.path.insert(0, '.')
-import predict
+from predictor import as_at_focus, names, read_again, trees
+from predictor.predictor import Predictor
 
 def read(t, last_name):
     snap = dict(json.load(open(sys.argv[1])), sel=None, t=t, page=1)
     snap['nodes'][-1]['name'] = last_name
     return snap
 
-predictor = predict.Predictor(lambda record: None, sweeps=False)
+predictor = Predictor(lambda record: None, sweeps=False)
 predictor.on_snapshot(read(1000, 'Before'))
 predictor.on_snapshot(read(1100, 'After'))
 first, second = predictor.pages[1].trees

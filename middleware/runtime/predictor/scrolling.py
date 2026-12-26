@@ -1,0 +1,168 @@
+"""The predictor (predictor.py): what a scroll shows, swaps or drops."""
+from .trees import with_ancestors, with_parts, without_elements, scrolled_to, by_uid, swept_nodes, node_of
+
+
+def stays_in_the_window(node, low, other):
+    """Whether `node` of the tree `low` is fixed in the window and on screen there: the tree `other`, read at another depth, has it at the same place in the window. A recorded tree says nothing of an element's
+    `position`, and this is what it shows of it."""
+    def in_window(tree, found):
+        box = (found or {}).get('location')
+        return None if box is None else box['top'] - scrolled_to(tree)
+    if other is None or scrolled_to(other) == scrolled_to(low): return False
+    here, there = in_window(low, node), in_window(other, node_of(other, node['uid']))
+    if here is None or there is None or abs(here - there) > SAME_PLACE: return False
+    return here + node['location'].get('height', 0) > 0 and here < low['viewport'].get('clientHeight', float('inf'))      # a header slid above the window is not shown
+
+
+def repeats_navigation(root, low_at, listed):
+    """Whether the part of `low` under `root` is a navigation landmark all of whose links are among `listed`, names of links: a copy of the page's menu that follows the window. The fleet lists no second copy (18634 of the
+    development set, A11-909)."""
+    if root['role'] != 'navigation': return False
+    links = []; waiting = [root]
+    while waiting:
+        node = waiting.pop()
+        if node['role'] == 'link': links.append(node.get('name'))
+        waiting.extend(low_at[k] for k in node.get('childrenIx', []))
+    return bool(links) and listed.issuperset(links)
+
+
+def parts_shown_by_scrolling(snap, low, other):
+    """The parts of `low` that are added to `snap` (`with_what_scrolling_shows`), as `with_parts` takes them."""
+    ix_of_uid = {n['uid']: n['ix'] for n in snap['nodes']}
+    backends = {n['backendId'] for n in snap['nodes'] if 'backendId' in n}
+    links = {n.get('name') for n in snap['nodes'] if n['role'] == 'link'}
+    holds = {n['uid']: set(n.get('childrenIx', [])) for n in snap['nodes']}
+    at_the_end = with_ancestors(snap['nodes'], snap['nodes'][-1]['ix'])      # the last node and what holds it: a part after all their children is after everything
+    low_at = {n['ix']: n for n in low['nodes']}
+    def is_new(node): return node['uid'] not in ix_of_uid and node.get('backendId') not in backends
+
+    def as_added(node):
+        """A node of `low` as it is added: not off the screen, and holding only what `snap` has not."""
+        return dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'}, childrenIx=[k for k in node.get('childrenIx', []) if is_new(low_at[k])])
+
+    source = {ix: as_added(node) if is_new(node) else node for ix, node in low_at.items()}      # one for all the parts, so that a reference from one finds its node in another, or `snap`'s own of it
+    parts = {}
+    for node in low['nodes']:
+        if node['uid'] not in ix_of_uid: continue
+        under = ix_of_uid[node['uid']]
+        kids = [low_at[k] for k in node.get('childrenIx', [])]
+        for place, kid in enumerate(kids):
+            if not (is_new(kid) and 'backendId' in kid): continue
+            before = next((ix_of_uid[later['uid']] for later in kids[place + 1:] if ix_of_uid.get(later['uid']) in holds[node['uid']]), None)      # one that has moved elsewhere says nothing of the place
+            after_everything = before is None and under in at_the_end
+            if (after_everything or stays_in_the_window(kid, low, other)) and not repeats_navigation(source[kid['ix']], source, links):
+                parts.setdefault(under, []).append((before, source, kid['ix']))
+    return parts
+
+
+def top_links_of(snap, merged, became={}):
+    """`snap`'s `topLinks` as `merged`, made from it by `with_parts`, has them: their places are numbers of nodes. A link that `merged` has is left out. `became` is, by the uid of a node of `snap` that `merged` has
+    no more, the uid of the one in its place."""
+    number = {n['uid']: n['ix'] for n in merged['nodes']}
+    shown = {n.get('backendId') for n in merged['nodes']}
+    def renumbered(ix): return None if ix is None else number[became.get(snap['nodes'][ix]['uid'], snap['nodes'][ix]['uid'])]
+    return [dict(found, parentIx=renumbered(found['parentIx']), before=renumbered(found['before'])) for found in snap['topLinks'] if found['nodes'][0].get('backendId') not in shown]
+
+
+def with_what_scrolling_shows(snap, low, other=None):
+    """`snap` with what `low`, a tree of the same document read further down, shows and it lacks, each part at its place (A11-909). The fleet's NVDA scrolls the page as it reads and lists the page as the reading left
+    it, so a button a page shows only once it is scrolled, or a box it draws after its footer, is in the lists. Nothing is taken away here: what a page hides on the way down, NVDA reads again only where its walk goes on from the
+    top. A walk that goes up from the end and reaches the top does not meet it (`unmet_walking_up`, A11-987).
+    A part is an element the browser holds (`backendId`) that `snap` has no node for, under an element that it has; what has only moved is not added twice. Only what is fixed in the window (`stays_in_the_window`,
+    told with `other`, a tree read at another depth) or stands after everything in `snap` is added: what else a tree read on the way down has and `snap` has not is mostly what the page has since taken away or drawn
+    anew, such as the items of a carousel. Nor is a second copy of a menu (`repeats_navigation`). An added node is not `off screen`, and only the sweeps read one."""
+    parts = parts_shown_by_scrolling(snap, low, other)
+    if not parts: return snap
+    merged = with_parts(snap, parts)
+    if snap.get('topLinks'): merged['topLinks'] = top_links_of(snap, merged)
+    return merged
+
+
+WALKED_UP_ONCE = {'heading': 'heading', 'link': 'link', 'image': 'graphic'}      # by role, the sweeps that may walk up to their elements from the page's end and no further (q3/sweep.py `forward_walk_after`)
+
+
+def needs_a_scroll(snap, node, low):
+    """Whether the page must be scrolled down to bring `node` of `snap`, by its place in the document, to the middle of the window. One that is fixed in the window (`stays_in_the_window`, told with `low`) is
+    shown without a scroll, and False too where the tree does not say the place."""
+    box, height = node.get('location'), (snap.get('viewport') or {}).get('clientHeight')
+    if box is None or height is None or stays_in_the_window(node, snap, low): return False
+    return box['top'] + box.get('height', 0) / 2 > height / 2
+
+
+def nodes_under(nodes_at, ix):
+    """The node `ix` of `nodes_at` and everything under it."""
+    waiting = [ix]
+    while waiting:
+        node = nodes_at[waiting.pop()]
+        waiting.extend(node.get('childrenIx', []))
+        yield node
+
+
+def buttons_in_the_same_place(snap, low):
+    """(the button of `snap`, the ix of its parent, the one of `low`) wherever the scroll to `low` drops a button and shows another as the same child of the same element, which holds as many buttons in both. They are
+    paired by their place alone: two such buttons need not share a name (18689's header). One that holds the focus stays, and so does one whose other a sweep does not read (`swept_nodes`)."""
+    held, own = ({n.get('backendId') for n in tree['nodes']} for tree in (low, snap))
+    low_at = {n['ix']: n for n in low['nodes']}
+    low_of = by_uid(low)
+    read = {n['uid'] for n in swept_nodes(low)}
+    holding_focus = with_ancestors(snap['nodes'], snap.get('focusIx'))
+    for parent in snap['nodes']:
+        if parent['uid'] not in low_of: continue
+        kids = [snap['nodes'][k] for k in parent.get('childrenIx', [])]
+        low_kids = [low_at[k] for k in low_of[parent['uid']].get('childrenIx', [])]
+        if sum(n['role'] == 'button' for n in kids) != sum(n['role'] == 'button' for n in low_kids): continue
+        for old, new in zip(kids, low_kids):
+            if not (old['role'] == new['role'] == 'button' and 'backendId' in old and 'backendId' in new): continue
+            if old['backendId'] in held or new['backendId'] in own or old['uid'] == new['uid']: continue
+            if old['ix'] not in holding_focus and new['uid'] in read: yield old, parent['ix'], new
+
+
+def swapped_walking_up(snap, low):
+    """The pairs of `buttons_in_the_same_place` of which a walk up from the end of the page meets the one of `low`: the next button below that the scroll does not take needs a scroll (`needs_a_scroll`), so the page
+    still shows what it swapped in as the walk goes on up (`unmet_walking_up` tells a dropped element the same way)."""
+    pairs = {old['uid']: (old, under, new) for old, under, new in buttons_in_the_same_place(snap, low)}
+    held = {n.get('backendId') for n in low['nodes']}
+    below, met = None, []
+    for node in reversed(swept_nodes(snap)):
+        if node['role'] != 'button': continue
+        if node.get('backendId') in held: below = node
+        elif node['uid'] in pairs and below is not None and needs_a_scroll(snap, below, low): met.append(pairs[node['uid']])
+    return met
+
+
+def with_swapped_buttons(snap, low):
+    """`snap` with the button of `low`, and what it holds, in the place of each one that a walk up meets swapped (`swapped_walking_up`, A11-996): the fleet lists the one the scrolled page shows. One that holds an
+    element `snap` has elsewhere is not put in, so that nothing is listed twice. What is put in is not `off screen`, as no added node is."""
+    source = {n['ix']: dict(n, state={k: v for k, v in n['state'].items() if k != 'offscreen'}) for n in low['nodes']}
+    old_at = {n['ix']: n for n in snap['nodes']}
+    own = {n.get('backendId') for n in snap['nodes']} - {None}
+    parts, gone, became = {}, set(), {}
+    for old, under, new in swapped_walking_up(snap, low):
+        replaced = list(nodes_under(old_at, old['ix']))
+        elsewhere = own - {n.get('backendId') for n in replaced}
+        if any(n.get('backendId') in elsewhere for n in nodes_under(source, new['ix'])): continue
+        parts.setdefault(under, []).append((old['ix'], source, new['ix']))
+        gone.add(old['uid'])
+        became.update({n['uid']: new['uid'] for n in replaced})
+    if not parts: return snap
+    swapped = without_elements(with_parts(snap, parts), gone)
+    if snap.get('topLinks'): swapped['topLinks'] = top_links_of(snap, swapped, became)
+    return swapped
+
+
+def unmet_walking_up(snap, low, at_top):
+    """By sweep, the uids of the elements of `snap` that a walk up from the end of the page does not meet (A11-987, 18521): `at_top`, read before the page was scrolled, has them, `low`, the tree read furthest
+    down, has none, and `snap`, read after the scroll, has drawn them again. The walk meets such an element all the same where the next one of its kind below it needs no scroll: the page is then
+    drawn as it was when the walk goes on up (18128). The limit: a tree does not say at what depth a page drops an element, so one dropped only far down, above an element that needs a short scroll, is left out wrongly."""
+    held = {node.get('backendId') for node in low['nodes']}
+    dropped = {node['backendId'] for node in at_top['nodes'] if 'backendId' in node} - held
+    below, unmet = {}, {}      # `below`: the nearest element of each role, after the one at hand, that the scroll does not take
+    for node in reversed(swept_nodes(snap)):
+        role = node['role']
+        if role not in WALKED_UP_ONCE: continue
+        if node.get('backendId') not in dropped: below[role] = node
+        elif role in below and needs_a_scroll(snap, below[role], low): unmet.setdefault(WALKED_UP_ONCE[role], []).append(node['uid'])
+    return unmet
+
+
+SAME_PLACE = 3      # how many pixels a fixed element's place in the window may differ between two trees: whole pixels, as the browser rounds them

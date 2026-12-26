@@ -13,6 +13,7 @@ import base64, hashlib, json, os, queue, socket, struct, subprocess, sys, thread
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cdp
+import page_script
 import devtools
 import main
 from test_incremental import Browser, load
@@ -113,7 +114,7 @@ class FakeBrowser:
         if page is None: return reply({})
         if not page.open: return refuse()
         if method == 'Runtime.runIfWaitingForDebugger': reply({}); return self._tick(connection, session)
-        if method.endswith(('.enable', '.addBinding', '.addScriptToEvaluateOnNewDocument')) or params.get('expression') == cdp.LISTENER: return reply({})
+        if method.endswith(('.enable', '.addBinding', '.addScriptToEvaluateOnNewDocument')) or params.get('expression') == page_script.LISTENER: return reply({})
         self._read(connection, page, {'id': message['id'], 'sessionId': session, 'result': page.browser.answer(method, params)})
 
     def _read(self, connection, page, answer):

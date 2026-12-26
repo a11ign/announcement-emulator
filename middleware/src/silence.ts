@@ -2,7 +2,7 @@ import { ANNOTATION } from "./label.ts";
 import { LAG_MS, type Output, type Window } from "./format.ts";
 import type { RuntimeRecord } from "./runtime.ts";
 
-/** What the runtime heard of one page (predict.py `hear`): the keys and focus moves the page's script told it, with the time of the first event or tree the page gave. */
+/** What the runtime heard of one page (predictor/page_events.py `hear`): the keys and focus moves the page's script told it, with the time of the first event or tree the page gave. */
 export interface Heard { page: number; t: number | null; url: string | null; keys: number; focusMoves: number }
 
 /** The part of a Playwright step that this file reads: its title, what it was called with, and the steps inside it. */

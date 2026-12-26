@@ -3,7 +3,8 @@ and a sweep that is not made is a `sweep-skipped` record of its page. With stand
 import time, unittest
 from unittest import mock
 
-import predict
+from predictor import sweeps
+from predictor.predictor import Predictor
 import sweeper
 from test_node_loss import StandInNvda, dialog_report, tree
 from test_sweeper import WithASweeper, stand_in
@@ -20,7 +21,7 @@ class TheBoundOfAPage(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def of_kind(self, kind): return [r for r in self.records if r['kind'] == kind]
 
@@ -45,19 +46,19 @@ class TheBoundOfAPage(StandInNvda):
         self.assertEqual(stats['skippedSweeps'], 2)
 
     def test_each_page_has_a_bound_of_its_own(self):
-        with mock.patch.object(predict, 'PAGE_SWEEP_LIMIT', 1):
+        with mock.patch.object(sweeps, 'PAGE_SWEEP_LIMIT', 1):
             for page in (1, 2): self.see({**tree(1, dialog=False), 'page': page}); self.see({**route(2), 'page': page})
             self.predictor.finish()
         self.assertEqual(sorted((r['page'], r['trigger']) for r in self.of_kind('sweep')), [(1, 'load'), (1, 'route'), (2, 'load'), (2, 'route')])
 
     def test_a_refused_tree_is_told_once(self):
-        with mock.patch.object(predict, 'PAGE_SWEEP_LIMIT', 0):
+        with mock.patch.object(sweeps, 'PAGE_SWEEP_LIMIT', 0):
             self.see(tree(1), dialog_report(1))
             self.see(tree(2), {**dialog_report(2), 'dialogs': [{'tag': 'div', 'id': 'other', 'names': ['Offers']}]})
         self.assertEqual([(r['trigger'], r['t']) for r in self.of_kind('sweep-skipped')], [('dialog', 1)])
 
     def test_a_load_is_swept_though_the_dialog_over_the_same_tree_was_refused(self):
-        with mock.patch.object(predict, 'PAGE_SWEEP_LIMIT', 0):
+        with mock.patch.object(sweeps, 'PAGE_SWEEP_LIMIT', 0):
             self.see(tree(1), dialog_report(1))
             self.predictor.finish()
         self.assertEqual([r['trigger'] for r in self.of_kind('sweep')], ['load'])

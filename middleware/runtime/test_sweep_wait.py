@@ -2,7 +2,7 @@
 import sys, threading, time, unittest
 from unittest import mock
 
-import main, predict, replay, sweeper
+import main, replay, sweeper, flags
 from test_sweeper import WithASweeper, stand_in
 from test_node_loss import tree
 
@@ -43,7 +43,7 @@ class ASweeperThatNeverAnswers(WithALimit):
     def test_the_sweeper_is_lost_and_the_drain_goes_on_to_the_flags(self):
         self.predictor_with(stand_in(seconds=60)); self.two_states(); self.finish()
         self.assertTrue(self.predictor.sweeper_lost)
-        with mock.patch.object(predict.flags, 'derive_flags', return_value=[]) as derive: self.predictor.finish()
+        with mock.patch.object(flags, 'derive_flags', return_value=[]) as derive: self.predictor.finish()
         derive.assert_called_once()
 
     def test_a_late_answer_for_a_walk_given_up_on_is_ignored(self):

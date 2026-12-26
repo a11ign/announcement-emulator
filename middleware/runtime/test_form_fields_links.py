@@ -11,7 +11,9 @@ import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict, replay
+import replay
+from predictor import modals, page_states
+from predictor.predictor import Predictor
 from test_empty_load_sweep import page, notice, stub, snapshot, root
 from test_node_loss import StandInNvda, node
 from test_replay import HAVE, replay_file
@@ -71,7 +73,7 @@ class TheLateTree(StandInThatListsFormFields):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def quiet(self): self.predictor.settle_states(2e12)
 
@@ -106,11 +108,11 @@ class TheLateTree(StandInThatListsFormFields):
         loads = self.run_through([page(1, links=60)], [page(2, links=61)])
         for n in range(3, 8): self.quiet(); self.predictor.on_snapshot(page(n, links=58 + n))
         self.predictor.finish()
-        self.assertEqual(len(loads_of(self.records)), 1 + predict.LATE_SWEEPS + predict.LATE_GROWTH_SWEEPS)      # A11-713: a page that grows is swept again, a bounded number of times
+        self.assertEqual(len(loads_of(self.records)), 1 + page_states.LATE_SWEEPS + page_states.LATE_GROWTH_SWEEPS)      # A11-713: a page that grows is swept again, a bounded number of times
 
     def test_a_dialog_that_hides_the_page_is_not_a_change_of_it(self):
         """Chromium leaves everything outside a modal dialog out of its tree (A11-606): a consent notice that opens late is not the page."""
-        loads = self.run_through([page(1)], [notice(2 + predict.NOTICE_BEFORE_THE_READ_MS)])      # after the fleet's NVDA reads (A11-686)
+        loads = self.run_through([page(1)], [notice(2 + modals.NOTICE_BEFORE_THE_READ_MS)])      # after the fleet's NVDA reads (A11-686)
         self.assertEqual(len(loads), 1)
         self.assertEqual(len(loads[0]['lists']['links']), 60)
 
@@ -122,10 +124,10 @@ class TheLateTree(StandInThatListsFormFields):
         self.assertEqual(loads[1]['noticeAfterMs'], 1)      # 2 ms tree, state of 1 ms
 
     def test_a_dialog_exactly_at_the_window_after_the_quiet_is_the_load_again(self):
-        self.assertEqual(len(self.run_through([page(1)], [notice(1 + predict.NOTICE_BEFORE_THE_READ_MS)])), 2)      # the state began at 1 ms
+        self.assertEqual(len(self.run_through([page(1)], [notice(1 + modals.NOTICE_BEFORE_THE_READ_MS)])), 2)      # the state began at 1 ms
 
     def test_a_dialog_one_ms_past_the_window_after_the_quiet_is_not(self):
-        self.assertEqual(len(self.run_through([page(1)], [notice(2 + predict.NOTICE_BEFORE_THE_READ_MS)])), 1)
+        self.assertEqual(len(self.run_through([page(1)], [notice(2 + modals.NOTICE_BEFORE_THE_READ_MS)])), 1)
 
     def test_a_late_tree_of_an_earlier_document_is_not_a_change_of_the_next_one(self):
         other = snapshot([node(0, 'rootWebArea', 'Other', childrenIx=[1], docLoaded=True, docUrl='http://x/b', uid=99), node(1, 'link', 'Next')], 3, 'http://x/b')
@@ -133,7 +135,7 @@ class TheLateTree(StandInThatListsFormFields):
         self.assertEqual([(r['url'], r.get('late')) for r in loads], [('http://x/', None), ('http://x/b', None)])
 
     def test_a_dialog_that_is_larger_than_a_thin_page_is_still_a_dialog_and_not_the_page(self):
-        loads = self.run_through([stub(1)], [notice(2 + predict.NOTICE_BEFORE_THE_READ_MS)])
+        loads = self.run_through([stub(1)], [notice(2 + modals.NOTICE_BEFORE_THE_READ_MS)])
         self.assertEqual(len(loads), 1)
 
     def test_a_change_after_the_test_pressed_a_key_is_the_test_s_and_not_the_page_s(self):
@@ -156,7 +158,7 @@ class TheLateTree(StandInThatListsFormFields):
         self.assertEqual([len(r['lists']['links']) for r in loads_of(self.records)], [60, 62])
 
     def test_a_run_without_sweeps_sweeps_nothing_again(self):
-        self.predictor = predict.Predictor(self.records.append, sweeps=False)
+        self.predictor = Predictor(self.records.append, sweeps=False)
         self.assertEqual(self.run_through([page(1)], [page(2, links=61)]), [])
 
 

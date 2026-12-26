@@ -7,7 +7,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'emu'))
-import axtree, predict
+import axtree
+from predictor import nvda
+from predictor.predictor import Predictor
 
 SPOKEN = ['edit  ', 'multi line  ', '  ', 'blank  ']      # as NVDA hands them over: the placeholder ' ' is processed away, its padding left (18122)
 
@@ -16,7 +18,7 @@ def predictor(said):
     """A `Predictor` whose NVDA says `said` for the move and for NVDA+Tab."""
     spy = types.SimpleNamespace(sequences=[])
     say = lambda *_: spy.sequences.append(list(said))
-    it = predict.Predictor.__new__(predict.Predictor)
+    it = Predictor.__new__(Predictor)
     it.driver = types.SimpleNamespace(SPY=spy, _flush=lambda: None, press=say)
     it.doc = types.SimpleNamespace(b=None); it.stats = {'speechMs': 0.0}; it.report_focus = True; it.records = []; it.emit_record = lambda record: None
     return it, say
@@ -41,10 +43,10 @@ class APlaceholderOfWhiteSpace(unittest.TestCase):
 
 class WhichControlsHandThePlaceholderOn(unittest.TestCase):
     def test_one_whose_placeholder_is_white_space(self):
-        self.assertEqual(predict.placeholder_to_keep({'placeholder': ' '}), {'placeholder': ' '})
+        self.assertEqual(nvda.placeholder_to_keep({'placeholder': ' '}), {'placeholder': ' '})
 
     def test_no_other_one(self):
-        for node in ({}, {'placeholder': ''}, {'placeholder': 'Name'}): self.assertEqual(predict.placeholder_to_keep(node), {})
+        for node in ({}, {'placeholder': ''}, {'placeholder': 'Name'}): self.assertEqual(nvda.placeholder_to_keep(node), {})
 
 
 def document(src, url='chrome-error://chromewebdata/', title=''):

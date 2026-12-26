@@ -8,7 +8,9 @@ import os, sys, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict, sweeper
+import sweeper
+from predictor import modals, nvda, trees
+from predictor.predictor import Predictor
 from test_empty_load_sweep import notice, page, snapshot
 from test_node_loss import StandInNvda, node
 from test_replay import HAVE, replay_file
@@ -64,21 +66,21 @@ class TheSweepOfADialogAlone(unittest.TestCase):
         self.assertEqual(read_for_a_sweep(snap), [dict(snap['nodes'][0], url='http://x/'), *snap['nodes'][1:]])
 
     def test_the_speech_of_a_page_is_made_from_its_document_though_it_is_a_dialog_alone(self):
-        nodes, _ = predict.SnapshotSession(deepened(notice(1))).dump()
+        nodes, _ = nvda.SnapshotSession(deepened(notice(1))).dump()
         self.assertEqual([n['role'] for n in nodes], ['rootWebArea', 'dialog', 'heading', 'link', 'button'])
 
     def test_a_tree_the_lookups_were_made_for_is_a_dialog_alone_as_one_without_them_is(self):
-        snap = deepened(notice(1)); indexed = predict.index_children(dict(snap))
-        self.assertEqual((predict.behind_a_modal_dialog(snap), predict.behind_a_modal_dialog(indexed)), (True, True))
+        snap = deepened(notice(1)); indexed = trees.index_children(dict(snap))
+        self.assertEqual((modals.behind_a_modal_dialog(snap), modals.behind_a_modal_dialog(indexed)), (True, True))
         page_ = deepened(page(1, links=3))
-        self.assertEqual((predict.behind_a_modal_dialog(page_), predict.behind_a_modal_dialog(predict.index_children(dict(page_)))), (False, False))
+        self.assertEqual((modals.behind_a_modal_dialog(page_), modals.behind_a_modal_dialog(trees.index_children(dict(page_)))), (False, False))
 
 
 class ThePredictionOfADialogAlone(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def test_a_load_of_a_page_that_was_a_dialog_from_its_first_tree_is_not_told_to_be_nearly_empty(self):
         """A notice with one link lists one item, which is next to nothing (NEAR_EMPTY_ITEMS) of a page: it was told so before NVDA was found to read only the dialog."""

@@ -31,4 +31,4 @@ m.setCursorPos = lambda x, y: m._cursor.__setitem__(slice(0, 2), [int(x), int(y)
 
 
 m.isDescendantWindow = lambda parent, child: parent == child      # one window here, and NVDA's says yes of a window and itself: it is what keeps an object's children (`IAccessible._get_children`)
-m.with_children = contextlib.nullcontext      # does nothing: predict.py `raise_alert_event` still calls it, from when the children were answered for the alert handler alone (A11-891)
+m.with_children = contextlib.nullcontext      # does nothing: predictor/alerts.py `raise_alert_event` still calls it, from when the children were answered for the alert handler alone (A11-891)

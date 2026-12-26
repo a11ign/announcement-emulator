@@ -5,7 +5,9 @@ what the fleet's NVDA, which lists a page it has just loaded, does not: timeandd
 buttons in a hidden box that is not itself in the tree, and on out of them all. A fourth hidden block, which the focus did not reach, is in no tree."""
 import json, os, subprocess, types, unittest
 
-import axtree, predict
+import axtree
+from predictor import modals, nvda, trees
+from predictor.predictor import Predictor
 from test_axtree import converted
 from test_modal_at_load import read_for_a_sweep
 from test_pure import node, snap
@@ -38,16 +40,16 @@ class TheTreeAfterTheFocusHasBeenInAHiddenPart(unittest.TestCase):
 
     def test_the_part_that_holds_the_focus_stays(self):
         select = next(n for n in self.tree['nodes'] if n['role'] == 'comboBoxSelect')
-        nodes = predict.without_aria_hidden(self.tree['nodes'], select['ix'])
+        nodes = trees.without_aria_hidden(self.tree['nodes'], select['ix'])
         self.assertEqual([n['name'] for n in nodes if n['role'] in ('comboBoxSelect', 'link')], ['Sort By:', 'Accra'])
 
     def test_what_one_mark_hid_stays_together_when_the_focus_is_in_it(self):
         one = next(n for n in self.tree['nodes'] if n.get('name') == 'One' and n['role'] == 'button')
-        nodes = predict.without_aria_hidden(self.tree['nodes'], one['ix'])
+        nodes = trees.without_aria_hidden(self.tree['nodes'], one['ix'])
         self.assertEqual([n['name'] for n in nodes if n['role'] == 'button'], ['One', 'Two', 'After the table'])
 
     def test_the_speech_of_a_focus_move_is_made_from_the_whole_tree(self):
-        nodes, _ = predict.SnapshotSession(dict(self.tree, sel=None, url='http://times.test/')).dump()
+        nodes, _ = nvda.SnapshotSession(dict(self.tree, sel=None, url='http://times.test/')).dump()
         self.assertEqual(len(nodes), len(self.tree['nodes']))
 
 
@@ -69,39 +71,41 @@ class StatesOfAPageThatHides(unittest.TestCase):
                                  node(3, 'genericContainer', kids=[4], **({'ariaHidden': 8} if hidden == 3 else {})), node(4, 'link', 'two')])
 
     def test_two_that_hide_different_parts_differ(self):
-        for signature in (predict.tree_signature, predict.listed_signature):
+        for signature in (trees.tree_signature, trees.listed_signature):
             self.assertNotEqual(signature(self.slides(1)), signature(self.slides(3)))
 
     def test_one_with_a_hidden_part_put_back_is_the_one_without_it(self):
         loaded = page(3, nodes=[node(3, 'genericContainer', kids=[4]), node(4, 'link', 'two')])
-        for read in (predict.tree_signature, predict.listed_signature, predict.content_nodes):
+        for read in (trees.tree_signature, trees.listed_signature, trees.content_nodes):
             self.assertEqual(read(self.slides(1)), read(loaded))
 
 
     def test_a_hidden_part_that_holds_the_focus_makes_another_state(self):
         loaded = page(1, nodes=[node(1, 'link', 'one')])
         opened = dict(page(1, 2, nodes=[node(1, 'link', 'one'), node(2, 'genericContainer', kids=[3], ariaHidden=7), node(3, 'link', 'two')]), focusIx=3)
-        for signature in (predict.tree_signature, predict.listed_signature):
+        for signature in (trees.tree_signature, trees.listed_signature):
             self.assertNotEqual(signature(opened), signature(loaded))
 
     def test_a_dialog_beside_a_page_that_is_hidden_hides_it_as_one_alone_does(self):
         loaded = page(1, nodes=[node(1, 'main', kids=[2, 3]), node(2, 'link', 'one'), node(3, 'link', 'two')])
         asked = dict(page(1, 4, nodes=[node(1, 'main', kids=[2, 3], ariaHidden=7), node(2, 'link', 'one'), node(3, 'link', 'two'), node(4, 'dialog', 'Cookies', kids=[5]), node(5, 'button', 'Accept')]), focusIx=5)
-        self.assertTrue(predict.hides_the_page(asked, loaded, asked['t'] - predict.NOTICE_BEFORE_THE_READ_MS - 1))      # past the fleet's read (A11-686)
+        self.assertTrue(modals.hides_the_page(asked, loaded, asked['t'] - modals.NOTICE_BEFORE_THE_READ_MS - 1))      # past the fleet's read (A11-686)
 
     def test_the_fullest_tree_of_a_state_is_the_one_with_most_to_sweep(self):
         shown = page(1, 2, nodes=[node(1, 'link', 'one'), node(2, 'link', 'two')])
         padded = page(1, 2, nodes=[node(1, 'link', 'one'), node(2, 'genericContainer', kids=[3, 4], ariaHidden=7), node(3, 'link', 'two'), node(4, 'link', 'three')])
         state = {'snap': shown, 'fullest': shown, 'last': shown, 'trees': 0, 'seen': 0, 't': 0, 'trigger': 'load'}
-        predict.Predictor.keep_in_state(types.SimpleNamespace(dialog_read_from=lambda page, snap: None, seen_now=lambda: 0), types.SimpleNamespace(state=state), padded)
+        Predictor.keep_in_state(types.SimpleNamespace(dialog_read_from=lambda page, snap: None, seen_now=lambda: 0), types.SimpleNamespace(state=state), padded)
         self.assertIs(state['fullest'], shown)
 
 
 SWEEP = """import gzip, json, sys
 sys.path.insert(0, '.')
-import axtree, predict, sweeper
+import axtree, sweeper
+from predictor import modals, nvda, trees
+from predictor.predictor import Predictor
 tree = axtree.Converter().convert(json.load(gzip.open(sys.argv[1], 'rt')))
-print(json.dumps(sweeper.sweep_snapshot(dict(tree, sel=None, url='http://times.test/', t=0), predict.boot_nvda())['lists']))"""
+print(json.dumps(sweeper.sweep_snapshot(dict(tree, sel=None, url='http://times.test/', t=0), nvda.boot_nvda())['lists']))"""
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")

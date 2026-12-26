@@ -2,7 +2,7 @@
 import gzip, json, os, subprocess, unittest
 
 import axtree
-import predict
+from predictor.predictor import Predictor
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,7 +42,7 @@ class TheFirstImageWithNoName(unittest.TestCase):
     def test_a_record_of_it_does_not_give_the_browser_s_offer_as_the_page_s_name(self):
         """flags.py calls a focused image with no name `focus-without-name`."""
         image = next(n for n in self.converter.convert(self.raw)['nodes'] if n.get('unnamedImage'))
-        self.assertIsNone(predict.Predictor.node_info(None, image)['name'])
+        self.assertIsNone(Predictor.node_info(None, image)['name'])
 
     def test_an_image_whose_name_changed_is_not_patched(self):
         """A `title` given to the first image passes the offer on to the next, which a patch of the one image does not see."""
@@ -90,7 +90,7 @@ class ALinkThatHoldsOnlyTheImageWithThePrompt(unittest.TestCase):
 
     def test_the_name_is_the_browser_s_and_not_the_page_s(self):
         link = next(n for n in offered(element('link', picture())) if n['role'] == 'link')
-        self.assertIsNone(predict.Predictor.node_info(None, link)['name'])
+        self.assertIsNone(Predictor.node_info(None, link)['name'])
 
     def test_a_link_with_a_later_image_has_no_name(self):
         self.assertEqual(self.links(element('link', picture()), element('link', picture())), [(PROMPT, 'contents'), (None, None)])
@@ -101,9 +101,11 @@ class ALinkThatHoldsOnlyTheImageWithThePrompt(unittest.TestCase):
 
 SWEEP_OF_THE_IMAGES = """import sys, json, gzip
 sys.path.insert(0, '.')
-import axtree, predict, sweeper
+import axtree, sweeper
+from predictor import nvda
+from predictor.predictor import Predictor
 tree = axtree.Converter().convert(json.load(gzip.open('fixtures/image-prompt/tree.json.gz', 'rt')))
-print(json.dumps(sweeper.sweep_snapshot(dict(tree, sel=None, url='http://times.test/', t=0), predict.boot_nvda())['lists']['graphics']))"""
+print(json.dumps(sweeper.sweep_snapshot(dict(tree, sel=None, url='http://times.test/', t=0), nvda.boot_nvda())['lists']['graphics']))"""
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")

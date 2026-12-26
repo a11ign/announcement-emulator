@@ -4,7 +4,8 @@ import os, sys, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor import modals
+from predictor.predictor import Predictor
 from test_a11_935_focused_dialog import QUIET, window
 from test_modal_at_load import deepened, read_for_a_sweep
 from test_node_loss import StandInNvda
@@ -33,7 +34,7 @@ class TheLoadOfAPageWithAFocusedModal(StandInNvda):
         super().setUp()
         sys.modules['livepage'].LivePage = lambda session: types.SimpleNamespace(b=types.SimpleNamespace(), census=dict, snap={'nodes': session.dump()[0]})
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def see(self, *told):
         """Each of `told` in turn: a tree, a report of the page, or `QUIET` for a page that has stopped changing."""
@@ -86,12 +87,12 @@ class TheLoadOfAPageWithAFocusedModal(StandInNvda):
         self.assertEqual(self.loads(), [PAGE, ['Leave']])
 
     def test_a_notice_that_comes_after_the_fleet_reads_is_not_listed(self):
-        later = 1 + predict.NOTICE_BEFORE_THE_READ_MS + 1
+        later = 1 + modals.NOTICE_BEFORE_THE_READ_MS + 1
         self.see(window(1, focus=0, dialog=False), report(later), window(later), QUIET)
         self.assertEqual(self.loads(), [['Offers']])
 
     def test_nor_is_a_window_that_comes_that_late_after_a_key(self):
-        later = 1 + predict.NOTICE_BEFORE_THE_READ_MS + 1
+        later = 1 + modals.NOTICE_BEFORE_THE_READ_MS + 1
         self.see(window(1, focus=0, dialog=False), key(2), window(3, focus=0, dialog=False, why=['keydown']), QUIET, window(later), QUIET)
         self.assertEqual(self.loads(), [['Offers']])
 

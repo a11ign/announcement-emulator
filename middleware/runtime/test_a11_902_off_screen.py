@@ -2,7 +2,8 @@
 Chromium 160.0.8195.19, scrolled to y=1000 in a window 720 high) hold each case beside the one that must stay as it was."""
 import gzip, json, os, unittest
 
-import axtree, predict
+import axtree
+from predictor import off_screen
 
 SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'a11-902', 'off-screen.snap.json.gz')
 
@@ -27,11 +28,11 @@ class OffScreen(unittest.TestCase):
 
     def test_such_a_link_below_the_window_is_off_it_and_is_not_a_point(self):
         self.assertTrue(is_off(self.tree, 'Lighthouse'))
-        self.assertFalse(predict.is_point(named(self.tree, 'Lighthouse')))
+        self.assertFalse(off_screen.is_point(named(self.tree, 'Lighthouse')))
 
     def test_an_empty_button_of_no_size_is_still_off_the_screen_and_a_point(self):
         self.assertTrue(is_off(self.tree, 'Empty'))
-        self.assertTrue(predict.is_point(named(self.tree, 'Empty')))
+        self.assertTrue(off_screen.is_point(named(self.tree, 'Empty')))
 
     def test_an_inline_link_whose_box_clips_what_it_holds_is_not_judged_by_what_is_clipped(self):
         """Of the box this rule judges it by: `shown_by_children` (A11-865), which runs after, reads the tree's children and is left as it is."""
@@ -61,11 +62,11 @@ class OffScreen(unittest.TestCase):
             with self.subTest(name): self.assertFalse(is_off(self.tree, name))
 
     def test_a_link_round_a_float_in_a_shut_drawer_is_clipped_shut(self):
-        self.assertEqual((named(self.tree, 'In the drawer').get('clippedShut'), predict.out_of_view(named(self.tree, 'In the drawer'))), (True, True))
+        self.assertEqual((named(self.tree, 'In the drawer').get('clippedShut'), off_screen.out_of_view(named(self.tree, 'In the drawer'))), (True, True))
 
     def test_an_svg_of_no_size_is_not_judged_by_what_it_clips_away(self):
         self.assertTrue(is_off(self.tree, 'Sprite'))
-        self.assertTrue(predict.is_point(named(self.tree, 'Sprite')))
+        self.assertTrue(off_screen.is_point(named(self.tree, 'Sprite')))
 
     def test_a_fixed_box_in_a_frame_is_not_judged_by_the_pages_scroll(self):
         self.assertFalse(is_off(self.tree, 'Framed'))
