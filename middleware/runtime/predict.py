@@ -1145,7 +1145,7 @@ def stays_off_screen(trees, node, event):
     if stays_clipped(was, now): return True
     if scrolls_into_view_in_its_frame(after, node['uid']): return False
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
-    return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now)
+    return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now) or right_of_the_window(before, after, was, now)
 
 
 def is_off(node): return node is not None and bool(node.get('state', {}).get('offscreen'))
@@ -1203,6 +1203,15 @@ def stood_still(before, after, was, now):
     other nodes did between the trees (a header that collapsed, a notice that closed) did not bring this one onto the screen (A11-781)."""
     if not (before.get('viewport') and after.get('viewport')): return False
     return same_view(before, after) and was.get('location') is not None and was.get('location') == now.get('location') and not came_on_screen(before, after)
+
+
+def right_of_the_window(before, after, was, now):
+    """Whether the node's box lies past the right edge of the window in both trees, where it was, and the window was not scrolled sideways: a scroll up or down cannot have brought it in (18539: a button past the right
+    edge of a page that scrolled back to its walk's start). Not so left of the window or above the page: that is where a skip link waits to be moved in by a style on focus (18160, 18663)."""
+    views = before.get('viewport'), after.get('viewport')
+    box, earlier = now.get('location'), was.get('location')
+    if not (views[0] and views[1] and box and earlier) or views[0].get('pageX') != views[1].get('pageX') or box['left'] != earlier['left']: return False
+    return box['width'] > 0 and box['left'] >= views[1].get('pageX', 0) + views[1].get('clientWidth', float('inf'))
 
 
 def is_point(node):

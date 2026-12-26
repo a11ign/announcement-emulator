@@ -83,5 +83,30 @@ class AnElementThatArrivesHidden(unittest.TestCase):
         self.assertFalse(stays([tree(800), tree(1300, node())], shown=False))
 
 
+class AScrollThatCannotBringItIn(unittest.TestCase):
+    """18539: a button past the right edge of the window, on a page that scrolled up and down only."""
+    def trees(self, left_before, left_after, side=0):
+        def read(t, left, top, scroll, x):
+            moved = node(uid=2, off=scroll > 600)      # off before and on after: the view moved
+            beside = node(off=True)
+            beside['location'] = {'left': left, 'top': top, 'width': 100, 'height': 20}
+            made = tree(t, beside, moved, scroll=scroll)
+            made['viewport']['pageX'] = x
+            return made
+        return [read(800, left_before, 1500, 900, 0), read(2600, left_after, 700, 300, side)]
+
+    def test_right_of_the_window_in_both_trees_it_is_off_screen(self):
+        self.assertTrue(stays(self.trees(1100, 1100)))
+
+    def test_one_left_of_the_window_is_left_to_the_scroll(self):
+        self.assertFalse(stays(self.trees(-300, -300)))
+
+    def test_one_that_moved_sideways_is_left_to_the_scroll(self):
+        self.assertFalse(stays(self.trees(1400, 1100)))
+
+    def test_on_a_window_scrolled_sideways_it_is_left_to_the_scroll(self):
+        self.assertFalse(stays(self.trees(1100, 1100, side=50)))
+
+
 if __name__ == '__main__':
     unittest.main()
