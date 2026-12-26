@@ -7,7 +7,7 @@
 It ends with 3 where the batch is empty, 4 where a full pass or an exam runs or waits, 5 where a pass for this batch was already read, 2 where anything else is wrong, and `start` with the status of a pass that failed.
 The report is next-batch.md and next-batch.json: the figures and their coverage, the units lost and won, the groups of misses against the open tickets (--tickets, the file miss_groups.py takes) and at most four ticket
 texts. It files nothing, publishes nothing, touches no box, changes no pin and starts no exam. Both files quote third parties' pages, so they stay on the host (ADR 0047): the command prints counts and paths only."""
-import argparse, collections, contextlib, fcntl, glob, json, os, re, subprocess, sys, typing
+import argparse, collections, contextlib, fcntl, glob, json, os, re, shutil, subprocess, sys, typing
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -23,6 +23,8 @@ LOCK = os.path.join('.local', 'share', 'a11ign', 'dev-loop-reading.lock')      #
 BATCHES = os.path.join('.local', 'share', 'a11ign', 'dev-loop-batches')
 FAILED, EMPTY, BUSY, ALREADY_READ = 2, 3, 4, 5
 CANNOT_MOVE = ('.acceptance/', '.changeset/', '.github/', 'middleware/results/dev-loop/')      # beside tests and documents
+SCORED_ROUNDS = 'middleware/results/dev-loop/rounds.txt'      # in one of those folders, and says which pages are scored
+KEPT_BEFORE = ('pass.json', 'dev-figure.json', os.path.join('units', 'units.jsonl'))      # what the report reads of the pass before
 TICKETS_AT_MOST = 4
 LETTERS_AT_MOST = 7000
 TITLE_AT_MOST = 200
@@ -30,7 +32,7 @@ QUOTE_AT_MOST = 160
 FIXES_AT_MOST = 8
 LEVELS = ('names this unit', 'changed this symptom', 'names this page')      # strongest first
 NOT_TOLD = 'not told'
-ONE_BUILD = 'lost on one build: it may vary between readings'
+VARIES = 'on one build: it may vary between readings'
 
 
 class Refused(Exception):
@@ -64,7 +66,7 @@ def is_ancestor(one, other): return subprocess.run(['git', '-C', REPOSITORY, 'me
 def commit_of(told): return (told or '').partition('+')[0]
 
 
-def can_move(path): return mg.is_product(path) and not path.startswith(CANNOT_MOVE)
+def can_move(path): return path == SCORED_ROUNDS or (mg.is_product(path) and not path.startswith(CANNOT_MOVE))
 
 
 def pulls_between(before, after):
@@ -93,8 +95,7 @@ class Said(typing.NamedTuple):
 def said_by(pull):
     lines = [line[1:] for line in git('diff', '--no-renames', f'{pull.sha}^1', pull.sha).split('\n') if line.startswith('+') and not line.startswith('+++ ')]
     units = set().union(*(mg.named_units(line) for line in lines if re.search(r'\d{5}', line)))
-    parents = git('rev-list', '--parents', '-n', '1', pull.sha).split()[1:]
-    subjects = git('log', '--no-merges', '--format=%s', f'{pull.sha}^1..{pull.sha}').splitlines() if len(parents) > 1 else [pull.title]
+    subjects = git('log', '--no-merges', '--format=%s', f'{pull.sha}^1..{pull.sha}').splitlines()      # of a squashed one, its own
     return Said(pull, units, [s for s in subjects if s.startswith('fix(')], '\n'.join(lines))
 
 
@@ -177,7 +178,7 @@ def refuse_a_second_pass(commit):
         record = loop.load(path)
         found = f"it runs now (PID {record['pid']})" if lives(record) else reading_of(record)
     except (OSError, ValueError, KeyError, TypeError) as e: raise Refused(f'whether this batch was read cannot be told ({path}): {e!r}. Removing that file is how a second pass is allowed', ALREADY_READ) from None
-    if found: raise Refused(f'a pass for this batch was already read: {found}. Removing {path} is how a second pass is allowed', ALREADY_READ)
+    if found: raise Refused(f'a pass for this batch was already read: {found}. Removing {path} is how a second pass is allowed, with a `--pass` name of its own', ALREADY_READ)
 
 
 def claim(commit, told):
@@ -192,7 +193,7 @@ def claim(commit, told):
 
 
 def may_start():
-    """(the last full pass, the batch), or why no pass may start now."""
+    """(the last full pass, the batch, the HEAD it ends at), or why no pass may start now."""
     last = last_full()
     head = git('rev-parse', 'HEAD').strip()
     if not is_ancestor(last['commit'], head): raise Refused(f"the last full pass was read at {last['commit'][:10]}, which is no ancestor of HEAD")
@@ -203,7 +204,7 @@ def may_start():
     if head != git('rev-parse', 'origin/main').strip(): raise Refused('HEAD is not origin/main: the batch is what was merged, and the pass reads the working tree')
     held = running()
     if held: raise Refused(held, BUSY)
-    return last, batch
+    return last, batch, head
 
 
 # ---- two passes
@@ -324,7 +325,7 @@ def unit_block(unit, lost):
     lines = mg.unit_lines(shown)
     if not lost: return lines
     agreed = [line for line in lines if not line.startswith('  - in the pass before:')]      # every one of them agreed: the text says so once
-    return [*agreed, f"  - miss group: {unit['group']}; pull request in the batch: {unit['pull']}{'' if unit['onBoth'] else '; ' + ONE_BUILD}"]
+    return [*agreed, f"  - miss group: {unit['group']}; pull request in the batch: {unit['pull']}{'' if unit['onBoth'] else '; lost ' + VARIES}"]
 
 
 class Draft(typing.NamedTuple):
@@ -347,7 +348,7 @@ def description(draft, units, too_long, passes):
     return '\n'.join([
         *(f'Miss group: {group}' for group in ids), '',
         '## Problem', '', *draft.problem(units),
-        *([f'{too_long} more units are left out of this text for its length: they are in no ticket yet.'] if too_long else []), '',
+        *([f'{too_long} more units are left out of this text for its length.'] if too_long else []), '',
         '## Units', '', *(line for unit in units for line in unit_block(unit, draft.lost)), '',
         '## Raw captures to read first', '',
         *captures_lines(units),
@@ -364,11 +365,11 @@ def description(draft, units, too_long, passes):
 
 
 def fitted(draft, passes):
-    """(the text, how many units it leaves out for its length). Whole pages go first, those of fewest units; then units of the one page left."""
+    """(the text, the units it holds). Whole pages go first, those of fewest units; then units of the one page left."""
     units = list(draft.units)
     while True:
         text = description(draft, units, len(draft.units) - len(units), passes)
-        if len(text) <= LETTERS_AT_MOST or len(units) == 1: return text[:LETTERS_AT_MOST], len(draft.units) - len(units)
+        if len(text) <= LETTERS_AT_MOST or len(units) == 1: return text[:LETTERS_AT_MOST], units
         pages = collections.Counter(page_of(u) for u in units)
         if len(pages) > 1:
             fewest = min(reversed(list(pages)), key=pages.get)
@@ -407,17 +408,18 @@ def group_draft(group, taken):
 
 
 def ticket_texts(lost, groups, passes):
-    """(the arguments of `file_ticket`, at most four, and what was left out)."""
+    """(the arguments of `file_ticket`, at most four, and what was left out). A unit the first text leaves out for its length stays in its group."""
     fixes = {rule.slug: mg.earlier_fixes(rule.fixes, REPOSITORY) for rule in mg.RULES if rule.slug in {u['rule'] for u in lost}}
     first = lost_draft(lost, fixes)
-    taken = {mg.key_of(u) for u in first.units} if first else set()
-    drafts = [d for d in (first, *(group_draft(group, taken) for group in groups)) if d]
+    texts = [(first, *fitted(first, passes))] if first else []
+    taken = {mg.key_of(u) for _, _, kept in texts for u in kept}
+    drafts = [d for d in (group_draft(group, taken) for group in groups) if d]
+    texts += [(draft, *fitted(draft, passes)) for draft in drafts[:TICKETS_AT_MOST - len(texts)]]
     tickets, left = [], []
-    for draft in drafts[:TICKETS_AT_MOST]:
-        text, too_long = fitted(draft, passes)
+    for draft, text, kept in texts:
         tickets.append({'title': draft.title[:TITLE_AT_MOST], 'description': text, 'priority': draft.priority, 'repo': 'announcement-emulator'})
-        if too_long: left.append(f'{too_long} units left out of "{draft.title}" for its length')
-    for draft in drafts[TICKETS_AT_MOST:]: left.append(f"no text, past the {TICKETS_AT_MOST}: {draft.units[0]['group']} ({len(draft.units)} units on no open ticket)")
+        if len(kept) < len(draft.units): left.append(f'{len(draft.units) - len(kept)} units left out of "{draft.title}" for its length')
+    for draft in drafts[len(texts) - bool(first):]: left.append(f"no text, past the {TICKETS_AT_MOST}: {draft.units[0]['group']} ({len(draft.units)} units on no open ticket)")
     left.extend(f"no text, every unit on an open ticket: {g['id']} ({g['covered']} units)" for g in groups if g['covered'] == len(g['units']))
     return tickets, left
 
@@ -440,7 +442,7 @@ def by_page(units):
 def changed_section(title, units):
     both, one = [u for u in units if u['onBoth']], [u for u in units if not u['onBoth']]
     return [f'## Units {title}', '', f'On both builds: {len(both)}.', '', *by_page(both), '',
-            f'On one build: {len(one)} ({ONE_BUILD.replace("lost", title.lower())}).', '', *by_page(one), '']
+            f'On one build: {len(one)} ({title} {VARIES}).', '', *by_page(one), '']
 
 
 def group_line(group):
@@ -497,6 +499,15 @@ def report(out_dir, before_dir, tickets_file, to=None):
 
 # ---- the commands
 
+def keep_before(before, out_dir):
+    """A copy under the out dir of what the report reads of the pass before: the tidy that ends the next pass may remove that pass."""
+    kept = os.path.join(out_dir, 'before')
+    for name in KEPT_BEFORE:
+        os.makedirs(os.path.dirname(os.path.join(kept, name)), exist_ok=True)
+        shutil.copyfile(os.path.join(before, name), os.path.join(kept, name))
+    return kept
+
+
 def batch_lines(last, batch):
     moving = [p for p in batch if p.moves]
     still = [p.name for p in batch if not p.moves]
@@ -507,21 +518,22 @@ def batch_lines(last, batch):
 def start(out_dir, tickets_file, name=None, wait=1800):
     out_dir, tickets_file = os.path.abspath(out_dir), os.path.abspath(tickets_file)
     open_tickets(tickets_file)      # a list that cannot be read is told before the pass, not after it
-    last, batch = may_start()
+    last, batch, head = may_start()
     before = last['out']
     if os.path.realpath(before) == os.path.realpath(out_dir): raise Refused(f'{out_dir} is the pass before itself: give an out dir of its own')
     table(before); linux_figures(before); pass_told(before)      # and so is a pass before that cannot be compared with
-    name = name or f"batch-{git('rev-parse', 'HEAD').strip()[:8]}"
-    claim(last['commit'], {'range': f"{last['commit']}..{git('rev-parse', 'HEAD').strip()}", 'out': out_dir, 'home': os.path.abspath(loop.loop_home()), 'pass': name})
+    name = name or f'batch-{head[:8]}'
+    claim(last['commit'], {'range': f"{last['commit']}..{head}", 'out': out_dir, 'home': os.path.abspath(loop.loop_home()), 'pass': name})
     for stale in ('next-batch.md', 'next-batch.json'):      # an earlier run's must not stand for this one
         with contextlib.suppress(FileNotFoundError): os.remove(os.path.join(out_dir, stale))
+    kept = keep_before(before, out_dir)
     why = 'after a named batch: pull requests ' + ', '.join(p.name for p in batch if p.moves)
     print('\n'.join(batch_lines(last, batch)), flush=True)
     status = subprocess.run(['sh', DEV_LOOP, out_dir, '--full', why, '--pass', name, '--tickets', tickets_file, '--since', last['commit'], '--wait', str(wait)]).returncode
     if status:
         print(f'next_batch.py: the pass ended with {status}: no report is written', file=sys.stderr)
         return status
-    report(out_dir, before, tickets_file)
+    report(out_dir, kept, tickets_file)
     return 0
 
 
@@ -538,7 +550,7 @@ def main(argv):
     try:
         if a.command == 'start': return start(a.out, a.tickets, a.name, a.wait)
         if a.command == 'report': report(a.out, a.before, a.tickets, a.to)
-        else: print('\n'.join([*batch_lines(*may_start()), 'a full pass may start now']))
+        else: print('\n'.join([*batch_lines(*may_start()[:2]), 'a full pass may start now']))
     except Refused as e:
         print(f'next_batch.py: {e}', file=sys.stderr)
         return e.status

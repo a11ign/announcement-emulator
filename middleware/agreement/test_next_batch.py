@@ -136,6 +136,10 @@ class Batch(Host):
         self.assertIn('a full pass may start now', said)
         self.assertFalse(os.path.exists(self.asked))
 
+    def test_the_list_of_scored_rounds_can_move_a_figure(self):
+        self.merge(8, 'feat: another round', {'middleware/results/dev-loop/rounds.txt': 'x'})
+        self.assertEqual(self.run_command('batch')[0], 0)
+
     def test_a_suite_that_reads_the_pages_can_move_a_figure(self):
         self.merge(8, 'feat: the corpus walk', {'sample-suite/tests/corpus/corpus.spec.ts': 'x'})
         self.assertEqual(self.run_command('batch')[0], 0)
@@ -169,8 +173,9 @@ class Batch(Host):
             self.tickets([]); self.before = self.a_pass('before', self.base, agreed(0)); spoil()
             status, _, why = self.start()
             self.assertEqual(status, 2, why); self.assertIn(why_said, why)
+        self.before = self.a_pass('before', self.base, agreed(0))
         status, _, why = self.start('before')
-        self.assertEqual(status, 2); self.assertFalse(os.path.exists(self.asked))
+        self.assertEqual(status, 2); self.assertIn('is the pass before itself', why); self.assertFalse(os.path.exists(self.asked))
 
 
 class PassRunning(Host):
@@ -232,6 +237,12 @@ class OneBatchOnePass(Host):
         record = json.loads(read(self.record))
         self.assertEqual((record['range'], record['out'], record['home'], record['pass'], record['pid']), (f'{self.base}..{self.head}', out, os.path.join(self.d, 'loop'), f'batch-{self.head[:8]}', os.getpid()))
 
+    def test_the_report_is_made_though_the_pass_tidied_away_the_one_before(self):
+        self.stands_in(f'cp -R "{self.d}/next/." "$1"; rm -rf "{self.before}"')
+        status, _, why = self.start()
+        self.assertEqual(status, 0, why)
+        self.assertIn(os.path.join(self.d, 'out', 'before'), read(os.path.join(self.d, 'out', 'next-batch.md')))
+
     def recorded(self, **told):
         write(self.record, json.dumps({'home': os.path.join(self.d, 'loop'), 'pass': 'p', 'pid': 2 ** 30, 'startedAt': 1, **told}))
 
@@ -240,7 +251,7 @@ class OneBatchOnePass(Host):
             self.recorded()
             folder = os.path.join(self.d, 'loop', 'readings', reading); os.makedirs(folder)
             for status, _, why in (self.start(), self.run_command('batch')):
-                self.assertEqual(status, 5, why); self.assertIn(folder, why); self.assertIn(self.record, why)
+                self.assertEqual(status, 5, why); self.assertIn(folder, why); self.assertIn(self.record, why); self.assertIn('`--pass`', why)
             shutil.rmtree(folder)
         self.assertFalse(os.path.exists(self.asked))
 
@@ -256,6 +267,10 @@ class OneBatchOnePass(Host):
         status, _, why = self.start()
         self.assertEqual(status, 0, why)
         self.assertEqual(json.loads(read(self.record))['pid'], os.getpid())
+
+    def test_a_start_that_was_recorded_between_the_checks_and_the_record_is_refused(self):
+        self.recorded(pid=os.getpid(), startedAt=reading_turn.started_at(os.getpid()))
+        with self.assertRaisesRegex(nb.Refused, 'runs now'): nb.claim(self.base, {})
 
     def test_a_record_that_cannot_be_read_holds_the_batch(self):
         write(self.record, 'half')
@@ -319,6 +334,11 @@ class Report(Host):
         self.assertIn('18001 stops 1 ', text)
         self.assertNotIn('18001 stops 0 ', text)
 
+    def test_a_ticket_that_covers_a_unit_of_the_group_is_not_also_said_to_mention_the_page(self):
+        rows = [*missed(0), *missed(1)]
+        found = self.reported(rows, rows, [ticket('A11-1', text='18001 stops 0'), ticket('A11-2', text='guard page 18001')])
+        self.assertEqual(found['groups'][0]['alsoMentions'], ['A11-2'])
+
     def test_the_line_of_a_group_covers_no_unit(self):
         rows = missed(0)
         found = self.reported(rows, rows, [ticket('A11-1', text='Miss group: foresay-only/clickable')])
@@ -349,6 +369,13 @@ class Report(Host):
         found = self.reported([*agreed(0), *agreed(1), *agreed(2, port=18002), *agreed(3, port=18003)], now)
         self.assertEqual([u['pull'] for u in found['lost']], ['#7 names this unit', '#8 changed this symptom', '#9 names this page', 'not told'])
 
+    def test_a_symptom_is_told_by_a_fix_commit_alone_and_by_a_squashed_one_as_by_a_merged_one(self):
+        self.merge(7, 'chore: clickable', {'emu/a.py': 'x\n'})
+        self.commit('fix(middleware): visited links (#9)', {'emu/b.py': 'x\n'}); self.head = self.git('rev-parse', 'HEAD')
+        now = [*missed(0), *both(1, 'thing 1, link', 'thing 1, visited, link'), *both(2, 'one, link', 'two, link')]
+        found = self.reported([{**r, 'verdict': 'agree'} for r in now], now)
+        self.assertEqual([(u['rule'], u['pull']) for u in found['lost']], [('clickable', 'not told'), ('visited', '#9 changed this symptom'), ('not-grouped', 'not told')])
+
     def test_a_pull_request_that_cannot_move_a_figure_is_not_named_beside_a_unit(self):
         self.a_batch()
         self.merge(8, 'docs: names it', {'NOTES.md': '18002 stops 0\n'})
@@ -373,6 +400,20 @@ class Report(Host):
         kept = len([line for line in text.splitlines() if line.startswith('- 1800') and ' stops ' in line])
         self.assertIn(f'{33 - kept} more units are left out of this text', text)
         self.assertTrue(any(line.startswith(f'{33 - kept} units left out of') for line in found['leftOut']))
+
+    def test_a_whole_page_is_left_out_before_a_unit_of_a_larger_one(self):
+        rows = [r for port, n in ((18001, 1), (18002, 30)) for i in range(n) for r in both(i, f'{"word " * 50}{i}', 'x', port=port)]
+        text = self.reported(rows, rows)['tickets'][0]['description']
+        self.assertNotIn('18001 stops', text)
+        self.assertIn('18002 stops 0 ', text)
+
+    def test_a_lost_unit_the_first_text_has_no_room_for_stays_in_its_group(self):
+        now = [r for port in range(18001, 18031) for r in both(0, f'{"word " * 50}', 'x', port=port)]
+        found = self.reported([{**r, 'verdict': 'agree'} for r in now], now)
+        first, *others = [t['description'] for t in found['tickets']]
+        cut_off = [port for port in range(18001, 18031) if f'{port} stops 0 ' not in first]
+        self.assertTrue(cut_off and others)
+        self.assertTrue(all(any(f'{port} stops 0 ' in text for text in others) for port in cut_off[:3]))
 
     def test_the_raw_captures_are_the_archive_members_or_the_hosts_files(self):
         address, folder = 'http://capture-host:18001/', os.path.join(self.repository, 'middleware', 'results', ROUND)
