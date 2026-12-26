@@ -42,7 +42,7 @@ def sweep_snapshot(snap, modules):
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md).
     A page that the read-through ended at its bottom (`repeatBottom`) and that has a link to its top that the page shows only once it is scrolled (`topLinks`, axtree.py) is read again with that link in the tree:
     on the fleet NVDA's reading scrolled the page to its end, the page showed the link, and it is the last of what the sweeps began from (A11-689).
-    Elements that a walk up from the end does not meet (`unmetWalkingUp`, predictor/scrolling.py `unmet_walking_up`) are not in a list that was walked that way (`as_walked_up`).
+    Elements that a walk does not meet are not in a list that was walked that way (`as_walked`).
     Every walk here ends on its step limit; all of them share one clock limit (`SWEEP_GUARD`), and `readThrough` says how the reading that the sweeps began from ended."""
     started = time.perf_counter()
     deadline = time.time() + SWEEP_GUARD
@@ -53,7 +53,7 @@ def sweep_snapshot(snap, modules):
         session, doc, walker, reading = read_through_of(shown, modules, deadline - time.time())
     structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True)
     census = {k: v for k, v in doc.census().items() if k != 'roles'}      # the tree's heading, link, graphic and landmark counts: what the fleet's own census is compared with
-    structure, marks, errors = as_walked_up(shown, modules, deadline, structure, marks, walker.errors)
+    structure, marks, errors = as_walked(shown, modules, deadline, structure, marks, walker.errors)
     counts = {k: len(v) for k, v in structure.items()}
     plan = plan_of(snap.get('url'))
     planned = planned_sweep(shown, modules, deadline, plan) if plan else None      # from a read-through of its own: the whole-page sweep above has moved the caret and used the tree's state
@@ -71,7 +71,7 @@ def planned_sweep(snap, modules, deadline, plan):
     try:
         _, _, walker, reading = read_through_of(snap, modules, deadline - time.time())
         structure, marks = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, plan=held)
-        structure, marks, errors = as_walked_up(snap, modules, deadline, structure, marks, walker.errors, held)
+        structure, marks, errors = as_walked(snap, modules, deadline, structure, marks, walker.errors, held)
     except Exception as e: return {'plan': held, 'error': f'{type(e).__name__}: {e}'}
     return {'plan': held, 'readThrough': reading, 'lists': structure, 'walks': {m['type']: walk_mark(m) for m in marks}, 'errors': errors}
 
@@ -79,17 +79,23 @@ def planned_sweep(snap, modules, deadline, plan):
 WALK_LISTS = {'heading': 'headings', 'graphic': 'graphics', 'link': 'links'}      # the list each walk makes, for the kinds a sweep walks up from the page's end (q3/sweep.py `walk_sweep`)
 
 
-def as_walked_up(snap, modules, deadline, structure, marks, errors, plan=None):
-    """`(structure, marks, errors)` of a sweep of `snap`, with each list that one walk up from the end made (`forward` is `tail`) taken, with its mark, from a sweep of the tree without the elements of that kind which
-    the walk does not meet (`unmetWalkingUp`, A11-987). A walk that went on from the top meets them, as does one that goes back down, so the other lists stay those of the whole tree. Each kind has a sweep of its own:
-    a heading that is left out takes what it holds with it, and the links' walk may meet a link in it."""
-    unmet = snap.get('unmetWalkingUp') or {}
+UNMET_BY = {'tail': 'unmetWalkingUp', 'fromTop': 'unmetFromTop'}      # by a sweep's mark (`forward`), the tree's key of what that walk does not meet
+
+
+def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
+    """`(structure, marks, errors)` of a sweep of `snap`, with each list whose walk does not meet some elements of its kind taken, with its mark, from a sweep of the tree without them. By the walk the mark says
+    (`forward`), they are those of `unmetWalkingUp` for one walk up from the end (`tail`, predictor/scrolling.py `unmet_walking_up`, A11-987: a walk that went on from the top meets them, as does one that goes back down) and
+    those of `unmetFromTop` for one that went on down from the top (`fromTop`, A11-1004). The other lists stay those of the whole tree. Each kind has a sweep of its own: a heading that is left out takes what it
+    holds with it, and the links' walk may meet a link in it."""
     lists, again_marks, errors = dict(structure), {}, list(errors)
-    for kind in [mark['type'] for mark in marks if mark['type'] in unmet and mark.get('forward') == 'tail']:
-        _, _, walker, _ = read_through_of(without_elements(snap, set(unmet[kind])), modules, deadline - time.time())      # from a read-through of its own, as `planned_sweep` is
+    for mark in marks:
+        kind = mark['type']
+        unmet = (snap.get(UNMET_BY.get(mark.get('forward'))) or {}).get(kind)
+        if not unmet: continue
+        _, _, walker, _ = read_through_of(without_elements(snap, set(unmet)), modules, deadline - time.time())      # from a read-through of its own, as `planned_sweep` is
         again, swept = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}))
         lists[WALK_LISTS[kind]] = again[WALK_LISTS[kind]]
-        again_marks[kind] = next(mark for mark in swept if mark['type'] == kind)
+        again_marks[kind] = next(swept_mark for swept_mark in swept if swept_mark['type'] == kind)
         errors += [error for error in walker.errors if error not in errors]
     return lists, [again_marks.get(mark['type'], mark) for mark in marks], errors
 
