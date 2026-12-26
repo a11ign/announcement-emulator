@@ -272,7 +272,7 @@ class OneReadingHeldBack(unittest.TestCase):
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
-        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ jobs|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous) exec "{sys.executable}" "$@" ;;'
+        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ jobs|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
         stood_in = f'*/only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
         # the grouping of the misses is test_miss_groups.py's: here only what it is asked is kept
@@ -586,6 +586,25 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual((saved['full'], saved['commit']), (reason, 'abc123'))
             named = json.loads(self.said(self.last_full(d)))
             self.assertEqual((named['out'], named['reason'], named['commit']), (os.path.join(d, 'out'), reason, 'abc123'))
+
+    def test_since_reads_only_while_the_last_full_pass_is_the_one_at_that_commit(self):
+        """A11-1015: next_batch.py counts its batch from that pass, and another may have ended while this one waited for its turn."""
+        for named, asked, status in (('abc123+2', 'abc123', 0), ('def456', 'abc123', 2), (None, 'abc123', 2)):
+            with tempfile.TemporaryDirectory() as d:
+                if named:
+                    os.makedirs(os.path.dirname(self.last_full(d)))
+                    with open(self.last_full(d), 'w') as f: json.dump({'out': '/elsewhere', 'commit': named}, f)
+                done = self.whole_pass(d, how=HOW if status == 0 else ['--pass', '1', '--primary-only'], args=['--full', 'why', '--since', asked])
+                self.assertEqual(done.returncode, status, (named, done.stderr))
+                if status:
+                    self.assertIn('the batch was read by another pass', done.stderr)
+                    for made in ('out.unfinished', os.path.join('out', 'pass.json'), os.path.join('home', 'bundle'), os.path.join('home', 'readings')): self.assertFalse(os.path.exists(os.path.join(d, made)), made)
+
+    def test_since_is_refused_without_full(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *HOW, '--only', '18527', '--since', 'abc123'], capture_output=True, text=True, timeout=60, env=kernel_says(d))
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertIn('--since is for --full', done.stderr)
 
     def test_a_pass_of_a_chosen_build_is_not_the_last_full_one(self):
         with tempfile.TemporaryDirectory() as d:
