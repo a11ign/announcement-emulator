@@ -36,6 +36,8 @@ Every figure on this page is a DEVELOPMENT figure on SEEN pages, never the produ
 | 18660 | 195 → 195 of 196 | 195 → 195 of 196 |
 | 18710 | 279 → 279 of 282 | 279 → 279 of 282 |
 
+18539 stops 18 (a Tab stop said `off screen` by the boxes) agreed before and missed after on 159, in both of two readings with the change. It is a Tab stop, which neither rule is about, and it varies on `main` too: it missed on 159 in passes owner-10 and owner-11, and agreed in owner-2, 5, 6, 8 and 9. 18539 is not a guard page.
+
 The guard pages (18113, 18137, 18179, 18502, 18510, 18609) gained no miss and have the same units.
 
 18180 and 18709 have no document language either, and no part with one of its own: no language name appeared.
