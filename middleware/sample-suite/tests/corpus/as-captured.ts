@@ -20,7 +20,7 @@ async function tellResize(page: Page): Promise<void> {
 }
 
 /** Stops the page's transitions, animations and smooth scrolling. A second call adds no second style element. */
-async function calmPage(page: Page): Promise<void> {
+export async function calmPage(page: Page): Promise<void> {
   await page.evaluate(({ id, css }) => {
     if (!document.getElementById(id)) {
       const style = document.createElement("style");
