@@ -42,7 +42,7 @@ def sweep_snapshot(snap, modules):
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md).
     A page that the read-through ended at its bottom (`repeatBottom`) and that has a link to its top that the page shows only once it is scrolled (`topLinks`, axtree.py) is read again with that link in the tree:
     on the fleet NVDA's reading scrolled the page to its end, the page showed the link, and it is the last of what the sweeps began from (A11-689).
-    Elements that a walk does not meet are not in a list that was walked that way (`as_walked`).
+    Elements that a walk does not meet are not in a list that was walked that way, and a walk up meets the banner as a scroll redrew it (`as_walked`).
     Every walk here ends on its step limit; all of them share one clock limit (`SWEEP_GUARD`), and `readThrough` says how the reading that the sweeps began from ended."""
     started = time.perf_counter()
     deadline = time.time() + SWEEP_GUARD
@@ -76,28 +76,49 @@ def planned_sweep(snap, modules, deadline, plan):
     return {'plan': held, 'readThrough': reading, 'lists': structure, 'walks': {m['type']: walk_mark(m) for m in marks}, 'errors': errors}
 
 
-WALK_LISTS = {'heading': 'headings', 'graphic': 'graphics', 'link': 'links'}      # the list each walk makes, for the kinds a sweep walks up from the page's end (q3/sweep.py `walk_sweep`)
+WALK_LISTS = {'heading': 'headings', 'graphic': 'graphics', 'link': 'links', 'formField': 'formFields'}      # the list each walk makes, for the kinds a sweep walks up from the page's end (q3/sweep.py `walk_sweep`)
 
 
 UNMET_BY = {'tail': 'unmetWalkingUp', 'fromTop': 'unmetFromTop'}      # by a sweep's mark (`forward`), the tree's key of what that walk does not meet
 
 
+def meets_redrawn_banner(banner, kind, forward):
+    """Whether the walk of `kind` that the mark `forward` tells of meets the redrawn `banner`: a walk up from the end (`tail`), and for form fields also `fromHere`, the mark theirs carries (18128). Never `fromTop`:
+    Control+Home has taken the page back to its top."""
+    if banner is None or kind not in banner['kinds']: return False
+    return forward == 'tail' or (kind == 'formField' and forward == 'fromHere')
+
+
 def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
-    """`(structure, marks, errors)` of a sweep of `snap`, with each list whose walk does not meet some elements of its kind taken, with its mark, from a sweep of the tree without them. By the walk the mark says
-    (`forward`), they are those of `unmetWalkingUp` for one walk up from the end (`tail`, predictor/scrolling.py `unmet_walking_up`, A11-987: a walk that went on from the top meets them, as does one that goes back down) and
-    those of `unmetFromTop` for one that went on down from the top (`fromTop`, A11-1004). The other lists stay those of the whole tree. Each kind has a sweep of its own: a heading that is left out takes what it
-    holds with it, and the links' walk may meet a link in it."""
+    """`(structure, marks, errors)` of a sweep of `snap`, with each list whose walk does not meet the page as `snap` has it taken, with its mark, from a sweep of the tree as that walk meets it. Without some
+    elements of its kind, by the walk the mark says (`forward`): those of `unmetWalkingUp` for one walk up from the end (`tail`, predictor/scrolling.py `unmet_walking_up`, A11-987: a walk that went on from the top
+    meets them, as does one that goes back down) and those of `unmetFromTop` for one that went on down from the top (`fromTop`, A11-1004). And with the banner of `redrawnBanner` in place of its own for a walk that
+    meets it (`meets_redrawn_banner`, A11-1010). The other lists stay those of the whole tree. Each kind has a sweep of its own: a heading that is left out takes what it holds with it, and the links' walk may meet a
+    link in it."""
     lists, again_marks, errors = dict(structure), {}, list(errors)
+    banner = snap.get('redrawnBanner')
     for mark in marks:
-        kind = mark['type']
-        unmet = (snap.get(UNMET_BY.get(mark.get('forward'))) or {}).get(kind)
-        if not unmet: continue
-        _, _, walker, _ = read_through_of(without_elements(snap, set(unmet)), modules, deadline - time.time())      # from a read-through of its own, as `planned_sweep` is
+        kind, forward = mark['type'], mark.get('forward')
+        unmet = (snap.get(UNMET_BY.get(forward)) or {}).get(kind)
+        redrawn = meets_redrawn_banner(banner, kind, forward)
+        if not (unmet or redrawn): continue
+        met = without_elements(snap, set(unmet)) if unmet else snap
+        if redrawn: met = with_banner_redrawn(met, banner)
+        _, _, walker, _ = read_through_of(met, modules, deadline - time.time())      # from a read-through of its own, as `planned_sweep` is
         again, swept = modules.sweep.structure_sweep(walker, deadline, leaf_walks=True, **({'plan': plan} if plan else {}))
         lists[WALK_LISTS[kind]] = again[WALK_LISTS[kind]]
         again_marks[kind] = next(swept_mark for swept_mark in swept if swept_mark['type'] == kind)
         errors += [error for error in walker.errors if error not in errors]
     return lists, [again_marks.get(mark['type'], mark) for mark in marks], errors
+
+
+def with_banner_redrawn(snap, banner):
+    """`snap` with what `banner` (predictor/scrolling.py `redrawn_banner`) holds in place of what the same banner of `snap` does; `snap` is not changed."""
+    held = next(node for node in snap['nodes'] if node['uid'] == banner['uid'])
+    emptied = without_elements(snap, {snap['nodes'][k]['uid'] for k in held.get('childrenIx', [])})
+    under = next(node['ix'] for node in emptied['nodes'] if node['uid'] == banner['uid'])
+    source = {node['ix']: node for node in banner['nodes']}
+    return with_parts(emptied, {under: [(None, source, k) for k in banner['nodes'][0].get('childrenIx', [])]})
 
 
 def walk_mark(mark):

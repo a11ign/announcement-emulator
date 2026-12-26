@@ -7,7 +7,7 @@ LATE_FOCUS_MS = 1500      # how long after a focus move it may be told: cdp.py h
 
 class Page:
     def __init__(self, uid):
-        self.uid = uid; self.last = None; self.root_uid = None; self.url = None; self.spoke_load = False; self.focus_uid = None; self.focus_name = None; self.focus_sampled = None      # `focus_name`: what the browser named the focused node once it had the focus, where the tree read it with none (`named_on_focus`); `focus_sampled`: the focus last moved by the tree's own focus (`sampled_focus`), `'told'` or `'silent'`, and the page's `focusin` for that element is still to come
+        self.uid = uid; self.last = None; self.root_uid = None; self.url = None; self.spoke_load = False; self.focus_uid = None; self.focus_name = None; self.focus_stale_before = None; self.focus_sampled = None      # `focus_name`: what the browser named the focused node once it had the focus, where that stands for the tree's (`named_on_focus`), and `focus_stale_before` the time of the move where the tree had another (`named_while_focused`); `focus_sampled`: the focus last moved by the tree's own focus (`sampled_focus`), `'told'` or `'silent'`, and the page's `focusin` for that element is still to come
         self.alerts = set(); self.frames = {0}; self.alerts_read_to = 0      # the alerts of the last loaded tree and the frames it held, and the time up to which trees answer for an alert that appeared (`alert_the_new`)
         self.unseen_alerts = []      # alerts the page script saw appear, and no tree read since has shown (`say_unseen_alerts`)
         self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None

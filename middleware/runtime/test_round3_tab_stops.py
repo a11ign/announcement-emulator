@@ -166,14 +166,14 @@ class AMoveIsSpokenWithWhatTheFocusStyleDraws(Moving):
 
     def test_the_character_shown_on_focus_is_in_the_tree_the_move_is_spoken_over(self):
         self.see_the_card(1)
-        self.hear(focused(5, 'Data', 7, drawn='\ufaf7'))
+        self.hear(focused(5, 'Data \ufaf8', 7, drawn='\ufaf7'))
         self.see_the_card(10)
         self.predictor.finish()
         self.assertEqual(self.spoken_over, ['Data \ufaf7', '\ufaf7'])
 
     def test_a_move_the_listener_could_not_look_into_is_told_as_read_and_counted(self):
         self.see_the_card(1)
-        self.hear(focused(5, 'Data', 7, drawn=None))
+        self.hear(focused(5, 'Data \ufaf8', 7, drawn=None))
         self.see_the_card(10)
         self.assertEqual(self.predictor.finish()['drawnUnread'], 1)
         self.assertEqual(self.spoken_over, ['Data \ufaf8', '\ufaf8'])
