@@ -22,6 +22,10 @@ One reading, `dev_loop.sh --only 18128,18139,18602,18627,18129,18153,18686 --rec
 | 18686 | 173 of 173 -> 321 of 321 | units that entered the figure, all agreed |
 | guards (18113, 18137, 18179, 18502, 18510, 18609) | no miss gained, the same units in the figure | |
 
+## Replay, base against branch
+
+`compare_replays.py origin/main` over `owner-11`'s recordings that hold 18128, 18139, 18627, 18129, 18153 and 18686: 8 recordings, 128 pages, both builds, 0 failed. Only 18128 and 18139 differ (`formFields` and `graphics`; `formFields` and `links`); the 4 recordings that hold the other four pages say the same. The white-space rule is on the capture side, which a replay does not run.
+
 ## 18602 `landmarks` 7
 
 The blank line that the white space made at the footer's start also made Foresay's landmark jump say no text there, which agreed with the fleet. Without it Foresay says the footer's first line. The fleet's read-through says that line, its landmark jump does not. The cause of that difference is not known, and it was filed separately.
