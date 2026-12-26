@@ -2,7 +2,7 @@
 import pathlib, sys, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import predict
+from predictor import off_screen as predictor_off_screen
 from test_a11_883_clickable import CLICK, box, clicks, text, tree
 
 
@@ -46,16 +46,16 @@ def read(t, link, frame_off=False):
 
 
 def off_screen(link, uid=3, size=(140, 20), **frame):
-    trees = [read(FOCUSED_AT - 100, link, **frame), read(FOCUSED_AT + predict.SCROLL_SETTLED_MS + 100, link, **frame)]
+    trees = [read(FOCUSED_AT - 100, link, **frame), read(FOCUSED_AT + predictor_off_screen.SCROLL_SETTLED_MS + 100, link, **frame)]
     for made in trees: made['nodes'][3]['location'].update(width=size[0], height=size[1])
-    return predict.stays_off_screen(trees, trees[0]['nodes'][uid], {'t': FOCUSED_AT})
+    return predictor_off_screen.stays_off_screen(trees, trees[0]['nodes'][uid], {'t': FOCUSED_AT})
 
 
 def reached_in_nested_frames(link, outer_off=False):
     """A link (uid 5) in a frame inside a frame: the inner frame is far down the outer frame's document."""
     def made(uid, role, *kids, top=0, off=True): return {'uid': uid, 'ix': uid, 'role': role, 'state': {'offscreen': True} if off else {}, 'childrenIx': list(kids), 'location': {'left': 10, 'top': top, 'width': 300, 'height': 200}}
     nodes = [made(0, 'rootWebArea', 1, off=False), made(1, 'iframe', 2, off=outer_off), made(2, 'rootWebArea', 3), made(3, 'iframe', 4, top=3000), made(4, 'rootWebArea', 5), made(5, 'link', top=link)]
-    return predict.scrolls_into_view_in_its_frame({'nodes': nodes}, 5)
+    return predictor_off_screen.scrolls_into_view_in_its_frame({'nodes': nodes}, 5)
 
 
 class AFocusedElementInAFrame(unittest.TestCase):

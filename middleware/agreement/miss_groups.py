@@ -232,10 +232,12 @@ def order_of(unit): return unit['port'] or 0, unit['address'], unit['channel'], 
 
 # ---- what earlier fixes of the same group changed
 
+BEFORE_THE_SPLIT = ':/middleware/runtime/predict.py'      # where the predictor was until A11-1001: without it git names none of the fixes made before
+
 def earlier_fixes(expression, repository=REPOSITORY):
     """{'commits': [{sha, ticket, subject}], 'files': [...]} of the `fix(` commits of the predictor whose subject matches, or None where git names none."""
     if not expression: return None
-    done = subprocess.run(['git', '-C', repository, 'log', '--no-merges', '--name-only', '--format=%x01%h%x09%s', '--', *only_pages.PREDICTOR_PATHS], capture_output=True, text=True, errors='replace')
+    done = subprocess.run(['git', '-C', repository, 'log', '--no-merges', '--name-only', '--format=%x01%h%x09%s', '--', *only_pages.PREDICTOR_PATHS, BEFORE_THE_SPLIT], capture_output=True, text=True, errors='replace')
     commits, files = [], collections.Counter()
     for block in done.stdout.split('\x01')[1:]:
         head, *names = block.split('\n')

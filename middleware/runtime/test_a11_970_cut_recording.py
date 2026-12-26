@@ -41,8 +41,8 @@ def flushed(data):
 class Cut(unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.path = os.path.join(d.name, 'r.jsonl.gz'); self.out = os.path.join(d.name, 'out.json')
-        fake = types.ModuleType('predict'); fake.Predictor = Predictor; fake.time = None; fake.is_time = lambda t: True
-        patch = mock.patch.dict(sys.modules, {'predict': fake}); patch.start(); self.addCleanup(patch.stop)
+        fake = types.ModuleType('predictor.predictor'); fake.Predictor = Predictor
+        patch = mock.patch.dict(sys.modules, {'predictor.predictor': fake}); patch.start(); self.addCleanup(patch.stop)
 
     def replayed(self, packed):
         with open(self.path, 'wb') as f: f.write(packed)

@@ -7,8 +7,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 SCRIPT = """import json, sys
 sys.path.insert(0, '.')
-import predict
-predict.boot_nvda()
+from predictor import nvda
+nvda.boot_nvda()
 import speech, speechDictHandler, speechDictHandler.definitions, stubs, winBindings.icu
 import textInfos.offsets as offsets
 

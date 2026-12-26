@@ -1,7 +1,7 @@
 """The tree source: the accessibility tree a page's browser gives through its DevTools port, on every operating system and in any Playwright Chromium (A11-229: it is the only source; no extension is loaded).
 
 The browser's DevTools port says what the renderer's accessibility tree holds (`Accessibility.getFullAXTree`), and what the page's elements are (`DOMSnapshot.captureSnapshot`): this puts the two
-together into the node list the rest of the runtime (`predict.py`, and the emulator under it) reads, which is the node list `emu/ext2/tree.js` makes from chrome.automation for the spike's own emulator (`emu/session.py`).
+together into the node list the rest of the runtime (`predictor/`, and the emulator under it) reads, which is the node list `emu/ext2/tree.js` makes from chrome.automation for the spike's own emulator (`emu/session.py`).
 
 What the DevTools protocol does not say is worked out here from what it does:
   * the roles are exact (`chromeRole` is Chromium's own number, roles.json names it; the two numbers Chromium 156 adds that matter are named in ADDED_ROLES);
@@ -683,7 +683,7 @@ class Converter:
             if retain: base.append({**nodes[-1], 'state': dict(nodes[-1]['state'])})      # what `node` made, before the passes below add to it
         for i, (n, _, _) in enumerate(order):
             if n['nodeId'] in row_group: nodes[i]['_dom']['group'] = row_group[n['nodeId']]
-            mark = dom.hidden_by(n.get('backendDOMNodeId'))      # such a node is in the browser's tree only once the focus has been among what hid it: a sweep leaves it out (predict.py `without_aria_hidden`)
+            mark = dom.hidden_by(n.get('backendDOMNodeId'))      # such a node is in the browser's tree only once the focus has been among what hid it: a sweep leaves it out (predictor/trees.py `without_aria_hidden`)
             if mark is not None: nodes[i]['ariaHidden'] = mark
         self.relations(nodes, order, ix_of, ix_of_backend)
         restored = media_notice.restore(nodes, kids, parent_of, [n.get('name', {}).get('sources') for n, _, _ in order], dom)      # before the image prompt: a link that has the notice is not unnamed
@@ -829,7 +829,7 @@ class Converter:
         if d.get('tag') and d['tag'] != '#text': out['htmlTag'] = '#document' if d['tag'] == '#document' else d['tag']
         if attrs.get('id'): out['htmlId'] = attrs['id']
         if attrs.get('role') and role in XML_ROLE_NODES: out['authorRole'] = attrs['role']      # the role attribute as written: Chromium's `xml-roles` is that string, whether or not NVDA knows a word of it (emu/standin.py `ia2_attrs`)
-        if backend is not None: out['backendId'] = backend      # the DOM node the browser holds for this one: what the page's focus is matched to (predict.py `match_focus`)
+        if backend is not None: out['backendId'] = backend      # the DOM node the browser holds for this one: what the page's focus is matched to (predictor/matching.py `match_focus`)
         if d.get('tag') == 'input': out['inputType'] = (attrs.get('type') or 'text').lower()
         if style.get('display') and d.get('type') == 1: out['display'] = style['display']
         out['language'] = (d['language'] if d.get('language') is not None else None) or (parent_lang if parent_lang is not None else page.get('lang') or '')
@@ -886,9 +886,9 @@ class Converter:
             if not out.get('selected'): state['invisible'] = True
         focusable = bool(state.get('focusable'))
         if dom.is_offscreen(backend, viewport, focusable): state['offscreen'] = True
-        if dom.screen_box(backend, focusable) != b: out['boxFromContents'] = True      # its own box is a point, and a scroll still brings it onto the screen (predict.py `is_point`)
+        if dom.screen_box(backend, focusable) != b: out['boxFromContents'] = True      # its own box is a point, and a scroll still brings it onto the screen (predictor/off_screen.py `is_point`)
         clipper = dom.clipped_by(backend) if state.get('focusable') else None
-        if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predict.py `stays_off_screen`)
+        if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predictor/off_screen.py `stays_off_screen`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
         if role == 'link' and self.refers_to_its_own_document(d.get('tag'), attrs): state['visited'] = True
@@ -1118,7 +1118,7 @@ class Converter:
     @staticmethod
     def tabs_selected_by_focus(nodes, roles, parent):
         """Marks (`selectsOnFocus`) each `tab` that Chromium calls selected only while it has the focus (`AXNodeObject::IsSelected` and `MaybeDisallowImplicitSelectionWithCleanLayout`, read at 160.0.8195.19; A11-971, 18139): its nearest container of
-        selectable items is not multiselectable, and no tab of that container has `aria-selected` or `aria-expanded`. A tree read after the focus moved on calls it not selected, so predict.py selects it at the focus."""
+        selectable items is not multiselectable, and no tab of that container has `aria-selected` or `aria-expanded`. A tree read after the focus moved on calls it not selected, so predictor/as_at_focus.py selects it at the focus."""
         def container(i):
             i = parent.get(i)
             while i is not None and roles[i] not in SELECTING_CONTAINERS: i = parent.get(i)

@@ -104,17 +104,18 @@ class RecordedSweeper(sweeper.Sweeper):
 
 def replay_recorded(meta, rows, sweeps=True, report_focus=False, drain_at_end=False):
     """The records and totals of a recording that kept the runtime's own inputs (`Recording`). `drain_at_end`: the rows have no drain, and its end is called after the last (a recording that was cut)."""
-    import predict
+    from predictor import clock
+    from predictor.predictor import Predictor
     from main import Feed
 
     loop, own = ReplayClock(), ReplayClock()
     records, stats = [], None
-    here = predict.time
-    predict.time = own
+    here = clock.time
+    clock.time = own
     sweeps = sweeps and meta.get('sweeps', True)
     sweeping = RecordedSweeper() if sweeps else None
     try:
-        predictor = predict.Predictor(lambda rec: records.append(rec), sweeps=sweeps, report_focus=report_focus or meta.get('reportFocus', False), sweep_with=sweeping)
+        predictor = Predictor(lambda rec: records.append(rec), sweeps=sweeps, report_focus=report_focus or meta.get('reportFocus', False), sweep_with=sweeping)
         feed = Feed(predictor, lambda message: records.append(message['rec']), loop.time)
         for row in rows:
             loop.give(row.get('clock')); own.give(row.get('predict')); kind = row['k']
@@ -125,7 +126,7 @@ def replay_recorded(meta, rows, sweeps=True, report_focus=False, drain_at_end=Fa
                 (feed.take if row.get('drain') else feed.arrive)(kind, row.get('body', {}), row.get('arrived', 0))
         if stats is None and drain_at_end: stats = feed.drained()      # so that what is held is told, and the waiting sweeps are made
     finally:
-        predict.time = here
+        clock.time = here
         if sweeping: sweeping.close()
     if stats is None: raise ValueError('the recording ends before its drain: the run did not reach the end')
     return records, stats
@@ -133,17 +134,18 @@ def replay_recorded(meta, rows, sweeps=True, report_focus=False, drain_at_end=Fa
 
 def replay_old(rows, quiet=False, **options):
     """The records and totals of a recording of what the browser's side told, and no more (a v1 recording)."""
-    import predict
+    from predictor.page_states import STATE_QUIET
+    from predictor.predictor import Predictor
     from main import Ordered
     records = []
-    predictor = predict.Predictor(records.append, **options)
+    predictor = Predictor(records.append, **options)
     ordered = Ordered()
     last = None      # when the recording last told the runtime of the page
     for row in rows:
         if quiet and row['k'] in ('snap', 'page'):
-            if last is not None and row['arrived'] - last > predict.STATE_QUIET:      # the runtime was idle: what it had is read, and a state that has been quiet this long is swept (`main.py idle`)
+            if last is not None and row['arrived'] - last > STATE_QUIET:      # the runtime was idle: what it had is read, and a state that has been quiet this long is swept (`main.py idle`)
                 for snap in ordered.ready(float('inf'), final=True): predictor.on_snapshot(snap)
-                predictor.settle_states(time.time() + predict.STATE_QUIET + 1)
+                predictor.settle_states(time.time() + STATE_QUIET + 1)
             last = row['arrived']
         if row['k'] == 'page': predictor.on_page_event(row['body'])
         elif row['k'] == 'ready':      # the browser was reached again (main.py)

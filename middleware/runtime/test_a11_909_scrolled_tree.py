@@ -5,7 +5,8 @@ The trees are made by hand, and the predictor runs on the stand-ins of `test_nod
 import copy, json, os, subprocess, sys, types, unittest
 from unittest import mock
 
-import predict, sweeper
+import sweeper
+from predictor import scrolling
 from test_lost_events import Predicting, key
 from test_replay import DOWNLOADS, HAVE, PYTHON
 
@@ -44,7 +45,7 @@ class TheTreeReadFurtherDown(unittest.TestCase):
             for n in other['nodes'][1:]:
                 if n['name'] in FIXED or n['name'] in SLID_AWAY: n['location']['top'] -= 300
         before = copy.deepcopy((top, low, other))
-        out = predict.with_what_scrolling_shows(top, low, other)
+        out = scrolling.with_what_scrolling_shows(top, low, other)
         self.assertEqual((top, low, other), before)      # none is changed
         self.assertEqual([n['ix'] for n in out['nodes']], list(range(len(out['nodes']))))
         for n in out['nodes']:
@@ -66,11 +67,11 @@ class TheTreeReadFurtherDown(unittest.TestCase):
 
     def test_what_flows_with_the_page_before_its_end_is_not_added(self):
         top = page(1, HEADER, BODY)
-        self.assertIs(predict.with_what_scrolling_shows(top, page(2, HEADER, link('carousel item'), BODY, y=900), page(3, HEADER, link('carousel item'), BODY, y=400)), top)
+        self.assertIs(scrolling.with_what_scrolling_shows(top, page(2, HEADER, link('carousel item'), BODY, y=900), page(3, HEADER, link('carousel item'), BODY, y=400)), top)
 
     def test_a_fixed_header_slid_above_the_window_is_not_added(self):
         top = page(1, BODY)
-        self.assertIs(predict.with_what_scrolling_shows(top, page(2, link('slid'), BODY, y=900), page(3, link('slid'), BODY, y=400)), top)
+        self.assertIs(scrolling.with_what_scrolling_shows(top, page(2, link('slid'), BODY, y=900), page(3, link('slid'), BODY, y=400)), top)
 
     def test_a_fixed_copy_of_the_pages_menu_is_not_added_and_one_with_a_link_of_its_own_is(self):
         top = page(1, MENU, BODY)
@@ -79,12 +80,12 @@ class TheTreeReadFurtherDown(unittest.TestCase):
         low, other = page(2, bar(copied), MENU, BODY, y=900), page(3, bar(copied), MENU, BODY, y=400)
         for tree, y in ((low, 900), (other, 400)):
             tree['nodes'][1]['location']['top'] = y + 700; tree['nodes'][2].update(uid=1, backendId=1)      # another element of the same name
-        self.assertIs(predict.with_what_scrolling_shows(top, low, other), top)
+        self.assertIs(scrolling.with_what_scrolling_shows(top, low, other), top)
         self.assertIn('apply', [name for _, name in outline(self.merged(top, page(2, bar(link('apply')), MENU, BODY, y=900)))])
 
     def test_with_no_tree_at_another_depth_only_what_is_after_everything_is_added(self):
         top = page(1, BODY, FOOTER)
-        out = predict.with_what_scrolling_shows(top, page(2, TOP_BUTTON, BODY, FOOTER, BOX, y=900))
+        out = scrolling.with_what_scrolling_shows(top, page(2, TOP_BUTTON, BODY, FOOTER, BOX, y=900))
         self.assertEqual(outline(out), [(1, 'body'), (1, 'foot'), (2, 'terms'), (1, 'box')])
 
     def test_what_has_only_moved_is_not_added_twice(self):
@@ -97,7 +98,7 @@ class TheTreeReadFurtherDown(unittest.TestCase):
 
     def test_a_tree_with_nothing_more_is_left_as_it_is(self):
         top = page(1, HEADER, BODY)
-        self.assertIs(predict.with_what_scrolling_shows(top, page(2, BODY, y=900)), top)
+        self.assertIs(scrolling.with_what_scrolling_shows(top, page(2, BODY, y=900)), top)
 
     def test_a_relation_and_the_focus_follow_their_nodes_to_their_new_numbers(self):
         top, low = page(1, BODY, link('field')), page(2, TOP_BUTTON, BODY, link('field'), y=900)
@@ -179,9 +180,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # the made-up harbour page (fixtures/scrolled-top-link), swept at its top, and with what a tree read further down shows: a clickable box of one icon after the footer, as the scroll-up control of 18513 is
 BOX_AFTER_THE_FOOTER = """import copy, gzip, json, sys
 sys.path.insert(0, '.')
-import axtree, predict, sweeper
+import axtree, sweeper
+from predictor import nvda, scrolling
 with gzip.open('fixtures/scrolled-top-link/tree.json.gz', 'rt') as f: top = axtree.Converter().convert(json.load(f))
-modules = predict.boot_nvda()      # after the file is read: NVDA's boot changes the working directory
+modules = nvda.boot_nvda()      # after the file is read: NVDA's boot changes the working directory
 del top['topLinks']
 low = copy.deepcopy(top); low['viewport'] = dict(low['viewport'], pageY=900)
 nodes = low['nodes']; n = len(nodes)
@@ -192,7 +194,7 @@ line = like('inlineTextBox', ix=n + 2, uid=9002, depth=4, name=chr(0xf0aa), defa
 for node in (text, line): node.pop('backendId', None)
 nodes += [box, text, line]; nodes[1]['childrenIx'] = nodes[1]['childrenIx'] + [n]
 links = lambda snap: sweeper.sweep_snapshot(dict(snap, sel=None, t=0), modules)['lists']['links']
-print(json.dumps({'top': links(top), 'shown': links(predict.with_what_scrolling_shows(top, low))}))"""
+print(json.dumps({'top': links(top), 'shown': links(scrolling.with_what_scrolling_shows(top, low))}))"""
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")

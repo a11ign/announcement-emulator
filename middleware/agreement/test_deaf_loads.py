@@ -41,7 +41,7 @@ class Log(unittest.TestCase):
             {'method': 'Accessibility.nodesUpdated', 'sessionId': 's', 'params': {'nodes': [{'name': {'value': SECRET}}]}},
             {'method': 'Page.javascriptDialogOpening', 'sessionId': 's', 'params': {'message': SECRET}},
         ): load.received(message)
-        load.sends(7, 'Runtime.evaluate', {'expression': deaf_loads.cdp.LISTENER}, 's')
+        load.sends(7, 'Runtime.evaluate', {'expression': deaf_loads.page_script.LISTENER}, 's')
         load.received({'id': 7, 'sessionId': 's', 'result': {'result': {'value': SECRET}, 'exceptionDetails': {'text': SECRET}}})
         kept = json.dumps(load.messages)
         self.assertNotIn(SECRET, kept)

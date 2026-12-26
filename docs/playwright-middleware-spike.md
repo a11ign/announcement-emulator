@@ -73,7 +73,7 @@ What the routes taught (all *measured*, with the extension, at the spike):
 
 **Yes for focus moves, typed characters, live regions, dialogs and error messages, and page loads. Each is predicted by NVDA's own Python, through layer 5 of the emulator, on a browser the emulator did not launch.**
 
-How it is fed (the model is stated in `middleware/runtime/predict.py`'s header):
+How it is fed (the model is stated in `middleware/runtime/predictor/predictor.py`'s header):
 
 | what the test does | what reports it | what NVDA is given | predicted by |
 |---|---|---|---|

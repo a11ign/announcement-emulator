@@ -11,7 +11,10 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict, replay
+import replay
+from predictor import modals
+from predictor import sweeps as predictor_sweeps
+from predictor.predictor import Predictor
 from test_node_loss import StandInNvda, node
 from test_replay import HAVE, replay_file
 from test_sweeper import WithASweeper
@@ -80,7 +83,7 @@ class TheTreeOfAState(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def see(self, *snapshots):
         for snap in snapshots: self.predictor.on_snapshot(snap)
@@ -92,7 +95,7 @@ class TheTreeOfAState(StandInNvda):
         return self.sweeps()[0]
 
     def test_a_modal_dialog_that_opens_after_the_fleet_reads_does_not_replace_its_tree(self):
-        past = predict.NOTICE_BEFORE_THE_READ_MS + 1
+        past = modals.NOTICE_BEFORE_THE_READ_MS + 1
         load = self.loaded(page(1), notice(past + 1), notice(past + 2))
         self.assertEqual(len(load['lists']['links']), 60)
         self.assertEqual(load['tree']['seq'], 1)
@@ -105,12 +108,12 @@ class TheTreeOfAState(StandInNvda):
         self.assertEqual(load['fullest']['nodes'], 63)
 
     def test_a_modal_dialog_exactly_at_the_window_is_the_load(self):
-        load = self.loaded(page(1), notice(1 + predict.NOTICE_BEFORE_THE_READ_MS))
+        load = self.loaded(page(1), notice(1 + modals.NOTICE_BEFORE_THE_READ_MS))
         self.assertEqual(load['lists']['links'], ['More about cookies'])
-        self.assertEqual(load['noticeAfterMs'], predict.NOTICE_BEFORE_THE_READ_MS)
+        self.assertEqual(load['noticeAfterMs'], modals.NOTICE_BEFORE_THE_READ_MS)
 
     def test_a_modal_dialog_one_ms_past_the_window_is_not(self):
-        load = self.loaded(page(1), notice(2 + predict.NOTICE_BEFORE_THE_READ_MS))
+        load = self.loaded(page(1), notice(2 + modals.NOTICE_BEFORE_THE_READ_MS))
         self.assertEqual(len(load['lists']['links']), 60)
         self.assertNotIn('noticeAfterMs', load)
 
@@ -161,7 +164,7 @@ class TheNetForAnEmptySweep(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def loaded(self, *snapshots):
         for snap in snapshots: self.predictor.on_snapshot(snap)
@@ -225,7 +228,7 @@ class TheNetForAnEmptySweep(StandInNvda):
         self.assertEqual(('retried' in load, 'nearlyEmpty' in load), (False, False))
 
     def test_the_retry_is_not_refused_by_the_bound_of_later_states(self):
-        with mock.patch.object(predict, 'PAGE_SWEEP_LIMIT', 0):
+        with mock.patch.object(predictor_sweeps, 'PAGE_SWEEP_LIMIT', 0):
             (load,) = self.loaded(page(1, links=200), stub(2))
         self.assertEqual((len(load['lists']['links']), 'retried' in load), (200, True))
 

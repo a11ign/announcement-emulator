@@ -2,12 +2,17 @@
 
 The first classes need nothing but Python. The last needs the emulator's virtualenv and NVDA's source ($EMU_DOWNLOADS, `setup.sh` or the bundle), and is skipped without them: it replays two recordings that
 `main.py` made, and finds in each the records the run sent. fixtures/replay-clock/README.md says how they were made, and `python3 test_replay_clock.py --make` makes them again."""
-import gzip, json, os, pathlib, subprocess, sys, tempfile, unittest
+import gzip, json, os, pathlib, subprocess, sys, tempfile, types, unittest
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import main, replay
+from predictor import clock
+from predictor.page_events import PageEvents
+from predictor.page_states import PageStates
+from predictor.predictor import Predictor
+from predictor.sweeps import Sweeps
 from test_replay import HAVE, PYTHON, DOWNLOADS, replay_file
 
 FIXTURES = HERE / 'fixtures' / 'replay-clock'
@@ -116,6 +121,13 @@ class Recording(unittest.TestCase):
             r.step('snap', arrived=1.0, body={}); stamped = shim.time(); r.close()
             self.assertEqual(self.rows(d)[1]['predict'], [stamped])
             self.assertTrue(callable(shim.perf_counter))
+        dated = []      # every part of the predictor that dates something reads `clock.time`, which a run that is recorded or replayed replaces (A11-1001)
+        run = types.SimpleNamespace(arrived=None, page_time=None, refused_events=set(), emit=lambda record: dated.append(record['t']))
+        def fails(): raise ValueError('x')
+        with mock.patch.object(clock, 'time', types.SimpleNamespace(time=lambda: 42.0)):
+            self.assertEqual(PageStates.seen_now(run), 42.0)
+            PageEvents.refuse_event(run, {'e': 'keydown'}); Sweeps.sweeper_failed(run, 'gone'); Predictor.guarded(run, fails)
+        self.assertEqual(dated, [42000, 42000, 42000])
 
     def test_a_name_that_ends_in_gz_is_packed_and_any_other_is_written_plain(self):
         with tempfile.TemporaryDirectory() as d:

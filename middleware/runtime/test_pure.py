@@ -3,7 +3,8 @@ import base64, hashlib, os, socket, struct, sys, threading, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'emu'))
-import predict, main, wsclient, standin
+import main, wsclient, standin
+from predictor import as_at_focus, matching, nvda, trees
 
 
 def node(ix, role, name='', kids=(), **extra): return {'ix': ix, 'uid': 100 + ix, 'role': role, 'name': name, 'childrenIx': list(kids), 'state': {}, **extra}
@@ -14,116 +15,116 @@ def snap(nodes, focus=0): return {'nodes': nodes, 'focusIx': focus, 'sel': {}, '
 
 class Snapshot(unittest.TestCase):
     def setUp(self):
-        self.s = predict.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'button', 'Save', htmlTag='button', htmlId='save'), node(2, 'button', 'Cancel', htmlTag='button')], focus=2))
+        self.s = trees.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'button', 'Save', htmlTag='button', htmlId='save'), node(2, 'button', 'Cancel', htmlTag='button')], focus=2))
 
     def test_parents_and_children_are_found_by_index(self):
         self.assertEqual([n['ix'] for n in self.s['_index'][0]], [1, 2])
         self.assertEqual(self.s['_parent'][2]['ix'], 0)
 
     def test_the_focus_event_of_the_page_is_matched_to_the_node_of_its_tag_and_name(self):
-        self.assertEqual(predict.match_focus(self.s, {'tag': 'button', 'id': None, 'names': ['Save']})['ix'], 1)
+        self.assertEqual(matching.match_focus(self.s, {'tag': 'button', 'id': None, 'names': ['Save']})['ix'], 1)
 
     def test_an_id_narrows_it(self):
-        self.assertEqual(predict.match_focus(self.s, {'tag': 'button', 'id': 'save', 'names': ['Save']})['ix'], 1)
-        self.assertIsNone(predict.match_focus(self.s, {'tag': 'button', 'id': 'other', 'names': ['Save']}))
+        self.assertEqual(matching.match_focus(self.s, {'tag': 'button', 'id': 'save', 'names': ['Save']})['ix'], 1)
+        self.assertIsNone(matching.match_focus(self.s, {'tag': 'button', 'id': 'other', 'names': ['Save']}))
 
     def test_a_node_the_tree_does_not_have_yet_is_none(self):
-        self.assertIsNone(predict.match_focus(self.s, {'tag': 'input', 'id': None, 'names': ['Name']}))
+        self.assertIsNone(matching.match_focus(self.s, {'tag': 'input', 'id': None, 'names': ['Name']}))
 
     def test_of_several_fits_the_node_the_tree_has_focused_wins(self):
-        two = predict.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'button', 'Go', htmlTag='button'), node(2, 'button', 'Go', htmlTag='button')], focus=2))
-        self.assertEqual(predict.match_focus(two, {'tag': 'button', 'id': None, 'names': ['Go']})['ix'], 2)
+        two = trees.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'button', 'Go', htmlTag='button'), node(2, 'button', 'Go', htmlTag='button')], focus=2))
+        self.assertEqual(matching.match_focus(two, {'tag': 'button', 'id': None, 'names': ['Go']})['ix'], 2)
 
     def test_a_control_with_no_name_matches_an_event_with_none(self):
-        unnamed = predict.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', '', htmlTag='button')], focus=1))
-        self.assertEqual(predict.match_focus(unnamed, {'tag': 'button', 'id': None, 'names': []})['ix'], 1)
+        unnamed = trees.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', '', htmlTag='button')], focus=1))
+        self.assertEqual(matching.match_focus(unnamed, {'tag': 'button', 'id': None, 'names': []})['ix'], 1)
 
     def test_the_node_that_takes_the_focus_has_it_and_is_on_the_screen_and_no_other_node_has_it(self):
-        s = predict.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'button', 'Save', state={'focused': True}), node(2, 'button', 'Cancel', state={'offscreen': True})], focus=1))
-        moved = predict.focused_on(s, s['nodes'][2])
+        s = trees.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'button', 'Save', state={'focused': True}), node(2, 'button', 'Cancel', state={'offscreen': True})], focus=1))
+        moved = as_at_focus.focused_on(s, s['nodes'][2])
         self.assertEqual(moved['focusIx'], 2)
         self.assertEqual([bool(n['state'].get('focused')) for n in moved['nodes']], [False, False, True])
         self.assertFalse(moved['nodes'][2]['state']['offscreen'])
         self.assertTrue(s['nodes'][1]['state']['focused'] and s['nodes'][2]['state']['offscreen'])      # the snapshot itself is not changed
 
     def test_two_states_that_read_the_same_have_one_signature(self):
-        a = predict.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', 'Save')]))
-        b = predict.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', 'Save', location={'top': 5})], focus=1))
-        c = predict.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', 'Saved')]))
-        self.assertEqual(predict.tree_signature(a), predict.tree_signature(b))
-        self.assertNotEqual(predict.tree_signature(a), predict.tree_signature(c))
+        a = trees.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', 'Save')]))
+        b = trees.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', 'Save', location={'top': 5})], focus=1))
+        c = trees.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', 'Saved')]))
+        self.assertEqual(trees.tree_signature(a), trees.tree_signature(b))
+        self.assertNotEqual(trees.tree_signature(a), trees.tree_signature(c))
 
     def test_the_shape_of_a_phrase_is_the_fleets(self):
-        self.assertEqual(predict.phrase(['Save  ', 'button  ', 3, ' ']), 'Save, button')
-        self.assertEqual(predict.phrase(['two\nlines']), 'two lines')
+        self.assertEqual(nvda.phrase(['Save  ', 'button  ', 3, ' ']), 'Save, button')
+        self.assertEqual(nvda.phrase(['two\nlines']), 'two lines')
 
     def test_a_zero_width_mark_is_white_space_as_it_is_to_the_fleet_s_log(self):
         """doi.gov's headlines hold `of \\ufeff \\ufeffColtsville`, which the fleet's records have as `of Coltsville`; a mark alone inside a word is kept there too."""
-        self.assertEqual(predict.phrase(['\ufeffof \ufeff \ufeffColtsville\ufeff', '\ufeff', 'Colts\ufeffville']), 'of Coltsville, Colts\ufeffville')
+        self.assertEqual(nvda.phrase(['\ufeffof \ufeff \ufeffColtsville\ufeff', '\ufeff', 'Colts\ufeffville']), 'of Coltsville, Colts\ufeffville')
 
 
 class FocusByNode(unittest.TestCase):
     """A11-234: the page's focus is matched to the tree's node by the DOM node the browser names, and by the name the browser computed, before it is guessed from the element's own text."""
     def links(self, **extra):
-        return predict.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]),
+        return trees.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]),
                                             node(1, 'link', 'Read more (link opens a new window)', htmlTag='a', backendId=40, **extra), node(2, 'link', 'Read more (link opens a new window)', htmlTag='a', backendId=41, **extra)], focus=1))
 
     def test_the_dom_node_the_browser_names_is_the_node_even_where_the_name_the_page_could_make_is_not_the_trees(self):
         event = {'tag': 'a', 'id': None, 'names': ['Read more'], 'backendNodeId': 41}
-        self.assertEqual(predict.match_focus(self.links(), event, last_resort=False)['ix'], 2)
+        self.assertEqual(matching.match_focus(self.links(), event, last_resort=False)['ix'], 2)
 
     def test_the_dom_node_wins_over_the_node_the_tree_has_focused_and_over_a_name_that_fits_both(self):
         event = {'tag': 'a', 'id': None, 'names': ['Read more (link opens a new window)'], 'backendNodeId': 41, 'axName': 'Read more (link opens a new window)'}
-        self.assertEqual(predict.match_focus(self.links(), event)['ix'], 2)
+        self.assertEqual(matching.match_focus(self.links(), event)['ix'], 2)
 
     def test_a_tree_that_does_not_hold_the_dom_node_yet_is_waited_for_and_never_guessed_at_by_name(self):
         event = {'tag': 'a', 'id': None, 'names': ['Read more (link opens a new window)'], 'backendNodeId': 99}
-        self.assertIsNone(predict.match_focus(self.links(), event, last_resort=False))
-        self.assertIsNone(predict.match_focus(self.links(), event, last_resort=True))      # not even at the last try: a namesake is another element (A11-659)
+        self.assertIsNone(matching.match_focus(self.links(), event, last_resort=False))
+        self.assertIsNone(matching.match_focus(self.links(), event, last_resort=True))      # not even at the last try: a namesake is another element (A11-659)
 
     def test_the_extensions_tree_has_no_dom_node_and_is_matched_by_the_name_and_role_the_browser_computed(self):
-        tree = predict.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'link', 'Home', htmlTag='a'), node(2, 'link', 'Advanced search Link opens in new window', htmlTag='a')], focus=1))
+        tree = trees.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'link', 'Home', htmlTag='a'), node(2, 'link', 'Advanced search Link opens in new window', htmlTag='a')], focus=1))
         event = {'tag': 'a', 'id': None, 'names': ['Advanced searchLink opens in new window x'], 'backendNodeId': 7, 'axName': 'Advanced search Link opens in new window', 'axRole': 'link'}
-        self.assertEqual(predict.match_focus(tree, event, last_resort=False)['ix'], 2)
-        self.assertIsNone(predict.match_focus(tree, dict(event, axRole='button'), last_resort=False))
+        self.assertEqual(matching.match_focus(tree, event, last_resort=False)['ix'], 2)
+        self.assertIsNone(matching.match_focus(tree, dict(event, axRole='button'), last_resort=False))
 
     def test_of_several_nodes_the_browser_names_the_same_the_tree_has_focused_wins(self):
         event = {'tag': 'a', 'id': None, 'names': [], 'backendNodeId': 7, 'axName': 'Read more (link opens a new window)', 'axRole': 'link'}
-        two = predict.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'link', 'Read more (link opens a new window)', htmlTag='a'), node(2, 'link', 'Read more (link opens a new window)', htmlTag='a')], focus=2))
-        self.assertEqual(predict.match_focus(two, event)['ix'], 2)
+        two = trees.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'link', 'Read more (link opens a new window)', htmlTag='a'), node(2, 'link', 'Read more (link opens a new window)', htmlTag='a')], focus=2))
+        self.assertEqual(matching.match_focus(two, event)['ix'], 2)
 
     def test_where_the_browser_could_not_be_asked_the_names_are_still_a_guess_that_ignores_where_the_lines_broke(self):
-        tree = predict.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'link', 'Read the guidance on accuracy (link opens a new window)', htmlTag='a')], focus=0))
-        self.assertEqual(predict.match_focus(tree, {'tag': 'a', 'id': None, 'names': ['Read the guidance on accuracy(link opens a new window)']})['ix'], 1)
-        self.assertIsNone(predict.match_focus(tree, {'tag': 'a', 'id': None, 'names': ['Something else']}))
+        tree = trees.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'link', 'Read the guidance on accuracy (link opens a new window)', htmlTag='a')], focus=0))
+        self.assertEqual(matching.match_focus(tree, {'tag': 'a', 'id': None, 'names': ['Read the guidance on accuracy(link opens a new window)']})['ix'], 1)
+        self.assertIsNone(matching.match_focus(tree, {'tag': 'a', 'id': None, 'names': ['Something else']}))
 
 
     def test_where_the_browser_could_not_name_the_element_a_guess_is_made_at_once_and_not_waited_for(self):
         """An ignored accessibility node has no name to wait for (`backendNodeId` without `axName`), and the extension's tree has no DOM node to find."""
-        tree = predict.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', 'Save', htmlTag='button')], focus=0))
-        self.assertEqual(predict.match_focus(tree, {'tag': 'button', 'id': None, 'names': ['Save'], 'backendNodeId': 9}, last_resort=False)['ix'], 1)
+        tree = trees.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'button', 'Save', htmlTag='button')], focus=0))
+        self.assertEqual(matching.match_focus(tree, {'tag': 'button', 'id': None, 'names': ['Save'], 'backendNodeId': 9}, last_resort=False)['ix'], 1)
 
     def test_pictures_that_name_no_node_leave_the_guess_of_the_node_with_no_name(self):
         """A picture that is not in the tree's name (hidden by a style) must not lose the element that has none (A11-574)."""
-        tree = predict.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'link', '', htmlTag='a')], focus=0))
-        self.assertEqual(predict.match_focus(tree, {'tag': 'a', 'id': None, 'names': [], 'pictured': 'Decoration'})['ix'], 1)
+        tree = trees.index_children(snap([node(0, 'rootWebArea', kids=[1]), node(1, 'link', '', htmlTag='a')], focus=0))
+        self.assertEqual(matching.match_focus(tree, {'tag': 'a', 'id': None, 'names': [], 'pictured': 'Decoration'})['ix'], 1)
 
     def test_a_name_that_fits_exactly_is_preferred_to_one_that_fits_once_the_spaces_are_left_out(self):
-        tree = predict.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'link', 'Save as', htmlTag='a'), node(2, 'link', 'Saveas', htmlTag='a')], focus=0))
-        self.assertEqual(predict.match_focus(tree, {'tag': 'a', 'id': None, 'names': ['Saveas']})['ix'], 2)
-        self.assertEqual(predict.match_focus(tree, {'tag': 'a', 'id': None, 'names': ['Save  as']})['ix'], 1)
+        tree = trees.index_children(snap([node(0, 'rootWebArea', kids=[1, 2]), node(1, 'link', 'Save as', htmlTag='a'), node(2, 'link', 'Saveas', htmlTag='a')], focus=0))
+        self.assertEqual(matching.match_focus(tree, {'tag': 'a', 'id': None, 'names': ['Saveas']})['ix'], 2)
+        self.assertEqual(matching.match_focus(tree, {'tag': 'a', 'id': None, 'names': ['Save  as']})['ix'], 1)
 
 
 class DocumentAddress(unittest.TestCase):
     def test_the_address_is_the_documents_as_of_the_tree_and_not_the_web_areas_from_when_it_was_made(self):
         s = snap([node(0, 'rootWebArea', url='http://x/a', docUrl='http://x/a?step=2')])
-        self.assertEqual(predict.address_of(s), 'http://x/a?step=2')
-        self.assertEqual(predict.address_of(snap([node(0, 'rootWebArea', url='http://x/a')])), 'http://x/a')
-        self.assertEqual(predict.address_of(snap([node(0, 'rootWebArea')])), 'http://x/')
+        self.assertEqual(trees.address_of(s), 'http://x/a?step=2')
+        self.assertEqual(trees.address_of(snap([node(0, 'rootWebArea', url='http://x/a')])), 'http://x/a')
+        self.assertEqual(trees.address_of(snap([node(0, 'rootWebArea')])), 'http://x/')
 
     def test_the_emulator_is_given_the_document_with_that_address_and_the_tree_itself_is_not_changed(self):
         s = snap([node(0, 'rootWebArea', url='http://x/a', docUrl='http://x/a?step=2', kids=[1]), node(1, 'link', 'Next', url='http://x/a?step=2')]); s['sel'] = {}
-        nodes, focus = predict.SnapshotSession(s).dump()
+        nodes, focus = nvda.SnapshotSession(s).dump()
         self.assertEqual((nodes[0]['url'], nodes[1]['name'], focus), ('http://x/a?step=2', 'Next', 0))
         self.assertEqual(s['nodes'][0]['url'], 'http://x/a')
 

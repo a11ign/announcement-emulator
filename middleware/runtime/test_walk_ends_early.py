@@ -10,7 +10,7 @@ import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+
 from test_focus_trees import Moving
 from test_lost_events import focused
 

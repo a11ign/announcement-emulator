@@ -37,8 +37,8 @@ CASES = {'tabpanel': box('tabPanel', htmlTag='div', authorRole='tabpanel'),
 PROBE = """
 import json, sys, types
 sys.path[:0] = [%r, %r]
-import predict
-nvda = predict.boot_nvda()
+from predictor import nvda
+nvda = nvda.boot_nvda()
 import NVDAObjects.behaviors
 seen = {}
 for name, nodes in json.load(sys.stdin).items():

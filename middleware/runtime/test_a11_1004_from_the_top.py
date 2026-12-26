@@ -5,7 +5,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict, sweeper
+import sweeper
 from test_replay import DOWNLOADS, HAVE, PYTHON
 
 NAMES = {'headings': 'heading', 'links': 'link'}
@@ -28,7 +28,7 @@ class TheKey(unittest.TestCase):
         walker = lambda doc, driver: types.SimpleNamespace(snap=doc.snap, perform=lambda key: None, actions=0, errors=[])
         modules = types.SimpleNamespace(driver=None, livepage=types.SimpleNamespace(LivePage=lambda session: types.SimpleNamespace(b=types.SimpleNamespace(), census=dict, snap=session.snap)),
                                         sweep=types.SimpleNamespace(Walker=walker, structure_sweep=structure_sweep, anchor_to_top=lambda walker: None, read_through=lambda walker, deadline: ([], 'end')))
-        with mock.patch.object(predict, 'SweepSession', lambda snap: types.SimpleNamespace(snap=snap, refused=[])):
+        with mock.patch.object(sweeper, 'SweepSession', lambda snap: types.SimpleNamespace(snap=snap, refused=[])):
             found = sweeper.sweep_snapshot(snap, modules)
         return found['lists'], found['walks']
 
@@ -72,8 +72,9 @@ def long_page(**over):
 
 SWEEP = '''import json, sys
 sys.path.insert(0, sys.argv[1])
-import predict, sweeper
-nvda = predict.boot_nvda()
+import sweeper
+from predictor import nvda as predictor_nvda
+nvda = predictor_nvda.boot_nvda()
 trees = json.load(sys.stdin)      # not this module's: the bundle's Python has no unittest
 print(json.dumps([sweeper.sweep_snapshot(tree, nvda)['planned']['lists']['headings'] for tree in trees]))'''
 

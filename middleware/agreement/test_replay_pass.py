@@ -24,7 +24,7 @@ def write_json(path, value): return write(path, json.dumps(value))
 
 def tree(root, **changes):
     """A working tree with every kind of file: the capture side's, the predictor's, tests and what is installed. `changes` replace a file's text, by its path with `__` for `/`."""
-    files = {'runtime/main.py': 'main', 'runtime/cdp.py': 'cdp', 'runtime/axtree.py': 'axtree', 'runtime/roles.json': '{}', 'runtime/predict.py': 'predict', 'runtime/sweeper.py': 'sweeper', 'runtime/flags.py': 'flags',
+    files = {'runtime/main.py': 'main', 'runtime/cdp.py': 'cdp', 'runtime/axtree.py': 'axtree', 'runtime/roles.json': '{}', 'runtime/predictor/predictor.py': 'predict', 'runtime/sweeper.py': 'sweeper', 'runtime/flags.py': 'flags',
              'runtime/replay.py': 'replay', 'runtime/test_main.py': 'a test', 'runtime/fixtures/x.jsonl': 'a fixture', 'src/reporter.ts': 'reporter', 'src/format.test.ts': 'a test', 'sample-suite/tests/walk.spec.ts': 'walk',
              'sample-suite/node_modules/x/index.js': 'installed', 'sample-suite/package-lock.json': 'lock', 'bundle/build.sh': 'build', 'bundle/test_bundle.py': 'a test', 'pins.json': '{}', 'agreement/measure.py': 'measure',
              'results/dev-loop/rounds.txt': 'results/round-a\nresults/round-b secondary\n', 'results/round-a/held-out-pages.json': '{"sample":[]}', 'results/round-b/frozen-pages.json': '{"sample":[]}', 'results/round-b/held-out-pages.json': '{}'}
@@ -45,7 +45,7 @@ class CaptureSide(unittest.TestCase):
 
     def test_a_change_to_the_predictor_side_or_a_test_or_what_is_installed_does_not(self):
         base = self.fingerprint()['capture']
-        for path in ('runtime__predict.py', 'runtime__sweeper.py', 'runtime__flags.py', 'runtime__replay.py', 'runtime__test_main.py', 'runtime__fixtures__x.jsonl', 'src__format.test.ts', 'sample-suite__node_modules__x__index.js',
+        for path in ('runtime__predictor__predictor.py', 'runtime__sweeper.py', 'runtime__flags.py', 'runtime__replay.py', 'runtime__test_main.py', 'runtime__fixtures__x.jsonl', 'src__format.test.ts', 'sample-suite__node_modules__x__index.js',
                      'sample-suite__package-lock.json', 'bundle__test_bundle.py', 'agreement__measure.py'):
             with self.subTest(path): self.assertEqual(self.fingerprint(**{path: 'changed'})['capture'], base)
 
@@ -74,7 +74,7 @@ class Refusal(unittest.TestCase):
     def test_a_predictor_change_is_not_refused(self):
         with tempfile.TemporaryDirectory() as d:
             root = tree(os.path.join(d, 'tree')); readings = self.readings(d, root)
-            write(os.path.join(root, 'runtime', 'predict.py'), 'a better predictor')
+            write(os.path.join(root, 'runtime', 'predictor', 'predictor.py'), 'a better predictor')
             self.assertEqual(rp.refusal(rp.read_index(readings), root), [])
 
     def test_a_capture_change_is_refused_with_the_files_that_changed_and_the_command_that_records_again(self):
@@ -734,7 +734,7 @@ class TheRecordedReadingIsNotMain(unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.root = d.name
         self.git('init', '-q', '-b', 'main')
-        self.recorded = self.commit_of({'middleware/runtime/predict.py': 'one', 'emu/a.py': 'one', 'middleware/agreement/measure.py': 'one', 'q3/test_a.py': 'one'})
+        self.recorded = self.commit_of({'middleware/runtime/predictor/predictor.py': 'one', 'emu/a.py': 'one', 'middleware/agreement/measure.py': 'one', 'q3/test_a.py': 'one'})
         patch = mock.patch.object(op, 'HERE', self.root); patch.start(); self.addCleanup(patch.stop)
 
     def git(self, *args):
@@ -747,9 +747,9 @@ class TheRecordedReadingIsNotMain(unittest.TestCase):
         return self.git('rev-parse', 'HEAD')
 
     def test_a_predictor_file_that_main_changed_since_the_recording_is_named_with_the_remedy(self):
-        self.commit_of({'middleware/runtime/predict.py': 'two', 'emu/a.py': 'two'})
+        self.commit_of({'middleware/runtime/predictor/predictor.py': 'two', 'emu/a.py': 'two'})
         (line,) = op.not_main_warnings(self.recorded)
-        self.assertIn('(emu/a.py, middleware/runtime/predict.py)', line); self.assertIn('from a checkout of main', line)
+        self.assertIn('(emu/a.py, middleware/runtime/predictor/predictor.py)', line); self.assertIn('from a checkout of main', line)
 
     def test_a_long_list_of_changed_files_is_cut_and_counted(self):
         self.commit_of({f'emu/{n}.py': 'new' for n in range(7)})
@@ -757,7 +757,7 @@ class TheRecordedReadingIsNotMain(unittest.TestCase):
 
     def test_the_scoring_code_the_tests_and_this_branch_s_own_change_are_no_warning(self):
         self.commit_of({'middleware/agreement/measure.py': 'two', 'q3/test_a.py': 'two'})
-        write(os.path.join(self.root, 'middleware/runtime/predict.py'), 'the change under test')
+        write(os.path.join(self.root, 'middleware/runtime/predictor/predictor.py'), 'the change under test')
         self.assertEqual(op.not_main_warnings(self.recorded), [])
 
     def test_a_commit_that_is_not_here_is_said_not_to_be_known(self):

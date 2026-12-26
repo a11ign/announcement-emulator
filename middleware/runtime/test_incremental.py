@@ -16,7 +16,7 @@ def copy_of(value): return json.loads(json.dumps(value))
 
 
 class Browser:
-    """The commands incremental.py sends, answered from a recorded read of a page. `probe` is what the page's listener answers (cdp.py `__aeProbe`) and moves with the page."""
+    """The commands incremental.py sends, answered from a recorded read of a page. `probe` is what the page's listener answers (page_script.py `__aeProbe`) and moves with the page."""
     def __init__(self, raw):
         self.raw = copy_of(raw); self.calls = []; self.lag = False; self.raw.setdefault('listeners', [])
         self.ax = {n['nodeId']: n for n in self.raw['ax']}

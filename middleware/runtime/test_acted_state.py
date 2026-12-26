@@ -7,7 +7,7 @@ The scheduling is tested without NVDA, with the stand-ins of test_node_loss.py."
 import os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import predict
+from predictor.predictor import Predictor
 from test_empty_load_sweep import snapshot, root
 from test_form_fields_links import StandInThatListsFormFields, loads_of
 from test_node_loss import node
@@ -23,7 +23,7 @@ class TheFirstKey(StandInThatListsFormFields):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def read(self, *snaps):
         for snap in snaps: self.predictor.on_snapshot(snap)

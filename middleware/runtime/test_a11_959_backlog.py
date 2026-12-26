@@ -9,7 +9,9 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import main, predict
+import main
+from predictor import page_states
+from predictor.predictor import Predictor
 from test_empty_load_sweep import page
 from test_node_loss import StandInNvda, node
 
@@ -33,7 +35,7 @@ class Fed(StandInNvda):
 
     def new_run(self):
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
         self.feed = main.Feed(self.predictor, lambda message: self.records.append(message['rec']), lambda: self.handled_at)
 
     def come(self, kind, body, arrived, behind=0):
@@ -76,7 +78,7 @@ class QuietIsJudgedByWhenThingsCame(Fed):
         self.assertEqual(self.ended(), [(60, 'finish')])
 
     def test_a_read_in_flight_holds_the_state_for_the_bound_and_no_longer(self):
-        within, beyond = LOAD + predict.STATE_QUIET + predict.BUSY_HOLD - 0.5, LOAD + predict.STATE_QUIET + predict.BUSY_HOLD + 0.5
+        within, beyond = LOAD + page_states.STATE_QUIET + page_states.BUSY_HOLD - 0.5, LOAD + page_states.STATE_QUIET + page_states.BUSY_HOLD + 0.5
         for arrived, expected in ((within, [(60, 'finish')]), (beyond, [(5, 'quiet'), (60, 'finish')])):
             self.new_run()
             self.come('snap', read(LOAD, 1, links=5), LOAD)
@@ -88,7 +90,7 @@ class QuietIsJudgedByWhenThingsCame(Fed):
         for late in (('page', tab(LOAD + 2), LOAD + 2), ('snap', read(LOAD + 3, 2, links=60), LOAD + 3)):
             self.new_run()
             self.come('snap', read(LOAD, 1, links=5), LOAD)
-            self.handled_at = LOAD + predict.STATE_QUIET + 0.1
+            self.handled_at = LOAD + page_states.STATE_QUIET + 0.1
             self.feed.tick(lambda: True)
             self.come(*late)
             self.assertIsNotNone(self.state())
@@ -108,7 +110,7 @@ class QuietIsJudgedByWhenThingsCame(Fed):
     def test_a_key_is_not_dated_past_a_tree_that_is_still_held_for_the_one_before_it(self):
         self.come('snap', read(LOAD, 1, links=5), LOAD)
         self.come('snap', read(LOAD + 1, 3, links=60), LOAD + 1)      # the second has not come
-        self.come('page', tab(KEY), LOAD + 1.2 + predict.STATE_QUIET)
+        self.come('page', tab(KEY), LOAD + 1.2 + page_states.STATE_QUIET)
         self.assertIsNotNone(self.state())
 
     def test_an_event_taken_from_the_browser_s_side_at_the_end_says_nothing_of_the_quiet(self):
@@ -137,7 +139,7 @@ class Moving(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records, self.told = [], []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
         patch = mock.patch.object(self.predictor, 'tell_move_or_lose_it', side_effect=self.tell); patch.start(); self.addCleanup(patch.stop)
 
     def tell(self, page, snap, node, event):

@@ -3,7 +3,9 @@
 The predictor runs on the stand-ins of `test_node_loss.py`, over made-up trees; the recorded session, which needs NVDA, is skipped without it. The page script runs in node, over a made-up DOM."""
 import gzip, json, os, shutil, subprocess, unittest
 
-import axtree, cdp, predict
+import axtree
+import page_script
+from predictor import off_screen, trees
 from test_cdp import reader
 from test_lost_events import Predicting, focused, page_tree
 from test_node_loss import node
@@ -115,7 +117,7 @@ class AMoveOfOtherKinds(Geometry):
 
     def predictor_geometry(self, snap):
         snap['nodes'].append(node(7, 'link', 'Fees'))
-        return predict.geometry_in(snap, 7)
+        return off_screen.geometry_in(snap, 7)
 
 
 class AUsersRun(Geometry):
@@ -169,7 +171,7 @@ class SweepingTheSameTreeOnce(unittest.TestCase):
     """The viewport a tree now holds is no part of what a walk reads: a page that scrolled, with nothing told of it in its nodes, is the tree it was (in a user's run too)."""
     def test_two_trees_that_differ_in_the_viewport_alone_have_one_digest(self):
         here, scrolled = dict(page_tree(1), viewport=VIEWPORT), dict(page_tree(2), viewport=dict(VIEWPORT, pageY=40))
-        self.assertEqual(predict.tree_digest(here), predict.tree_digest(scrolled))
+        self.assertEqual(trees.tree_digest(here), trees.tree_digest(scrolled))
 
 
 class TheViewportOfATree(unittest.TestCase):
@@ -192,7 +194,7 @@ console.log(JSON.stringify(eval(process.argv[1])));
 
 def facts_of(**made):
     page = {'has': [], 'noPreference': True, **made}
-    out = subprocess.run(['node', '-e', A_PAGE, cdp.PAGE_FACTS_JS, json.dumps(page)], capture_output=True, text=True, timeout=60)
+    out = subprocess.run(['node', '-e', A_PAGE, page_script.PAGE_FACTS_JS, json.dumps(page)], capture_output=True, text=True, timeout=60)
     if out.returncode: raise RuntimeError(out.stderr[-2000:])
     return json.loads(out.stdout)
 

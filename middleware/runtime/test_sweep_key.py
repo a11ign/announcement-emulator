@@ -2,7 +2,8 @@
 `sweep-skipped` record either. With stand-ins for NVDA (test_node_loss.py), so that these run wherever the others do."""
 import unittest
 
-import predict
+from predictor import trees
+from predictor.predictor import Predictor
 from test_empty_load_sweep import page, stub
 from test_node_loss import StandInNvda, dialog_report, tree
 
@@ -19,7 +20,7 @@ class TheKeyOfASweep(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def swept(self):
         self.predictor.finish()
@@ -37,7 +38,7 @@ class TheKeyOfASweep(StandInNvda):
     def test_the_state_a_route_ended_is_held_under_its_own_address(self):
         first = at(1, 'http://x/')
         for snap in (first, at(2, 'http://x/b')): self.predictor.on_snapshot(snap)
-        self.assertEqual(list(self.predictor.pages[1].swept), [('http://x/', predict.tree_signature(first))])
+        self.assertEqual(list(self.predictor.pages[1].swept), [('http://x/', trees.tree_signature(first))])
 
     def test_a_page_that_changed_back_keeps_its_late_sweep_when_a_route_ends_it(self):
         self.predictor.on_snapshot(at(1, 'http://x/'))

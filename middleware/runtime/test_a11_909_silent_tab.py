@@ -5,7 +5,8 @@ No NVDA: the predictor runs on the stand-ins of `test_node_loss.py`, which say n
 import sys, types, unittest
 from unittest import mock
 
-import predict
+from predictor import page
+from predictor.predictor import Predictor
 from test_lost_events import Predicting, focus, key, page_tree
 from test_node_loss import node
 
@@ -29,7 +30,7 @@ class Telling(Predicting):
     def setUp(self):
         super().setUp()
         patch = mock.patch.dict(sys.modules, {'shapes': types.SimpleNamespace(shape_of=lambda phrase: ())}); patch.start(); self.addCleanup(patch.stop)      # `speak` imports it for a record
-        self.predictor = predict.Predictor(self.records.append, report_focus=self.REPORT_FOCUS)
+        self.predictor = Predictor(self.records.append, report_focus=self.REPORT_FOCUS)
         self.predictor.repeat_focus = lambda *_: 'what NVDA+Tab says'
 
     def stops(self): return [(r['t'], r['node']['uid'], r['utterances'], r['repeatFocus']) for r in self.records if r['kind'] == 'speech' and r['cause'] == 'focus']
@@ -67,7 +68,7 @@ class ASilentTab(Telling):
         self.assertEqual(([t for t, *_ in self.stops() if t == 10], stats.get('untoldTabs', 0)), ([], 0))
 
     def test_a_move_long_after_the_key_is_not_the_tabs(self):
-        self.run_page(tree(1), tab(10), tree(20), field(10 + predict.LATE_FOCUS_MS + 1), tree(3000, focused=3))
+        self.run_page(tree(1), tab(10), tree(20), field(10 + page.LATE_FOCUS_MS + 1), tree(3000, focused=3))
         self.assertEqual([t for t, *_ in self.stops()], [10])
 
     def test_with_no_tree_read_after_the_tab_nothing_is_said_and_it_is_counted(self):

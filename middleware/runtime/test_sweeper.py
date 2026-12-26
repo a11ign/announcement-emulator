@@ -4,7 +4,8 @@ import json, os, pathlib, subprocess, sys, tempfile, threading, time, unittest
 from unittest import mock
 
 import main
-import predict
+import flags
+from predictor.predictor import Predictor
 import sweeper
 from test_node_loss import StandInNvda, dialog_report, tree
 
@@ -26,7 +27,6 @@ def stand_in(seconds=0): return [sys.executable, '-c', CHILD, str(seconds)]
 REAL_MAIN = r"""
 import atexit, sys, time, types
 sys.path.insert(0, sys.argv[3])
-import sweeper
 def press(snap):
     open(sys.argv[1] + '.pressing', 'w').close()
     until = time.time() + float(sys.argv[2])
@@ -37,7 +37,9 @@ def press(snap):
 def boot_nvda():
     atexit.register(lambda: open(sys.argv[1], 'w').close())
     open(sys.argv[1] + '.booted', 'w').close()
-sys.modules['predict'] = types.SimpleNamespace(boot_nvda=boot_nvda)
+sys.modules['predictor.nvda'] = types.SimpleNamespace(boot_nvda=boot_nvda, SweepSession=None)      # both before `sweeper` is imported, which reads them as it is
+sys.modules['predictor.trees'] = types.SimpleNamespace(with_parts=None, without_elements=None)
+import sweeper
 sweeper.sweep_snapshot = lambda snap, modules: press(snap)
 sweeper.main()
 """
@@ -47,7 +49,7 @@ class WithASweeper(StandInNvda):
     def predictor_with(self, command):
         self.records = []; self.arrived = []
         self.sweeper = sweeper.Sweeper(self.arrived.append, command=command); self.addCleanup(self.close, self.sweeper)
-        self.predictor = predict.Predictor(self.records.append, sweep_with=self.sweeper)
+        self.predictor = Predictor(self.records.append, sweep_with=self.sweeper)
         return self.predictor
 
     def close(self, made):
@@ -104,7 +106,7 @@ class SweepingBesideTheRuntime(WithASweeper):
     def test_a_record_of_the_sweepers_has_the_fields_of_one_made_here_in_the_same_order(self):
         self.predictor_with(stand_in()); self.two_states(); self.finish()
         here = []
-        predictor = predict.Predictor(here.append); predictor.on_snapshot(tree(1, dialog=False)); predictor.on_snapshot(tree(2, url='http://x/b', link='History', dialog=False)); predictor.finish()
+        predictor = Predictor(here.append); predictor.on_snapshot(tree(1, dialog=False)); predictor.on_snapshot(tree(2, url='http://x/b', link='History', dialog=False)); predictor.finish()
         self.assertEqual([list(r) for r in self.of_kind('sweep')], [list(r) for r in here if r['kind'] == 'sweep'])
 
     def test_what_index_children_added_to_a_tree_is_not_sent(self):
@@ -117,7 +119,7 @@ class SweepingBesideTheRuntime(WithASweeper):
         def derive_flags(records):
             swept_by_then.append(sum(r['kind'] == 'sweep' for r in records))
             return []
-        with mock.patch.object(predict.flags, 'derive_flags', derive_flags): stats = self.finish()
+        with mock.patch.object(flags, 'derive_flags', derive_flags): stats = self.finish()
         self.assertEqual((swept_by_then, stats['sweepMs'], stats['failedSweeps']), ([2], [7, 7], 0))
 
 

@@ -26,7 +26,7 @@ import dev_loop as loop            # noqa: E402
 import elastic_pool                # noqa: E402
 import frozen_pages                # noqa: E402
 
-PREDICTOR_SIDE = ('predict.py', 'sweeper.py', 'flags.py', 'replay.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
+PREDICTOR_SIDE = ('predictor', 'sweeper.py', 'flags.py', 'replay.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
 SKIPPED_DIRS = {'__pycache__', 'node_modules', 'test-results', 'playwright-report', 'dist', 'fixtures'}
 RECORDINGS = 'recordings.json'
 LEASE = 'lease.json'      # in replay-work of a replay under an elastic lease (A11-989): what it asked the board and heard

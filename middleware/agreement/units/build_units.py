@@ -142,7 +142,7 @@ def places_of(rows, lists):
 # ---- the columns
 
 def geometry_columns(record):
-    """The columns of the trees a focus record names (`focusGeometry`, runtime/predict.py); none for a reading made before it."""
+    """The columns of the trees a focus record names (`focusGeometry`, runtime/predictor/off_screen.py `focus_geometry`); none for a reading made before it."""
     found = (record or {}).get('focusGeometry')
     if not found: return {}
     out = {'stays_off_screen': found.get('staysOffScreen')}

@@ -12,8 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 SCRIPT = """import json, sys
 sys.path.insert(0, '.')
-import predict
-nvda = predict.boot_nvda()
+from predictor import nvda as predictor_nvda
+nvda = predictor_nvda.boot_nvda()
 import api
 snap = json.load(open(sys.argv[1])); snap = dict(snap, sel=None, t=0)
 target = len(snap['nodes']) - 1      # the last node of the page: a button the focus is on
@@ -27,7 +27,7 @@ def permuted(snap, order):
 def uid_of_focus(): return api.getFocusObject().IAccessibleObject.pn.raw.get('uid')
 
 snap = dict(snap, focusIx=target)
-session = predict.SnapshotSession(snap)
+session = predictor_nvda.SnapshotSession(snap)
 doc = nvda.live.LiveDoc(session=session)
 doc.set_focus(doc.obj(target))
 before = uid_of_focus(); wanted = snap['nodes'][target]['uid']
@@ -37,7 +37,7 @@ session.snap = permuted(snap, order)
 doc.settle(acted=True)
 after = uid_of_focus()
 # the focused object re-pointed at a tree read again with other indexes (a focus-mode arrow key)
-doc = nvda.live.LiveDoc(session=predict.SnapshotSession(snap)); doc.set_focus(doc.obj(target))
+doc = nvda.live.LiveDoc(session=predictor_nvda.SnapshotSession(snap)); doc.set_focus(doc.obj(target))
 doc.s.snap = permuted(snap, order); doc.refresh(); doc.repoint(api.getFocusObject())
 print(json.dumps({'wanted': wanted, 'before': before, 'after': after, 'repointed': uid_of_focus()}))"""
 

@@ -47,9 +47,10 @@ class SpokenContext(unittest.TestCase):
 
 SWEEP = """import json, sys
 sys.path.insert(0, '.')
-import predict, sweeper
+import sweeper
+from predictor import nvda
 snap = json.load(open(sys.argv[1]))
-found = sweeper.sweep_snapshot(dict(snap, sel=None, t=0), predict.boot_nvda())
+found = sweeper.sweep_snapshot(dict(snap, sel=None, t=0), nvda.boot_nvda())
 print(json.dumps({'formFields': found['lists']['formFields'], 'walk': found['walks']['formField']}))"""
 
 

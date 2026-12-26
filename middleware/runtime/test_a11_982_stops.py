@@ -7,7 +7,8 @@ Step 2: a stop whose focus the page dropped before the next key is repeated (NVD
 No NVDA: the stand-ins of `test_a11_909_silent_tab.py`."""
 import unittest
 
-import predict
+from predictor import off_screen as predictor_off_screen
+from predictor import page as predictor_page
 from test_a11_909_silent_tab import Telling, field, tree
 from test_lost_events import focus, key
 from test_node_loss import node
@@ -113,11 +114,11 @@ class AStopThePageDropped(Telling):
         self.assertEqual(self.walk(next_key(30), of('one', 40), first=key(10, name='Enter', doc='one')), [])
 
     def test_a_move_long_after_the_tab_is_not_changed(self):
-        late = 10 + predict.LATE_FOCUS_MS + 1
+        late = 10 + predictor_page.LATE_FOCUS_MS + 1
         self.assertEqual(self.walk(next_key(late + 100), of('one', late + 200), move=dict(field(late), doc='one')), [])
 
     def test_a_later_move_that_nvda_says_nothing_on_ends_the_tabs_stop(self):
-        late = 10 + predict.LATE_FOCUS_MS + 1
+        late = 10 + predictor_page.LATE_FOCUS_MS + 1
         silent = dict(focus(late, tag='button', names=['Save'], backendNodeId=1), doc='one')
         self.assertEqual(self.walk(silent, of('one', late + 50, focused=1), next_key(late + 100), of('one', late + 200)), [])
 
@@ -132,7 +133,7 @@ class AShutBox(unittest.TestCase):
     def off_screen(self, shown, **clip):
         before = {'t': 1, 'ms': 1, 'nodes': [node(0, 'rootWebArea')], 'focusIx': 0}
         after = {'t': 500, 'ms': 1, 'nodes': [node(0, 'rootWebArea', childrenIx=[1]), node(1, 'button', 'Play', **clip)], 'focusIx': 1}
-        return predict.stays_off_screen([before, after], after['nodes'][1], {'t': 10, 'shown': shown})
+        return predictor_off_screen.stays_off_screen([before, after], after['nodes'][1], {'t': 10, 'shown': shown})
 
     def test_a_node_that_arrives_shut_in_and_not_shown_is_off_screen(self):
         self.assertTrue(self.off_screen(False, clippedBy=7, clippedShut=True))
@@ -140,7 +141,7 @@ class AShutBox(unittest.TestCase):
     def test_the_tree_it_is_told_from_answers_where_none_was_read_since_the_browser_could_have_scrolled(self):
         before = {'t': 1, 'ms': 1, 'nodes': [node(0, 'rootWebArea')], 'focusIx': 0}
         told_from = {'t': 10, 'ms': 1, 'nodes': [node(0, 'rootWebArea', childrenIx=[1]), node(1, 'button', 'Play', clippedBy=7, clippedShut=True)], 'focusIx': 1}
-        self.assertTrue(predict.stays_off_screen([before, told_from], told_from['nodes'][1], {'t': 10, 'shown': False}))
+        self.assertTrue(predictor_off_screen.stays_off_screen([before, told_from], told_from['nodes'][1], {'t': 10, 'shown': False}))
 
     def test_one_the_page_says_was_shown_is_not(self):
         self.assertFalse(self.off_screen(True, clippedBy=7, clippedShut=True))

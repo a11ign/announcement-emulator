@@ -10,7 +10,8 @@ import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor import modals, page_states
+from predictor.predictor import Predictor
 from test_empty_load_sweep import page, snapshot, root, notice
 from test_form_fields_links import StandInThatListsFormFields, loads_of
 from test_node_loss import node
@@ -44,7 +45,7 @@ class TheLateGrowth(StandInThatListsFormFields):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def quiet(self): self.predictor.settle_states(2e12)
 
@@ -79,8 +80,8 @@ class TheLateGrowth(StandInThatListsFormFields):
 
     def test_a_page_that_keeps_growing_is_swept_at_most_the_bounded_number_of_times(self):
         loads = self.read(*[page(n, links=60 + n) for n in range(1, 9)])
-        self.assertEqual(len(loads), 1 + predict.LATE_SWEEPS + predict.LATE_GROWTH_SWEEPS)
-        self.assertEqual(predict.LATE_SWEEPS + predict.LATE_GROWTH_SWEEPS, 3)
+        self.assertEqual(len(loads), 1 + page_states.LATE_SWEEPS + page_states.LATE_GROWTH_SWEEPS)
+        self.assertEqual(page_states.LATE_SWEEPS + page_states.LATE_GROWTH_SWEEPS, 3)
 
     def test_a_late_sweep_says_which_tree_it_is_late_after(self):
         loads = self.read(shop(1), shop(2, 'Winter coats'), shop(3, 'Winter coats', 'Ask'))
@@ -98,7 +99,7 @@ class TheLateGrowth(StandInThatListsFormFields):
 
     def test_a_notice_that_opens_after_the_read_is_not_the_page_even_after_a_late_sweep_of_a_notice(self):
         """The guard of A11-606 and A11-686 is about the tree the load was swept from, and a late sweep of a notice within the read does not switch it off for the next."""
-        self.read(page(1), notice(2), other_notice(3 + predict.NOTICE_BEFORE_THE_READ_MS))
+        self.read(page(1), notice(2), other_notice(3 + modals.NOTICE_BEFORE_THE_READ_MS))
         self.assertEqual(len(loads_of(self.records)), 2)
 
 

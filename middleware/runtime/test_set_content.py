@@ -1,10 +1,10 @@
 """A document opened anew (`document.open`, which is what Playwright's `page.setContent` does) erases the listeners of its window: the page script puts them back, and tells the document is another (A11-715).
 
-The unit tests run cdp.LISTENER under node on the stand-ins of test_cdp.py, with an "erase" that stands for `document.open`. The Chromium tests run it in a real browser, and skip where node,
+The unit tests run page_script.LISTENER under node on the stand-ins of test_cdp.py, with an "erase" that stands for `document.open`. The Chromium tests run it in a real browser, and skip where node,
 playwright (`pnpm --dir middleware install`) or a Chromium is missing."""
 import json, pathlib, shutil, subprocess, unittest
 
-import cdp
+import page_script
 from test_cdp import A_PAGE
 
 NODE = shutil.which('node')
@@ -26,7 +26,7 @@ const docs = () => told.map(note => note.doc).filter(Boolean);
 
 
 def run(script):
-    out = subprocess.run([NODE, '-e', STAND_INS + script, cdp.LISTENER], capture_output=True, text=True, timeout=60)
+    out = subprocess.run([NODE, '-e', STAND_INS + script, page_script.LISTENER], capture_output=True, text=True, timeout=60)
     if out.returncode: raise AssertionError(out.stderr)
     return json.loads(out.stdout)
 
@@ -107,7 +107,7 @@ const LISTENER = process.argv[1], HTML = '<form><input id="a"><input id="b"><inp
 class ListenerInChromium(unittest.TestCase):
     def test_what_follows_page_set_content_is_heard_once_each(self):
         if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): self.skipTest('playwright is not installed: pnpm --dir middleware install')
-        out = subprocess.run([NODE, '-e', DRIVE, cdp.LISTENER], capture_output=True, text=True, timeout=120, cwd=MIDDLEWARE)
+        out = subprocess.run([NODE, '-e', DRIVE, page_script.LISTENER], capture_output=True, text=True, timeout=120, cwd=MIDDLEWARE)
         if out.returncode: self.fail(out.stderr)
         got = json.loads(out.stdout)
         if 'skip' in got: self.skipTest(got['skip'])

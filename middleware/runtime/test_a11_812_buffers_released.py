@@ -10,8 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 SCRIPT = """import json, sys
 sys.path.insert(0, '.')
-import predict
-nvda = predict.boot_nvda()
+from predictor import nvda as predictor_nvda
+nvda = predictor_nvda.boot_nvda()
 import api, driver, treeInterceptorHandler
 snap = json.load(open(sys.argv[1])); snap = dict(snap, sel=None, t=0)
 target = len(snap['nodes']) - 1
@@ -21,13 +21,13 @@ def held(doc):
     return {'buffers': len(driver.L.buffers), 'live': list(driver.L.buffers) == [doc.b._h], 'table': len(treeInterceptorHandler.runningTable),
             'caret': doc.b.makeTextInfo('caret')._startOffset, 'focus': api.getFocusObject().IAccessibleObject.pn.raw.get('uid')}
 
-first = nvda.live.LiveDoc(session=predict.SnapshotSession(snap))
+first = nvda.live.LiveDoc(session=predictor_nvda.SnapshotSession(snap))
 first.gain_focus()
 driver.set_caret(first.b, driver.L.buffers[first.b._h].root.length - 1)      # on the last line, so that a buffer that lost the caret shows it
 before = held(first)
 for _ in range(20): first.refresh_in_place()
 after = held(first)
-second = nvda.live.LiveDoc(session=predict.SnapshotSession(snap))
+second = nvda.live.LiveDoc(session=predictor_nvda.SnapshotSession(snap))
 second.gain_focus()
 print(json.dumps({'before': before, 'after': after, 'second': held(second), 'target': snap['nodes'][target]['uid']}))"""
 

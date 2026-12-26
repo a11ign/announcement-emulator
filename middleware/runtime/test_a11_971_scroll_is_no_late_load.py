@@ -4,7 +4,7 @@ import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor.predictor import Predictor
 from test_empty_load_sweep import root, snapshot
 from test_node_loss import StandInNvda, node
 
@@ -21,7 +21,7 @@ class APageScrolledAfterItsLoad(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
         self.t = 0
 
     def show(self, depth, *headings, quiet=True, **over):

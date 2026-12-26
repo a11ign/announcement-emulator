@@ -38,7 +38,7 @@ class Predictor:
     def run_sweep(self): return False
     def finish(self):
         open(mark, 'w').close(); time.sleep(60)
-sys.modules['predict'] = types.SimpleNamespace(Predictor=Predictor)
+sys.modules['predictor.predictor'] = types.SimpleNamespace(Predictor=Predictor)
 main = sys.argv[1]; sys.argv = [main, '--port', '0', '--no-sweeps']
 runpy.run_path(main, run_name='__main__')
 """
