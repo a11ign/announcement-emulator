@@ -1005,11 +1005,8 @@ def stays_off_screen(trees, node, event):
     A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
     that the Tab key still walks).
 
-    So is one that the page's own handlers moved out of such a box as it took the focus (`carriedAway`, cdp.py `LISTENER`; A11-931, 18633): the trees are read too late to show where it was then.
-
-    And one that the page saw its transitions bring into the window as it took the focus is on the screen (`onScreen`, cdp.py `LISTENER`; A11-971), whatever a tree read later shows."""
+    So is one that the page's own handlers moved out of such a box as it took the focus (`carriedAway`, cdp.py `LISTENER`; A11-931, 18633): the trees are read too late to show where it was then."""
     if event.get('carriedAway'): return True
-    if event.get('onScreen'): return False
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     if before is None: return False
     if after is None: return shut_in(node_of(before, node['uid']))      # no tree after the move (a click that ended the test): only a shut box is told without one (A11-791)
