@@ -33,11 +33,12 @@ class Tabs:
         page.nvda_focus = None      # the browser's focus moved, and NVDA's goes with it
 
     def arrive_or_tell_the_first_stop(self, page, event):
-        """What ends the wait of a stop `tell_silent_tab` holds back (`page.first_stop`): the browser's arrival at that node is the stop, told as any focus move is, with what only that move shows of the element
+        """What ends the wait of a stop `tell_silent_tab` holds back (`page.first_stop`): the browser's arrival at that node, by a Tab, is the stop, told as any focus move is, with what only that move shows of the element
         (`off screen`). A move to another element comes after the stop (18654: the dialog takes the focus back)."""
         if page.first_stop is None: return
         backend = page.first_stop[1].get('backendId')
-        if backend is not None and event.get('backendNodeId') == backend: page.first_stop = None
+        tabbed = page.tab_at is not None and 0 <= event['t'] - page.tab_at <= LATE_FOCUS_MS      # a click that comes there is a move of its own
+        if tabbed and backend is not None and event.get('backendNodeId') == backend: page.first_stop = None
         else: self.tell_first_stop(page)
 
     def tell_first_stop(self, page):
@@ -52,7 +53,7 @@ class Tabs:
         NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. Where a next key (`key`) ends the
         wait, a tree decides only if it says where the focus was by then (`says_the_focus`), and else the key answers where it says the document (`document_the_key_says`). With neither, or another element in
         the tree, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`take_nvdas_focus`), the stop is NVDA's; else, where the element that had the
-        focus is the page's last, a forward Tab's stop is the first one (`past_the_last_stop`). Where the next key is a Tab, that stop waits for the Tab's `focusin` (`arrive_or_tell_the_first_stop`)."""
+        focus is the page's last, a forward Tab's stop is the first one (`past_the_last_stop`), unless a key other than Tab came next. Where a Tab did, that stop waits for its `focusin` (`arrive_or_tell_the_first_stop`)."""
         self.tell_first_stop(page)      # one still held: the Tab after it brought no `focusin`
         tab, page.silent_tab = page.silent_tab, None
         if tab is None: return
@@ -65,10 +66,11 @@ class Tabs:
             if held is not None and held['uid'] != page.focus_uid:
                 page.focus_sampled = 'told'      # a `focusin` that brings the browser's focus here later is this stop, and not a lost one
                 return self.move_focus(page, tree, held, tab['t'], judged_at={'t': tab['t']})
-            first = None if held is not None or tab['shift'] else past_the_last_stop(tree, page.focus_uid)
+            wraps = held is None and not tab['shift'] and (key is None or key.get('key') == 'Tab')      # after any other key the next Tab's arrival is a stop of its own
+            first = past_the_last_stop(tree, page.focus_uid) if wraps else None
             if first is not None:
                 page.first_stop = tree, first, tab['t']
-                if key is None or key.get('key') != 'Tab': self.tell_first_stop(page)      # no Tab's arrival to wait for
+                if key is None: self.tell_first_stop(page)      # no Tab's arrival to wait for
                 return
             node = held or node
         if node is None or node is not tree['nodes'][0] and node['uid'] != page.focus_uid:

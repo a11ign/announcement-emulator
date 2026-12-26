@@ -37,11 +37,21 @@ class TheTabPastTheLastStop(unittest.TestCase):
                       ('page', tab(600)), ('page', focusin(1, 601)), ('snap', page(*body, focus=1, t=750)), reportFocus=True)
         self.assertEqual([r['repeatFocus'] for r in records if r['kind'] == 'speech' and r['cause'] == 'focus'][1:], ['Skip to content, link, focused, linked, off screen'])
 
-    def test_with_no_tab_to_arrive_it_is_told_at_the_silent_tabs_time(self):
+    def test_a_key_other_than_tab_keeps_the_stop_on_the_document(self):
+        """The document stop, with no utterance; the next Tab's arrival on the first is then a stop of its own, and none is lost."""
         body = links()
-        records = run(('snap', page(*body)), ('page', focusin(3, 200)), ('snap', page(*body, focus=3, t=300)), ('page', tab(400)), ('snap', page(*body, t=450)),
-                      ('page', tab(500, key='x')), ('page', focusin(1, 601)), ('snap', page(*body, focus=1, t=700)), reportFocus=True)
-        self.assertEqual([(r['t'], r['node']['uid'] - 100) for r in records if r['kind'] == 'speech' and r['cause'] == 'focus'][1:], [(400, 1)])
+        self.assertEqual(from_node(3, body, ('page', tab(500, key='Escape')), *arrival(1, body)), ([(0, ''), (1, 'Skip to content, link')], []))
+
+    def test_a_click_long_after_on_the_first_stop_is_a_move_of_its_own(self):
+        body = links()
+        stops, _ = from_node(3, body, ('page', tab(600)), ('snap', page(*body, t=650)), ('page', focusin(1, 9000)), ('snap', page(*body, focus=1, t=9100)))
+        self.assertEqual([uid for uid, _ in stops], [1, 0, 1])
+
+    def test_an_arrival_inside_a_closed_shadow_root_is_the_stop(self):
+        body = links()
+        shadowed = dict(focusin(1, 601), backendNodeId=99, focusTree={'nodes': [{'ix': 0, 'backendId': 99, 'role': 'genericContainer', 'childrenIx': [1], 'state': {}},
+                                                                          {'ix': 1, 'backendId': 11, 'role': 'link', 'name': 'Skip to content', 'htmlTag': 'a', 'state': {'focused': True}}]})
+        self.assertEqual(from_node(3, body, ('page', tab(600)), ('page', shadowed), ('snap', page(*body, focus=1, t=700))), ([(1, 'Skip to content, link')], []))
 
     def test_a_next_tab_that_brings_no_arrival_leaves_the_stop_told(self):
         body = links()
@@ -91,7 +101,7 @@ class TheFirstStop(unittest.TestCase):
 
     def test_none_where_the_first_is_no_control(self):
         """A `tabindex="-1"` skip target, or an article NVDA says nothing on as it takes the focus."""
-        for role in ('main', 'article'): self.assertIsNone(self.first(2, focusable(1, role=role), focusable(2)))
+        for role in ('main', 'article', 'tab'): self.assertIsNone(self.first(2, focusable(1, role=role), focusable(2)))
 
     def test_none_where_the_page_has_one_stop_or_none(self):
         self.assertIsNone(self.first(1, focusable(1)))

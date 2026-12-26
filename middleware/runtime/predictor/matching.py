@@ -38,7 +38,7 @@ def document_the_key_says(trees, tab, key):
 
 
 CONTROL_ROLES = frozenset(('link', 'button', 'popUpButton', 'toggleButton', 'checkBox', 'radioButton', 'comboBoxSelect', 'textField', 'textFieldWithComboBox', 'searchBox', 'listBox', 'slider', 'spinButton',
-                           'switch', 'tab', 'menuItem'))
+                           'switch'))      # no `tab` or `menuItem`: of a list of those, Tab reaches one and the tree does not say which
 
 
 def past_the_last_stop(snap, focus_uid):
