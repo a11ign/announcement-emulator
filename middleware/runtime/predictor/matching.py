@@ -1,6 +1,6 @@
 """The predictor (predictor.py): which node an event is of."""
 import focus_tree
-from .trees import focus_node, holds_dom_nodes, trees_around, node_of_element, trees_since, tree_in_force
+from .trees import focus_node, holds_dom_nodes, trees_around, node_of_element, trees_since, tree_in_force, is_invisible
 from .names import normal, squashed
 from .as_at_focus import focused_on
 
@@ -35,6 +35,19 @@ def document_the_key_says(trees, tab, key):
     snap = tree_in_force(trees, key['t'])
     if snap is None or of_another_document(key, snap): return None
     return focused_on(snap, snap['nodes'][0])
+
+
+CONTROL_ROLES = frozenset(('link', 'button', 'popUpButton', 'toggleButton', 'checkBox', 'radioButton', 'comboBoxSelect', 'textField', 'textFieldWithComboBox', 'searchBox', 'listBox', 'slider', 'spinButton',
+                           'switch'))      # no `tab` or `menuItem`: of a list of those, Tab reaches one and the tree does not say which
+
+
+def past_the_last_stop(snap, focus_uid):
+    """The node the walk goes to where the Tab from `focus_uid` found nothing after it: the first focusable node of `snap`, where that element is the last one (A11-999). A headless browser parks the focus on the
+    document there, and the fleet's Edge goes straight on to the first. None where the tree does not make it clear: the element is not the last, is the only one, or the first has no name or is no control (a
+    `tabindex="-1"` container is focusable and no Tab stop, and the tree does not say which it is). A frame's document and an invisible node are neither first nor last."""
+    stops = [n for n in snap['nodes'] if n.get('state', {}).get('focusable') and n['role'] != 'rootWebArea' and not is_invisible(n)]
+    if not stops or stops[-1]['uid'] != focus_uid or stops[0] is stops[-1] or stops[0]['role'] not in CONTROL_ROLES or not normal(stops[0].get('name')): return None
+    return stops[0]
 
 
 def match_focus(snap, event, last_resort=True):

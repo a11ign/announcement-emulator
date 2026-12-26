@@ -26,8 +26,8 @@ class Answers:
         is the newest tree asked by name (`match_focus`), so that a namesake is not taken for an element that has gone; at the last try by a guess.
         An earlier tree answers only where a tree was in force when the focus moved: else a tree read later would say what the focus moved on, and the move is given up (A11-597's Decisions)."""
         if 'tries' not in e and not e.get('counted'): self.stats['focusEvents'] += 1      # once for each move, however many trees it waits for
-        self.moved_after_the_tab(page, e)
         e = focused_within(e)
+        self.moved_after_the_tab(page, e)
         if of_another_document(e, page.last): self.record_lost(e, 'replaced'); return True      # held by cdp.py for the browser's answer while a reload replaced its document: no tree of the new one is where it happened
         if unanswered(e, page.last):
             self.lose_unanswered(page, e)
@@ -98,7 +98,7 @@ class Answers:
         if event.get('key') == 'Tab' and not (event.get('ctrl') or event.get('alt') or event.get('meta')):
             page.tab_at = event['t']
             self.tab_from_the_caret(page, event)
-            if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'doc': event.get('doc'), 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}
+            if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'doc': event.get('doc'), 'shift': bool(event.get('shift')), 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}
         elif acts_on_the_focus(event): self.return_to_the_browsers_focus(page)
         if event.get('ctrl') or event.get('alt') or event.get('meta') or len(event.get('key') or '') != 1: return
         if page.focus_unknown:
