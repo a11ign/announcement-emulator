@@ -95,10 +95,20 @@ def clips(element):
     """Whether an element's box cuts off what it holds: its `overflow` is not visible, and `overflow` applies to it (it does to an <svg>, which is replaced, though its box be an inline one)."""
     style = element.get('style', {})
     applies = element.get('tag') == 'svg' or style.get('display') not in UNCLIPPING_DISPLAYS
-    return applies and any(style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y'))
+    return applies and any(overflows(style))
 
 
-def clips_both_ways(element): return all(element.get('style', {}).get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y'))
+def overflows(style):
+    """For `overflow-x` and `overflow-y`, whether the value cuts off what overflows that way."""
+    return [style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y')]
+
+
+def clips_both_ways(element): return all(overflows(element.get('style', {})))
+
+
+def common_area(boxes):
+    """(left, top, right, bottom) of what every box (left, top, width, height) covers: empty where right <= left or bottom <= top."""
+    return (max(x for x, _, _, _ in boxes), max(y for _, y, _, _ in boxes), min(x + w for x, _, w, _ in boxes), min(y + h for _, y, _, h in boxes))
 
 
 def is_required(properties, element):
@@ -440,9 +450,8 @@ class Dom:
         has no width or height (`clippedBy` says of it) or clips one way only."""
         box = self.clipped_extent(backend)
         found = list(self.clippers(backend)) if box and viewport else []
-        boxes = [bounds for _, bounds in found]
-        if not boxes or not all(w and h for _, _, w, h in boxes) or not all(clips_both_ways(self.get(number)) for number, _ in found): return False
-        shown = (max(x for x, _, _, _ in boxes), max(y for _, y, _, _ in boxes), min(x + w for x, _, w, _ in boxes), min(y + h for _, y, _, h in boxes))
+        if not found or not all(width and height and clips_both_ways(self.get(number)) for number, (_, _, width, height) in found): return False
+        shown = common_area([bounds for _, bounds in found])
         part = max(shown[0], box[0]), max(shown[1], box[1]), min(shown[2], box[2]), min(shown[3], box[3])
         left, top, right, bottom = part if part[2] > part[0] and part[3] > part[1] else shown
         page_x, page_y = viewport.get('pageX', 0), viewport.get('pageY', 0)
