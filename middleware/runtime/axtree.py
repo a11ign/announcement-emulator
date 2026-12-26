@@ -121,7 +121,7 @@ STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'f
 # selected (A11-809: NVDA says "selected 1" on a number field). A part of such a value cannot be placed, and is left unknown.
 PAGE_JS = """JSON.stringify((() => { const a = document.activeElement, text = a && /^(INPUT|TEXTAREA)$/.test(a.tagName); let s = null; try { s = text ? [a.selectionStart, a.selectionEnd] : null; } catch (e) {} \
 if (text && a.value && (!s || s[0] === null) && String(getSelection()) === a.value) s = [0, a.value.length]; \
-return {url: location.href, title: document.title, readyState: document.readyState, lang: document.documentElement.lang || '', caret: s}; })())"""
+return {url: location.href, title: document.title, readyState: document.readyState, lang: document.documentElement.lang || '', language: (navigator.languages || [])[0] || '', caret: s}; })())"""
 
 
 def frame_ids(tree):
@@ -190,10 +190,26 @@ def label_listeners(answer, snapshot):
 
 # ------------------------------------------------------------------------------------------------ the page's elements
 
+def document_language(nodes, string, content_language, browser_language):
+    """The language of one document of a DOMSnapshot, as Chromium gives it (`AXObject::Language`): the `lang` of its `<html>`, else its content language, else the browser's first language, so that NVDA hears a change back from
+    a part in another language on a page that says none (A11-995). None where there is none of them. `xml:lang` is not read, as Chromium does not. `string` is the snapshot's string by its number."""
+    html = next((i for i, (parent, kind) in enumerate(zip(nodes['parentIndex'], nodes['nodeType'])) if parent == 0 and kind == 1), None)
+    attributes = nodes['attributes'][html] if html is not None else []
+    own = dict(zip(map(string, attributes[0::2]), map(string, attributes[1::2]))).get('lang')
+    if own is not None: return own      # an empty one too: it ends the chain, as Chromium's does
+    return (content_language or '').split(',')[0].strip() or browser_language or None
+
+
 class Dom:
     """The elements of a DOMSnapshot by backendNodeId: tag, attributes, computed style and the box."""
     partial = False      # whether it holds only a part of the page (focus_tree.py `Described`)
-    def __init__(self, snapshot, listeners=()):
+
+    @classmethod
+    def of(cls, raw):
+        """The elements of what `fetch` read."""
+        return cls(raw['dom'], raw.get('listeners', ()), raw['page'].get('language', ''))
+
+    def __init__(self, snapshot, listeners=(), browser_language=''):
         strings = snapshot['strings']; table = strings + [None]; s = table.__getitem__      # a string by its number; -1, which the snapshot gives for none, is the last of the table
         listeners = set(listeners)
         self.by_backend = {}; self.frame_of_owner = {}      # frame_of_owner: the backend id of an iframe element -> the id of the frame it holds
@@ -201,7 +217,6 @@ class Dom:
         self.shadowed = False      # whether the page has a shadow tree (the numbers above do not hold for it)
         for number, doc in enumerate(snapshot['documents']):
             nodes = doc['nodes']
-            lang = s(doc.get('contentLanguage', -1))
             layout = {}
             for row, node in enumerate(doc['layout']['nodeIndex']): layout[node] = row
             texts = collections.Counter(node for node, text in zip(doc['layout']['nodeIndex'], doc['layout']['text']) if text >= 0)      # a pseudo-element has a box of its own, and one for each piece of text in it
@@ -210,6 +225,7 @@ class Dom:
             contents = dict(zip(nodes.get('contentDocumentIndex', {}).get('index', []), nodes.get('contentDocumentIndex', {}).get('value', [])))
             backends, parents, names, kinds, attributes = nodes['backendNodeId'], nodes['parentIndex'], nodes['nodeName'], nodes['nodeType'], nodes['attributes']; base = s(doc.get('baseURL'))
             node_values = nodes.get('nodeValue') or []
+            lang = document_language(nodes, s, s(doc.get('contentLanguage', -1)), browser_language)
             for i, backend in enumerate(backends):
                 attrs = attributes[i]; parent = parents[i]
                 tag = (s(names[i]) or '').lower()
@@ -227,14 +243,14 @@ class Dom:
                     info['bounds'] = doc['layout']['bounds'][row]
                     if parent >= 0 and i in pseudos and texts[i] == 1: info['drawn'] = s(doc['layout']['text'][row])
                 self.by_backend[backend] = info
-            # the language a node is in is the nearest lang attribute above it, else the document's
+            # the language a node is in is the nearest lang attribute above it, else the document's (`document_language`)
             index_of = {i: backend for i, backend in enumerate(nodes['backendNodeId'])}
             known = {}
             def language(i):
                 path = []
                 while i >= 0 and i not in known:
                     a = self.by_backend[index_of[i]]
-                    if a['attrs'].get('lang') is not None: known[i] = a['attrs']['lang']; break
+                    if a['attrs'].get('lang'): known[i] = a['attrs']['lang']; break      # Chromium skips an empty one
                     path.append(i); i = a['parent']
                 value = known[i] if i >= 0 else lang
                 for j in path: known[j] = value
@@ -581,7 +597,7 @@ class Converter:
         ax = {n['nodeId']: n for n in raw['ax']}
         if not ax: return {'nodes': [], 'focusIx': -1}
         self.linked = set()
-        dom, page, viewport = raw.get('_dom') or Dom(raw['dom'], raw.get('listeners', ())), raw['page'], raw['viewport'] or {}      # `_dom`: the elements of a page that has not changed (incremental.py)
+        dom, page, viewport = raw.get('_dom') or Dom.of(raw), raw['page'], raw['viewport'] or {}      # `_dom`: the elements of a page that has not changed (incremental.py)
         root = next((n for n in raw['ax'] if 'parentId' not in n), raw['ax'][0])
         frame_nodes, frame_root = prefix_frames(raw.get('frames'))      # a frame's id -> the root of its tree, whose node ids are made its own by a prefix
         ax.update(frame_nodes)

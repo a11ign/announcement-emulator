@@ -23,7 +23,7 @@ class NumberFieldAsked(unittest.TestCase):
     """What the page is asked (PAGE_JS), run here on a stand-in for a page whose focused field has no caret to ask."""
     def caret(self, value, selected):
         page = f"""const document = {{ activeElement: {{ tagName: 'INPUT', value: {json.dumps(value)}, selectionStart: null, selectionEnd: null }}, title: '', readyState: 'complete', documentElement: {{ lang: '' }} }};
-const location = {{ href: 'http://a11-809.test/' }}; const getSelection = () => {json.dumps(selected)};
+const location = {{ href: 'http://a11-809.test/' }}; Object.defineProperty(globalThis, 'navigator', {{ value: {{ languages: ['en-US'] }} }}); const getSelection = () => {json.dumps(selected)};
 console.log({axtree.PAGE_JS});"""
         out = subprocess.run(['node', '-e', page], capture_output=True, text=True, check=True, timeout=60)
         return json.loads(out.stdout)['caret']
