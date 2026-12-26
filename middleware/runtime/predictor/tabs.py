@@ -2,7 +2,7 @@
 from .trees import by_uid, focus_node, tree_in_force
 from .nvda import placeholder_to_keep
 from .names import named_while_focused
-from .matching import says_the_focus, document_the_key_says, of_another_document
+from .matching import says_the_focus, document_the_key_says, of_another_document, past_the_last_stop
 from .page import LATE_FOCUS_MS
 
 
@@ -35,7 +35,8 @@ class Tabs:
         """The stop of a Tab that no `focusin` answered, once something bounds it at `before`: the next key, a later move, or the end of the walk. The fleet records a stop for each Tab press, so it is told with what
         NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. Where a next key (`key`) ends the
         wait, a tree decides only if it says where the focus was by then (`says_the_focus`), and else the key answers where it says the document (`document_the_key_says`). With neither, or another element in
-        the tree, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`take_nvdas_focus`), the stop is NVDA's."""
+        the tree, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`take_nvdas_focus`), the stop is NVDA's; else, where the element that had the
+        focus is the page's last, a forward Tab's stop is the first one (`past_the_last_stop`)."""
         tab, page.silent_tab = page.silent_tab, None
         if tab is None: return
         tree = tab['tree']
@@ -43,11 +44,11 @@ class Tabs:
         if tree is not None and page.focus_name is not None: tree = named_while_focused(tree, page.focus_uid, page.focus_name)      # as `name_the_focus` names the page's trees
         node = focus_node(tree) if tree is not None and tree['t'] < before else None
         if node is not None and node is tree['nodes'][0]:
-            held = self.take_nvdas_focus(page, tree, tab)
-            if held is not None and held['uid'] != page.focus_uid:
+            elsewhere = self.take_nvdas_focus(page, tree, tab) or (None if tab['shift'] else past_the_last_stop(tree, page.focus_uid))      # NVDA's own focus goes first
+            if elsewhere is not None and elsewhere['uid'] != page.focus_uid:
                 page.focus_sampled = 'told'      # a `focusin` that brings the browser's focus here later is this stop, and not a lost one
-                return self.move_focus(page, tree, held, tab['t'], judged_at={'t': tab['t']})
-            node = held or node
+                return self.move_focus(page, tree, elsewhere, tab['t'], judged_at={'t': tab['t']})
+            node = elsewhere or node
         if node is None or node is not tree['nodes'][0] and node['uid'] != page.focus_uid:
             self.stats['untoldTabs'] += 1
             return

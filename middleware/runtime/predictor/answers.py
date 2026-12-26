@@ -98,7 +98,7 @@ class Answers:
         if event.get('key') == 'Tab' and not (event.get('ctrl') or event.get('alt') or event.get('meta')):
             page.tab_at = event['t']
             self.tab_from_the_caret(page, event)
-            if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'doc': event.get('doc'), 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}
+            if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'doc': event.get('doc'), 'shift': bool(event.get('shift')), 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}
         elif acts_on_the_focus(event): self.return_to_the_browsers_focus(page)
         if event.get('ctrl') or event.get('alt') or event.get('meta') or len(event.get('key') or '') != 1: return
         if page.focus_unknown:
