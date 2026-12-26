@@ -38,9 +38,6 @@ Job = collections.namedtuple('Job', 'side recording plans inputs')      # one re
 class Refused(Exception): pass
 
 
-def sha(data): return hashlib.sha256(data).hexdigest()
-
-
 def file_hash(path):
     with open(path, 'rb') as f: return hashlib.file_digest(f, 'sha256').hexdigest()
 
@@ -97,12 +94,12 @@ def hashes_under(root):
     return found
 
 
-def tree_hash(hashes): return sha(json.dumps(sorted(hashes.items())).encode())
+def tree_hash(hashes): return rp.sha(json.dumps(sorted(hashes.items())).encode())
 
 
 def key_of(side, bundle, recording, plans, args=REPLAY_ARGS):
     """What an answer is remembered by: everything that can change it."""
-    return sha(json.dumps({'format': FORMAT, 'tree': tree_hash(side.hashes), 'bundle': bundle, 'recording': recording, 'args': list(args), 'plans': plans}, sort_keys=True).encode())
+    return rp.sha(json.dumps({'format': FORMAT, 'tree': tree_hash(side.hashes), 'bundle': bundle, 'recording': recording, 'args': list(args), 'plans': plans}, sort_keys=True).encode())
 
 
 # ---- the answers that are kept
@@ -120,7 +117,7 @@ def recall(store, key):
     path = answer_path(store, key)
     try:
         with open(path, 'rb') as f: digest, _, packed = f.read().partition(b'\n')
-        if digest.decode('ascii', 'replace') != sha(packed): return None
+        if digest.decode('ascii', 'replace') != rp.sha(packed): return None
         os.utime(path)      # used now: the last to be removed
     except FileNotFoundError: return None
     return packed
@@ -128,7 +125,7 @@ def recall(store, key):
 
 def remember(store, key, packed):
     handle, temporary = tempfile.mkstemp(dir=store, suffix='.writing')
-    with os.fdopen(handle, 'wb') as f: f.write(sha(packed).encode() + b'\n' + packed)
+    with os.fdopen(handle, 'wb') as f: f.write(rp.sha(packed).encode() + b'\n' + packed)
     os.replace(temporary, answer_path(store, key))
 
 
