@@ -11,21 +11,29 @@ const origin = `http://127.0.0.1:${port}`;
 
 // A box's Edge shows its scrollbars, which headless Chromium hides: a page is laid out 15 px narrower there than its `innerWidth` (18135, A11-971).
 // A corpus reading (CORPUS_PAGES set) also runs its browser with the boxes' fonts (tests/corpus/box-fonts.mjs), and stops where they cannot be had. Fetched once, in a child process, as the port is found.
-// Both are a Linux reading's: a macOS one, which has Arial, is read as it was.
-function boxesLaunch() {
-  if (process.platform !== "linux") return {};
-  const scrollbars = { ignoreDefaultArgs: ["--hide-scrollbars"] };
-  if (!process.env.CORPUS_PAGES) return scrollbars;
+// A box has no mouse, and its Edge answers `none` to `hover`, `any-hover`, `pointer` and `any-pointer`, where headless Chromium answers `hover` and `fine` (18516: its desktop menu is under `(hover: hover)`, A11-1009).
+// Read on a11y-worker-14, Edge 156.0.4314.42, Windows 26300.9711, 2026-12-26, fleet job fj-20261226T180906Z-33a53f, of pages/a11-1009/media-values.html. The values of the setting: hover none = 1; pointer none = 1.
+const NO_MOUSE = "--blink-settings=primaryHoverType=1,availableHoverTypes=1,primaryPointerType=1,availablePointerTypes=1";
+// All three are a Linux reading's: a macOS one, which has Arial, is read as it was.
+function boxesLaunch(args: string[]) {
+  if (process.platform !== "linux") return { args };
+  const boxes = { args: [...args, NO_MOUSE], ignoreDefaultArgs: ["--hide-scrollbars"] };
+  if (!process.env.CORPUS_PAGES) return boxes;
   process.env.BOX_FONTS_CONFIG ||= execFileSync(process.execPath, [fileURLToPath(new URL("./tests/corpus/box-fonts.mjs", import.meta.url))], { encoding: "utf8" }).trim();
-  return { ...scrollbars, env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
+  return { ...boxes, env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
 }
+
+// A box's Edge is `en-GB`, where Playwright's own default is `en-US`. 18659: its help widget asks for the words of the browser's language, the saved page holds the `en-GB` file alone, and without it the widget's frame is never drawn
+// (A11-1009). Read on a11y-worker-14, 2026-12-26, fleet job fj-20261226T182741Z-3b4cef, of pages/a11-1009/language.html. A Linux reading's, as the above are.
+const BOXES_LANGUAGE = process.platform === "linux" ? { locale: "en-GB" } : {};
 
 // What a box's Edge is to a page, for the corpus project, which is read beside the fleet's records (A11-934). A team's own tests keep their browser's.
 const BOXES_EDGE = {
   // The boxes run Edge, and a page reads it in the user agent: Edge's reduced form, with the major version of the primary rounds' records (`environment.browserVersion` 156.0.4314.42). 18536: "Add to Edge" there, "Add to Chrome" without it.
   userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
   // No automation drives a box's Edge, so `navigator.webdriver` is false there; Playwright makes it true. 18511: the page's consent script returns at once when it is true.
-  launchOptions: { args: ["--disable-blink-features=AutomationControlled"], ...boxesLaunch() },
+  launchOptions: boxesLaunch(["--disable-blink-features=AutomationControlled"]),
+  ...BOXES_LANGUAGE,
 };
 
 // The suite's configuration as a team has it. Nothing here mentions a screen reader.
