@@ -10,6 +10,6 @@ Acceptance:
 
 ```bash
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_capture_viewport.py'
-(cd middleware/runtime && python3 -m unittest test_a11_991_set_at_focus.SetAsAtFocus)
-(cd middleware/sample-suite && SAMPLE_SUITE_PORT=19433 ../node_modules/.bin/playwright test tests/fixtures/a11-991 --config playwright.plain.config.ts --project=fixtures)
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_991_set_at_focus.py' -k SetAsAtFocus
+env SAMPLE_SUITE_PORT=19433 pnpm --dir middleware exec playwright test tests/fixtures/a11-991 -c sample-suite/playwright.plain.config.ts --project=fixtures
 ```
