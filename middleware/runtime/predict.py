@@ -54,6 +54,7 @@ NOT_REUSED_AFTER_A_CHANGE_BEFORE_IT = (*RENDERS_ITS_CHILDREN_AGAIN, 'cell', 'lay
 SELECTS_ITS_ITEMS = ('listBox', 'tree')      # NVDA renders the selected item alone, and its parent with it (`renderSelectedItemOnly`, 1215-1226)
 RAISES_AN_EVENT = ('role', 'name', 'value', 'description', 'checked', 'selected', 'restriction', 'invalidState', 'hierarchicalLevel', 'hasPopup', 'ariaCurrentState', 'sortDirection', 'roleDescription',
                    'placeholder', 'autoComplete', 'liveStatus', 'liveAtomic', 'liveRelevant', 'liveBusy')      # what a node changes in for Chromium to send one of the events NVDA renders it again on (1406-1422)
+BROUGHT_BY_THE_SCROLL = 'broughtByTheScroll'      # on a node whose listener a scroll of the loading page brought (`brought_by_the_scroll`)
 SILENT_STATES = ('offscreen', 'focused')      # the states that change with no such event, or one that renders nothing again (focus: 1446-1453)
 EXPANSION_STATES = ('expanded', 'collapsed')      # the two states a load takes from before the test's first key (`with_expansion_as_before`; A11-954)
 
@@ -377,18 +378,32 @@ def keep_read_actions(before, snap):
     until something else has it render the node again (`rendered_again`; A11-883). `before` holds what was kept the time before. The list of nodes of `snap` is left as it was, and another put in its place: it is the
     reader's too (page_reader.py `_tree_of`), whose next tree is the browser's.
     A `before` read while the document was still loading says nothing: NVDA renders its buffer when the document has loaded, after the page's scripts have added their listeners (A11-909). Not so of a node that holds most
-    of the page, which keeps what that tree said of it: a script framework's own listener on the box it draws the page in (`#app`, 18710), of which the fleet's NVDA says no `clickable`."""
+    of the page, which keeps what that tree said of it: a script framework's own listener on the box it draws the page in (`#app`, 18710), of which the fleet's NVDA says no `clickable`. And so does a node that was below
+    the window there and gains its listener once the page is scrolled down to it: the page adds it as the node comes into view (a carousel, 18663), and NVDA's buffer was built before any scroll (A11-998)."""
     loading = not before['nodes'][0].get('docLoaded', True)
     old = by_identity(before)
     stale = [place for place, node in enumerate(snap['nodes'])
-             if identity(node) in old and is_click(node) != is_click(old[identity(node)]) and (not loading or (is_click(node) and holds_most_of_the_page(snap['nodes'], place)))]
+             if identity(node) in old and is_click(node) != is_click(old[identity(node)])
+             and (not loading or (is_click(node) and (holds_most_of_the_page(snap['nodes'], place) or brought_by_the_scroll(before, old[identity(node)], snap))))]
     if not stale: return
     fresh = rendered_again(before, snap)
     nodes = list(snap['nodes'])
     for place in stale:
         which = identity(nodes[place])
-        if which not in fresh: nodes[place] = {**nodes[place], 'defaultActionVerb': old[which]['defaultActionVerb']}
+        if which in fresh: continue
+        mark = {BROUGHT_BY_THE_SCROLL: True} if brought_by_the_scroll(before, old[which], snap) else {}
+        nodes[place] = {**nodes[place], 'defaultActionVerb': old[which]['defaultActionVerb'], **mark}
     snap['nodes'] = nodes
+
+
+def window_bottom(snap): return scrolled_to(snap) + (snap.get('viewport') or {}).get('clientHeight', 0)
+
+
+def brought_by_the_scroll(before, was, snap):
+    """Whether the node that `was` in `before` was below the window there and `snap` is of the page scrolled down to it, or it was found so before (a later tree of a loading page would otherwise forget it)."""
+    if was.get(BROUGHT_BY_THE_SCROLL): return True
+    top = was.get('location', {}).get('top')
+    return top is not None and window_bottom(before) <= top < window_bottom(snap)
 
 
 def with_expansion_as_before(before, snap):
