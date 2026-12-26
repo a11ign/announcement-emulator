@@ -1,25 +1,49 @@
 """A11-959: on a busy host the browser answers late, being busy reading the page's tree. A focus move goes on waiting while its page is read, to a limit; the listener keeps the elements of far more moves than it
 did; and a `keyup` that a script dispatched is no key of the test's. The pages here are made up."""
-import json, shutil, subprocess, time, unittest
+import json, shutil, subprocess, threading, time, types, unittest
 
 import cdp, main, predict
 from test_cdp import A_PAGE, reader
 
-WAIT, LIMIT = 0.2, 1.0      # the class's 1.5 and 20 seconds, made short
-SLACK = 0.1      # a timer of this host comes no later than this
+WAIT, LIMIT = cdp.Resolution.WAIT, cdp.Resolution.LIMIT
+
+
+class HandClock:
+    """The time and the timers `cdp` uses, moved on by the test alone: how busy this host is changes nothing. A timer runs on the test's own thread, at its own second, as `passes` goes by it."""
+    def __init__(self): self.now = 1000.0; self.timers = []
+
+    def monotonic(self): return self.now
+
+    def timer(self, seconds, then):
+        made = types.SimpleNamespace(at=self.now + seconds, then=then, daemon=False)
+        made.start = lambda: self.timers.append(made)
+        made.cancel = lambda: self.timers.remove(made) if made in self.timers else None
+        return made
+
+    def passes(self, seconds):
+        end = self.now + seconds
+        while due := [t for t in self.timers if t.at <= end + 1e-9]:
+            first = min(due, key=lambda t: t.at); self.timers.remove(first); self.now = max(self.now, first.at); first.then()
+        self.now = end
+
+
+class Except:
+    """A module with some of its names replaced."""
+    def __init__(self, module, **names): self.__dict__.update(names); self.module = module
+
+    def __getattr__(self, name): return getattr(self.module, name)
 
 
 class ABusyBrowser(unittest.TestCase):
     def setUp(self):
         self.c = reader(); self.c.target_of = {'s': 't'}; self.c.url_of = {'t': 'http://x/'}; self.told = []; self.told_at = []
-        self.c.on_event = lambda event: (self.told.append(event), self.told_at.append(time.monotonic()))
-        self.was = cdp.Resolution.WAIT, cdp.Resolution.LIMIT
-        cdp.Resolution.WAIT, cdp.Resolution.LIMIT = WAIT, LIMIT
-
-    def tearDown(self): cdp.Resolution.WAIT, cdp.Resolution.LIMIT = self.was
+        self.c.on_event = lambda event: (self.told.append(event), self.told_at.append(self.clock.now))
+        self.clock = HandClock()
+        for name, module in (('time', Except(time, monotonic=self.clock.monotonic)), ('threading', Except(threading, Timer=self.clock.timer))):
+            self.addCleanup(setattr, cdp, name, getattr(cdp, name)); setattr(cdp, name, module)
 
     def focus(self, seq=1, session='s'):
-        self.began = time.monotonic()
+        self.began = self.clock.now
         self.c._handle({'method': 'Runtime.bindingCalled', 'sessionId': session, 'params': {'name': '__ae', 'executionContextId': 7, 'payload': json.dumps({'e': 'focusin', 'seq': seq, 'tag': 'a', 'names': ['Same name']})}})
 
     def answer(self, message, result): self.c._handle({'id': message['id'], 'result': result})
@@ -42,49 +66,47 @@ class ABusyBrowser(unittest.TestCase):
         self.c.serving.discard('s'); self.c.wanted['s'] = {'tick'}; self.c._serve = lambda session, why: 0; self.c.stopped = False
         self.c._page_trees('s')
 
-    def until_told(self, count=1, seconds=LIMIT + 1):
-        end = time.monotonic() + seconds
-        while len(self.told) < count:
-            if time.monotonic() > end: self.fail(f'{len(self.told)} of {count} events were told')
-            time.sleep(0.005)
+    def until_told(self, count=1):
+        self.clock.passes(LIMIT * 2)
+        self.assertEqual(len(self.told), count)
 
     def told_after(self): return self.told_at[0] - self.began
 
     def test_an_answer_that_comes_after_the_wait_is_used_while_the_page_is_read(self):
-        self.read_begins(); self.focus(); time.sleep(WAIT * 2)
+        self.read_begins(); self.focus(); self.clock.passes(WAIT * 2)
         self.assertEqual(self.told, [])
         self.element(); self.named()
         self.assertEqual((self.told[0]['resolution'], self.told[0]['backendNodeId']), ('node', 41))
 
     def test_a_read_that_is_only_wanted_holds_the_move_too(self):
-        self.c.wanted['s'] = {'tick'}; self.focus(); time.sleep(WAIT * 2)
+        self.c.wanted['s'] = {'tick'}; self.focus(); self.clock.passes(WAIT * 2)
         self.assertEqual(self.told, [])
 
     def test_with_no_read_the_move_ends_at_the_wait(self):
         self.focus(); self.until_told()
-        self.assertEqual(self.told[0]['resolution'], 'timeout'); self.assertLess(self.told_after(), WAIT + SLACK)
+        self.assertEqual(self.told[0]['resolution'], 'timeout'); self.assertAlmostEqual(self.told_after(), WAIT)
 
     def test_a_read_of_another_page_holds_nothing(self):
         self.c.serving.add('other'); self.focus(); self.until_told()
-        self.assertLess(self.told_after(), WAIT + SLACK)
+        self.assertAlmostEqual(self.told_after(), WAIT)
 
     def test_the_move_is_waited_for_one_wait_more_after_the_read_ends(self):
-        self.read_begins(); self.focus(); time.sleep(WAIT * 1.5); self.read_ends(); ended = time.monotonic()
+        self.read_begins(); self.focus(); self.clock.passes(WAIT * 1.5); self.read_ends(); ended = self.clock.now
         self.until_told()
         self.assertEqual(self.told[0]['resolution'], 'timeout')
-        self.assertGreaterEqual(self.told_at[0] - ended, WAIT - 0.01); self.assertLess(self.told_at[0] - ended, WAIT + SLACK)
+        self.assertAlmostEqual(self.told_at[0] - ended, WAIT)
 
     def test_the_limit_ends_a_move_whose_page_is_read_without_end(self):
         self.read_begins(); self.focus(); self.until_told()
         self.assertEqual(self.told[0]['resolution'], 'timeout')
-        self.assertGreaterEqual(self.told_after(), LIMIT - 0.01); self.assertLess(self.told_after(), LIMIT + SLACK)
+        self.assertAlmostEqual(self.told_after(), LIMIT)
 
     def test_a_closed_page_ends_the_move_at_once(self):
-        self.read_begins(); self.focus(); time.sleep(WAIT * 1.5); self.c._detached('s')
+        self.read_begins(); self.focus(); self.clock.passes(WAIT * 1.5); self.c._detached('s')
         self.assertEqual(self.told[0]['resolution'], 'closed')
 
     def test_a_move_from_a_frame_waits_for_the_reads_of_its_page(self):
-        self.c.frames['f'] = {'page': 's', 'id': 'F', 'number': 1}; self.read_begins(); self.focus(session='f'); time.sleep(WAIT * 2)
+        self.c.frames['f'] = {'page': 's', 'id': 'F', 'number': 1}; self.read_begins(); self.focus(session='f'); self.clock.passes(WAIT * 2)
         self.assertEqual(self.told, [])
 
     def test_a_move_that_waits_holds_back_the_events_of_its_page_and_of_no_other(self):
@@ -97,7 +119,7 @@ class ABusyBrowser(unittest.TestCase):
     def test_a_hundred_moves_that_wait_at_once_all_find_their_element(self):
         self.read_begins()
         for seq in range(1, 101): self.focus(seq)
-        time.sleep(WAIT * 2)
+        self.clock.passes(WAIT * 2)
         for seq in range(1, 101): self.element(seq); self.named(seq)
         self.until_told(100)
         self.assertEqual([e['backendNodeId'] for e in self.told], list(range(41, 141)))
@@ -105,16 +127,16 @@ class ABusyBrowser(unittest.TestCase):
     def test_a_named_move_does_not_wait_for_a_focus_tree_that_would_come_too_late(self):
         self.read_begins(); self.focus(); self.element(root='menu'); self.named()
         self.until_told()
-        self.assertEqual(self.told[0]['resolution'], 'node'); self.assertLess(self.told_after(), WAIT + SLACK)
+        self.assertEqual(self.told[0]['resolution'], 'node'); self.assertAlmostEqual(self.told_after(), WAIT)
 
     def test_a_move_named_after_the_wait_is_told_at_once_and_without_a_focus_tree(self):
-        self.read_begins(); self.focus(); self.element(root='menu'); time.sleep(WAIT * 2); self.named()
+        self.read_begins(); self.focus(); self.element(root='menu'); self.clock.passes(WAIT * 2); self.named()
         self.assertEqual(self.told[0]['resolution'], 'node'); self.assertNotIn('focusTree', self.told[0])
 
     def focus_tree_of_a_move_answered_after(self, seconds):
         captured, cdp.focus_tree.capture = cdp.focus_tree.capture, lambda *answers: {'found': True}
         self.addCleanup(setattr, cdp.focus_tree, 'capture', captured)
-        self.read_begins(); self.focus(); self.element(root='menu'); time.sleep(seconds)
+        self.read_begins(); self.focus(); self.element(root='menu'); self.clock.passes(seconds)
         self.answer(self.asked('Accessibility.queryAXTree')[0], {}); self.answer(self.asked('Accessibility.getPartialAXTree', '"menu"')[0], {}); self.answer(self.asked('DOM.describeNode', '"menu"')[0], {})
         self.named(); self.until_told()
         return self.told[0].get('focusTree')
