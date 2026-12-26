@@ -1138,9 +1138,9 @@ def stays_off_screen(trees, node, event):
     if after is None: return shut_in(node_of(before, node['uid']))      # no tree after the move (a click that ended the test): only a shut box is told without one (A11-791)
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False
+    if seen_on_screen(trees, node['uid'], event['t'], after['t']): return False
     if stays_clipped(was, now): return True
     if scrolls_into_view_in_its_frame(after, node['uid']): return False
-    if seen_on_screen(trees, node['uid'], event['t'], after['t']): return False
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
     return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now)
 
@@ -1167,10 +1167,10 @@ def scrolls_into_view_in_its_frame(snap, uid):
 
 
 def seen_on_screen(trees, uid, since, until):
-    """Whether a tree read after the focus move (`since`: its read ended no earlier) and dated before the tree taken as after it (`until`) has the node on the screen. The browser brought it there, and the keys the test pressed next scrolled the
+    """Whether a tree read after the focus move (`since`: its read ended no earlier) and dated before the tree taken as after it (`until`) has the node on the screen, with no box clipping it away. The browser brought it there, and the keys the test pressed next scrolled the
     page on: where they scrolled it back to where it was before the move, the two trees look like a page that did not scroll (A11-889)."""
     between = (node_of(snap, uid) for snap in trees if snap['t'] < until and snap['t'] + snap.get('ms', 0) >= since)
-    return any(node is not None and not node.get('state', {}).get('offscreen') for node in between)
+    return any(node is not None and not out_of_view(node) for node in between)
 
 
 def shut_in(node):

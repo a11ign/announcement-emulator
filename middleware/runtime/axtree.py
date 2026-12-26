@@ -357,7 +357,9 @@ class Dom:
         return pinned
 
     def is_offscreen(self, backend, viewport, focusable):
-        """Whether the element of a node is off the screen (`is_offscreen`, of the box and the pinning it has). A point that a box above it gives a side to (`widened_by_clipper`) is judged by where it stands."""
+        """Whether the element of a node is off the screen (`is_offscreen`, of the box and the pinning it has). A point that a box above it gives a side to (`widened_by_clipper`) is judged by where it stands.
+        So is a node the focus can reach whose clipping boxes leave nothing of it in the window (`left_outside`)."""
+        if focusable and self.left_outside(backend, viewport): return True
         box = self.screen_box(backend, focusable)
         if focusable and box and is_point_box(box) and self.widened_by_clipper(backend): focusable = False
         return is_offscreen(box, viewport, focusable, self.is_pinned(backend))
@@ -397,21 +399,45 @@ class Dom:
         """The box that wholly cuts off the element's, or None: one of the boxes that contain it and clip what they hold, such as a drawer of no height or a sub-menu that is shut. Chromium calls such an object off screen
         wherever in the viewport its own box is (`AXTree::RelativeToTreeBounds`). The boxes that contain it are not all those above it: a positioned element leaves the ones that do not place it, and one in the top layer
         (`popover`) leaves them all."""
-        element = self.get(backend); box = self.extent(backend) or self.screen_box(backend, True)      # a link round floats has no extent: what it holds is what a box above it cuts off
-        if not box or not (box[2] and box[3]) or 'popover' in element.get('attrs', {}): return None
-        left, top, right, bottom = box[0], box[1], box[0] + box[2], box[1] + box[3]
+        box = self.clipped_extent(backend)
+        if box is None: return None
+        left, top, right, bottom = box
+        for number, (x, y, width, height) in self.clippers(backend):
+            left, top, right, bottom = max(left, x), max(top, y), min(right, x + width), min(bottom, y + height)
+            if right <= left or bottom <= top: return number
+        return None
+
+    def clipped_extent(self, backend):
+        """(left, top, right, bottom) of what a clipping box can cut of the element, or None where there is nothing to cut."""
+        box = self.extent(backend) or self.screen_box(backend, True)      # a link round floats has no extent: what it holds is what a box above it cuts off
+        if not box or not (box[2] and box[3]) or 'popover' in self.get(backend).get('attrs', {}): return None
+        return box[0], box[1], box[0] + box[2], box[1] + box[3]
+
+    def clippers(self, backend):
+        """The boxes that contain the element and clip what they hold, the innermost first: (backend, bounds) of each."""
+        element = self.get(backend)
         position = element.get('style', {}).get('position'); above = element.get('up')
         while above is not None and position != 'fixed':
             number, holder = above, self.get(above); above = holder.get('up')
-            if holder.get('tag') in ('html', 'body'): break      # what they clip is the viewport's to say
+            if holder.get('tag') in ('html', 'body'): return      # what they clip is the viewport's to say
             style = holder.get('style', {}); bounds = holder.get('bounds')      # a style that was not read (no box, an older recording) is the one an element has by default
             if passes_by(position, style): continue
             position = style.get('position')
-            if bounds is not None and clips(holder):
-                left, top, right, bottom = max(left, bounds[0]), max(top, bounds[1]), min(right, bounds[0] + bounds[2]), min(bottom, bounds[1] + bounds[3])
-                if right <= left or bottom <= top: return number
-            if 'popover' in holder.get('attrs', {}): break
-        return None
+            if bounds is not None and clips(holder): yield number, bounds
+            if 'popover' in holder.get('attrs', {}): return
+
+    def left_outside(self, backend, viewport):
+        """Whether the boxes that clip the element leave nothing of it in the window: the part of its box inside them, or, where there is no such part, the part of the page they show, lies outside the window or only
+        touches its edge (18145: links behind a box of 1x1 at (-1, -1)). False for an element nothing clips, and for one with no width or height, which `is_offscreen` judges by its own box."""
+        box = self.clipped_extent(backend)
+        boxes = [bounds for _, bounds in self.clippers(backend)] if box and viewport else []
+        if not boxes: return False
+        shown = (max(x for x, _, _, _ in boxes), max(y for _, y, _, _ in boxes), min(x + w for x, _, w, _ in boxes), min(y + h for _, y, _, h in boxes))
+        part = max(shown[0], box[0]), max(shown[1], box[1]), min(shown[2], box[2]), min(shown[3], box[3])
+        left, top, right, bottom = part if part[2] > part[0] and part[3] > part[1] else shown
+        page_x, page_y = viewport.get('pageX', 0), viewport.get('pageY', 0)
+        start_x, start_y = (page_x, page_y) if self.is_pinned(backend) else (0, 0)
+        return right <= start_x or bottom <= start_y or left >= page_x + viewport.get('clientWidth', 1e9) or top >= page_y + viewport.get('clientHeight', 1e9)
 
     def hidden_by(self, backend):
         """The outermost element at or above the node `backend` that the page marks `aria-hidden`, or None. Read up the DOM and not up the browser's tree, which may not have the marked element at all."""
