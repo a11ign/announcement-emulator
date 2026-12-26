@@ -87,7 +87,7 @@ class Snapshots:
 
     def name_the_focus(self, page):
         """The page's newest tree as it names the node that has the focus (`named_while_focused`): the one the document is read from, and the one a later move is answered from."""
-        named = None if page.focus_name is None else named_while_focused(page.last, page.focus_uid, page.focus_name)
+        named = None if page.focus_name is None else named_while_focused(page.last, page.focus_uid, page.focus_name, page.focus_stale_before)
         if named is None or named is page.last: return
         page.trees = [named if snap is page.last else snap for snap in page.trees]
         page.last = named

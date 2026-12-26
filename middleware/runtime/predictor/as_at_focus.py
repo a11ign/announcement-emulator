@@ -9,7 +9,7 @@ NUMBER = re.compile(r'[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?')      # what a nu
 def focused_on(snap, node, name=None, offscreen=False, described={}, shown=None):
     """The snapshot as it was when `node` took the focus: the tree is read some time after the move, and by then its `focused` flag may be on a later stop. The node that takes the focus has it, no other has,
     and it is on the screen (the browser scrolls a focused element into view), whatever the tree says of where it is now, unless `offscreen` says that the browser could not bring it there (`stays_off_screen`).
-    `name` is what the browser named it once it had the focus, where the tree read it with none (`named_on_focus`), and `described` the description it was given then (`described_on_focus`). `shown` is True where the element was shown as it took the focus (`shown_on_focus`): the node loses `invisible`, which a tree read after a menu closed gives it."""
+    `name` is what the browser named it once it had the focus, where that stands for the tree's (`named_on_focus`), and `described` the description it was given then (`described_on_focus`). `shown` is True where the element was shown as it took the focus (`shown_on_focus`): the node loses `invisible`, which a tree read after a menu closed gives it."""
     nodes = []
     for n in snap['nodes']:
         want = n['ix'] == node['ix']
