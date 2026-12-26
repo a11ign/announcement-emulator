@@ -27,7 +27,8 @@ def buffer_state(record):
     """REBUILT, NOT_REBUILT or NOT_SAID for one record; NOT_SAID for one that is not there."""
     marks = ((record or {}).get('capture') or {}).get('diagnostics') or []
     first_sweep = next((i for i, mark in enumerate(marks) if mark.get('event') == SWEEP), None)
-    on_buffer = [mark for mark in marks[:first_sweep or 0] if mark.get('event') in BUFFER_MARKS]
+    before_sweeps = [] if first_sweep is None else marks[:first_sweep]
+    on_buffer = [mark for mark in before_sweeps if mark.get('event') in BUFFER_MARKS]
     if not on_buffer: return NOT_SAID
     return REBUILT if confirmed(on_buffer[-1]) else NOT_REBUILT
 
