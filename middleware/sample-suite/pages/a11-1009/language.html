@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Language</title>
+<!-- A11-1009: what the browser that loads this page says its language is, one line for each, so that a screen reader's transcript holds them. Captured once on a box; tests/fixtures/a11-1009-box-media.spec.ts reads it too. -->
+<main>
+  <h1>Language</h1>
+</main>
+<script>
+  for (const text of [`language: ${navigator.language}`, `languages: ${navigator.languages.join(" ")}`, `dates: ${new Intl.DateTimeFormat().resolvedOptions().locale}`]) {
+    const line = document.createElement("p");
+    line.textContent = text;
+    document.querySelector("main").append(line);
+  }
+</script>
+</html>

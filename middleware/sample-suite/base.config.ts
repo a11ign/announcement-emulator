@@ -23,12 +23,17 @@ function boxesLaunch(args: string[]) {
   return { ...scrollbars, env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
 }
 
+// A box's Edge is `en-GB`, where Playwright's own default is `en-US`. 18659: its help widget asks for the words of the browser's language, the saved page holds the `en-GB` file alone, and without it the widget's frame is never drawn
+// (A11-1009). Read on a11y-worker-14, 2026-12-26, fleet job fj-20261226T182741Z-3b4cef, of pages/a11-1009/language.html. A Linux reading's, as the above are.
+const BOXES_LANGUAGE = process.platform === "linux" ? { locale: "en-GB" } : {};
+
 // What a box's Edge is to a page, for the corpus project, which is read beside the fleet's records (A11-934). A team's own tests keep their browser's.
 const BOXES_EDGE = {
   // The boxes run Edge, and a page reads it in the user agent: Edge's reduced form, with the major version of the primary rounds' records (`environment.browserVersion` 156.0.4314.42). 18536: "Add to Edge" there, "Add to Chrome" without it.
   userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
   // No automation drives a box's Edge, so `navigator.webdriver` is false there; Playwright makes it true. 18511: the page's consent script returns at once when it is true.
   launchOptions: boxesLaunch(["--disable-blink-features=AutomationControlled"]),
+  ...BOXES_LANGUAGE,
 };
 
 // The suite's configuration as a team has it. Nothing here mentions a screen reader.

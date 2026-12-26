@@ -28,4 +28,14 @@ test.describe("the corpus project's browser", () => {
     const { lines } = await answers(`${baseURL}/a11-1009/media-values.html`, launchOptions);
     expect(lines).toEqual(["hover: hover", "any-hover: hover", "pointer: fine", "any-pointer: fine"]);
   });
+
+  test("says en-GB, as the box did", async ({ baseURL, browser }) => {
+    const { locale } = config.projects!.find((p) => p.name === "corpus")!.use!;
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    await page.goto(`${baseURL}/a11-1009/language.html`);
+    // the box's `languages` also lists `en` and `en-US` after it, which Playwright's one `locale` cannot say
+    expect(await page.locator("main p").allTextContents()).toEqual(["language: en-GB", "languages: en-GB", "dates: en-GB"]);
+    await context.close();
+  });
 });
