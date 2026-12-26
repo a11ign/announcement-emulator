@@ -57,33 +57,50 @@ def script(text, name):
         if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == name: return hashlib.sha256(node.value.value.encode()).hexdigest()
 
 
+def of_base(base, old): return subprocess.run(['git', '-C', ROOT, 'show', f'{base}:{RUNTIME}/{old}'], capture_output=True, text=True, check=True).stdout
+
+
+def of_this_tree(patterns):
+    """{path: text} of the files that `patterns` name in the runtime."""
+    after = {}
+    for path in sorted(path for pattern in patterns for path in glob.glob(os.path.join(ROOT, RUNTIME, pattern))):
+        with open(path, encoding='utf-8') as f: after[os.path.relpath(path, ROOT)] = f.read()
+    return after
+
+
+def code_faults(old, before, after):
+    """What differs in the code of `old` beyond what is allowed; the allowed differences are printed."""
+    whole, parts = PARTS[old]
+    was, _ = definitions({old: before}, whole, [])
+    now, twice = definitions(after, whole, parts)
+    faults = [f'{old}: {name} is given twice' for name in twice]
+    faults += [f'{old}: {name} is gone' for name in sorted(set(was) - set(now))]
+    faults += [f'{old}: {name} is new' for name in sorted(set(now) - set(was))]
+    for name in sorted(set(was) & set(now)):
+        if was[name][0] != now[name][0]:
+            if name == 'HERE' and ast.dump(ast.parse(f'HERE = {NEW_HERE}').body[0]) == now[name][0]: print(f'allowed: {name} is one folder further up')
+            else: faults.append(f'{old}: the code of {name} changed')
+        elif was[name][1] != now[name][1]: print(f'docstring: {name}')
+    print(f'{old}: {len(was)} definitions compared, in {len(after)} files')
+    return faults
+
+
+def script_faults(before, after):
+    """The scripts the page runs that are not the bytes they were."""
+    faults = []
+    for name in ('LISTENER', 'PAGE_FACTS_JS'):
+        if script(before, name) != script(after[f'{RUNTIME}/page_script.py'], name): faults.append(f'{name} is not the same bytes')
+        else: print(f'same bytes: {name} {script(before, name)[:16]}')
+    return faults
+
+
 def main(base):
     faults = []
     for old, patterns in OLD.items():
-        before = subprocess.run(['git', '-C', ROOT, 'show', f'{base}:{RUNTIME}/{old}'], capture_output=True, text=True, check=True).stdout
-        paths = sorted(path for pattern in patterns for path in glob.glob(os.path.join(ROOT, RUNTIME, pattern)))
-        after = {}
-        for path in paths:
-            with open(path, encoding='utf-8') as f: after[os.path.relpath(path, ROOT)] = f.read()
-        whole, parts = PARTS[old]
-        was, _ = definitions({old: before}, whole, [])
-        now, twice = definitions(after, whole, parts)
-        faults += [f'{old}: {name} is given twice' for name in twice]
-        faults += [f'{old}: {name} is gone' for name in sorted(set(was) - set(now))]
-        faults += [f'{old}: {name} is new' for name in sorted(set(now) - set(was))]
-        for name in sorted(set(was) & set(now)):
-            if was[name][0] != now[name][0]:
-                if name == 'HERE' and ast.dump(ast.parse(f'HERE = {NEW_HERE}').body[0]) == now[name][0]: print(f'allowed: {name} is one folder further up')
-                else: faults.append(f'{old}: the code of {name} changed')
-            elif was[name][1] != now[name][1]: print(f'docstring: {name}')
-        for path, text in after.items():
-            lines = len(text.splitlines())
-            if lines >= LONGEST: faults.append(f'{path} has {lines} lines')
-        if old == 'cdp.py':
-            for name in ('LISTENER', 'PAGE_FACTS_JS'):
-                if script(before, name) != script(after[f'{RUNTIME}/page_script.py'], name): faults.append(f'{name} is not the same bytes')
-                else: print(f'same bytes: {name} {script(before, name)[:16]}')
-        print(f'{old}: {len(was)} definitions compared, in {len(paths)} files')
+        before, after = of_base(base, old), of_this_tree(patterns)
+        faults += code_faults(old, before, after)
+        faults += [f'{path} has {len(text.splitlines())} lines' for path, text in after.items() if len(text.splitlines()) >= LONGEST]
+        if old == 'cdp.py': faults += script_faults(before, after)
     for fault in faults: print('FAULT', fault)
     print('moved only' if not faults else f'{len(faults)} faults')
     return 1 if faults else 0
