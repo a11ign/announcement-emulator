@@ -1134,7 +1134,9 @@ def stays_off_screen(trees, node, event):
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     if before is None: return False
     if event.get('shown') is False and node_of(before, node['uid']) is None:      # an element that arrived, and was not shown as it took the focus (A11-982, 18108)
-        return shut_in(node if after is None else node_of(after, node['uid']))
+        if after is None: return shut_in(node)
+        arrived = node_of(after, node['uid'])
+        return is_off(arrived) or shut_in(arrived)
     if after is None: return shut_in(node_of(before, node['uid']))      # no tree after the move (a click that ended the test): only a shut box is told without one (A11-791)
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False

@@ -74,5 +74,14 @@ class AFramesDocument(unittest.TestCase):
         self.assertFalse(stays(self.trees(False), uid=3))
 
 
+class AnElementThatArrivesHidden(unittest.TestCase):
+    """18511: a menu item that is in no tree before the move, hidden at its `focusin`, and off screen after."""
+    def test_off_in_the_tree_after_it_is_off_screen(self):
+        self.assertTrue(stays([tree(800), tree(1300, node(off=True))], shown=False))
+
+    def test_on_in_the_tree_after_it_is_on_screen(self):
+        self.assertFalse(stays([tree(800), tree(1300, node())], shown=False))
+
+
 if __name__ == '__main__':
     unittest.main()
