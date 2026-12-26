@@ -34,6 +34,22 @@ def removed_by_the_page(low, snap, at_top):
     return {node['backendId'] for node in at_top['nodes'] if 'backendId' in node}
 
 
+def pictures_kept_by_the_page(part, low_at, low, other):
+    """Whether the part of `low` under `part` shows pictures and nothing else, and `other`, a tree read at another depth, has each of them as the same element at the same place in the document (A11-1003, 18514): the
+    scroll drew them and they stayed from one depth to the other. An item of a carousel is drawn anew, or has moved, and so does not."""
+    if other is None or scrolled_to(other) == scrolled_to(low): return False
+    nodes = list(nodes_under(low_at, part['ix']))
+    pictures = [node for node in nodes if node['role'] == 'image']
+    if any(node['role'] not in ('image', 'genericContainer') or (node['role'] != 'image' and node.get('name')) for node in nodes): return False
+    return bool(pictures) and all(same_place_in_the_document(node, node_of(other, node['uid'])) for node in pictures)
+
+
+def same_place_in_the_document(node, there):
+    """Whether two trees' nodes of one element say the same place in the document, which they both must say."""
+    here, box = node.get('location'), (there or {}).get('location')
+    return here is not None and box is not None and all(abs(here[side] - box[side]) <= SAME_PLACE for side in ('left', 'top'))
+
+
 def parts_shown_by_scrolling(snap, low, other, at_top):
     """The parts of `low` that are added to `snap` (`with_what_scrolling_shows`), as `with_parts` takes them."""
     ix_of_uid = {n['uid']: n['ix'] for n in snap['nodes']}
@@ -58,7 +74,8 @@ def parts_shown_by_scrolling(snap, low, other, at_top):
             if not (is_new(kid) and 'backendId' in kid): continue
             before = next((ix_of_uid[later['uid']] for later in kids[place + 1:] if ix_of_uid.get(later['uid']) in holds[node['uid']]), None)      # one that has moved elsewhere says nothing of the place
             after_everything = before is None and under in at_the_end
-            if (after_everything or stays_in_the_window(kid, low, other)) and not repeats_navigation(source[kid['ix']], source, links):
+            shown = after_everything or stays_in_the_window(kid, low, other) or pictures_kept_by_the_page(kid, low_at, low, other)
+            if shown and not repeats_navigation(source[kid['ix']], source, links):
                 parts.setdefault(under, []).append((before, source, kid['ix']))
     return parts
 
@@ -77,7 +94,7 @@ def with_what_scrolling_shows(snap, low, other=None, at_top=None):
     it, so a button a page shows only once it is scrolled, or a box it draws after its footer, is in the lists. Nothing is taken away here: what a page hides on the way down, NVDA reads again only where its walk goes on from the
     top. A walk that goes up from the end and reaches the top does not meet it (`unmet_walking_up`, A11-987).
     A part is an element the browser holds (`backendId`) that `snap` has no node for, under an element that it has; what has only moved is not added twice. Only what is fixed in the window (`stays_in_the_window`,
-    told with `other`, a tree read at another depth) or stands after everything in `snap` is added: what else a tree read on the way down has and `snap` has not is mostly what the page has since taken away or drawn
+    told with `other`, a tree read at another depth), stands after everything in `snap`, or is pictures the page has kept (`pictures_kept_by_the_page`) is added: what else a tree read on the way down has and `snap` has not is mostly what the page has since taken away or drawn
     anew, such as the items of a carousel. Nor is what the page has removed since it showed it (`removed_by_the_page`, told with `at_top`), or a second copy of a menu (`repeats_navigation`). An added node is not `off screen`, and only the sweeps read one."""
     parts = parts_shown_by_scrolling(snap, low, other, at_top)
     if not parts: return snap
