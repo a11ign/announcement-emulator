@@ -1140,24 +1140,58 @@ def stays_off_screen(trees, node, event):
     nothing of this node (`stood_still` is the one exception: both trees say the page was not scrolled, and the box did not move): it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, the node is taken as on the screen, and so it is where none is after it, unless a shut box clips it in the tree in force (`shut_in`: 18117's and 18145's clicked fields).
 
     A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
-    that the Tab key still walks).
+    that the Tab key still walks), unless a tree of the move shows it on screen and unclipped (A11-994, 18123).
 
-    A node the tree before the move lacks is off the screen where the page's `focusin` says it was not shown (`shown`) and a shut box clips it in the tree after, or, with no tree after yet, in the tree the move is told from.
+    A node the tree before the move lacks is off the screen where the page's `focusin` says it was not shown (`shown`) and it is hidden in the tree after (`arrived_off_screen`), or, with no tree after yet, a shut box
+    clips it in the tree the move is told from.
+
+    A frame's document is off the screen where its frame is (`in_a_frame_left_off_screen`, 18660), and a box right of a window that did not scroll sideways stays off whatever scrolled (`right_of_the_window`, 18539).
 
     So is one that the page's own handlers moved out of such a box as it took the focus (`carriedAway`, cdp.py `LISTENER`; A11-931, 18633): the trees are read too late to show where it was then."""
     if event.get('carriedAway'): return True
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     if before is None: return False
     if event.get('shown') is False and node_of(before, node['uid']) is None:      # an element that arrived, and was not shown as it took the focus (A11-982, 18108)
-        return shut_in(node if after is None else node_of(after, node['uid']))
+        return shut_in(node) if after is None else arrived_off_screen(trees, after, node['uid'], event['t'])
     if after is None: return shut_in(node_of(before, node['uid']))      # no tree after the move (a click that ended the test): only a shut box is told without one (A11-791)
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False
+    if in_a_frame_left_off_screen(trees, before, after, node['uid'], event['t']): return True      # asked first: the document itself is always seen on the screen
+    if seen_on_screen(trees, node['uid'], event['t'], after['t'], hidden=out_of_view): return False      # clipped in one tree and not in this one: it was shown
     if stays_clipped(was, now): return True
-    if scrolls_into_view_in_its_frame(after, node['uid']): return False
-    if seen_on_screen(trees, node['uid'], event['t'], after['t']): return False
+    if scrolls_into_view_in_its_frame(after, node['uid']) or seen_on_screen(trees, node['uid'], event['t'], after['t']): return False
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
-    return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now)
+    return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now) or right_of_the_window(before, after, was, now)
+
+
+def is_off(node): return node is not None and bool(node.get('state', {}).get('offscreen'))
+
+
+def arrived_off_screen(trees, after, uid, since):
+    """Whether a node that arrived hidden is still hidden in the tree after the move: in a shut box, or off the screen where neither its frame's document nor any tree of the move brings it on."""
+    arrived = node_of(after, uid)
+    if shut_in(arrived): return True
+    return is_off(arrived) and not scrolls_into_view_in_its_frame(after, uid) and not seen_on_screen(trees, uid, since, after['t'])
+
+
+def in_a_frame_left_off_screen(trees, before, after, uid, since):
+    """Whether the node is the document of a frame that was off the screen before the move and after it, and that no tree of the move shows."""
+    frame = frame_of_document(after, uid)
+    if frame is None or not (is_off(node_of(before, frame['uid'])) and is_off(frame)): return False
+    return not seen_on_screen(trees, frame['uid'], since, after['t'])
+
+
+def frame_of_document(snap, uid):
+    """The frame element that holds the node, where the node is a frame's document and the frame is in the page itself, else None. The document's own box is in the frame's coordinates, and always on the screen: where the
+    stop is in the page is the frame's to say (18660). A frame inside a frame has a box in the outer one's coordinates, which the page's window says nothing of."""
+    node = node_of(snap, uid)
+    if node is None or node['role'] != 'rootWebArea': return None
+    holder = {child: n for n in snap['nodes'] for child in n.get('childrenIx', ())}
+    frame = above = holder.get(node['ix'])
+    if frame is None or frame['role'] != 'iframe': return None
+    while (above := holder.get(above['ix'])) is not None:
+        if above['role'] == 'iframe': return None
+    return frame
 
 
 def scrolls_into_view_in_its_frame(snap, uid):
@@ -1181,11 +1215,11 @@ def scrolls_into_view_in_its_frame(snap, uid):
     return not node.get('state', {}).get('offscreen')
 
 
-def seen_on_screen(trees, uid, since, until):
-    """Whether a tree read after the focus move (`since`: its read ended no earlier) and dated before the tree taken as after it (`until`) has the node on the screen. The browser brought it there, and the keys the test pressed next scrolled the
+def seen_on_screen(trees, uid, since, until, hidden=is_off):
+    """Whether a tree read after the focus move (`since`: its read ended no earlier) and dated before the tree taken as after it (`until`) has the node on the screen: one that `hidden` is false of (`is_off`; `out_of_view` where a box clipping it away counts too). The browser brought it there, and the keys the test pressed next scrolled the
     page on: where they scrolled it back to where it was before the move, the two trees look like a page that did not scroll (A11-889)."""
     between = (node_of(snap, uid) for snap in trees if snap['t'] < until and snap['t'] + snap.get('ms', 0) >= since)
-    return any(node is not None and not node.get('state', {}).get('offscreen') for node in between)
+    return any(node is not None and not hidden(node) for node in between)
 
 
 def shut_in(node):
@@ -1205,6 +1239,15 @@ def stood_still(before, after, was, now):
     other nodes did between the trees (a header that collapsed, a notice that closed) did not bring this one onto the screen (A11-781)."""
     if not (before.get('viewport') and after.get('viewport')): return False
     return same_view(before, after) and was.get('location') is not None and was.get('location') == now.get('location') and not came_on_screen(before, after)
+
+
+def right_of_the_window(before, after, was, now):
+    """Whether the node's box lies past the right edge of the window in both trees, where it was, and the window was not scrolled sideways: a scroll up or down cannot have brought it in (18539: a button past the right
+    edge of a page that scrolled back to its walk's start). Not so left of the window or above the page: that is where a skip link waits to be moved in by a style on focus (18160, 18663)."""
+    views = before.get('viewport'), after.get('viewport')
+    box, earlier = now.get('location'), was.get('location')
+    if not (views[0] and views[1] and box and earlier) or views[0].get('pageX') != views[1].get('pageX') or box['left'] != earlier['left']: return False
+    return box['width'] > 0 and box['left'] >= views[1].get('pageX', 0) + views[1].get('clientWidth', float('inf'))
 
 
 def is_point(node):
