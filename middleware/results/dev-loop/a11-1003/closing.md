@@ -29,14 +29,32 @@ The pass's table still scores 18170 against its old record, which the verdict ke
 | 18170 `graphics` 0, 1, 2, 4, `links` 13, 14, `lists` 2, `stops` 13 | missed | **the boxes differ**: the strip of slides moves on a 4 s timer |
 | 18514 `graphics` 12 to 14 | agree | matched, by this change |
 | 18514 `landmarks` 4, `links` 46 | agree | matched, by the new record |
-| 18514 `landmarks` 0 | missed | **not met** |
+| 18514 `landmarks` 0 | missed | **open and unexplained** (below) |
 
-**The proof for the slides.** Box captures of 18170 with the load ended and the buffer rebuilt agree with each other on every unit in 24 of 55 pairs with the timers running and 91 of 91 with them held (the plan's selection), and in 0 of 1 for this ticket's new pair. No rule can match them.
+**The proof for the slides: how often two box captures agree with each other on these eight units.** Load ended, buffer rebuilt, NVDA 2026.3.2. A unit is found by its text, so it is counted at its place in a prepared capture, where `links` 13 and 14 are the 37th and 38th links.
 
-## Not met: `landmarks` 0 of 18514
+| two box captures agree on | timers running (11 captures, 55 pairs: the plan's) | this ticket's new pair | timers held (14 captures, 91 pairs) |
+|---|---|---|---|
+| `graphics` 0, 1, 2, 4 (each) | 31 of 55 | 0 of 1 | 91 of 91 |
+| `links` 13, 14 (each) | 31 of 55 | 0 of 1 | 91 of 91 |
+| `lists` 2 | 31 of 55 | 0 of 1 | 91 of 91 |
+| `stops` 13 | 24 of 55 | 0 of 1 | 91 of 91 |
+| all eight at once | 24 of 55 | 0 of 1 | 91 of 91 |
 
-The landmark list of both new captures (and of all four old ones) says the name of the hero's first panel. Foresay says the panel's first text. The cause is **not known**.
+No rule can match a unit the boxes agree on in about half their pairs, and on every pair once the page's timer is stopped.
 
-* The panel is named by a heading inside it (`aria-labelledby`). In every tree of the recording, at the top and scrolled, the heading is there, is not hidden and has text. NVDA's label check (`gecko_ia2.cpp` `getLabelInfo`, 2026.3.2) and Foresay's copy (`standin.py` `_label_visible`) both find such a label visible, so neither would have NVDA always say the panel's name.
-* The same records say the panel's first text where the read-through enters the region. So the boxes do not treat the panel the same way in the list as in the reading.
-* The plan's guess, that NVDA built its buffer before the label was drawn, is not borne out: both new captures were read from a rebuilt buffer.
+## Open and unexplained: `landmarks` 0 of 18514
+
+The boxes say the panel's name in every capture of it (the two new ones and the four old ones). Foresay says the panel's first text. This is not a difference between the boxes. The cause is **not known**. The ticket's Decisions (2026-12-26) let it stay missed.
+
+**Ruled out:**
+
+* The label. The panel is named by a heading inside it (`aria-labelledby`). In every tree of the recording, at the top and scrolled, the heading is there, is not hidden and has text. NVDA's label check (`gecko_ia2.cpp` `getLabelInfo`, 2026.3.2) and Foresay's copy (`standin.py` `_label_visible`) both find such a label visible, so neither would have NVDA always say the panel's name.
+* The plan's guess that NVDA built its buffer before the label was drawn: both new captures were read from a rebuilt buffer.
+
+One thing to start from: in the new captures the read-through says the panel's first text where it enters the region, and the landmark list says the name.
+
+**To read first, in the next batch (after pass `owner-12`):**
+
+* The two captures: `capture-host-18514-2570ac86.f1.json` and `.f2.json` under `~/.local/share/a11ign/fleet-records/a11-1003/production-exam-4-nvda-2026-3-2/` on the agents host (named by hash in the round's `host-records.json`). Compare `structure.landmarks` with what the read-through says on entering the region.
+* The trees: `~/.local/share/a11ign/dev-loop-a11-1003/readings/pass-3/<build>/batches/pages-002/recording-*.jsonl.gz`, the `snap` rows of 18514 at `pageY` 0 (first, and after the scroll back) and 11102. The panel is the first child of the hero's `region`, with `nameFrom: relatedElement`; its label is the `h2` in `labelledByIx`. A `keep` file holds the recording against the loop's tidy.
