@@ -1345,6 +1345,35 @@ def not_yet_shut(trees, snap, node, event):
     return with_node_told(snap, node, {key: value for key, value in node.items() if key != 'restriction'})
 
 
+def of_kind(snap, tag, role): return sum(n.get('htmlTag') == tag and n.get('role') == role for n in snap['nodes'])
+
+
+def set_as_at_focus(trees, snap, node, event):
+    """(the tree and the node that tell a focus move) with the position and size the element's set had as it took the focus, where the set grew after: a page that loads more as the focus scrolls it has added by the time
+    of the read what was not there when NVDA spoke (A11-991). It grew after the focus where the tree in force at the move holds as many elements of the element's kind as the page counted at the focus (`ofKind`, cdp.py
+    `LISTENER`) and `snap` holds more by at least what the set grew. A set the page filled before the focus, or in its own `focus` handlers, is told as `snap` has it, and so is every move of a recording without the count."""
+    count = event.get('ofKind')
+    before = None if count is None else tree_in_force(trees, event['t'])
+    was = None if before is None else node_of(before, node['uid'])
+    if was is None or not 0 < (was.get('setSize') or 0) < (node.get('setSize') or 0): return snap, node
+    kind = node.get('htmlTag'), node['role']
+    if of_kind(before, *kind) != count or of_kind(snap, *kind) - count < node['setSize'] - was['setSize']: return snap, node
+    told = dict(node, posInSet=was.get('posInSet'), setSize=was['setSize'])
+    snap, node = with_node_told(snap, node, told)
+    return with_holders_sized(snap, before, node, was['setSize']), node
+
+
+def with_holders_sized(snap, before, item, size):
+    """`snap` with each ancestor of `item` that had `size` in `before` and has more now sized as it was: NVDA says a set's size as the focus goes into it."""
+    parents = {child: n for n in snap['nodes'] for child in n.get('childrenIx', ())}
+    holder = parents.get(item['ix'])
+    while holder is not None:
+        was = node_of(before, holder['uid'])
+        if was is not None and was.get('setSize') == size < (holder.get('setSize') or 0): snap, _ = with_node_told(snap, holder, dict(holder, setSize=size))
+        holder = parents.get(holder['ix'])
+    return snap
+
+
 def focused_within(event):
     """`event`, told of the element inside its element that the browser says has the focus. The page script is told only the host of a closed shadow root (cdp.py); NVDA is told the element by the browser itself. An element that
     can take the focus is left as it is: it is what has it, or what names the descendant that does (`aria-activedescendant`)."""
@@ -1603,6 +1632,7 @@ class Predictor:
         if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
         tree_at = None if snap is page.last else snap['t']
         if judged is not None: snap, node = not_yet_shut(page.trees, snap, node, judged)
+        if event is not None: snap, node = set_as_at_focus(page.trees, snap, node, event)
         focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event), shown=shown_on_focus(event))
         if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, node['uid'])
         focused = with_tab_selected(focused, node['uid'])
