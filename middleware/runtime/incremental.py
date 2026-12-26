@@ -149,7 +149,7 @@ class Reader:
 
     def after_load(self, call_many, probe, state, before):
         """The first read of a document of HEAVY elements or more that is still loading waits for it, up to LOAD_WAIT seconds: a read of twenty thousand nodes takes seconds, the tree of a page that has not loaded is not
-        spoken from (predict.py) and the page is read again as soon as it has, so that a test that is over before the second read is over has no prediction at all."""
+        spoken from (predictor/) and the page is read again as soon as it has, so that a test that is over before the second read is over has no prediction at all."""
         began = time.time()
         while probe is not None and probe.get('elements', 0) >= HEAVY and state['page']['readyState'] != 'complete' and time.time() - began < LOAD_WAIT:
             time.sleep(0.1)

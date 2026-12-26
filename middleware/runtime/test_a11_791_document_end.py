@@ -19,9 +19,10 @@ FIXTURES = os.path.join(HERE, 'fixtures', 'a11-791')
 
 SWEEP = """import gzip, json, sys
 sys.path.insert(0, '.')
-import predict, sweeper
+import sweeper
+from predictor import nvda
 snap = json.load(gzip.open(sys.argv[1], 'rt'))
-found = sweeper.sweep_snapshot(snap, predict.boot_nvda())
+found = sweeper.sweep_snapshot(snap, nvda.boot_nvda())
 print(json.dumps({'links': found['lists']['links'], 'walks': found['walks']}))"""
 
 

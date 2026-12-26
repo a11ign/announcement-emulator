@@ -152,8 +152,9 @@ class WhenTheLinkIsShown(unittest.TestCase):
 # the fixture's page, read as the runtime reads it and swept with NVDA; and the same tree with the link where a read-through that ends part of the way down (`wrap`) would not have it
 SWEEP = """import gzip, json, sys
 sys.path.insert(0, '.')
-import axtree, predict, sweeper
-modules = predict.boot_nvda()
+import axtree, sweeper
+from predictor import nvda
+modules = nvda.boot_nvda()
 tree = axtree.Converter().convert(json.load(gzip.open(sys.argv[1], 'rt')))
 without = {k: v for k, v in tree.items() if k != 'topLinks'}
 lists = lambda snap: sweeper.sweep_snapshot(dict(snap, sel=None, t=0), modules)['lists']

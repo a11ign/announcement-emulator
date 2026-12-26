@@ -4,7 +4,8 @@ import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor import modals
+from predictor.predictor import Predictor
 from test_empty_load_sweep import root, snapshot
 from test_node_loss import StandInNvda, node
 
@@ -28,7 +29,7 @@ class ATurningPage(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
         self.t = 0
 
     def show(self, *slides, quiet=True):
@@ -73,7 +74,7 @@ class ATurningPage(StandInNvda):
     def test_a_late_state_still_open_as_a_late_notice_takes_the_page_is_still_reported(self):
         self.show(1)
         self.show(2, quiet=False)
-        self.predictor.on_snapshot(modal(1000 + predict.NOTICE_BEFORE_THE_READ_MS + 1))
+        self.predictor.on_snapshot(modal(1000 + modals.NOTICE_BEFORE_THE_READ_MS + 1))
         self.assertEqual(self.reported(self.first_key(2))[-1], 'Slide 2')
 
     def test_a_walk_already_made_is_not_told_as_lost_when_the_run_is_abandoned(self):
@@ -85,7 +86,7 @@ class ATurningPage(StandInNvda):
 
     def test_a_notice_that_opened_after_the_fleet_reads_is_still_left_out(self):
         self.show(1)
-        self.predictor.on_snapshot(modal(1000 + predict.NOTICE_BEFORE_THE_READ_MS + 1))
+        self.predictor.on_snapshot(modal(1000 + modals.NOTICE_BEFORE_THE_READ_MS + 1))
         self.assertEqual(self.reported(self.first_key(1)), ['Slide 1'])
 
 

@@ -1,0 +1,171 @@
+"""The predictor (predictor.py): what NVDA's buffer keeps or reads again."""
+from .trees import scrolled_to, by_uid, index_children
+
+# What makes NVDA's buffer render a node again, and so read its action again (NVDA 2026.3.2, `nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp`; `keep_read_actions`):
+ALWAYS_RENDERED_AGAIN = ('link', 'button', 'toggleButton', 'popUpButton', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'image', 'heading', 'tab', 'checkBox', 'radioButton')      # `nameIsContent` (786-796, 1031-1033): never reused, nor is what they hold
+UPDATES_ITS_PARENT = ('rowGroup', 'caption')      # `requiresParentUpdate` (891-907): what is in a table, above its rows. The table itself is not marked (`paccTable2` is null when it is rendered, 938-960)
+RENDERS_ITS_CHILDREN_AGAIN = (*UPDATES_ITS_PARENT, 'row', 'layoutTableRow')      # `alwaysRerenderChildren` (908-912)
+NOT_REUSED_AFTER_A_CHANGE_BEFORE_IT = (*RENDERS_ITS_CHILDREN_AGAIN, 'cell', 'layoutTableCell', 'gridCell', 'columnHeader', 'rowHeader')      # `denyReuseIfPreviousSiblingsChanged` (893-896)
+SELECTS_ITS_ITEMS = ('listBox', 'tree')      # NVDA renders the selected item alone, and its parent with it (`renderSelectedItemOnly`, 1215-1226)
+RAISES_AN_EVENT = ('role', 'name', 'value', 'description', 'checked', 'selected', 'restriction', 'invalidState', 'hierarchicalLevel', 'hasPopup', 'ariaCurrentState', 'sortDirection', 'roleDescription',
+                   'placeholder', 'autoComplete', 'liveStatus', 'liveAtomic', 'liveRelevant', 'liveBusy')      # what a node changes in for Chromium to send one of the events NVDA renders it again on (1406-1422)
+BROUGHT_BY_THE_SCROLL = 'broughtByTheScroll'      # on a node whose listener a scroll of the loading page brought (`brought_by_the_scroll`)
+SILENT_STATES = ('offscreen', 'focused')      # the states that change with no such event, or one that renders nothing again (focus: 1446-1453)
+EXPANSION_STATES = ('expanded', 'collapsed')      # the two states a load takes from before the test's first key (`with_expansion_as_before`; A11-954)
+
+
+def share_nodes(before, snap):
+    """Have `snap`, the tree read after `before` of the same page, hold `before`'s objects for what did not change. The predictor keeps several trees of a page, and most of their nodes are the same (A11-861): a node equal
+    to the one of its `uid` becomes that object, and a node that differs takes `before`'s lists, dicts and strings where they are equal and of the same type. This rests on a rule: a node of a tree, and what it holds, is
+    never changed in place once the predictor has it, but for this swap of a value for an equal one; whatever changes one copies it first (`focused_on`, `named_while_focused`, `focus_tree.graft`)."""
+    old = by_uid(before); nodes = snap['nodes']
+    for place, node in enumerate(nodes):
+        was = old.get(node['uid'])
+        if was is None or was is node: continue
+        if was == node: nodes[place] = was
+        else: share_values(was, node)
+
+
+def share_values(was, node):
+    for key, value in node.items():
+        if isinstance(value, (list, dict, str)) and type(was.get(key)) is type(value) and was[key] == value: node[key] = was[key]
+
+
+def keep_read_actions(before, snap):
+    """Have each node of `snap`, the tree read after `before` of the same document, say `click` or not as NVDA's buffer has it. The buffer reads a node's actions only when it renders the node, and Chromium on Windows sends
+    nothing when a click listener is added to an element or taken from it (`browser_accessibility_manager_win.cc`, `DEFAULT_ACTION_VERB_CHANGED` is unused), so NVDA goes on saying `clickable`, or not, as it last read the node,
+    until something else has it render the node again (`rendered_again`; A11-883). `before` holds what was kept the time before. The list of nodes of `snap` is left as it was, and another put in its place: it is the
+    reader's too (page_reader.py `_tree_of`), whose next tree is the browser's.
+    A `before` read while the document was still loading says nothing: NVDA renders its buffer when the document has loaded, after the page's scripts have added their listeners (A11-909). Not so of a node that holds most
+    of the page, which keeps what that tree said of it: a script framework's own listener on the box it draws the page in (`#app`, 18710), of which the fleet's NVDA says no `clickable`. And so does a node that was below
+    the window there and gains its listener once the page is scrolled down to it: the page adds it as the node comes into view (a carousel, 18663), and NVDA's buffer was built before any scroll (A11-998)."""
+    loading = not before['nodes'][0].get('docLoaded', True)
+    old = by_identity(before)
+    stale = [place for place, node in enumerate(snap['nodes'])
+             if identity(node) in old and is_click(node) != is_click(old[identity(node)])
+             and (not loading or (is_click(node) and (holds_most_of_the_page(snap['nodes'], place) or brought_by_the_scroll(before, old[identity(node)], snap))))]
+    if not stale: return
+    fresh = rendered_again(before, snap)
+    nodes = list(snap['nodes'])
+    for place in stale:
+        which = identity(nodes[place])
+        if which in fresh: continue
+        mark = {BROUGHT_BY_THE_SCROLL: True} if brought_by_the_scroll(before, old[which], snap) else {}
+        nodes[place] = {**nodes[place], 'defaultActionVerb': old[which]['defaultActionVerb'], **mark}
+    snap['nodes'] = nodes
+
+
+def window_bottom(snap): return scrolled_to(snap) + (snap.get('viewport') or {}).get('clientHeight', 0)
+
+
+def brought_by_the_scroll(before, was, snap):
+    """Whether the node that `was` in `before` was below the window there and `snap` is of the page scrolled down to it, or it was found so before (a later tree of a loading page would otherwise forget it)."""
+    if was.get(BROUGHT_BY_THE_SCROLL): return True
+    top = was.get('location', {}).get('top')
+    return top is not None and window_bottom(before) <= top < window_bottom(snap)
+
+
+def with_expansion_as_before(before, snap):
+    """`snap`, the tree read for the test's first key, with each node that `before`, the tree read before it, also has saying `expanded` or `collapsed` as it did there. The fleet's NVDA reads its lists before it presses Tab, and a
+    page's script may set the state at the key (18540: `aria-expanded="false"` on a button at the first Tab). What else the read shows stays, a late draw too (A11-740). A node new in `snap` keeps its own state. `snap` itself where
+    nothing differs; else another tree, and `snap` and its nodes are left as they were, since a Tab stop is told from them."""
+    old = by_identity(before)
+    nodes = [with_expansion_of(old.get(identity(node)), node) for node in snap['nodes']]
+    if all(node is read for node, read in zip(nodes, snap['nodes'])): return snap
+    return index_children(dict(snap, nodes=nodes))
+
+
+def with_expansion_of(was, node):
+    """`node` saying `expanded` and `collapsed` as `was`, the same node read before, did; `node` itself where it does already, or where there is no `was`."""
+    if was is None: return node
+    state, earlier = node.get('state', {}), was.get('state', {})
+    restored = {key: value for key, value in state.items() if key not in EXPANSION_STATES}
+    restored.update({key: earlier[key] for key in EXPANSION_STATES if key in earlier})
+    return node if restored == state else {**node, 'state': restored}
+
+
+def no_key_read_yet(state):
+    """Whether no tree of the state was read for a key, so that the next such read is the test's first: a quick test's first Tab can be merged into the read of the load, and a `late` state may be opened after it. From
+    either, a state that a later key set is the page's to say (A11-954)."""
+    return 'late' not in state and not state.get('key_read')
+
+
+def holds_most_of_the_page(nodes, place):
+    """Whether more than half of the tree's nodes, listed depth first, are under the one at `place`."""
+    end = place + 1
+    while end < len(nodes) and nodes[end]['depth'] > nodes[place]['depth']: end += 1
+    return 2 * (end - place - 1) > len(nodes)
+
+
+def is_click(node): return node.get('defaultActionVerb') == 'click'      # the one action NVDA speaks of (`virtualBuffers/gecko_ia2.py:148-149`)
+
+
+def identity(node):
+    """What makes a node of two trees one object to NVDA. A frame's nodes are numbered anew at each read (frame_listening.py `_read_frame`), so a `uid` alone can pass to another element."""
+    return node['uid'], node.get('backendId')
+
+
+def by_identity(snap): return {identity(node): node for node in snap['nodes']}
+
+
+def rendered_again(before, snap):
+    """The nodes of `snap`, by `identity`, that NVDA's buffer of `before` renders again, or for the first time: those an event names, those new to it, and those it does not reuse when it renders their parent."""
+    old, now, was_in, is_in = by_identity(before), by_identity(snap), platform_places(before), platform_places(snap)
+    new = now.keys() - old.keys()
+    moved = {which for which, (parent, _) in is_in.items() if which not in new and was_in.get(which, (None,))[0] != parent}      # hidden and shown again elsewhere, with all it holds (1474-1483)
+    invalid = with_invalid_parents(new | moved | changed_nodes(before, snap), old, now, is_in)
+    fresh, whole = set(), set()      # `whole`: those of which everything below is rendered again too
+    for which, node in now.items():      # depth first, as the tree lists them: a node comes after the one that holds it
+        parent, previous = is_in.get(which, (None, None))
+        refused = parent in fresh and not is_reused(node['role'], now[parent]['role'], same_previous=was_in.get(which, (None, None))[1] == previous)
+        if which not in invalid and parent not in whole and not refused: continue
+        fresh.add(which)
+        if parent in whole or which in moved or node['role'] in ALWAYS_RENDERED_AGAIN: whole.add(which)
+    return fresh
+
+
+def is_reused(role, parent_role, same_previous):
+    """Whether NVDA, as it renders a node again, keeps what it had of a child that nothing invalidated."""
+    if role in ALWAYS_RENDERED_AGAIN or parent_role in RENDERS_ITS_CHILDREN_AGAIN: return False
+    return same_previous or role not in NOT_REUSED_AFTER_A_CHANGE_BEFORE_IT
+
+
+def with_invalid_parents(invalid, old, now, places):
+    """`invalid`, and the parent of each of those that NVDA invalidates with it: of what is between a table and its rows, and of an item of a list or a tree that is or was the selected one."""
+    invalid = set(invalid)
+    for which, node in reversed(now.items()):      # a node before the one that holds it, so that an update goes up through every level
+        if which not in invalid or which not in places: continue
+        parent = places[which][0]
+        selected = node.get('selected') or old.get(which, {}).get('selected')
+        if node['role'] in UPDATES_ITS_PARENT or (selected and now[parent]['role'] in SELECTS_ITS_ITEMS): invalid.add(parent)
+    return invalid
+
+
+def changed_nodes(before, snap):
+    """The nodes in both trees, by `identity`, that an event names: one of its own properties changed, or what it holds itself."""
+    was_holding, holding = held_by(before), held_by(snap)
+    old = by_identity(before)
+    return {which for which, node in by_identity(snap).items() if which in old and (told_of(node) != told_of(old[which]) or holding[which] != was_holding[which])}
+
+
+def told_of(node):
+    """What of a node itself Chromium tells NVDA of when it changes."""
+    states = {state: value for state, value in node.get('state', {}).items() if state not in SILENT_STATES}
+    return [node.get(key) for key in RAISES_AN_EVENT], states
+
+
+def platform_children(snap):
+    """(node, its children) as the platform's tree has them, in order: a line box is none (IAccessible2 has no object for one)."""
+    by_ix = {node['ix']: node for node in snap['nodes']}
+    for node in snap['nodes']:
+        yield node, [kid for kid in (by_ix[ix] for ix in node.get('childrenIx', [])) if kid['role'] != 'inlineTextBox']
+
+
+def held_by(snap):
+    """By `identity`, what each node holds itself: its children, a text with its words, whose change is told of the node that holds it."""
+    return {identity(node): [(identity(kid), kid.get('name') if kid['role'] == 'staticText' else None) for kid in kids] for node, kids in platform_children(snap)}
+
+
+def platform_places(snap):
+    """By `identity`, (the node that holds each node, the one before it there or None)."""
+    return {identity(kid): (identity(node), identity(kids[at - 1]) if at else None) for node, kids in platform_children(snap) for at, kid in enumerate(kids)}

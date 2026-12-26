@@ -6,15 +6,15 @@ A readings dir holds recorded passes (`<pass>/<build>/batches/pages-<n>/{report.
 `keydown` and `focusin` records told from a frame: those whose `url` is not the page's `pageUrl` and that name no `doc`, which the script gives for the top window alone.
 All of a page's frames are counted together, as are both runs of a test that was run again: `keydown` and `focusin` beside `frameStops` show a frame that was only partly heard. A reading is silent where the walk has such stops and no frame told either kind, and heard where a frame told one. Where the test failed before its walk was kept, a heard frame is still heard, and a silent one is `unknown`.
 A pass copied to another dev-loop home is counted once. The page script that was run is named by the hash of
-`runtime/cdp.py` in `recordings.json`, never by commit: a pass of a tree with changes holds the commit it started from. A pass without that file (unfinished) is given the hash of a pass with the same capture fingerprint.
-`renews` says whether the committed `cdp.py` of that hash holds the frame renewal of A11-902 (`-` where no commit holds that file). Only counts, ports, builds and pass names are printed, never what a page says (ADR 0047)."""
+`runtime/page_script.py` (`runtime/cdp.py` before A11-1001) in `recordings.json`, never by commit: a pass of a tree with changes holds the commit it started from. A pass without that file (unfinished) is given the hash of a pass with the same capture fingerprint.
+`renews` says whether the committed file of that hash holds the frame renewal of A11-902 (`-` where no commit holds that file). Only counts, ports, builds and pass names are printed, never what a page says (ADR 0047)."""
 import collections, functools, glob, gzip, hashlib, json, os, subprocess, sys
 
 from silent_readings import attachment, page_of, results
 
 RENEWAL = b'__aeRenew'
 TOLD = ('keydown', 'focusin')
-SCRIPT = 'runtime/cdp.py'
+SCRIPTS = ('runtime/page_script.py', 'runtime/cdp.py')      # where the page script is, and where it was until A11-1001: the first that a pass holds is its script
 NOT_READINGS = {'mirror', 'cache', 'bundle', 'node_modules'}      # folders of a dev-loop home that hold no reading
 SHORT = 12
 
@@ -65,18 +65,19 @@ def index_of(folder):
     path = os.path.join(folder, 'recordings.json')
     if not os.path.exists(path): return None
     with open(path, encoding='utf-8') as f: index = json.load(f)
-    return index.get('capture'), index.get('captureFiles', {}).get(SCRIPT)
+    files = index.get('captureFiles', {})
+    return index.get('capture'), next((files[script] for script in SCRIPTS if script in files), None)
 
 
 @functools.lru_cache(maxsize=None)
 def committed_scripts(repo=os.path.dirname(os.path.abspath(__file__))):
-    """{hash of a committed runtime/cdp.py: whether it holds the renewal}, over every commit this clone has."""
+    """{hash of a committed page script (`SCRIPTS`): whether it holds the renewal}, over every commit this clone has."""
     def git(*args): return subprocess.run(['git', '-C', repo, *args], capture_output=True).stdout
-    path = os.path.join('..', SCRIPT)
     found = {}
-    for commit in git('log', '--all', '--format=%H', '--', path).decode().split():
-        data = git('show', f'{commit}:middleware/{SCRIPT}')
-        found[hashlib.sha256(data).hexdigest()] = RENEWAL in data
+    for script in SCRIPTS:
+        for commit in git('log', '--all', '--format=%H', '--', os.path.join('..', script)).decode().split():
+            data = git('show', f'{commit}:middleware/{script}')
+            found[hashlib.sha256(data).hexdigest()] = RENEWAL in data
     return found
 
 

@@ -1,7 +1,9 @@
 """A11-994: the Tab stops where Foresay and the boxes disagree on `off screen`. One class a rule, with small hand-made DOMs and trees."""
 import unittest
 
-import axtree, predict
+import axtree
+from predictor import off_screen
+from predictor import trees as predictor_trees
 
 WINDOW = {'pageX': 0, 'pageY': 0, 'clientWidth': 1000, 'clientHeight': 800}
 
@@ -62,7 +64,7 @@ def tree(t, *nodes, ms=10, scroll=0): return {'t': t, 'ms': ms, 'nodes': list(no
 
 
 def stays(trees, uid=1, **event):
-    return predict.stays_off_screen(trees, predict.node_of(trees[0], uid) or predict.node_of(trees[-1], uid), {'t': 1000, **event})
+    return off_screen.stays_off_screen(trees, predictor_trees.node_of(trees[0], uid) or predictor_trees.node_of(trees[-1], uid), {'t': 1000, **event})
 
 
 class SeenBetweenTheTrees(unittest.TestCase):

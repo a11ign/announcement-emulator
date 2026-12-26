@@ -6,7 +6,7 @@ import os, sys, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor import page_events
 from test_lost_events import Predicting, focus, focused, page_tree
 from test_node_loss import node
 
@@ -209,7 +209,7 @@ class TheTreesAPageKeeps(Moving):
         self.hear(focused(2, 'Never', 7))
         self.predictor.answer = lambda page, e, final: False      # it waits for ever
         for t in range(10, 410, 10): self.see(t)
-        self.assertEqual((len(self.trees()), self.trees()[-1]), (predict.KEPT_TREES, 400))
+        self.assertEqual((len(self.trees()), self.trees()[-1]), (page_events.KEPT_TREES, 400))
 
     def test_those_from_the_one_in_force_at_a_move_that_waits(self):
         self.see(1); self.see(10)

@@ -1,0 +1,36 @@
+"""The predictor (predictor.py): what the predictor holds of one page, and the constants several parts of it read."""
+from dialog_events import DialogLog
+
+SETTLE_MS = 400      # an event of the page that no later tree has come to answer, after this long, is answered with the tree there is
+LATE_FOCUS_MS = 1500      # how long after a focus move it may be told: cdp.py holds it that long at most for the browser's answer (`Resolution.WAIT`), and trees read meanwhile can come first
+
+
+class Page:
+    def __init__(self, uid):
+        self.uid = uid; self.last = None; self.root_uid = None; self.url = None; self.spoke_load = False; self.focus_uid = None; self.focus_name = None; self.focus_sampled = None      # `focus_name`: what the browser named the focused node once it had the focus, where the tree read it with none (`named_on_focus`); `focus_sampled`: the focus last moved by the tree's own focus (`sampled_focus`), `'told'` or `'silent'`, and the page's `focusin` for that element is still to come
+        self.alerts = set(); self.frames = {0}; self.alerts_read_to = 0      # the alerts of the last loaded tree and the frames it held, and the time up to which trees answer for an alert that appeared (`alert_the_new`)
+        self.unseen_alerts = []      # alerts the page script saw appear, and no tree read since has shown (`say_unseen_alerts`)
+        self.observed = set(); self.swept = {}; self.reports_focus = False; self.sweep_wanted = None; self.state = None
+        self.dialogs = DialogLog()      # the dialogs the page opened and closed while it was walked, as the fleet's capture records them (dialog_events.py); told when the document or the run ends
+        self.later_sweeps = 0      # the walks scheduled for states other than a load, against PAGE_SWEEP_LIMIT
+        self.passed = None      # a tree of the same load read scrolled to another depth than `low`: what both have at one place in the window is fixed in it (`stays_in_the_window`)
+        self.low = None      # the loaded tree of the document's `load` read furthest down the page before the test's first key: the sweep of the `load` adds what it shows (`with_what_scrolling_shows`)
+        self.keys_since = 0; self.modal_dialogs = set()      # the time from which a key is of this document (0 for the page's first: a test can be faster than the first tree), and the dialogs a load is not read from as they are `aria-modal` (`dialog_read_from`)
+        self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
+        self.at_top = None; self.scrolled_at = None      # the last tree of the document read before the page was first scrolled, a loading one too, and the time of the first tree read scrolled (`unmet_walking_up`)
+        self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS
+        self.trees = []      # the loaded trees of the current document that a focus move may still be answered from, in the order they were read
+        self.first_read_end = None      # when the read of the current document's first tree ended: from then on a tree of it was in force, whether or not it is still kept
+        self.held = []      # the trees whose focus is the document's first, held back (`sampled_focus`) until the page's own event answers it: (tree, time), one for each focus they show
+        self.tab_target = None      # the node NVDA's Tab sends the focus to from its caret (`tab_from_the_caret`), `{'uid', 't'}`, until the browser's focus move for that Tab arrives
+        self.heard_doc = None      # the document (`doc`, cdp.py) of the last key or focus move that was answered on this page (`page_typed_on`)
+        self.focus_unknown = False      # the focus moved to an element the browser never named (`lose_unanswered`), and NVDA has not followed it
+        self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
+        self.nvda_focus = None      # the node NVDA's Tab focused while the browser's focus stayed on the document, as the page cancels the test's own Tab (`take_nvdas_focus`), until a `focusin` moves the focus
+        self.tab_at = None      # the time of the last key, where it was a plain Tab: a `focusin` soon after it is that Tab's move (`move_focus`)
+        self.tab_stop = None      # the last stop, where the Tab before the next key moved the focus to it and the page may yet take it away (`tell_focus_left`), `{'t', 'doc'}`
+        self.silent_tab = None      # a Tab whose `focusin` has not come (`tell_silent_tab`), `{'t', 'doc', 'tree'}`: `tree` is the first one whose read began at the key's millisecond or later
+
+
+NEXT_MOVE = 'next move'      # what `Predictor.answer` says of a focus move that waits for the page's next one to be heard (`tree_that_shows`)
+SCROLLING = 'scrolling'      # what `Predictor.answer` says of a focus move that waits for the browser to have scrolled

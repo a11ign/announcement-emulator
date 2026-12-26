@@ -1,0 +1,387 @@
+"""The script the page runs (`LISTENER`, put in by frame_listening.py) and the question it is asked about itself (`PAGE_FACTS_JS`, cdp.py)."""
+
+LISTENER = r"""(() => {
+  if (window.__aeKeys) return; window.__aeKeys = true;
+  const words = x => (x || '').replace(/\s+/g, ' ').trim();
+  const visible = el => !el.checkVisibility || el.checkVisibility({visibilityProperty: true});
+  // The element's text with the `alt` of its pictures, in order, but not of what is `aria-hidden`. A link of pictures (a logo) has no other name to guess it by. Sent with a `focusin` only, and apart from `names`:
+  // a dialog or an error is reported again when its names change, and a picture that comes into one is no news. `localName` is in lower case in HTML and XHTML alike.
+  const pictureText = el => [...el.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true' ? '' : n.localName === 'img' ? n.alt : pictureText(n)).join(' ');
+  const pictured = el => el.querySelector('img') ? words(pictureText(el)).slice(0, 200) : '';
+  const names = el => {      // what the element's accessible name may be made of; the runtime matches one of them to the tree's node
+    const out = [el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('alt'), el.getAttribute('placeholder'), el.value && /^(button|submit|reset)$/.test(el.type) ? el.value : null, words(el.textContent).slice(0, 200)];
+    for (const l of (el.labels || [])) out.push(words(l.textContent));
+    for (const id of words(el.getAttribute('aria-labelledby')).split(' ')) { const tree = el.getRootNode(), r = id && (tree.getElementById ? tree : document).getElementById(id); if (r) out.push(words(r.textContent)); }      // an id is its own tree's (an element a page has removed has none)
+    return out.map(words).filter(Boolean);
+  };
+  const where = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a ? {tag: a.tagName, type: a.type || null, editable: !!(a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))} : null; };
+  const newId = () => Math.random().toString(36).slice(2);
+  let documentId = newId();      // one for each document: the guard above lets the script in once; a document opened anew (`document.open`, as `setContent` does) is another, and has its own (see `arm`)
+  const send = o => { try { window.__ae(JSON.stringify({t: Date.now(), url: location.href, ...(window === window.top ? {doc: documentId} : {}), ...o})); } catch (x) {} };      // `doc`: which document of the page an event is of, as the tree's (a frame's own is not the page tree's)
+  // A note that something changed, for the runtime to read the tree again after (the tree comes through this port: axtree.py). One note at a time, a moment after the change.
+  let ticking = false, again = null;
+  const tick = why => { if (ticking) { if (why !== 'scripted-key' || !again) again = why; return; } ticking = true; send({e: 'tick', why}); setTimeout(() => { ticking = false; if (again) { const w = again; again = null; tick(w); } }, 20); };
+  // A `keyup` that a script dispatched is no key of the test's (predict.py `KEY_READS`): the tree is read for it all the same, under a reason of its own, which never takes the place of another that waits.
+  const ticks = ['input', 'change', 'keyup', 'load', 'hashchange', 'popstate', 'pageshow', 'readystatechange', 'scroll'].map(type => [type, e => tick(type === 'keyup' && !e.isTrusted ? 'scripted-key' : type)]);      // one handler each, made once: `arm` can add them again and none is doubled
+  tick('installed');
+  const onScroll = () => { last.scroll = Date.now(); };
+  const onKeydown = e => {
+    if (!e.isTrusted) return;
+    last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; noteTransforms(); }      // the trigger's guess for a dialog (`triggerAt`)
+    send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()});
+  };
+  // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`, in its first 100 elements), from U+2100 up (predict.py
+  // `DRAWN_FROM`), in the order the tree has them, such as the arrow of an icon font. A style of its own can change them (`:focus`), NVDA reads the ones shown then, and no tree need be read while the element has the focus (predict.py `redrawn`).
+  const drawn = el => {
+    try {      // a focus that is not told of is worse than one told of without this
+      let out = '', seen = 0;
+      const mark = (each, which) => { const style = getComputedStyle(each, which), one = style.display !== 'none' && style.visibility === 'visible' && /^"(.)"$/u.exec(style.content); if (one && one[1].codePointAt(0) >= 0x2100) out += one[1]; };
+      const visit = each => {
+        if (++seen > 100 || each.getAttribute('aria-hidden') === 'true') return;
+        if (each !== el && getComputedStyle(each).display !== 'contents' && !each.checkVisibility()) return;      // `checkVisibility` says no of an element with no box, whose content is shown all the same
+        mark(each, '::before'); for (const child of each.children) visit(child); mark(each, '::after');
+      };
+      visit(el); return out;
+    } catch (x) { return null; }      // not known, which is not the same as nothing drawn: the runtime counts it (`drawnUnread`)
+  };
+  // The element that took the focus is kept, numbered, until the runtime has asked the browser which DOM node it is (cdp.py `_resolve`): the focus may have moved on by then, and the names above are only a guess at the tree's.
+  // Inside a shadow tree, an event says only the tree's host to a listener outside it: the element is the first of the event's path. A move between two elements of one tree is not told outside it at all, so each
+  // tree the focus is seen in or on the host of is listened on as well, and an event that two listeners hear is told once. A closed tree's path starts at its host, which is then what is told.
+  const focused = window.__aeFocused = new Map(); let focusSeq = 0;
+  const heard = new WeakSet(), listened = new WeakSet();      // every event told, and not the last alone: a page's own handler may move the focus on before the next listener hears this one
+  const hostOf = node => { const tree = node.getRootNode(); return tree.nodeType === 11 ? tree.host : null; };      // of a shadow tree only: a document's `host` may be a form or a picture of that name
+  const listen = tree => { if (tree && tree.nodeType === 11 && !listened.has(tree)) { listened.add(tree); tree.addEventListener('focusin', onFocus, true); } };
+  const inDialog = el => { for (let n = el; n; n = hostOf(n)) if (n.closest('dialog, [role="dialog"], [role="alertdialog"]')) return true; return false; };
+  // Whether the element is shown as it takes the focus: the tree is read some time later, when a menu may have closed and the browser calls the stop hidden (predict.py `shown_on_focus`). `null` where the check threw.
+  const shown = el => {
+    try {
+      if (!visible(el)) return false;
+      for (let n = el; n; n = hostOf(n)) if (n.closest('[aria-hidden="true"]')) return false;      // out of a shadow tree too, as `inDialog` goes      // out of a shadow tree too, as `inDialog` goes
+      return true;
+    } catch (x) { return null; }
+  };
+  // How many elements of the focused element's own kind (same tag and `role`) are shown as it takes the focus, after the page's own `focus` handlers, where its kind has a position in a set. The tree is read some time
+  // later, when a page that loads more as the focus scrolls it may hold a larger set (predict.py `set_as_at_focus`, A11-991).
+  const IN_SET_TAGS = ['article', 'li', 'option', 'dt'], IN_SET_ROLES = ['article', 'comment', 'listitem', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'tab', 'term', 'treeitem'];
+  const ofKind = el => {
+    const tag = el.localName, role = el.getAttribute('role');
+    if (!IN_SET_TAGS.includes(tag) && !IN_SET_ROLES.includes(role)) return {};
+    try { return {ofKind: [...el.getRootNode().querySelectorAll(CSS.escape(tag))].filter(n => n.getAttribute('role') === role && shown(n)).length}; } catch (x) { return {}; }      // the move is told whatever the count does
+  };
+  const onFocus = e => {
+    if (heard.has(e)) return; heard.add(e);
+    const el = e.composedPath()[0];
+    if (!e.isTrusted || !el || el.nodeType !== 1) return;
+    last.focusin = Date.now(); if (markEntered(el)) queueMicrotask(observe);      // a dialog the focus went into says so (`focusMovedIn`)
+    listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
+    for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
+    focused.set(++focusSeq, el); if (focused.size > 1024) focused.delete(focused.keys().next().value);
+    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el)});
+    if (carriedAway(el)) send({e: 'carried', seq: focusSeq});
+  };
+  // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
+  // Tab often comes first, and moves the track again. So it is looked at here, in the page: the inline `transform` of what has one is noted as Tab is pressed, and compared as the element takes the focus, by when the
+  // page's `focus` handlers have run (a `focusin` handler's move comes too late to be seen). A transform that glides (`getAnimations`) has not moved anything yet, and neither does a scroll of the browser's own, which
+  // changes none. No listener of its own: the runtime's one for `focusin` is enough. (Two more once seemed to lose 18104's framed video its focus; the frame was lost without them too, having been made before this script was set to run in it: `_check_frames`, A11-984.)
+  const above = el => { const out = []; for (let n = el; (n = n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
+  let noted = null;      // element -> its inline transform at the last Tab
+  const noteTransforms = () => { try { noted = new WeakMap([...document.querySelectorAll('[style*="transform"]')].map(n => [n, n.style.transform])); } catch (x) {} };
+  // Whether a box above the element cuts it off wholly, on an axis it clips. `overflow` does nothing to a box of no layout of its own, and an absolute element passes a box that neither is positioned nor transformed
+  // (axtree.py `passes_by`).
+  const clippedAway = (el, boxes) => {
+    const at = el.getBoundingClientRect();
+    if (!(at.width > 0 && at.height > 0)) return false;
+    let position = getComputedStyle(el).position;
+    return boxes.some(n => {
+      const style = getComputedStyle(n);
+      if (position === 'fixed' || (position === 'absolute' && style.position === 'static' && style.transform === 'none')) return false;
+      position = style.position;
+      if (style.display === 'inline' || style.display === 'contents') return false;
+      const box = n.getBoundingClientRect();
+      return (style.overflowX !== 'visible' && (at.right <= box.left || at.left >= box.right)) || (style.overflowY !== 'visible' && (at.bottom <= box.top || at.top >= box.bottom));
+    });
+  };
+  const carriedAway = el => {
+    try {
+      if (!noted) return false;
+      const boxes = above(el);
+      return boxes.some(n => (n.style?.transform || '') !== (noted.get(n) || '') && !n.getAnimations().length) && clippedAway(el, boxes);
+    } catch (x) { return false; }      // not known: the trees are left to say it
+  };
+  // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's
+  // document. The frame's own window hears the focus: told as a move to its document when, a moment later, no element of the frame has it. A frame that holds a control hears the window first, with the body still the active
+  // element (measured), and then the control's own `focusin`, which tells it.
+  const onFrameFocus = e => {
+    if (!e.isTrusted || e.target !== window) return;
+    setTimeout(() => {
+      const at = document.activeElement;
+      if (!document.hasFocus() || (at && at !== document.body && at !== document.documentElement)) return;
+      focused.set(++focusSeq, document); if (focused.size > 1024) focused.delete(focused.keys().next().value);
+      send({e: 'focusin', seq: focusSeq, tag: 'html', id: null, role: null, names: [words(document.title)].filter(Boolean), pictured: '', drawn: '', inDialog: false, frame: true});
+    }, 0);
+  };
+
+  // Each observer of the document, as a function that sets it on the document the window has now (`__aeRenew`).
+  const watching = [];
+  const watch = (observer, options) => { const set = () => observer.observe(document, options); watching.push(set); set(); };
+
+  // Live regions. The tree is read some tens of milliseconds after the page changes, and a test that ends on the change closes the page first; the page's own change does not wait.
+  // These are the rules of nvdaHelper/remote/ia2LiveRegions.cpp (NVDA 2026.3.2, winEventProcHook, :147-189 and :233-255) on the DOM that Chromium's events are made from.
+  const IMPLIED = {alert: 'assertive', status: 'polite', log: 'polite'};
+  const liveOf = el => {      // container-live: the nearest ancestor-or-self that sets it; "off" ends the search
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      const attr = n.getAttribute('aria-live');
+      if (attr) return attr === 'off' ? null : {el: n, politeness: attr === 'rude' ? 'assertive' : attr};
+      const implied = IMPLIED[n.getAttribute('role')];
+      if (implied) return {el: n, politeness: implied};
+    }
+    return null;
+  };
+  const relevant = el => { const r = (el.closest('[aria-relevant]') || {getAttribute: () => null}).getAttribute('aria-relevant'); return !r || r === 'all' ? {additions: true, text: true} : {additions: r.includes('additions'), text: r.includes('text')}; };
+  watch(new MutationObserver(records => {
+    const said = new Map();      // region element -> {politeness, parts}
+    for (const m of records) {
+      const target = m.type === 'characterData' ? m.target.parentElement : m.target;
+      const region = target && liveOf(target);
+      if (!region || !visible(region.el) || region.el.isContentEditable || target.closest('[aria-busy="true"]')) continue;
+      const allow = relevant(region.el);
+      let text = '';
+      if (m.type === 'characterData' && allow.text) text = m.target.data;
+      else if (m.type === 'childList' && allow.additions) text = [...m.addedNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType === 1 && visible(n) ? n.textContent : '').join(' ');
+      if (!words(text)) continue;
+      const entry = said.get(region.el) || {politeness: region.politeness, parts: [], atomic: target.closest('[aria-atomic="true"]')};      // an atomic region says all it holds (:233-235)
+      entry.parts.push(words(text)); said.set(region.el, entry);
+    }
+    for (const entry of said.values()) send({e: 'live', politeness: entry.politeness, text: entry.atomic ? words(entry.atomic.textContent) : entry.parts.join(' ')});
+  }), {childList: true, subtree: true, characterData: true});
+
+  // The alerts that are shown, so that one that appears is told with its words at once: NVDA's alert handler answers from the tree (predict.py `alert_the_new`), and a test that ends on the change closes
+  // the page before the tree is read. What the page already had when this ran is not told here (the first tree answers for it), and text put into a shown alert is the live-region rules'.
+  const shownText = el => words([...el.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType === 1 && visible(n) && n.getAttribute('aria-hidden') !== 'true' ? shownText(n) : '').join(' '));
+  const shownAlerts = () => new Set([...document.querySelectorAll('[role="alert"]')].filter(el => visible(el) && !el.closest('[aria-hidden="true"]')));
+  let alerts = shownAlerts();
+  const tellAlerts = () => {
+    const now = shownAlerts();
+    for (const el of now) if (!alerts.has(el) && shownText(el)) send({e: 'alert', text: shownText(el)});
+    alerts = now;
+  };
+
+  // The page's dialogs by the fleet's own rule (screenreader-worker dialog-watch.ts), for the `DialogEvent`s of dialog_events.py: the same elements, the same name, role and modal flag, and the same 250 ms guess at the trigger. The top
+  // document's are told as `shared`; those of a frame are told as `frameDialogs`, for the worker's watch does not see into a frame, and an event from a scope it cannot see would be called page drift.
+  const TRIGGER_WINDOW = 250, NEVER = -1e9, last = {focusin: NEVER, tab: NEVER, key: NEVER, scroll: NEVER};
+  const sharedPresent = new Map(), dialogIds = new WeakMap(); let dialogSeq = 0, closedSince = [];
+  const sharedName = el => {
+    let name = (el.getAttribute('aria-label') || '').trim();
+    if (!name) name = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map(ref => { const t = document.getElementById(ref); return t ? (t.textContent || '').trim() : ''; }).filter(Boolean).join(' ');
+    return (name || (el.getAttribute('id') || '').trim() || el.tagName.toLowerCase()).slice(0, 80);
+  };
+  // Only an element that says it is a dialog and that it is modal: `aria-modal` on any other element is no dialog, and a dialog that is not modal is no event (the ticket's decision of 2026-12-20).
+  const sharedFound = () => [...document.querySelectorAll("[role='dialog'][aria-modal='true'], [role='alertdialog'][aria-modal='true']")].filter(el => el.isConnected && !el.closest("[aria-hidden='true']") && (typeof el.checkVisibility !== 'function' || el.checkVisibility()));
+  const triggerAt = now => now - last.focusin <= TRIGGER_WINDOW && now - last.tab <= TRIGGER_WINDOW ? 'focus' : now - last.key <= TRIGGER_WINDOW ? 'key' : now - last.scroll <= TRIGGER_WINDOW ? 'scroll' : 'timer';
+  const sharedRole = el => el.getAttribute('role') === 'alertdialog' ? 'alertdialog' : 'dialog';
+  const sharedSync = () => {
+    const now = Date.now(), current = new Set(sharedFound());
+    for (const el of current) {
+      if (sharedPresent.has(el)) continue;
+      if (!dialogIds.has(el)) dialogIds.set(el, dialogSeq++);
+      sharedPresent.set(el, {id: dialogIds.get(el), role: sharedRole(el), name: sharedName(el), modal: true, focusInside: !!document.activeElement && el.contains(document.activeElement), trigger: document.readyState !== 'complete' ? 'load' : triggerAt(now)});
+    }
+    for (const [el, info] of [...sharedPresent]) if (!current.has(el)) { sharedPresent.delete(el); closedSince.push({id: info.id, trigger: triggerAt(now)}); }
+    return [...sharedPresent.values()].map(info => ({...info}));
+  };
+  // The focus went into a dialog that is open: told when it changes the report (`focusInside` stays once it is true, as the worker's `focusMovedIn` does)
+  const markEntered = el => { let changed = false; for (const [dialog, info] of sharedPresent) if (!info.focusInside && dialog.contains(el)) { info.focusInside = true; changed = true; } return changed; };
+
+  // A frame from another site that has taken the focus and covers the viewport (a signup offer's overlay, allbirds' case): its document cannot be read from here (`contentDocument` is null), so the page tells of it as a dialog in a frame,
+  // named by the frame's title. It is taken to be modal: it covers the page and holds the focus. A frame of the page's own site tells of its dialogs itself.
+  const frameOverlay = () => {
+    const f = document.activeElement;
+    if (!f || f.tagName !== 'IFRAME' || f.contentDocument || !visible(f)) return null;
+    const r = f.getBoundingClientRect();
+    if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.9) return null;
+    return {role: 'dialog', name: (f.getAttribute('title') || '').trim().slice(0, 80) || sharedName(f), modal: true};
+  };
+  // A frame takes the focus with no `focusin` in this document: the window hears a blur. A frame that takes it as it is made has the document it begins with (about:blank, which this page can read) and is another one once it has
+  // loaded: the frame's own `load` is heard too (a `load` of an element is not seen from the window, measured).
+  const watchedFrames = new WeakSet();
+  const onBlur = () => setTimeout(() => {
+    const f = document.activeElement;
+    if (f && f.tagName === 'IFRAME' && !watchedFrames.has(f)) { watchedFrames.add(f); f.addEventListener('load', () => setTimeout(() => observe(), 0)); }
+    observe();
+  }, 0);
+
+  // Dialogs that are open, and fields with an error message. The flags are made from what appeared; they are reported when the set changes.
+  let digest = '';
+  const observe = () => {
+    tellAlerts();
+    const top = window === window.top, found = sharedSync();
+    const shared = top ? {open: found, closed: closedSince} : null;
+    const overlay = top ? frameOverlay() : null;
+    const frameDialogs = top ? (overlay ? [overlay] : []) : found.map(({role, name, modal}) => ({role, name, modal}));
+    const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]')].filter(visible).map(el => ({tag: el.tagName.toLowerCase(), id: el.id || null, names: names(el).slice(0, 3)}));
+    const errors = [...document.querySelectorAll('[aria-invalid]:not([aria-invalid="false"])')].map(el => {
+      const ids = words(el.getAttribute('aria-errormessage')) || words(el.getAttribute('aria-describedby'));
+      const text = words(ids.split(' ').map(id => { const r = document.getElementById(id); return r && visible(r) ? r.textContent : ''; }).join(' '));
+      return {tag: el.tagName.toLowerCase(), id: el.id || null, names: names(el).slice(0, 3), text};
+    }).filter(x => x.text);
+    const now = JSON.stringify([dialogs, errors, found, frameDialogs]);
+    if (now !== digest) { digest = now; send({e: 'observe', dialogs, errors, shared, frameDialogs}); closedSince = []; }
+  };
+  let pending = false;
+  watch(new MutationObserver(() => { tick('mutation'); if (!pending) { pending = true; queueMicrotask(() => { pending = false; observe(); }); } }), {childList: true, subtree: true, attributes: true, characterData: true});
+
+  // What the runtime asks of the page before it reads the tree again (incremental.py): could anything but the focus and the value of a control have changed since the last read?
+  //   muts      a count of the document's mutations: the elements, the text, and every attribute but the ones in SOFT
+  //   soft      the elements whose `title`, `class`, `style` or `data-*` attribute changed and nothing else did, with all their attributes: a name or a look, which can be read again alone
+  //   layout    how many elements have another box, `display` or `visibility` than at the last commit (the elements of the document, in document order, are numbered 0..n-1)
+  //   forms     a digest of each form control's value, in document order
+  //   active    the number of the element that has the focus (-1: none, -2: one this cannot number: in a shadow tree)
+  //   looks     the computed style (axtree.py STYLES) of the focused element, the elements above it and below it, those of the elements that had the focus (`before`: a number or a list) and of the ones in `soft`, and of what is below
+  //             them: which is what a :focus rule or a class changes
+  // `baseline` takes what it sees as the state the runtime has read; otherwise the runtime says so with `__aeCommit` once it has used the answer, and until then the next answer is about the same state.
+  let mutations = 0;
+  const SOFT = name => name === 'title' || name === 'class' || name === 'style' || name.startsWith('data-');
+  const soft = new Set(); let reported = new Map();      // reported: each element the runtime was told of, with the attributes it had then
+  const signature = el => JSON.stringify([...el.attributes].map(a => [a.name, a.value]));
+  const tally = records => { for (const r of records) { if (r.type === 'attributes' && r.target.nodeType === 1 && SOFT(r.attributeName)) soft.add(r.target); else mutations++; } };
+  const counter = new MutationObserver(tally);
+  const COUNTED = {childList: true, subtree: true, attributes: true, characterData: true, attributeOldValue: false};
+  const counted = root => counter.observe(root, COUNTED);      // a shadow root, and by `watch` the document
+  watch(counter, COUNTED);
+  const LOOK = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility'];      // the computed styles axtree.py STYLES reads that a focus rule changes; `boxesOf` covers the rest
+  let committed = null, latest = null;
+  const lookOf = (el, pseudo) => { const cs = getComputedStyle(el, pseudo); return LOOK.map(name => cs.getPropertyValue(name)); };
+  const pseudoLooks = el => { const out = {}; for (const kind of ['before', 'after', 'marker']) { const content = getComputedStyle(el, '::' + kind).content; if (kind === 'marker' || (content && content !== 'none' && content !== 'normal')) out[kind] = lookOf(el, '::' + kind); } return out; };      // the pseudo-elements that are generated: their style may follow the element's
+
+  // A digest of the box, the `display` and the `visibility` of each element, in document order, and which element has the focus.
+  const boxesOf = els => {
+    const boxes = new Int32Array(els.length), sx = scrollX, sy = scrollY;      // a box is where it is on the page, as DOMSnapshot says: a fixed or sticky one moves with the scroll
+    const words = new Map(); const word = s => { let id = words.get(s); if (id === undefined) words.set(s, id = words.size + 1); return id; };
+    let shadows = 0, active = -1; const focus = document.activeElement;
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i], r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      let h = Math.round((r.x + sx) * 64);
+      h = (Math.imul(h, 31) + Math.round((r.y + sy) * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.width * 64)) | 0; h = (Math.imul(h, 31) + Math.round(r.height * 64)) | 0;
+      h = (Math.imul(h, 31) + word(cs.display)) | 0; h = (Math.imul(h, 31) + word(cs.visibility)) | 0;
+      for (const what of [cs.overflowX, cs.overflowY, cs.position, cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter, cs.backdropFilter, cs.contain, cs.willChange]) h = (Math.imul(h, 31) + word(what)) | 0;      // what clips a box's contents (axtree.py `clipped_by`) or holds its fixed boxes (`holds_fixed`), which can change with no box moving
+      boxes[i] = h;
+      if (el.shadowRoot) { shadows++; counted(el.shadowRoot); }
+      if (el === focus) active = i;
+    }
+    if (focus && active < 0 && focus !== document.body && focus !== document.documentElement) active = -2;
+    return {boxes, shadows, active};
+  };
+
+  // What the elements in `soft` have now and what the focus did: [looks, softs]. `looks` is null when it would be more than 1500 elements (not a focus rule's work), `softs` when an element is gone or holds more than 400 texts.
+  const describe = (els, active, before) => {
+    const at = new Map(), reached = new Set(), sx = scrollX, sy = scrollY; let softs = [];
+    const index = el => { if (!at.size) for (let k = 0; k < els.length; k++) at.set(els[k], k); return at.get(el); };
+    for (const i of [active, ...(Array.isArray(before) ? before : Number.isInteger(before) ? [before] : [])]) {
+      if (i < 0) continue;
+      for (let el = els[i]; el; el = el.parentElement) reached.add(index(el));      // the element, and the ones above it
+      for (const el of els[i].querySelectorAll('*')) reached.add(index(el));      // and the ones below it, which inherit
+    }
+    for (const el of reported.keys()) {
+      const i = index(el);
+      if (i === undefined) { softs = null; break; }      // an element that is no longer in the document: that is a mutation the runtime has to read
+      const texts = [];      // the text below it, in order: where each is drawn, or null where it is not (a class can show text that was not shown, and no element's box says so)
+      for (const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walker.nextNode();) {
+        const range = document.createRange(); range.selectNodeContents(walker.currentNode);
+        if (!range.getClientRects().length) texts.push(null); else { const b = range.getBoundingClientRect(); texts.push([b.x + sx, b.y + sy, b.width, b.height]); }
+      }
+      if (texts.length > 400) { softs = null; break; }
+      softs.push([i, el.localName, Object.fromEntries([...el.attributes].map(a => [a.name, a.value])), texts]);
+      reached.add(i); for (const below of el.querySelectorAll('*')) reached.add(index(below));
+    }
+    const looks = reached.size > 1500 ? null : [...reached].map(i => [i, els[i].localName, lookOf(els[i]), pseudoLooks(els[i])]);
+    return [looks, softs];
+  };
+
+  // A digest of the value of each form control, in document order.
+  const formsOf = () => [...document.querySelectorAll('input, select, textarea')].map(el => {
+    let a = 7; const eat = s => { for (let i = 0; i < s.length; i++) a = (Math.imul(a, 31) + s.charCodeAt(i)) | 0; };
+    if (el.tagName === 'SELECT') { eat(String(el.selectedIndex)); for (const o of el.selectedOptions) eat(o.value + '|'); }
+    else { eat(el.type === 'checkbox' || el.type === 'radio' ? (el.checked ? 'on' : 'off') + (el.indeterminate ? '~' : '') : String(el.value)); }
+    return a;
+  });
+
+  window.__aeProbe = (baseline, before) => {
+    tally(counter.takeRecords());
+    const els = document.querySelectorAll('*'), {boxes, shadows, active} = boxesOf(els);
+    if (baseline) { committed = boxes; soft.clear(); }
+    latest = boxes;
+    let layout = -1;      // -1: there is nothing to compare with (or the document has other elements)
+    if (!baseline && committed && committed.length === els.length) { layout = 0; for (let i = 0; i < els.length; i++) if (committed[i] !== boxes[i]) layout++; }
+    reported = new Map([...soft].map(el => [el, signature(el)]));
+    const [looks, softs] = describe(els, active, before);
+    return JSON.stringify({doc: documentId, muts: mutations, soft: softs, elements: els.length, layout, shadows, active, looks, forms: formsOf()});
+  };
+  window.__aeCommit = () => { if (latest) committed = latest; for (const [el, was] of reported) if (signature(el) === was) soft.delete(el); reported = new Map(); };      // an element that changed again since it was told of stays
+
+  // What `document.open` erases: Playwright's `setContent` writes its page that way, and the spec drops every listener of the document and of its window then. No new script context is made, so the guard at the top keeps
+  // this script out, and the observers above survive it. Each handler is one function, so adding it again is no change.
+  // The erasure is proved, not guessed: when the document's own children change, an event of a private type is sent to the window, and one that nothing hears says `document.open` erased its listeners. A page that only swaps its root keeps them.
+  // Known limit (A11-715, accepted): a `document.open` on a document with no children erases the listeners and fires no mutation, so they are not put back. No realistic `setContent` target is childless: about:blank and every loaded page have html, head and body.
+  const ALIVE = '__ae-alive'; let alive = true; const onAlive = () => { alive = true; };
+  // A frame's first document is empty (about:blank), and a page that reads its `contentDocument` at once has this script run there. The document the frame then loads (`srcdoc`) takes the window over and the browser runs no script
+  // in it (A11-902): the observers are left on the old document, and the window's listeners are not always kept. The frame renews itself as it loads where it kept its `load` listener, and the page above says so where it did not:
+  // what was set on the old document is then set on the new one. A frame in it that loaded first is renewed with it.
+  let held = document;
+  const renew = frame => { try { frame.contentWindow?.__aeRenew?.(); } catch (x) {} };      // a frame of another site cannot be reached, and its document is in a window of its own
+  window.__aeRenew = () => {
+    if (document === held) return;
+    held = document; documentId = newId();
+    arm(); watching.forEach(set => set()); tick('replaced'); observe();      // a listener the window has kept is not added twice
+    document.querySelectorAll('iframe, frame').forEach(renew);
+  };
+  const renewOwn = () => window.__aeRenew();
+  const onFrameLoad = e => renew(e.target);
+  const listenOn = addEventListener;      // the window's own, taken before a page's script can wrap it: what a wrapper adds again is another listener, and the key would be told twice
+  const dispatch = typeof dispatchEvent === 'function' ? dispatchEvent : event => globalThis.dispatchEvent(event);      // the window's own too: a page's `dispatchEvent` can send nothing, and every listener would seem lost
+  const arm = () => {
+    for (const [type, handler] of ticks) listenOn(type, handler, true);
+    listenOn('keydown', onKeydown, true);
+    if (window === window.top) listenOn('blur', onBlur, true);
+    listenOn('scroll', onScroll, {capture: true, passive: true});
+    listenOn('focusin', onFocus, true);
+    if (window !== window.top) listenOn('focus', onFrameFocus, true);
+    listenOn('load', renewOwn);      // ahead of `observe`: a frame in a shadow tree, whose `load` the page above does not hear
+    listenOn('load', observe);
+    listenOn(ALIVE, onAlive);
+    document.addEventListener('load', onFrameLoad, true);      // on the document: the `load` of an element does not reach the window
+  };
+  arm();
+  watch(new MutationObserver(() => {
+    alive = false; dispatch(new Event(ALIVE));
+    if (alive) return;
+    documentId = newId(); arm(); tick('opened');      // a document rewritten is a new one, as after a reload (incremental.py reads `doc`)
+  }), {childList: true});
+  // A frame of the page's own target can be silent while nothing fails (A11-984), so the runtime asks each, once it has loaded, whether it can be heard (cdp.py `_check_heard`): the script is on the document the window has now,
+  // the window's listeners are on, and the binding takes the answer to the runtime.
+  // A frame that runs no listener at all (a sandbox without `allow-scripts`, as an advertisement's) has lost none: one added now does not run either, and there is nothing to cure.
+  const runsListeners = () => { let ran = false; const probe = () => { ran = true; }; listenOn(ALIVE, probe, {once: true}); dispatch(new Event(ALIVE)); return ran; };
+  window.__aeHear = n => {
+    if (document !== held) return 'replaced';
+    alive = false; dispatch(new Event(ALIVE)); if (!alive) return runsListeners() ? 'deaf' : 'mute';
+    try { window.__ae(JSON.stringify({e: 'heard', n})); } catch (x) { return 'unbound'; }
+    return 'asked';
+  };
+  // Makes a frame that was not heard heard again, and has it tell its state once more: what it sent until now may not have arrived.
+  window.__aeCure = () => { digest = ''; if (document !== held) return window.__aeRenew(); arm(); tick('relistened'); observe(); };
+})()"""
+
+
+# What the table of units says of a page (A11-645), asked after a document's first loaded tree and only where the runtime measures agreement: a user's run asks its page nothing more. A consent platform is told by the
+# container its own script adds, as its documentation names it, so one that is added after it is asked, or is themed out of those names, reads as none. The
+# viewport takes `html`'s scroll behaviour in every document: in quirks mode the scrolling element is `body`, whose own is not passed on to it.
+PAGE_FACTS_JS = r"""(() => {
+  const behavior = el => el ? getComputedStyle(el).scrollBehavior : null;
+  const platforms = [
+    ['OneTrust', '#onetrust-consent-sdk, #onetrust-banner-sdk'], ['Didomi', '#didomi-host'], ['Sourcepoint', '[id^="sp_message_container_"]'], ['Cookiebot', '#CybotCookiebotDialog'],
+    ['TrustArc', '#truste-consent-track, #consent_blackbar, .truste_box_overlay'], ['Quantcast Choice', '.qc-cmp2-container, #qc-cmp2-container'], ['Usercentrics', '#usercentrics-root, #usercentrics-cmp-ui'],
+    ['Osano', '.osano-cm-window'], ['CookieYes', '.cky-consent-container'], ['Termly', '#termly-code-snippet-support'], ['Axeptio', '#axeptio_overlay'],
+  ];
+  const found = platforms.find(([, marker]) => document.querySelector(marker));
+  return {scrollBehavior: behavior(document.scrollingElement), scrollBehaviorHtml: behavior(document.documentElement), scrollBehaviorBody: behavior(document.body),
+    reducedMotionNoPreference: matchMedia('(prefers-reduced-motion: no-preference)').matches, viewportWidth: innerWidth, viewportHeight: innerHeight, consentVendor: found ? found[0] : null};
+})()"""

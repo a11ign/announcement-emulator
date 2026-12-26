@@ -7,7 +7,7 @@ The recording is of sample-suite/tests/misses/frame-document-focus.spec.ts: a bu
 emulator's virtualenv and NVDA's source, as test_replay.py's do."""
 import unittest
 
-import predict
+from predictor.predictor import Predictor
 from test_lost_events import Predicting, focus, page_tree
 from test_node_loss import node
 from test_replay import HAVE, replay
@@ -36,7 +36,7 @@ class Replay(unittest.TestCase):
 class AFrameOutsideAgreementMode(Predicting):
     """No NVDA: the predictor runs on the stand-ins of `test_node_loss.py`. A frame's document is told to a test's own report by no one: the move says nothing there."""
     def told(self, report_focus, **event):
-        self.predictor = predict.Predictor(self.records.append, report_focus=report_focus)
+        self.predictor = Predictor(self.records.append, report_focus=report_focus)
         self.predictor.speak = lambda *args, **kwargs: None
         snap = page_tree(1)
         snap['nodes'].append(node(7, 'rootWebArea', 'Intro video', htmlTag='#document', backendId=7))

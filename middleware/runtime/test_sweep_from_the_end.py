@@ -113,9 +113,10 @@ class TheOldWalkIsTheDefault(unittest.TestCase):
 
 SWEEP = """import gzip, json, sys
 sys.path.insert(0, '.')
-import axtree, predict, sweeper
+import axtree, sweeper
+from predictor import nvda
 tree = axtree.Converter().convert(json.load(gzip.open(sys.argv[1], 'rt')))
-found = sweeper.sweep_snapshot(dict({k: v for k, v in tree.items() if k != 'topLinks'}, sel=None, t=0), predict.boot_nvda())
+found = sweeper.sweep_snapshot(dict({k: v for k, v in tree.items() if k != 'topLinks'}, sel=None, t=0), nvda.boot_nvda())
 print(json.dumps({'links': found['lists']['links'], 'walks': found['walks'], 'stops': found['stops']}))"""
 
 

@@ -2,14 +2,18 @@
 did; and a `keyup` that a script dispatched is no key of the test's. The pages here are made up."""
 import json, shutil, subprocess, threading, time, types, unittest
 
-import cdp, main, predict
+import cdp, main, resolution
+from resolution import Resolution
+import focus_tree
+import page_script
+from predictor import keys
 from test_cdp import A_PAGE, reader
 
-WAIT, LIMIT = cdp.Resolution.WAIT, cdp.Resolution.LIMIT
+WAIT, LIMIT = Resolution.WAIT, Resolution.LIMIT
 
 
 class HandClock:
-    """The time and the timers `cdp` uses, moved on by the test alone: how busy this host is changes nothing. A timer runs on the test's own thread, at its own second, as `passes` goes by it."""
+    """The time and the timers `cdp` and `resolution` use, moved on by the test alone: how busy this host is changes nothing. A timer runs on the test's own thread, at its own second, as `passes` goes by it."""
     def __init__(self): self.now = 1000.0; self.timers = []
 
     def monotonic(self): return self.now
@@ -40,7 +44,7 @@ class ABusyBrowser(unittest.TestCase):
         self.c.on_event = lambda event: (self.told.append(event), self.told_at.append(self.clock.now))
         self.clock = HandClock()
         for name, module in (('time', Except(time, monotonic=self.clock.monotonic)), ('threading', Except(threading, Timer=self.clock.timer))):
-            self.addCleanup(setattr, cdp, name, getattr(cdp, name)); setattr(cdp, name, module)
+            for holder in (cdp, resolution): self.addCleanup(setattr, holder, name, getattr(holder, name)); setattr(holder, name, module)
 
     def focus(self, seq=1, session='s'):
         self.began = self.clock.now
@@ -134,8 +138,8 @@ class ABusyBrowser(unittest.TestCase):
         self.assertEqual(self.told[0]['resolution'], 'node'); self.assertNotIn('focusTree', self.told[0])
 
     def focus_tree_of_a_move_answered_after(self, seconds):
-        captured, cdp.focus_tree.capture = cdp.focus_tree.capture, lambda *answers: {'found': True}
-        self.addCleanup(setattr, cdp.focus_tree, 'capture', captured)
+        captured, focus_tree.capture = focus_tree.capture, lambda *answers: {'found': True}
+        self.addCleanup(setattr, focus_tree, 'capture', captured)
         self.read_begins(); self.focus(); self.element(root='menu'); self.clock.passes(seconds)
         self.answer(self.asked('Accessibility.queryAXTree')[0], {}); self.answer(self.asked('Accessibility.getPartialAXTree', '"menu"')[0], {}); self.answer(self.asked('DOM.describeNode', '"menu"')[0], {})
         self.named(); self.until_told()
@@ -166,7 +170,7 @@ console.log(JSON.stringify([window.__aeFocused.size, window.__aeFocused.get(1).i
 @unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
 class ThePageScript(unittest.TestCase):
     def run_page(self, script, *args):
-        out = subprocess.run(['node', '-e', script, cdp.LISTENER, *args], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(['node', '-e', script, page_script.LISTENER, *args], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 
@@ -187,13 +191,13 @@ class ThePageScript(unittest.TestCase):
 
 class TheDrainAtTheEnd(unittest.TestCase):
     def test_a_drain_outlasts_the_longest_wait_for_a_move(self):
-        self.assertGreater(main.DRAIN_LIMIT, cdp.Resolution.LIMIT)
+        self.assertGreater(main.DRAIN_LIMIT, Resolution.LIMIT)
 
 
 class AScriptedKeyAndTheTree(unittest.TestCase):
     def test_a_load_read_for_a_scripted_key_is_not_read_for_a_key(self):
-        self.assertFalse(predict.read_for_a_key({'why': ['scripted-key']}))
-        self.assertTrue(predict.read_for_a_key({'why': ['keyup']}))
+        self.assertFalse(keys.read_for_a_key({'why': ['scripted-key']}))
+        self.assertTrue(keys.read_for_a_key({'why': ['keyup']}))
 
 
 if __name__ == '__main__': unittest.main()

@@ -4,7 +4,7 @@ script's observers stayed on the document that had gone, and where the window's 
 In a real browser; skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing."""
 import json, pathlib, shutil, subprocess, unittest
 
-import cdp
+import page_script
 
 NODE = shutil.which('node')
 MIDDLEWARE = pathlib.Path(__file__).resolve().parent.parent
@@ -52,7 +52,7 @@ const nested = how => `<iframe srcdoc='${LINKS}'></iframe><script>{ const frame 
 class AFrameWhoseDocumentWasReplaced(unittest.TestCase):
     def heard(self, case):
         if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): self.skipTest('playwright is not installed: pnpm --dir middleware install')
-        out = subprocess.run([NODE, '-e', DRIVE, cdp.LISTENER, case], capture_output=True, text=True, timeout=120, cwd=MIDDLEWARE)
+        out = subprocess.run([NODE, '-e', DRIVE, page_script.LISTENER, case], capture_output=True, text=True, timeout=120, cwd=MIDDLEWARE)
         if out.returncode: self.fail(out.stderr)
         got = json.loads(out.stdout)
         if 'skip' in got: self.skipTest(got['skip'])

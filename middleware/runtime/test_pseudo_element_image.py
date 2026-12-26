@@ -9,9 +9,10 @@ from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 HERE = os.path.dirname(os.path.abspath(__file__))
 SWEEP = """import json, sys
 sys.path.insert(0, '.')
-import predict, sweeper
+import sweeper
+from predictor import nvda
 snap = json.load(open(sys.argv[1]))
-found = sweeper.sweep_snapshot(dict(snap, sel=None, t=0), predict.boot_nvda())
+found = sweeper.sweep_snapshot(dict(snap, sel=None, t=0), nvda.boot_nvda())
 print(json.dumps({'links': found['lists']['links'], 'graphics': found['lists']['graphics']}))"""
 
 

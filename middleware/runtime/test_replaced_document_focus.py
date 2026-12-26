@@ -6,7 +6,9 @@ import json, os, shutil, subprocess, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import cdp, incremental, predict
+import incremental
+import page_script
+from predictor import trees
 from test_cdp import A_PAGE
 from test_focus_trees import Moving
 from test_incremental import Browser, load
@@ -78,7 +80,7 @@ class WithoutEvidence(Moving):
 class ADigest(unittest.TestCase):
     def test_two_trees_that_differ_only_in_the_document_they_were_read_of_are_one_tree_to_a_walk(self):
         from test_lost_events import page_tree
-        self.assertEqual(predict.tree_digest(dict(page_tree(1), doc='a')), predict.tree_digest(dict(page_tree(1), doc='b')))
+        self.assertEqual(trees.tree_digest(dict(page_tree(1), doc='a')), trees.tree_digest(dict(page_tree(1), doc='b')))
 
 
 class TheReader(unittest.TestCase):
@@ -114,7 +116,7 @@ console.log(JSON.stringify({events: told.filter(n => n.e === 'focusin' || n.e ==
 @unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
 class ThePageScript(unittest.TestCase):
     def heard(self, where):
-        out = subprocess.run(['node', '-e', LISTENER_DOCS, cdp.LISTENER, '[]', 'html', where], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(['node', '-e', LISTENER_DOCS, page_script.LISTENER, '[]', 'html', where], capture_output=True, text=True, timeout=60)
         if out.returncode: raise RuntimeError(out.stderr[-2000:])
         return json.loads(out.stdout)
 

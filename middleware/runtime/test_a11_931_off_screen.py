@@ -1,12 +1,14 @@
 """A11-931: Chromium does not call a focusable box of no size off screen where a box that clips what it holds gives it a side (`axtree.Dom.widened_by_clipper`; 18116's links, 18659's radios). The page and its
 snapshot (fixtures/a11-931, taken in Chromium 160.0.8195.19, window 1280x720) hold each such box beside the ones that stay off screen.
 
-And a page that moves its track as a link takes the focus carries it out of the box that clips it before NVDA reads it (`carriedAway`, cdp.py `LISTENER`; 18633's carousel). The listener is run in a real browser,
+And a page that moves its track as a link takes the focus carries it out of the box that clips it before NVDA reads it (`carriedAway`, page_script.py `LISTENER`; 18633's carousel). The listener is run in a real browser,
 and skips where node, playwright (`pnpm --dir middleware install`) or a Chromium is missing."""
 import gzip, json, os, pathlib, shutil, subprocess, sys, threading, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import axtree, cdp, predict
+import axtree, cdp
+import page_script
+from predictor import off_screen
 
 SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'a11-931', 'point-boxes.snap.json.gz')
 
@@ -18,7 +20,7 @@ class PointBoxes(unittest.TestCase):
 
     def node(self, name):
         node = next(n for n in self.tree['nodes'] if n.get('name') == name and n['state'].get('focusable'))
-        self.assertTrue(predict.is_point(node), f'{name} is not a point')
+        self.assertTrue(off_screen.is_point(node), f'{name} is not a point')
         return node
 
     def is_off(self, name): return bool(self.node(name)['state'].get('offscreen'))
@@ -90,7 +92,7 @@ const PAGE = `<body style="margin:0"><div id="box" style="width:400px;overflow:h
 class ATrackThePageMoves(unittest.TestCase):
     def carried(self, case):
         if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): self.skipTest('playwright is not installed: pnpm --dir middleware install')
-        out = subprocess.run([NODE, '-e', DRIVE, cdp.LISTENER, case], capture_output=True, text=True, timeout=120, cwd=MIDDLEWARE)
+        out = subprocess.run([NODE, '-e', DRIVE, page_script.LISTENER, case], capture_output=True, text=True, timeout=120, cwd=MIDDLEWARE)
         if out.returncode: self.fail(out.stderr)
         got = json.loads(out.stdout)
         if 'skip' in got: self.skipTest(got['skip'])
@@ -118,10 +120,10 @@ class ATrackThePageMoves(unittest.TestCase):
 
 class CarriedAway(unittest.TestCase):
     def test_a_move_that_carried_the_element_away_is_off_the_screen_whatever_the_trees_show(self):
-        self.assertTrue(predict.stays_off_screen([], {'uid': 1}, {'t': 0, 'carriedAway': True}))
+        self.assertTrue(off_screen.stays_off_screen([], {'uid': 1}, {'t': 0, 'carriedAway': True}))
 
     def test_without_it_the_trees_say_as_before(self):
-        self.assertFalse(predict.stays_off_screen([], {'uid': 1}, {'t': 0}))
+        self.assertFalse(off_screen.stays_off_screen([], {'uid': 1}, {'t': 0}))
 
     def test_the_listeners_note_is_put_on_the_focus_that_waits_for_the_browser_and_is_not_told_on(self):
         told = []; c = cdp.Cdp.__new__(cdp.Cdp); c.outbox = []; c.out = threading.Lock(); c.on_event = told.append

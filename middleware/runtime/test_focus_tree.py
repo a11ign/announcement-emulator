@@ -7,7 +7,10 @@ import json, os, sys, threading, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import cdp, focus_tree, predict
+import focus_tree
+from resolution import Resolution
+from predictor import trees as predictor_trees
+from predictor.predictor import Predictor
 from test_cdp import first_sent, reader
 from test_lost_events import Predicting, focus, page_tree
 from test_node_loss import node
@@ -58,7 +61,7 @@ def at_rest(t=1, ms=1, extra=()):
              node(1, 'navigation', 'Main', childrenIx=[2], backendId=5, depth=1), node(2, 'list', '', childrenIx=[3, 5], backendId=6, depth=2, setSize=3),
              node(3, 'listItem', '', childrenIx=[4], backendId=10, depth=3, posInSet=2, setSize=3), node(4, 'link', 'Records', backendId=11, depth=4, state={'focusable': True}),
              node(5, 'listItem', '', childrenIx=[6], backendId=26, depth=3, posInSet=3, setSize=3), node(6, 'link', 'About', backendId=27, depth=4, state={'focusable': True}), *extra]
-    return predict.index_children({'nodes': nodes, 'focusIx': 4, 'sel': {}, 'url': 'http://x/', 't': t, 'ms': ms, 'page': 1})
+    return predictor_trees.index_children({'nodes': nodes, 'focusIx': 4, 'sel': {}, 'url': 'http://x/', 't': t, 'ms': ms, 'page': 1})
 
 
 def focus_on_sub_link(t=100, **extra):
@@ -96,7 +99,7 @@ class Grafting(unittest.TestCase):
         out = self.grafted(); item = out['_pos'][3]
         self.assertEqual([out['_pos'][i]['role'] for i in item['childrenIx']], ['link', 'list'])      # the link Records, then the sub-list
         self.assertEqual([n['name'] for n in out['nodes'] if n['role'] == 'link'], ['Records', 'Reading judgments', 'Advanced search', 'Glossary', 'Contact us', 'About'])
-        self.assertEqual(predict.node_of_element(out, self.event)['name'], 'Reading judgments')
+        self.assertEqual(predictor_trees.node_of_element(out, self.event)['name'], 'Reading judgments')
 
     def test_a_relation_between_the_focus_trees_nodes_names_their_places_in_the_new_tree(self):      # A11-844: the focus tree numbers its own nodes from 0, and those numbers are other nodes of the tree it is placed in
         nodes = self.event['focusTree']['nodes']
@@ -114,20 +117,20 @@ class Grafting(unittest.TestCase):
         self.assertEqual(json.dumps(self.snap['nodes'], sort_keys=True), before); self.assertEqual(len(self.snap['nodes']), 7)
 
     def test_the_anchor_is_the_nearest_ancestor_the_tree_holds(self):
-        far = at_rest(); far['nodes'][3] = dict(far['nodes'][3], backendId=-1); far = predict.index_children(far)      # the item is not in this tree: the list above it is
+        far = at_rest(); far['nodes'][3] = dict(far['nodes'][3], backendId=-1); far = predictor_trees.index_children(far)      # the item is not in this tree: the list above it is
         out = self.grafted(far); self.assertEqual([out['_pos'][i]['role'] for i in out['_pos'][2]['childrenIx']], ['listItem', 'listItem', 'listItem'])
         self.assertEqual(out['_pos'][out['_pos'][2]['childrenIx'][-1]]['backendId'], 10)
 
     def test_a_tree_that_holds_no_ancestor_gives_none(self):
         elsewhere = at_rest(); elsewhere['nodes'] = elsewhere['nodes'][:1]; elsewhere['nodes'][0]['childrenIx'] = []
-        self.assertIsNone(self.grafted(predict.index_children(dict(elsewhere, nodes=[dict(elsewhere['nodes'][0], backendId=900)]))))
+        self.assertIsNone(self.grafted(predictor_trees.index_children(dict(elsewhere, nodes=[dict(elsewhere['nodes'][0], backendId=900)]))))
 
     def test_an_event_with_no_focus_tree_gives_none(self):
         self.assertIsNone(focus_tree.graft(self.snap, {k: v for k, v in self.event.items() if k != 'focusTree'}))
 
     def test_a_node_the_tree_already_holds_is_not_grafted_again(self):
         holds = at_rest(extra=[node(7, 'list', '', childrenIx=[8], backendId=13, depth=4), node(8, 'listItem', '', childrenIx=[9], backendId=14, depth=5), node(9, 'link', 'Reading judgments', backendId=15, depth=6)])
-        holds['nodes'][3]['childrenIx'].append(7); holds = predict.index_children(holds)
+        holds['nodes'][3]['childrenIx'].append(7); holds = predictor_trees.index_children(holds)
         out = self.grafted(holds)
         self.assertEqual([n['backendId'] for n in out['nodes'] if n.get('backendId') in (13, 14, 15)], [13, 14, 15])      # once each
         self.assertEqual(len(out['_pos'][7]['childrenIx']), 4)      # and the items it did not hold are its children
@@ -153,7 +156,7 @@ class Grafting(unittest.TestCase):
         self.assertEqual((depth[10], depth[13], depth[14], depth[15], depth[16]), (3, 4, 5, 6, 7))
 
     def test_the_language_of_the_page_is_the_menus(self):
-        snap = at_rest(); snap['nodes'][3]['language'] = 'en-GB'; out = self.grafted(predict.index_children(snap))
+        snap = at_rest(); snap['nodes'][3]['language'] = 'en-GB'; out = self.grafted(predictor_trees.index_children(snap))
         self.assertEqual({n['language'] for n in out['nodes'] if n['ix'] >= focus_tree.GRAFTED_BASE}, {'en-GB'})
 
 
@@ -166,11 +169,11 @@ class TellingTheMove(Predicting):
         return self.predictor.stats['focusEvents'], self.predictor.stats['unresolvedFocus'], self.lost_events()
 
     def test_a_move_whose_node_no_tree_holds_is_told_from_the_graft(self):
-        self.told = []; real = predict.Predictor.move_focus
+        self.told = []; real = Predictor.move_focus
         def spy(this, page, snap, node, *args, **kwargs): self.told.append((node['name'], node['role'], snap['_pos'][snap['_parent'][node['ix']]['ix']]['role'])); return real(this, page, snap, node, *args, **kwargs)
-        predict.Predictor.move_focus = spy
+        Predictor.move_focus = spy
         try: counted = self.told_and_lost(focus_on_sub_link(t=100))
-        finally: predict.Predictor.move_focus = real
+        finally: Predictor.move_focus = real
         self.assertEqual(counted, (1, 0, [(100, 'focusin', 'silent')]))      # the stand-in NVDA says nothing of it: `silent` is its record, and no `no-node` is
         self.assertEqual([told for told in self.told if told[0] == 'Reading judgments'], [('Reading judgments', 'link', 'listItem')])
 
@@ -193,7 +196,7 @@ class TellingTheMove(Predicting):
 def resolve(answers, wait=None):
     """A `focusin` of the link, with the browser's answers given in the order it gives them: the evaluate that finds the element, the one that finds the menu root, and then the rest. `answers` says which are answered and with what."""
     c = reader(); c.on_tree = lambda snap: None; c.target_of = {'s': 't'}; c.url_of = {'t': 'http://x/'}; told = []; c.on_event = told.append
-    if wait: cdp.Resolution.WAIT = wait
+    if wait: Resolution.WAIT = wait
     try:
         c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'payload': json.dumps({'e': 'focusin', 'seq': 3, 'tag': 'a', 'names': ['Reading judgments']})}})
         evaluates = [m for m in c.ws.sent if m['method'] == 'Runtime.evaluate']
@@ -209,7 +212,7 @@ def resolve(answers, wait=None):
             for _ in range(200):
                 if told: break
                 time.sleep(0.01)
-    finally: cdp.Resolution.WAIT = 1.5
+    finally: Resolution.WAIT = 1.5
     return c, told
 
 

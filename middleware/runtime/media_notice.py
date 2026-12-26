@@ -7,7 +7,7 @@ This holds only while the agreement is measured against an older Edge (156): NVD
 (`test_a11_962_media_notice.py` fails then, to say so).
 
 Not reached: a failed video under `aria-disabled` (the tree cannot tell it from a playable one; a playable one under a custom element that is out of the tree and disabled by its `ElementInternals` is taken for failed) or inside `aria-hidden`; a name or description taken from a <label>, `aria-labelledby`, `aria-describedby` or `axName`
-(predict.py `named_on_focus`) of what holds one."""
+(predictor/names.py `named_on_focus`) of what holds one."""
 import re
 
 NOTICE = 'Unable to play media.'

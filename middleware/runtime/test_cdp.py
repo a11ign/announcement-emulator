@@ -4,7 +4,9 @@ import json, shutil, subprocess, threading, time, unittest
 from unittest import mock
 
 import cdp
-import predict
+from resolution import Resolution
+import page_script
+from predictor import matching
 
 
 class FakeSocket:
@@ -105,7 +107,7 @@ console.log(JSON.stringify({focus: told.filter(note => note.e === 'focusin').map
 class AFocusInsideAShadowTree(unittest.TestCase):
     """A11-627: the element was told as the tree's host, a `section` to NVDA, and a move inside the tree was not told."""
     def test_each_move_tells_the_element_itself_once_and_a_key_says_where_it_was_typed(self):
-        out = subprocess.run(['node', '-e', FOCUS_IN_SHADOW_TREES, cdp.LISTENER], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(['node', '-e', FOCUS_IN_SHADOW_TREES, page_script.LISTENER], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
         told = json.loads(out.stdout)
         self.assertEqual(told['focus'], [['first', True, True], ['second', False, True], ['third', False, True], ['host', False, False], ['own', False, False],
@@ -137,7 +139,7 @@ const focus = async (at, event = {}, then = () => {}) => { document.activeElemen
 class AFrameThatTakesTheFocus(unittest.TestCase):
     """A11-627: the frame of a video or an advertisement, with nothing in it to focus, is a Tab stop: the page above hears only the `focusout` of the control before it."""
     def told(self, window):
-        out = subprocess.run(['node', '-e', FOCUS_A_FRAME, cdp.LISTENER, window], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(['node', '-e', FOCUS_A_FRAME, page_script.LISTENER, window], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
         return json.loads(out.stdout)
 
@@ -182,7 +184,7 @@ const blur = async at => { document.activeElement = at; for (const handler of ha
 @unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
 class AFrameOverlayFromAnotherSite(unittest.TestCase):
     def told(self, window='top'):
-        out = subprocess.run(['node', '-e', AN_OVERLAY_FRAME, cdp.LISTENER, window], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(['node', '-e', AN_OVERLAY_FRAME, page_script.LISTENER, window], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
         return json.loads(out.stdout)
 
@@ -216,7 +218,7 @@ console.log(JSON.stringify(told.filter(note => note.e === 'observe').map(note =>
 @unittest.skipUnless(shutil.which('node'), 'needs node to run the page script')
 class TheDialogsOfThePage(unittest.TestCase):
     def told(self, *elements):
-        out = subprocess.run(['node', '-e', THE_DIALOGS, cdp.LISTENER, json.dumps(elements)], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(['node', '-e', THE_DIALOGS, page_script.LISTENER, json.dumps(elements)], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
         return json.loads(out.stdout)[-1]
 
@@ -232,7 +234,7 @@ class TheDialogsOfThePage(unittest.TestCase):
 
 def reports_of_a_link(children, document='html', attributes=None):
     """What the page script tells of a link with these children, as the focus and as a dialog: a text is a string, an element is [tag, attributes, children]."""
-    out = subprocess.run(['node', '-e', FOCUS_A_LINK, cdp.LISTENER, json.dumps(children), document, json.dumps(attributes or {})], capture_output=True, text=True, timeout=60)
+    out = subprocess.run(['node', '-e', FOCUS_A_LINK, page_script.LISTENER, json.dumps(children), document, json.dumps(attributes or {})], capture_output=True, text=True, timeout=60)
     if out.returncode: raise RuntimeError(out.stderr[-2000:])
     return json.loads(out.stdout)
 
@@ -246,7 +248,7 @@ class TheNamesOfAFocusedElement(unittest.TestCase):
     def guessed(self, children, *tree_names):
         """The name of the node taken for a focused link with these children, among links with these names and no focus."""
         links = [{'ix': ix, 'uid': ix, 'role': 'link', 'htmlTag': 'a', 'name': name, 'state': {}} for ix, name in enumerate(tree_names)]
-        return predict.match_focus({'nodes': links, 'focusIx': -1}, reports_of_a_link(children)['focus'])['name']
+        return matching.match_focus({'nodes': links, 'focusIx': -1}, reports_of_a_link(children)['focus'])['name']
 
     def test_a_link_of_pictures_is_guessed_as_its_own_node_and_not_as_the_first_link_with_no_name(self):
         self.assertEqual(self.guessed(self.LOGO, '', 'Wikipedia The Free Encyclopedia'), 'Wikipedia The Free Encyclopedia')
@@ -309,8 +311,8 @@ class WhetherAFocusedElementIsShown(unittest.TestCase):
 class TheListener(unittest.TestCase):
     """The page always notes its changes: the tree comes through this port and from no other place, so there is no switch to turn the notes on (A11-229)."""
     def test_it_notes_a_change_and_has_no_switch_for_it(self):
-        self.assertIn("const tick = why => { if (ticking)", cdp.LISTENER)
-        for gone in ('__TICKS__', '__aeTicksOn', 'ticksOn'): self.assertNotIn(gone, cdp.LISTENER)
+        self.assertIn("const tick = why => { if (ticking)", page_script.LISTENER)
+        for gone in ('__TICKS__', '__aeTicksOn', 'ticksOn'): self.assertNotIn(gone, page_script.LISTENER)
         self.assertFalse(hasattr(cdp, 'TICKS_ON'))
 
     def test_a_page_is_held_until_its_listener_is_in(self):
@@ -331,8 +333,8 @@ class TheListener(unittest.TestCase):
         c._install('s', 't')
         sent = [(m['method'], m['params']) for m in c.ws.sent]
         self.assertIn(('Accessibility.enable', {}), sent)
-        self.assertIn(('Page.addScriptToEvaluateOnNewDocument', {'source': cdp.LISTENER}), sent)
-        self.assertIn(('Runtime.evaluate', {'expression': cdp.LISTENER}), sent)
+        self.assertIn(('Page.addScriptToEvaluateOnNewDocument', {'source': page_script.LISTENER}), sent)
+        self.assertIn(('Runtime.evaluate', {'expression': page_script.LISTENER}), sent)
         c._handle({'method': 'Accessibility.nodesUpdated', 'sessionId': 's', 'params': {'nodes': [{'nodeId': '5'}]}}); c._handle({'method': 'Accessibility.loadComplete', 'sessionId': 's', 'params': {}})
         self.assertEqual((c.hints, c.loaded, c.wanted), ({'s': [[{'nodeId': '5'}]]}, {'s'}, {'s': {'nodesUpdated', 'loadComplete'}}))
 
@@ -441,13 +443,13 @@ class Resolving(unittest.TestCase):
 
     def test_the_event_says_how_the_question_to_the_browser_ended_timeout(self):
         import time
-        cdp.Resolution.WAIT = 0.05
+        Resolution.WAIT = 0.05
         try:
             self.setUp()
             for _ in range(100):
                 if self.told: break
                 time.sleep(0.02)
-        finally: cdp.Resolution.WAIT = 1.5
+        finally: Resolution.WAIT = 1.5
         self.assertEqual(self.told[0]['resolution'], 'timeout')
 
     def test_the_event_says_how_the_question_to_the_browser_ended_failed(self):
@@ -477,22 +479,22 @@ class Resolving(unittest.TestCase):
     def test_an_element_the_browser_leaves_out_of_its_tree_is_told_with_the_browsers_reasons_in_its_order(self):
         for reasons, names in (([{'name': 'notRendered'}, {'name': 'uninteresting'}], ['notRendered', 'uninteresting']), (None, [])):
             ignored = {'backendDOMNodeId': 41, 'ignored': True, **({} if reasons is None else {'ignoredReasons': reasons})}
-            said = cdp.Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': [ignored]})
+            said = Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': [ignored]})
             self.assertEqual(said, {'backendNodeId': 41, 'axIgnored': names})
 
     def test_a_node_the_browser_shows_is_read_though_an_ignored_one_of_the_element_comes_before_it(self):
         nodes = [{'backendDOMNodeId': 41, 'ignored': True}, {'backendDOMNodeId': 41, 'name': {'value': 'Save'}, 'role': {'value': 'button'}}]
-        said = cdp.Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': nodes})
+        said = Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': nodes})
         self.assertEqual((said['axName'], 'axIgnored' in said), ('Save', False))
 
     def test_a_description_is_told_with_what_it_is_from(self):
         nodes = [{'backendDOMNodeId': 41, 'name': {'value': 'Help'}, 'role': {'value': 'button'}, 'description': {'value': 'What the class is'}}]
         for attributes, source in (([ 'aria-describedby', 'tip-3'], 'relatedElement'), (['title', 'What the class is'], 'title'), (None, 'ariaDescription')):
-            said = cdp.Resolution.what_is({'node': {'backendNodeId': 41, **({} if attributes is None else {'attributes': attributes})}}, {'nodes': nodes})
+            said = Resolution.what_is({'node': {'backendNodeId': 41, **({} if attributes is None else {'attributes': attributes})}}, {'nodes': nodes})
             self.assertEqual((said['axDescription'], said['axDescriptionFrom']), ('What the class is', source))
 
     def test_an_element_the_browser_answers_nothing_of_is_told_with_its_node_alone(self):
-        self.assertEqual(cdp.Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': []}), {'backendNodeId': 41})
+        self.assertEqual(Resolution.what_is({'node': {'backendNodeId': 41}}, {'nodes': []}), {'backendNodeId': 41})
 
     def test_an_event_from_an_older_listener_with_no_number_is_told_at_once(self):
         c = reader(); c.on_tree = lambda snap: None; c.target_of = {'s': 't'}; c.url_of = {}; told = []; c.on_event = told.append
@@ -512,13 +514,13 @@ class Resolving(unittest.TestCase):
 
     def test_a_browser_that_does_not_answer_leaves_the_event_as_it_was_after_a_while_and_the_events_behind_it_are_not_held_for_ever(self):
         import time
-        cdp.Resolution.WAIT, cdp.Resolution.LIMIT = 0.05, 0.2      # the key wants a tree that no thread here reads: the move is waited for to the limit (A11-959)
+        Resolution.WAIT, Resolution.LIMIT = 0.05, 0.2      # the key wants a tree that no thread here reads: the move is waited for to the limit (A11-959)
         try:
             self.setUp(); self.binding({'e': 'keydown', 'key': 'a'})
             for _ in range(100):
                 if len(self.told) == 2: break
                 time.sleep(0.02)
-        finally: cdp.Resolution.WAIT, cdp.Resolution.LIMIT = 1.5, 20
+        finally: Resolution.WAIT, Resolution.LIMIT = 1.5, 20
         self.assertEqual([e['e'] for e in self.told], ['focusin', 'keydown']); self.assertNotIn('backendNodeId', self.told[0])
         self.assertEqual(self.c.wanted, {'s': {'focusin', 'keydown'}})
 
@@ -602,7 +604,7 @@ class WhatTheBrowserSays(unittest.TestCase):
         self.assertEqual((c.reads['differing'], c.reads['incremental']), (1, 1))
 
     def test_the_listener_answers_the_probe_incremental_py_asks_and_takes_a_commit(self):
-        for part in ('window.__aeProbe = (baseline, before)', 'window.__aeCommit', 'MutationObserver', 'getBoundingClientRect', 'selectedOptions'): self.assertIn(part, cdp.LISTENER)
+        for part in ('window.__aeProbe = (baseline, before)', 'window.__aeCommit', 'MutationObserver', 'getBoundingClientRect', 'selectedOptions'): self.assertIn(part, page_script.LISTENER)
 
 
 class WaitingForTheFirstTreeOfAPage(unittest.TestCase):
@@ -765,7 +767,7 @@ class WhatTheBrowserStillHasToGive(unittest.TestCase):
 
     def test_an_answer_that_finds_the_browser_gone_tells_the_event_and_raises_nothing(self):
         self.binding({'e': 'focusin', 'seq': 1, 'tag': 'a'})
-        resolution = cdp.Resolution(self.c, 's', {'e': 'focusin', 'seq': 1}, self.c.outbox[0])
+        resolution = Resolution(self.c, 's', {'e': 'focusin', 'seq': 1}, self.c.outbox[0])
         def gone(text): raise OSError('closed')
         self.c.ws.send = gone
         resolution.on_answer('node', {}); resolution.on_answer('ax', {})

@@ -1,0 +1,154 @@
+"""The predictor (predictor.py): a page's states: when one begins and ends, and which of its trees is swept."""
+import math
+from . import clock
+from .trees import scrolled_to, swept_nodes, sweep_key, listed_signature
+from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up
+from .modals import behind_a_modal_dialog, dialog_with_the_focus, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, NO_MODAL_REPORT
+from .quiet import quiet_of, taken_by_the_scroll, not_yet_back, scrolled_on, left_by_a_scroll
+from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus
+
+STATE_QUIET = 1.5      # seconds without a new tree after which the state of a page is taken as complete and swept
+BUSY_HOLD = 10      # seconds a tree being read may hold a state open past its quiet (A11-875): a page that keeps a read wanted would otherwise be swept by the drain alone, and get no late sweep
+LATE_SWEEPS = 1      # how many times a page whose `load` went quiet is swept again because it changed afterwards (A11-609): a page can change without end, and each sweep costs seconds on a real page
+LATE_GROWTH_SWEEPS = 2      # how many more times, after those, it is swept again because it grew: a tree that lists something that no sweep of the load listed (A11-713). A page that is drawn in more than two bursts after its first quiet (walmart.com's assistant button, 4 s after its carousels) was left at the second; a page that only turns over what it shows (a carousel) lists nothing new and is not swept again
+
+
+class PageStates:
+    """A part of `Predictor`: a page's states: when one begins and ends, and which of its trees is swept."""
+    # ---- sweeps
+    def begin_state(self, page, snap, t, trigger):
+        """A new state of the page (a document, a route): the one before it is over, and this one is swept when it is, or when it has been quiet."""
+        self.end_state(page, 'route' if trigger == 'route' else 'document')
+        page.quiet = None      # a later tree is of this state's page, and not of the load's
+        page.state = {'trigger': trigger, 'snap': snap, 't': t, 'seen': self.seen_now(), 'trees': 0, 'fullest': snap, 'last': snap}
+
+    def keep_scrolled_trees(self, page, snap):
+        """Keep, of the trees of the page's `load` read scrolled before the test's first key, the one furthest down (`Page.low`) and one of another depth (`Page.passed`) (A11-909)."""
+        state = page.state
+        loading = state and state['trigger'] == 'load' and not state.get('acted') and not keys_pressed(self.moves_heard, page.uid, state['t'], snap['t'])
+        depth = scrolled_to(snap)
+        if not ((loading or page.quiet) and depth > 0) or behind_a_modal_dialog(snap): return
+        if page.low is None or depth >= scrolled_to(page.low):      # of two at one place the later: it has what the page drew on getting there
+            if page.low is not None and depth != scrolled_to(page.low): page.passed = page.low
+            page.low = snap
+        elif page.passed is None: page.passed = snap
+
+    def dialog_read_from(self, page, snap):
+        """The uid of the dialog that a `load` is read from in `snap`, else None for the page. It is the one that holds the focus (`dialog_with_the_focus`), but for two:
+        one the test's keys may have put the focus in, after NVDA's reads: a key heard on the page before the tree. A tree's `why` does not tell it: a `keyup` is read where no key was pressed (18515).
+        one that is `aria-modal` over a page the tree still holds (18662). This is the fleet's Escape and not NVDA by itself: the worker presses Escape before it reads (`anchorToTop`), which closes such a notice, and the boxes'
+        records then hold the page. A dialog without `aria-modal` stays open after it (18515). A dialog once seen to be modal stays so after the page reports it closed, for the trees that still show it."""
+        dialog = dialog_with_the_focus(snap)
+        if dialog is None or self.key_heard_before(page, snap['t']): return None
+        if not behind_a_modal_dialog(snap):
+            if self.modal_reports.get(page.uid, NO_MODAL_REPORT).holds_focus: page.modal_dialogs.add(dialog['uid'])
+            if dialog['uid'] in page.modal_dialogs: return None
+        return dialog['uid']
+
+    def key_heard_before(self, page, t):
+        """Whether a key was pressed on the page's document before `t`; one of a recording of before, which numbers no page, is of any page."""
+        return any(page.keys_since <= pressed < t for number in (None, page.uid) for pressed in self.key_times.get(number, ()))
+
+    def walked_for(self, page, snap, trigger):
+        """The tree that is walked, and that `Page.swept` knows a sweep by, where `snap` is asked for by `trigger`: a `load` with what the tree read furthest down shows beside it (`with_what_scrolling_shows`), so that
+        a state that lists something only once that is added is not one that was swept without it, and with a button the scroll swaps for another as that other one (`with_swapped_buttons`). A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
+        if trigger != 'load' or behind_a_modal_dialog(snap): return snap
+        dialog = self.dialog_read_from(page, snap)
+        if dialog is not None: return dict(snap, rootedAt=dialog)
+        low = page.low
+        if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
+        walked = with_what_scrolling_shows(with_swapped_buttons(snap, low), low, page.passed)
+        drawn_again = page.at_top is not None and snap['t'] > page.scrolled_at
+        unmet = unmet_walking_up(snap, low, page.at_top) if drawn_again else {}
+        return dict(walked, unmetWalkingUp=unmet) if unmet else walked
+
+    def opened_by_the_keys(self, page, snap):
+        """Whether a tree read for a key shows what the test's own keys opened, and not the page as it loaded: two keys had been pressed when its read began, and it shows something at the focus that the state's last
+        tree did not. The first key's own read is still the page as it loaded (A11-740), and so is a page that only draws late, but a slow read after several Tabs shows the menu they walked into (A11-889). A state with no
+        tree since its first (the count holds that one) is taken as it comes: that read may be all there is of what it loaded."""
+        state = page.state
+        return state['trees'] > 1 and two_keys_pressed(self.moves_heard, page.uid, state['t'], snap['t']) and opened_at_the_focus(snap, state['last'])
+
+    def keep_in_state(self, page, snap):
+        """A loaded tree of the page's state. The state is swept from the last of them, what a page has loaded by the time the test has moved on, unless that is a page behind a modal dialog and the one it would
+        replace is not and the notice opened more than NOTICE_BEFORE_THE_READ_MS after the state began: the page is then still the tree before (A11-606: a notice that opens at the end of the test, as amtrak's and
+        nationwide's do, is not what the fleet's NVDA reads). A notice that opens within that time is open when it reads, and replaces the page as any tree does (A11-686). The fullest tree is kept too, for a sweep that finds next to nothing (`retried`)."""
+        state = page.state
+        state['seen'] = self.seen_now(); state['read_in_flight'] = False; state['trees'] += 1; state['last'] = snap
+        if not KEY_READS.isdisjoint(snap.get('why') or ()): state['key_read'] = True
+        if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
+        began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
+        if state['trigger'] == 'load' and not_the_dialog_s_reading(snap, self.dialog_read_from(page, state['snap']), focused_dialog_uid(state['snap']), began): return
+        if hides_the_page(snap, state['snap'], began): return
+        taken = taken_by_the_scroll(state['snap'], snap) if state['trigger'] == 'load' else frozenset()
+        if taken: state['gone'] = state.get('gone', frozenset()) | taken
+        else: state['snap'] = snap
+
+    def end_state(self, page, ended_by, key_at=math.inf):
+        """The state is over: swept, and the record says what ended it (`document`, `route`, `quiet`, `restart` or `finish`). A `load` that ends quiet with no key heard on its document is one a later tree may open again
+        (`late_tree`, `sweep_at_rest`). One that ends quiet after a key is not: the walk kept the browser busy past the test's first key, and what the page shows by then may be what the test opened (A11-968).
+        `key_at` is the time of a key whose arrival ends the state (`settle_before`): that key is not one that was pressed while the state was open."""
+        state, page.state = page.state, None
+        if not state: return
+        late = state.get('late')
+        made_before = late and sweep_key(self.walked_for(page, state['snap'], state['trigger'])) in page.swept      # a page that changed and changed back lists what it did, and is not swept again: it keeps its one late sweep
+        self.schedule_sweep(page, state['snap'], state['t'], state['trigger'], state, ended_by)
+        if late and not made_before: page.late_sweeps += 1
+        open_to_later_trees = page.quiet if late else not self.key_heard_before(page, key_at)      # a late state's `quiet` was cleared by any key since it opened
+        if state['trigger'] == 'load' and ended_by == 'quiet' and self.sweeps and open_to_later_trees and not (late and made_before):
+            page.quiet = quiet_of(state, self.dialog_read_from(page, state['snap']), page.quiet if late else None)      # a late sweep is the tree a later one is told apart from; a page the test has begun to act on (`page.quiet` cleared) is not swept again (A11-713)
+
+    def late_tree(self, page, snap):
+        """A tree of a page whose `load` went quiet and was swept: the page has changed since (A11-609). What the fleet's NVDA reads is the page some time after it loaded, and a widget that a page draws more than
+        STATE_QUIET after its last change (a feedback form, a consent manager's panel, a late hydration) was in no sweep. A tree that lists something else than the swept one does, and is not a modal dialog that hides
+        the page (one that opened more than NOTICE_BEFORE_THE_READ_MS after the `load`: within it the notice is the page the fleet reads, and opens the state again as any tree does, A11-686), opens the state again, once (LATE_SWEEPS), and then once more for each tree that lists something no sweep of the load listed, up to LATE_GROWTH_SWEEPS (A11-713): when it goes quiet in its turn, or the page is left, it is swept as the page's `load` again and says it is `late`. The first record has been told by then, and stays."""
+        listed = listed_signature(snap)
+        if scrolled_on(page.quiet, snap):
+            page.quiet = page.quiet._replace(below=page.quiet.below | listed, gone=page.quiet.gone | (page.quiet.listed - listed)); return
+        quiet = page.quiet
+        if not_yet_back(quiet, snap): return
+        found = listed | quiet.below
+        if page.late_sweeps >= LATE_SWEEPS + LATE_GROWTH_SWEEPS or (listed == quiet.listed and found <= quiet.ever): return
+        if page.late_sweeps >= LATE_SWEEPS and found <= quiet.ever: return      # after the first, only a page that has grown is swept again: one that lists what a sweep of its load has listed has turned over what it shows, or changed back (A11-713)
+        if not_what_nvda_reads(snap, quiet): return      # (A11-606, A11-686, A11-935)
+        page.state = self.late_state(snap, quiet)
+
+    def late_state(self, snap, quiet):
+        """The state of a `load` that is opened again by `snap`, to be swept as `late`."""
+        return {'trigger': 'load', 'snap': snap, 't': quiet.t, 'seen': self.seen_now(), 'trees': 1, 'fullest': snap, 'last': snap, 'late': {'quietNodes': quiet.nodes}}
+
+    def sweep_at_rest(self, page, snap):
+        """The test's first key has come to a page whose `load` went quiet, and `snap` is the tree before it: what the page rests on, and what NVDA had read by then. It is swept as a late `load` where it lists something
+        other than the last sweep did, the late sweeps used up or not (A11-935: a slider that stops on its second slide after a round was reported on its fourth). Once a document: `quiet` is cleared by the key, and a load
+        that ends after a key sets none (`end_state`, A11-968)."""
+        quiet = page.quiet
+        if quiet and left_by_a_scroll(quiet, snap): snap = quiet.rested      # the page as it last was at rest where it was swept
+        if not quiet or snap is None or listed_signature(snap) == quiet.listed or not_what_nvda_reads(snap, quiet): return      # a late state still open then ends as it would have
+        page.state = None      # a late state still open: this tree is what it came to
+        self.schedule_sweep(page, snap, quiet.t, 'load', self.late_state(snap, quiet), 'key', at_rest=True)
+
+    def seen_now(self):
+        """When the tree in hand came; the clock's time for one that no one dated."""
+        return clock.time.time() if self.arrived is None else self.arrived
+
+    def settle_before(self, page, arrived, read_ms=0, key_at=math.inf):
+        """Before a tree or a key of the page that came at `arrived` is handled: the state that had gone quiet before it is over, as it is when nothing waits to be handled (`main.idle`). Quiet is more than STATE_QUIET from
+        the last tree's arrival to the start of this one's read; a read that was in flight by then, as this tree's own times or an idle moment (`settle_states`) show, holds the state for BUSY_HOLD at most. A predictor that
+        is behind would otherwise find no page quiet, and sweep no load again (A11-959)."""
+        if arrived is None or not page.state: return
+        hold = BUSY_HOLD if page.state.get('read_in_flight') else min(read_ms / 1000, BUSY_HOLD)
+        if arrived - page.state['seen'] - STATE_QUIET > hold: self.end_state(page, 'quiet', key_at)
+
+    def settle_states(self, now, reading=False):
+        """Sweep the states whose page has not changed for STATE_QUIET seconds. While the browser is `reading`, a tree may yet show that a page had not stopped: its state is held, for BUSY_HOLD at most (A11-875)."""
+        for page in self.pages.values():
+            if not page.state: continue
+            quiet = now - page.state['seen']
+            if quiet > STATE_QUIET + (BUSY_HOLD if reading else 0): self.end_state(page, 'quiet')
+            elif reading and quiet > STATE_QUIET: page.state['read_in_flight'] = True
+
+    def sweep_dialog(self, page):
+        """The first tree at or after the page's report of a dialog that has a dialog in it."""
+        if not page.sweep_wanted or page.last is None or page.last['t'] < page.sweep_wanted[1]: return
+        if any(n['role'] in ('dialog', 'alertDialog') for n in page.last['nodes']):
+            self.schedule_sweep(page, page.last, page.last['t'], page.sweep_wanted[0]); page.sweep_wanted = None

@@ -3,7 +3,7 @@ else has it render the node again (`gecko_ia2.cpp`). The trees are the tests' ow
 import copy, json, os, pathlib, subprocess, sys, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import predict
+from predictor import read_again
 from test_replay import DOWNLOADS, HAVE, PYTHON
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,7 +36,7 @@ def tree(*top):
 def clicks(*trees):
     """The uids that say `click` in the last of `trees`, read one after another."""
     kept = [copy.deepcopy(made) for made in trees]
-    for before, after in zip(kept, kept[1:]): predict.keep_read_actions(before, after)
+    for before, after in zip(kept, kept[1:]): read_again.keep_read_actions(before, after)
     return {n['uid'] for n in kept[-1]['nodes'] if n['defaultActionVerb'] == CLICK}
 
 
@@ -70,7 +70,7 @@ class AListenerAddedOrTakenAway(unittest.TestCase):
 
     def test_nothing_but_the_action_is_kept(self):
         before, after = tree(box(name='a')), tree(box(verb=CLICK, name='a', state={'offscreen': True}))
-        predict.keep_read_actions(before, after)
+        read_again.keep_read_actions(before, after)
         self.assertEqual((after['nodes'][1]['defaultActionVerb'], after['nodes'][1]['state']), (NONE, {'offscreen': True}))
 
 
@@ -141,13 +141,14 @@ class TheReadersNodes(unittest.TestCase):
     def test_the_list_of_nodes_it_was_given_is_left_as_it_was(self):
         before, after = tree(box()), tree(box(verb=CLICK))
         given = after['nodes']; as_read = copy.deepcopy(given)
-        predict.keep_read_actions(before, after)
+        read_again.keep_read_actions(before, after)
         self.assertEqual((given, after['nodes'][1]['defaultActionVerb']), (as_read, NONE))
 
 
 SCRIPT = """import copy, json, sys
 sys.path.insert(0, '.')
-import predict
+from predictor import read_again
+from predictor.predictor import Predictor
 
 def read(listener, documents=1, t=1000):
     snap = json.load(open(sys.argv[1]))
@@ -160,7 +161,7 @@ def read(listener, documents=1, t=1000):
 
 def said(*reads):
     records = []
-    predictor = predict.Predictor(records.append, sweeps=True)
+    predictor = Predictor(records.append, sweeps=True)
     for n, snap in enumerate(reads): predictor.on_snapshot(dict(snap, t=1000 + 100 * n))
     predictor.finish()
     return {kind: any('clickable' in json.dumps(r.get('lists' if kind == 'sweep' else 'text')) for r in records if r['kind'] == kind) for kind in ('speech', 'sweep')}

@@ -2,16 +2,16 @@
 that is not written to once it has been handed on."""
 import importlib.util, json, os, tempfile, time, unittest
 
-import cdp
+from resolution import Resolution
 from test_cdp import reader
 
 
 class Waiting(unittest.TestCase):
     def setUp(self):
         self.c = reader(); self.c.on_tree = lambda snap: None; self.c.target_of = {'s': 't'}; self.c.url_of = {'t': 'http://x/'}; self.told = []; self.c.on_event = self.told.append
-        self.wait = cdp.Resolution.WAIT
+        self.wait = Resolution.WAIT
 
-    def tearDown(self): cdp.Resolution.WAIT = self.wait
+    def tearDown(self): Resolution.WAIT = self.wait
 
     def focus(self):
         self.c._handle({'method': 'Runtime.bindingCalled', 'sessionId': 's', 'params': {'name': '__ae', 'executionContextId': 7, 'payload': json.dumps({'e': 'focusin', 'seq': 3, 'tag': 'a', 'names': ['Read more']})}})
@@ -44,19 +44,19 @@ class Waiting(unittest.TestCase):
         self.assertEqual(self.c.outbox[0]['event']['readInFlight'], True)
 
     def test_a_move_that_times_out_says_which_stages_had_answered(self):
-        cdp.Resolution.WAIT = 0.05; self.focus(); self.element()
+        Resolution.WAIT = 0.05; self.focus(); self.element()
         self.until_told()
         self.assertEqual(list(self.told[0]['resolveMs']), ['element']); self.assertEqual(self.told[0]['resolution'], 'timeout')
 
     def test_a_node_that_came_before_the_wait_ended_is_kept_when_the_role_and_name_did_not(self):
-        cdp.Resolution.WAIT = 0.05; self.focus(); self.element()
+        Resolution.WAIT = 0.05; self.focus(); self.element()
         self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
         self.until_told()
         said = self.told[0]
         self.assertEqual((said['backendNodeId'], said['resolution']), (41, 'node')); self.assertNotIn('axName', said); self.assertEqual(list(said['resolveMs']), ['element', 'node'])
 
     def test_an_answer_that_comes_after_the_wait_does_not_write_to_the_event(self):
-        cdp.Resolution.WAIT = 0.05; self.focus(); self.element(); self.until_told()
+        Resolution.WAIT = 0.05; self.focus(); self.element(); self.until_told()
         before = json.dumps(self.told[0], sort_keys=True)
         self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
         self.answer('Accessibility.getPartialAXTree', {'nodes': [{'backendDOMNodeId': 41, 'name': {'value': 'x'}, 'chromeRole': {'value': 110}}]})
@@ -66,7 +66,7 @@ class Waiting(unittest.TestCase):
         self.assertEqual(len(self.told), 1)
 
     def test_a_late_node_after_the_wait_does_not_change_a_move_told_as_it_was(self):
-        cdp.Resolution.WAIT = 0.05; self.focus(); self.until_told()
+        Resolution.WAIT = 0.05; self.focus(); self.until_told()
         self.element(); self.answer('DOM.describeNode', {'node': {'backendNodeId': 41}})
         self.assertNotIn('backendNodeId', self.told[0]); self.assertEqual(self.told[0]['resolution'], 'timeout')
 

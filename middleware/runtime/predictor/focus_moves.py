@@ -1,0 +1,72 @@
+"""The predictor (predictor.py): telling a focus move."""
+from .trees import focus_node, node_of
+from .nvda import placeholder_to_keep
+from .keys import tabbed_to
+from .names import redrawn, drawn_on_focus, named_on_focus, named_when_overridden, described_on_focus
+from .as_at_focus import focused_on, with_number_selected, with_tab_selected, shown_on_focus, not_yet_shut, set_as_at_focus
+from .off_screen import stays_off_screen, focus_geometry
+from .page import SETTLE_MS
+
+PASSED_OVER_IN_BROWSE_MODE = ('article', 'document')      # NVDA takes both for a DOCUMENT and says nothing of the focus of one that is not editable, in browse mode (`virtualBuffers/gecko_ia2.py` `_shouldIgnoreFocus`); an authored `role="article"` is an `article` here too, and is spoken (A11-960)
+
+
+class FocusMoves:
+    """A part of `Predictor`: telling a focus move."""
+    def sampled_focus(self, page, snap, t, final=False):
+        f = focus_node(snap)
+        if page.nvda_focus is not None:
+            if f is snap['nodes'][0]: return      # the browser's focus is still on the document: NVDA's stays where its Tab put it
+            page.nvda_focus = None
+        if f is not None and f['uid'] != page.focus_uid:
+            page.silent_tab = None      # the tree's own focus moved: the move answers for the Tab
+            if not final and self.hold_first_focus(page, snap, t): return
+            held, page.held = page.held, []
+            told = None
+            for held_snap, held_t in [*held, (snap, t)]:      # each focus the trees showed while it was held, in order, as it would have been told one by one
+                node = focus_node(held_snap)
+                if node is not None and node['uid'] != page.focus_uid: told = self.move_focus(page, held_snap, node, held_t)
+            page.focus_sampled = 'told' if told else 'silent'
+        else:
+            page.held = []      # the focus is back where it was: what was held is not the focus any more
+            self.speak('state', t, page, self.node_info(f), lambda: self.doc.settle(acted=True))
+
+    def hold_first_focus(self, page, snap, t):
+        """Whether the tree's focus is the document's first, and is held back for the page's own `focusin`: a tree read for a mutation can come before the page's `focusin` and its Tab, and telling the skip link at once leaves
+        NVDA's override (`tab_from_the_caret`) nothing to act on (A11-797). Where no event comes it is told, with the foci of the trees after it, at the first tree SETTLE_MS after the first that held it, or at the end."""
+        if page.focus_uid != page.root_uid: return False
+        if not page.held or focus_node(page.held[-1][0])['uid'] != focus_node(snap)['uid']: page.held.append((snap, t))
+        return t - page.held[0][1] < SETTLE_MS
+
+    def tell_held_focus(self, page, now_ms=None):
+        """The focus that was held back for an event that did not come (`hold_first_focus`), told with the newest tree: at the end of a run, or once SETTLE_MS have passed with the page quiet."""
+        if not page.held or page.last is None or page.reports_focus: return
+        if now_ms is None or now_ms - page.held[0][1] >= SETTLE_MS: self.sampled_focus(page, page.last, page.held[-1][1], final=True)
+
+    def move_focus(self, page, snap, node, t, in_dialog=False, event=None, diagnostics=None, judged_at=None):
+        """NVDA's own event_gainFocus for `node`, as the focus of `snap`: the newest tree of the page, or an earlier one that still has the element. `event` is the page's `focusin` that told of the move, where it did:
+        what it says of the element once it had the focus (its name, and whether the browser could scroll it to) is what a tree read before the move does not."""
+        self.document_for(page, page.last)      # a sweep may have used the buffer: the one made anew is of the page as it is now
+        name = named_on_focus(snap, node, event) if event is not None or judged_at is None else named_when_overridden(snap, node)
+        if event is not None and event.get('drawn', '') is None: self.stats['drawnUnread'] += 1      # the listener could not look: the move is told over the tree as it was read
+        judged = event or judged_at      # `judged_at`: the time of the browser's own focus move, for a node NVDA's Tab focused that the browser's focus never reached: it has no `focusin` of its own, and the trees around that time say whether the browser could have scrolled to it
+        offscreen = judged is not None and stays_off_screen(page.trees, node, judged)
+        geometry = {'diagnostics': {'focusGeometry': focus_geometry(page.trees, node, event, offscreen)}} if self.report_focus and event is not None else {}
+        if diagnostics and self.report_focus: geometry = {'diagnostics': {**geometry.get('diagnostics', {}), **diagnostics}}
+        tree_at = None if snap is page.last else snap['t']
+        if judged is not None: snap, node = not_yet_shut(page.trees, snap, node, judged)
+        if event is not None: snap, node = set_as_at_focus(page.trees, snap, node, event)
+        focused = focused_on(snap, node, name=name, offscreen=offscreen, described=described_on_focus(node, event), shown=shown_on_focus(event))
+        if event is not None and tabbed_to([h for h in self.moves_heard if h.get('page') == event.get('page')], event['t']): focused = with_number_selected(focused, node['uid'])
+        focused = with_tab_selected(focused, node['uid'])
+        self.read_from(redrawn(focused, node_of(focused, node['uid']), drawn_on_focus(snap, node, event)))
+        if name is not None: node = dict(node, name=name)
+        silent_is_a_stop = event is not None and (bool(event.get('frame')) or node['role'] in PASSED_OVER_IN_BROWSE_MODE)      # a frame's document (A11-627) or a focused article (A11-960): a stop NVDA says nothing on
+        told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **placeholder_to_keep(node), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
+        self.read_from(page.last)
+        page.focus_uid, page.focus_name, page.focus_unknown = node['uid'], name, False
+        if told is not None: page.tab_stop = self.stop_the_page_may_drop(page, told, event)
+        return told
+
+    def tell_move_or_lose_it(self, page, snap, node, e):
+        """The focus move the page's `focusin` `e` told of, to `node`; one that makes no stop is lost as `silent`."""
+        if self.move_focus(page, snap, node, e['t'], in_dialog=bool(e.get('inDialog')), event=e) is None: self.record_lost(e, 'silent')

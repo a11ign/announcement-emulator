@@ -41,14 +41,14 @@ export const EVIDENCE_FIELDS = ["transcript", "structure", "interaction", "obser
 const ms = (t: number, w: Window) => Math.max(0, Math.round(t - w.start));
 const seconds = (t: number, w: Window) => `+${(ms(t, w) / 1000).toFixed(2)}s`;
 
-/** Where the element of a focus move was in the trees the runtime had (predict.py `focus_geometry`, agreement mode only), with each tree's time the test's own. */
+/** Where the element of a focus move was in the trees the runtime had (predictor/off_screen.py `focus_geometry`, agreement mode only), with each tree's time the test's own. */
 function focusGeometry(found: unknown, w: Window): Record<string, unknown> {
   const { before, after, staysOffScreen } = found as { before: { treeAt: number } | null; after: { treeAt: number } | null; staysOffScreen: boolean };
   const side = (tree: { treeAt: number } | null) => { if (!tree) return null; const { treeAt, ...rest } = tree; return { ...rest, treeAtMs: ms(treeAt, w) }; };
   return { before: side(before), after: side(after), staysOffScreen };
 }
 
-/** What the runtime read of each document a test opened (predict.py, agreement mode only). */
+/** What the runtime read of each document a test opened (predictor/page_events.py, agreement mode only). */
 const pageFactsOf = (w: Window, records: RuntimeRecord[]) => records.filter((r) => r.kind === "page-facts").map((r) => {
   const facts: Record<string, unknown> = { atMs: ms(r.t, w), ...r };
   for (const own of ["kind", "t", "page"]) delete facts[own];
@@ -95,7 +95,7 @@ function cutShort(r: RuntimeRecord): CutShort[] {
   });
 }
 
-/** Which trees a sweep was made from, and whether it was made again or found next to nothing (predict.py `describe_tree`, `about_state`, `retried`; A11-606). The sweep's row in the JSON report says all that its record does, a tree's time being the test's own. */
+/** Which trees a sweep was made from, and whether it was made again or found next to nothing (predictor/walks.py `describe_tree`, `about_state`, `retried`; A11-606). The sweep's row in the JSON report says all that its record does, a tree's time being the test's own. */
 const TREE_FIELDS = ["tree", "fullest", "last"] as const, SWEEP_NOTES = ["trees", "endedBy", "retried", "nearlyEmpty", "late", "noticeAfterMs"] as const;
 
 function treeFields(r: RuntimeRecord, w: Window): Record<string, unknown> {
@@ -128,7 +128,7 @@ export function dialogLine(m: DialogMark): string {
   return `dialog ${m.event} ${where}: ${m.name ?? "(unnamed)"}${m.scope === "frame" ? " (in a frame)" : ""}`;
 }
 
-/** The runtime's `lost` records of one test, one for each event (predict.py `report_lost`), added up by address and cause. */
+/** The runtime's `lost` records of one test, one for each event (predictor/lost_events.py `report_lost`), added up by address and cause. */
 function lossesIn(w: Window, records: RuntimeRecord[]): Loss[] {
   const losses = new Map<string, Loss>();
   for (const r of records.filter((record) => record.kind === "lost")) {

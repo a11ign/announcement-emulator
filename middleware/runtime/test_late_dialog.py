@@ -3,7 +3,8 @@ import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor import matching
+from predictor.predictor import Predictor
 from dialog_events import is_dialog_event
 from test_empty_load_sweep import page
 from test_node_loss import StandInNvda
@@ -18,7 +19,7 @@ class TheLateDialog(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
         self.predictor.on_snapshot(page(1, links=3))
         self.t0 = self.predictor.pages[1].last['t']
 
@@ -64,7 +65,7 @@ class TheLateDialog(StandInNvda):
 
     def test_a_report_of_only_the_shared_dialogs_is_no_event_a_test_can_lose(self):
         """As before: `tells_something` is about the old `dialogs` and `errors`, so a page with no tree for such a report is not given a `lost` record."""
-        self.assertFalse(predict.tells_something(observe(1, [shown()], frames=[{'role': 'dialog', 'name': None, 'modal': False}])))
+        self.assertFalse(matching.tells_something(observe(1, [shown()], frames=[{'role': 'dialog', 'name': None, 'modal': False}])))
 
 
 if __name__ == '__main__': unittest.main()

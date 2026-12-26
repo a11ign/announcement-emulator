@@ -9,8 +9,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 PROBE = """import json, sys
 sys.path.insert(0, '.')
-import predict, sweeper
-modules = predict.boot_nvda()
+import sweeper
+from predictor import nvda
+modules = nvda.boot_nvda()
 driver = modules.driver
 import globalVars
 
@@ -32,7 +33,7 @@ def in_the_tree_read_last():
     pn = globalVars.focusObject.IAccessibleObject.pn
     return doc.world.by_ix.get(pn.ix) is pn
 
-session = predict.SnapshotSession(focused)
+session = nvda.SnapshotSession(focused)
 doc = modules.livepage.LivePage(session=session)
 out['onANode'] = said(lambda: doc.settle(moves_focus=True))
 for label, focus_ix in (('noNode', -1), ('cutNode', 9999)):

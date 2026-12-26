@@ -4,7 +4,7 @@ import json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import predict
+from predictor.predictor import Predictor
 from test_node_loss import StandInNvda, node
 from test_replay import HAVE, replay_file
 
@@ -40,7 +40,7 @@ class WalkedOnceUp(StandInNvda):
             forward = {kind: self.forward for kind in ('heading', 'graphic', 'link')} | {'formField': 'fromHere', 'landmark': 'fromHere'}
             return lists, [{'type': kind, 'forward': way, 'prevStop': 'exhausted', 'nextStop': 'exhausted'} for kind, way in forward.items()]
         sys.modules['sweep'].structure_sweep = structure_sweep
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def show(self, depth, *elements, quiet=False):
         self.t += 1000
@@ -131,7 +131,7 @@ class WalkedOnceUp(StandInNvda):
 
 class WhatTheSweeperIsSent(StandInNvda):
     def walked(self, *trees):
-        predictor = predict.Predictor(lambda record: None)
+        predictor = Predictor(lambda record: None)
         for t, (depth, elements) in enumerate(trees, 1): predictor.on_snapshot(page(t * 1000, depth, *elements))
         held = predictor.pages[1]
         return predictor.walked_for(held, held.state['snap'], 'load')

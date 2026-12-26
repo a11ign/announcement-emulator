@@ -1,7 +1,7 @@
 """A11-791 step 3, P4a: a field that a shut box clips, clicked as the test's last act (no tree is read after the move), is `off screen` as the fleet says (18117 on both builds, 18145 on 159)."""
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import predict
+from predictor import off_screen
 from test_round3_tab_stops import button, tree_of
 
 MOVE = {'t': 10, 'backendNodeId': 1}
@@ -9,7 +9,7 @@ MOVE = {'t': 10, 'backendNodeId': 1}
 
 def told(*trees, uid=None):
     node = trees[0]['nodes'][1]
-    return predict.stays_off_screen(list(trees), node if uid is None else dict(node, uid=uid), MOVE)
+    return off_screen.stays_off_screen(list(trees), node if uid is None else dict(node, uid=uid), MOVE)
 
 
 class AClickWithNoTreeAfterIt(unittest.TestCase):
@@ -42,11 +42,11 @@ class AClickWithNoTreeAfterIt(unittest.TestCase):
     def test_a_move_the_browser_named_no_element_for_is_told_the_same(self):
         """A recording of the extension has no DOM node on its events and answers at once, so it has no tree after the move more often."""
         tree = tree_of(button(1, 'Email', clippedBy=7, clippedShut=True), t=1)
-        self.assertTrue(predict.stays_off_screen([tree], tree['nodes'][1], {'t': 10}))
+        self.assertTrue(off_screen.stays_off_screen([tree], tree['nodes'][1], {'t': 10}))
 
     def test_the_geometry_row_says_so_with_no_tree_after(self):
         tree = tree_of(button(1, 'Email', clippedBy=7, clippedShut=True), t=1)
-        row = predict.focus_geometry([tree], tree['nodes'][1], MOVE, True)
+        row = off_screen.focus_geometry([tree], tree['nodes'][1], MOVE, True)
         self.assertIsNone(row['after'])
         self.assertTrue(row['staysOffScreen'])
 

@@ -3,7 +3,8 @@ tests' own."""
 import os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import predict
+from predictor import scrolling
+from predictor.predictor import Predictor
 from test_node_loss import node
 
 HEIGHT = 800
@@ -29,7 +30,7 @@ def buttons(snap): return [n['name'] for n in snap['nodes'] if n['role'] == 'but
 
 class SwappedByTheScroll(unittest.TestCase):
     def walked(self, at_top, scrolled, **over):
-        return predict.with_swapped_buttons(tree(0, *at_top, **over), tree(900, *scrolled, **over))
+        return scrolling.with_swapped_buttons(tree(0, *at_top, **over), tree(900, *scrolled, **over))
 
     def test_it_is_listed_with_the_name_the_scrolled_page_has(self):
         walked = self.walked([AT_TOP], [SCROLLED])
@@ -55,19 +56,19 @@ class SwappedByTheScroll(unittest.TestCase):
 
     def test_one_the_tree_already_has_is_not_put_in_twice(self):
         snap = tree(0, AT_TOP, SCROLLED)
-        self.assertEqual(buttons(predict.with_swapped_buttons(snap, tree(900, SCROLLED))), ['Menu', 'Menu MENU', 'Subscribe'])
+        self.assertEqual(buttons(scrolling.with_swapped_buttons(snap, tree(900, SCROLLED))), ['Menu', 'Menu MENU', 'Subscribe'])
 
     def test_buttons_are_not_paired_where_the_element_holds_more_of_them_than_before(self):
         self.assertEqual(buttons(self.walked([AT_TOP], [(4, 'button', 'Offer'), SCROLLED])), ['Menu', 'Subscribe'])
 
     def test_the_button_that_holds_the_focus_stays(self):
         snap = dict(tree(0, AT_TOP), focusIx=2)
-        self.assertEqual(buttons(predict.with_swapped_buttons(snap, tree(900, SCROLLED))), ['Menu', 'Subscribe'])
+        self.assertEqual(buttons(scrolling.with_swapped_buttons(snap, tree(900, SCROLLED))), ['Menu', 'Subscribe'])
 
     def test_one_is_not_put_in_where_a_sweep_would_not_read_it(self):
         low = tree(900, SCROLLED)
         low['nodes'][2]['ariaHidden'] = 1
-        self.assertEqual(buttons(predict.with_swapped_buttons(tree(0, AT_TOP), low)), ['Menu', 'Subscribe'])
+        self.assertEqual(buttons(scrolling.with_swapped_buttons(tree(0, AT_TOP), low)), ['Menu', 'Subscribe'])
 
     def test_one_that_holds_an_element_the_tree_has_elsewhere_is_not_put_in(self):
         low = tree(900, SCROLLED)
@@ -75,24 +76,24 @@ class SwappedByTheScroll(unittest.TestCase):
         low['nodes'].append(node(4, 'image', 'Logo', backendId=150))
         snap = tree(0, AT_TOP)
         snap['nodes'][-1]['backendId'] = 150
-        self.assertEqual(buttons(predict.with_swapped_buttons(snap, low)), ['Menu', 'Subscribe'])
+        self.assertEqual(buttons(scrolling.with_swapped_buttons(snap, low)), ['Menu', 'Subscribe'])
 
     def test_a_link_to_the_top_inside_the_button_moves_to_the_other(self):
         snap = tree(0, AT_TOP)
         snap['nodes'][2]['childrenIx'] = [4]
         snap['nodes'].append(node(4, 'image', 'Icon', uid='u70', backendId=170))
         snap['topLinks'] = [{'parentIx': 2, 'before': 4, 'nodes': [{'backendId': 500}]}]
-        found, = predict.with_swapped_buttons(snap, tree(900, SCROLLED))['topLinks']
+        found, = scrolling.with_swapped_buttons(snap, tree(900, SCROLLED))['topLinks']
         self.assertEqual((found['parentIx'], found['before']), (2, 2))
 
     def test_a_link_to_the_top_keeps_its_place_beside_a_swapped_button(self):
         snap = dict(tree(0, AT_TOP), topLinks=[{'parentIx': 1, 'before': 2, 'nodes': [{'backendId': 500}]}])
-        swapped = predict.with_swapped_buttons(snap, tree(900, SCROLLED))
+        swapped = scrolling.with_swapped_buttons(snap, tree(900, SCROLLED))
         found, = swapped['topLinks']
         self.assertEqual((swapped['nodes'][found['parentIx']]['uid'], swapped['nodes'][found['before']]['name']), ('header', 'Menu MENU'))
 
     def walked_load(self, at_top, scrolled):
-        predictor = predict.Predictor.__new__(predict.Predictor)
+        predictor = Predictor.__new__(Predictor)
         predictor.dialog_read_from = lambda page, snap: None
         page = type('Page', (), {'low': scrolled, 'passed': None, 'at_top': None, 'scrolled_at': None})()
         return buttons(predictor.walked_for(page, at_top, 'load'))

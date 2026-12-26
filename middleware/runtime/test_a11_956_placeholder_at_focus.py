@@ -1,12 +1,13 @@
 """A11-956: a field whose page removes its placeholder as it takes the focus is not told with that placeholder (18515).
 
 A test types into the field a few milliseconds after the focus, so the move is told from a tree read before the key (A11-791), and here that is a tree read before the focus, which still has the placeholder. The browser's
-part of the tree at the move (`focusTree`) is what says it is gone. Pure tests of predict.py `before_typing` on small trees, and the words of the whole predictor over a recording of hand-made trees."""
+part of the tree at the move (`focusTree`) is what says it is gone. Pure tests of predictor/as_at_focus.py `before_typing` on small trees, and the words of the whole predictor over a recording of hand-made trees."""
 import copy, json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import axtree, predict
+import axtree
+from predictor import as_at_focus
 from test_replay import HAVE, replay_file
 
 FIELD = 7      # the field's DOM node, as the browser numbers it
@@ -32,7 +33,7 @@ def told(focus_tree, **before_node):
     """(the earlier tree, the tree and node that `before_typing` answers with) of a move whose newest tree was read across the typing."""
     before, late = tree(900, 90, **before_node), tree(1000, 300, value='a@b', placeholder='')
     event = {'e': 'focusin', 't': 1000, 'backendNodeId': FIELD, 'tag': 'input', **({'focusTree': focus_tree} if focus_tree is not None else {})}
-    return before, predict.before_typing([before, late], late, late['nodes'][1], event, 1040)
+    return before, as_at_focus.before_typing([before, late], late, late['nodes'][1], event, 1040)
 
 
 class APlaceholderTakenAwayAtTheFocus(unittest.TestCase):
@@ -66,7 +67,7 @@ class LeftAsItWas(unittest.TestCase):
     def test_a_move_told_from_the_newest_tree(self):
         newest = tree(900, 90)
         event = {'e': 'focusin', 't': 1000, 'backendNodeId': FIELD, 'focusTree': at_focus()}
-        self.assertIs(predict.before_typing([newest], newest, newest['nodes'][1], event, 1040)[1], newest['nodes'][1])
+        self.assertIs(as_at_focus.before_typing([newest], newest, newest['nodes'][1], event, 1040)[1], newest['nodes'][1])
 
 
 def converted(seq, t, ms, value=''):

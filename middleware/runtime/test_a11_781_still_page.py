@@ -1,7 +1,7 @@
 """A11-781 step 3: a page that did not scroll cannot have brought a node on screen (18117's `off screen`)."""
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import predict
+from predictor import off_screen
 from test_round3_tab_stops import button, tree_of
 
 VIEW = {'pageX': 0, 'pageY': 0, 'clientWidth': 1920, 'clientHeight': 1080}
@@ -19,7 +19,7 @@ def trees(*, scroll=(0, 0), box=(BOX, BOX), viewports=True, beside=(True, False)
     return out
 
 
-def told(pair): return predict.stays_off_screen(pair, pair[0]['nodes'][1], {'t': 10, 'backendNodeId': 1})
+def told(pair): return off_screen.stays_off_screen(pair, pair[0]['nodes'][1], {'t': 10, 'backendNodeId': 1})
 
 
 class AStillPage(unittest.TestCase):

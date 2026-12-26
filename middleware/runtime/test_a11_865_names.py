@@ -2,7 +2,7 @@
 import os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import predict
+from predictor import names
 from test_a11_809_predicted import LATE, node, tree
 
 
@@ -10,7 +10,7 @@ def named(role, html_tag=None, holds=('button', 'Play'), **state):
     """The name made for a `role` node that holds one part, `(role, name)`."""
     section = dict(node(0, role, kids=[1], **state), **({'htmlTag': html_tag} if html_tag else {}))
     part = node(1, holds[0], holds[1], name_from='contents')
-    return predict.named_on_focus(tree(section, part), section, LATE)
+    return names.named_on_focus(tree(section, part), section, LATE)
 
 
 class ASectionNamedAfterTheFocusMovedOn(unittest.TestCase):

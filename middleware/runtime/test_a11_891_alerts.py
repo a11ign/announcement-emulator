@@ -6,7 +6,10 @@ import os, sys, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import frame_tree, predict
+import frame_tree
+from predictor import trees
+from predictor import page as predictor_page
+from predictor.predictor import Predictor
 from test_replay import HAVE, replay_file
 
 FIXTURES = os.path.join(HERE, 'fixtures', 'a11-891')
@@ -21,23 +24,23 @@ def said(name, cause='alert'): return [r['utterances'] for r in records(name) if
 class TheAlertsOfATree(unittest.TestCase):
     def test_an_alert_the_page_hides_from_a_screen_reader_is_not_one(self):
         nodes = [{'ix': 0, 'uid': 0, 'role': 'rootWebArea', 'childrenIx': [1, 2]}, {'ix': 1, 'uid': 1, 'role': 'alert', 'ariaHidden': 1}, {'ix': 2, 'uid': 2, 'role': 'alert', 'backendId': 9}]
-        self.assertEqual(list(predict.alerts_of({'nodes': nodes, 'focusIx': -1})), [9])
+        self.assertEqual(list(trees.alerts_of({'nodes': nodes, 'focusIx': -1})), [9])
 
     def test_a_frames_nodes_are_told_from_the_pages(self):
-        self.assertEqual(predict.frames_of({'nodes': [{'uid': 3}, {'uid': frame_tree.FRAME_BASE * 2 + 3}]}), {0, 2})
+        self.assertEqual(trees.frames_of({'nodes': [{'uid': 3}, {'uid': frame_tree.FRAME_BASE * 2 + 3}]}), {0, 2})
 
 
 class StandInPage:
     """The predictor's bookkeeping of alerts, without NVDA: `say` stands for what it speaks."""
     def __init__(self):
-        self.page = predict.Page(0); self.spoken = []
+        self.page = predictor_page.Page(0); self.spoken = []
         self.predictor = types.SimpleNamespace(pages={0: self.page}, speak=lambda cause, t, *rest: self.spoken.append(t), node_info=lambda node: None)
 
     def tree(self, t, ms, *alerts):
         nodes = [{'ix': 0, 'uid': 0, 'role': 'rootWebArea', 'childrenIx': list(range(1, len(alerts) + 1))}, *({'ix': i + 1, 'uid': uid, 'role': 'alert'} for i, uid in enumerate(alerts))]
-        predict.Predictor.alert_the_new(self.predictor, self.page, {'t': t, 'ms': ms, 'nodes': nodes, 'focusIx': -1}, t)
+        Predictor.alert_the_new(self.predictor, self.page, {'t': t, 'ms': ms, 'nodes': nodes, 'focusIx': -1}, t)
 
-    def appears(self, t): predict.Predictor.note_alert(self.predictor, {'page': 0, 't': t})
+    def appears(self, t): Predictor.note_alert(self.predictor, {'page': 0, 't': t})
 
 
 class AnAlertThatThePageSawAppear(unittest.TestCase):

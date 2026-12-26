@@ -22,6 +22,7 @@ import import_trace; import_trace.install()      # first, so that an import that
 import argparse, http.server, json, queue, threading, time
 import packed_file
 from sweeper import read_input
+from predictor.clock import is_time
 QUIET = 0.25      # seconds without anything new before a drain takes the queue as complete
 REORDER_WAIT = 0.4      # how long a snapshot is held for the one before it, which was posted first and may arrive second
 END_WAIT = 2      # seconds the runtime is given to end after its input has: with the CHILD_END_WAIT of its own processes (sweeper.py), under the 5 s within which a killed run leaves nothing (A11-871)
@@ -170,7 +171,6 @@ class Feed:
     def error_record(self, where, error, body):
         """The `error` record for what the predictor raised on `body` (a page event or a tree), dated and, when the body names its page, with the page, so that the middleware gives it to the test that was running (A11-656).
         The time is the body's own when that is a number, and otherwise the Feed's clock (a replay gives it the recorded one, so a replay dates the record as the run did)."""
-        from predict import is_time      # here, as predict.py boots NVDA when it is imported
         body = body if isinstance(body, dict) else {}
         t, page, url = body.get('t'), body.get('page'), body.get('url')
         return {'kind': 'error', 't': t if is_time(t) else self.now_ms(), **({'page': page} if type(page) is int else {}), **({'url': url} if isinstance(url, str) else {}), 'where': where, 'message': f'{type(error).__name__}: {error}'}
@@ -232,7 +232,7 @@ class Feed:
 
 class Recording:
     """AE_RECORD: one row for each thing the runtime did, for replay.py. A row is written when the next begins, with what the runtime read from the clock while it did it, for the loop (`clock`) and for the predictor
-    (`predict`: predict.py's own `time.time()`), and with the answers of the browser's side that it asked (`busy`) and the sweeps' results that it took (`taken`). A replay gives each call the same time and the same answers,
+    (`predict`: the predictor's own `time.time()`, predictor/clock.py), and with the answers of the browser's side that it asked (`busy`) and the sweeps' results that it took (`taken`). A replay gives each call the same time and the same answers,
     so what the predictor does is what it did, whatever the machine is doing meanwhile (A11-646). A row of what the browser's side told is the old recording's (`k`, `arrived`, `body`), and `drain` marks one taken in a drain.
     The body is written as it came, before the predictor indexes it.
     A path that ends in `.gz` is packed as it is written (`packed_file.py`, A11-970), and is flushed at a page's end (the row of its `closed` event) and at the drain, so that the file of a run that was killed can be
@@ -275,7 +275,7 @@ class Recording:
 
 
 class RecordedTime:
-    """What predict.py reads `time` as while a run is recorded: the real clock, read through the recording."""
+    """What the predictor reads `time` as (predictor/clock.py) while a run is recorded: the real clock, read through the recording."""
     perf_counter = staticmethod(time.perf_counter)
     def __init__(self, recording): self.time = recording.predict_clock
 
@@ -292,10 +292,11 @@ def main():
     read_input(command, lambda: inbox.put(('cmd', {'cmd': 'quit'}, time.time())), END_WAIT)
     t0 = time.time()
     sweeper = start_sweeper(not args.no_sweeps, inbox)      # before the boot here, so that the two boot side by side
-    import predict      # NVDA's boot: seconds
+    from predictor import clock
+    from predictor.predictor import Predictor
     record = open_recording(args)      # %p: this process's number, for a run with more than one runtime
-    if record: predict.time = RecordedTime(record)
-    predictor = predict.Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper)
+    if record: clock.time = RecordedTime(record)
+    predictor = Predictor(lambda rec: send({'type': 'record', 'rec': rec}), sweeps=not args.no_sweeps, report_focus=args.report_focus, sweep_with=sweeper)
     cdp = None
     finder = browser_finder(args)
     if finder:

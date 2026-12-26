@@ -9,7 +9,9 @@ import os, sys, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import main, predict
+import main
+from predictor import page_states
+from predictor.predictor import Predictor
 from test_a11_935_focused_dialog import window
 from test_empty_load_sweep import page
 from test_node_loss import StandInNvda
@@ -29,7 +31,7 @@ class QuietAndTheFirstKey(StandInNvda):
     def setUp(self):
         super().setUp()
         self.records = []
-        self.predictor = predict.Predictor(self.records.append)
+        self.predictor = Predictor(self.records.append)
 
     def idle(self, seconds_on, busy=False):
         """What the runtime does when nothing has come, `seconds_on` seconds after now. Every sweep that is due is made."""
@@ -49,20 +51,20 @@ class QuietAndTheFirstKey(StandInNvda):
     def test_a_load_that_ends_after_the_first_key_is_not_swept_again_at_the_next(self):
         self.predictor.on_snapshot(page(1, links=5))
         self.press(KEY_AT)
-        self.idle(predict.STATE_QUIET + predict.BUSY_HOLD + 1, busy=True)
+        self.idle(page_states.STATE_QUIET + page_states.BUSY_HOLD + 1, busy=True)
         self.the_walk_opens_a_menu_and_goes_on()
         self.assertEqual(self.loads(), [5])
 
     def test_so_is_one_whose_tree_for_the_key_has_not_come_yet(self):
         self.predictor.on_snapshot(page(1, links=5))
         self.predictor.on_page_event(tab(KEY_AT))
-        self.idle(predict.STATE_QUIET + predict.BUSY_HOLD + 1, busy=True)
+        self.idle(page_states.STATE_QUIET + page_states.BUSY_HOLD + 1, busy=True)
         self.the_walk_opens_a_menu_and_goes_on()
         self.assertEqual(self.loads(), [5])
 
     def test_a_load_that_is_quiet_before_the_first_key_is_the_only_one(self):
         self.predictor.on_snapshot(page(1, links=5))
-        self.idle(predict.STATE_QUIET + 1)
+        self.idle(page_states.STATE_QUIET + 1)
         self.press(KEY_AT)
         self.the_walk_opens_a_menu_and_goes_on()
         self.assertEqual(self.loads(), [5])
@@ -70,7 +72,7 @@ class QuietAndTheFirstKey(StandInNvda):
     def test_a_page_that_changed_after_its_quiet_is_still_swept_from_the_tree_before_the_key(self):
         """A11-935."""
         self.predictor.on_snapshot(page(1, links=5))
-        self.idle(predict.STATE_QUIET + 1)
+        self.idle(page_states.STATE_QUIET + 1)
         self.predictor.on_snapshot(page(1000, links=7))
         self.press(KEY_AT)
         self.predictor.finish()
@@ -80,8 +82,8 @@ class QuietAndTheFirstKey(StandInNvda):
         """A11-959: the predictor is behind, and no idle moment ended the state. The key was pressed before the last tree was read."""
         arrived = time.time()
         self.predictor.on_snapshot(page(1, links=5), arrived=arrived)
-        self.predictor.on_snapshot(page(KEY_AT, links=7), arrived=arrived + predict.STATE_QUIET / 2)
-        self.predictor.on_page_event(tab(KEY_AT - 500), arrived=arrived + 2 * predict.STATE_QUIET + 1)
+        self.predictor.on_snapshot(page(KEY_AT, links=7), arrived=arrived + page_states.STATE_QUIET / 2)
+        self.predictor.on_page_event(tab(KEY_AT - 500), arrived=arrived + 2 * page_states.STATE_QUIET + 1)
         self.predictor.finish()
         self.assertEqual(self.loads(), [7, 5])
 
@@ -90,7 +92,7 @@ class QuietAndTheFirstKey(StandInNvda):
         arrived = time.time()
         self.predictor.on_snapshot(window(1, focus=0), arrived=arrived)
         self.predictor.on_snapshot(window(KEY_AT), arrived=arrived)
-        self.predictor.on_page_event(tab(KEY_AT - 500), arrived=arrived + predict.STATE_QUIET + 1)
+        self.predictor.on_page_event(tab(KEY_AT - 500), arrived=arrived + page_states.STATE_QUIET + 1)
         self.predictor.finish()
         (first, *_) = [r for r in self.records if r['kind'] == 'sweep' and r['trigger'] == 'load']
         self.assertNotIn('dialogOnly', first['tree'])
@@ -101,7 +103,7 @@ class QuietAndTheFirstKey(StandInNvda):
         self.press(KEY_AT)
         self.predictor.restart()
         self.predictor.on_snapshot(page(5000, links=6))
-        self.idle(predict.STATE_QUIET + 1)
+        self.idle(page_states.STATE_QUIET + 1)
         self.predictor.on_snapshot(page(6000, links=8))
         self.predictor.finish()
         self.assertEqual(self.loads(), [5, 6, 8])
@@ -121,7 +123,7 @@ class QuietAndTheFirstKey(StandInNvda):
             snap['nodes'][0] = dict(snap['nodes'][0], uid=1000)
             return snap
         self.predictor.on_snapshot(next_document(5000, 6))
-        self.idle(predict.STATE_QUIET + 1)
+        self.idle(page_states.STATE_QUIET + 1)
         self.predictor.on_snapshot(next_document(6000, 8))
         self.predictor.finish()
         self.assertEqual(self.loads(), [5, 6, 8])

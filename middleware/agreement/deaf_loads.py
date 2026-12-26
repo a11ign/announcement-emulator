@@ -12,6 +12,7 @@ import argparse, collections, itertools, json, os, socket, subprocess, sys, thre
 MIDDLEWARE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(MIDDLEWARE, 'runtime'))
 import cdp
+import page_script
 import devtools
 
 OPEN_LIMIT = 45.0      # seconds the browser has to open, load or close a page: a page the runtime holds and never lets go is not waited for without end
@@ -110,7 +111,7 @@ class Load:
 
     def sends(self, ident, method, params, session):
         """An install command, kept with its number so that its answer is kept too."""
-        listener = method == 'Runtime.evaluate' and params.get('expression') == cdp.LISTENER
+        listener = method == 'Runtime.evaluate' and params.get('expression') == page_script.LISTENER
         if method not in INSTALL_METHODS and not listener: return
         self.sent[ident] = 'the listener' if listener else method
         self._note({'sent': self.sent[ident], 'id': ident, **({'sessionId': session} if session else {})})
