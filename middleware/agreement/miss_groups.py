@@ -236,7 +236,6 @@ def earlier_fixes(expression, repository=REPOSITORY):
     """{'commits': [{sha, ticket, subject}], 'files': [...]} of the `fix(` commits of the predictor whose subject matches, or None where git names none."""
     if not expression: return None
     done = subprocess.run(['git', '-C', repository, 'log', '--no-merges', '--name-only', '--format=%x01%h%x09%s', '--', *only_pages.PREDICTOR_PATHS], capture_output=True, text=True, errors='replace')
-    if done.returncode: return None
     commits, files = [], collections.Counter()
     for block in done.stdout.split('\x01')[1:]:
         head, *names = block.split('\n')
@@ -257,23 +256,26 @@ def is_product(path):
 
 # ---- the open tickets
 
-CHANNELS = {'stop': 'stops', 'link': 'links', 'heading': 'headings', 'landmark': 'landmarks', 'graphic': 'graphics', 'list': 'lists', 'frame': 'frames', 'formField': 'formFields', 'field': 'field', 'typed': 'typed', 'title': 'title'}
-CHANNELS.update({plural: plural for plural in list(CHANNELS.values())})
+CHANNELS = {'stop': 'stops', 'link': 'links', 'heading': 'headings', 'landmark': 'landmarks', 'graphic': 'graphics', 'list': 'lists', 'frame': 'frames', 'formfield': 'formFields', 'field': 'field', 'typed': 'typed', 'title': 'title'}
+CHANNELS.update({plural.lower(): plural for plural in list(CHANNELS.values())})
 CHANNEL = '(?:' + '|'.join(sorted(CHANNELS, key=len, reverse=True)) + ')'
 JOIN = r'(?:\s*,\s*and\s+|\s*,\s*|\s+and\s+)'
-NAMED = re.compile(rf'\b(\d{{5}})\s+({CHANNEL}\s+\d{{1,4}}\b(?:{JOIN}(?:{CHANNEL}\s+)?\d{{1,4}}\b)*)')
+INDEX = r'\d{1,4}(?:\s*[-–]\s*\d{1,4})?\b'      # one, or a range
+ANOTHER = rf'{JOIN}(?:{CHANNEL}\s+)?{INDEX}(?!\s+(?:{CHANNEL}|builds?|units?)\b)'      # not the count in `and 2 links`
+NAMED = re.compile(rf'\b(\d{{5}})\s+({CHANNEL}\s+{INDEX}(?:{ANOTHER})*)', re.IGNORECASE)
 
 
 def named_units(text):
-    """{(port, channel, i)} a ticket names as the tickets do: `18663 headings 17`, `headings 31, links 30` going on from the same page. What stands in brackets is what was said there, and is passed over."""
+    """{(port, channel, i)} a ticket names as the tickets do: `18663 headings 17`, `headings 31, links 30` going on from the same page, `stops 30-33`. What stands in brackets is what was said there, and is passed over,
+    unless it names a port."""
     fewer = 1
-    while fewer: text, fewer = re.subn(r'\([^()]*\)', '', text)
+    while fewer: text, fewer = re.subn(r'\((?![^()]*\b\d{5}\s)[^()]*\)', '', text)
     named = set()
     for port, run in NAMED.findall(text.replace('`', '')):
         channel = None
-        for word, i in re.findall(rf'({CHANNEL}\s+)?(\d+)', run):
-            channel = CHANNELS[word.strip()] if word else channel
-            named.add((int(port), channel, int(i)))
+        for word, first, last in re.findall(rf'({CHANNEL}\s+)?(\d+)(?:\s*[-–]\s*(\d+))?', run, re.IGNORECASE):
+            channel = CHANNELS[word.strip().lower()] if word else channel
+            named.update((int(port), channel, i) for i in range(int(first), int(last or first) + 1))
     return named
 
 
@@ -320,6 +322,9 @@ def fix_lines(fixes):
 def body(group, table):
     ports = ','.join(str(port) for port in sorted({u['port'] for u in group['units'] if u['port']}))
     covered = [mark(c) for c in group['covered']]
+    without = sum(not u['port'] for u in group['units'])
+    pages = [f'- Read only these pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`. No full pass.'] if ports else []
+    if without: pages.append(f'- {without} of the units are on pages with no port of the saved set, which `--only` does not take: read only them. No full pass.')
     return '\n'.join([
         f"# fix(middleware): {group['title']}", '',
         f"Miss group: {group['id']}", *(['', 'Open tickets: ' + '; '.join(covered)] if covered else []), '',
@@ -332,8 +337,7 @@ def body(group, table):
         *fix_lines(group['fixes']), '',
         '## Rules', '',
         "- Read the raw captures and NVDA's source for the rule before you name a cause.",
-        (f'- Read only these pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`. No full pass.' if ports
-         else '- These pages have no port of the saved set: read only them and the guard pages. No full pass.'),
+        *pages,
         '- A unit where the boxes saw a different page is not fixed by a rule: say so in the closing note.',
         '- A rule gets a unit test that fails without it.', '',
         '## Done when', '',
@@ -366,9 +370,13 @@ def summary(found, listed):
     return '\n'.join(lines) + '\n'
 
 
+def one_build_lines(unit):
+    others = ', '.join(f'{verdict} on {build}' for build, verdict in unit['others'].items()) or 'no other build'
+    return [*unit_lines(unit), f"  - missed on {', '.join(unit['missed_on'])}; {others}"]
+
+
 def text_of(found, listed):
-    one = [line for unit in found['one_build'] for line in
-           [*unit_lines(unit), f"  - missed on {', '.join(unit['missed_on'])}; " + (', '.join(f'{verdict} on {build}' for build, verdict in unit['others'].items()) or 'no other build')]]
+    one = [line for unit in found['one_build'] for line in one_build_lines(unit)]
     return '\n'.join([summary(found, listed), *(g['body'] for g in found['groups']), '# Missed on one build', '', *(one or ['None.']), ''])
 
 
@@ -400,7 +408,7 @@ def one_build_of(units, builds, before):
 def check_each_once(groups, units, builds):
     """Every unit missed on every build is in exactly one group."""
     wanted = collections.Counter(key for key, rows in units.items() if missed_on_all(rows, builds))
-    grouped = collections.Counter((u['round'], u['address'], u['channel'], u['i']) for g in groups for u in g['units'])
+    grouped = collections.Counter(key_of(u) for g in groups for u in g['units'])
     if grouped != wanted: raise Refused(f'the groups hold {sum(grouped.values())} units and {sum(wanted.values())} are missed on both builds: nothing is written')
 
 

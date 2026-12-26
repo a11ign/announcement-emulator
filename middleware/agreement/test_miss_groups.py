@@ -82,6 +82,8 @@ class Rules(unittest.TestCase):
             ('both/other-control', 'Visit, button', 'An island, link', False),
             ('both/not-grouped', 'What, edit, blank', 'Search, edit, blank', True),
             ('foresay-only/not-grouped', 'Made up, link', 'Made up, link, more words', True),
+            ('foresay-only/not-grouped', 'Made up, link', 'clickable, Made up, link, more words', True),      # the phrase is not the whole difference
+            ('both/not-grouped', 'One, document, blank', 'Two, document, blank', True),      # the document is on both sides
         )
         for expected, boxes, foresay, same in cases:
             with self.subTest(expected, boxes=boxes, foresay=foresay): self.assertEqual(self.slug(boxes, foresay, same), expected)
@@ -197,7 +199,9 @@ class EarlierFixes(unittest.TestCase):
         commit('feat(a11-3): clickable things', 'emu/feature.ts')
         commit('fix(a11-4): clickable in the docs', 'docs/note.md')
         commit('fix(a11-5): something else', 'emu/other.ts')
-        git('checkout', '-b', 'side'); commit('chore: side', 'emu/side.ts'); git('checkout', 'main'); git('merge', '--no-ff', '-m', 'fix(a11-6): merge of clickable', 'side')
+        git('checkout', '-b', 'side'); commit('chore: side', 'emu/side.ts'); git('checkout', 'main'); commit('chore: here', 'emu/side.ts')
+        subprocess.run(['git', '-C', d, 'merge', 'side'], capture_output=True)      # stops at the conflict, so that the merge commit has a file of its own
+        commit('fix(a11-6): merge of clickable', 'emu/side.ts')
 
     def test_the_fix_commits_of_the_predictor_and_their_product_files(self):
         with tempfile.TemporaryDirectory() as d:
@@ -246,6 +250,11 @@ class Tickets(unittest.TestCase):
         self.assertEqual(marks['foresay-only/clickable'], ['A11-9 names 2 of 3 units'])
         self.assertIn('Open tickets: A11-9 names 2 of 3 units', found['groups'][0]['body'])
 
+    def test_the_forms_a_unit_is_named_in(self):
+        for text, named in (('18001 Stops 30-33', [30, 31, 32, 33]), ('18001 stops 5, 2 builds', [5]), ('Units (18001 stop 3) fail', [3]), ('18001 stops 7 (1, 2) and 9', [7, 9])):
+            with self.subTest(text): self.assertEqual(mg.named_units(text), {(18001, 'stops', i) for i in named})
+        self.assertEqual(mg.named_units('18001 headings 17 and 2 links, 18002 formFields 4'), {(18001, 'headings', 17), (18002, 'formFields', 4)})
+
     def test_no_list_is_said_and_marks_nothing(self):
         with tempfile.TemporaryDirectory() as d:
             out = pass_at(d, self.ROWS)
@@ -263,6 +272,12 @@ class Tickets(unittest.TestCase):
 
 
 class Output(unittest.TestCase):
+    def test_a_page_with_no_port_is_not_left_out_of_the_rules_silently(self):
+        live = [{**r, 'port': None, 'address': 'https://a.example/'} for r in both(1, 'B, link, visited', 'B, link')]
+        self.assertIn('--only 18001`', one(both(0, 'A, link, visited', 'A, link') + live)['body'])
+        self.assertIn('1 of the units are on pages with no port', one(both(0, 'A, link, visited', 'A, link') + live)['body'])
+        self.assertNotIn('dev_loop.sh <out> --only', one(live)['body'])
+
     def test_the_summary_quotes_no_page_and_the_bodies_and_the_json_do(self):
         rows = both(0, 'SECRETWORD, link', 'OTHERSECRET, link', same=False) + [row(1, 'THIRDSECRET, link', 'x, link')]
         with tempfile.TemporaryDirectory() as d:

@@ -534,6 +534,7 @@ class OneReadingHeldBack(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(self.whole_pass(d).returncode, 0)
             linux = self.said(d, 'out', 'pass.json')
+            open(os.path.join(d, 'out', 'miss-groups.md'), 'w').close()      # the Linux pass's, which stays as its pass.json does
             elsewhere = os.path.join(d, 'mac')
             for build in (A, B):
                 os.makedirs(os.path.join(elsewhere, build))
@@ -541,6 +542,7 @@ class OneReadingHeldBack(unittest.TestCase):
             done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), '--score-only', elsewhere, 'devtools-macos'], capture_output=True, text=True, timeout=120, env=kernel_says(d))
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(self.said(d, 'out', 'pass.json'), linux)
+            self.assertTrue(os.path.exists(os.path.join(d, 'out', 'miss-groups.md')))
 
     RECORDING = ('mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json; echo "[]" > test-results/announcement-emulator/records-0.json; '
                  'echo "{}" > "$(echo "$AE_RECORD" | sed s/%p/42/)"')
@@ -619,6 +621,14 @@ class OneReadingHeldBack(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn('the misses were not grouped', done.stderr)
             self.assertEqual(self.grouped_with(d), [os.path.join(d, 'out')])      # no pass before and no list: neither is passed
+
+    def test_a_pass_before_that_cannot_be_told_ends_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.dirname(self.last_full(d)))
+            with open(self.last_full(d), 'w') as f: f.write('not json')
+            done = self.whole_pass(d)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.grouped_with(d), [os.path.join(d, 'out')])
 
     def test_a_pass_of_a_few_pages_or_that_only_scores_groups_nothing(self):
         with tempfile.TemporaryDirectory() as d:
