@@ -108,6 +108,14 @@ LISTENER = r"""(() => {
       return true;
     } catch (x) { return null; }
   };
+  // How many elements of the focused element's own kind (same tag and `role`) are shown as it takes the focus, after the page's own `focus` handlers, where its kind has a position in a set. The tree is read some time
+  // later, when a page that loads more as the focus scrolls it may hold a larger set (predict.py `set_as_at_focus`, A11-991).
+  const IN_SET_TAGS = ['article', 'li', 'option', 'dt'], IN_SET_ROLES = ['article', 'comment', 'listitem', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'tab', 'term', 'treeitem'];
+  const ofKind = el => {
+    const tag = el.localName, role = el.getAttribute('role');
+    if (!IN_SET_TAGS.includes(tag) && !IN_SET_ROLES.includes(role)) return {};
+    try { return {ofKind: [...el.getRootNode().querySelectorAll(CSS.escape(tag))].filter(n => n.getAttribute('role') === role && shown(n)).length}; } catch (x) { return {}; }      // the move is told whatever the count does
+  };
   const onFocus = e => {
     if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
@@ -116,7 +124,7 @@ LISTENER = r"""(() => {
     listen(el.shadowRoot);      // a host that takes the focus itself: a move from it into its tree is not told outside
     for (let n = el; hostOf(n); n = hostOf(n)) listen(n.getRootNode());
     focused.set(++focusSeq, el); if (focused.size > 1024) focused.delete(focused.keys().next().value);
-    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el)});
+    send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el)});
     if (carriedAway(el)) send({e: 'carried', seq: focusSeq});
   };
   // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
