@@ -40,7 +40,7 @@ class Tabs:
         if tab is None: return
         tree = tab['tree']
         if key is not None and not says_the_focus(tree, before): tree = document_the_key_says(page.trees, tab, key)      # only a tree that says where the focus was before the next key decides the stop
-        if tree is not None and page.focus_name is not None: tree = named_while_focused(tree, page.focus_uid, page.focus_name)      # as `name_the_focus` names the page's trees
+        if tree is not None and page.focus_name is not None: tree = named_while_focused(tree, page.focus_uid, page.focus_name, page.focus_stale_before)      # as `name_the_focus` names the page's trees
         node = focus_node(tree) if tree is not None and tree['t'] < before else None
         if node is not None and node is tree['nodes'][0]:
             held = self.take_nvdas_focus(page, tree, tab)
@@ -65,7 +65,7 @@ class Tabs:
             self.stats['untoldTabs'] += 1
             return
         kept = with_no_focus(page.last, page.focus_uid)
-        if page.focus_name is not None: kept = named_while_focused(kept, page.focus_uid, page.focus_name)
+        if page.focus_name is not None: kept = named_while_focused(kept, page.focus_uid, page.focus_name, page.focus_stale_before)
         self.document_for(page, kept)
         self.muted(lambda: (self.doc.refresh(), self.doc.gain_focus()))      # NVDA's object of the focus is made of the tree it was read from: of this one it has no state focused
         node = focus_node(kept)
