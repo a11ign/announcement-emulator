@@ -44,6 +44,32 @@ class APageScrolledAfterItsLoad(StandInNvda):
         self.show(900, 'News', why=['keydown'], quiet=False)
         self.assertEqual(self.swept(), [(False, ['Menu', 'News'])])
 
+    def test_a_page_back_at_the_top_whose_menu_is_not_back_yet_is_not_swept_again(self):
+        """18631: the walk's first Tab finds the page at its top, and the header not yet drawn again."""
+        self.show(0, 'Menu', 'News')
+        self.show(900, 'News', quiet=False)
+        self.show(0, 'News', quiet=False)
+        self.show(0, 'News', why=['keydown'], quiet=False)
+        self.assertEqual(self.swept(), [(False, ['Menu', 'News'])])
+
+    def test_once_the_menu_is_back_what_the_page_drew_late_is_swept(self):
+        self.show(0, 'Menu', 'News')
+        self.show(900, 'News')
+        self.show(0, 'News')
+        self.show(0, 'Menu', 'News', 'Feedback')
+        self.assertEqual(self.swept()[-1], (True, ['Menu', 'News', 'Feedback']))
+
+    def test_a_scroll_before_the_load_is_quiet_does_not_take_the_menu_out_of_it(self):
+        """18689: reads so slow that the walk scrolls before the load has gone quiet."""
+        self.show(0, 'Menu', 'News', quiet=False)
+        self.show(900, 'News')
+        self.assertEqual(self.swept(), [(False, ['Menu', 'News'])])
+
+    def test_what_a_scroll_before_the_load_is_quiet_only_adds_is_in_it(self):
+        self.show(0, 'News', quiet=False)
+        self.show(900, 'News', 'More')
+        self.assertEqual(self.swept(), [(False, ['News', 'More'])])
+
     def test_what_the_page_draws_late_by_itself_is_swept_again(self):
         self.show(0, 'News')
         self.show(0, 'News', 'Feedback')
