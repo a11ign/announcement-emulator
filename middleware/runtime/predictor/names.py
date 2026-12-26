@@ -24,8 +24,8 @@ def named_while_focused(snap, uid, name, stale_before=None):
     before it takes `name`, so that NVDA is not told that the old name came back, and a later one is what the page made of it (A11-1008). A tree where the node has not the focus is as it was read."""
     n = focus_node(snap)
     if n is None or n['uid'] != uid: return snap
-    old = not normal(n.get('name')) if stale_before is None else snap['t'] < stale_before and n.get('name') != name
-    return dict(snap, nodes=[dict(m, name=name) if m is n else m for m in snap['nodes']]) if old else snap
+    takes_name = not normal(n.get('name')) if stale_before is None else snap['t'] < stale_before and n.get('name') != name
+    return dict(snap, nodes=[dict(m, name=name) if m is n else m for m in snap['nodes']]) if takes_name else snap
 
 
 def redrawn(snap, node, drawn):
