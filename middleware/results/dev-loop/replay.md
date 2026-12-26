@@ -48,6 +48,28 @@ This is the check of a fix: the pages it is for, before and after, headed **Thes
 * **The guard** is every other saved page of the replayed recordings (about 15 to a recording), which are replayed anyway. A guard page is compared in the builds whose replayed recordings hold it: the two builds' workers share the pages out differently. `guard-pages.txt` is not added.
 * **Recordings of an `--only` reading** (`only.txt` beside them) are never the whole set (`dev_loop.sh <out> --only <pages> --record`): they are replayed with no flag, `--only <ports>` narrows them, and `--full` is refused.
 
+## Comparing two trees: `compare_replays.py` (A11-1006)
+
+    python3 middleware/agreement/compare_replays.py <base> [<other>] [--recordings <pass>[:<port>,<port>...]]... [--no-plans]
+
+This is how a base is compared with a change over recordings. No worker writes a script of its own for it.
+
+* `<base>` and `<other>` are each a commit or the folder of a checkout, uncommitted and new files included. `<other>` is the script's own checkout when it is not given.
+* `<pass>` is a folder of `$DEV_LOOP_HOME/readings`, or a path; with ports, only the recordings that hold those pages, each one whole. The default is all of `recordings/current`. A11-1001's set is `--recordings pass-42 --recordings pass-a809-1e:18686`.
+* `--no-plans` replays with no sweep plans; else the pass's `sweep-plans.json` is used.
+* For each recording it prints `same` or `DIFFERS`, whether each side was remembered or replayed, and for a difference the units of each port (`links 31`, `speech focus 12`) and the other fields that differ. It ends with the counts. Exit status 0 all the same, 1 some differ, 2 some failed or it was refused.
+* Call it directly. It asks the board for an elastic lease of its own, only when there is something to replay, and starts with the recordings that take longest.
+
+**What an answer is kept by**: every file of `middleware/runtime/`, `emu/`, `q2/` and `q3/` but `test_*.py` and what Python compiled; every file of the build's bundle; the recording; the options of `replay.py`; the sweep plans file; and a format number in the script. The replay runs from a copy of exactly those files of the tree, so a folder left out of the key fails the replay instead of giving an old answer. The caller's `AE_*`, `EMU_*` and `ANNOUNCEMENT_EMULATOR_*` variables are removed. Measured durations (`ms`, `speechMs`, `sweepMs`) are zeroed.
+
+**Never remembered**: a replay that failed, one where a walk was ended by the real clock (`"deadline"`), one that lost a sweep (`stats.failedSweeps`, a sweeper `error` record or a planned sweep's `error`), and one whose bundle or recording changed while it was replayed (that one counts as failed). A `same` on a line that says a sweep failed does not cover that sweep. A recording without the runtime's own clock (no `meta` row) is refused: it does not replay twice the same.
+
+**Where**: `~/.local/share/a11ign/replay-answers/`, readable by its owner alone, never committed (the answers hold third parties' words). Above 2 GB the least recently used are removed. A failed replay's full text is in `<key>.error.txt` there.
+
+**What `same` does not say**: nothing about the browser's side (`cdp.py`, `axtree.py` and the rest of the capture side), which a replay does not run.
+
+**The second server is not used.** As checked on `agents` on 2026-12-26, this host has no way to run a command on `ai-server`: the name does not resolve, it is not in the host's tailnet list, there is no `~/.ssh/config`, and the only private key is the fleet's. What is missing is a login from `agents` to `ai-server` limited to one command (a replay under that host's `atomaut budget`), and a place there for the bundles and the recordings. Access is a person's decision, and nothing was added.
+
 ## The proof
 
 The proof is run on the agents host (16 logical CPUs, 8 cores, 14 jobs in the budget). The reading is recorded at commit `5082996` of this branch; the replays run with the working tree after it, whose capture side is the same (the fingerprint check of `replay_pass.sh` passed: what changed since is `replay.py`, the pass's own tooling and the tests, which are the predictor's side). The pass is named `a646`: the primary set in both builds, 60 pages compared.
