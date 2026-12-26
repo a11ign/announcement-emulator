@@ -6,6 +6,7 @@ from .off_screen import waits_for_scroll
 from .matching import unanswered, match_focus, acts_on_the_focus, of_another_document, held_before, focused_within, grafted_focus
 from .page import NEXT_MOVE, SCROLLING
 from .focus_moves import PASSED_OVER_IN_BROWSE_MODE
+from .tabs import takes_no_focus
 
 
 class Answers:
@@ -51,6 +52,10 @@ class Answers:
             return True
         snap, node = before_typing(page.trees, snap, node, e, typed_after(self.typed, e))      # the test typed into the field before this tree was read: it is told as it was when the typing began (A11-791)
         page.reports_focus = True
+        if takes_no_focus(node) and self.tab_target_of(page, snap, node, e) is None:      # NVDA's focus stays where it was: nothing moves, and there is no scroll to wait for
+            sampled, page.focus_sampled = page.focus_sampled, None
+            if sampled != 'told': self.tell_focus_not_taken(page, e['t'])      # `told`: the tree's own focus made this stop already (`sampled_focus`)
+            return True
         if may_wait and not final and waits_for_scroll(page.trees, node, e): return SCROLLING
         if snap is not page.last: self.stats['earlierTreeFocus'] += 1
         wanted = self.tab_target_of(page, snap, node, e)

@@ -6,6 +6,19 @@ from .matching import says_the_focus, document_the_key_says, of_another_document
 from .page import LATE_FOCUS_MS
 
 
+def takes_no_focus(node):
+    """Whether NVDA's focus stays where it was as the browser's goes to `node`: an `<area>`. The browser focuses one only where the map's image is shown (it is not reached where the image has `display: none`), and the
+    fleet's NVDA+Tab then names the element before, whether the image is named, has no `alt`, `alt=""` or `role="img"` (A11-1007's probe, fleet job fj-20261226T181348Z-152e0a; 18125). Not asked of the buffer's leaf
+    rule (`PN.is_leaf`): with `alt=""` the tree has no image above the area. NVDA drops the focus of an object that neither has nor is under the state focused (NVDAObjects/IAccessible/__init__.py:874 of release-2026.3.2)."""
+    return node is not None and node.get('htmlTag') == 'area'
+
+
+def with_no_focus(snap, uid):
+    """`snap` as it is while the browser's focus is on a node NVDA does not take it to: the node `uid`, which kept NVDA's focus, is the tree's focus and does not have the state focused."""
+    nodes = [dict(n, state={k: v for k, v in n.get('state', {}).items() if k != 'focused'}) for n in snap['nodes']]
+    return dict({k: v for k, v in snap.items() if not k.startswith('_')}, nodes=nodes, focusIx=next(n['ix'] for n in nodes if n['uid'] == uid))
+
+
 class Tabs:
     """A part of `Predictor`: the Tab key."""
     # ---- a Tab that moves the focus to no new element (A11-909)
@@ -43,6 +56,21 @@ class Tabs:
         self.speak('focus', tab['t'], page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, tree_at=None if tree['t'] == page.last['t'] else tree['t'], stop_if_silent=True, **placeholder_to_keep(node))
         self.read_from(page.last)
         if node['uid'] != page.focus_uid: page.focus_uid, page.focus_name = node['uid'], None      # so that the Tab that comes back to the element is a new stop
+
+    def tell_focus_not_taken(self, page, t):
+        """The stop of a Tab to an element NVDA's focus does not follow (`takes_no_focus`): NVDA says nothing, and NVDA+Tab says the element that kept NVDA's focus, without `focused`. No stop where no Tab came before the
+        move (a click). Where the element that had the focus is in the tree no more, nothing is told and it is counted (`untoldTabs`)."""
+        if page.tab_at is None or not 0 <= t - page.tab_at <= LATE_FOCUS_MS: return
+        if page.focus_uid not in {n['uid'] for n in page.last['nodes']}:
+            self.stats['untoldTabs'] += 1
+            return
+        kept = with_no_focus(page.last, page.focus_uid)
+        if page.focus_name is not None: kept = named_while_focused(kept, page.focus_uid, page.focus_name)
+        self.document_for(page, kept)
+        self.muted(lambda: (self.doc.refresh(), self.doc.gain_focus()))      # NVDA's object of the focus is made of the tree it was read from: of this one it has no state focused
+        node = focus_node(kept)
+        self.speak('focus', t, page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, stop_if_silent=True, **placeholder_to_keep(node))
+        self.read_from(page.last)
 
     def take_nvdas_focus(self, page, tree, tab):
         """Gives NVDA the focus it took with the Tab `tab`, which no `focusin` answered, and returns the node of `tree` that has it while the browser's is on the document, or None. NVDA does not send on a Tab it overrides (`_tabOverride`, browseMode.py:2121-2170 of
@@ -109,6 +137,7 @@ class Tabs:
         order = [n['uid'] for n in snap['nodes']]
         before = order.index(node['uid']) < order.index(wanted['uid'])
         if self.move_focus(page, snap, wanted, e['t'], in_dialog=bool(e.get('inDialog')), diagnostics={'tabOverride': {'steppedOver': self.node_info(node)}}, judged_at={'t': e['t']}) is None: return node, False
+        if takes_no_focus(node): return wanted, True      # NVDA does not take the focus the browser gave: the target is the one stop, and nothing is stepped over
         if not before: return node, False
         page.focus_sampled = 'told'; page.stepped_over = (snap, node, e)
         return wanted, True

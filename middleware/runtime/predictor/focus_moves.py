@@ -5,6 +5,7 @@ from .keys import tabbed_to
 from .names import redrawn, drawn_on_focus, named_on_focus, named_when_overridden, described_on_focus
 from .as_at_focus import focused_on, with_number_selected, with_tab_selected, shown_on_focus, not_yet_shut, set_as_at_focus
 from .off_screen import stays_off_screen, focus_geometry
+from .tabs import takes_no_focus
 from .page import SETTLE_MS
 
 PASSED_OVER_IN_BROWSE_MODE = ('article', 'document')      # NVDA takes both for a DOCUMENT and says nothing of the focus of one that is not editable, in browse mode (`virtualBuffers/gecko_ia2.py` `_shouldIgnoreFocus`); an authored `role="article"` is an `article` here too, and is spoken (A11-960)
@@ -17,18 +18,30 @@ class FocusMoves:
         if page.nvda_focus is not None:
             if f is snap['nodes'][0]: return      # the browser's focus is still on the document: NVDA's stays where its Tab put it
             page.nvda_focus = None
+        if takes_no_focus(f):      # NVDA's focus stays where it was, which may be a focus still held back. A Tab no `focusin` told is told here, once: later trees show the focus there still
+            self.tell_in_turn(page, page.held)
+            tab, page.silent_tab, page.held = page.silent_tab, None, []
+            if tab is not None:
+                self.tell_focus_not_taken(page, tab['t'])
+                page.focus_sampled = 'told'      # a `focusin` that comes for it later is this stop
+            return
         if f is not None and f['uid'] != page.focus_uid:
             page.silent_tab = None      # the tree's own focus moved: the move answers for the Tab
             if not final and self.hold_first_focus(page, snap, t): return
             held, page.held = page.held, []
-            told = None
-            for held_snap, held_t in [*held, (snap, t)]:      # each focus the trees showed while it was held, in order, as it would have been told one by one
-                node = focus_node(held_snap)
-                if node is not None and node['uid'] != page.focus_uid: told = self.move_focus(page, held_snap, node, held_t)
+            told = self.tell_in_turn(page, [*held, (snap, t)])
             page.focus_sampled = 'told' if told else 'silent'
         else:
             page.held = []      # the focus is back where it was: what was held is not the focus any more
             self.speak('state', t, page, self.node_info(f), lambda: self.doc.settle(acted=True))
+
+    def tell_in_turn(self, page, foci):
+        """Each focus the trees showed while it was held, in order, as it would have been told one by one. `foci`: (tree, time) pairs. Returns what the last move told."""
+        told = None
+        for snap, t in foci:
+            node = focus_node(snap)
+            if node is not None and node['uid'] != page.focus_uid: told = self.move_focus(page, snap, node, t)
+        return told
 
     def hold_first_focus(self, page, snap, t):
         """Whether the tree's focus is the document's first, and is held back for the page's own `focusin`: a tree read for a mutation can come before the page's `focusin` and its Tab, and telling the skip link at once leaves
