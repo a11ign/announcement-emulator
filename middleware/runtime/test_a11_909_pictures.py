@@ -1,7 +1,7 @@
 """A11-909: two pictures the fleet's NVDA reads otherwise than Foresay did. An image with an image map is one graphic with its name, and none of its areas is in the buffer (18105, 18125). An unnamed `<svg>` that is all a
 link holds is a graphic of no text in it (18180): its graphics list has `graphic, link`.
 
-The buffer is built by the stand-in alone, from trees made by hand: no NVDA. `WithNvda` puts the focus on an area with NVDA, and is skipped without it."""
+The buffer is built by the stand-in alone, from trees made by hand: no NVDA. `WithNvda` puts the focus on an area with NVDA, and is skipped without it. An area takes no focus (A11-1007, test_a11_1007_focus.py)."""
 import json, os, pathlib, subprocess, sys, unittest
 
 from test_replay import DOWNLOADS, HAVE, PYTHON
@@ -135,18 +135,14 @@ predictor.on_snapshot(dict(top, focusIx=0))
 predictor.on_page_event(dict(there, e='focusin', t=top['t'] + 1001))
 predictor.on_snapshot(dict(top, focusIx=area['ix'], t=top['t'] + 1100, seq=top['seq'] + 1))
 predictor.finish()
-print(json.dumps({'said': [r['text'] for r in records if r['kind'] == 'speech' and r['cause'] == 'focus'], 'index': predictor.doc.obj(area['ix']).IAccessibleObject.indexInParent}))"""
+print(json.dumps({'index': predictor.doc.obj(area['ix']).IAccessibleObject.indexInParent}))"""
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")
 class WithNvda(unittest.TestCase):
-    def test_an_area_that_takes_the_focus_is_still_found_and_told(self):
+    def test_asking_where_an_area_of_a_named_map_is_does_not_fail(self):
         out = subprocess.run([str(PYTHON), '-I', '-c', FOCUS_ON_AN_AREA], cwd=HERE, capture_output=True, text=True, timeout=300, env={**os.environ, 'EMU_DOWNLOADS': str(DOWNLOADS)})
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])
-        found = json.loads(out.stdout.splitlines()[-1])
-        self.assertEqual(len(found['said']), 1, found)
-        self.assertIn('North, link', found['said'][0])
-        self.assertEqual(found['index'], -1)      # it is in no node's children, and asking where it is does not fail
-
+        self.assertEqual(json.loads(out.stdout.splitlines()[-1])['index'], -1)      # it is in no node's children
 
 if __name__ == '__main__': unittest.main()
