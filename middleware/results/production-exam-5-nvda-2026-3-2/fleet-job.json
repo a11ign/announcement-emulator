@@ -206,6 +206,42 @@
      }
     }
    }
+  },
+  {
+   "job": "fj-20261226T093516Z-06fcb1",
+   "label": "A11-992",
+   "submittedAt": "2026-12-26T09:35:16.111Z",
+   "names": {
+    "http://capture-host:18686/": {
+     "1": "capture-host-18686-cce2d616.f1.json"
+    }
+   },
+   "servedBy": {
+    "http://capture-host:18686/": {
+     "1": {
+      "commit": "0076343176dd797feed7313aa2cb014f2509a3d0",
+      "served": "994ce4ad912cc200d1276d72b452509a938c14cebb36664c5f16081aeacbd354"
+     }
+    }
+   }
+  },
+  {
+   "job": "fj-20261226T095205Z-39157e",
+   "label": "A11-992",
+   "submittedAt": "2026-12-26T09:52:05.913Z",
+   "names": {
+    "http://capture-host:18686/": {
+     "2": "capture-host-18686-cce2d616.f2.json"
+    }
+   },
+   "servedBy": {
+    "http://capture-host:18686/": {
+     "2": {
+      "commit": "0076343176dd797feed7313aa2cb014f2509a3d0",
+      "served": "994ce4ad912cc200d1276d72b452509a938c14cebb36664c5f16081aeacbd354"
+     }
+    }
+   }
   }
  ]
 }
