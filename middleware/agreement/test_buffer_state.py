@@ -11,10 +11,13 @@ FRESH = {'event': 'browseBufferFresh'}
 SWEEP = {'event': 'sweep'}
 
 
-def refreshed(**values): return {'event': 'browseBufferRefreshed', 'refreshed': True, **values}
+def refreshed(**values): return {'event': 'browseBufferRefreshed', 'refreshed': True, 'documentReplaced': False, **values}
 
 
-def state(*marks): return bs.buffer_state({'capture': {'diagnostics': list(marks)}})
+UNSAID = {'event': 'browseBufferRefreshed', 'refreshed': True}
+
+
+def state(*marks, protocol=54): return bs.buffer_state({'capture': {'diagnostics': list(marks), 'environment': {'captureProtocol': protocol}}})
 
 
 class BufferState(unittest.TestCase):
@@ -24,6 +27,11 @@ class BufferState(unittest.TestCase):
     def test_anything_else_the_worker_says_of_the_buffer_is_no_rebuild(self):
         for mark in (FRESH, refreshed(refreshed=False), refreshed(documentReplaced=True), refreshed(documentReplaced=None), {'event': 'browseBufferRefreshSkipped', 'refreshed': False}, {'event': 'browseBufferRefreshFailed'}):
             self.assertEqual(state(mark, SWEEP), bs.NOT_REBUILT, mark)
+
+    def test_a_mark_that_does_not_say_whether_the_document_was_replaced(self):
+        self.assertEqual(state(UNSAID, SWEEP, protocol=53), bs.REBUILT)      # that worker has no such field
+        for protocol in (54, None):
+            self.assertEqual(state(UNSAID, SWEEP, protocol=protocol), bs.NOT_REBUILT, protocol)
 
     def test_the_last_mark_before_the_sweep_counts(self):
         self.assertEqual(state(refreshed(), FRESH, SWEEP), bs.NOT_REBUILT)

@@ -18,7 +18,7 @@ def setUpModule(): NO_SHAPES.start()
 def tearDownModule(): NO_SHAPES.stop()
 
 
-REBUILT = ({'event': 'browseBufferRefreshed', 'refreshed': True}, {'event': 'sweep'})
+REBUILT = ({'event': 'browseBufferRefreshed', 'refreshed': True, 'documentReplaced': False}, {'event': 'sweep'})
 LOADED = ({'event': 'pageLoaded'}, *REBUILT)
 NO_EVENT = 'CDP: no Page.loadEventFired within 30000ms'
 TIMED_OUT = ({'event': 'pageLoadTimedOut', 'error': NO_EVENT}, *REBUILT)

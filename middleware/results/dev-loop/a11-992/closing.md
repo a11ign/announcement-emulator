@@ -13,7 +13,8 @@ The ticket closes with the first two settled, by its Decisions entry ["Decisions
 ## The rule and the captures
 
 `buffer_state.py` says whether a record shows that NVDA's buffer was rebuilt before the first sweep, and `recapture_verdict.py` voids a capture that does not. The rule was committed in `0076343` (09:33:54Z), before the first job was submitted (09:35:16Z, 2026-12-26).
-After the diff review it was made stricter in one case (a worker that could not tell whether the key replaced the document). No capture here has that field, so no verdict moved.
+After the diff review and the pull request's review it was made stricter: a rebuild counts only where `documentReplaced` is false, or where the field is absent and the worker's capture protocol is before 54, the first that writes it.
+Every capture here is protocol 52, so no verdict moved.
 
 Worker code `e0750baae1d7c498`, capture protocol 52, NVDA 2026.3.2, Edge 156.0.4314.42, Windows 26300.9711; `--passes 2 --steps 600 --probe typing,dialog` (the second-try jobs: one pass or two).
 
