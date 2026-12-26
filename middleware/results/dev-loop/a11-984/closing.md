@@ -23,7 +23,7 @@ document, and nothing covered a frame of the page's own origin, which has no tar
 
 * As a page's listener goes in, each frame it already has is asked whether it can be heard (`_check_frames`), and so is each that loads a document afterwards (`Page.frameStoppedLoading`).
 * A frame of another site is a target of its own, and the same holds of the frames it already has: they are asked too. The test makes this one; 18104 has none.
-* A frame that is not heard is cured and asked again; after `LISTEN_TRIES` it is said on stderr. A frame that runs no listener at all (a sandbox without `allow-scripts`) is let be.
+* A frame that is not heard is cured and asked again; after `LISTEN_TRIES` it is said on stderr. A frame that runs no listener at all (a sandbox without `allow-scripts`) has nothing to cure, and is said once, at once.
 
 ## Readings after
 
@@ -38,7 +38,7 @@ document, and nothing covered a frame of the page's own origin, which has no tar
 
 No guard page (18113, 18137, 18179, 18502, 18510, 18609) lost a unit in any of them. No line saying a page or frame could not be listened on was found in the logs of the readings with the fix.
 
-The stress shape with the fix was read with `cdp.py` as it was before two checks of one document were merged into one (`checking`) and before the frames of another site's own frames were asked. Only the last pass ran the final `cdp.py`.
+The stress shape with the fix was read with `cdp.py` as it was before two checks of one document were merged into one (`checking`) and before the frames of another site's own frames were asked. Only the last pass ran those two changes; after it, one more changed what is printed for a frame that runs no listener (18104 has none).
 
 ## Not established, and not checked
 

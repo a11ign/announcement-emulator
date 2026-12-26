@@ -122,7 +122,7 @@ LISTENER = r"""(() => {
   // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
   // Tab often comes first, and moves the track again. So it is looked at here, in the page: the inline `transform` of what has one is noted as Tab is pressed, and compared as the element takes the focus, by when the
   // page's `focus` handlers have run (a `focusin` handler's move comes too late to be seen). A transform that glides (`getAnimations`) has not moved anything yet, and neither does a scroll of the browser's own, which
-  // changes none. No listener of its own: two more, on `focus` and `focusin`, lost 18104's framed video the telling of its own focus.
+  // changes none. No listener of its own: the runtime's one for `focusin` is enough. (Two more once seemed to lose 18104's framed video its focus; the frame was lost without them too, having been made before this script was set to run in it: `_check_frames`, A11-984.)
   const above = el => { const out = []; for (let n = el; (n = n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
   let noted = null;      // element -> its inline transform at the last Tab
   const noteTransforms = () => { try { noted = new WeakMap([...document.querySelectorAll('[style*="transform"]')].map(n => [n, n.style.transform])); } catch (x) {} };
@@ -865,8 +865,9 @@ class Cdp(Devtools):
             self.heard_answers.discard(number)
             state = (message.get('result') or {}).get('result', {}).get('value') or 'unlistened'
             if state == 'asked': state = 'unbound'      # the frame made the call, and it did not come here: what it calls is not the browser's binding
-            if 'error' in message or heard or state == 'mute': return self.checking.discard((session, context))      # `mute`: the frame runs no listener, and never did: nothing was lost
-            if tries == 0: return print(f'a page or frame could not be listened on, and what it does is not heard: {state}', file=sys.stderr)
+            if 'error' in message or heard: return self.checking.discard((session, context))
+            if tries == 0 or state == 'mute':      # `mute`: the frame runs no listener, so there is none to cure; what it does is not heard all the same
+                return print(f'a page or frame could not be listened on, and what it does is not heard: {state}', file=sys.stderr)
             try: self._cure(session, context, state)
             except (OSError, ConnectionError): return      # the browser has gone
             self._ask_heard(session, context, tries - 1)

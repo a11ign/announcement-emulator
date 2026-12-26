@@ -142,9 +142,9 @@ class AFramedDocumentThatIsNotHeard(unittest.TestCase):
         self.assert_heard('own-dispatch')
         self.assertEqual(self.observed_in_the_frame(), 1)
 
-    def test_a_frame_that_runs_no_listener_is_left_alone(self):
+    def test_a_frame_that_runs_no_listener_is_said_once_and_not_cured(self):
         walk, err = self.heard('no-scripts')
-        self.assertEqual(err, '')
+        self.assertEqual(err, 'a page or frame could not be listened on, and what it does is not heard: mute\n')
         self.assertEqual(self.observed_in_the_frame(), 0)
 
     def observed_in_the_frame(self): return sum(e['e'] == 'observe' and '/frame/' in e['url'] for e in self.all_events)
