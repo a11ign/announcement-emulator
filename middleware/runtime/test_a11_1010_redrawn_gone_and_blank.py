@@ -13,7 +13,7 @@ import axtree, node_facts
 import sweeper
 from predictor.predictor import Predictor
 from predictor.scrolling import redrawn_banner, with_what_scrolling_shows
-from test_node_loss import node
+from test_node_loss import StandInNvda, node
 
 DEPTH, HEIGHT = 900, 800
 
@@ -104,13 +104,6 @@ class TheBannerAScrollRedraws(unittest.TestCase):
         at_top, low = page(0, COMPACT, *BODY, t=100), page(DEPTH, COMPACT, *BODY, t=500)
         self.assertIsNone(redrawn_banner(page(0, TALL, *BODY, t=900), low, at_top))
 
-    def test_the_load_s_tree_carries_it(self):
-        predictor = Predictor(lambda record: None)
-        for t, (depth, banner) in enumerate(((0, TALL), (DEPTH // 2, COMPACT), (DEPTH, COMPACT), (0, TALL)), 1): predictor.on_snapshot(page(depth, banner, *BODY, t=t * 1000))
-        held = predictor.pages[1]
-        walked = predictor.walked_for(held, held.state['snap'], 'load')
-        self.assertEqual(sorted(walked['redrawnBanner']['kinds']), ['formField', 'graphic'])
-
 
 ROLES_LISTED = {'headings': ('heading', ('heading',)), 'links': ('link', ('link',)), 'graphics': ('graphic', ('image',)), 'formFields': ('formField', ('button',))}
 
@@ -193,6 +186,18 @@ class AnElementThePageTookAway(unittest.TestCase):
         wrapper = el(33, 'paragraph', 100, SIGN_IN, window=True)
         at_top, snap = page(0, MAIN, SIGN_IN, t=100), page(0, MAIN, t=900)
         self.assertEqual(shown(at_top, snap, page(DEPTH, MAIN, wrapper, t=500)), ['main', 'Story', 'paragraph'])
+
+
+# ---- the tree a load is walked from
+
+class WhatIsWalked(StandInNvda):
+    """The predictor's own tree of a `load`, with NVDA's side stood in for."""
+    def test_the_load_s_tree_carries_it(self):
+        predictor = Predictor(lambda record: None)
+        for t, (depth, banner) in enumerate(((0, TALL), (DEPTH // 2, COMPACT), (DEPTH, COMPACT), (0, TALL)), 1): predictor.on_snapshot(page(depth, banner, *BODY, t=t * 1000))
+        held = predictor.pages[1]
+        walked = predictor.walked_for(held, held.state['snap'], 'load')
+        self.assertEqual(sorted(walked['redrawnBanner']['kinds']), ['formField', 'graphic'])
 
     def test_the_load_s_tree_leaves_it_out(self):
         predictor = Predictor(lambda record: None)
