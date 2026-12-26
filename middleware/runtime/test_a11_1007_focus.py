@@ -59,7 +59,7 @@ class AnElementThatArrivesWithTheFocus(unittest.TestCase):
         self.assertFalse(self.waits([snap(1, MENU)], shown=False))
 
 
-class Speaking(Telling):
+class Voiced(Telling):
     """`Telling`, where NVDA given the focus says the node's name, and `off screen` where the tree it is read from has it so."""
     def setUp(self):
         super().setUp()
@@ -76,7 +76,7 @@ class Speaking(Telling):
     def said(self): return [(r['t'], r['utterances'], r['repeatFocus']) for r in self.records if r['kind'] == 'speech' and r['cause'] == 'focus']
 
 
-class TheStopOfAnElementThatArrives(Speaking):
+class TheStopOfAnElementThatArrives(Voiced):
     def test_it_is_held_and_told_off_screen_by_the_tree_after(self):
         self.predictor.on_snapshot(snap(1))
         self.hear(tab(1000), menu_focus(1001, shown=False))
@@ -110,7 +110,7 @@ def mapped(t, focused=None, name='Map of states'): return snap(t, BUTTON, NEXT, 
 def to(t, ix, name, tag): return focus(t, tag=tag, names=[name], backendNodeId=ix)
 
 
-class AnAreaOfAPictureThatIsALeaf(Speaking):
+class AnAreaOfAPictureThatIsALeaf(Voiced):
     def test_each_tab_to_one_is_a_silent_stop_that_says_the_element_before(self):
         self.run_page(mapped(1), tab(10), to(11, 3, 'Visit', 'button'), mapped(20, focused=3),
                       tab(1000), to(1001, 6, 'North', 'area'), mapped(1200, focused=6),
@@ -156,6 +156,10 @@ class AnAreaOfAPictureThatIsALeaf(Speaking):
     def test_the_trees_own_focus_on_one_is_the_stop_of_the_tab_once(self):
         self.run_page(mapped(1), tab(1000), mapped(1100, focused=6), mapped(1200, focused=6))
         self.assertEqual(self.said(), [(1000, [], 'Courses')])
+
+    def test_a_first_focus_still_held_back_is_told_before_the_trees_focus_moves_to_one(self):
+        self.run_page(mapped(1), mapped(100, focused=3), mapped(150, focused=6))
+        self.assertEqual(self.said(), [(100, ['Visit, focused'], 'Visit, focused')])
 
     def test_the_trees_own_focus_on_one_with_no_tab_says_nothing(self):
         self.run_page(mapped(1), mapped(1100, focused=6))
