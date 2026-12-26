@@ -96,9 +96,10 @@ class AFramedDocumentThatIsNotHeard(unittest.TestCase):
             if 'skip' in got: self.skipTest(got['skip'])
 
         def go(): node.stdin.write('go\n'); node.stdin.flush()
-        send = cdp.Cdp._send
+        send, noting = cdp.Cdp._send, []      # `noting`: the scripts sent that note their listeners, which `deaf` and `replaced` need to take them off
         def without_it(self, method, params=None, session=None):
             if bare and method == 'Page.addScriptToEvaluateOnNewDocument': params = {'source': 'if (window === window.top) {' + params['source'] + '}'}
+            if KEEP in (params or {}).get('source', ''): noting.append(method)
             return send(self, method, params, session)
         with mock.patch.object(frame_listening, 'LISTENER', KEEP + ';\n' + page_script.LISTENER), mock.patch.object(cdp.Cdp, '_send', without_it), contextlib.redirect_stderr(err):
             step()
@@ -108,6 +109,7 @@ class AFramedDocumentThatIsNotHeard(unittest.TestCase):
                 go(); step(); walk = events[at:]
                 go(); node.wait(timeout=30)
             finally: connection.stop()
+        self.assertTrue(noting, 'the runtime did not put in the script that notes its listeners: the patch of `LISTENER` is not where it is read')
         self.all_events = events
         return walk, err.getvalue()
 
