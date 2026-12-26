@@ -7,7 +7,7 @@ event (`focusTree`): `capture` makes it from the browser's answers, and `graft` 
 Nothing here reads a page. The tree it makes is the converter's own (`axtree.Converter`), with the DOM of what the browser described in place of a snapshot of the page: tags and attributes, and no boxes or styles."""
 import zlib
 
-import axtree
+import axtree, page_dom
 from frame_tree import RELATIONS
 from predictor.trees import index_children
 
@@ -27,8 +27,8 @@ def menu_root_expression(seq, listener='window.__aeFocused'):
     return f'(function () {{ var e = {listener} && {listener}.get({seq}); return e && ((e.parentElement && e.parentElement.closest("{MENU_ROOT}")) || e); }})()'
 
 
-class Described(axtree.Dom):
-    """The elements of a `DOM.describeNode` answer (depth -1) by backend id, shaped as `axtree.Dom` gives them: tag, attributes, parent and children, and no box or style."""
+class Described(page_dom.Dom):
+    """The elements of a `DOM.describeNode` answer (depth -1) by backend id, shaped as `page_dom.Dom` gives them: tag, attributes, parent and children, and no box or style."""
     partial = True
     def __init__(self, described):
         self.by_backend = {}; self.frame_of_owner = {}; self.elements = []; self.shadowed = False

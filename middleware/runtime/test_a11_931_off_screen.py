@@ -1,4 +1,4 @@
-"""A11-931: Chromium does not call a focusable box of no size off screen where a box that clips what it holds gives it a side (`axtree.Dom.widened_by_clipper`; 18116's links, 18659's radios). The page and its
+"""A11-931: Chromium does not call a focusable box of no size off screen where a box that clips what it holds gives it a side (`page_dom.Dom.widened_by_clipper`; 18116's links, 18659's radios). The page and its
 snapshot (fixtures/a11-931, taken in Chromium 160.0.8195.19, window 1280x720) hold each such box beside the ones that stay off screen.
 
 And a page that moves its track as a link takes the focus carries it out of the box that clips it before NVDA reads it (`carriedAway`, page_script.py `LISTENER`; 18633's carousel). The listener is run in a real browser,

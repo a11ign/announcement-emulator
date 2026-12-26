@@ -1,7 +1,7 @@
 """A11-994: the Tab stops where Foresay and the boxes disagree on `off screen`. One class a rule, with small hand-made DOMs and trees."""
 import unittest
 
-import axtree
+import page_dom
 from predictor import off_screen
 from predictor import trees as predictor_trees
 
@@ -10,7 +10,7 @@ WINDOW = {'pageX': 0, 'pageY': 0, 'clientWidth': 1000, 'clientHeight': 800}
 
 def clipped_link(link, clipper):
     """A link (node 3) of the box `link` in a box (node 2) of `clipper` that hides what overflows it."""
-    dom = axtree.Dom.__new__(axtree.Dom)
+    dom = page_dom.Dom.__new__(page_dom.Dom)
     dom.by_backend = {1: {'tag': 'body', 'up': None}, 2: {'tag': 'div', 'up': 1, 'bounds': clipper, 'style': {'overflow-x': 'hidden', 'overflow-y': 'hidden'}},
                       3: {'tag': 'a', 'up': 2, 'bounds': link, 'style': {'display': 'block'}, 'children': []}}
     return dom

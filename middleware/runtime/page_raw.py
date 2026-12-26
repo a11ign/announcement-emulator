@@ -1,0 +1,85 @@
+"""What the tree source asks the browser for, and what it reads out of the answers before a node is made: the two trees, the frames, the page's state, the <label> listeners and a document's language (axtree.py)."""
+import json
+
+STYLES = ['display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line', 'visibility', 'overflow-x', 'overflow-y', 'position', 'transform',
+          'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter', 'contain', 'will-change']      # these, and `transform`, say whether an element holds the fixed boxes in it (`holds_fixed`)
+# What is asked of the page in the same moment as the two trees: where it is, how loaded, and the caret of the field that has the focus.
+# A field of a type with no caret to ask (`number`, `email`: `selectionStart` is null) still has the text it selected when Tab reached it, which the document's selection gives: where that is the field's whole value, the value is
+# selected (A11-809: NVDA says "selected 1" on a number field). A part of such a value cannot be placed, and is left unknown.
+PAGE_JS = """JSON.stringify((() => { const a = document.activeElement, text = a && /^(INPUT|TEXTAREA)$/.test(a.tagName); let s = null; try { s = text ? [a.selectionStart, a.selectionEnd] : null; } catch (e) {} \
+if (text && a.value && (!s || s[0] === null) && String(getSelection()) === a.value) s = [0, a.value.length]; \
+return {url: location.href, title: document.title, readyState: document.readyState, lang: document.documentElement.lang || '', language: (navigator.languages || [])[0] || '', caret: s}; })())"""
+
+
+def frame_ids(tree):
+    """The ids of the frames below the main one in a `Page.getFrameTree` answer, each before the ones it holds."""
+    out = []
+    def collect(t):
+        for child in t.get('childFrames', []): out.append(child['frame']['id']); collect(child)
+    collect(tree['frameTree'])
+    return out
+
+
+def prefix_frames(frames):
+    """The nodes of each frame's tree with their ids made their own by a prefix (a frame's node ids are numbered from the start, as the main tree's are): {id: node}, and the root of each frame's tree."""
+    nodes, roots = {}, {}
+    for frame, frame_nodes in (frames or {}).items():
+        for n in frame_nodes:
+            renamed = dict(n, nodeId=f'{frame}:{n["nodeId"]}', childIds=[f'{frame}:{c}' for c in n.get('childIds', [])])
+            if 'parentId' in n: renamed['parentId'] = f'{frame}:{n["parentId"]}'
+            else: roots[frame] = renamed
+            nodes[renamed['nodeId']] = renamed
+    return nodes, roots
+
+
+def fetch(call_many):
+    """What a conversion needs from one page. `call_many([(method, params), ...])` sends DevTools commands of that page together and answers with their results in order: the AX tree, the DOM, the viewport
+    and the page's own state are read in one round trip (the browser answers them in the order sent)."""
+    ax, dom, metrics, evaluated, frames, labels = call_many([
+        ('Accessibility.getFullAXTree', {}),
+        ('DOMSnapshot.captureSnapshot', {'computedStyles': STYLES}),      # without includeDOMRects: the rects it adds (offset, client, scroll) are read by nothing here, and cost a third of the call
+        ('Page.getLayoutMetrics', {}),
+        ('Runtime.evaluate', {'expression': PAGE_JS, 'returnByValue': True}),
+        ('Page.getFrameTree', {}),
+        ('Runtime.evaluate', {'expression': LABELS_JS, 'returnByValue': True, 'includeCommandLineAPI': True}),
+    ])
+    children = frame_ids(frames)
+    inner = call_many([('Accessibility.getFullAXTree', {'frameId': f}) for f in children]) if children else []
+    if 'value' not in evaluated.get('result', {}): raise ValueError('the page has no state to read (it is closing)')
+    return {'ax': ax['nodes'], 'dom': dom, 'viewport': metrics.get('cssVisualViewport') or metrics.get('visualViewport'), 'page': json.loads(evaluated['result']['value']), 'frames': {f: r['nodes'] for f, r in zip(children, inner)},
+            'listeners': label_listeners(labels, dom)}      # a page that is gone has no value: KeyError, which the caller takes as one read lost
+
+
+# DOMSnapshot says an element is clickable when a script listens for a click on it and also when the browser itself acts on a click there: a link, a form control, a <label>. Chromium's accessibility tree
+# counts only the first as a click handler (`AXObject::Action` gives a plain <label> no verb), so for the tags below the flag says nothing about the page's own listeners.
+NATIVE_CLICK_TAGS = {'a', 'area', 'label', 'input', 'button', 'summary', 'select', 'textarea', 'option'}
+# Asked of the page in the same round trip as the trees, with the console's own `getEventListeners`: for each <label> of the document, in document order, whether the page listens for a click on it.
+LABELS_JS = """JSON.stringify([...document.querySelectorAll('label')].map(label => { const on = getEventListeners(label); return ['click', 'mousedown', 'mouseup', 'DOMActivate'].some(type => (on[type] || []).length) ? 1 : 0; }))"""
+
+
+def label_listeners(answer, snapshot):
+    """The backend ids of the <label> elements of the page's main document that carry a click listener of the page's own. A label is the one native element whose "clickable" is spoken (it has no role verb to hide it),
+    and DOMSnapshot cannot tell the page's listener from the label's own behaviour. `answer` is the result of LABELS_JS, which sees the main document's labels outside any shadow root: they are matched to the snapshot's by
+    their order, and by nothing if the two do not count the same (a page that changed between the two questions)."""
+    try: asked = json.loads(answer['result']['value'])
+    except (KeyError, TypeError, ValueError): return []
+    if not asked or not snapshot['documents']: return []
+    strings = snapshot['strings']; nodes = snapshot['documents'][0]['nodes']; parents = nodes['parentIndex']
+    in_shadow = {i for i, kind in zip(nodes.get('shadowRootType', {}).get('index', []), nodes.get('shadowRootType', {}).get('value', [])) if kind >= 0}
+    def shadowed(i):
+        while i >= 0:
+            if i in in_shadow: return True
+            i = parents[i]
+        return False
+    labels = [nodes['backendNodeId'][i] for i in range(len(parents)) if (strings[nodes['nodeName'][i]] or '').lower() == 'label' and not shadowed(i)]
+    return [backend for backend, listens in zip(labels, asked) if listens] if len(labels) == len(asked) else []
+
+
+def document_language(nodes, string, content_language, browser_language):
+    """The language of one document of a DOMSnapshot, as Chromium gives it (`AXObject::Language`): the `lang` of its `<html>`, else its content language, else the browser's first language, so that NVDA hears a change back from
+    a part in another language on a page that says none (A11-995). None where there is none of them. `xml:lang` is not read, as Chromium does not. `string` is the snapshot's string by its number."""
+    html = next((i for i, (parent, kind) in enumerate(zip(nodes['parentIndex'], nodes['nodeType'])) if parent == 0 and kind == 1), None)
+    attributes = nodes['attributes'][html] if html is not None else []
+    own = dict(zip(map(string, attributes[0::2]), map(string, attributes[1::2]))).get('lang')
+    if own is not None: return own      # an empty one too: it ends the chain, as Chromium's does
+    return (content_language or '').split(',')[0].strip() or browser_language or None

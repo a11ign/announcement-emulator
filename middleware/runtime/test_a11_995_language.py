@@ -1,9 +1,9 @@
-"""A11-995: Foresay names a language where the boxes do. A document that says no language of its own has the browser's first one, as Chromium gives it (axtree.py `Dom`), and the runtime walks the lists in the order the
+"""A11-995: Foresay names a language where the boxes do. A document that says no language of its own has the browser's first one, as Chromium gives it (page_dom.py `Dom`), and the runtime walks the lists in the order the
 fleet's worker does (q3/sweep.py `structure_sweep`), so that the list that NVDA names a change of language in is the same one."""
 import json, shutil, subprocess, sys, unittest
 from pathlib import Path
 
-import axtree
+import axtree, page_raw, node_facts
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'q3'))
 import sweep      # noqa: E402
@@ -17,7 +17,7 @@ def converted(html_lang=None, content_language=None, browser_language='en-US', f
     def s(text):
         if text not in strings: strings.append(text)
         return strings.index(text)
-    def role(name): return {'value': next(number for number, chrome in axtree.ROLES.items() if chrome == name)}
+    def role(name): return {'value': next(number for number, chrome in node_facts.ROLES.items() if chrome == name)}
     def document(first, lang):
         attributes = [[], [] if lang is None else [s('lang'), s(lang)], [], [s('lang'), s(part_lang)]]
         nodes = {'backendNodeId': [first, first + 1, first + 2, first + 3], 'parentIndex': [-1, 0, 1, 1], 'nodeName': [s('#document'), s('HTML'), s('P'), s('P')], 'nodeType': [9, 1, 1, 1], 'attributes': attributes}
@@ -78,7 +78,7 @@ class ThePageIsAsked(unittest.TestCase):
     def test_for_the_browsers_first_language(self):
         page = f"""const document = {{ activeElement: null, title: '', readyState: 'complete', documentElement: {{ lang: '' }} }};
 const location = {{ href: 'http://a11-995.test/' }}; Object.defineProperty(globalThis, 'navigator', {{ value: {{ languages: ['cy-GB', 'en'] }} }});
-console.log({axtree.PAGE_JS});"""
+console.log({page_raw.PAGE_JS});"""
         out = subprocess.run(['node', '-e', page], capture_output=True, text=True, check=True, timeout=60)
         self.assertEqual(json.loads(out.stdout)['language'], 'cy-GB')
 

@@ -6,7 +6,7 @@ import copy, json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import axtree
+import axtree, page_dom, node_facts
 from predictor import as_at_focus
 from test_replay import HAVE, replay_file
 
@@ -76,7 +76,7 @@ def converted(seq, t, ms, value=''):
     def s(text):
         if text not in strings: strings.append(text)
         return strings.index(text)
-    def role(name): return {'value': next(number for number, chrome in axtree.ROLES.items() if chrome == name)}
+    def role(name): return {'value': next(number for number, chrome in node_facts.ROLES.items() if chrome == name)}
     attributes = [s('id'), s('email'), s('type'), s('email'), s('placeholder'), s(NAME)]
     elements = {'backendNodeId': [1, FIELD], 'parentIndex': [-1, 0], 'nodeName': [s('#document'), s('INPUT')], 'nodeType': [9, 1], 'attributes': [[], attributes]}
     dom = {'strings': strings, 'documents': [{'nodes': elements, 'layout': {'nodeIndex': [], 'text': [], 'styles': [], 'bounds': []}, 'baseURL': s('http://shop.example/')}]}
@@ -84,7 +84,7 @@ def converted(seq, t, ms, value=''):
     ax = [{'nodeId': '1', 'chromeRole': role('rootWebArea'), 'name': {'value': 'Shop'}, 'childIds': ['2'], 'backendDOMNodeId': 1},
           {'nodeId': '2', 'parentId': '1', 'chromeRole': role('textField'), 'name': {'value': NAME, 'sources': [label]}, 'value': {'value': value}, 'childIds': [], 'backendDOMNodeId': FIELD,
            'properties': [{'name': 'focusable', 'value': {'value': True}}, {'name': 'editable', 'value': {'value': 'plaintext'}}]}]
-    raw = {'ax': ax, '_dom': axtree.Dom(dom), 'page': {'url': 'http://shop.example/', 'title': 'Shop', 'readyState': 'complete', 'lang': 'en'}, 'viewport': {}, 'frames': {}}
+    raw = {'ax': ax, '_dom': page_dom.Dom(dom), 'page': {'url': 'http://shop.example/', 'title': 'Shop', 'readyState': 'complete', 'lang': 'en'}, 'viewport': {}, 'frames': {}}
     return dict(axtree.Converter().convert(raw), seq=seq, t=t, ms=ms, page=1)
 
 

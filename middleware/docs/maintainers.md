@@ -138,7 +138,7 @@ Three flags, with rules that are written in `runtime/flags.py`, and shown as ann
 
 Three processes. Playwright's main process holds the reporter, which starts one **runtime** for each worker. The runtime is a separate program in the bundle (Python, NVDA's source, the emulator); this package
 starts it and reads its JSON lines and **never imports it** (the runtime is GPL-3.0, ADR 0047 Decision 3). The test's browser reports to the runtime through its DevTools port alone: the accessibility tree (read again from what changed after each change, `runtime/cdp.py`, `runtime/incremental.py`,
-`runtime/axtree.py`) and the page's own focus moves, keys, live-region changes, dialogs and error messages.
+`runtime/axtree.py` and the files it is made of) and the page's own focus moves, keys, live-region changes, dialogs and error messages.
 
 ## The runtime bundle is lean
 

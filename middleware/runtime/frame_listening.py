@@ -113,12 +113,12 @@ class FrameListening:
     def _read_frame(self, page_session, page_tree, cost):
         """`page_tree`, with the tree of the frame that holds the focus under the frame's element; `page_tree` as it was where no frame has the focus, the frame cannot be read, or the page has no element for it (a frame that
         is not read does not stop the page's tree)."""
-        import axtree
+        import axtree, page_raw
         holder = self.focus_frame.get(page_session)
         info = self.frames.get(holder)
         if not info: return page_tree
         try:
-            raw = axtree.fetch(lambda commands: self.call_many(commands, holder))
+            raw = page_raw.fetch(lambda commands: self.call_many(commands, holder))
             tree = axtree.Converter().convert(raw)
             owner = self.call_many([('DOM.getFrameOwner', {'frameId': info['id']})], page_session)[0]['backendNodeId']
         except (RuntimeError, TimeoutError, ConnectionError, OSError, ValueError, KeyError, IndexError, TypeError): return page_tree

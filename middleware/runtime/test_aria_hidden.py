@@ -1,11 +1,11 @@
 """A11-627: Chromium takes an `aria-hidden` mark back once the focus has been among what it hides, and keeps it back. The runtime sweeps the last tree of a page's state, which is often the one a test's Tabs left, so its lists held
 what the fleet's NVDA, which lists a page it has just loaded, does not: timeanddate.com's world clock names every cell by a header that held two hidden <select>s.
 
-`fixtures/aria-hidden-discarded/tree.json.gz` is what `axtree.fetch` reads of `aria-hidden-discarded.html`, made up for this, in Chromium 160.0.8195.19 after six Tabs: into a hidden form, to a link in a hidden block, to two
+`fixtures/aria-hidden-discarded/tree.json.gz` is what `page_raw.fetch` reads of `aria-hidden-discarded.html`, made up for this, in Chromium 160.0.8195.19 after six Tabs: into a hidden form, to a link in a hidden block, to two
 buttons in a hidden box that is not itself in the tree, and on out of them all. A fourth hidden block, which the focus did not reach, is in no tree."""
 import json, os, subprocess, types, unittest
 
-import axtree
+import page_dom
 from predictor import modals, nvda, trees
 from predictor.predictor import Predictor
 from test_axtree import converted
@@ -121,12 +121,12 @@ class WithNvda(unittest.TestCase):
 
 class Marks(unittest.TestCase):
     def test_chromium_takes_no_mark_from_the_body(self):
-        self.assertFalse(axtree.is_aria_hidden({'tag': 'body', 'attrs': {'aria-hidden': 'true'}}))
-        self.assertTrue(axtree.is_aria_hidden({'tag': 'div', 'attrs': {'aria-hidden': 'TRUE'}}))
-        self.assertFalse(axtree.is_aria_hidden({'tag': 'div', 'attrs': {'aria-hidden': 'false'}}))
+        self.assertFalse(page_dom.is_aria_hidden({'tag': 'body', 'attrs': {'aria-hidden': 'true'}}))
+        self.assertTrue(page_dom.is_aria_hidden({'tag': 'div', 'attrs': {'aria-hidden': 'TRUE'}}))
+        self.assertFalse(page_dom.is_aria_hidden({'tag': 'div', 'attrs': {'aria-hidden': 'false'}}))
 
     def test_an_attribute_with_no_value_hides_nothing(self):
-        self.assertFalse(axtree.is_aria_hidden({'tag': 'div', 'attrs': {'aria-hidden': None}}))      # as `axtree.Dom` gives `<div aria-hidden>`
+        self.assertFalse(page_dom.is_aria_hidden({'tag': 'div', 'attrs': {'aria-hidden': None}}))      # as `page_dom.Dom` gives `<div aria-hidden>`
 
 
 if __name__ == '__main__': unittest.main()
