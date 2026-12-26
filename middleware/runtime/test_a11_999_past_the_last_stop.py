@@ -6,6 +6,7 @@ The scenarios run real NVDA (as test_a11_797_tab_from_the_caret.py does), on sma
 import unittest
 
 from predictor.matching import past_the_last_stop
+from predictor.off_screen import stays_off_screen
 from test_aria_hidden import HAVE
 from test_a11_797_tab_from_the_caret import focusin, lost, node, page, run, tab, told
 
@@ -109,6 +110,28 @@ class TheFirstStop(unittest.TestCase):
 
     def test_a_frames_document_and_an_invisible_node_are_neither_first_nor_last(self):
         self.assertEqual(self.first(4, focusable(1, role='rootWebArea'), focusable(2, invisible=True), focusable(3), focusable(4), focusable(5, invisible=True), focusable(6, role='rootWebArea')), 3)
+
+
+def scrolled_back(left, left_after=None):
+    """Two trees of a page scrolled back to its top as node 1, a link at `left`, takes the focus; the footer leaves the screen."""
+    def tree(t, page_y, x, footer_off):
+        link = {'ix': 1, 'uid': 1, 'role': 'link', 'state': {'offscreen': True}, 'location': {'left': x, 'top': 0, 'width': 145, 'height': 18}}
+        return {'t': t, 'ms': 5, 'viewport': {'pageX': 0, 'pageY': page_y}, 'nodes': [link, {'ix': 2, 'uid': 2, 'role': 'contentInfo', 'state': {'offscreen': footer_off}}]}
+    after = left if left_after is None else left_after
+    return [tree(0, 3000, left, False), tree(300, 0, after, True), tree(400, 0, after, True)]      # two after: the scroll has come to rest
+
+
+class ALinkLeftOfThePage(unittest.TestCase):
+    def stays(self, *lefts): return stays_off_screen(scrolled_back(*lefts), {'uid': 1}, {'t': 100})
+
+    def test_it_stays_off_screen_though_the_page_scrolled(self):
+        self.assertTrue(self.stays(-15984))
+
+    def test_one_that_moved_as_it_took_the_focus_does_not(self):
+        self.assertFalse(self.stays(-15984, -500))
+
+    def test_one_that_reaches_into_the_page_does_not(self):
+        self.assertFalse(self.stays(-100))
 
 
 if __name__ == '__main__': unittest.main()

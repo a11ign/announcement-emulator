@@ -65,7 +65,7 @@ def stays_off_screen(trees, node, event):
     if stays_clipped(was, now): return True
     if scrolls_into_view_in_its_frame(after, node['uid']) or seen_on_screen(trees, node['uid'], event['t'], after['t']): return False
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
-    return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now) or right_of_the_window(before, after, was, now)
+    return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now) or right_of_the_window(before, after, was, now) or left_of_the_page(was, now)
 
 
 def is_off(node): return node is not None and bool(node.get('state', {}).get('offscreen'))
@@ -152,6 +152,13 @@ def right_of_the_window(before, after, was, now):
     box, earlier = now.get('location'), was.get('location')
     if not (views[0] and views[1] and box and earlier) or views[0].get('pageX') != views[1].get('pageX') or box['left'] != earlier['left']: return False
     return box['width'] > 0 and box['left'] >= views[1].get('pageX', 0) + views[1].get('clientWidth', float('inf'))
+
+
+def left_of_the_page(was, now):
+    """Whether the node's box lies wholly left of the page's left edge in both trees, where it was: no scroll reaches it (18501: a skip link at -15984, on a page that scrolled back to its top as the walk came round). One
+    that a style moves in on focus (18160, 18663) has another box in the tree after."""
+    box = now.get('location')
+    return bool(box) and box == was.get('location') and box['left'] + box['width'] <= 0
 
 
 def is_point(node):
