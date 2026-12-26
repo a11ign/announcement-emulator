@@ -1,5 +1,5 @@
 """A11-957: a page that is heard but for one frame the walk Tabbed into is listed, from a small recorded pass."""
-import base64, gzip, io, json, os, shutil, tempfile, unittest
+import base64, gzip, hashlib, io, json, os, shutil, subprocess, tempfile, unittest
 
 import frame_silence
 
@@ -9,7 +9,7 @@ OLD, NEW = 'a' * 64, 'b' * 64
 IN_FRAME = ['A#:one', 'IFRAME#games:', 'IFRAME#games:']
 
 
-def write_pass(root, name, stops=IN_FRAME, frame_url='about:srcdoc', script=OLD, index=True, capture=None, page=PAGE, packed=True):
+def write_pass(root, name, stops=IN_FRAME, frame_url='about:srcdoc', script=OLD, index=True, capture=None, page=PAGE, packed=True, key='runtime/cdp.py', **others):
     capture = capture or name
     batch = os.path.join(root, name, '160.0', 'batches', 'pages-000'); os.makedirs(batch)
     walk = {'name': 'test-walk.json' if stops is not None else 'error-context', 'body': base64.b64encode(json.dumps({'stops': stops}).encode()).decode()}
@@ -22,7 +22,7 @@ def write_pass(root, name, stops=IN_FRAME, frame_url='about:srcdoc', script=OLD,
         for row in [{'k': 'meta', 'capture': capture}] + [{'k': 'page', 'body': {'url': url, 'e': kind, 'pageUrl': page, **top(url)}} for kind, url in told]:
             f.write(json.dumps(row, separators=(',', ':')) + '\n')
     if index:
-        with open(os.path.join(root, name, 'recordings.json'), 'w') as f: json.dump({'commit': 'f00dfeed+changes', 'capture': capture, 'captureFiles': {'runtime/cdp.py': script}}, f)
+        with open(os.path.join(root, name, 'recordings.json'), 'w') as f: json.dump({'commit': 'f00dfeed+changes', 'capture': capture, 'captureFiles': {key: script, **others}}, f)
 
 
 class FrameSilence(unittest.TestCase):
@@ -81,6 +81,17 @@ class FrameSilence(unittest.TestCase):
         rows, out = self.run_count()
         self.assertEqual((rows['pass-1']['script'], rows['pass-1']['renews']), (NEW[:12], 'yes'))
         self.assertNotIn('f00dfeed', out)
+        write_pass(self.root, 'pass-2', frame_url=None, capture='split', key='runtime/page_script.py', script=NEW, **{'runtime/cdp.py': OLD})      # since A11-1001 `cdp.py` is still there, and holds no script
+        self.assertEqual(self.run_count()[0]['pass-2']['renews'], 'yes')
+        repository = os.path.dirname(self.root)
+        def git(*args): subprocess.run(['git', '-C', repository, '-c', 'user.name=t', '-c', 'user.email=t@t', *args], check=True, capture_output=True)
+        git('init', '-q')
+        for name, text in (('agreement/frame_silence.py', ''), ('runtime/cdp.py', 'no renewal'), ('runtime/page_script.py', '__aeRenew')):
+            path = os.path.join(repository, 'middleware', name); os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w') as f: f.write(text)
+        git('add', '-A'); git('commit', '-qm', 'scripts')
+        found = frame_silence.committed_scripts(os.path.join(repository, 'middleware', 'agreement'))
+        self.assertEqual(found, {hashlib.sha256(b'__aeRenew').hexdigest(): True, hashlib.sha256(b'no renewal').hexdigest(): False})
 
     def test_a_pass_with_no_index_takes_the_script_of_one_with_the_same_capture(self):
         write_pass(self.root, 'pass-1', script=NEW, capture='same')
