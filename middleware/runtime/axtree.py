@@ -98,6 +98,9 @@ def clips(element):
     return applies and any(style.get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y'))
 
 
+def clips_both_ways(element): return all(element.get('style', {}).get(axis) not in (None, 'visible') for axis in ('overflow-x', 'overflow-y'))
+
+
 def is_required(properties, element):
     """Whether NVDA says `required` of the element: the protocol says it is, or it has the attribute and is of a kind the attribute means something to. The protocol leaves it off a searchbox, a select and a radio that have it, and NVDA on the fleet says it."""
     attrs = element.get('attrs', {})
@@ -413,6 +416,11 @@ class Dom:
         if not box or not (box[2] and box[3]) or 'popover' in self.get(backend).get('attrs', {}): return None
         return box[0], box[1], box[0] + box[2], box[1] + box[3]
 
+    def shown_by_children(self, node, backend, children, viewport):
+        """Whether the children of a node whose box has no size put it on the screen (`shown_by_children`), which they do not where the boxes that clip it leave nothing in the window."""
+        if node['state'].get('focusable') and self.left_outside(backend, viewport): return False
+        return shown_by_children(node, self.get(backend), children, viewport, self.is_pinned(backend))
+
     def clippers(self, backend):
         """The boxes that contain the element and clip what they hold, the innermost first: (backend, bounds) of each."""
         element = self.get(backend)
@@ -428,10 +436,12 @@ class Dom:
 
     def left_outside(self, backend, viewport):
         """Whether the boxes that clip the element leave nothing of it in the window: the part of its box inside them, or, where there is no such part, the part of the page they show, lies outside the window or only
-        touches its edge (18145: links behind a box of 1x1 at (-1, -1)). False for an element nothing clips, and for one with no width or height, which `is_offscreen` judges by its own box."""
+        touches its edge (18145: links behind a box of 1x1 at (-1, -1)). False for an element nothing clips, and for one with no width or height, which `is_offscreen` judges by its own box. False too where a box above it
+        has no width or height (`clippedBy` says of it) or clips one way only."""
         box = self.clipped_extent(backend)
-        boxes = [bounds for _, bounds in self.clippers(backend)] if box and viewport else []
-        if not boxes: return False
+        found = list(self.clippers(backend)) if box and viewport else []
+        boxes = [bounds for _, bounds in found]
+        if not boxes or not all(w and h for _, _, w, h in boxes) or not all(clips_both_ways(self.get(number)) for number, _ in found): return False
         shown = (max(x for x, _, _, _ in boxes), max(y for _, y, _, _ in boxes), min(x + w for x, _, w, _ in boxes), min(y + h for _, y, _, h in boxes))
         part = max(shown[0], box[0]), max(shown[1], box[1]), min(shown[2], box[2]), min(shown[3], box[3])
         left, top, right, bottom = part if part[2] > part[0] and part[3] > part[1] else shown
@@ -675,7 +685,7 @@ class Converter:
         self.title_refused_frames(nodes, order, parent_of, roles, dom, page)
         for i, nd in enumerate(nodes):
             backend = order[i][0].get('backendDOMNodeId')
-            if nd['state'].get('offscreen') and shown_by_children(nd, dom.get(backend), [nodes[k] for k in kids.get(i, ())], viewport, dom.is_pinned(backend)): del nd['state']['offscreen']
+            if nd['state'].get('offscreen') and dom.shown_by_children(nd, backend, [nodes[k] for k in kids.get(i, ())], viewport): del nd['state']['offscreen']
         for i, nd in enumerate(nodes):      # a node with no box of its own (a line of text, a pseudo-element) is where its parent is
             if 'location' not in nd and parent_of[i] >= 0 and nodes[parent_of[i]]['state'].get('offscreen'): nd['state']['offscreen'] = True
         self.text_marks(nodes, kids, roles)
@@ -785,7 +795,7 @@ class Converter:
         for i, node in enumerate(nodes):
             backend = c.order[i][0].get('backendDOMNodeId')
             off = dom.is_offscreen(backend, viewport, bool(node['state'].get('focusable'))) if backend is not None else False
-            if off and shown_by_children(node, dom.get(backend), [nodes[k] for k in kids.get(i, ())], viewport, dom.is_pinned(backend)): off = False
+            if off and dom.shown_by_children(node, backend, [nodes[k] for k in kids.get(i, ())], viewport): off = False
             if 'location' not in node and c.parent_of[i] >= 0 and nodes[c.parent_of[i]]['state'].get('offscreen'): off = True
             if bool(node['state'].get('offscreen')) != off:
                 nodes[i] = node = dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'} | ({'offscreen': True} if off else {}))

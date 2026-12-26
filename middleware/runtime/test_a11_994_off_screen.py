@@ -35,6 +35,23 @@ class WhatTheClippersLeave(unittest.TestCase):
         self.assertFalse(self.off([-1, -35, 52, 68], self.CORNER, focusable=False))
 
 
+class WhatTheClippersLeaveLeavesAlone(unittest.TestCase):
+    def test_a_shut_box_on_the_edge_of_the_window_is_left_to_the_clipped_rules(self):
+        self.assertFalse(clipped_link([10, 0, 50, 20], [0, 0, 1000, 0]).is_offscreen(3, WINDOW, True))
+
+    def test_a_box_that_clips_one_way_only_does_not_judge_the_other(self):
+        dom = clipped_link([10, -10, 50, 40], [0, -50, 1000, 50])
+        dom.by_backend[2]['style'] = {'overflow-x': 'clip', 'overflow-y': 'visible'}
+        self.assertFalse(dom.is_offscreen(3, WINDOW, True))
+
+    def test_the_children_of_a_box_of_no_size_do_not_show_it_through_a_clipper_outside_the_window(self):
+        dom = clipped_link([-1, 145, 0, 0], [-1, -1, 1, 1])
+        dom.by_backend[3].update(style={'display': 'inline'}, children=[4])
+        dom.by_backend[4] = {'tag': 'img', 'up': 3, 'bounds': [-1, 145, 52, 68]}
+        link = {'state': {'focusable': True}, 'location': {'left': -1, 'top': 145, 'width': 0, 'height': 0}}
+        self.assertFalse(dom.shown_by_children(link, 3, [{'location': {'left': -1, 'top': 145, 'width': 52, 'height': 68}}], WINDOW))
+
+
 def node(uid=1, off=False, clipped=None, role='link', top=10, **extra):
     state = {'offscreen': True} if off else {}
     return {'uid': uid, 'ix': uid, 'role': role, 'state': state, 'location': {'left': 10, 'top': top, 'width': 100, 'height': 20},
@@ -58,6 +75,10 @@ class SeenBetweenTheTrees(unittest.TestCase):
     def test_a_tree_that_has_it_on_screen_but_clipped_does_not_show_it(self):
         self.assertTrue(stays([self.BEFORE, tree(999, node(clipped=9)), self.AFTER]))
 
+    def test_a_clipped_tree_still_shows_one_that_no_box_cut_in_both_trees(self):
+        before, after = tree(800, node(off=True)), tree(1300, node(off=True))
+        self.assertFalse(stays([before, tree(999, node(clipped=9)), after]))
+
     def test_one_no_tree_shows_stays_off_screen(self):
         self.assertTrue(stays([self.BEFORE, self.AFTER]))
 
@@ -70,6 +91,15 @@ class AFramesDocument(unittest.TestCase):
     def test_in_a_frame_that_is_off_screen_it_is_off_screen(self):
         self.assertTrue(stays(self.trees(True), uid=3))
 
+    def test_a_frame_that_a_tree_of_the_move_shows_is_on_screen(self):
+        before, after = self.trees(True)
+        between = tree(999, node(2, role='iframe', childrenIx=[3]), node(3, role='rootWebArea'))
+        self.assertFalse(stays([before, between, after], uid=3))
+
+    def test_a_frame_inside_a_frame_is_not_judged_by_its_box(self):
+        def read(t): return tree(t, node(4, role='iframe', childrenIx=[5]), node(5, role='rootWebArea', childrenIx=[2]), node(2, off=True, role='iframe', childrenIx=[3]), node(3, role='rootWebArea'))
+        self.assertFalse(stays([read(800), read(1300)], uid=3))
+
     def test_in_a_frame_that_is_on_screen_it_is_on_screen(self):
         self.assertFalse(stays(self.trees(False), uid=3))
 
@@ -78,6 +108,13 @@ class AnElementThatArrivesHidden(unittest.TestCase):
     """18511: a menu item that is in no tree before the move, hidden at its `focusin`, and off screen after."""
     def test_off_in_the_tree_after_it_is_off_screen(self):
         self.assertTrue(stays([tree(800), tree(1300, node(off=True))], shown=False))
+
+    def test_one_a_tree_of_the_move_shows_is_on_screen(self):
+        self.assertFalse(stays([tree(800), tree(999, node()), tree(1300, node(off=True))], shown=False))
+
+    def test_one_its_frames_document_scrolls_to_is_on_screen(self):
+        def read(t, *inner): return tree(t, node(2, role='iframe', childrenIx=[3]), node(3, role='rootWebArea', childrenIx=[1] if inner else []), *inner)
+        self.assertFalse(stays([read(800), read(1300, node(off=True, top=2000))], shown=False))
 
     def test_on_in_the_tree_after_it_is_on_screen(self):
         self.assertFalse(stays([tree(800), tree(1300, node())], shown=False))
