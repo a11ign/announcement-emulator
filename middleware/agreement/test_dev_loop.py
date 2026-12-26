@@ -272,10 +272,11 @@ class OneReadingHeldBack(unittest.TestCase):
         listed = json.dumps([{'address': a} for a in pages_to_a_batch])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
-        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ jobs|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note) exec "{sys.executable}" "$@" ;;'
+        real = f'*/pass_time.py\\ *|*/reading_turn.py\\ jobs|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous) exec "{sys.executable}" "$@" ;;'
         stood_in = f'*/only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
-        write_fake(d, 'python3', f'case "$1 $2" in {real} {stood_in} esac\n'
+        # the grouping of the misses is test_miss_groups.py's: here only what it is asked is kept
+        write_fake(d, 'python3', f'case "$1 $2" in {real} {stood_in} */miss_groups.py\\ build) shift 2; printf "%s\\n" "$@" > {d}/grouped-with; exit ${{GROUPING_EXIT:-0}} ;; esac\n'
                                  f'case "$2" in whole) [ -z "$KILLED" ] || exit 1 ;; pages) echo \'[{{"address": "a"}}]\' > "$3" ;; pages-file) echo /dev/null ;; only) echo "$4" > {d}/narrowed ;; batches) echo "$4${{6:+ $6}}" > {d}/batch-size; {batches} ;; meta) echo "{{}}" ;; '
                                  f"index) echo '{{}}' > \"$3/recordings.json\" ;; figure) echo '{figure}' > \"$3/dev-figure.json\" ;; "
                                  'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
@@ -533,6 +534,7 @@ class OneReadingHeldBack(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(self.whole_pass(d).returncode, 0)
             linux = self.said(d, 'out', 'pass.json')
+            open(os.path.join(d, 'out', 'miss-groups.md'), 'w').close()      # the Linux pass's, which stays as its pass.json does
             elsewhere = os.path.join(d, 'mac')
             for build in (A, B):
                 os.makedirs(os.path.join(elsewhere, build))
@@ -540,6 +542,7 @@ class OneReadingHeldBack(unittest.TestCase):
             done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), '--score-only', elsewhere, 'devtools-macos'], capture_output=True, text=True, timeout=120, env=kernel_says(d))
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(self.said(d, 'out', 'pass.json'), linux)
+            self.assertTrue(os.path.exists(os.path.join(d, 'out', 'miss-groups.md')))
 
     RECORDING = ('mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json; echo "[]" > test-results/announcement-emulator/records-0.json; '
                  'echo "{}" > "$(echo "$AE_RECORD" | sed s/%p/42/)"')
@@ -596,6 +599,70 @@ class OneReadingHeldBack(unittest.TestCase):
             done = self.whole_pass(d, npx=one_build)
             self.assertNotEqual(done.returncode, 0)
             self.assertFalse(os.path.exists(self.last_full(d)))
+
+    def grouped_with(self, d): return self.said(d, 'grouped-with').splitlines()
+
+    def test_a_full_pass_groups_its_misses_beside_the_pass_that_was_last_before_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            before = self.a_before(d)
+            tickets = os.path.join(d, 'tickets.json')
+            with open(tickets, 'w') as f: f.write('[]')
+            os.makedirs(os.path.join(d, 'out'))
+            for name in ('miss-groups.md', 'miss-groups.json'): open(os.path.join(d, 'out', name), 'w').close()      # an earlier run's
+            done = self.whole_pass(d, how=HOW, args=['--full', 'why', '--tickets', tickets])
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.grouped_with(d), [os.path.join(d, 'out'), '--before', before, '--tickets', tickets])
+            self.assertEqual(json.loads(self.said(self.last_full(d)))['out'], os.path.join(d, 'out'))
+            self.assertEqual([n for n in os.listdir(os.path.join(d, 'out')) if n.startswith('miss-groups')], [])
+
+    def test_a_grouping_that_fails_is_told_and_ends_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, GROUPING_EXIT='1')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn('the misses were not grouped', done.stderr)
+            self.assertEqual(self.grouped_with(d), [os.path.join(d, 'out')])      # no pass before and no list: neither is passed
+
+    def test_a_pass_before_that_cannot_be_told_ends_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.dirname(self.last_full(d)))
+            with open(self.last_full(d), 'w') as f: f.write('not json')
+            done = self.whole_pass(d)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.grouped_with(d), [os.path.join(d, 'out')])
+
+    def test_a_pass_of_a_few_pages_or_that_only_scores_groups_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.a_before(d)
+            done = self.only_pass(d, '--only', '18527')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            readings = os.path.join(d, 'home', 'readings', 'pass-1')
+            os.makedirs(os.path.join(d, 'again'))
+            open(os.path.join(d, 'again', 'miss-groups.md'), 'w').close()
+            os.remove(os.path.join(readings, 'only.txt'))
+            again = self.whole_pass_scored(d, readings)
+            self.assertEqual(again.returncode, 0, again.stderr)
+            self.assertFalse(os.path.exists(os.path.join(d, 'grouped-with')))
+            self.assertFalse(os.path.exists(os.path.join(d, 'again', 'miss-groups.md')))      # a table made again leaves no groups of the old one
+
+    def whole_pass_scored(self, d, readings):
+        return subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'again'), '--primary-only', '--score-only', readings, 'devtools-linux'],
+                              capture_output=True, text=True, timeout=60, env=kernel_says(d))
+
+    def test_no_table_of_units_means_no_grouping(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_fake(d, 'sh', 'case "$1" in */units.sh) exit 1 ;; esac; exec /bin/sh "$@"')
+            done = self.whole_pass(d)
+            self.assertIn('the table of units was not built', done.stderr)
+            self.assertFalse(os.path.exists(os.path.join(d, 'grouped-with')))
+
+    def test_tickets_is_for_a_full_pass_and_a_file_that_is_there(self):
+        with tempfile.TemporaryDirectory() as d:
+            there = os.path.join(d, 'tickets.json'); open(there, 'w').close()
+            for args, why in ((['--only', '18527', '--tickets', there], '--tickets is for --full'), (['--full', 'why', '--tickets', os.path.join(d, 'none')], 'there is no file')):
+                done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *HOW, *args], capture_output=True, text=True, timeout=60, env=kernel_says(d))
+                self.assertEqual(done.returncode, 2, (args, done.stderr))
+                self.assertIn(why, done.stderr)
+                self.assertFalse(os.path.exists(os.path.join(d, 'out')))
 
     def test_with_no_form_named_the_forms_are_printed_and_nothing_is_started(self):
         for scope in ([], ['--in-scope']):
