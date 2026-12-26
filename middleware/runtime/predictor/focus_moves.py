@@ -5,6 +5,7 @@ from .keys import tabbed_to
 from .names import redrawn, drawn_on_focus, named_on_focus, named_when_overridden, described_on_focus
 from .as_at_focus import focused_on, with_number_selected, with_tab_selected, shown_on_focus, not_yet_shut, set_as_at_focus
 from .off_screen import stays_off_screen, focus_geometry
+from .tabs import takes_no_focus
 from .page import SETTLE_MS
 
 PASSED_OVER_IN_BROWSE_MODE = ('article', 'document')      # NVDA takes both for a DOCUMENT and says nothing of the focus of one that is not editable, in browse mode (`virtualBuffers/gecko_ia2.py` `_shouldIgnoreFocus`); an authored `role="article"` is an `article` here too, and is spoken (A11-960)
@@ -17,6 +18,10 @@ class FocusMoves:
         if page.nvda_focus is not None:
             if f is snap['nodes'][0]: return      # the browser's focus is still on the document: NVDA's stays where its Tab put it
             page.nvda_focus = None
+        if takes_no_focus(f):      # NVDA's focus stays where it was. A Tab no `focusin` told is told here, once: later trees show the focus there still
+            tab, page.silent_tab = page.silent_tab, None
+            if tab is not None: self.tell_focus_not_taken(page, tab['t'])
+            return
         if f is not None and f['uid'] != page.focus_uid:
             page.silent_tab = None      # the tree's own focus moved: the move answers for the Tab
             if not final and self.hold_first_focus(page, snap, t): return

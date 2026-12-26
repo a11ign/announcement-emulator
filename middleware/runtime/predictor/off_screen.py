@@ -23,11 +23,13 @@ SCROLL_SETTLED_MS = 100      # a tree read within this time of a move shows the 
 def waits_for_scroll(trees, node, event):
     """Whether a focus move waits for a tree that shows the page after the browser has scrolled to the element (`SCROLL_SETTLED_MS`): the element was off the screen in the tree in force when it took the focus, and no tree has been read
     since that long after. An element on the screen has nothing to wait for, and neither has one whose DOM node the event does not name (a recording of the extension): a later tree that no longer has it could not be asked
-    for it by name, so it is told from the trees there are."""
+    for it by name, so it is told from the trees there are. An element that arrives with the focus is in no tree before the move: it waits where the page's `focusin` says it was not shown as it took the focus (`shown` False, and no
+    other value), for the tree after is what says whether it came on (`arrived_off_screen`)."""
     if event.get('backendNodeId') is None: return False
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
-    was = None if before is None else node_of(before, node['uid'])
-    return after is None and was is not None and out_of_view(was)
+    if before is None or after is not None: return False
+    was = node_of(before, node['uid'])
+    return event.get('shown') is False if was is None else out_of_view(was)
 
 
 def out_of_view(node):
