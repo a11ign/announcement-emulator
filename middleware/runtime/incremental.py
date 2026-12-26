@@ -212,7 +212,7 @@ class Reader:
         raw = axtree.fetch(call_many)
         if self.keep: self.keep(raw)
         fetched = time.perf_counter()
-        raw['_dom'] = axtree.Dom(raw['dom'], raw.get('listeners', ()))
+        raw['_dom'] = axtree.Dom.of(raw)
         converted = self.converter.convert(raw, retain=True)
         done = time.perf_counter()
         before = self.page
@@ -443,7 +443,7 @@ class Reader:
 
     def compare(self, call_many, converted, probe):
         raw = axtree.fetch(call_many)
-        raw['_dom'] = axtree.Dom(raw['dom'], raw.get('listeners', ()))
+        raw['_dom'] = axtree.Dom.of(raw)
         after = self.look(call_many, False, probe['active'])[0]
         if after is None or after['muts'] != probe['muts'] or after['active'] != probe['active'] or after['forms'] != probe['forms'] or after['layout'] != 0: self.cost['verified'] = 'the page changed'; return converted
         twin = axtree.Converter(); twin.uids = dict(self.converter.uids); twin.next_uid = self.converter.next_uid

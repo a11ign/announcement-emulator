@@ -589,6 +589,9 @@ class Recorded(unittest.TestCase):
                 expected, answers = script.pop(0)
                 sent = json.loads(json.dumps(commands))
                 for (method, params), (_, recorded) in zip(sent, expected):
+                    if method == 'Runtime.evaluate' and params['expression'] == axtree.PAGE_JS:
+                        self.assertIn('caret: s', recorded['expression'])      # a fact asked of the page since the recording (the browser's language, A11-995) is not in its answer, and the read is as it was
+                        params['expression'] = recorded['expression']
                     if method != 'DOMSnapshot.captureSnapshot': continue
                     had = recorded['computedStyles']
                     self.assertEqual(params['computedStyles'][:len(had)], had)      # styles asked for since the recording come after its own, so its answers are read as they were (A11-902)

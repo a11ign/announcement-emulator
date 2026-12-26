@@ -36,7 +36,7 @@ class Described(axtree.Dom):
     def add(self, node, up, lang):
         attrs = node.get('attributes') or []
         attributes = dict(zip(attrs[0::2], attrs[1::2]))
-        lang = attributes.get('lang', lang)      # the nearest lang attribute above, as `Dom` reads it
+        lang = attributes.get('lang') or lang      # the nearest lang attribute above that is not empty, as `Dom` reads it
         backend = node.get('backendNodeId')
         self.by_backend[backend] = {'backend': backend, 'tag': (node.get('nodeName') or '').lower(), 'type': node.get('nodeType'), 'attrs': attributes, 'parent': -1, 'up': up, 'lang': None, 'base': '', 'clickable': False,
                                     'language': lang, 'children': [child.get('backendNodeId') for child in node.get('children') or []]}

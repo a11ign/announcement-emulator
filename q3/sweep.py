@@ -373,18 +373,24 @@ def scroll_where_nvda_left_the_page(w):
     return w.d.deliver_pending_scroll()
 
 
+# The order of the walks. NVDA names a language where it changes from the last one it said, so the list walked first after a part in another language is the one that names the change back (A11-995)
+WORKER_ORDER = ("headings", "landmarks", "links", "formFields", "lists", "frames", "graphics")      # the fleet's (screenreader-worker `sweepEveryStructuralType`)
+OLD_ORDER = ("headings", "landmarks", "formFields", "graphics", "links", "lists", "frames")      # what the q3 tools read the captures of older protocols with
+
+
 def structure_sweep(w, deadline, leaf_walks=False, plan=None):
     """sweepEveryStructuralType + sweepExtraTypes (probeTables is off on real pages, so tableCells is not swept). `leaf_walks`: the heading, form field, graphic and link sweeps walk as the fleet's do from protocol 30 (`walk_sweep`);
-    off, every sweep goes back from where the caret is and then forward, which the q3 tools read the captures of older protocols with. `plan` is the fleet's step plan of the page, `{caps, forward}` by sweep type, which only the leaf walks follow."""
+    and in the fleet's order (`WORKER_ORDER`); off, every sweep goes back from where the caret is and then forward, in `OLD_ORDER`, which the q3 tools read the captures of older protocols with. `plan` is the fleet's step plan of the page, `{caps, forward}` by sweep type, which only the leaf walks follow."""
+    sweeps = {"headings": ("heading", "shift+h", "h", None, False),
+              "landmarks": ("landmark", "shift+d", "d", None, False),
+              "formFields": ("formField", "shift+f", "f", lambda ph: disclosure_probe(w, ph), False),
+              "graphics": ("graphic", "shift+g", "g", None, False),
+              "links": ("link", "shift+k", "k", None, False),
+              "lists": ("list", "shift+l", "l", None, True),
+              "frames": ("frame", "shift+m", "m", None, True)}
     structure, marks = {}, []
-    for ch, label, pk, nk, hook, anchor in (
-        ("headings", "heading", "shift+h", "h", None, False),
-        ("landmarks", "landmark", "shift+d", "d", None, False),
-        ("formFields", "formField", "shift+f", "f", lambda ph: disclosure_probe(w, ph), False),
-        ("graphics", "graphic", "shift+g", "g", None, False),
-        ("links", "link", "shift+k", "k", None, False),
-        ("lists", "list", "shift+l", "l", None, True),
-        ("frames", "frame", "shift+m", "m", None, True)):
+    for ch in (WORKER_ORDER if leaf_walks else OLD_ORDER):
+        label, pk, nk, hook, anchor = sweeps[ch]
         if anchor: anchor_to_top(w)
         structure[ch], mark = collect_by_type(w, pk, nk, label, deadline, hook, leaf_walk=leaf_walks, plan=plan)
         marks.append(mark)
