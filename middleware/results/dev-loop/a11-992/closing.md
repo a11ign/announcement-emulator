@@ -7,6 +7,9 @@ Development figures on seen pages (ADR 0047). Counts and short quotes only.
 
 No Foresay runtime code changed.
 
+The ticket closes with the first two settled, by its Decisions entry ["Decisions (Owner (Claude, delegated by the chairman), 2026-12-26)"](https://linear.app/a11ign/issue/A11-992/foresay-leaves-out-the-landmark-before-a-lists-first-item-on-18120): 18120 and 18124 keep their records and their 4 missed units on each build (`formFields` 0 and `links` 0 of each page), and are followed up in A11-997, which waits for A11-993 (an idle box turns its display off and hides the page).
+18174 still misses three links (47, 87, 88) on one build in each reading, and its record now holds 304 units, not 305.
+
 ## The rule and the captures
 
 `buffer_state.py` says whether a record shows that NVDA's buffer was rebuilt before the first sweep, and `recapture_verdict.py` voids a capture that does not. The rule was committed in `0076343` (09:33:54Z), before the first job was submitted (09:35:16Z, 2026-12-26).
