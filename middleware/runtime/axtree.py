@@ -35,6 +35,7 @@ from tree_sets import TreeSets
 IMAGE_PROMPT, UNLABELLED_GRAPHIC = 'To get missing image descriptions, open the context menu.', 'Unlabelled graphic'
 NAMING_ATTRIBUTES = ('alt', 'aria-label', 'aria-labelledby', 'title')      # an image with one of these is named, or said to need no name (`alt=""`)
 SMALLEST_DESCRIBED_IMAGE = 16      # pixels a side: a smaller one (a spacer, a tracking dot) is not offered a description
+HTML_WHITE_SPACE = ' \t\n\f\r'      # what HTML calls white space: not a no-break space, which is drawn
 
 
 # ------------------------------------------------------------------------------------------------ the conversion
@@ -67,6 +68,14 @@ def element_name(dom, backend):
     kids = [k for k in element.get('children', []) if not is_aria_hidden(dom.get(k))]
     if element.get('tag') == 'svg': kids = [k for k in kids if dom.get(k).get('tag') == 'title']
     return ' '.join(' '.join(element_name(dom, k) for k in kids).split())
+
+
+def is_white_space_without_box(dom, backend):
+    """Whether a DOM node is a text of white space only that has no box (A11-1010, 18602): Chromium's `AXObject` hides such a node, "Hide nodes that are whitespace" (ax_object.cc 3966 to 3977, `kAXNotRendered`),
+    where the DevTools tree still lists it, and NVDA would keep it, as it holds a line feed (gecko_ia2.cpp 816 to 828), on a line the read-through never leaves. A part of a page (`Dom.partial`) says nothing of boxes."""
+    element = dom.get(backend)
+    if dom.partial or element.get('type') != 3 or 'bounds' in element or 'text' not in element: return False
+    return not element['text'].strip(HTML_WHITE_SPACE)
 
 
 class Retained:
@@ -102,7 +111,7 @@ class Converter(TreeSets):
         def unignored_children(n, group=None):
             for child_id in n.get('childIds', []):
                 child = ax.get(child_id)
-                if child is None: continue
+                if child is None or is_white_space_without_box(dom, child.get('backendDOMNodeId')): continue
                 is_group = role_of(child) == 'rowGroup' or (child.get('ignored') and dom.get(child.get('backendDOMNodeId')).get('tag') in ROW_GROUP_TAGS)
                 if child.get('ignored') or is_group: yield from unignored_children(child, child['nodeId'] if is_group else group)      # a row group is not in the tree chrome.automation gives: its rows are the table's
                 else:
