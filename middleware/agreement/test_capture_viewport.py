@@ -49,6 +49,33 @@ def walked(reloaded, scroll_y):
     return {'status': 200, 'capture': {'environment': {'innerWidth': 1904, 'innerHeight': 1041}, 'diagnostics': marks}}
 
 
+def swept(reloaded, links, height=(4000, 4000), scroll_y=0):
+    """A record of a page the box swept: its links and its height before and after the sweeps."""
+    marks = [{'event': 'sweepPageExtent', 'before': {'link': links[0], 'documentHeight': height[0]}, 'after': {'link': links[1], 'documentHeight': height[1], 'scrollY': scroll_y}},
+             {'event': 'walkStartReload', 'reloaded': reloaded}]
+    return {'status': 200, 'capture': {'diagnostics': marks}}
+
+
+class LoadAgain(unittest.TestCase):
+    """A11-991: the box loaded a feed again before its Tab walk."""
+
+    def test_a_page_both_passes_loaded_again_that_grew_in_both_is_loaded_again(self):
+        self.assertEqual(cv.walk_start_of([swept(True, (167, 244), scroll_y=655), swept(True, (167, 244))]), {'scrollY': 0, 'loadAgain': True})
+
+    def test_a_page_that_grew_in_one_pass_or_in_none_is_not(self):
+        for links in ([(171, 171), (171, 172)], [(171, 172), (171, 171)], [(360, 360), (360, 360)]):
+            self.assertEqual(cv.walk_start_of([swept(True, links[0]), swept(True, links[1])]), {'scrollY': 0}, links)
+
+    def test_a_page_that_grew_in_height_alone_is_not(self):
+        self.assertEqual(cv.walk_start_of([swept(True, (77, 77), height=(6771, 7158))] * 2), {'scrollY': 0})
+
+    def test_a_page_not_loaded_again_is_not_and_keeps_where_its_sweeps_left_it(self):
+        self.assertEqual(cv.walk_start_of([swept(False, (167, 244), scroll_y=655)] * 2), {'scrollY': 655})
+
+    def test_a_record_that_does_not_say_how_many_links_there_were_keeps_its_scroll(self):
+        self.assertEqual(cv.walk_start_of([walked(True, 655)] * 2), {'scrollY': 0})
+
+
 class WalkStartOf(unittest.TestCase):
     """A11-971: where the box's Tab walk started from."""
 

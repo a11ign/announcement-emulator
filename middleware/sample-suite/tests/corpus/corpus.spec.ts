@@ -8,7 +8,7 @@ import { readThrough } from "./read-through.ts";
 import { TURNING_CAP_MS, waitForTurning, watchTimers } from "./turning.ts";
 import { startAtDocumentStart } from "./start.ts";
 import { openPage } from "./open.ts";
-import { scrollToWalkStart, type WalkStart } from "./walk-start.ts";
+import { loadAgainAsTheBoxDid, scrollToWalkStart, type WalkStart } from "./walk-start.ts";
 import { reachField, typeInto, walkField } from "./field.ts";
 import { TAB_LIMIT_MB, watchMemory, type MemoryProbe } from "./memory.ts";
 
@@ -46,6 +46,8 @@ const readSideways = async (page: BrowserPage) => {
 // Where the box's sweeps left the page is where its walk started, after the lists are swept (walk-start.ts, A11-971). Above the constants too: the structure and large projects walk from the top.
 const walkStarts = new Map(pages.map((p) => [p.address, p.walkStart]));
 const startWhereBoxDid = (page: BrowserPage, address: string) => scrollToWalkStart(page, process.platform === "linux" ? walkStarts.get(address) : undefined);      // a macOS reading stays as it was
+// A feed the box loaded again is loaded again, after the lists are swept, which the box read from the first load (walk-start.ts, A11-991). Above the constants too: the structure and large projects load theirs once.
+const loadAgain = (page: BrowserPage, address: string) => loadAgainAsTheBoxDid(page, address, process.platform === "linux" ? walkStarts.get(address) : undefined);
 
 // A keyboard walk of a real page, as a team's end-to-end test might do it: open it, Tab through it as far as the fleet's walk may (./walk.ts), press Escape, and type into the first text field.
 // The steps are the ones the fleet's focus probes take (screenreader-worker `probeFocusOrder`, `probeDialogEscape`, `probeTypedFeedback`, read at 5cfcc5a; the table is in
@@ -54,12 +56,13 @@ const TYPED = "123456";
 
 for (const { address } of pages) {
   test(`keyboard walk of ${address}`, async ({ page: first }) => {
-    const { page, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
+    const { page: opened, opens } = await openPage(first, address);      // a second page where the browser crashed on the load (A11-868)
     await test.info().attach("test-opens.json", { body: JSON.stringify({ opens }), contentType: "application/json" });
-    await asCaptured(page);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
-    await scrollThrough(page);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
-    await readSideways(page);
-    await page.waitForTimeout(2500);
+    await asCaptured(opened);      // calmed, and one Escape sent, as the fleet has done before it reads (as-captured.ts, A11-865)
+    await scrollThrough(opened);      // the page drawn all the way down before the load goes quiet (settle.ts, A11-761)
+    await readSideways(opened);
+    await opened.waitForTimeout(2500);
+    const page = await loadAgain(opened, address);      // where the box did (walk-start.ts, A11-991)
     await startWhereBoxDid(page, address);      // scrolled to where the box's walk was (walk-start.ts, A11-971)
     await startAtDocumentStart(page);
 
