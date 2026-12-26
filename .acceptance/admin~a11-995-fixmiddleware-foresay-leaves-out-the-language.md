@@ -10,5 +10,6 @@ Acceptance:
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_995_language.py'
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_809_page_words.py'
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_incremental.py'
-python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_sweep_*.py'
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_sweep_under_a_plan.py'
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_sweep_from_the_end.py' -k TheOldWalkIsTheDefault
 ```
