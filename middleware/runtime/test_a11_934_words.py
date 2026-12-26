@@ -7,7 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'emu'))
-import axtree
+import axtree, page_dom, node_facts
 from predictor import nvda
 from predictor.predictor import Predictor
 
@@ -50,19 +50,19 @@ class WhichControlsHandThePlaceholderOn(unittest.TestCase):
 
 
 def document(src, url='chrome-error://chromewebdata/', title=''):
-    """The tree of a page that holds one `iframe`, as `axtree.fetch` answers it."""
+    """The tree of a page that holds one `iframe`, as `page_raw.fetch` answers it."""
     strings = []
     def s(text):
         if text not in strings: strings.append(text)
         return strings.index(text)
     def value(x): return {'value': x}
-    def role(name): return value(next(number for number, chrome in axtree.ROLES.items() if chrome == name))
+    def role(name): return value(next(number for number, chrome in node_facts.ROLES.items() if chrome == name))
     elements = {'backendNodeId': [1, 2], 'parentIndex': [-1, 0], 'nodeName': [s('#document'), s('IFRAME')], 'nodeType': [9, 1], 'attributes': [[], [s('src'), s(src)]]}
     dom = {'strings': strings, 'documents': [{'nodes': elements, 'layout': {'nodeIndex': [], 'text': [], 'styles': [], 'bounds': []}, 'baseURL': s('http://shop.example/page')}]}
     ax = [{'nodeId': '1', 'chromeRole': role('rootWebArea'), 'name': value('Shop'), 'childIds': ['2'], 'backendDOMNodeId': 1},
           {'nodeId': '2', 'parentId': '1', 'chromeRole': role('iframe'), 'name': value(''), 'childIds': [], 'backendDOMNodeId': 2}]
     frame = [{'nodeId': '1', 'chromeRole': role('rootWebArea'), 'name': value(title), 'childIds': [], 'backendDOMNodeId': 3, 'properties': [{'name': 'url', 'value': value(url)}]}]
-    dom_of = axtree.Dom(dom); dom_of.frame_of_owner[2] = 'F'
+    dom_of = page_dom.Dom(dom); dom_of.frame_of_owner[2] = 'F'
     return {'ax': ax, '_dom': dom_of, 'page': {'url': 'http://shop.example/page', 'title': 'Shop', 'readyState': 'complete'}, 'viewport': {}, 'frames': {'F': frame}}
 
 

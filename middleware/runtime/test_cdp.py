@@ -543,7 +543,7 @@ def first_sent(c, method): return next(m for m in c.ws.sent if m['method'] == me
 
 
 def asked_nothing_of(c):
-    """The questions a read begins with (incremental.py: the page's probe, its state, its viewport and its frames) answered as a page without a probe answers them; the tree itself is the test's `axtree.fetch`."""
+    """The questions a read begins with (incremental.py: the page's probe, its state, its viewport and its frames) answered as a page without a probe answers them; the tree itself is the test's `page_raw.fetch`."""
     state = {'url': 'http://x/', 'title': 't', 'readyState': 'complete', 'lang': 'en', 'caret': None}
     def call_many(commands, session=None, timeout=20):
         answers = {'Page.getLayoutMetrics': {}, 'Page.getFrameTree': {'frameTree': {'frame': {'id': 'main'}}}}
@@ -885,33 +885,33 @@ class ReadingPagesSideBySide(unittest.TestCase):
 
 class Converting(unittest.TestCase):
     def test_a_page_that_went_while_it_was_read_leaves_no_converter_behind(self):
-        import axtree
+        import axtree, page_raw
         c = reader(); c.target_of = {'s': 't'}; asked_nothing_of(c)
         raw = {'ax': [{'nodeId': '1', 'chromeRole': {'value': 5}, 'childIds': []}], 'dom': {'documents': [], 'strings': []}, 'viewport': {}, 'page': {'url': 'http://x/', 'title': 't', 'readyState': 'complete', 'lang': 'en', 'caret': None}, 'frames': {}}
-        real = axtree.fetch
-        axtree.fetch = lambda call: (c._handle({'method': 'Target.detachedFromTarget', 'params': {'sessionId': 's'}}), raw)[1]
+        real = page_raw.fetch
+        page_raw.fetch = lambda call: (c._handle({'method': 'Target.detachedFromTarget', 'params': {'sessionId': 's'}}), raw)[1]
         try: c._read('s', 't', 0)
-        finally: axtree.fetch = real
+        finally: page_raw.fetch = real
         self.assertEqual(c.readers, {})
 
     def test_a_page_closed_while_it_is_read_is_converted_by_the_converter_it_had_so_that_its_nodes_keep_their_numbers(self):
         """The converter is forgotten when the page goes (`Target.detachedFromTarget`); a read in flight that took a new one would number the document's nodes again, and the predictor would speak the page's load again."""
-        import axtree
+        import axtree, page_raw
         made = []
         class Counting(axtree.Converter):
             def __init__(self): super().__init__(); made.append(self)
         c = reader(); c.target_of = {'s': 't'}; asked_nothing_of(c)
-        real_fetch, real_converter = axtree.fetch, axtree.Converter
+        real_fetch, real_converter = page_raw.fetch, axtree.Converter
         raw = {'ax': [{'nodeId': '1', 'chromeRole': {'value': 5}, 'childIds': []}], 'dom': {'documents': [], 'strings': []}, 'viewport': {}, 'page': {'url': 'http://x/', 'title': 't', 'readyState': 'complete', 'lang': 'en', 'caret': None}, 'frames': {}}
         reads = []
         def fetch(call):
             reads.append(1)
             if len(reads) == 2: c._handle({'method': 'Target.detachedFromTarget', 'params': {'sessionId': 's'}})      # the page goes while its second tree is being read
             return raw
-        axtree.fetch, axtree.Converter = fetch, Counting
+        page_raw.fetch, axtree.Converter = fetch, Counting
         try:
             first = c._read('s', 't', 0); second = c._read('s', 't', 0)
-        finally: axtree.fetch, axtree.Converter = real_fetch, real_converter
+        finally: page_raw.fetch, axtree.Converter = real_fetch, real_converter
         self.assertEqual(len(made), 1)
         self.assertEqual(first['nodes'][0]['uid'], second['nodes'][0]['uid'])
 

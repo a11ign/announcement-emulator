@@ -1,7 +1,7 @@
 """A11-809: what Foresay reads from the page that exam 5 showed it did not. The fixtures are trees and DOMSnapshots of small pages made for these tests (no third party's text), read with Playwright's Chromium."""
 import gzip, json, os, shutil, subprocess, unittest
 
-import axtree
+import axtree, page_raw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -24,7 +24,7 @@ class NumberFieldAsked(unittest.TestCase):
     def caret(self, value, selected):
         page = f"""const document = {{ activeElement: {{ tagName: 'INPUT', value: {json.dumps(value)}, selectionStart: null, selectionEnd: null }}, title: '', readyState: 'complete', documentElement: {{ lang: '' }} }};
 const location = {{ href: 'http://a11-809.test/' }}; Object.defineProperty(globalThis, 'navigator', {{ value: {{ languages: ['en-US'] }} }}); const getSelection = () => {json.dumps(selected)};
-console.log({axtree.PAGE_JS});"""
+console.log({page_raw.PAGE_JS});"""
         out = subprocess.run(['node', '-e', page], capture_output=True, text=True, check=True, timeout=60)
         return json.loads(out.stdout)['caret']
 

@@ -18,7 +18,7 @@ whole until two reads agree (`settle`). None of the others is something NVDA say
 """
 import json, time
 
-import axtree
+import axtree, page_raw, page_dom
 
 MAX_RUN = 25      # incremental reads in a row before a full one
 FUTILE = 4      # full reads in a row that the probe asked for (a page that never stops changing) after which the probe is not asked for a while: it costs a fifth of a full read on a page that only changes
@@ -29,7 +29,7 @@ AFTER_BACK_OFF = 'a page that was read without the probe'
 MAX_SETTLE = 3      # whole reads of a young document that are compared with the one before; after them the tree is trusted whether the last two agreed or not
 MAX_VISITS = 400      # elements the focus has been on, since the last read, that are read again; more is a full read
 MAX_SUBTREE = 400      # nodes below a control or an element whose class changed that are read again at most; an element that holds more is a full read
-COSMETIC = ['color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line']      # axtree.py STYLES but `display`, `visibility` and what clips (`overflow-x`, `overflow-y`, `position`) or holds a fixed box (`transform` and the rest), which the probe's `layout` covers
+COSMETIC = ['color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration-line']      # page_raw.py STYLES but `display`, `visibility` and what clips (`overflow-x`, `overflow-y`, `position`) or holds a fixed box (`transform` and the rest), which the probe's `layout` covers
 PROBE = "window.__aeProbe ? window.__aeProbe(%s, %s) : null"
 FORM_TAGS = ('input', 'select', 'textarea')
 FRAME_TAGS = ('iframe', 'frame', 'object', 'embed')
@@ -88,7 +88,7 @@ class Page:
     def __init__(self, ax, dom, probe, viewport, frames=None, frame_probes=None):
         self.signature = signature(ax)
         self.frames = frames or {}; self.frame_ids = list(self.frames); self.frame_probes = frame_probes or {}
-        self.frame_ax = axtree.prefix_frames(self.frames)[0]      # the nodes of the frames' trees by their prefixed ids, as `Converter.patch` finds them
+        self.frame_ax = page_raw.prefix_frames(self.frames)[0]      # the nodes of the frames' trees by their prefixed ids, as `Converter.patch` finds them
         self.ax = {n['nodeId']: n for n in ax}; self.dom = dom; self.probe = probe; self.run = 0; self.viewport = viewport
         self.node_of = {}      # the DOM nodes that have an AX node in the tree, and the node (the browser makes an ignored one up for any other when it is asked)
         for n in ax:
@@ -166,12 +166,12 @@ class Reader:
     def look(self, call_many, baseline, before):
         """The probe, and the state of the page the conversion needs: asked together, with the probes of the frames the last read held."""
         held = [f for f in (self.page.frame_ids if self.page else []) if self.contexts(f) is not None]
-        probe, page, metrics, tree = call_many([('Runtime.evaluate', {'expression': PROBE % ('true' if baseline else 'false', json.dumps(before)), 'returnByValue': True}), ('Runtime.evaluate', {'expression': axtree.PAGE_JS, 'returnByValue': True}),
+        probe, page, metrics, tree = call_many([('Runtime.evaluate', {'expression': PROBE % ('true' if baseline else 'false', json.dumps(before)), 'returnByValue': True}), ('Runtime.evaluate', {'expression': page_raw.PAGE_JS, 'returnByValue': True}),
                                                 ('Page.getLayoutMetrics', {}), ('Page.getFrameTree', {})])
         if 'value' not in page.get('result', {}): raise ValueError('the page has no state to read (it is closing)')
         value = probe.get('result', {}).get('value')
         frames = self.frame_probes(call_many, held, 'false')
-        return (json.loads(value) if value else None), {'page': json.loads(page['result']['value']), 'viewport': metrics.get('cssVisualViewport') or metrics.get('visualViewport'), 'frames': axtree.frame_ids(tree), 'frame_probes': frames}
+        return (json.loads(value) if value else None), {'page': json.loads(page['result']['value']), 'viewport': metrics.get('cssVisualViewport') or metrics.get('visualViewport'), 'frames': page_raw.frame_ids(tree), 'frame_probes': frames}
 
     def reason(self, probe, state):
         """Why the page has to be read from scratch, or None when it can be brought up to date."""
@@ -209,10 +209,10 @@ class Reader:
         began = time.perf_counter()
         if asked and reason != 'first' and probe is not None: self.commit(call_many)      # what the probe saw is what the read that follows is of
         frame_probes = self.baselines(call_many, state['frames']) if state else {}
-        raw = axtree.fetch(call_many)
+        raw = page_raw.fetch(call_many)
         if self.keep: self.keep(raw)
         fetched = time.perf_counter()
-        raw['_dom'] = axtree.Dom.of(raw)
+        raw['_dom'] = page_dom.Dom.of(raw)
         converted = self.converter.convert(raw, retain=True)
         done = time.perf_counter()
         before = self.page
@@ -344,7 +344,7 @@ class Reader:
         else: page.focused.discard(node['nodeId'])
 
     def refuse_a_changed_icon(self, old, node):
-        """An icon's glyph is the snapshot's (axtree.py `keep_icon_glyph`), which is not read again here: new words for it may come with a new glyph."""
+        """An icon's glyph is the snapshot's (page_dom.py `keep_icon_glyph`), which is not read again here: new words for it may come with a new glyph."""
         if old and old.get('name') != node.get('name') and 'glyph' in self.page.dom.by_backend.get(node.get('backendDOMNodeId'), {}): raise Stale('the generated text of an icon changed')
 
     def shape(self, backend):
@@ -427,7 +427,7 @@ class Reader:
     @staticmethod
     def set_style(dom, backend, values, touched):
         """The style of an element or a pseudo-element, and of the text directly below it."""
-        style = dict(zip(axtree.STYLES, values)); held = dom.get(backend)
+        style = dict(zip(page_raw.STYLES, values)); held = dom.get(backend)
         for node in [backend, *(child for child in held['children'] if dom.get(child).get('type') == 3 and 'style' in dom.get(child))]:
             for name in COSMETIC: dom.get(node)['style'][name] = style[name]
             touched.add(node)
@@ -442,8 +442,8 @@ class Reader:
         finally: self.checking = False
 
     def compare(self, call_many, converted, probe):
-        raw = axtree.fetch(call_many)
-        raw['_dom'] = axtree.Dom.of(raw)
+        raw = page_raw.fetch(call_many)
+        raw['_dom'] = page_dom.Dom.of(raw)
         after = self.look(call_many, False, probe['active'])[0]
         if after is None or after['muts'] != probe['muts'] or after['active'] != probe['active'] or after['forms'] != probe['forms'] or after['layout'] != 0: self.cost['verified'] = 'the page changed'; return converted
         twin = axtree.Converter(); twin.uids = dict(self.converter.uids); twin.next_uid = self.converter.next_uid

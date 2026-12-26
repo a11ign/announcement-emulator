@@ -5,7 +5,7 @@ browser hands a screen reader, names it `Search for:`, `nameFrom: title` (read l
 `aria-labelledby` name is never touched, and a placeholder alone names nothing in chrome.automation, so it names nothing here."""
 import gzip, json, os, unittest
 
-import axtree
+import axtree, node_facts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -58,12 +58,12 @@ class EmptyLabel(unittest.TestCase):
 
     def test_an_aria_label_before_an_empty_label_with_no_name_is_left_alone(self):
         """A source with words ahead of the empty label means the name was not emptied by it: nothing is taken from the title."""
-        self.assertIsNone(axtree.title_under_empty_label([PREFIX[0], ARIA_LABEL('Mine'), EMPTY_LABEL, TITLE('Search for:')]))
+        self.assertIsNone(node_facts.title_under_empty_label([PREFIX[0], ARIA_LABEL('Mine'), EMPTY_LABEL, TITLE('Search for:')]))
 
     def test_a_source_with_no_type_is_skipped_not_fatal(self):
         """The page is still converted: such a source was never read before."""
-        self.assertIsNone(axtree.title_under_empty_label([{'nativeSource': 'label', 'value': {'value': ''}}]))
-        self.assertEqual(axtree.title_under_empty_label([EMPTY_LABEL, {'superseded': True}, TITLE('Search for:')]), 'Search for:')
+        self.assertIsNone(node_facts.title_under_empty_label([{'nativeSource': 'label', 'value': {'value': ''}}]))
+        self.assertEqual(node_facts.title_under_empty_label([EMPTY_LABEL, {'superseded': True}, TITLE('Search for:')]), 'Search for:')
 
 
 if __name__ == '__main__': unittest.main()

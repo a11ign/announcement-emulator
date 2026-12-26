@@ -6,10 +6,10 @@ import sys, unittest
 from test_replay import ROOT
 
 sys.path.insert(0, str(ROOT / 'emu'))
-import axtree
+import axtree, node_facts
 import standin
 
-ROLES = {name: number for number, name in axtree.ROLES.items()}
+ROLES = {name: number for number, name in node_facts.ROLES.items()}
 
 
 def element(parent, role, tag, attrs=None, name='', **properties):
