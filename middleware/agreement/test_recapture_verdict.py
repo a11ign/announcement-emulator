@@ -18,9 +18,10 @@ def setUpModule(): NO_SHAPES.start()
 def tearDownModule(): NO_SHAPES.stop()
 
 
-LOADED = ({'event': 'pageLoaded'},)
+REBUILT = ({'event': 'browseBufferRefreshed', 'refreshed': True}, {'event': 'sweep'})
+LOADED = ({'event': 'pageLoaded'}, *REBUILT)
 NO_EVENT = 'CDP: no Page.loadEventFired within 30000ms'
-TIMED_OUT = ({'event': 'pageLoadTimedOut', 'error': NO_EVENT},)
+TIMED_OUT = ({'event': 'pageLoadTimedOut', 'error': NO_EVENT}, *REBUILT)
 
 
 def record(links=None, box='a11y-worker-10', title='A page', stops=(), lists=None, cut=(), environment=None, status=200, marks=LOADED):
@@ -104,7 +105,11 @@ class Void(unittest.TestCase):
         self.assertEqual(self.reason(record(marks=marks, box='a11y-worker-13')), ["pass 2: the page's load did not end"])
 
     def test_a_new_capture_that_says_nothing_of_its_load_is_void(self):
-        self.assertEqual(self.reason(record(marks=(), box='a11y-worker-13')), ["pass 2: the record does not say that the page's load ended"])
+        self.assertEqual(self.reason(record(marks=REBUILT, box='a11y-worker-13')), ["pass 2: the record does not say that the page's load ended"])
+
+    def test_a_capture_whose_buffer_was_not_rebuilt_is_void(self):
+        marks = ({'event': 'pageLoaded'}, {'event': 'browseBufferFresh'}, {'event': 'sweep'})
+        self.assertEqual(self.reason(record(marks=marks, box='a11y-worker-13')), ["pass 2: the record does not say that NVDA's buffer was rebuilt before the first sweep"])
 
     def test_two_captures_on_one_box_give_no_verdict(self):
         self.assertEqual(self.reason(record()), ['both new captures were made on one box'])
@@ -147,21 +152,32 @@ def report_of(address, links):
 
 class CommandLine(unittest.TestCase):
     def test_the_folders_are_read_and_the_output_holds_no_words_of_the_page(self):
-        address = 'http://capture-host:18170/'
+        self.assert_replaced('http://capture-host:18170/')
+
+    def test_a_page_served_at_a_path_is_judged(self):
+        self.assert_replaced('http://capture-host:18140/gb/en')
+
+    def test_the_caller_gives_the_versions(self):
+        self.assert_replaced('http://capture-host:18170/', environment={'workerCode': 'other'}, more=['--expect', 'workerCode=other'])
+
+    def assert_replaced(self, address, environment=None, more=()):
+        port = address.split(':')[2].split('/')[0]
         names = [rv.capture_fleet.file_name(address, k) for k in (1, 2)]
         with tempfile.TemporaryDirectory() as root:
             stored, new, out, foresay = (os.path.join(root, n) for n in ('stored', 'new', 'out.json', 'report.json'))
             os.makedirs(stored); os.makedirs(os.path.join(new, '.fleet-jobs'))
-            for folder, records in ((stored, pair(links=['link, kept', 'link, secretword'], title='Hidden title')), (new, pair(links=['link, kept', 'link, otherword'], title='Hidden title'))):
+            pages = os.path.join(root, 'pages.json')
+            with open(pages, 'w') as f: json.dump({'sample': [{'url': address}]}, f)
+            for folder, records in ((stored, pair(links=['link, kept', 'link, secretword'], title='Hidden title')), (new, pair(links=['link, kept', 'link, otherword'], title='Hidden title', environment=environment))):
                 for name, value in zip(names, records):
                     with open(os.path.join(folder, name), 'w') as f: json.dump(value, f)
             job = {'job': 'fj-1-a', 'submittedAt': '2026-12-25T00:00:00Z', 'names': {address: dict(zip('12', names))}, 'servedBy': {address: {'1': SERVED, '2': SERVED}}}
             with open(os.path.join(new, '.fleet-jobs', 'fj-1-a.json'), 'w') as f: json.dump(job, f)
             with open(foresay, 'w') as f: json.dump(report_of(address, ['link, kept', 'link, secretword']), f)
             printed = io.StringIO()
-            with contextlib.redirect_stdout(printed): rv.main(['--stored', stored, '--new', new, '--foresay', foresay, '--out', out, '18170'])
+            with contextlib.redirect_stdout(printed): rv.main(['--stored', stored, '--new', new, '--foresay', foresay, '--pages', pages, *more, '--out', out, port])
             with open(out) as f: written = f.read()
-        self.assertEqual(json.loads(written)['pages']['18170']['verdict'], rv.REPLACE)
+        self.assertEqual(json.loads(written)['pages'][port]['verdict'], rv.REPLACE)
         for word in ('secretword', 'otherword', 'Hidden'): self.assertNotIn(word, written + printed.getvalue())
 
 

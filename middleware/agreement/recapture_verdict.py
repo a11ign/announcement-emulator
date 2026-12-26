@@ -1,21 +1,23 @@
 """A11-961's rule for pages captured again: whether a page's new pair of captures replaces its stored pair. The verdicts of A11-961's nine pages came from this file at 0f56d8d, committed before the first of those captures.
 The ticket's Decisions then added one way for a capture to be void (`under_half_reason`), which any later recapture runs with.
 
-    python3 recapture_verdict.py --stored <records dir> [--stored <records dir> ...] --new <records dir> --foresay <report.json> [--out <file>] <port> ...
+    python3 recapture_verdict.py --stored <records dir> [--stored <records dir> ...] --new <records dir> --foresay <report.json> --pages <pages file> [--pages <pages file> ...]
+                                 [--expect <key>=<value> ...] [--out <file>] <port> ...
 
-A page is `http://capture-host:<port>/`. `--stored` holds the records a round had before any replacement (`round2_records.py unpack`), `--new` the records `frozen_pages.py collect` wrote, its `.fleet-jobs` among them, `--foresay`
+A page is the address that a `--pages` file (a round's frozen-pages.json or held-out-pages.json) has on that port. `--expect` names a version the new captures ran on, in place of EXPECTED's (A11-992). `--stored` holds the records a round had before any replacement (`round2_records.py unpack`), `--new` the records `frozen_pages.py collect` wrote, its `.fleet-jobs` among them, `--foresay`
 the Playwright report of a Foresay reading of the pages. Foresay's reading only says which captures are void: the two pairs are compared with each other alone. The output holds counts, list names and versions, and no words of a page.
 
 For one page, over every list of `measure.CHANNELS`, of the Tab walk its first lap:
   unsettled    the units the two new captures disagree on (`measure.compare`, both directions, the larger for each list);
   difference   a unit the two new captures agree on that neither stored capture has, or one the stored two agree on that neither new one has (the larger of the two for each list);
   cut short    a list whose sweep gave up (`measure.unfinished_sweeps`) in either new capture is left out and named; one that gave up in a stored capture and in neither new one is a difference.
-Void: a new capture that did not succeed, does not show that its load ended (load_state.py, A11-967), has another title, ran on other versions, was served an unknown page, or holds under half of the headings and links that both stored captures and the Foresay reading have.
+Void: a new capture that did not succeed, does not show that its load ended (load_state.py, A11-967), or that NVDA's buffer was rebuilt before the lists were read (buffer_state.py, A11-992), has another title, ran on other versions, was served an unknown page, or holds under half of the headings and links that both stored captures and the Foresay reading have.
 The verdict: `varies` where more than VARIES_PERCENT of the page's units are unsettled, else `replace` where there is a difference, else `stays`; `no verdict` where a capture is void."""
-import argparse, glob, json, os, sys
+import argparse, glob, json, os, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', 'q3'))
+import buffer_state      # noqa: E402
 import capture_fleet      # noqa: E402
 import load_state      # noqa: E402
 import measure      # noqa: E402
@@ -58,6 +60,7 @@ def void_reason(record, served, stored_titles, agreed, expected):
     loaded = load_state.load_state(record)
     if loaded == load_state.DID_NOT_END: return measure.LOAD_DID_NOT_END
     if loaded != load_state.ENDED: return "the record does not say that the page's load ended"
+    if buffer_state.buffer_state(record) != buffer_state.REBUILT: return "the record does not say that NVDA's buffer was rebuilt before the first sweep"
     if title_of(channels) not in stored_titles: return "the title is not the page's"
     environment = record['capture'].get('environment') or {}
     for key, value in expected.items():
@@ -150,10 +153,15 @@ def foresay_in(report):
     return {address: measure.passive_channels(prediction)[0] for address, prediction in measure.passive_predictions(load(report)).items()}
 
 
-def judge_page(address, stored_dirs, new_dir, served, foresay):
+def addresses_in(pages_files):
+    """{port: the page's address} over the `sample` of these pages files."""
+    return {urllib.parse.urlsplit(page['url']).port: page['url'] for path in pages_files for page in load(path)['sample']}
+
+
+def judge_page(address, stored_dirs, new_dir, served, foresay, expected):
     passes = range(1, capture_fleet.PASSES + 1)
     names = [capture_fleet.file_name(address, k) for k in passes]
-    return judge([record_in(stored_dirs, n) for n in names], [record_in([new_dir], n) for n in names], [served.get(address, {}).get(str(k)) for k in passes], foresay.get(address))
+    return judge([record_in(stored_dirs, n) for n in names], [record_in([new_dir], n) for n in names], [served.get(address, {}).get(str(k)) for k in passes], foresay.get(address), expected)
 
 
 def line_of(port, entry):
@@ -167,10 +175,14 @@ def line_of(port, entry):
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); ap.add_argument('--stored', action='append', required=True); ap.add_argument('--new', required=True)
-    ap.add_argument('--foresay', required=True); ap.add_argument('--out'); ap.add_argument('ports', nargs='+', type=int)
+    ap.add_argument('--foresay', required=True); ap.add_argument('--out'); ap.add_argument('--pages', action='append', required=True)
+    ap.add_argument('--expect', action='append', default=[], type=lambda text: tuple(text.split('=', 1))); ap.add_argument('ports', nargs='+', type=int)
     a = ap.parse_args(argv)
     served, foresay = served_in(a.new), foresay_in(a.foresay)
-    entries = {port: judge_page(f'http://capture-host:{port}/', a.stored, a.new, served, foresay) for port in a.ports}
+    addresses, expected = addresses_in(a.pages), {**EXPECTED, **dict(a.expect)}
+    unknown = [port for port in a.ports if port not in addresses]
+    if unknown: ap.error(f'no --pages file has a page on port {unknown[0]}')
+    entries = {port: judge_page(addresses[port], a.stored, a.new, served, foresay, expected) for port in a.ports}
     for port, entry in entries.items(): print(line_of(port, entry))
     if a.out:
         with open(a.out, 'w', encoding='utf-8') as f: json.dump({'variesAbovePercent': VARIES_PERCENT, 'pages': entries}, f, indent=1); f.write('\n')
