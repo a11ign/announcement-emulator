@@ -137,6 +137,7 @@ class Tabs:
         order = [n['uid'] for n in snap['nodes']]
         before = order.index(node['uid']) < order.index(wanted['uid'])
         if self.move_focus(page, snap, wanted, e['t'], in_dialog=bool(e.get('inDialog')), diagnostics={'tabOverride': {'steppedOver': self.node_info(node)}}, judged_at={'t': e['t']}) is None: return node, False
+        if takes_no_focus(node): return wanted, True      # NVDA does not take the focus the browser gave: the target is the one stop, and nothing is stepped over
         if not before: return node, False
         page.focus_sampled = 'told'; page.stepped_over = (snap, node, e)
         return wanted, True

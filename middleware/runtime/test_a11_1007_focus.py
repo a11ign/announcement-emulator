@@ -161,6 +161,15 @@ class AnAreaOfAPictureThatIsALeaf(Voiced):
         self.run_page(mapped(1), mapped(100, focused=3), mapped(150, focused=6))
         self.assertEqual(self.said(), [(100, ['Visit, focused'], 'Visit, focused')])
 
+    def test_a_focusin_after_the_trees_own_focus_told_the_stop_makes_no_second_one(self):
+        self.run_page(mapped(1), tab(1000), mapped(1100, focused=6), to(1001, 6, 'North', 'area'), mapped(1200, focused=6))
+        self.assertEqual(self.said(), [(1000, [], 'Courses')])
+
+    def test_where_nvdas_own_tab_went_to_another_element_that_one_is_the_stop(self):
+        self.predictor.tab_from_the_caret = lambda shown, key: setattr(shown, 'tab_target', {'uid': 4, 't': key['t']})
+        self.run_page(mapped(1), tab(1000), to(1001, 6, 'North', 'area'), mapped(1200, focused=6))
+        self.assertEqual([utterances for _, utterances, _ in self.said()], [['Next, focused']])
+
     def test_the_trees_own_focus_on_one_with_no_tab_says_nothing(self):
         self.run_page(mapped(1), mapped(1100, focused=6))
         self.assertEqual(self.said(), [])

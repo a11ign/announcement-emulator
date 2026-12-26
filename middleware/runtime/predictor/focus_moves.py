@@ -21,7 +21,9 @@ class FocusMoves:
         if takes_no_focus(f):      # NVDA's focus stays where it was, which may be a focus still held back. A Tab no `focusin` told is told here, once: later trees show the focus there still
             self.tell_in_turn(page, page.held)
             tab, page.silent_tab, page.held = page.silent_tab, None, []
-            if tab is not None: self.tell_focus_not_taken(page, tab['t'])
+            if tab is not None:
+                self.tell_focus_not_taken(page, tab['t'])
+                page.focus_sampled = 'told'      # a `focusin` that comes for it later is this stop
             return
         if f is not None and f['uid'] != page.focus_uid:
             page.silent_tab = None      # the tree's own focus moved: the move answers for the Tab
