@@ -20,6 +20,7 @@ FRAMES = {      # the frame's document in each state
     'deaf': TEXT + f'<script>{TAKE_OFF}</script>',
     'outer': '<title>another site</title><iframe src="/frame/healthy"></iframe>',      # a frame of another site, with a frame of its own site in it
     'own-dispatch': TEXT + '<script>window.dispatchEvent = () => true;</script>',      # a page's own, which sends nothing
+    'own-event-target': TEXT + '<script>window.EventTarget = {};</script>',      # a page's own name, which is no class
     'no-scripts': TEXT,
     'uncurable': TEXT + "<script>delete window.__ae; Object.defineProperty(window, '__ae', {value: () => {}});</script>",
 }
@@ -32,21 +33,29 @@ REPLACED = """<div id="holder"></div><script>{
 
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
-const [port, url, early] = process.argv.slice(1);
+const [port, url, early, executablePath] = process.argv.slice(1);
 const told = () => new Promise(done => process.stdin.once('data', done));
 (async () => {
   let browser;
-  try { browser = await chromium.launch({args: ['--remote-debugging-port=' + port, '--site-per-process']}); } catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
+  try { browser = await chromium.launch({executablePath: executablePath || undefined, args: ['--remote-debugging-port=' + port, '--site-per-process']}); }
+  catch (error) {
+    if (!/executable doesn't exist/i.test(error.message)) throw error;      // a browser that is there and does not start is a failure: a skip reads as a pass
+    console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return;
+  }
   const page = await browser.newPage();
+  page.setDefaultTimeout(60000);
   if (early) await page.goto(url);      // the page and its frame are loaded before the runtime is there
   console.log('{}'); await told();
   if (!early) await page.goto(url);
-  await page.waitForTimeout(1500);
   console.log('{}'); await told();
-  await page.focus('#before'); await page.waitForTimeout(200);
-  await page.keyboard.press('Tab'); await page.waitForTimeout(400);
-  await page.keyboard.press('Tab'); await page.waitForTimeout(400);
-  console.log('{}'); await told();
+  // Waits for the focus to have moved: a shadow host that holds the frame has an id of its own, so 'frame' is whatever is not the page's body or a link.
+  const focused = id => page.waitForFunction(id => {
+    const active = document.activeElement;
+    return id === 'frame' ? active !== document.body && !['before', 'after'].includes(active.id) : active.id === id;
+  }, id);
+  await page.focus('#before'); console.log('{}'); await told();
+  await page.keyboard.press('Tab'); await focused('frame'); console.log('{}'); await told();
+  await page.keyboard.press('Tab'); await focused('after'); console.log('{}'); await told();
   await browser.close();
   process.exit(0);
 })();
@@ -57,6 +66,54 @@ def free_port():
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
         return s.getsockname()[1]
+
+
+LIMIT = 60      # seconds: only what never comes reaches it
+
+
+def until(condition, what):
+    end = time.monotonic() + LIMIT
+    while not condition():
+        if time.monotonic() > end: raise AssertionError(f'not within {LIMIT} s: {what}')
+        time.sleep(0.02)
+
+
+class Settled:
+    """What the runtime asked the browser and has had answered, noted at `Cdp._post`."""
+    def __init__(self): self.listening = False; self.pending = {}; self.ended = set()
+
+    def wrapping(self, post):
+        def noted(connection, method, params, session, then=None):
+            expression, key = params.get('expression', ''), (session, params.get('contextId'))
+            asks = '__aeHear(' in expression
+            listens = 'contextId' not in params and expression == frame_listening.LISTENER
+            if asks: self.pending[key] = self.pending.get(key, 0) + 1
+            def answered(message):
+                if then: then(message)      # first: it may ask again
+                if listens: self.listening = True
+                if asks:
+                    self.pending[key] -= 1
+                    if not self.pending[key]: self.ended.add(key)
+            return post(connection, method, params, session, then=answered if asks or listens else then)
+        return noted
+
+    def every_frame_answered(self, connection):
+        """Whether each frame's document that is there now has been asked and has answered for the last time."""
+        mains = set(list(connection.target_of.values())) | {frame['id'] for frame in list(connection.frames.values())}
+        now = [(session, context) for session, held in list(connection.contexts.items()) for frame, context in list(held.items()) if frame not in mains]
+        return bool(now) and all(key in self.ended and not self.pending[key] for key in now)
+
+
+def drained(connection):
+    with connection.out: return not connection.outbox      # under its lock: an event is handed on before it is free again
+
+
+def round_trip(connection):
+    """Has each session answer once: what the browser said before that answer has been heard by then."""
+    for session in [*connection.target_of, *connection.frames]:
+        back = threading.Event()
+        connection._post('Runtime.evaluate', {'expression': '1'}, session, then=lambda message, back=back: back.set())
+        if not back.wait(LIMIT): raise AssertionError(f'not within {LIMIT} s: an answer from a session')
 
 
 class Pages(http.server.BaseHTTPRequestHandler):
@@ -83,31 +140,41 @@ class AFramedDocumentThatIsNotHeard(unittest.TestCase):
     @classmethod
     def tearDownClass(cls): cls.server.shutdown(); cls.server.server_close()
 
-    def heard(self, case, bare=False, early=False):
-        """The events of the walk, and what was written on stderr. `bare`: the script is not set to run in a new frame, so that a frame's document has none. `early`: the page is loaded before the runtime connects."""
+    def heard(self, case, bare=False, early=False, frame_heard=True, browser=''):
+        """The events of the walk, and what was written on stderr. `bare`: the script is not set to run in a new frame, so that a frame's document has none. `early`: the page is loaded before the runtime connects. `frame_heard`: the
+        focus moving into the frame is told, else only the key that moves it is. `browser`: the file started as the browser, else Playwright's own."""
         if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): self.skipTest('playwright is not installed: pnpm --dir middleware install')
         port, events, err = free_port(), [], io.StringIO()
         url = f'http://127.0.0.1:{self.server.server_port}/{case}'
-        node = subprocess.Popen([NODE, '-e', DRIVE, str(port), url, *(['early'] if early else [])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=MIDDLEWARE)
+        node = subprocess.Popen([NODE, '-e', DRIVE, str(port), url, 'early' if early else '', browser], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=MIDDLEWARE)
         self.addCleanup(node.wait); self.addCleanup(node.kill); self.addCleanup(node.stdout.close); self.addCleanup(node.stdin.close)
 
         def step():
-            got = json.loads(node.stdout.readline() or '{"skip": "the driver ended"}')
+            got = json.loads(node.stdout.readline() or '{"ended": true}')
+            if 'ended' in got: self.fail('the driver ended')
             if 'skip' in got: self.skipTest(got['skip'])
 
         def go(): node.stdin.write('go\n'); node.stdin.flush()
+        settled, post = Settled(), cdp.Cdp._post
         send, noting = cdp.Cdp._send, []      # `noting`: the scripts sent that note their listeners, which `deaf` and `replaced` need to take them off
         def without_it(self, method, params=None, session=None):
             if bare and method == 'Page.addScriptToEvaluateOnNewDocument': params = {'source': 'if (window === window.top) {' + params['source'] + '}'}
             if KEEP in (params or {}).get('source', ''): noting.append(method)
             return send(self, method, params, session)
-        with mock.patch.object(frame_listening, 'LISTENER', KEEP + ';\n' + page_script.LISTENER), mock.patch.object(cdp.Cdp, '_send', without_it), contextlib.redirect_stderr(err):
+        with mock.patch.object(frame_listening, 'LISTENER', KEEP + ';\n' + page_script.LISTENER), mock.patch.object(cdp.Cdp, '_send', without_it), mock.patch.object(cdp.Cdp, '_post', settled.wrapping(post)), contextlib.redirect_stderr(err):
             step()
             connection = cdp.Cdp(devtools.AtPort(port), events.append, lambda tree: None)
+            def told(what): until(lambda: what in self.said(events[at:]), f'{what} is told')
             try:
-                time.sleep(0.5); go(); step(); at = len(events)
-                go(); step(); walk = events[at:]
-                go(); node.wait(timeout=30)
+                until(lambda: settled.listening, 'the script is in the page')
+                go(); step(); round_trip(connection); until(lambda: settled.every_frame_answered(connection), 'each frame has been asked and has answered')
+                at = len(events)
+                go(); step(); told('focus:before')
+                go(); step(); told('focus:the frame' if frame_heard else 'key:Tab')
+                go(); step(); told('focus:after')
+                round_trip(connection); until(lambda: drained(connection), 'every event is told')      # an event told twice is in by now
+                walk = events[at:]
+                go(); node.wait(timeout=LIMIT)
             finally: connection.stop()
         self.assertTrue(noting, 'the runtime did not put in the script that notes its listeners: the patch of `LISTENER` is not where it is read')
         self.all_events = events
@@ -126,7 +193,10 @@ class AFramedDocumentThatIsNotHeard(unittest.TestCase):
     def assert_heard(self, case, **how):
         walk, err = self.heard(case, **how)
         self.assertEqual(self.said(walk), self.ONCE_EACH)
-        self.assertNotIn('could not be listened on', err)
+        self.assertEqual(self.unheard(err), [])
+
+    @staticmethod
+    def unheard(err): return [line for line in err.splitlines() if 'could not be listened on' in line]
 
     def test_a_healthy_frame_has_each_event_told_once(self): self.assert_heard('healthy')
 
@@ -146,15 +216,35 @@ class AFramedDocumentThatIsNotHeard(unittest.TestCase):
         self.assert_heard('own-dispatch')
         self.assertEqual(self.observed_in_the_frame(), 1)
 
-    def test_a_frame_that_runs_no_listener_is_said_once_and_not_cured(self):
-        walk, err = self.heard('no-scripts')
-        self.assertEqual(err, 'a page or frame could not be listened on, and what it does is not heard: mute\n')
+    def test_a_frame_that_replaced_dispatch_event_before_the_runtime_was_there_is_not_taken_for_deaf(self):
+        self.assert_heard('own-dispatch', early=True)
+        self.assertEqual(self.observed_in_the_frame(), 1)
+
+    def test_a_frame_that_took_the_name_event_target_before_the_runtime_was_there_is_heard(self): self.assert_heard('own-event-target', early=True)
+
+    def assert_said_mute_and_not_cured(self, **how):
+        walk, err = self.heard('no-scripts', frame_heard=False, **how)
+        self.assertEqual(self.unheard(err), ['a page or frame could not be listened on, and what it does is not heard: mute'])
         self.assertEqual(self.observed_in_the_frame(), 0)
+
+    def test_a_frame_that_runs_no_listener_is_said_once_and_not_cured(self): self.assert_said_mute_and_not_cured()
+
+    def test_a_frame_that_runs_no_listener_and_was_there_first_is_said_once_and_not_cured(self): self.assert_said_mute_and_not_cured(early=True)
+
+    def test_a_browser_that_is_there_and_does_not_start_is_a_failure(self):
+        with self.assertRaisesRegex(AssertionError, 'the driver ended'):
+            try: self.heard('healthy', browser=shutil.which('false'))
+            except unittest.SkipTest as skipped:      # a skip would pass this test by: it is what is not to happen
+                if 'playwright is not installed' in str(skipped): raise
+                raise AssertionError(f'skipped: {skipped}')
+
+    def test_a_browser_that_is_not_there_is_a_skip(self):
+        with self.assertRaisesRegex(unittest.SkipTest, 'no Chromium|playwright is not installed'): self.heard('healthy', browser=str(MIDDLEWARE / 'no-browser-here'))
 
     def observed_in_the_frame(self): return sum(e['e'] == 'observe' and '/frame/' in e['url'] for e in self.all_events)
 
     def test_a_frame_that_cannot_be_cured_is_said_once_on_stderr(self):
-        walk, err = self.heard('uncurable')
+        walk, err = self.heard('uncurable', frame_heard=False)
         self.assertEqual(err.count('a page or frame could not be listened on, and what it does is not heard: unbound'), 1, err)
         self.assertEqual(self.said(walk), ['focus:before', 'key:Tab', 'focus:after'])
 

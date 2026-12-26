@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Media values</title>
+<!-- A11-1009: what the browser that loads this page answers to the four hover and pointer media features, one line for each, so that a screen reader's transcript holds them. Captured once on a box; tests/fixtures/a11-1009-box-media.spec.ts reads it too. -->
+<main>
+  <h1>Media values</h1>
+</main>
+<script>
+  const asked = { "hover": ["none", "hover"], "any-hover": ["none", "hover"], "pointer": ["none", "coarse", "fine"], "any-pointer": ["none", "coarse", "fine"] };
+  for (const [feature, values] of Object.entries(asked)) {
+    const line = document.createElement("p");
+    line.textContent = `${feature}: ${values.filter((value) => matchMedia(`(${feature}: ${value})`).matches).join(" ") || "nothing"}`;
+    document.querySelector("main").append(line);
+  }
+</script>
+</html>

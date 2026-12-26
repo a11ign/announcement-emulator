@@ -13,6 +13,50 @@ export const TEXT_FIELD = [
 // The walk skips the same, and takes a read-only field as the fleet does.
 const UNREACHABLE = '[inert], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *';
 
+/** True where NVDA leaves one of `elements` out of its buffer, so that its edit-field key cannot land on it. NVDA renders no children of a combo box (`renderChildren = false` for `ROLE_SYSTEM_COMBOBOX`,
+ * nvdaHelper/vbufBackends/gecko_ia2/gecko_ia2.cpp, 2026.3.2) but its first accessible child, and that one only where it is a focusable text box (`getTextBoxInComboBox`). A combo box with no combo box
+ * around it is in the buffer, and the key lands on it (A11-1009, 18139: "From" is a combo box in a combo box, and the box typed into "Depart Date"). Runs in the page, so it takes nothing from this file. */
+function leftOutOfBuffer(elements: Element[]): boolean {
+  const roleOf = (of: Element) => of.getAttribute("role")?.trim().split(/\s+/)[0] ?? "";
+  // only a shadow root has a `host`: `document.host` is whatever element a page has named `host`
+  const parentOf = (of: Element): Element | null => {
+    const root = of.getRootNode();
+    return of.assignedSlot ?? of.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+  };
+  const childrenOf = (of: Element) => {
+    if (of.shadowRoot) return [...of.shadowRoot.childNodes];
+    const assigned = of instanceof HTMLSlotElement ? of.assignedNodes() : [];
+    return assigned.length ? assigned : [...of.childNodes];
+  };
+  const isNamed = (of: Element) => ["aria-label", "aria-labelledby", "title"].some((name) => of.hasAttribute(name));
+  const isGone = (of: Element) => of.matches('[aria-hidden="true"], [inert]') || getComputedStyle(of).display === "none";
+  const isInvisible = (of: Element) => getComputedStyle(of).visibility === "hidden";
+  const isDecoration = (of: Element) => of.matches('img[alt=""]') && !isNamed(of);
+  // an element with no role, name or focus of its own is not in the accessibility tree: its children stand where it does
+  const isLookedThrough = (of: Element) => (of.matches("div, span, slot, i, a:not([href])") || of.tagName.includes("-"))
+    && ["", "none", "presentation", "generic"].includes(roleOf(of)) && !isNamed(of) && !of.hasAttribute("tabindex");
+  const firstAccessibleChild = (of: Element): Node | null => {
+    for (const child of childrenOf(of)) {
+      if (child instanceof Text && child.data.trim() && !isInvisible(of)) return child;
+      if (!(child instanceof Element) || isGone(child) || isDecoration(child)) continue;
+      // what is invisible may hold what is visible again
+      if (!isInvisible(child) && !isLookedThrough(child)) return child;
+      const inner = firstAccessibleChild(child);
+      if (inner) return inner;
+    }
+    return null;
+  };
+  const textBox = 'textarea, input:not([type]), input[type="text" i], input[type="search" i], input[type="email" i], input[type="url" i], input[type="tel" i], [role="textbox"], [role="searchbox"]';
+  return elements.some((element) => {
+    const comboBoxes: Element[] = [];
+    for (let around = parentOf(element); around; around = parentOf(around)) if (roleOf(around) === "combobox") comboBoxes.push(around);
+    if (!comboBoxes.length) return false;
+    const isPlainTextBox = element.matches(textBox) && ["", "textbox", "searchbox"].includes(roleOf(element)) && !element.matches("[list], :disabled");
+    // a combo box around the nearest one renders none of it: the nearest is no text box
+    return comboBoxes.length > 1 || !isPlainTextBox || firstAccessibleChild(comboBoxes[0]!) !== element;
+  });
+}
+
 /** The walk's field in `scope` or in a frame of it, in document order, as the fleet's edit-field key goes into frames (A11-963), or null. A field is held by its place among the visible fields of its own document,
  * and a frame by its place among the visible frames, so that a field that comes or goes does not move the walk to another frame. */
 async function fieldIn(scope: Page | FrameLocator): Promise<Locator | null> {
@@ -25,7 +69,7 @@ async function fieldIn(scope: Page | FrameLocator): Promise<Locator | null> {
   let framesPassed = 0;
   for (let i = 0; i < count; i += 1) {
     const found = fieldsAndFrames.nth(i);
-    const isReachable = (await found.and(reachable).count()) > 0;
+    const isReachable = (await found.and(reachable).count()) > 0 && !(await found.evaluateAll(leftOutOfBuffer));
     if (await found.and(scope.locator("iframe")).count()) {
       const framed = isReachable ? await fieldIn(frames.nth(framesPassed).contentFrame()) : null;
       if (framed) return framed;
@@ -39,7 +83,7 @@ async function fieldIn(scope: Page | FrameLocator): Promise<Locator | null> {
   return null;
 }
 
-/** The field the walk types into: the first visible `TEXT_FIELD` that the fleet's edit-field key can reach. It matches nothing where the page has none.
+/** The field the walk types into: the first visible `TEXT_FIELD` that the fleet's edit-field key can reach (neither `UNREACHABLE` nor `leftOutOfBuffer`). It matches nothing where the page has none.
  * It is chosen once and then held by its place, so that a page that hides its field once it has the focus does not move the walk to another. */
 export async function walkField(page: Page): Promise<Locator> {
   return (await fieldIn(page)) ?? page.locator(":not(*)");
