@@ -187,7 +187,7 @@ class Before(unittest.TestCase):
 
 class EarlierFixes(unittest.TestCase):
     def repository(self, d):
-        def git(*args): subprocess.run(['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', *args], check=True, capture_output=True)
+        def git(*args, check=True): return subprocess.run(['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', *args], check=check, capture_output=True, text=True).stdout
         def commit(subject, *paths):
             for path in paths:
                 os.makedirs(os.path.join(d, os.path.dirname(path)), exist_ok=True)
@@ -200,8 +200,9 @@ class EarlierFixes(unittest.TestCase):
         commit('fix(a11-4): clickable in the docs', 'docs/note.md')
         commit('fix(a11-5): something else', 'emu/other.ts')
         git('checkout', '-b', 'side'); commit('chore: side', 'emu/side.ts'); git('checkout', 'main'); commit('chore: here', 'emu/side.ts')
-        subprocess.run(['git', '-C', d, 'merge', 'side'], capture_output=True)      # stops at the conflict, so that the merge commit has a file of its own
+        git('merge', 'side', check=False)      # stops at the conflict, so that the merge commit has a file of its own
         commit('fix(a11-6): merge of clickable', 'emu/side.ts')
+        self.assertEqual(git('log', '--merges', '--format=%s').splitlines(), ['fix(a11-6): merge of clickable'])
 
     def test_the_fix_commits_of_the_predictor_and_their_product_files(self):
         with tempfile.TemporaryDirectory() as d:
