@@ -8,6 +8,17 @@ import type { RuntimeRecord } from "./runtime.ts";
 const speech = (t: number, page: number, text: string): RuntimeRecord => ({ kind: "speech", t, page, cause: "focus", text, utterances: [text], shape: ["NAME", "ROLE"], node: { role: "button", name: "Save" }, ms: 1 });
 const w = (title: string, start: number, end: number): Window => ({ title, start, end });
 
+test("a focus-left record replaces what NVDA+Tab says of the stop it names, keeps the first phrase, and adds no stop", () => {
+  const stop = (t: number, page: number, text: string): RuntimeRecord => ({ ...speech(t, page, text), repeatFocus: `${text}, focused`, repeatFocusShape: ["NAME"] });
+  const left = (page: number, stopAt: number): RuntimeRecord => ({ kind: "focus-left", t: 1500, page, stopAt, repeatFocus: "document", repeatFocusShape: ["ROLE"] });
+  const stops = [stop(1100, 1, "Save"), stop(1200, 1, "More")];
+  const predicted = (records: RuntimeRecord[]) => describe(w("t", 1000, 2000), records, null).json.predictedSpeech as Record<string, unknown>[];
+  const found = predicted([...stops, left(1, 1100)]);
+  assert.deepEqual(found.map((r) => [r.text, r.repeatFocus, r.repeatFocusShape, r.repeatFocusAtMove]), [["Save", "document", ["ROLE"], "Save, focused"], ["More", "More, focused", ["NAME"], undefined]]);
+  assert.deepEqual(predicted([...stops, left(2, 1100), left(1, 999)]), predicted(stops));
+  assert.equal(describe(w("t", 1000, 2000), [...stops, left(1, 1100)], null).text, describe(w("t", 1000, 2000), stops, null).text);
+});
+
 test("a record that arrives after its test ended is that test's, and not the next one's", () => {
   const first = w("first", 1000, 2000), second = w("second", 2100, 3000);
   const late = speech(2050, 1, "late tail of the first");
