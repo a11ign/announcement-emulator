@@ -98,6 +98,16 @@ class TheMoveThatIsTold(Moving):
         self.predictor.tell_silent_tab(page)
         self.assertEqual([name for _, name, _ in self.moves], ['10 TH'])
 
+    def test_so_is_the_element_that_keeps_nvdas_focus_where_the_browsers_goes_to_one_it_does_not_take(self):
+        self.see(1, ('0 TH', 7), focusIx=7)
+        page = next(iter(self.predictor.pages.values()))
+        page.focus_uid, page.focus_name, page.focus_stale_before, page.tab_at = 7, '10 TH', 5, 100
+        self.moves.clear()
+        self.predictor.speak = lambda cause, t, page, node, action, **_: self.moves.append((t, node['name'], None))
+        self.predictor.document_for, self.predictor.muted, self.predictor.read_from = (lambda *_: None for _ in range(3))
+        self.predictor.tell_focus_not_taken(page, 100)
+        self.assertEqual([name for _, name, _ in self.moves], ['10 TH'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -65,7 +65,7 @@ class Tabs:
             self.stats['untoldTabs'] += 1
             return
         kept = with_no_focus(page.last, page.focus_uid)
-        if page.focus_name is not None: kept = named_while_focused(kept, page.focus_uid, page.focus_name)
+        if page.focus_name is not None: kept = named_while_focused(kept, page.focus_uid, page.focus_name, page.focus_stale_before)
         self.document_for(page, kept)
         self.muted(lambda: (self.doc.refresh(), self.doc.gain_focus()))      # NVDA's object of the focus is made of the tree it was read from: of this one it has no state focused
         node = focus_node(kept)
