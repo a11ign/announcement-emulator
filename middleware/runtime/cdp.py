@@ -125,7 +125,7 @@ LISTENER = r"""(() => {
   // Tab often comes first, and moves the track again. So it is looked at here, in the page: the inline `transform` of what has one is noted as Tab is pressed, and compared as the element takes the focus, by when the
   // page's `focus` handlers have run (a `focusin` handler's move comes too late to be seen). A transform that glides (`getAnimations`) has not moved anything yet, and neither does a scroll of the browser's own, which
   // changes none. No listener of its own: two more, on `focus` and `focusin`, lost 18104's framed video the telling of its own focus.
-  const above = el => { const out = []; for (let n = el; (n = n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
+  const above = el => { const out = []; for (let n = el; (n = n.assignedSlot || n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
   let noted = null;      // element -> its inline transform at the last Tab
   const noteTransforms = () => { try { noted = new WeakMap([...document.querySelectorAll('[style*="transform"]')].map(n => [n, n.style.transform])); } catch (x) {} };
   // Whether a box above the element cuts it off wholly, on an axis it clips. `overflow` does nothing to a box of no layout of its own, and an absolute element passes a box that neither is positioned nor transformed
@@ -150,9 +150,9 @@ LISTENER = r"""(() => {
       return boxes.some(n => (n.style?.transform || '') !== (noted.get(n) || '') && !n.getAnimations().length) && clippedAway(el, boxes);
     } catch (x) { return false; }      // not known: the trees are left to say it
   };
-  // Whether the element is in the window, and in every box that clips it, where the transitions under way will leave it (A11-971, 18602's and 18663's skip links). A skip link that its focus style slides into the
+  // Whether the transitions under way bring the element into the window, and into every box that clips it (A11-971, 18602's and 18663's skip links). A skip link that its focus style slides into the
   // window is still outside it here, and the tree can be read before it arrives, but NVDA says no `off screen` of it. So the transitions are put at their ends for this one look and then back, within one task: the
-  // page is told of no event. A frame says nothing, since its own window is not the page's.
+  // page is told of no event. An element that is there already says nothing: the page's own handlers run after this look, and may yet move it, which the trees show. A frame says nothing, since its own window is not the page's.
   const settled = (els, look) => {
     const under = els.flatMap(n => n.getAnimations()).filter(a => a instanceof CSSTransition && a.playState === 'running'), was = under.map(a => a.currentTime);
     try { under.forEach(a => { a.currentTime = a.effect.getComputedTiming().endTime; }); return look(); }
@@ -162,10 +162,11 @@ LISTENER = r"""(() => {
     try {
       if (window !== window.parent) return false;
       const boxes = above(el);
-      return settled([el, ...boxes], () => {
+      const inside = () => {
         const at = el.getBoundingClientRect();
         return at.width > 0 && at.height > 0 && at.right > 0 && at.bottom > 0 && at.left < innerWidth && at.top < innerHeight && !clippedAway(el, boxes);
-      });
+      };
+      return !inside() && settled([el, ...boxes, document.body, document.documentElement].filter(Boolean), inside);
     } catch (x) { return false; }      // not known: the trees are left to say it
   };
   // A frame that holds nothing to focus (an embedded video, an advertisement) takes the focus itself: no element of it gets a `focusin`, the page that holds it hears a `focusout` and nothing else, and NVDA says the frame's

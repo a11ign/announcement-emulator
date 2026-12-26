@@ -987,7 +987,7 @@ def stays_off_screen(trees, node, event):
 
     So is one that the page's own handlers moved out of such a box as it took the focus (`carriedAway`, cdp.py `LISTENER`; A11-931, 18633): the trees are read too late to show where it was then.
 
-    And one that the page saw in the window as it took the focus, or saw its transitions bring there, is on the screen (`onScreen`, cdp.py `LISTENER`; A11-971), whatever a tree read later shows."""
+    And one that the page saw its transitions bring into the window as it took the focus is on the screen (`onScreen`, cdp.py `LISTENER`; A11-971), whatever a tree read later shows."""
     if event.get('carriedAway'): return True
     if event.get('onScreen'): return False
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
@@ -1385,6 +1385,7 @@ class Predictor:
             self.sweep_at_rest(page, before)
             page.quiet = None      # a page that went quiet is not opened again by what the test does to it
         if loaded and not keyed: self.keep_scrolled_trees(page, snap)
+        if loaded and not keyed and page.quiet and not scrolled_on(page.quiet, snap): page.quiet = page.quiet._replace(rested=snap)
         if page.state and keyed and page.state['trigger'] == 'load' and self.opened_by_the_keys(page, snap): page.state['acted'] = True
         if page.state and loaded and not page.state.get('acted') and not (page.state.get('late') and scrolled_on(page.quiet, snap)):
             if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before
@@ -1981,7 +1982,7 @@ class Predictor:
         listed = listed_signature(snap)
         if scrolled_on(page.quiet, snap):
             page.quiet = page.quiet._replace(below=page.quiet.below | listed); return
-        quiet = page.quiet = page.quiet._replace(rested=snap)
+        quiet = page.quiet
         found = listed | quiet.below
         if page.late_sweeps >= LATE_SWEEPS + LATE_GROWTH_SWEEPS or (listed == quiet.listed and found <= quiet.ever): return
         if page.late_sweeps >= LATE_SWEEPS and found <= quiet.ever: return      # after the first, only a page that has grown is swept again: one that lists what a sweep of its load has listed has turned over what it shows, or changed back (A11-713)

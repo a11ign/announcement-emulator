@@ -61,6 +61,14 @@ class APageScrolledAfterItsLoad(StandInNvda):
         self.show(900, 'News')
         self.assertEqual(self.swept()[-1], (True, ['Menu', 'News']))
 
+    def test_a_scroll_and_a_key_lose_nothing_that_loaded_late_before_them(self):
+        self.show(0, 'News')
+        self.show(0, 'News', 'A', quiet=False)
+        self.show(0, 'News', 'A', 'B', quiet=False)
+        self.show(900, 'News', quiet=False)
+        self.show(900, 'News', why=['keydown'], quiet=False)
+        self.assertEqual(self.swept()[-1], (True, ['News', 'A', 'B']))
+
     def test_at_the_first_key_a_page_whose_late_sweeps_are_used_up_is_swept_as_it_was_before_the_scroll(self):
         for slide in ('One', 'Two', 'Three', 'Four', 'One', 'Two'): self.show(0, slide)
         self.show(900, 'Scrolled')

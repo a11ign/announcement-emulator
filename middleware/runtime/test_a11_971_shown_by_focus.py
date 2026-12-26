@@ -22,6 +22,9 @@ const CASES = {
   clipped: {box: 'width:100px;overflow:hidden', link: 'position:relative;left:50px;transition:left 5s', focus: 'left:300px'},
   'no size': {link: 'position:absolute;width:0;height:0;overflow:hidden', focus: 'color:red'},
   framed: {link: SLID, focus: 'left:0'},
+  'shown already': {link: 'color:blue', focus: 'color:red'},
+  'slides with the body': {body: 'position:relative;left:-10000px;transition:left 5s', bodyFocus: 'left:0'},
+  'slotted into a shut box': {link: 'position:relative;left:-10000px;transition:left 5s', focus: 'left:0', slot: true},
 };
 (async () => {
   let browser;
@@ -30,12 +33,13 @@ const CASES = {
   session.on('Runtime.bindingCalled', event => { if (event.name === '__ae') told.push(JSON.parse(event.payload)); });
   await session.send('Runtime.enable'); await session.send('Runtime.addBinding', {name: '__ae'}); await session.send('Page.enable');
   await session.send('Page.addScriptToEvaluateOnNewDocument', {source: LISTENER});
-  const {link = '', focus = '', box = '', boxFocus = ''} = CASES[CASE];
-  const html = `<style>a{${link}} a:focus{${focus}} div{${box}} div:focus-within{${boxFocus}}</style><div><a href="#main">Skip to content</a></div>`;
+  const {link = '', focus = '', box = '', boxFocus = '', body = '', bodyFocus = '', slot = false} = CASES[CASE];
+  const html = `<style>a{${link}} a:focus{${focus}} div{${box}} div:focus-within{${boxFocus}} body{${body}} body:focus-within{${bodyFocus}}</style><div><a href="#main">Skip to content</a></div>`;
   const framed = CASE === 'framed';
   await page.goto('data:text/html,' + encodeURIComponent(framed ? `<iframe srcdoc="${html.replace(/"/g, '&quot;')}"></iframe>` : html));
   if (framed) await page.frameLocator('iframe').locator('a').waitFor();
   const inside = framed ? page.frames()[1] : page;
+  if (slot) await inside.evaluate(() => { document.querySelector('div').attachShadow({mode: 'open'}).innerHTML = '<p style="height:0;overflow:hidden;margin:0"><slot></slot></p>'; });
   await inside.evaluate(() => { window.ran = []; for (const type of ['transitionstart', 'transitionend']) addEventListener(type, () => window.ran.push(type), true); });
   await page.keyboard.press('Tab');
   await page.waitForTimeout(300);
@@ -59,12 +63,18 @@ class ALinkItsFocusStyleBrings(unittest.TestCase):
         return got
 
     def test_a_link_its_focus_style_slides_into_the_window_is_on_the_screen(self):
-        for case in ('slides', 'slides on a transform', 'slides with its box'):
+        for case in ('slides', 'slides on a transform', 'slides with its box', 'slides with the body'):
             with self.subTest(case): self.assertTrue(self.focused(case)['onScreen'])
 
     def test_a_link_left_outside_the_window_or_its_box_or_of_no_size_is_not_said_to_be(self):
         for case in ('stops outside', 'stays outside', 'clipped', 'no size'):
             with self.subTest(case): self.assertFalse(self.focused(case)['onScreen'])
+
+    def test_a_link_shown_already_is_left_to_the_trees(self):
+        self.assertFalse(self.focused('shown already')['onScreen'])
+
+    def test_a_link_slotted_into_a_shut_box_of_a_component_is_not_said_to_be(self):
+        self.assertFalse(self.focused('slotted into a shut box')['onScreen'])
 
     def test_a_frame_says_nothing(self):
         self.assertFalse(self.focused('framed')['onScreen'])
