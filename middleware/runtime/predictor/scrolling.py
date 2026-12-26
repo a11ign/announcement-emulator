@@ -37,12 +37,11 @@ def removed_by_the_page(low, snap, at_top):
 def parts_shown_by_scrolling(snap, low, other, at_top):
     """The parts of `low` that are added to `snap` (`with_what_scrolling_shows`), as `with_parts` takes them."""
     ix_of_uid = {n['uid']: n['ix'] for n in snap['nodes']}
-    backends = {n['backendId'] for n in snap['nodes'] if 'backendId' in n}
+    backends = {n['backendId'] for n in snap['nodes'] if 'backendId' in n} | removed_by_the_page(low, snap, at_top)      # what the page has removed is new nowhere in a part
     links = {n.get('name') for n in snap['nodes'] if n['role'] == 'link'}
     holds = {n['uid']: set(n.get('childrenIx', [])) for n in snap['nodes']}
     at_the_end = with_ancestors(snap['nodes'], snap['nodes'][-1]['ix'])      # the last node and what holds it: a part after all their children is after everything
     low_at = {n['ix']: n for n in low['nodes']}
-    removed = removed_by_the_page(low, snap, at_top)
     def is_new(node): return node['uid'] not in ix_of_uid and node.get('backendId') not in backends
 
     def as_added(node):
@@ -56,7 +55,7 @@ def parts_shown_by_scrolling(snap, low, other, at_top):
         under = ix_of_uid[node['uid']]
         kids = [low_at[k] for k in node.get('childrenIx', [])]
         for place, kid in enumerate(kids):
-            if not (is_new(kid) and 'backendId' in kid) or kid['backendId'] in removed: continue
+            if not (is_new(kid) and 'backendId' in kid): continue
             before = next((ix_of_uid[later['uid']] for later in kids[place + 1:] if ix_of_uid.get(later['uid']) in holds[node['uid']]), None)      # one that has moved elsewhere says nothing of the place
             after_everything = before is None and under in at_the_end
             if (after_everything or stays_in_the_window(kid, low, other)) and not repeats_navigation(source[kid['ix']], source, links):
@@ -178,34 +177,37 @@ FORM_FIELD_ROLES = ('button', 'popUpButton', 'checkBox', 'radioButton', 'comboBo
 ROLES_OF_SWEEP = {'heading': ('heading',), 'link': ('link',), 'graphic': ('image',), 'formField': FORM_FIELD_ROLES}
 
 
-def elements_under(tree, banner, read):
-    """The `backendId`s of the headings, links, graphics and form fields that a sweep reads (`read`, uids) under `banner` of `tree`."""
+def subtree_of(tree, ix):
+    """The node `ix` of `tree` and everything under it, itself first."""
+    return nodes_under({node['ix']: node for node in tree['nodes']}, ix)
+
+
+def elements_under(tree, banner):
+    """The `backendId`s of the headings, links, graphics and form fields that a sweep reads under `banner` of `tree`."""
     roles = {role for of_sweep in ROLES_OF_SWEEP.values() for role in of_sweep}
-    nodes_at = {node['ix']: node for node in tree['nodes']}
-    return {node['backendId'] for node in nodes_under(nodes_at, banner['ix']) if node['role'] in roles and node['uid'] in read and 'backendId' in node}
+    read = {node['uid'] for node in swept_nodes(tree)}
+    return {node['backendId'] for node in subtree_of(tree, banner['ix']) if node['role'] in roles and node['uid'] in read and 'backendId' in node}
 
 
-def redrawn_in(snap, low):
+def redrawn_in(snap, low, removed):
     """(the banner of `snap`, the same element of `low`) for the first banner in which the scroll both drops and draws an element (`elements_under`), else None. A banner that only gains elements is left to
-    `with_what_scrolling_shows` (18627)."""
-    read, low_read = ({node['uid'] for node in swept_nodes(tree)} for tree in (snap, low))
+    `with_what_scrolling_shows` (18627). Not one in which what `low` draws has been removed by the page since (`removed`, `removed_by_the_page`): `low` then holds the older banner, and no scroll redrew it. Nor one
+    whose other holds an element `snap` has outside it, which would be listed twice."""
     low_banners = {node['backendId']: node for node in low['nodes'] if node['role'] == 'banner' and 'backendId' in node}
     for banner in snap['nodes']:
-        there = low_banners.get(banner.get('backendId')) if banner['role'] == 'banner' else None
+        there = low_banners.get(banner.get('backendId'))
         if there is None: continue
-        old, new = elements_under(snap, banner, read), elements_under(low, there, low_read)
-        if old - new and new - old: return banner, there
+        old, new = elements_under(snap, banner), elements_under(low, there)
+        if not (old - new and new - old) or (new - old) & removed: continue
+        own = {node.get('backendId') for node in subtree_of(snap, banner['ix'])}
+        elsewhere = {node.get('backendId') for node in snap['nodes']} - own - {None}
+        if not any(node.get('backendId') in elsewhere for node in subtree_of(low, there['ix'])): return banner, there
     return None
 
 
-def redrawn_banner(snap, low):
-    """The banner a scroll redraws, as a walk up from the end of the page meets it (A11-1010, 18128), else None: `uid`, the banner's in `snap`; `nodes`, the banner of `low` and what is under it, itself first
-    and none `off screen`; `kinds`, the sweeps whose walk up meets it. A walk meets the redrawn banner where the first element of its kind below the banner that the scroll keeps needs a scroll
-    (`needs_a_scroll`): the page is then still scrolled when the walk goes on up. Where it needs none, or there is none, the page is back at its top by then, and the banner is the one `snap` has."""
-    found = redrawn_in(snap, low)
-    if found is None: return None
-    banner, there = found
-    inside = {node['uid'] for node in nodes_under({node['ix']: node for node in snap['nodes']}, banner['ix'])}
+def kinds_meeting_redrawn(snap, low, banner):
+    """The sweeps whose walk up meets `banner` of `snap` as `low` has it: those whose first element below it that the scroll keeps needs a scroll (`needs_a_scroll`)."""
+    inside = {node['uid'] for node in subtree_of(snap, banner['ix'])}
     order = swept_nodes(snap)
     end = max(place for place, node in enumerate(order) if node['uid'] in inside)
     held = {node.get('backendId') for node in low['nodes']}
@@ -213,8 +215,19 @@ def redrawn_banner(snap, low):
     for kind, roles in ROLES_OF_SWEEP.items():
         below = next((node for node in order[end + 1:] if node['role'] in roles and node.get('backendId') in held), None)
         if below is not None and needs_a_scroll(snap, below, low): kinds.append(kind)
+    return kinds
+
+
+def redrawn_banner(snap, low, at_top=None):
+    """The banner a scroll redraws, as a walk up from the end of the page meets it (A11-1010, 18128), else None: `uid`, the banner's in `snap`; `nodes`, the banner of `low` and what is under it, itself first
+    and none `off screen`; `kinds`, the sweeps whose walk up meets it (`kinds_meeting_redrawn`): where the first element of a kind below the banner needs a scroll, the page is still scrolled when the walk goes on
+    up. Where it needs none, or there is none, the page is back at its top by then, and the banner is the one `snap` has."""
+    found = redrawn_in(snap, low, removed_by_the_page(low, snap, at_top))
+    if found is None: return None
+    banner, there = found
+    kinds = kinds_meeting_redrawn(snap, low, banner)
     if not kinds: return None
-    nodes = [dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'}) for node in nodes_under({node['ix']: node for node in low['nodes']}, there['ix'])]
+    nodes = [dict(node, state={k: v for k, v in node['state'].items() if k != 'offscreen'}) for node in subtree_of(low, there['ix'])]
     return {'uid': banner['uid'], 'nodes': nodes, 'kinds': kinds}
 
 

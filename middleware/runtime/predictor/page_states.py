@@ -58,7 +58,7 @@ class PageStates:
         low = page.low
         if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
         walked = with_what_scrolling_shows(with_swapped_buttons(snap, low), low, page.passed, page.at_top)
-        banner = redrawn_banner(snap, low)
+        banner = redrawn_banner(snap, low, page.at_top)
         if banner: walked = dict(walked, redrawnBanner=banner)
         drawn_again = page.at_top is not None and snap['t'] > page.scrolled_at
         walking_up = unmet_walking_up(snap, low, page.at_top) if drawn_again else {}

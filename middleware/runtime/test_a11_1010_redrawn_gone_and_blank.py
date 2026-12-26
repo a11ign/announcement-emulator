@@ -95,6 +95,15 @@ class TheBannerAScrollRedraws(unittest.TestCase):
         found = redrawn((el(10, 'banner', 0, LOGO, ENGLISH, deep), HOME, PICTURE), (el(10, 'banner', 0, LOGO, MORE, deep), HOME, PICTURE))
         self.assertEqual(found['kinds'], ['graphic'])
 
+    def test_an_element_moved_into_the_banner_is_not_listed_twice(self):
+        moved = el(10, 'banner', 0, LOGO, MORE, FIND)
+        self.assertIsNone(redrawn((TALL, *BODY), (moved, HOME, TITLE, PICTURE)))
+
+    def test_a_banner_the_page_has_since_changed_is_no_redraw(self):
+        """The older tree has "Sign in" in the header, and the page has "Account" in its place by the time the one swept is read."""
+        at_top, low = page(0, COMPACT, *BODY, t=100), page(DEPTH, COMPACT, *BODY, t=500)
+        self.assertIsNone(redrawn_banner(page(0, TALL, *BODY, t=900), low, at_top))
+
     def test_the_load_s_tree_carries_it(self):
         predictor = Predictor(lambda record: None)
         for t, (depth, banner) in enumerate(((0, TALL), (DEPTH // 2, COMPACT), (DEPTH, COMPACT), (0, TALL)), 1): predictor.on_snapshot(page(depth, banner, *BODY, t=t * 1000))
@@ -131,6 +140,11 @@ class TheSweep(unittest.TestCase):
         tree = self.tree()
         tree['redrawnBanner'] = dict(tree['redrawnBanner'], nodes=page(DEPTH, el(10, 'banner', 0, MORE), *BODY)['nodes'][1:3])
         self.assertEqual(self.swept(tree, 'fromHere'), dict(self.TOP_S, formFields=['More', 'Find']))
+
+    def test_a_kind_the_banner_does_not_name_keeps_its_list(self):
+        tree = self.tree()
+        tree['redrawnBanner'] = dict(tree['redrawnBanner'], kinds=['graphic'])
+        self.assertEqual(self.swept(tree, 'tail'), self.TOP_S)
 
     def test_a_walk_from_the_top_does_not(self):
         self.assertEqual(self.swept(self.tree(), 'fromTop'), self.TOP_S)
@@ -174,6 +188,11 @@ class AnElementThePageTookAway(unittest.TestCase):
     def test_it_is_added_with_no_tree_of_the_top(self):
         _, snap, low = self.trees()
         self.assertEqual(shown(None, snap, low), ['main', 'Story', 'Sign In'])
+
+    def test_it_is_not_added_back_inside_a_new_element(self):
+        wrapper = el(33, 'paragraph', 100, SIGN_IN, window=True)
+        at_top, snap = page(0, MAIN, SIGN_IN, t=100), page(0, MAIN, t=900)
+        self.assertEqual(shown(at_top, snap, page(DEPTH, MAIN, wrapper, t=500)), ['main', 'Story', 'paragraph'])
 
     def test_the_load_s_tree_leaves_it_out(self):
         predictor = Predictor(lambda record: None)
