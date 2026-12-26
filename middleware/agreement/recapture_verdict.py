@@ -154,8 +154,17 @@ def foresay_in(report):
 
 
 def addresses_in(pages_files):
-    """{port: the page's address} over the `sample` of these pages files."""
-    return {urllib.parse.urlsplit(page['url']).port: page['url'] for path in pages_files for page in load(path)['sample']}
+    """{port: the page's addresses} over the `sample` of these pages files: two rounds' files can name one port."""
+    found = {}
+    for page in (page for path in pages_files for page in load(path)['sample']):
+        found.setdefault(urllib.parse.urlsplit(page['url']).port, set()).add(page['url'])
+    return found
+
+
+def version_pair(text):
+    key, equals, value = text.partition('=')
+    if not equals: raise argparse.ArgumentTypeError(f'{text} is not <key>=<value>')
+    return key, value
 
 
 def judge_page(address, stored_dirs, new_dir, served, foresay, expected):
@@ -176,13 +185,13 @@ def line_of(port, entry):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); ap.add_argument('--stored', action='append', required=True); ap.add_argument('--new', required=True)
     ap.add_argument('--foresay', required=True); ap.add_argument('--out'); ap.add_argument('--pages', action='append', required=True)
-    ap.add_argument('--expect', action='append', default=[], type=lambda text: tuple(text.split('=', 1))); ap.add_argument('ports', nargs='+', type=int)
+    ap.add_argument('--expect', action='append', default=[], type=version_pair); ap.add_argument('ports', nargs='+', type=int)
     a = ap.parse_args(argv)
-    served, foresay = served_in(a.new), foresay_in(a.foresay)
     addresses, expected = addresses_in(a.pages), {**EXPECTED, **dict(a.expect)}
-    unknown = [port for port in a.ports if port not in addresses]
-    if unknown: ap.error(f'no --pages file has a page on port {unknown[0]}')
-    entries = {port: judge_page(addresses[port], a.stored, a.new, served, foresay, expected) for port in a.ports}
+    unclear = [port for port in a.ports if len(addresses.get(port, ())) != 1]
+    if unclear: ap.error(f'the --pages files do not have exactly one page on port {unclear[0]}')
+    served, foresay = served_in(a.new), foresay_in(a.foresay)
+    entries = {port: judge_page(min(addresses[port]), a.stored, a.new, served, foresay, expected) for port in a.ports}
     for port, entry in entries.items(): print(line_of(port, entry))
     if a.out:
         with open(a.out, 'w', encoding='utf-8') as f: json.dump({'variesAbovePercent': VARIES_PERCENT, 'pages': entries}, f, indent=1); f.write('\n')

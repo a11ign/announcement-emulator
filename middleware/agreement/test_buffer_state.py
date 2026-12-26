@@ -22,7 +22,7 @@ class BufferState(unittest.TestCase):
         self.assertEqual(state(refreshed(), SWEEP), bs.REBUILT)
 
     def test_anything_else_the_worker_says_of_the_buffer_is_no_rebuild(self):
-        for mark in (FRESH, refreshed(refreshed=False), refreshed(documentReplaced=True), {'event': 'browseBufferRefreshSkipped', 'refreshed': False}, {'event': 'browseBufferRefreshFailed'}):
+        for mark in (FRESH, refreshed(refreshed=False), refreshed(documentReplaced=True), refreshed(documentReplaced=None), {'event': 'browseBufferRefreshSkipped', 'refreshed': False}, {'event': 'browseBufferRefreshFailed'}):
             self.assertEqual(state(mark, SWEEP), bs.NOT_REBUILT, mark)
 
     def test_the_last_mark_before_the_sweep_counts(self):

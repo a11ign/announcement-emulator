@@ -160,6 +160,19 @@ class CommandLine(unittest.TestCase):
     def test_the_caller_gives_the_versions(self):
         self.assert_replaced('http://capture-host:18170/', environment={'workerCode': 'other'}, more=['--expect', 'workerCode=other'])
 
+    def test_a_port_the_pages_files_do_not_settle_is_refused(self):
+        with tempfile.TemporaryDirectory() as root:
+            pages = os.path.join(root, 'pages.json')
+            with open(pages, 'w') as f: json.dump({'sample': [{'url': 'http://capture-host:18300/'}, {'url': 'http://capture-host:18300/index.html'}]}, f)
+            for port in ('18300', '18301'):
+                self.assert_refused(['--pages', pages, port], f'exactly one page on port {port}')
+            self.assert_refused(['--pages', pages, '--expect', 'workerCode', '18300'], 'workerCode is not <key>=<value>')
+
+    def assert_refused(self, more, message):
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said), self.assertRaises(SystemExit): rv.main(['--stored', 's', '--new', 'n', '--foresay', 'f', *more])
+        self.assertIn(message, said.getvalue())
+
     def assert_replaced(self, address, environment=None, more=()):
         port = address.split(':')[2].split('/')[0]
         names = [rv.capture_fleet.file_name(address, k) for k in (1, 2)]

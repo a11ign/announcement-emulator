@@ -18,7 +18,9 @@ BUFFER_MARKS = (REFRESHED, 'browseBufferFresh', 'browseBufferRefreshSkipped', 'b
 SWEEP = 'sweep'
 
 
-def confirmed(mark): return mark['event'] == REFRESHED and bool(mark.get('refreshed')) and not mark.get('documentReplaced')
+def confirmed(mark):
+    """A mark without `documentReplaced` is an older worker's; null is a worker that could not tell, which is no proof."""
+    return mark['event'] == REFRESHED and bool(mark.get('refreshed')) and mark.get('documentReplaced', False) is False
 
 
 def buffer_state(record):
