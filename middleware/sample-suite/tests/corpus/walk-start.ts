@@ -1,7 +1,7 @@
-import type { Page } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 import { calmPage } from "./as-captured.ts";
-import { openPage } from "./open.ts";
-import { waitForRedraw, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP } from "./settle.ts";
+import { openPage, REST_CAP_MS } from "./open.ts";
+import { waitForRedraw, REDRAW_CAP_MS, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP } from "./settle.ts";
 
 // Where a box's walk started from (A11-971). `agreement/capture_viewport.py` puts it on a page of the pages file where both passes of the fleet's records agree.
 // The box's sweeps leave a page scrolled, and its Tab walk starts there: a header that is shown only while the page is scrolled down is walked (18627). Nothing here knows about a screen reader.
@@ -9,11 +9,16 @@ import { waitForRedraw, SCROLL_MAX_STEPS, SCROLL_PAUSE_MS, SCROLL_STEP } from ".
 export type WalkStart = { scrollY: number; loadAgain?: boolean };
 
 export const SETTLE_MS = 2500;
+// what a second load may take at most, which is added to the test's time (`REST_CAP_MS` for the page to come to rest, a redraw, the settling)
+export const LOAD_AGAIN_CAP_MS = REST_CAP_MS + REDRAW_CAP_MS + SETTLE_MS;
 
 /** Where the box loaded a feed again, loads it again, waits where it is being drawn again (settle.ts) and calms it, as the worker does: no scroll pass and no Escape. Gives the page that holds it (another one where the
  * browser crashed on the load). */
 export async function loadAgainAsTheBoxDid(page: Page, address: string, walkStart?: WalkStart): Promise<Page> {
   if (!walkStart?.loadAgain) return page;
+  const { timeout } = test.info();      // 0: none, and none is set
+  if (timeout) test.setTimeout(timeout + LOAD_AGAIN_CAP_MS);
+  if (address.includes("#")) await page.goto("about:blank");      // a `goto` of the address it is at, with a fragment, stays in the same document
   const { page: loaded } = await openPage(page, address);      // a navigation, as the worker's is, and not a reload, which would put the scroll back
   await waitForRedraw(loaded);      // as after the first load: a page may empty itself and draw again (18112)
   await calmPage(loaded);

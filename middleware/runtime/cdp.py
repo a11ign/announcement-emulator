@@ -114,7 +114,7 @@ LISTENER = r"""(() => {
   const ofKind = el => {
     const tag = el.localName, role = el.getAttribute('role');
     if (!IN_SET_TAGS.includes(tag) && !IN_SET_ROLES.includes(role)) return {};
-    return {ofKind: [...el.getRootNode().querySelectorAll(tag)].filter(n => n.getAttribute('role') === role && shown(n)).length};
+    try { return {ofKind: [...el.getRootNode().querySelectorAll(CSS.escape(tag))].filter(n => n.getAttribute('role') === role && shown(n)).length}; } catch (x) { return {}; }      // the move is told whatever the count does
   };
   const onFocus = e => {
     if (heard.has(e)) return; heard.add(e);

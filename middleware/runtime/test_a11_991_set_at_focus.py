@@ -49,6 +49,11 @@ class SetAsAtFocus(unittest.TestCase):
     def test_a_size_the_page_said_for_the_same_elements_is_told_as_it_is_now(self):
         self.assertEqual(told([feed(50, 3, 3)], feed(200, 3, 40, holder_size=40)), (3, 40, 40))
 
+    def test_a_set_that_grew_at_the_focus_as_another_shut_is_not_restored_for_one_item_that_came_after(self):
+        # the page counts 3 at the focus (its set of 6, less another list it hid), and one item of another list arrives: that does not account for the 3 the set grew by
+        self.assertEqual(told([feed(50, 3, 3)], feed(200, 7, 6), of_kind=6), (3, 6, 7))
+        self.assertEqual(told([feed(50, 3, 3)], feed(200, 4, 6, holder_size=6)), (3, 6, 6))
+
     def test_a_recording_without_the_count_is_told_as_before(self):
         self.assertEqual(told([feed(50, 3, 3)], feed(200, 6, 6), of_kind=None), (3, 6, 6))
 

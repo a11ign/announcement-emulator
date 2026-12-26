@@ -1289,12 +1289,13 @@ def of_kind(snap, tag, role): return sum(n.get('htmlTag') == tag and n.get('role
 def set_as_at_focus(trees, snap, node, event):
     """(the tree and the node that tell a focus move) with the position and size the element's set had as it took the focus, where the set grew after: a page that loads more as the focus scrolls it has added by the time
     of the read what was not there when NVDA spoke (A11-991). It grew after the focus where the tree in force at the move holds as many elements of the element's kind as the page counted at the focus (`ofKind`, cdp.py
-    `LISTENER`) and `snap` holds more. A set the page filled before the focus, or in its own `focus` handlers, is told as `snap` has it, and so is every move of a recording without the count."""
+    `LISTENER`) and `snap` holds more by at least what the set grew. A set the page filled before the focus, or in its own `focus` handlers, is told as `snap` has it, and so is every move of a recording without the count."""
     count = event.get('ofKind')
     before = None if count is None else tree_in_force(trees, event['t'])
     was = None if before is None else node_of(before, node['uid'])
     if was is None or not 0 < (was.get('setSize') or 0) < (node.get('setSize') or 0): return snap, node
-    if of_kind(before, node.get('htmlTag'), node['role']) != count or of_kind(snap, node.get('htmlTag'), node['role']) <= count: return snap, node
+    kind = node.get('htmlTag'), node['role']
+    if of_kind(before, *kind) != count or of_kind(snap, *kind) - count < node['setSize'] - was['setSize']: return snap, node
     told = dict(node, posInSet=was.get('posInSet'), setSize=was['setSize'])
     snap, node = with_node_told(snap, node, told)
     return with_holders_sized(snap, before, node, was['setSize']), node
