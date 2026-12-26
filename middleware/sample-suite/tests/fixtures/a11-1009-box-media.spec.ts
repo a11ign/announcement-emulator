@@ -31,7 +31,8 @@ test.describe("the corpus project's browser", () => {
 
   test("says en-GB, as the box did", async ({ baseURL, browser }) => {
     const { locale } = config.projects!.find((p) => p.name === "corpus")!.use!;
-    const context = await browser.newContext({ locale });
+    // Playwright's own default is `en-US`, said here because a context given none takes the host's language, which may be `en-GB`
+    const context = await browser.newContext({ locale: locale ?? "en-US" });
     const page = await context.newPage();
     await page.goto(`${baseURL}/a11-1009/language.html`);
     // the box's `languages` also lists `en` and `en-US` after it, which Playwright's one `locale` cannot say

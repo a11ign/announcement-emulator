@@ -43,6 +43,17 @@ const CASES = [
   ["a text box in a named wrapper", "next", comboOf(`<div aria-label="Town">${BOX}</div>`)],
   ["a text box in an element with a role of its own", "next", comboOf(`<label>${BOX}</label>`)],
   ["a text box after what is hidden", "first", comboOf(`<button style="display:none">a</button><button style="visibility:hidden">b</button><button aria-hidden="true">c</button>${BOX}`)],
+  ["a text box after a decorative image", "first", comboOf(`<img alt="" src="data:,">${BOX}`)],
+  ["a text box after a named image", "next", comboOf(`<img alt="" title="Search" src="data:,">${BOX}`)],
+  ["a text box after an empty icon element", "first", comboOf(`<i class="icon"></i>${BOX}`)],
+  ["a text box in a link that goes nowhere", "first", comboOf(`<a>${BOX}</a>`)],
+  ["a text box in a link that goes somewhere", "next", comboOf(`<a href="#x">${BOX}</a>`)],
+  ["a text box in an element of the page's own", "first", comboOf(`<x-field>${BOX}</x-field>`)],
+  ["a text box in a wrapper with role none", "first", comboOf(`<div role="none">${BOX}</div>`)],
+  ["a text box after an inert button", "first", comboOf(`<button inert>a</button>${BOX}`)],
+  ["a text box visible again inside what is invisible", "first", comboOf('<div style="visibility:hidden">words<input style="visibility:visible" id="first"></div>')],
+  ["a text box in a wrapper that takes focus", "next", comboOf(`<div tabindex="-1">${BOX}</div>`)],
+  ["a text box on a page with an image named host", "first", `<img name="host" alt="">${BOX}<input id="next">`],
   ["a text box two combo boxes deep", "next", comboOf(`<div role="combobox">${BOX}</div>`)],
   ["a text box in a frame in a combo box", "next", comboOf('<iframe srcdoc="<input id=framed>"></iframe>')],
 ] as const;
@@ -59,5 +70,11 @@ test("a combo box outside a shadow root counts, and a slot's content is read whe
   await page.locator("x-combo").evaluate((host) => { host.attachShadow({ mode: "open" }).innerHTML = "<div><slot></slot></div>"; });
   expect(await typedInto(page)).toBe("first");
   await page.locator("x-combo").evaluate((host) => { host.shadowRoot!.innerHTML = "<button>Open</button><slot></slot>"; });
+  expect(await typedInto(page)).toBe("next");
+});
+
+test("a combo box inside a shadow root counts for what is slotted into it", async ({ page }) => {
+  await page.setContent('<x-combo><input id="first"></x-combo><input id="next">');
+  await page.locator("x-combo").evaluate((host) => { host.attachShadow({ mode: "open" }).innerHTML = '<div role="combobox"><button>Open</button><slot></slot></div>'; });
   expect(await typedInto(page)).toBe("next");
 });
