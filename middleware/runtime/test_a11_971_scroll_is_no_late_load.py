@@ -52,6 +52,13 @@ class APageScrolledAfterItsLoad(StandInNvda):
         self.show(0, 'News', why=['keydown'], quiet=False)
         self.assertEqual(self.swept(), [(False, ['Menu', 'News'])])
 
+    def test_what_is_drawn_late_on_a_page_whose_menu_never_comes_back_is_swept(self):
+        self.show(0, 'Menu', 'News')
+        self.show(900, 'News')
+        self.show(0, 'News')
+        self.show(0, 'News', 'Feedback')
+        self.assertEqual(self.swept()[-1], (True, ['News', 'Feedback']))
+
     def test_once_the_menu_is_back_what_the_page_drew_late_is_swept(self):
         self.show(0, 'Menu', 'News')
         self.show(900, 'News')

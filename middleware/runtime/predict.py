@@ -693,8 +693,9 @@ def taken_by_the_scroll(shown, snap):
 
 def not_yet_back(quiet, snap):
     """Whether `snap` still lacks something of the swept tree that a scroll took away. A page scrolled back up draws its header again some moments after (18631): until then the tree is what the scroll left, and no
-    late loading (A11-971). A page that never draws it again opens no late sweep from then on."""
-    return bool((quiet.listed - listed_signature(snap)) & quiet.gone)
+    late loading (A11-971). A tree that lists something neither the sweeps nor the scrolled trees did is the page's own drawing all the same, whether the header is back or not."""
+    listed = listed_signature(snap)
+    return bool((quiet.listed - listed) & quiet.gone) and listed <= quiet.ever | quiet.below
 
 
 def scrolled_on(quiet, snap):
