@@ -2,7 +2,7 @@
 
 Development figures on seen pages (ADR 0047). Counts and short quotes only.
 
-**The 4 units are settled on both Chromium builds.** Captured again with NVDA's buffer rebuilt before the sweeps, neither page names the `content info landmark` that the old records held, and Foresay agrees. No Foresay runtime code changed.
+**The 4 units are settled on both Chromium builds.** Captured again with NVDA's buffer rebuilt before the sweeps, neither page's form-field or link list puts the `content info landmark` before its first item, as the old records did, and Foresay agrees. The landmark itself is still on both pages, in the landmark list and the read-through. No Foresay runtime code changed.
 
 ## The three questions
 
@@ -54,6 +54,8 @@ The new records of 18120 and 18124 are on the agents host, named by SHA-256 in t
 |---|---|---|
 | 18120 | 142 of 144 -> **144 of 144** | 142 of 144 -> **144 of 144** |
 | 18124 | 142 of 144 -> **144 of 144** | 142 of 144 -> **144 of 144** |
+
+The records move more than the landmark. The fleet's viewport read from them goes from 1904x1041 to 1896x988 (as in the other recaptured records), and the link sweep's plan from 69 to 61, so BEFORE and AFTER also differ in how the pages were walked.
 
 The guard pages (18113, 18137, 18179, 18502, 18510, 18609) gained no miss and have the same units in the figure.
 
