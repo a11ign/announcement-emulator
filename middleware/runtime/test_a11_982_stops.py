@@ -46,6 +46,10 @@ class TheNextKeyAnswers(Telling):
     def test_a_tree_in_between_that_has_the_focus_on_another_element_still_decides(self):
         self.assertEqual(self.told(of('one', 1), dict(field(5), doc='one'), of('one', 6, focused=3), tab(10), of('one', 20, focused=1), next_key(30), of('one', 40)), ([], 1))
 
+    def test_a_tree_whose_read_had_not_ended_by_the_next_key_decides_nothing_where_that_key_is_not_on_the_body(self):
+        next_document = dict(of('one', 29), ms=100)      # it has the document, where the next Tab moved the focus
+        self.assertEqual(self.told(of('one', 1), dict(field(5), doc='one'), of('one', 6, focused=3), tab(10), next_document, next_key(30, tag='INPUT'), of('one', 140)), ([], 1))
+
     def test_another_tag_leaves_it_untold(self):
         self.assertEqual(self.told(of('one', 1), tab(10), next_key(30, tag='INPUT'), of('one', 40)), ([], 1))
 

@@ -1856,12 +1856,13 @@ class Predictor:
 
     def tell_silent_tab(self, page, before=float('inf'), key=None):
         """The stop of a Tab that no `focusin` answered, once something bounds it at `before`: the next key, a later move, or the end of the walk. The fleet records a stop for each Tab press, so it is told with what
-        NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. With no such tree that says where the focus is (`says_the_focus`), the next key (`key`)
-        answers where it says the document (`document_the_key_says`). With neither, or another element in the tree, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`take_nvdas_focus`), the stop is NVDA's."""
+        NVDA+Tab says of what has the focus, and with no utterance. What has the focus is the tree's, read after the Tab and before `before`: the document, or the element that had it. Where a next key (`key`) ends the
+        wait, a tree decides only if it says where the focus was by then (`says_the_focus`), and else the key answers where it says the document (`document_the_key_says`). With neither, or another element in
+        the tree, nothing is told and it is counted (`untoldTabs`). Where the tree has the document and NVDA's own focus is elsewhere (`take_nvdas_focus`), the stop is NVDA's."""
         tab, page.silent_tab = page.silent_tab, None
         if tab is None: return
         tree = tab['tree']
-        if key is not None and not says_the_focus(tree, before): tree = document_the_key_says(page.trees, tab, key) or tree      # a tree read between the two keys that says where the focus is still decides
+        if key is not None and not says_the_focus(tree, before): tree = document_the_key_says(page.trees, tab, key)      # only a tree that says where the focus was before the next key decides the stop
         if tree is not None and page.focus_name is not None: tree = named_while_focused(tree, page.focus_uid, page.focus_name)      # as `name_the_focus` names the page's trees
         node = focus_node(tree) if tree is not None and tree['t'] < before else None
         if node is not None and node is tree['nodes'][0]:
