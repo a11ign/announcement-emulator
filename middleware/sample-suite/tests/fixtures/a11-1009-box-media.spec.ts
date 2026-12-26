@@ -1,0 +1,31 @@
+import process from "node:process";
+import { chromium, test, expect, type LaunchOptions } from "@playwright/test";
+import { config } from "../../base.config.ts";
+
+// A11-1009: the corpus project's browser answers the hover and pointer media features as a box's does: it has no mouse. pages/a11-1009/media-values.html is the page the box itself was asked with.
+test.describe("the corpus project's browser", () => {
+  test.skip(process.platform !== "linux", "what the box answers is given to a Linux reading");
+
+  async function answers(url: string, launchOptions?: LaunchOptions) {
+    const browser = await chromium.launch(launchOptions);
+    const page = await browser.newPage();
+    await page.goto(url);
+    const lines = await page.locator("main p").allTextContents();
+    const webdriver = await page.evaluate(() => navigator.webdriver);
+    await browser.close();
+    return { lines, webdriver };
+  }
+  const corpus = () => config.projects?.find((p) => p.name === "corpus")?.use?.launchOptions;
+
+  test("answers none to hover and pointer, as the box did, and is still not said to be automated", async ({ baseURL }) => {
+    expect(await answers(`${baseURL}/a11-1009/media-values.html`, corpus())).toEqual({
+      lines: ["hover: none", "any-hover: none", "pointer: none", "any-pointer: none"],
+      webdriver: false,
+    });
+  });
+
+  test("a browser with the suite's own launch options keeps its mouse", async ({ baseURL, launchOptions }) => {
+    const { lines } = await answers(`${baseURL}/a11-1009/media-values.html`, launchOptions);
+    expect(lines).toEqual(["hover: hover", "any-hover: hover", "pointer: fine", "any-pointer: fine"]);
+  });
+});
