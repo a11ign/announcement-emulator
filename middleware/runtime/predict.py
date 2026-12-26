@@ -1138,11 +1138,22 @@ def stays_off_screen(trees, node, event):
     if after is None: return shut_in(node_of(before, node['uid']))      # no tree after the move (a click that ended the test): only a shut box is told without one (A11-791)
     was, now = node_of(before, node['uid']), node_of(after, node['uid'])
     if was is None or now is None: return False
+    if (frame := frame_of_document(after, node['uid'])) is not None and is_off(node_of(before, frame['uid'])) and is_off(frame): return True      # asked first: the document itself is always seen on the screen
     if seen_on_screen(trees, node['uid'], event['t'], after['t']): return False
     if stays_clipped(was, now): return True
     if scrolls_into_view_in_its_frame(after, node['uid']): return False
     if not (was.get('state', {}).get('offscreen') and now.get('state', {}).get('offscreen')): return False
     return (is_point(was) and is_point(now)) or not view_moved(before, after) or stood_still(before, after, was, now)
+
+
+def is_off(node): return node is not None and bool(node.get('state', {}).get('offscreen'))
+
+
+def frame_of_document(snap, uid):
+    """The frame element that holds the node, where the node is a frame's document, else None. The document's own box is in the frame's coordinates, and always on the screen: where the stop is in the page is the frame's to say (18660)."""
+    node = node_of(snap, uid)
+    if node is None or node['role'] != 'rootWebArea': return None
+    return next((n for n in snap['nodes'] if n['role'] == 'iframe' and node['ix'] in n.get('childrenIx', ())), None)
 
 
 def scrolls_into_view_in_its_frame(snap, uid):

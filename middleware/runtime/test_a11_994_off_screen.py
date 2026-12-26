@@ -62,5 +62,17 @@ class SeenBetweenTheTrees(unittest.TestCase):
         self.assertTrue(stays([self.BEFORE, self.AFTER]))
 
 
+class AFramesDocument(unittest.TestCase):
+    """18660: the stop is a frame's document, whose own box is in the frame's coordinates and always on the screen."""
+    def trees(self, frame_off):
+        return [tree(t, node(2, off=frame_off, role='iframe', childrenIx=[3]), node(3, role='rootWebArea')) for t in (800, 1300)]
+
+    def test_in_a_frame_that_is_off_screen_it_is_off_screen(self):
+        self.assertTrue(stays(self.trees(True), uid=3))
+
+    def test_in_a_frame_that_is_on_screen_it_is_on_screen(self):
+        self.assertFalse(stays(self.trees(False), uid=3))
+
+
 if __name__ == '__main__':
     unittest.main()
