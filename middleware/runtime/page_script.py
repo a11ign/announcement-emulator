@@ -337,7 +337,10 @@ LISTENER = r"""(() => {
   const renewOwn = () => window.__aeRenew();
   const onFrameLoad = e => renew(e.target);
   const listenOn = addEventListener;      // the window's own, taken before a page's script can wrap it: what a wrapper adds again is another listener, and the key would be told twice
-  const dispatch = typeof dispatchEvent === 'function' ? dispatchEvent : event => globalThis.dispatchEvent(event);      // the window's own too: a page's `dispatchEvent` can send nothing, and every listener would seem lost
+  // The window's own too: a page's `dispatchEvent` can send nothing, and every listener would seem lost. In a page that was loaded before this script, the window's is already the page's, so the browser's is taken. A page's `EventTarget`
+  // can be anything, and what is no class is not asked.
+  const isTarget = globalThis.EventTarget?.prototype && globalThis instanceof EventTarget;
+  const dispatch = isTarget ? EventTarget.prototype.dispatchEvent : typeof dispatchEvent === 'function' ? dispatchEvent : event => globalThis.dispatchEvent(event);
   const arm = () => {
     for (const [type, handler] of ticks) listenOn(type, handler, true);
     listenOn('keydown', onKeydown, true);
@@ -366,8 +369,8 @@ LISTENER = r"""(() => {
     try { window.__ae(JSON.stringify({e: 'heard', n})); } catch (x) { return 'unbound'; }
     return 'asked';
   };
-  // Makes a frame that was not heard heard again, and has it tell its state once more: what it sent until now may not have arrived.
-  window.__aeCure = () => { digest = ''; if (document !== held) return window.__aeRenew(); arm(); tick('relistened'); observe(); };
+  // Makes a frame that was not heard heard again, and has it tell its state once more: what it sent until now may not have arrived. A frame that runs no listener is left as it is: it tells nothing, early or late (A11-1011).
+  window.__aeCure = () => { if (!runsListeners()) return; digest = ''; if (document !== held) return window.__aeRenew(); arm(); tick('relistened'); observe(); };
 })()"""
 
 
