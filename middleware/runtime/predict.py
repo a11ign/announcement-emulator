@@ -236,11 +236,12 @@ def parts_shown_by_scrolling(snap, low, other):
     return parts
 
 
-def top_links_of(snap, merged):
-    """`snap`'s `topLinks` as `merged`, made from it by `with_parts`, has them: their places are numbers of nodes. A link that `merged` has is left out."""
+def top_links_of(snap, merged, became={}):
+    """`snap`'s `topLinks` as `merged`, made from it by `with_parts`, has them: their places are numbers of nodes. A link that `merged` has is left out. `became` is, by the uid of a node of `snap` that `merged` has
+    no more, the uid of the one in its place."""
     number = {n['uid']: n['ix'] for n in merged['nodes']}
     shown = {n.get('backendId') for n in merged['nodes']}
-    def renumbered(ix): return None if ix is None else number[snap['nodes'][ix]['uid']]
+    def renumbered(ix): return None if ix is None else number[became.get(snap['nodes'][ix]['uid'], snap['nodes'][ix]['uid'])]
     return [dict(found, parentIx=renumbered(found['parentIx']), before=renumbered(found['before'])) for found in snap['topLinks'] if found['nodes'][0].get('backendId') not in shown]
 
 
@@ -267,6 +268,67 @@ def needs_a_scroll(snap, node, low):
     box, height = node.get('location'), (snap.get('viewport') or {}).get('clientHeight')
     if box is None or height is None or stays_in_the_window(node, snap, low): return False
     return box['top'] + box.get('height', 0) / 2 > height / 2
+
+
+def nodes_under(nodes_at, ix):
+    """The node `ix` of `nodes_at` and everything under it."""
+    waiting = [ix]
+    while waiting:
+        node = nodes_at[waiting.pop()]
+        waiting.extend(node.get('childrenIx', []))
+        yield node
+
+
+def buttons_in_the_same_place(snap, low):
+    """(the button of `snap`, the ix of its parent, the one of `low`) wherever the scroll to `low` drops a button and shows another as the same child of the same element, which holds as many buttons in both. They are
+    paired by their place alone: two such buttons need not share a name (18689's header). One that holds the focus stays, and so does one whose other a sweep does not read (`swept_nodes`)."""
+    held, own = ({n.get('backendId') for n in tree['nodes']} for tree in (low, snap))
+    low_at = {n['ix']: n for n in low['nodes']}
+    low_of = by_uid(low)
+    read = {n['uid'] for n in swept_nodes(low)}
+    holding_focus = with_ancestors(snap['nodes'], snap.get('focusIx'))
+    for parent in snap['nodes']:
+        if parent['uid'] not in low_of: continue
+        kids = [snap['nodes'][k] for k in parent.get('childrenIx', [])]
+        low_kids = [low_at[k] for k in low_of[parent['uid']].get('childrenIx', [])]
+        if sum(n['role'] == 'button' for n in kids) != sum(n['role'] == 'button' for n in low_kids): continue
+        for old, new in zip(kids, low_kids):
+            if not (old['role'] == new['role'] == 'button' and 'backendId' in old and 'backendId' in new): continue
+            if old['backendId'] in held or new['backendId'] in own or old['uid'] == new['uid']: continue
+            if old['ix'] not in holding_focus and new['uid'] in read: yield old, parent['ix'], new
+
+
+def swapped_walking_up(snap, low):
+    """The pairs of `buttons_in_the_same_place` of which a walk up from the end of the page meets the one of `low`: the next button below that the scroll does not take needs a scroll (`needs_a_scroll`), so the page
+    still shows what it swapped in as the walk goes on up (`unmet_walking_up` tells a dropped element the same way)."""
+    pairs = {old['uid']: (old, under, new) for old, under, new in buttons_in_the_same_place(snap, low)}
+    held = {n.get('backendId') for n in low['nodes']}
+    below, met = None, []
+    for node in reversed(swept_nodes(snap)):
+        if node['role'] != 'button': continue
+        if node.get('backendId') in held: below = node
+        elif node['uid'] in pairs and below is not None and needs_a_scroll(snap, below, low): met.append(pairs[node['uid']])
+    return met
+
+
+def with_swapped_buttons(snap, low):
+    """`snap` with the button of `low`, and what it holds, in the place of each one that a walk up meets swapped (`swapped_walking_up`, A11-996): the fleet lists the one the scrolled page shows. One that holds an
+    element `snap` has elsewhere is not put in, so that nothing is listed twice. What is put in is not `off screen`, as no added node is."""
+    source = {n['ix']: dict(n, state={k: v for k, v in n['state'].items() if k != 'offscreen'}) for n in low['nodes']}
+    old_at = {n['ix']: n for n in snap['nodes']}
+    own = {n.get('backendId') for n in snap['nodes']} - {None}
+    parts, gone, became = {}, set(), {}
+    for old, under, new in swapped_walking_up(snap, low):
+        replaced = list(nodes_under(old_at, old['ix']))
+        elsewhere = own - {n.get('backendId') for n in replaced}
+        if any(n.get('backendId') in elsewhere for n in nodes_under(source, new['ix'])): continue
+        parts.setdefault(under, []).append((old['ix'], source, new['ix']))
+        gone.add(old['uid'])
+        became.update({n['uid']: new['uid'] for n in replaced})
+    if not parts: return snap
+    swapped = without_elements(with_parts(snap, parts), gone)
+    if snap.get('topLinks'): swapped['topLinks'] = top_links_of(snap, swapped, became)
+    return swapped
 
 
 def unmet_walking_up(snap, low, at_top):
@@ -2081,13 +2143,13 @@ class Predictor:
 
     def walked_for(self, page, snap, trigger):
         """The tree that is walked, and that `Page.swept` knows a sweep by, where `snap` is asked for by `trigger`: a `load` with what the tree read furthest down shows beside it (`with_what_scrolling_shows`), so that
-        a state that lists something only once that is added is not one that was swept without it. A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
+        a state that lists something only once that is added is not one that was swept without it, and with a button the scroll swaps for another as that other one (`with_swapped_buttons`). A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
         if trigger != 'load' or behind_a_modal_dialog(snap): return snap
         dialog = self.dialog_read_from(page, snap)
         if dialog is not None: return dict(snap, rootedAt=dialog)
         low = page.low
         if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
-        walked = with_what_scrolling_shows(snap, low, page.passed)
+        walked = with_what_scrolling_shows(with_swapped_buttons(snap, low), low, page.passed)
         drawn_again = page.at_top is not None and snap['t'] > page.scrolled_at
         unmet = unmet_walking_up(snap, low, page.at_top) if drawn_again else {}
         return dict(walked, unmetWalkingUp=unmet) if unmet else walked
