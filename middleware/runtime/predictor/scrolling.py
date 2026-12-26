@@ -1,5 +1,5 @@
 """The predictor (predictor.py): what a scroll shows, swaps or drops."""
-from .trees import with_ancestors, with_parts, without_elements, scrolled_to, by_uid, swept_nodes, node_of
+from .trees import with_ancestors, with_parts, without_elements, scrolled_to, by_uid, swept_nodes, node_of, TEXT_NODES
 
 
 def stays_in_the_window(node, low, other):
@@ -162,6 +162,39 @@ def unmet_walking_up(snap, low, at_top):
         if role not in WALKED_UP_ONCE: continue
         if node.get('backendId') not in dropped: below[role] = node
         elif role in below and needs_a_scroll(snap, below[role], low): unmet.setdefault(WALKED_UP_ONCE[role], []).append(node['uid'])
+    return unmet
+
+
+def first_landed_on(snap):
+    """The node of `snap` that NVDA's Control+Home puts the caret on: the first in the document that its buffer holds something of, a text, a picture or a control with a name and no text or picture under it."""
+    nodes = {node['ix']: node for node in snap['nodes']}
+    def says_something(node): return node['role'] not in TEXT_NODES and (node['role'] == 'image' or bool((node.get('name') or '').strip()))
+    return next((node for node in swept_nodes(snap) if says_something(node) and not any(says_something(under) for under in nodes_under(nodes, node['ix']) if under is not node)), None)
+
+
+def scrolls_back_to_the_top(snap, low):
+    """Whether NVDA's Control+Home takes the page read down to `low` back to the top, where `snap` was read. It brings the first element into view (`first_landed_on`; NVDA's `_set_selection` calls
+    `scrollIntoView`), and one that is fixed in the window (`stays_in_the_window`) needs no scroll for that: the page stays as the walk up had it (18627). False too where a tree does not say the place."""
+    first = first_landed_on(snap)
+    if first is None or first.get('location') is None or (snap.get('viewport') or {}).get('clientHeight') is None: return False
+    there = node_of(low, first['uid'])
+    if there is not None and there.get('location') is None: return False
+    return not stays_in_the_window(first, snap, low)
+
+
+def unmet_from_the_top(snap, low, walked):
+    """By sweep, the uids of the elements of `walked` that a walk down from the top of the page does not meet (A11-1004, 18686): the page goes back to its top (`scrolls_back_to_the_top`), `snap`, the tree there,
+    has no node for them, so that only a scroll shows them (`with_what_scrolling_shows`, `with_swapped_buttons`), and no element of their kind before them needs a scroll (`needs_a_scroll`). Where a tree does
+    not say a place, of the element or of one of its kind before it, the element is met."""
+    if not scrolls_back_to_the_top(snap, low): return {}
+    at_top = by_uid(snap)
+    scrolled, unmet = set(), {}      # `scrolled`: the roles of which an element before the one at hand has had the page scroll down
+    for node in swept_nodes(walked):
+        role = node['role']
+        if role not in WALKED_UP_ONCE: continue
+        if node['uid'] in at_top:
+            if node.get('location') is None or needs_a_scroll(snap, at_top[node['uid']], low): scrolled.add(role)
+        elif role not in scrolled and node.get('location') is not None: unmet.setdefault(WALKED_UP_ONCE[role], []).append(node['uid'])
     return unmet
 
 
