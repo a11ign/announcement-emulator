@@ -89,6 +89,15 @@ class TheMoveThatIsTold(Moving):
     def test_a_node_the_tree_of_the_move_had_no_name_for_keeps_it_in_later_trees(self):
         self.assertEqual(self.later('', 12, ''), '10 TH')
 
+    def test_so_is_the_tree_a_silent_tab_is_told_from(self):
+        self.see(1, ('0 TH', 7), focusIx=7)
+        page = next(iter(self.predictor.pages.values()))
+        page.focus_uid, page.focus_name, page.focus_stale_before, page.silent_tab = 7, '10 TH', 5, {'tree': page.last, 't': 100}
+        self.moves.clear()
+        self.predictor.speak = lambda cause, t, page, node, action, **_: self.moves.append((t, node['name'], None))
+        self.predictor.tell_silent_tab(page)
+        self.assertEqual([name for _, name, _ in self.moves], ['10 TH'])
+
 
 if __name__ == '__main__':
     unittest.main()
