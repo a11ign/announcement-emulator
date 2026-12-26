@@ -2,7 +2,7 @@
 Chromium 160.0.8195.19, scrolled to y=1000 in a window 720 high) hold each case beside the one that must stay as it was."""
 import gzip, json, os, unittest
 
-import axtree
+import axtree, page_raw, page_dom
 from predictor import off_screen
 
 SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'a11-902', 'off-screen.snap.json.gz')
@@ -36,7 +36,7 @@ class OffScreen(unittest.TestCase):
 
     def test_an_inline_link_whose_box_clips_what_it_holds_is_not_judged_by_what_is_clipped(self):
         """Of the box this rule judges it by: `shown_by_children` (A11-865), which runs after, reads the tree's children and is left as it is."""
-        dom = axtree.Dom(recorded()['dom']); link = named(self.tree, 'Shut away')['backendId']
+        dom = page_dom.Dom(recorded()['dom']); link = named(self.tree, 'Shut away')['backendId']
         self.assertEqual(dom.screen_box(link, True)[2:], [0, 0])
 
     def test_a_picture_in_a_link_of_no_size_does_not_put_a_moved_header_back_on_the_screen(self):
@@ -75,11 +75,11 @@ class OffScreen(unittest.TestCase):
 class BroughtUpToDate(unittest.TestCase):
     def test_a_list_patched_after_a_scroll_says_what_the_whole_read_says(self):
         """The incremental read's own rule (`Converter.scroll`): the snapshot is the same, the window has moved."""
-        raw = recorded(); dom = axtree.Dom(raw['dom']); at_the_top = dict(raw['viewport'], pageY=0)
+        raw = recorded(); dom = page_dom.Dom(raw['dom']); at_the_top = dict(raw['viewport'], pageY=0)
         converter = axtree.Converter()
         before = converter.convert(dict(raw, _dom=dom, viewport=at_the_top), retain=True)
         self.assertEqual([is_off(before, name) for name in ('Lighthouse', 'Harbour at dawn', 'Moved away')], [True, True, True])
-        patched = converter.patch({n['nodeId']: n for n in raw['ax']} | axtree.prefix_frames(raw['frames'])[0], set(), set(), dom, raw['page'], raw['viewport'])
+        patched = converter.patch({n['nodeId']: n for n in raw['ax']} | page_raw.prefix_frames(raw['frames'])[0], set(), set(), dom, raw['page'], raw['viewport'])
         whole = axtree.Converter().convert(raw)
         self.assertEqual([(n.get('name'), n['state'].get('offscreen')) for n in patched['nodes']], [(n.get('name'), n['state'].get('offscreen')) for n in whole['nodes']])
 

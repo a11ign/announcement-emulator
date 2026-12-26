@@ -1,7 +1,7 @@
 """A11-627: the fleet's Edge names the first unlabelled <img> of a page with its offer to describe it, and NVDA says it; the DevTools tree has no name for it. fixtures/image-prompt/page.html is the page."""
 import gzip, json, os, subprocess, unittest
 
-import axtree
+import axtree, page_dom
 from predictor.predictor import Predictor
 from test_aria_hidden import HAVE, PYTHON, DOWNLOADS
 
@@ -12,7 +12,7 @@ FIXTURE = os.path.join(HERE, 'fixtures', 'image-prompt', 'tree.json.gz')
 class TheFirstImageWithNoName(unittest.TestCase):
     def setUp(self):
         with gzip.open(FIXTURE, 'rt') as f: self.raw = json.load(f)
-        self.converter = axtree.Converter(); self.raw['_dom'] = axtree.Dom(self.raw['dom'], ())
+        self.converter = axtree.Converter(); self.raw['_dom'] = page_dom.Dom(self.raw['dom'], ())
 
     def images(self, tree): return [(str(n.get('url', '')).rsplit('/', 1)[-1], n.get('name'), n.get('roleDescription')) for n in tree['nodes'] if n['role'] == 'image']
 
@@ -26,7 +26,7 @@ class TheFirstImageWithNoName(unittest.TestCase):
         for document in raw['dom']['documents']:
             for i, b in enumerate(document['nodes']['backendNodeId']):
                 if b == backend: document['nodes']['attributes'][i] += [len(strings), len(strings) + 1]; strings += [name, value]
-        raw['_dom'] = axtree.Dom(raw['dom'], ())
+        raw['_dom'] = page_dom.Dom(raw['dom'], ())
         return raw
 
     def test_it_alone_is_named_and_each_that_would_do_is_an_unlabelled_graphic(self):
@@ -101,7 +101,7 @@ class ALinkThatHoldsOnlyTheImageWithThePrompt(unittest.TestCase):
 
 SWEEP_OF_THE_IMAGES = """import sys, json, gzip
 sys.path.insert(0, '.')
-import axtree, sweeper
+import axtree, page_dom, sweeper
 from predictor import nvda
 from predictor.predictor import Predictor
 tree = axtree.Converter().convert(json.load(gzip.open('fixtures/image-prompt/tree.json.gz', 'rt')))

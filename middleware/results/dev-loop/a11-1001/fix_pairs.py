@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""A11-1001: how many pairs of the last 40 fixes to `predict.py` and `cdp.py` changed one file, before the split and after it.
+"""A11-1001: how many pairs of the last 40 fixes to the files a step split (`moved_only.py`: by the base) changed one file, before the split and after it.
 
     python3 fix_pairs.py <base commit> [--subjects any|fix]
 
-A fix is the commits of one ticket key that changed either file (a commit with no key counts alone). `--subjects fix` counts only the commits whose subject starts `fix`; the default counts them all. Each changed line is mapped to the
+A fix is the commits of one ticket key that changed one of those files (a commit with no key counts alone). `--subjects fix` counts only the commits whose subject starts `fix`; the default counts them all. Each changed line is mapped to the
 top-level name or method that held it at that commit, and the name to the file that holds it now. A line in no definition (an import, the header) is left out, as is a name that is gone. Two fixes meet where their
 sets of files share one. Reads git and the files of this tree; prints counts, and for each new file the pairs that meet in it.
 """
@@ -11,7 +11,7 @@ import ast, collections, itertools, os, re, subprocess, sys, warnings
 
 import glob
 
-from moved_only import OLD, PARTS, ROOT, RUNTIME
+from moved_only import PARTS, ROOT, RUNTIME, split_of
 
 warnings.simplefilter('ignore', SyntaxWarning)      # an earlier commit's docstrings
 
@@ -33,10 +33,10 @@ def spans(text, whole, parts):
         elif isinstance(node, ast.Assign): yield (*lines(node), ast.unparse(node.targets[0]))
 
 
-def places():
+def places(split):
     """{(old file, name): the file of this tree that holds it}."""
     found = {}
-    for old, patterns in OLD.items():
+    for old, patterns in split.items():
         whole, parts = PARTS[old]
         for path in sorted(p for pattern in patterns for p in glob.glob(os.path.join(ROOT, RUNTIME, pattern))):
             with open(path, encoding='utf-8') as f:
@@ -56,9 +56,9 @@ def touched(sha, old):
     return changed
 
 
-def last_fixes(base, subjects):
+def last_fixes(base, subjects, split):
     """[(key, {(old file, name)})], newest first."""
-    paths = [f'{RUNTIME}/{old}' for old in OLD]
+    paths = [f'{RUNTIME}/{old}' for old in split]
     fixes = collections.OrderedDict()
     for row in git('log', '--no-merges', '--format=%H%x09%s', base, '--', *paths).splitlines():
         sha, subject = row.split('\t', 1)
@@ -66,14 +66,15 @@ def last_fixes(base, subjects):
         ticket = re.search(r'\ba11-\d+\b', subject, re.IGNORECASE)
         key = ticket.group().upper() if ticket else sha
         if key not in fixes and len(fixes) == FIXES: continue
-        fixes.setdefault(key, set()).update((old, name) for old in OLD for name in touched(sha, old))
+        fixes.setdefault(key, set()).update((old, name) for old in split for name in touched(sha, old))
     return list(fixes.items())
 
 
 def main(argv):
     base, subjects = argv[0], argv[argv.index('--subjects') + 1] if '--subjects' in argv else 'any'
-    now = places()
-    fixes = last_fixes(base, subjects)
+    split = split_of(base)
+    now = places(split)
+    fixes = last_fixes(base, subjects, split)
     before = [{old for old, _ in names} for _, names in fixes]
     after = [{now[name] for name in names if name in now} for _, names in fixes]
     pairs = list(itertools.combinations(range(len(fixes)), 2))

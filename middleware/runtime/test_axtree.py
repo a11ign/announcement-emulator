@@ -2,7 +2,7 @@
 The assertions are the node list `emu/ext2/tree.js` makes of the same pages (measured on 2026-10-24 by comparing the two, field by field), for the fields the emulator reads."""
 import gzip, json, os, re, unittest
 
-import axtree, incremental
+import axtree, page_raw, page_dom, node_words, node_facts, incremental
 import page_script
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,7 +63,7 @@ class SignUp(unittest.TestCase):
         self.assertEqual(find(self.tree, 'checkBox', 'Send me news')['checked'], 'false')
 
     def test_words_break_at_punctuation_as_the_extensions_do(self):
-        self.assertEqual(axtree.word_bounds('Pick a section.'), ([0, 5, 7, 14], [4, 6, 14, 15]))
+        self.assertEqual(node_words.word_bounds('Pick a section.'), ([0, 5, 7, 14], [4, 6, 14, 15]))
 
     def test_every_node_is_listed_by_its_parent_in_order_and_has_a_stable_uid(self):
         nodes = self.tree['nodes']
@@ -151,8 +151,8 @@ def differences(page, fields, only=lambda node: True):
 
 
 PAGES = ('tables', 'lists', 'clickable')
-IS_CELL = lambda node: node['role'] in axtree.CELL_ROLES
-IS_TABLE = lambda node: node['role'] in axtree.TABLE_ROLES
+IS_CELL = lambda node: node['role'] in node_facts.CELL_ROLES
+IS_TABLE = lambda node: node['role'] in node_facts.TABLE_ROLES
 
 
 class StructureTrees(unittest.TestCase):
@@ -309,24 +309,24 @@ class SummariesInAList(unittest.TestCase):
 class Edges(unittest.TestCase):
     """Cases the recorded pages do not hold, found by reading the diff."""
     def test_a_role_number_is_taken_for_a_role_only_where_the_protocol_names_the_node_as_it_did(self):
-        self.assertEqual(axtree.role_of({'chromeRole': {'value': 212}, 'role': {'value': 'gridcell'}}), 'gridCell')
-        self.assertEqual(axtree.role_of({'chromeRole': {'value': 212}, 'role': {'value': 'something else'}}), 'unknown')
-        self.assertEqual(axtree.role_of({'chromeRole': {'value': 13}, 'role': {'value': 'cell'}}), 'cell')
+        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 212}, 'role': {'value': 'gridcell'}}), 'gridCell')
+        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 212}, 'role': {'value': 'something else'}}), 'unknown')
+        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 13}, 'role': {'value': 'cell'}}), 'cell')
 
     def test_the_summary_of_a_named_details_is_a_grouped_disclosure_triangle(self):
-        self.assertEqual(axtree.role_of({'chromeRole': {'value': 210}, 'role': {'value': 'DisclosureTriangleGrouped'}}), 'disclosureTriangleGrouped')
-        self.assertEqual(axtree.role_of({'chromeRole': {'value': 210}, 'role': {'value': 'something else'}}), 'unknown')
-        self.assertEqual(axtree.role_of({'chromeRole': {'value': 37}, 'role': {'value': 'DisclosureTriangle'}}), 'disclosureTriangle')
+        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 210}, 'role': {'value': 'DisclosureTriangleGrouped'}}), 'disclosureTriangleGrouped')
+        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 210}, 'role': {'value': 'something else'}}), 'unknown')
+        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 37}, 'role': {'value': 'DisclosureTriangle'}}), 'disclosureTriangle')
 
     def test_a_box_that_is_a_point_is_off_screen_wherever_it_stands(self):
         view = {'pageX': 0, 'pageY': 0, 'clientWidth': 1904, 'clientHeight': 1041}
-        self.assertTrue(axtree.is_offscreen([440, 152, 0, 0], view, focusable=True))      # a visually hidden button of 0x0 inside the window
-        self.assertFalse(axtree.is_offscreen([440, 152, 0, 0], view))      # a node the focus cannot reach is not told
-        self.assertFalse(axtree.is_offscreen([868, 3500 - 3000, 20, 0], view, focusable=True))      # a box with one side is not: the fleet does not say it of such links and buttons
-        self.assertFalse(axtree.is_offscreen([440, 152, 0, 19], view, focusable=True))
-        self.assertFalse(axtree.is_offscreen([440, 152, 120, 20], view))
-        self.assertTrue(axtree.is_offscreen([440, -42, 120, 27], view))      # above the window: as it was
-        self.assertFalse(axtree.is_offscreen(None, view))      # no box at all says nothing
+        self.assertTrue(page_dom.is_offscreen([440, 152, 0, 0], view, focusable=True))      # a visually hidden button of 0x0 inside the window
+        self.assertFalse(page_dom.is_offscreen([440, 152, 0, 0], view))      # a node the focus cannot reach is not told
+        self.assertFalse(page_dom.is_offscreen([868, 3500 - 3000, 20, 0], view, focusable=True))      # a box with one side is not: the fleet does not say it of such links and buttons
+        self.assertFalse(page_dom.is_offscreen([440, 152, 0, 19], view, focusable=True))
+        self.assertFalse(page_dom.is_offscreen([440, 152, 120, 20], view))
+        self.assertTrue(page_dom.is_offscreen([440, -42, 120, 27], view))      # above the window: as it was
+        self.assertFalse(page_dom.is_offscreen(None, view))      # no box at all says nothing
 
     def test_summaries_of_details_of_one_name_are_one_group_in_their_document(self):
         roles = ['rootWebArea', 'details', 'disclosureTriangleGrouped', 'details', 'disclosureTriangleGrouped', 'details', 'disclosureTriangleGrouped', 'rootWebArea', 'details', 'disclosureTriangleGrouped']
@@ -380,15 +380,15 @@ class Clickable(unittest.TestCase):
         strings = ['label', 'div', 'LABEL']
         snapshot = {'strings': strings, 'documents': [{'nodes': {'nodeName': [0, 1, 2, 1], 'backendNodeId': [10, 11, 12, 13], 'parentIndex': [-1, 0, 0, 1], 'isClickable': {'index': [0, 2]}}}]}
         answer = lambda flags: {'result': {'value': json.dumps(flags)}}
-        self.assertEqual(axtree.label_listeners(answer([0, 1]), snapshot), [12])
-        self.assertEqual(axtree.label_listeners(answer([1, 0]), snapshot), [10])
-        self.assertEqual(axtree.label_listeners(answer([1]), snapshot), [], 'a page that changed between the two questions: no label is taken for another')
-        self.assertEqual(axtree.label_listeners({'exceptionDetails': {}}, snapshot), [])
+        self.assertEqual(page_raw.label_listeners(answer([0, 1]), snapshot), [12])
+        self.assertEqual(page_raw.label_listeners(answer([1, 0]), snapshot), [10])
+        self.assertEqual(page_raw.label_listeners(answer([1]), snapshot), [], 'a page that changed between the two questions: no label is taken for another')
+        self.assertEqual(page_raw.label_listeners({'exceptionDetails': {}}, snapshot), [])
 
     def test_a_label_in_a_shadow_root_is_not_one_the_page_script_counted(self):
         strings = ['label', 'div']
         nodes = {'nodeName': [1, 1, 0, 0], 'backendNodeId': [10, 11, 12, 13], 'parentIndex': [-1, 0, 1, 0], 'shadowRootType': {'index': [1], 'value': [0]}}
-        self.assertEqual(axtree.label_listeners({'result': {'value': '[1]'}}, {'strings': strings, 'documents': [{'nodes': nodes}]}), [13])
+        self.assertEqual(page_raw.label_listeners({'result': {'value': '[1]'}}, {'strings': strings, 'documents': [{'nodes': nodes}]}), [13])
 
 
 class Values(unittest.TestCase):
@@ -487,7 +487,7 @@ class BoxesThatClip(unittest.TestCase):
 
 def dom_of(*elements):
     """A `Dom` of elements one within the other, outermost first, the last one the element asked about: each is (bounds, style, and, where it has them, `tag` and `attrs`)."""
-    dom = object.__new__(axtree.Dom)
+    dom = object.__new__(page_dom.Dom)
     dom.by_backend = {i + 1: {'bounds': e[0], 'style': e[1], 'tag': 'div', 'attrs': {}, 'up': i or None, **(e[2] if len(e) > 2 else {})} for i, e in enumerate(elements)}
     return dom
 
@@ -558,7 +558,7 @@ class WhatClipsIsWatched(unittest.TestCase):
     """A11-627: an incremental read keeps the boxes and styles of the last full one, so a change of any style `clipped_by` reads must ask for a full one: the probe's layout digest covers each that the restyle does not copy."""
     def test_every_style_read_is_copied_by_a_restyle_or_is_in_the_layout_digest(self):
         digest = page_script.LISTENER[page_script.LISTENER.index('const boxesOf'):page_script.LISTENER.index('return {boxes, shadows, active}')]
-        for style in set(axtree.STYLES) - set(incremental.COSMETIC):
+        for style in set(page_raw.STYLES) - set(incremental.COSMETIC):
             camel = re.sub(r'-(\w)', lambda m: m.group(1).upper(), style)
             self.assertIn(f'cs.{camel}', digest, style)
 
@@ -566,7 +566,7 @@ class WhatClipsIsWatched(unittest.TestCase):
 class Patching(unittest.TestCase):
     def setUp(self):
         with gzip.open(os.path.join(HERE, 'fixtures', 'structure', 'devtools-lists.json.gz'), 'rt') as f: self.raw = json.load(f)
-        self.converter = axtree.Converter(); self.dom = axtree.Dom(self.raw['dom'], self.raw['listeners']); self.raw['_dom'] = self.dom
+        self.converter = axtree.Converter(); self.dom = page_dom.Dom(self.raw['dom'], self.raw['listeners']); self.raw['_dom'] = self.dom
         self.first = self.converter.convert(self.raw, retain=True)
         self.ax = {n['nodeId']: n for n in self.raw['ax']}
 
@@ -650,22 +650,22 @@ class Patching(unittest.TestCase):
 
 class MarkingText(unittest.TestCase):
     """Where the words and sentences of a text start are found once for each distinct text (a container holds the text of what is in it, so the same string comes up at each level of the tree) and the table of them is bounded."""
-    def setUp(self): axtree.MARKS.clear(); axtree.MARKED[0] = 0
+    def setUp(self): node_words.MARKS.clear(); node_words.MARKED[0] = 0
 
     def test_the_marks_of_a_text_are_the_same_the_second_time_and_a_caller_may_change_what_it_is_given(self):
-        first = axtree.word_bounds('Pick a section. Then go.')
+        first = node_words.word_bounds('Pick a section. Then go.')
         first[0].append(99)
-        self.assertEqual(axtree.word_bounds('Pick a section. Then go.'), ([0, 5, 7, 14, 16, 21, 23], [4, 6, 14, 15, 20, 23, 24]))
-        sentences = axtree.sentence_starts('Pick a section. Then go.'); sentences.append(99)
-        self.assertEqual(axtree.sentence_starts('Pick a section. Then go.'), [0, 16])
+        self.assertEqual(node_words.word_bounds('Pick a section. Then go.'), ([0, 5, 7, 14, 16, 21, 23], [4, 6, 14, 15, 20, 23, 24]))
+        sentences = node_words.sentence_starts('Pick a section. Then go.'); sentences.append(99)
+        self.assertEqual(node_words.sentence_starts('Pick a section. Then go.'), [0, 16])
 
     def test_a_long_text_is_not_kept(self):
-        axtree.word_bounds('word ' * (axtree.MARKED_LONGEST // 4)); self.assertEqual(len(axtree.MARKS), 0)
+        node_words.word_bounds('word ' * (node_words.MARKED_LONGEST // 4)); self.assertEqual(len(node_words.MARKS), 0)
 
     def test_the_table_is_emptied_before_it_holds_more_than_its_limit(self):
-        for i in range(axtree.MARKED_LIMIT // 1000 + 5): axtree.word_bounds(f'{i} ' + 'x' * 998)
-        self.assertLessEqual(axtree.MARKED[0], axtree.MARKED_LIMIT)
-        self.assertEqual(axtree.MARKED[0], sum(len(key[1]) for key in axtree.MARKS))
+        for i in range(node_words.MARKED_LIMIT // 1000 + 5): node_words.word_bounds(f'{i} ' + 'x' * 998)
+        self.assertLessEqual(node_words.MARKED[0], node_words.MARKED_LIMIT)
+        self.assertEqual(node_words.MARKED[0], sum(len(key[1]) for key in node_words.MARKS))
 
 
 if __name__ == '__main__': unittest.main()

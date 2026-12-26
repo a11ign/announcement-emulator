@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""A11-1001: `predict.py` and `cdp.py` were split, and no code changed.
+"""A11-1001: `predict.py` and `cdp.py` (step 1), then `axtree.py` (step 2), were split, and no code changed.
 
     python3 moved_only.py <base commit>
 
-Every function, method and constant of the two files at <base commit> is in the new files once, and no name is new. Each is compared by `ast.dump`, without its docstring (those that changed are printed: they name a new
-file). The allowed differences in code are: a read of `time` is of `clock.time`, `HERE` is one folder further up, `Predictor` and `Cdp` are made of parts, and the imports. The two scripts the page runs are the same
-bytes, and no new file has 500 lines. Exits 1 on any other difference.
+The step is told by the base: one that has `predict.py` is step 1's. Every function, method and constant of the step's files at <base commit> is in the new files once, and no name is new. Each is compared by `ast.dump`,
+without its docstring (those that changed are printed: they name a new file). The allowed differences in code are: a read of `time` is of `clock.time`, `HERE` is one folder further up (both step 1), `Predictor`, `Cdp`
+and `Converter` are made of parts, and the imports. The scripts the page runs are the same bytes, and no new file has 500 lines. Exits 1 on any other difference.
 """
 import ast, glob, hashlib, os, subprocess, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..'))
 RUNTIME = 'middleware/runtime'
-OLD = {'predict.py': ['predictor/*.py'], 'cdp.py': ['cdp.py', 'page_script.py', 'frame_listening.py', 'resolution.py']}
-PARTS = {'predict.py': ('Predictor', 'Snapshots Speaking Alerts PageEvents LostEvents FocusMoves Answers Tabs PageStates Sweeps'.split()), 'cdp.py': ('Cdp', ['FrameListening'])}
+STEPS = ({'predict.py': ['predictor/*.py'], 'cdp.py': ['cdp.py', 'page_script.py', 'frame_listening.py', 'resolution.py']},
+         {'axtree.py': ['axtree.py', 'page_raw.py', 'page_dom.py', 'node_words.py', 'node_facts.py', 'tree_sets.py']})
+PARTS = {'predict.py': ('Predictor', 'Snapshots Speaking Alerts PageEvents LostEvents FocusMoves Answers Tabs PageStates Sweeps'.split()), 'cdp.py': ('Cdp', ['FrameListening']), 'axtree.py': ('Converter', ['TreeSets'])}
+SCRIPTS = {'cdp.py': ('page_script.py', ('LISTENER', 'PAGE_FACTS_JS')), 'axtree.py': ('page_raw.py', ('PAGE_JS', 'LABELS_JS'))}      # old file: where the scripts the page runs are now
 NEW_HERE = "os.path.dirname(os.path.dirname(os.path.abspath(__file__)))"
 LONGEST = 500
 
@@ -85,22 +87,28 @@ def code_faults(old, before, after):
     return faults
 
 
-def script_faults(before, after):
+def split_of(base):
+    """{old file: the patterns of the files that hold it now} of the step that <base> is the base of."""
+    has_predict = not subprocess.run(['git', '-C', ROOT, 'cat-file', '-e', f'{base}:{RUNTIME}/predict.py'], capture_output=True).returncode
+    return STEPS[0 if has_predict else 1]
+
+
+def script_faults(before, after, holder, names):
     """The scripts the page runs that are not the bytes they were."""
     faults = []
-    for name in ('LISTENER', 'PAGE_FACTS_JS'):
-        if script(before, name) != script(after[f'{RUNTIME}/page_script.py'], name): faults.append(f'{name} is not the same bytes')
+    for name in names:
+        if script(before, name) != script(after[f'{RUNTIME}/{holder}'], name): faults.append(f'{name} is not the same bytes')
         else: print(f'same bytes: {name} {script(before, name)[:16]}')
     return faults
 
 
 def main(base):
     faults = []
-    for old, patterns in OLD.items():
+    for old, patterns in split_of(base).items():
         before, after = of_base(base, old), of_this_tree(patterns)
         faults += code_faults(old, before, after)
         faults += [f'{path} has {len(text.splitlines())} lines' for path, text in after.items() if len(text.splitlines()) >= LONGEST]
-        if old == 'cdp.py': faults += script_faults(before, after)
+        if old in SCRIPTS: faults += script_faults(before, after, *SCRIPTS[old])
     for fault in faults: print('FAULT', fault)
     print('moved only' if not faults else f'{len(faults)} faults')
     return 1 if faults else 0

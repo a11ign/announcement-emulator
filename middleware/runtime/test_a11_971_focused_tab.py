@@ -5,7 +5,7 @@ import json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import axtree, focus_tree
+import axtree, page_dom, node_facts, focus_tree
 from predictor import as_at_focus
 from test_replay import HAVE, replay_file
 
@@ -18,7 +18,7 @@ def converted(*tabs, list_properties=(), partial=False):
     def s(text):
         if text not in strings: strings.append(text)
         return strings.index(text)
-    def role(name): return {'value': next(number for number, chrome in axtree.ROLES.items() if chrome == name)}
+    def role(name): return {'value': next(number for number, chrome in node_facts.ROLES.items() if chrome == name)}
     flat = lambda attrs: [s(part) for pair in {'role': 'tab', **attrs}.items() for part in pair]
     ids = list(range(3, 3 + len(tabs)))
     elements = {'backendNodeId': [1, 2, *ids], 'parentIndex': [-1, 0, *[1] * len(tabs)], 'nodeName': [s('#document'), s('UL'), *[s('A')] * len(tabs)], 'nodeType': [9, 1, *[1] * len(tabs)],
@@ -27,7 +27,7 @@ def converted(*tabs, list_properties=(), partial=False):
     ax = [{'nodeId': '1', 'chromeRole': role('rootWebArea'), 'name': {'value': 'Shop'}, 'childIds': ['2'], 'backendDOMNodeId': 1},
           {'nodeId': '2', 'parentId': '1', 'chromeRole': role('tabList'), 'childIds': [str(i) for i in ids], 'backendDOMNodeId': 2, 'properties': list(list_properties)},
           *[{'nodeId': str(i), 'parentId': '2', 'chromeRole': role('tab'), 'name': {'value': f'Tab {i}'}, 'childIds': [], 'backendDOMNodeId': i, 'properties': [{'name': 'selected', 'value': {'value': False}}]} for i in ids]]
-    raw = {'ax': ax, '_dom': axtree.Dom(dom), 'page': {'url': 'http://shop.example/', 'title': 'Shop', 'readyState': 'complete', 'lang': 'en'}, 'viewport': {}, 'frames': {}}
+    raw = {'ax': ax, '_dom': page_dom.Dom(dom), 'page': {'url': 'http://shop.example/', 'title': 'Shop', 'readyState': 'complete', 'lang': 'en'}, 'viewport': {}, 'frames': {}}
     raw['_dom'].partial = partial
     return axtree.Converter().convert(raw)
 

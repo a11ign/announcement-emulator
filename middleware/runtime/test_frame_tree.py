@@ -145,10 +145,10 @@ class TheFramesSession(unittest.TestCase):
 
     def test_the_tree_of_the_frame_that_has_the_focus_is_spliced_in_and_a_frame_that_cannot_be_read_leaves_the_pages_tree_as_it_was(self):
         c = self.cdp_with_a_frame(); c.frames = {'frame-session': {'page': 'page-session', 'id': 'frame-1', 'number': PAIR['number']}}; c.focus_frame = {'page-session': 'frame-session'}
-        import axtree
-        real = (axtree.fetch, axtree.Converter.convert)
-        axtree.fetch = lambda call: {}; axtree.Converter.convert = lambda self, raw: copy.deepcopy(PAIR['frame'])
-        self.addCleanup(lambda: (setattr(axtree, 'fetch', real[0]), setattr(axtree.Converter, 'convert', real[1])))
+        import axtree, page_raw
+        real = (page_raw.fetch, axtree.Converter.convert)
+        page_raw.fetch = lambda call: {}; axtree.Converter.convert = lambda self, raw: copy.deepcopy(PAIR['frame'])
+        self.addCleanup(lambda: (setattr(page_raw, 'fetch', real[0]), setattr(axtree.Converter, 'convert', real[1])))
         c.call_many = lambda commands, session: [{'backendNodeId': PAIR['owner']}]
         cost = {}
         tree = c._read_frame('page-session', copy.deepcopy(PAIR['page']), cost)

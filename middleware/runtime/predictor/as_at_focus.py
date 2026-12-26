@@ -31,7 +31,7 @@ def with_number_selected(snap, uid):
 
 
 def with_tab_selected(snap, uid):
-    """`snap` with the tab `uid` selected, where the browser selects it for having the focus (axtree.py `tabs_selected_by_focus`)."""
+    """`snap` with the tab `uid` selected, where the browser selects it for having the focus (tree_sets.py `tabs_selected_by_focus`)."""
     n = node_of(snap, uid)
     if not n.get('selectsOnFocus'): return snap
     return dict(snap, nodes=[dict(m, selected=True) if m is n else m for m in snap['nodes']])

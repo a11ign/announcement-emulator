@@ -2,7 +2,7 @@
 is the tree a read from scratch gives. The browser here is a recorded page (fixtures/structure/devtools-lists.json.gz) that answers the commands the reader sends and can be changed the way a page changes."""
 import pathlib, gzip, json, os, unittest
 
-import axtree, incremental
+import axtree, page_raw, page_dom, incremental
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FULL = ('Accessibility.getFullAXTree', 'DOMSnapshot.captureSnapshot')
@@ -20,7 +20,7 @@ class Browser:
     def __init__(self, raw):
         self.raw = copy_of(raw); self.calls = []; self.lag = False; self.raw.setdefault('listeners', [])
         self.ax = {n['nodeId']: n for n in self.raw['ax']}
-        dom = axtree.Dom(self.raw['dom'], self.raw['listeners'])
+        dom = page_dom.Dom(self.raw['dom'], self.raw['listeners'])
         self.elements = dom.elements
         self.controls = [b for b in dom.elements if dom.get(b)['tag'] in incremental.FORM_TAGS]
         self.probe = {'doc': 'd1', 'muts': 0, 'soft': [], 'elements': len(dom.elements), 'layout': 0, 'shadows': 0, 'active': -1, 'looks': [], 'forms': [0] * len(self.controls)}
@@ -29,7 +29,7 @@ class Browser:
         self.labels = self.listening_labels(dom)
 
     def listening_labels(self, dom):
-        """What the page answers to the question of which <label>s carry a click listener: a 0 or a 1 for each label of the document, in order (axtree.py LABELS_JS), the ones the recording found."""
+        """What the page answers to the question of which <label>s carry a click listener: a 0 or a 1 for each label of the document, in order (page_raw.py LABELS_JS), the ones the recording found."""
         nodes = self.raw['dom']['documents'][0]['nodes']; strings = self.raw['dom']['strings']
         labels = [nodes['backendNodeId'][i] for i in range(len(nodes['parentIndex'])) if (strings[nodes['nodeName'][i]] or '').lower() == 'label']
         return [1 if b in self.raw['listeners'] else 0 for b in labels]
@@ -86,7 +86,7 @@ class Browser:
         if name in held: pairs[held[name] + 1] = at
         else: dom['strings'].append(name); pairs.extend([len(dom['strings']) - 1, at])
         attrs = {dom['strings'][pairs[k]]: dom['strings'][pairs[k + 1]] for k in range(0, len(pairs), 2)}
-        index = self.elements.index(backend); held = axtree.Dom(dom, self.raw['listeners'])
+        index = self.elements.index(backend); held = page_dom.Dom(dom, self.raw['listeners'])
         texts = [held.get(t).get('bounds') for t in incremental.Reader.texts_below(held, backend)]      # where the text below it is drawn: where it was
         self.probe['soft'] = [*self.probe['soft'], [index, held.get(backend)['tag'], attrs, texts]]
         if name_of_node is not None:
@@ -221,7 +221,7 @@ class Reading(unittest.TestCase):
 
     def test_a_class_that_shows_text_that_was_not_drawn_is_a_full_read(self):
         """The snapshot has no box and no style for text that was not drawn: what the page draws now cannot be told from what it has."""
-        element = next(b for b in self.browser.elements if self.browser.ax_of_or_none(b) and incremental.Reader.texts_below(axtree.Dom(self.browser.raw['dom'], self.browser.raw['listeners']), b))
+        element = next(b for b in self.browser.elements if self.browser.ax_of_or_none(b) and incremental.Reader.texts_below(page_dom.Dom(self.browser.raw['dom'], self.browser.raw['listeners']), b))
         self.browser.set_attribute(element, 'class', 'shown')
         self.browser.probe['soft'][-1][3][0] = None if self.browser.probe['soft'][-1][3][0] is not None else [0, 0, 5, 5]
         self.reader.read(self.browser.call_many, self.browser.context_of)
@@ -308,7 +308,7 @@ class Reading(unittest.TestCase):
     def test_a_node_described_by_an_element_whose_title_changed_is_read_again(self):
         """`<span id=tip title="">` described to a button by aria-describedby: the title is the description, and the button's AX node changes with it."""
         raw = load(); button = next(n for n in raw['ax'] if n.get('role', {}).get('value') == 'button')
-        target = next(b for b in axtree.Dom(raw['dom'], raw['listeners']).elements if b != button['backendDOMNodeId'] and axtree.Dom(raw['dom'], raw['listeners']).get(b)['tag'] in ('li', 'p', 'span', 'h2'))
+        target = next(b for b in page_dom.Dom(raw['dom'], raw['listeners']).elements if b != button['backendDOMNodeId'] and page_dom.Dom(raw['dom'], raw['listeners']).get(b)['tag'] in ('li', 'p', 'span', 'h2'))
         button['properties'] = [*button.get('properties', []), {'name': 'describedby', 'value': {'type': 'nodeList', 'relatedNodes': [{'backendDOMNodeId': target}]}}]
         browser = Browser(raw); reader = incremental.Reader(); reader.read(browser.call_many, browser.context_of); reader.read(browser.call_many, browser.context_of)
         browser.set_attribute(target, 'title', 'Tooltip'); browser.ax[button['nodeId']]['description'] = {'type': 'computedString', 'value': 'Tooltip'}
@@ -490,12 +490,12 @@ class Frames(unittest.TestCase):
 class Style(unittest.TestCase):
     """A :focus rule changes the look of the focused element, of what is above it and below it, and of the text each holds: the held elements follow."""
     def setUp(self):
-        self.raw = load('clickable'); self.dom = axtree.Dom(self.raw['dom'], self.raw['listeners'])
+        self.raw = load('clickable'); self.dom = page_dom.Dom(self.raw['dom'], self.raw['listeners'])
         self.reader = incremental.Reader(); self.reader.page = incremental.Page(self.raw['ax'], self.dom, {'forms': []}, None)
         self.link = next(b for b in self.dom.elements if self.dom.get(b)['tag'] == 'a' and any(self.dom.get(c).get('type') == 3 for c in self.dom.get(b)['children']))
 
     def look(self, **changed):
-        values = [{'display': 'inline', 'color': 'rgb(1, 2, 3)', 'background-color': 'rgb(255, 221, 0)', 'font-family': 'x', 'font-size': '19px', 'font-weight': '700', 'font-style': 'italic', 'text-decoration-line': 'none', 'visibility': 'visible'}.get(k) for k in axtree.STYLES]
+        values = [{'display': 'inline', 'color': 'rgb(1, 2, 3)', 'background-color': 'rgb(255, 221, 0)', 'font-family': 'x', 'font-size': '19px', 'font-weight': '700', 'font-style': 'italic', 'text-decoration-line': 'none', 'visibility': 'visible'}.get(k) for k in page_raw.STYLES]
         return values
 
     def test_the_element_and_the_text_in_it_take_the_new_look(self):
@@ -589,7 +589,7 @@ class Recorded(unittest.TestCase):
                 expected, answers = script.pop(0)
                 sent = json.loads(json.dumps(commands))
                 for (method, params), (_, recorded) in zip(sent, expected):
-                    if method == 'Runtime.evaluate' and params['expression'] == axtree.PAGE_JS:
+                    if method == 'Runtime.evaluate' and params['expression'] == page_raw.PAGE_JS:
                         self.assertIn('caret: s', recorded['expression'])      # a fact asked of the page since the recording (the browser's language, A11-995) is not in its answer, and the read is as it was
                         params['expression'] = recorded['expression']
                     if method != 'DOMSnapshot.captureSnapshot': continue

@@ -41,7 +41,7 @@ def stays_off_screen(trees, node, event):
     that cannot scroll (a consent notice has locked it). NVDA is told the object's state as the browser has it, and says `off screen`. Any scroll between the two trees is the browser bringing something into view, and says
     nothing of this node (`stood_still` is the one exception: both trees say the page was not scrolled, and the box did not move): it is taken as on the screen, as `focused_on` always did (A11-208 had a node the tree read after later scrolls). Where no tree is before the move, the node is taken as on the screen, and so it is where none is after it, unless a shut box clips it in the tree in force (`shut_in`: 18117's and 18145's clicked fields).
 
-    A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
+    A node that the same box clips away in both trees (`page_dom.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
     that the Tab key still walks), unless a tree of the move shows it on screen and unclipped (A11-994, 18123).
 
     A node the tree before the move lacks is off the screen where the page's `focusin` says it was not shown (`shown`) and it is hidden in the tree after (`arrived_off_screen`), or, with no tree after yet, a shut box
@@ -154,7 +154,7 @@ def right_of_the_window(before, after, was, now):
 
 def is_point(node):
     """Whether the node's box has neither width nor height (a visually hidden button of 0x0): no scroll brings it onto the screen, and the browser says `off screen` of it still after one (A11-740). An inline element
-    that is a point round boxes of its own is not one (`axtree.Dom.screen_box`)."""
+    that is a point round boxes of its own is not one (`page_dom.Dom.screen_box`)."""
     box = node.get('location') or {}
     return box.get('width') == 0 and box.get('height') == 0 and not node.get('boxFromContents')
 

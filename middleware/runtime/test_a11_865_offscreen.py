@@ -2,7 +2,7 @@
 import os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import axtree
+import page_dom
 from test_a11_845_live_off import convert, element
 
 VIEW = {'pageX': 0, 'pageY': 2900, 'clientWidth': 1904, 'clientHeight': 1041}
@@ -14,7 +14,7 @@ def box(left, top, width, height): return {'location': {'left': left, 'top': top
 POINT = box(1337, 3407, 0, 0)
 
 
-def shown(node, children, **style): return axtree.shown_by_children(node, {'tag': 'a', 'style': style}, children, VIEW)
+def shown(node, children, **style): return page_dom.shown_by_children(node, {'tag': 'a', 'style': style}, children, VIEW)
 
 
 class APointThatHoldsSomething(unittest.TestCase):
