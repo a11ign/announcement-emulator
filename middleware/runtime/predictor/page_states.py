@@ -2,7 +2,7 @@
 import math
 from . import clock
 from .trees import scrolled_to, swept_nodes, sweep_key, listed_signature
-from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up
+from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up, unmet_from_the_top
 from .modals import behind_a_modal_dialog, dialog_with_the_focus, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, NO_MODAL_REPORT
 from .quiet import quiet_of, taken_by_the_scroll, not_yet_back, scrolled_on, left_by_a_scroll
 from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus
@@ -51,7 +51,7 @@ class PageStates:
 
     def walked_for(self, page, snap, trigger):
         """The tree that is walked, and that `Page.swept` knows a sweep by, where `snap` is asked for by `trigger`: a `load` with what the tree read furthest down shows beside it (`with_what_scrolling_shows`), so that
-        a state that lists something only once that is added is not one that was swept without it, and with a button the scroll swaps for another as that other one (`with_swapped_buttons`). A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
+        a state that lists something only once that is added is not one that was swept without it, and with a button the scroll swaps for another as that other one (`with_swapped_buttons`). The tree also names what a walk up (`unmet_walking_up`) and a walk down from the top (`unmet_from_the_top`) do not meet. A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
         if trigger != 'load' or behind_a_modal_dialog(snap): return snap
         dialog = self.dialog_read_from(page, snap)
         if dialog is not None: return dict(snap, rootedAt=dialog)
@@ -59,8 +59,10 @@ class PageStates:
         if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
         walked = with_what_scrolling_shows(with_swapped_buttons(snap, low), low, page.passed)
         drawn_again = page.at_top is not None and snap['t'] > page.scrolled_at
-        unmet = unmet_walking_up(snap, low, page.at_top) if drawn_again else {}
-        return dict(walked, unmetWalkingUp=unmet) if unmet else walked
+        walking_up = unmet_walking_up(snap, low, page.at_top) if drawn_again else {}
+        if walking_up: walked = dict(walked, unmetWalkingUp=walking_up)
+        from_the_top = unmet_from_the_top(snap, low, walked)
+        return dict(walked, unmetFromTop=from_the_top) if from_the_top else walked
 
     def opened_by_the_keys(self, page, snap):
         """Whether a tree read for a key shows what the test's own keys opened, and not the page as it loaded: two keys had been pressed when its read began, and it shows something at the focus that the state's last

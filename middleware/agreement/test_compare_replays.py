@@ -1,0 +1,330 @@
+"""python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_compare_replays.py'   (from the repository root)
+
+A11-1006: the comparison that remembers its answers, with no NVDA and no browser. The bundle is made up: its `python3` is a small script that counts its calls and answers from the tree it was given."""
+import contextlib, gzip, io, json, os, shutil, subprocess, sys, tempfile, unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import compare_replays as cr
+import replay_pass as rp
+
+SCRIPT = os.path.abspath(cr.__file__)
+BUILD = '160.0.8195.19'
+ADDRESS = 'http://127.0.0.1:{}/a-third-partys-page'
+WORDS = 'a third party said this'
+
+# The made-up bundle's python3: `-I <tree>/middleware/runtime/replay.py <recording> --report-focus --out <out>`
+FAKE_PYTHON = r'''#!{python}
+import json, os, sys, time
+replay, recording, out = sys.argv[2], sys.argv[3], sys.argv[-1]
+tree = os.path.dirname(os.path.dirname(os.path.dirname(replay)))
+def read(path):
+    with open(os.path.join(tree, path), encoding='utf-8') as f: return f.read()
+told = json.loads(read('middleware/runtime/behaviour.json'))
+with open({log!r}, 'a') as f: f.write(json.dumps([os.path.basename(recording), os.path.basename(tree)]) + '\n')
+time.sleep(told.get('sleep', 0))
+if told.get('fail'): sys.exit('Traceback (most recent call last):\nValueError: ' + {words!r})
+port = 18000 + int(os.path.basename(recording).split('-')[1].split('.')[0])
+url = {address!r}.format(port)
+if told.get('rewrite'):
+    with open(os.path.join(os.environ['EMU_DOWNLOADS'], 'changed-under-us'), 'a') as f: f.write('x')
+speech = [{{'kind': 'speech', 'cause': 'focus', 'page': 1, 'url': url, 'text': {words!r} + told.get('said', ''), 'ms': time.time()}}]
+planned = {{'planned': {{'error': 'x'}}}} if told.get('plannedError') else {{}}
+sweeperError = [{{'kind': 'error', 'where': 'sweeper'}}] if told.get('sweeperError') else []
+sweep = {{**planned, 'kind': 'sweep', 'page': 1, 'url': url, 'lists': {{'links': told.get('links', ['one', 'two', 'three'])}}, 'counts': {{'links': len(told.get('links', [1, 2, 3]))}}, 'ms': int(time.time() * 1000)}}
+read_ = [read('emu/e.py'), read('q3/nvda.ini'), read('q2/stubs.py'), os.environ.get('AE_SWEEP_PLANS') is not None, os.environ.get('EMU_NVDA_INI'), replay]
+with open(out, 'w', encoding='utf-8') as f: json.dump({{'records': speech + sweeperError + [sweep], 'stats': {{'speechMs': time.time(), 'sweepMs': [time.time()], 'ends': told.get('ends', 'steps'), 'failedSweeps': told.get('failedSweeps', 0)}}, 'read': read_}}, f)
+'''
+
+
+def write(path, text=''):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f: f.write(text)
+    return path
+
+
+class Host(unittest.TestCase):
+    """A dev-loop home with a bundle and a pass of two recordings (ports 18001 and 18002, the second the longer), and two checkouts, `base` and `other`, alike."""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.d = os.path.realpath(folder.name)
+        self.log = os.path.join(self.d, 'replays.log'); self.asked = os.path.join(self.d, 'atomaut.log')
+        self.home = os.path.join(self.d, 'dev-loop'); self.pass_ = os.path.join(self.home, 'readings', 'pass-1'); self.store = os.path.join(self.d, '.local', 'share', 'a11ign', 'replay-answers')
+        self.bundle = os.path.join(self.home, 'cache', BUILD, '0.0.0-linux-x64')
+        python = write(os.path.join(self.bundle, 'python', 'bin', 'python3'), FAKE_PYTHON.format(python=sys.executable, log=self.log, words=WORDS, address=ADDRESS))
+        os.chmod(python, 0o755)
+        self.recordings = {port: self.recording(port, worked) for port, worked in ((18001, 10), (18002, 1000))}
+        rp.loop.write_json(os.path.join(self.pass_, rp.RECORDINGS), {'commit': 'abc', 'bind': '127.0.0.1', 'builds': {BUILD: {}}})
+        self.base, self.other = self.checkout('base'), self.checkout('other')
+        atomaut = write(os.path.join(self.d, 'bin', 'atomaut'), f'#!{sys.executable}\nimport os, sys\nopen({self.asked!r}, "a").write(" ".join(sys.argv[1:3]) + "\\n")\n'
+                        'rest = sys.argv[sys.argv.index("--") + 1:]\nos.execv(rest[0], rest)\n')
+        os.chmod(atomaut, 0o755)
+
+    def recording(self, port, worked):
+        batch = os.path.join(self.pass_, BUILD, 'batches', f'pages-{port}')
+        path = os.path.join(batch, f'recording-{port - 18000}.jsonl.gz'); url = ADDRESS.format(port)
+        self.rows(path, [{'k': 'meta'}, {'k': 'ready', 'body': {'t': port}}, {'k': 'snap', 'body': {'t': port, 'url': url}}])
+        rp.loop.write_json(os.path.join(batch, 'records-0.json'), [{'kind': 'start', 'what': 'tree-source', 't': port}, {'kind': 'observe', 'what': 'navigation', 't': port, 'url': url}])
+        rp.loop.write_json(os.path.join(batch, 'report.json'), {'suites': [{'specs': [{'title': rp.WALK + url, 'tests': [{'results': [{'parallelIndex': 0}]}]}]}]})
+        rp.loop.write_json(os.path.join(batch, 'run.json'), {'workers': [{'speechMs': worked, 'sweepMs': []}]})
+        return path
+
+    def rows(self, path, rows):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with gzip.open(path, 'wt', encoding='utf-8') as f: f.write(''.join(json.dumps(row) + '\n' for row in rows))
+
+    def checkout(self, name):
+        root = os.path.join(self.d, name)
+        for path, text in (('middleware/runtime/replay.py', ''), ('middleware/runtime/behaviour.json', '{}'), ('middleware/runtime/predictor/speaking.py', 'says'), ('emu/e.py', 'e'), ('q2/stubs.py', 's'), ('q3/nvda.ini', 'n'),
+                           ('README.md', 'not counted')):
+            write(os.path.join(root, path), text)
+        for args in (('init', '-q'), ('add', '.'), ('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 't')): subprocess.run(['git', '-C', root, *args], check=True)
+        return root
+
+    def behave(self, root, **told): write(os.path.join(root, 'middleware', 'runtime', 'behaviour.json'), json.dumps(told))
+
+    def environ(self, **more):
+        kept = {k: v for k, v in os.environ.items() if not k.startswith(('ATOMAUT_', 'AE_', 'EMU_', 'COMPARE_'))}
+        return {**kept, 'HOME': self.d, 'DEV_LOOP_HOME': self.home, 'PATH': os.path.join(self.d, 'bin') + os.pathsep + '/usr/bin' + os.pathsep + '/bin', **more}
+
+    def start(self, *args, env=None):
+        return subprocess.Popen([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1', *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.environ(**(env or {})))
+
+    def compare(self, *args, env=None):
+        running = self.start(*args, env=env); out, err = running.communicate()
+        return running.returncode, out, err
+
+    def replays(self):
+        """[(recording, side)] replayed since the last call."""
+        if not os.path.exists(self.log): return []
+        with open(self.log) as f: lines = [tuple(json.loads(line)) for line in f]
+        os.remove(self.log)
+        return lines
+
+    def asks(self):
+        if not os.path.exists(self.asked): return []
+        with open(self.asked) as f: lines = f.read().splitlines()
+        os.remove(self.asked)
+        return lines
+
+    def assertEnds(self, status, result):
+        self.assertEqual(result[0], status, result[1] + result[2])
+        return result[1]
+
+
+class Memory(Host):
+    def test_the_same_tree_is_replayed_once_and_a_second_run_replays_nothing_and_asks_for_no_lease(self):
+        first = self.assertEnds(0, self.compare())
+        self.assertEqual([side for _, side in self.replays()], ['base', 'base'])      # one answer for each recording: the two trees are alike
+        self.assertIn('budget run', self.asks())
+        self.assertIn('2 same, 0 different, 0 failed; pages: 2; answers: 0 remembered, 2 replayed', first)
+        second = self.assertEnds(0, self.compare())
+        self.assertEqual((self.replays(), self.asks()), ([], []))
+        self.assertIn('answers: 2 remembered, 0 replayed', second)
+
+    def test_one_line_changed_in_a_counted_folder_is_a_miss_for_that_side_alone(self):
+        self.assertEnds(0, self.compare()); self.replays()
+        for path in ('middleware/runtime/predictor/speaking.py', 'emu/e.py', 'q2/stubs.py', 'q3/nvda.ini', 'middleware/runtime/new_and_not_added.py'):
+            with self.subTest(path):
+                write(os.path.join(self.other, path), f'changed: {path}')
+                out = self.compare()[1]
+                self.assertEqual([side for _, side in self.replays()], ['other', 'other'])
+                self.assertIn('base remembered, other replayed', out)
+
+    def test_a_test_or_a_file_outside_the_counted_folders_is_no_change(self):
+        self.assertEnds(0, self.compare()); self.replays()
+        write(os.path.join(self.other, 'middleware', 'runtime', 'test_speaking.py'), 'a new test')
+        write(os.path.join(self.other, 'README.md'), 'changed')
+        self.assertEnds(0, self.compare())
+        self.assertEqual(self.replays(), [])
+
+    def test_a_changed_bundle_recording_or_plans_file_and_other_options_are_each_a_miss(self):
+        self.assertEnds(0, self.compare()); self.replays()
+        def bundle(): write(os.path.join(self.bundle, 'nvda-src', 'source', 'x.py'), 'changed in place')
+        def recording():
+            with gzip.open(self.recordings[18001], 'at', encoding='utf-8') as f: f.write('{"k": "drained"}\n')
+        def plans(): write(os.path.join(self.pass_, rp.SWEEP_PLANS), '{}')
+        for change, expected in ((bundle, 2), (recording, 1), (plans, 2)):
+            with self.subTest(change.__name__):
+                change(); self.assertEnds(0, self.compare())
+                self.assertEqual(len(self.replays()), expected)
+        with self.subTest('--no-plans'):
+            write(os.path.join(self.pass_, rp.SWEEP_PLANS), '{"changed": 1}')
+            self.assertEnds(0, self.compare('--no-plans'))
+            self.assertEqual(self.replays(), [])      # the answers made before there was a plans file
+            self.assertEnds(0, self.compare())
+            self.assertEqual(len(self.replays()), 2)
+
+    def test_the_callers_environment_changes_neither_the_answer_nor_the_key(self):
+        self.assertEnds(0, self.compare(env={'AE_SWEEP_PLANS': '/nowhere', 'EMU_NVDA_INI': '/elsewhere'})); self.replays()
+        [name, *_] = [n for n in os.listdir(self.store) if n.endswith('.answer')]
+        read = json.loads(cr.zlib.decompress(cr.recall(self.store, name.removesuffix('.answer'))))['read']
+        self.assertEqual(read[3:5], [False, None])
+        self.assertEqual(read[5], '<tree>/middleware/runtime/replay.py')      # the copy's folder, which is another every run
+        self.assertEnds(0, self.compare())
+        self.assertEqual(self.replays(), [])
+
+    def test_a_commit_and_a_clean_checkout_of_it_give_one_key(self):
+        with tempfile.TemporaryDirectory() as work, mock.patch.object(cr, 'REPO', self.base):
+            commit = cr.export('HEAD', os.path.join(work, 'commit'))
+            checkout = cr.export(self.base, os.path.join(work, 'checkout'))
+        self.assertEqual(commit.hashes, checkout.hashes)
+        self.assertIn('q2/stubs.py', commit.hashes); self.assertNotIn('README.md', commit.hashes)
+
+    def test_a_failed_replay_and_a_walk_the_clock_ended_and_a_damaged_answer_are_replayed_again(self):
+        for told, status in (({'fail': True}, 2), ({'ends': 'deadline'}, 1)):
+            with self.subTest(told):
+                self.behave(self.other, **told)
+                for _ in range(2):
+                    out = self.assertEnds(status, self.compare())
+                    self.assertIn('other', [side for _, side in self.replays()])
+                self.assertIn('ValueError; in full:' if status == 2 else 'ended by the real clock', out)
+                self.assertNotIn(WORDS, out)
+        self.behave(self.other)
+        self.assertEnds(0, self.compare()); self.replays()
+        [name, *_] = [n for n in os.listdir(self.store) if n.endswith('.answer')]
+        with open(os.path.join(self.store, name), 'r+b') as f: f.seek(-1, os.SEEK_END); f.write(b'!')
+        self.assertEnds(0, self.compare())
+        self.assertEqual(len(self.replays()), 1)
+
+    def test_a_replay_that_lost_a_sweep_is_not_remembered(self):
+        for told in ({'failedSweeps': 1}, {'sweeperError': True}, {'plannedError': True}):
+            with self.subTest(told):
+                self.behave(self.other, **told)
+                for _ in range(2):
+                    out = self.assertEnds(1, self.compare())
+                    self.assertIn('other', [side for _, side in self.replays()])
+                    self.assertIn('not remembered: a sweep failed', out)
+
+    def test_an_answer_made_while_the_bundle_changed_is_neither_told_nor_remembered(self):
+        for root in (self.base, self.other): self.behave(root, rewrite=True)
+        out = self.assertEnds(2, self.compare())
+        self.assertIn('changed while it was replayed', out)
+        self.assertEqual([n for n in os.listdir(self.store) if n.endswith('.answer')], [])
+
+    def test_a_crash_exits_2_and_names_its_type_alone(self):
+        err = io.StringIO()
+        with mock.patch.object(cr, 'compare', side_effect=KeyError(WORDS)), mock.patch.dict(os.environ, {'HOME': self.d}), contextlib.redirect_stderr(err):
+            self.assertEqual(cr.main(['base']), 2)
+        self.assertEqual(err.getvalue(), 'compare_replays: failed with KeyError\n')
+
+    def test_a_file_that_goes_while_the_store_is_tidied_is_passed_over(self):
+        store = cr.private(os.path.join(self.d, 'store'))
+        cr.remember(store, 'a', b'x')
+        gone = mock.Mock(is_file=mock.Mock(return_value=True), stat=mock.Mock(side_effect=FileNotFoundError))
+        with mock.patch.object(cr.os, 'scandir', return_value=[gone, *os.scandir(store)]): cr.tidy(store, set(), limit=0)
+        self.assertEqual(os.listdir(store), [])
+
+    def test_the_pass_that_current_points_at_is_resolved_once(self):
+        current = os.path.join(self.home, 'recordings', 'current'); os.makedirs(os.path.dirname(current)); os.symlink(self.pass_, current)
+        with mock.patch.dict(os.environ, {'DEV_LOOP_HOME': self.home}):
+            self.assertEqual({r.readings for r in cr.recordings_of(None)}, {self.pass_})
+
+    def test_two_runs_at_once_that_need_one_answer_make_it_once(self):
+        for root in (self.base, self.other): self.behave(root, sleep=1)
+        runs = [self.start(), self.start()]
+        for running in runs:
+            out, err = running.communicate()
+            self.assertEqual(running.returncode, 0, out + err)
+        self.assertEqual(len(self.replays()), 2)
+
+    def test_the_longest_recording_is_replayed_first(self):
+        self.assertEnds(0, self.compare(env={cr.BUDGETED: '1', 'ATOMAUT_BUDGET_JOBS': '1', 'PATH': '/usr/bin:/bin'}))
+        self.assertEqual([recording for recording, _ in self.replays()], ['recording-2.jsonl.gz', 'recording-1.jsonl.gz'])
+
+    def test_the_store_is_readable_by_its_owner_alone(self):
+        self.assertEnds(0, self.compare())
+        self.assertEqual(os.stat(self.store).st_mode & 0o777, 0o700)
+
+    def test_the_limit_removes_the_least_recently_used_and_none_that_this_run_used(self):
+        store = cr.private(os.path.join(self.d, 'store'))
+        for age, key in enumerate(('used', 'old', 'new')):
+            cr.remember(store, key, b'x' * 100); os.utime(cr.answer_path(store, key), (age, age))
+        cr.tidy(store, {'used'}, limit=350)
+        self.assertEqual(sorted(os.listdir(store)), ['new.answer', 'used.answer'])
+
+
+    def test_a_hit_counts_as_used_now(self):
+        store = cr.private(os.path.join(self.d, 'store'))
+        cr.remember(store, 'k', b'x'); os.utime(cr.answer_path(store, 'k'), (1, 1))
+        cr.recall(store, 'k')
+        self.assertGreater(os.stat(cr.answer_path(store, 'k')).st_mtime, 1)
+
+    def test_a_store_that_others_could_read_is_closed_to_them(self):
+        os.makedirs(self.store); os.chmod(self.store, 0o755)
+        cr.private(self.store)
+        self.assertEqual(os.stat(self.store).st_mode & 0o777, 0o700)
+
+    def test_no_plans_replays_with_none_though_the_pass_has_them(self):
+        write(os.path.join(self.pass_, rp.SWEEP_PLANS), '{}')
+        for args, given in ((('--no-plans',), False), ((), True)):
+            with self.subTest(args):
+                shutil.rmtree(self.store, ignore_errors=True)
+                self.assertEnds(0, self.compare(*args))
+                [name, *_] = [n for n in os.listdir(self.store) if n.endswith('.answer')]
+                self.assertEqual(json.loads(cr.zlib.decompress(cr.recall(self.store, name.removesuffix('.answer'))))['read'][3], given)
+
+    def test_a_deleted_file_is_left_out_and_a_commit_holds_no_test(self):
+        write(os.path.join(self.base, 'emu', 'test_e.py'), 'a test')
+        for args in (('add', '.'), ('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'a test')): subprocess.run(['git', '-C', self.base, *args], check=True)
+        os.remove(os.path.join(self.base, 'emu', 'e.py'))
+        with tempfile.TemporaryDirectory() as work, mock.patch.object(cr, 'REPO', self.base):
+            self.assertNotIn('emu/e.py', cr.export(self.base, os.path.join(work, 'checkout')).hashes)
+            committed = cr.export('HEAD', os.path.join(work, 'commit')).hashes
+        self.assertIn('emu/e.py', committed); self.assertNotIn('emu/test_e.py', committed)
+
+    def test_a_side_with_no_replay_is_refused(self):
+        os.remove(os.path.join(self.other, 'middleware', 'runtime', 'replay.py'))
+        status, out, err = self.compare()
+        self.assertEqual(status, 2, out + err)
+        self.assertIn('has no middleware/runtime/replay.py', err)
+
+    def test_no_lease_is_asked_for_by_a_run_that_was_started_again_or_holds_one(self):
+        path = os.path.join(self.d, 'bin')
+        self.assertEqual(cr.lease_to_ask({'PATH': path}), os.path.join(path, 'atomaut'))
+        for name in (cr.BUDGETED, 'ATOMAUT_BUDGET_JOBS'):
+            with self.subTest(name): self.assertIsNone(cr.lease_to_ask({'PATH': path, name: '1'}))
+        self.assertIsNone(cr.lease_to_ask({'PATH': self.home}))
+
+
+class What(Host):
+    def test_only_the_recordings_of_the_ports_asked_for_are_replayed(self):
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {'DEV_LOOP_HOME': self.home}), contextlib.redirect_stdout(out):
+            self.assertEqual([r.ports for r in cr.recordings_of(['pass-1:18001'])], [(18001,)])
+            self.assertEqual([r.ports for r in cr.recordings_of([self.pass_])], [(18002,), (18001,)])
+
+    def test_a_difference_names_the_units_by_port_with_no_address_and_no_page_text(self):
+        self.behave(self.other, links=['one', 'inserted', 'two', 'three'], said=', and more', ends='tail')
+        out = self.assertEnds(1, self.compare())
+        self.assertIn('pages-18001 ports 18001: DIFFERS', out)
+        self.assertIn('  port 18001: speech focus 1, links 2, sweep field counts\n', out)
+        self.assertIn('  stats.ends\n', out)
+        self.assertIn('0 same, 2 different, 0 failed', out)
+        for secret in ('a-third-party', '127.0.0.1', WORDS, 'inserted'): self.assertNotIn(secret, out)
+
+    def test_no_more_than_20_units_are_named_for_a_page(self):
+        self.behave(self.other, links=[f'n{i}' for i in range(30)])
+        out = self.assertEnds(1, self.compare())
+        self.assertIn('links 20, and 11 more\n', out)
+
+    def test_records_in_another_order_are_still_named(self):
+        a = {'records': [{'kind': 'speech', 'page': 1}, {'kind': 'lost', 'page': 1}]}
+        b = {'records': list(reversed(a['records']))}
+        self.assertEqual(cr.differences(json.dumps(a), json.dumps(b)), ['  records: the same on each page, in another order'])
+
+    def test_a_recording_without_the_runtimes_clock_is_refused_by_name(self):
+        self.rows(self.recordings[18001], [{'k': 'ready', 'body': {'t': 18001}}, {'k': 'snap', 'body': {'t': 18001, 'url': ADDRESS.format(18001)}}])
+        status, out, err = self.compare()
+        self.assertEqual(status, 2, out + err)
+        self.assertIn('pages-18001 ports 18001', err)
+        self.assertEqual(self.replays(), [])
+
+    def test_a_page_no_recording_holds_and_a_side_that_is_neither_folder_nor_commit_are_refused(self):
+        for args in (('--recordings', 'pass-1:18099'),):
+            self.assertEnds(2, self.compare(*args))
+        self.base = 'no-such-commit'
+        self.assertEnds(2, self.compare())
+
+
+if __name__ == '__main__': unittest.main()
