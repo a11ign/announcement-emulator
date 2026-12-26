@@ -30,6 +30,7 @@ class Page:
         self.tab_at = None      # the time of the last key, where it was a plain Tab: a `focusin` soon after it is that Tab's move (`move_focus`)
         self.tab_stop = None      # the last stop, where the Tab before the next key moved the focus to it and the page may yet take it away (`tell_focus_left`), `{'t', 'doc'}`
         self.silent_tab = None      # a Tab whose `focusin` has not come (`tell_silent_tab`), `{'t', 'doc', 'tree'}`: `tree` is the first one whose read began at the key's millisecond or later
+        self.first_stop = None      # the stop of a Tab past the last one that waits for the next Tab's `focusin`, `(tree, node, t)` (`arrive_or_tell_the_first_stop`)
 
 
 NEXT_MOVE = 'next move'      # what `Predictor.answer` says of a focus move that waits for the page's next one to be heard (`tree_that_shows`)

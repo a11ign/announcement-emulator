@@ -1,5 +1,6 @@
 """A11-999: the Tab past a page's last stop. The fleet's Edge goes from the last control to the first with no stop between; Foresay's headless browser moves the focus to nothing, and the stop was told as the
-document (A11-909). Where the element that had the focus is the last focusable node of the tree, the stop is told as the first one, and the browser's later arrival there is not a second stop.
+document (A11-909). Where the element that had the focus is the last focusable node of the tree, the stop is the first
+one: told from the next Tab's arrival there, or, with no arrival, from the tree read after the silent Tab.
 
 The scenarios run real NVDA (as test_a11_797_tab_from_the_caret.py does), on small pages of our own (ADR 0021); the choice of the node is asked of `past_the_last_stop` alone."""
 import unittest
@@ -28,6 +29,23 @@ def arrival(ix, body):
 class TheTabPastTheLastStop(unittest.TestCase):
     def test_it_is_told_as_the_first_stop(self):
         self.assertEqual(from_node(3, links()), ([(1, 'Skip to content, link')], []))
+
+    def test_the_arrival_says_what_only_the_browsers_move_shows(self):
+        """18501: a skip link left of the window is `off screen` once it has the focus, which the tree read after the silent Tab cannot say."""
+        body = (node(1, 'link', 'Skip to content', focusable=True, state={'offscreen': True}), *links()[1:])
+        records = run(('snap', page(*body)), ('page', focusin(3, 200)), ('snap', page(*body, focus=3, t=300)), ('page', tab(400)), ('snap', page(*body, t=450)),
+                      ('page', tab(600)), ('page', focusin(1, 601)), ('snap', page(*body, focus=1, t=750)), reportFocus=True)
+        self.assertEqual([r['repeatFocus'] for r in records if r['kind'] == 'speech' and r['cause'] == 'focus'][1:], ['Skip to content, link, focused, linked, off screen'])
+
+    def test_with_no_tab_to_arrive_it_is_told_at_the_silent_tabs_time(self):
+        body = links()
+        records = run(('snap', page(*body)), ('page', focusin(3, 200)), ('snap', page(*body, focus=3, t=300)), ('page', tab(400)), ('snap', page(*body, t=450)),
+                      ('page', tab(500, key='x')), ('page', focusin(1, 601)), ('snap', page(*body, focus=1, t=700)), reportFocus=True)
+        self.assertEqual([(r['t'], r['node']['uid'] - 100) for r in records if r['kind'] == 'speech' and r['cause'] == 'focus'][1:], [(400, 1)])
+
+    def test_a_next_tab_that_brings_no_arrival_leaves_the_stop_told(self):
+        body = links()
+        self.assertEqual([uid for uid, _ in from_node(3, body, ('page', tab(600)), ('snap', page(*body, t=650)))[0]], [1, 0])
 
     def test_the_browsers_arrival_there_is_no_second_stop_and_nvdas_tab_does_not_go_on_to_the_next(self):
         body = links()
