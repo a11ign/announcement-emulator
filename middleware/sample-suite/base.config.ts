@@ -17,10 +17,10 @@ const NO_MOUSE = "--blink-settings=primaryHoverType=1,availableHoverTypes=1,prim
 // All three are a Linux reading's: a macOS one, which has Arial, is read as it was.
 function boxesLaunch(args: string[]) {
   if (process.platform !== "linux") return { args };
-  const scrollbars = { args: [...args, NO_MOUSE], ignoreDefaultArgs: ["--hide-scrollbars"] };
-  if (!process.env.CORPUS_PAGES) return scrollbars;
+  const boxes = { args: [...args, NO_MOUSE], ignoreDefaultArgs: ["--hide-scrollbars"] };
+  if (!process.env.CORPUS_PAGES) return boxes;
   process.env.BOX_FONTS_CONFIG ||= execFileSync(process.execPath, [fileURLToPath(new URL("./tests/corpus/box-fonts.mjs", import.meta.url))], { encoding: "utf8" }).trim();
-  return { ...scrollbars, env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
+  return { ...boxes, env: { ...(process.env as Record<string, string>), FONTCONFIG_FILE: process.env.BOX_FONTS_CONFIG } };
 }
 
 // A box's Edge is `en-GB`, where Playwright's own default is `en-US`. 18659: its help widget asks for the words of the browser's language, the saved page holds the `en-GB` file alone, and without it the widget's frame is never drawn

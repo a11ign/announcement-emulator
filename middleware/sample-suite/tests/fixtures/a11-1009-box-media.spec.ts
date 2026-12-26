@@ -2,7 +2,7 @@ import process from "node:process";
 import { chromium, test, expect, type LaunchOptions } from "@playwright/test";
 import { config } from "../../base.config.ts";
 
-// A11-1009: the corpus project's browser answers the hover and pointer media features as a box's does: it has no mouse. pages/a11-1009/media-values.html is the page the box itself was asked with.
+// A11-1009: the corpus project's browser answers the hover and pointer media features, and says its language, as a box's does. The pages/a11-1009/ pages it loads are the ones the box itself was asked with.
 test.describe("the corpus project's browser", () => {
   test.skip(process.platform !== "linux", "what the box answers is given to a Linux reading");
 
