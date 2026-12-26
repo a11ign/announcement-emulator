@@ -1,5 +1,6 @@
 """The predictor (predictor.py): names and descriptions at a focus."""
 import re
+from media_notice import NOTICE
 from .trees import focus_node, index_children, subtree
 
 DRAWN_FROM = 0x2100      # the first code point an icon CSS draws is taken to have (page_script.py `LISTENER` takes the same): symbols, arrows and private-use glyphs lie above it, Latin letters and punctuation below
@@ -17,12 +18,14 @@ def normal(text): return re.sub(r'\s+', ' ', text or '').strip()
 def squashed(text): return re.sub(r'\s+', '', text or '')
 
 
-def named_while_focused(snap, uid, name):
-    """`snap` with the name the browser gave the node `uid` once it had the focus (`named_on_focus`), where this tree has the focus on it (`focusIx`) and reads it with none: the focus object NVDA holds is named so, and a tree that names it otherwise is
-    taken for a focus that has moved. A tree where the node has not the focus is as it was read."""
+def named_while_focused(snap, uid, name, stale_before=None):
+    """`snap` with the name the browser gave the node `uid` once it had the focus (`named_on_focus`), where this tree has the focus on it (`focusIx`): the focus object NVDA holds is named so. With `stale_before` None
+    the trees of the move read the node with no name, and a tree that names it is taken for a focus that has moved. Else they named it otherwise, and `stale_before` is the time of the move: a tree whose read began
+    before it takes `name`, so that NVDA is not told that the old name came back, and a later one is what the page made of it (A11-1008). A tree where the node has not the focus is as it was read."""
     n = focus_node(snap)
-    if n is None or n['uid'] != uid or normal(n.get('name')): return snap
-    return dict(snap, nodes=[dict(m, name=name) if m is n else m for m in snap['nodes']])
+    if n is None or n['uid'] != uid: return snap
+    old = not normal(n.get('name')) if stale_before is None else snap['t'] < stale_before and n.get('name') != name
+    return dict(snap, nodes=[dict(m, name=name) if m is n else m for m in snap['nodes']]) if old else snap
 
 
 def redrawn(snap, node, drawn):
@@ -42,13 +45,18 @@ def redrawn(snap, node, drawn):
     return index_children(dict(snap, nodes=[dict(n, name=n['name'].translate(table)) if n['ix'] in ixs and n.get('name') else n for n in snap['nodes']]))
 
 
-def drawn_on_focus(snap, node, event):
-    """What the element showed drawn as it took the focus, for a tree that may not show it: '' where `snap` itself was read with the focus on `node`, and so has what the page drew once it had it, the page's own
-    handlers of the focus included, which run after the listener asked."""
+def read_without_the_focus_on(snap, node, event):
+    """Whether `snap` may show `node` as it was without the focus: its read began before the move `event` told of, or it has the focus elsewhere. A tree read after the move with the focus on `node` has what the page
+    made of it once it had the focus, the page's own handlers of the focus included, which run after the listener asked."""
     held = focus_node(snap)
     moved = (event or {}).get('t')
-    began_before = moved is not None and snap['t'] < moved      # a read that began before the move may have had the characters before the focus changed them (A11-889)
-    return '' if held is not None and held['uid'] == node['uid'] and not began_before else (event or {}).get('drawn') or ''
+    began_before = moved is not None and snap['t'] < moved      # a read that began before the move may have had the element before the focus changed it (A11-889)
+    return held is None or held['uid'] != node['uid'] or began_before
+
+
+def drawn_on_focus(snap, node, event):
+    """What the element showed drawn as it took the focus, for a tree that may not show it (`read_without_the_focus_on`), else ''."""
+    return (event or {}).get('drawn') or '' if read_without_the_focus_on(snap, node, event) else ''
 
 
 def left_out_of_a_name(child, node):
@@ -71,15 +79,28 @@ def named_from_contents(snap, node):
     return ''.join(said)
 
 
-def named_on_focus(snap, node, event):
-    """The name of the element once it had the focus, for a node the tree read without one, else None. Blink names a focusable list item or section from its content only while it has the focus
-    (`AXObject::SupportsNameFromContents`: `consider_focus && IsFocused()`), so a tree read before the move has `''` for it; the page's `focusin` is asked what the browser says of the element right after the move
-    (resolution.py `what_is`), and its `axName` is that name. NVDA reads the name of the object it is told of, which has the focus (A11-622). Where the browser was asked and answered with no name, the focus may already
-    have moved on, and the name of a list item or section is made of the tree (`named_from_contents`, A11-809)."""
+def named_on_focus(snap, node, event, typed=False):
+    """The name of the element once it had the focus, where it is not the one `snap` has, else None. The page's `focusin` is asked what the browser says of the element right after the move (resolution.py `what_is`),
+    and its `axName` is that name. NVDA reads the name of the object it is told of, which has the focus (A11-622).
+
+    A node the tree named is renamed only where `renamed_on_focus` holds. One it read without a name takes `axName`: Blink names a focusable list item or section from its content only while it has the focus
+    (`AXObject::SupportsNameFromContents`: `consider_focus && IsFocused()`), so a tree read before the move has `''` for it. Where the browser was asked and answered with no name, the focus may already have moved on,
+    and the name of a list item or section is made of the tree (`named_from_contents`, A11-809).
+    Where the test `typed` into the element after the move (`typed_after`), a node the tree named keeps its name: the browser may have been asked after the key, and the move is told as it was before it (A11-791)."""
     name = (event or {}).get('axName')
-    if not isinstance(name, str) or normal(node.get('name')): return None
+    if not isinstance(name, str): return None
+    if normal(node.get('name')): return name if not typed and renamed_on_focus(snap, node, event) else None
     if not normal(name) and named_by_contents_when_focused(node): name = normal(named_from_contents(snap, node))
     return name if normal(name) else None
+
+
+def renamed_on_focus(snap, node, event):
+    """Whether the name the browser gave at the focus (`axName`) stands for the one `snap` named `node` with: the tree may show the element without the focus (`read_without_the_focus_on`), the event names that very
+    DOM node, and the two names differ by more than white space. A page that counts a number up as it scrolls into view has set it back by the time of a later tree (A11-1008). A name Foresay itself put there stays, since
+    `axName` is the browser's own: one that holds the notice of a failed video, which Chromium 160 gives without it (media_notice.py), and the offer to describe an image (`unnamedImage`, axtree.py)."""
+    name, backend = event['axName'], event.get('backendNodeId')
+    if backend is None or backend != node.get('backendId') or NOTICE in node['name'] or node.get('unnamedImage'): return False
+    return normal(name) not in ('', normal(node['name'])) and read_without_the_focus_on(snap, node, event)
 
 
 def named_when_overridden(snap, node):
