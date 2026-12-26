@@ -3,7 +3,7 @@
 # measure (measure_round.sh, round.py, round2_records.py: unchanged), and the pass prints its DEVELOPMENT figure, the class table and the top miss causes. Never the production figure: that is a fresh held-out round.
 #
 #     middleware/agreement/dev_loop.sh <out dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build] [--pass <n>] [--wait <seconds>]
-#     middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--record] [--primary-only] [--no-build] [--pass <n>] [--wait <seconds>]
+#     middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--tickets <file>] [--record] [--primary-only] [--no-build] [--pass <n>] [--wait <seconds>]
 #     middleware/agreement/dev_loop.sh <out dir> [--primary-only] --score-only <readings dir> <reading>
 #
 # A pass (--full, after a batch of fixes; the reason is written into pass.json): it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
@@ -11,6 +11,7 @@
 # --only (A11-876, after a fix) reads the saved pages asked for and the guard pages (guard-pages.txt) alone, and scores them BEFORE (the pass --before names, else the last full one on this host) and AFTER (only_pages.py:
 # these pages only, not the figure). It writes only-pages.txt, only-pages.json and pass.json, no dev-figure.json and no scored/, and the full scorer refuses its readings. With --record it keeps their recordings,
 # and leaves recordings/current where it is. A full pass that read and scored every build is named as the last one on this host.
+# A full pass ends with its misses grouped by symptom (miss_groups.py, A11-1000): miss-groups.md and miss-groups.json in the out dir; --tickets <file> is the list of open tickets the groups are marked from.
 # --record also keeps what a reading is made of beside it (A11-646): each runtime's recording (AE_RECORD) and each batch's report.json, run.json and records-<i>.json, under readings/pass-<n>/<build>/batches/, and
 # readings/pass-<n>/recordings.json; $DEV_LOOP_HOME/recordings/current points at the pass. replay_pass.sh scores a pass that changes the predictor alone from them, in minutes (results/dev-loop/replay.md).
 # --score-only scores readings that were made elsewhere (the macOS ones of tab-stops-macos.yml): <readings dir>/<chromium build>/{report.json,run.json}, named <reading> (devtools-macos). <out dir> is then that of
@@ -35,13 +36,13 @@ forms() {
 dev_loop.sh: name the pages, or say why the whole set is read:
   dev_loop.sh <out> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build] [--wait <seconds>]
       after a fix: the pages it is for, before and after
-  dev_loop.sh <out> --full "<why>" [--record] [--primary-only] [--wait <seconds>]
+  dev_loop.sh <out> --full "<why>" [--tickets <file>] [--record] [--primary-only] [--wait <seconds>]
       after a batch of fixes: the whole set, by the Owner or by a ticket that says so
 FORMS
   exit 2
 }
 # the arguments are read and checked before the run takes a scope, the lock or a build, so that a wrong command costs nothing. In a function: its `shift` leaves the script's own arguments for the run in the scope
-OUT=""; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""; BEFORE=""; FULL=""; FULL_ASKED=""; WAIT=""
+OUT=""; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""; BEFORE=""; FULL=""; FULL_ASKED=""; WAIT=""; TICKETS=""
 read_arguments() {
   OUT="${1:?the output directory}"; shift
   while [ $# -gt 0 ]; do
@@ -57,6 +58,7 @@ read_arguments() {
       --full) [ $# -ge 2 ] || refused "--full takes the reason the whole set is read"
         case "$2" in --*) refused "--full takes the reason the whole set is read, and $2 is an option" ;; esac
         FULL="$2"; FULL_ASKED=1; shift 2 ;;
+      --tickets) TICKETS="${2:?the file of open tickets}"; shift 2 ;;
       --score-only) SCORE_ONLY="${2:?the readings directory}"; READING="${3:?the reading, e.g. devtools-macos}"; shift 3 ;;
       *) refused "unknown option $1" ;;
     esac
@@ -70,6 +72,8 @@ read_arguments "$@"
 [ -z "$FULL_ASKED" ] || [ -z "$SCORE_ONLY" ] || refused "--full is the reason of a pass that reads, and --score-only reads nothing"
 [ -z "$FULL_ASKED" ] || [ -n "$(printf '%s' "$FULL" | tr -d '[:space:]')" ] || refused "--full takes the reason the whole set is read"
 [ -n "$ONLY$FULL_ASKED$SCORE_ONLY" ] || forms
+[ -z "$TICKETS" ] || [ -n "$FULL_ASKED" ] || refused "--tickets is for --full: the misses of the whole set are grouped"
+[ -z "$TICKETS" ] || [ -f "$TICKETS" ] || refused "--tickets: there is no file $TICKETS"
 [ -n "$ONLY" ] || [ -z "$BEFORE" ] || refused "--before is for --only: the whole set is judged by dev_loop.py keep"
 [ -z "$RECORD" ] || [ -z "$SCORE_ONLY" ] || refused "--record is for a pass that reads (a score-only pass has no runtime to record)"
 [ -z "$WAIT" ] || [ -z "$SCORE_ONLY" ] || refused "--wait is for a pass that reads: a score-only pass takes no turn"
@@ -637,10 +641,18 @@ if [ -n "$FULL" ]; then
 fi
 [ -n "$SCORE_ONLY" ] || record_time "$wall"
 finish
+# A11-1000: the misses are grouped from this pass's table, so an earlier pass's groups in the same out dir go first (readings made elsewhere leave the Linux pass's as they leave its pass.json)
+[ -n "$linux_readings" ] || rm -f "${OUT:?}/miss-groups.md" "${OUT:?}/miss-groups.json"
+# the pass before, asked now: `remember` makes this pass the last one
+PASS_BEFORE=""; [ -z "$FULL" ] || PASS_BEFORE="$(python3 "$HERE/miss_groups.py" previous)" || PASS_BEFORE=""
 if [ -n "$FULL" ] && [ -z "${DEV_LOOP_BUILDS:-}" ]; then      # the default BEFORE of --only: a pass of every build (not one of a chosen DEV_LOOP_BUILDS), which is here only if it read them all
   python3 "$HERE/only_pages.py" remember "$OUT" || echo "dev_loop.sh: this pass is not named as the last full one" >&2
 fi
 echo "wall time: $((wall / 60)) min $((wall % 60)) s ($(cat "$OUT/workers.txt" 2>/dev/null || echo 0) workers)"
 # the table of units and its pages (units/README.md), a debugging aid: the figure is what a pass is for, so a failure here is told and ends nothing
-sh "$HERE/units/units.sh" build "$OUT" "$READINGS" || echo "dev_loop.sh: the table of units was not built" >&2
+if ! sh "$HERE/units/units.sh" build "$OUT" "$READINGS"; then
+  echo "dev_loop.sh: the table of units was not built" >&2
+elif [ -n "$FULL" ]; then      # before the tidy, which may remove the table of the pass before
+  python3 "$HERE/miss_groups.py" build "$OUT" ${PASS_BEFORE:+--before "$PASS_BEFORE"} ${TICKETS:+--tickets "$TICKETS"} || echo "dev_loop.sh: the misses were not grouped" >&2
+fi
 [ -n "$SCORE_ONLY" ] || tidy_older_passes
