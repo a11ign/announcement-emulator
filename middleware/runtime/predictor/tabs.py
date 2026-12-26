@@ -36,7 +36,7 @@ class Tabs:
         """What ends the wait of a stop `tell_silent_tab` holds back (`page.first_stop`): the browser's arrival at that node, by a Tab, is the stop, told as any focus move is, with what only that move shows of the element
         (`off screen`). A move to another element comes after the stop (18654: the dialog takes the focus back)."""
         if page.first_stop is None: return
-        backend = page.first_stop[1].get('backendId')
+        backend = page.first_stop['node'].get('backendId')
         tabbed = page.tab_at is not None and 0 <= event['t'] - page.tab_at <= LATE_FOCUS_MS      # a click that comes there is a move of its own
         if tabbed and backend is not None and event.get('backendNodeId') == backend: page.first_stop = None
         else: self.tell_first_stop(page)
@@ -45,8 +45,7 @@ class Tabs:
         """Tells the stop held back for the browser's arrival, from the tree read after its Tab: no arrival came."""
         held, page.first_stop = page.first_stop, None
         if held is None: return
-        tree, node, t = held
-        self.move_focus(page, tree, node, t, judged_at={'t': t})
+        self.move_focus(page, held['tree'], held['node'], held['t'], judged_at={'t': held['t']})
 
     def tell_silent_tab(self, page, before=float('inf'), key=None):
         """The stop of a Tab that no `focusin` answered, once something bounds it at `before`: the next key, a later move, or the end of the walk. The fleet records a stop for each Tab press, so it is told with what
@@ -69,7 +68,7 @@ class Tabs:
             wraps = held is None and not tab['shift'] and (key is None or key.get('key') == 'Tab')      # after any other key the next Tab's arrival is a stop of its own
             first = past_the_last_stop(tree, page.focus_uid) if wraps else None
             if first is not None:
-                page.first_stop = tree, first, tab['t']
+                page.first_stop = {'tree': tree, 'node': first, 't': tab['t']}
                 if key is None: self.tell_first_stop(page)      # no Tab's arrival to wait for
                 return
             node = held or node
