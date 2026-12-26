@@ -61,3 +61,5 @@ From each job's own report (`selfAgreement`). The old column is A11-669's overal
 **A11-967 (2026-12-25):** A11-961's captures of 18170 are void (the page's load did not end) and are no longer named: 18170 is read from the archive again. Two new captures loaded and differ from each other in 12 of 81 units, so 18170 is a page that varies. See [the write-up](../dev-loop/a11-967/closing.md).
 
 **Records replaced by A11-992 (2026-12-26):** 18140 and 18174 (both passes), captured again on worker code `e0750baae1d7c498` with NVDA's buffer rebuilt before the sweeps. On the agents host, in the folder `host-records.json` already names, and not in the archive. See [the write-up](../dev-loop/a11-992/closing.md).
+
+**Records replaced by A11-997 (2026-12-26):** 18120 and 18124 (both passes), captured again on worker 0.30.22 on trial (code `f21c634544a7c163`, job `fj-20261226T163456Z-24ac92`) with NVDA's buffer rebuilt before the sweeps. On the agents host, in the folder `host-records.json` already names, and not in the archive. See [the write-up](../dev-loop/a11-997/closing.md).
