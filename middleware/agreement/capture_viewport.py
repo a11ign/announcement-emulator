@@ -6,7 +6,8 @@ The old development set's records are not all one size: 107 of the 130 read 1008
     python3 capture_viewport.py pages <pages.json> <records dir> <out.json>      the pages file with `viewport` on each page whose records give one
 
 A page entry's `viewport` is `{ "width": W, "height": H }`: `corpus.spec.ts` sets it before the page is opened.
-Its `walkStart` is `{ "scrollY": N }`, where the box's Tab walk started from, where every pass says the same (A11-971, `sample-suite/tests/corpus/walk-start.ts`)."""
+Its `walkStart` is `{ "scrollY": N }`, where the box's Tab walk started from, where every pass says the same (A11-971, `sample-suite/tests/corpus/walk-start.ts`), with `"loadAgain": true` where every pass says the box loaded
+a feed again before that walk (A11-991)."""
 import argparse, collections, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,22 +34,31 @@ def viewport_of(records):
     return {'width': width, 'height': height}
 
 
+def is_feed_loaded_again(marks):
+    """Whether one record's box loaded the page again before its Tab walk and the page was a feed: it added links while it was swept (`sweepPageExtent`), which a page that only draws itself in does not."""
+    extent = marks.get('sweepPageExtent', {})
+    before, after = ((extent.get(at) or {}).get('link') for at in ('before', 'after'))
+    return marks.get('walkStartReload', {}).get('reloaded') is True and isinstance(before, int) and isinstance(after, int) and after > before
+
+
 def recorded_walk_start(record):
-    """`{scrollY}` of the page one record's Tab walk started from, or None where the record does not say: the top where the worker loaded the page again before the walk (`walkStartReload`), else where the sweeps before it left
+    """`{scrollY}`, and `loadAgain` where the box loaded a feed again (`is_feed_loaded_again`), of the page one record's Tab walk started from, or None where the record does not say: the top where the worker loaded the page again before the walk (`walkStartReload`), else where the sweeps before it left
     the page (`sweepPageExtent.after`). The last mark of each counts: a retried capture adds a second."""
     marks = ((record or {}).get('capture') or {}).get('diagnostics') or []
     last = {mark.get('event'): mark for mark in marks}
     reloaded = last.get('walkStartReload', {}).get('reloaded')
-    if reloaded is True: return {'scrollY': 0}
+    if reloaded is True: return {'scrollY': 0, 'loadAgain': True} if is_feed_loaded_again(last) else {'scrollY': 0}
     scroll_y = (last.get('sweepPageExtent', {}).get('after') or {}).get('scrollY')
     if reloaded is not False or not isinstance(scroll_y, (int, float)) or isinstance(scroll_y, bool) or scroll_y < 0: return None
     return {'scrollY': scroll_y}
 
 
 def walk_start_of(records):
-    """The walk start every pass of a page recorded, or None where the passes differ, one does not say, or one is missing: neither of two that differ is known to be the right one."""
+    """The walk start every pass of a page recorded, or None where the passes differ, one does not say, or one is missing: neither of two that differ is known to be the right one. `loadAgain` only where every pass says it,
+    and passes that differ on it alone still give their `scrollY`."""
     found = [recorded_walk_start(record) for record in records]
-    return found[0] if len(found) == capture_fleet.PASSES and all(start == found[0] for start in found) else None
+    if len(found) != capture_fleet.PASSES or None in found or len({start['scrollY'] for start in found}) != 1: return None
+    return {'scrollY': found[0]['scrollY'], **({'loadAgain': True} if all(start.get('loadAgain') for start in found) else {})}
 
 
 def with_viewports(pages, records_of):

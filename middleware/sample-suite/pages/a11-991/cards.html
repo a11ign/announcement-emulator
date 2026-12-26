@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Courses that load more as they are tabbed to</title>
+<style>article { height: 400px; }</style></head>
+<body>
+  <h1>Courses</h1>
+  <div id="cards" role="feed"></div>
+  <script>
+    const cards = document.getElementById("cards");
+    const names = ["Drawing from life", "Glazing pots", "Carving spoons", "Binding books", "Mending nets", "Weaving rush"];
+    const add = () => {
+      for (const name of names.slice(cards.children.length, cards.children.length + 3)) {
+        const card = document.createElement("article");
+        card.tabIndex = 0;
+        card.setAttribute("aria-label", name);
+        card.textContent = name;
+        cards.append(card);
+      }
+    };
+    add();
+    // the next batch comes a moment after the scroll that asked for it, as from a server
+    let isAsked = false;
+    addEventListener("scroll", () => { if (!isAsked) { isAsked = true; setTimeout(add, 150); } });
+  </script>
+</body>
+</html>
