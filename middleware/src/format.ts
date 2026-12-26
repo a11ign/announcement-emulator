@@ -181,15 +181,25 @@ export interface Output { text: string; json: Record<string, unknown>; flags: { 
 /** How a report says the measured rate of an announcement's shape: `NAME + ROLE: 86.0% of 57`, with `, low confidence` where the list marks the shape weak, or `shape not measured`. */
 export const shapeNote = (rate: ShapeRate): string => rate.measured ? `${rate.shape}: ${percent(rate.agreement!)} of ${rate.units}${rate.lowConfidence ? ", low confidence" : ""}` : "shape not measured";
 
+/** The speech records with what the runtime learnt of a stop after it was told: the page took the focus away again (a `focus-left` record, agreement mode only), so NVDA+Tab says the document there. The phrase of the move is kept as `repeatFocusAtMove`. */
+function withFocusLeft(records: RuntimeRecord[]): RuntimeRecord[] {
+  const key = (page: unknown, t: unknown) => `${page} ${t}`;
+  const left = new Map(records.filter((r) => r.kind === "focus-left").map((r) => [key(r.page, r.stopAt), r]));
+  return records.filter((r) => r.kind === "speech").map((r) => {
+    const later = r.cause === "focus" ? left.get(key(r.page, r.t)) : undefined;
+    return later ? { ...r, repeatFocus: later.repeatFocus, repeatFocusShape: later.repeatFocusShape, repeatFocusAtMove: r.repeatFocus } : r;
+  });
+}
+
 /** The output for one test, from the records `assign` gave it. */
 export function describe(w: Window, records: RuntimeRecord[], emulator: BundleManifest | null, note: RunNote = {}): Output {
   const mine = [...records].sort((a, b) => a.t - b.t);
-  const speech = mine.filter((r) => r.kind === "speech");
+  const speech = withFocusLeft(mine);
   const sweeps = mine.filter((r) => r.kind === "sweep");
   const flags = mine.filter((r) => r.kind === "flag");
   const predicted = speech.map((r) => {
     const rate = shapeRateFor(note.agreement, r.shape);
-    return { atMs: ms(r.t, w), cause: r.cause, text: r.text, utterances: r.utterances, shape: r.shape, ...(rate ? { shapeRate: rate } : {}), ...(rate?.lowConfidence ? { lowConfidence: true } : {}), node: r.node, runtimeMs: r.ms, ...(r.treeAt === undefined ? {} : { treeAtMs: ms(r.treeAt as number, w) }), ...(r.repeatFocus === undefined ? {} : { repeatFocus: r.repeatFocus, repeatFocusShape: r.repeatFocusShape }), ...(r.focusGeometry === undefined ? {} : { focusGeometry: focusGeometry(r.focusGeometry, w) }) };
+    return { atMs: ms(r.t, w), cause: r.cause, text: r.text, utterances: r.utterances, shape: r.shape, ...(rate ? { shapeRate: rate } : {}), ...(rate?.lowConfidence ? { lowConfidence: true } : {}), node: r.node, runtimeMs: r.ms, ...(r.treeAt === undefined ? {} : { treeAtMs: ms(r.treeAt as number, w) }), ...(r.repeatFocus === undefined ? {} : { repeatFocus: r.repeatFocus, repeatFocusShape: r.repeatFocusShape }), ...(r.repeatFocusAtMove === undefined ? {} : { repeatFocusAtMove: r.repeatFocusAtMove }), ...(r.focusGeometry === undefined ? {} : { focusGeometry: focusGeometry(r.focusGeometry, w) }) };
   });
   const sweepRows = sweeps.map((r) => {
     const cut = cutShort(r);

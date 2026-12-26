@@ -1,12 +1,13 @@
-# A silent Tab is answered by the next key, and a control that arrives in a shut box is off screen (A11-982, step 1 of 2)
+# A stop whose focus the page dropped is the document's (A11-982, step 2 of 2)
 
-A Tab that no `focusin` answered, with no tree read before the next key, is told as a stop on the document where that key says the document has the focus. A control the tree before the move lacks, not shown as it took the focus and clipped by a shut box, is said `off screen`.
+In agreement mode, where the key after a Tab's `focusin` says the document has the focus, the runtime sends a `focus-left` record and the report puts the document's NVDA+Tab phrase in that stop's `repeatFocus`. What was said and the number of stops do not change.
 
-Recordings replayed and pages read are in `middleware/results/dev-loop/a11-982/step-1.md`. They need the agents host and are not part of the block.
+Recordings replayed are in `middleware/results/dev-loop/a11-982/closing.md`. They need the agents host and are not part of the block.
 
 Acceptance:
 
 ```bash
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_982_stops.py'
 python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_909_silent_tab.py'
+cd middleware && npx rstest run src/format.test.ts
 ```

@@ -770,6 +770,8 @@ class Page:
         self.focus_unknown = False      # the focus moved to an element the browser never named (`lose_unanswered`), and NVDA has not followed it
         self.stepped_over = None      # the browser's stop that NVDA's override replaced, `(tree, node, event)`, until the test acts on it or the focus moves again
         self.nvda_focus = None      # the node NVDA's Tab focused while the browser's focus stayed on the document, as the page cancels the test's own Tab (`take_nvdas_focus`), until a `focusin` moves the focus
+        self.tab_at = None      # the time of the last key, where it was a plain Tab: a `focusin` soon after it is that Tab's move (`move_focus`)
+        self.tab_stop = None      # the last stop, where the Tab before the next key moved the focus to it and the page may yet take it away (`tell_focus_left`), `{'t', 'doc'}`
         self.silent_tab = None      # a Tab whose `focusin` has not come (`tell_silent_tab`), `{'t', 'doc', 'tree'}`: `tree` is the first one whose read began at the key's millisecond or later
 
 
@@ -844,10 +846,16 @@ def says_the_focus(tree, before):
     return tree is not None and tree['t'] + tree.get('ms', 0) <= before and focus_node(tree) is not None
 
 
+def says_the_document(key, doc):
+    """Whether the `keydown` `key` says the document of `doc` has the focus (`at`, `document.activeElement` as it is pressed: BODY). The key has to be of that document: a key heard inside a frame names none, and its
+    BODY is the frame's (A11-982). No other tag names one node."""
+    return (key.get('at') or {}).get('tag') == 'BODY' and key.get('doc') is not None and key['doc'] == doc
+
+
 def document_the_key_says(trees, tab, key):
-    """Where `key`, the `keydown` that ended the wait for the Tab `tab`, says the document has the focus (`at`, `document.activeElement` as it is pressed: BODY), the newest of `trees` whose read had ended by then, as a copy
-    with the focus on the document. Else None. The key has to be of the Tab's document: a key heard inside a frame names none, and its BODY is the frame's (A11-982). No other tag names one node."""
-    if (key.get('at') or {}).get('tag') != 'BODY' or key.get('doc') is None or key['doc'] != tab['doc']: return None
+    """Where `key`, the `keydown` that ended the wait for the Tab `tab`, says the document has the focus (`says_the_document`), the newest of `trees` whose read had ended by then, as a copy with the focus on the
+    document. Else None."""
+    if not says_the_document(key, tab['doc']): return None
     snap = tree_in_force(trees, key['t'])
     if snap is None or of_another_document(key, snap): return None
     return focused_on(snap, snap['nodes'][0])
@@ -1392,7 +1400,7 @@ class Predictor:
             self.end_state(page, 'document')
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
-            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None
+            page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.tab_at = page.tab_stop = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None
             page.keys_since = t if replaced else 0; page.modal_dialogs = set()
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         before = page.last      # the tree in force before this one
@@ -1502,6 +1510,7 @@ class Predictor:
         told = self.speak('focus', t, page, dict(self.node_info(node), inDialog=in_dialog), lambda: (self.doc.refresh(), self.doc.gain_focus()), report=True, tree_at=tree_at, **placeholder_to_keep(node), **({'stop_if_silent': True} if silent_is_a_stop else {}), **geometry)
         self.read_from(page.last)
         page.focus_uid, page.focus_name, page.focus_unknown = node['uid'], name, False
+        if told is not None: page.tab_stop = self.stop_the_page_may_drop(page, told, event)
         return told
 
     def alert_the_new(self, page, snap, t):
@@ -1829,10 +1838,13 @@ class Predictor:
         """A trusted keydown. In focus mode on an editable field NVDA echoes a printable key; elsewhere the key is a command, and not modelled."""
         self.stats['keys'] += 1
         self.tell_silent_tab(page, before=event['t'], key=event)
+        self.tell_focus_left(page, event)
+        page.tab_at = None
         if event.get('key') == 'Tab': page.dialogs.tab(event['t'])      # the walk's step: the worker counts the Tab presses it sent
         page.tab_target = None
         if event.get('key') == 'Tab': page.stepped_over = None
         if event.get('key') == 'Tab' and not (event.get('ctrl') or event.get('alt') or event.get('meta')):
+            page.tab_at = event['t']
             self.tab_from_the_caret(page, event)
             if self.report_focus and not of_another_document(event, page.last): page.silent_tab = {'t': event['t'], 'doc': event.get('doc'), 'tree': next((s for s in page.trees if s['t'] >= event['t']), None)}
         elif acts_on_the_focus(event): self.return_to_the_browsers_focus(page)
@@ -1845,10 +1857,15 @@ class Predictor:
         import speech.speech
         self.speak('typed', event['t'], page, self.node_info(focus_node(page.last)), lambda: speech.speech.speakTypedCharacters(event['key']))
 
+    def give_the_document_the_focus_unheard(self):
+        """NVDA says nothing as the document gets the focus back."""
+        self.muted(lambda: (self.doc.refresh(), self.doc.gain_focus()))
+
     # ---- a Tab that moves the focus to no new element (A11-909)
     def moved_after_the_tab(self, page, event):
         """A `focusin` answers the pending Tab. One long after the key is another move (a click), and the Tab is told before it."""
         tab = page.silent_tab
+        if page.tab_at is not None and event['t'] - page.tab_at > LATE_FOCUS_MS: page.tab_stop = None      # a later move, told or not: no next key speaks of the Tab's stop
         if tab is not None and event['t'] >= tab['t']:
             if event['t'] - tab['t'] > LATE_FOCUS_MS: self.tell_silent_tab(page, before=event['t'])
             else: page.silent_tab = None
@@ -1875,7 +1892,7 @@ class Predictor:
             self.stats['untoldTabs'] += 1
             return
         self.document_for(page, tree)
-        if node is tree['nodes'][0]: self.muted(lambda: (self.doc.refresh(), self.doc.gain_focus()))      # NVDA says nothing as the document gets the focus back
+        if node is tree['nodes'][0]: self.give_the_document_the_focus_unheard()
         self.speak('focus', tab['t'], page, dict(self.node_info(node), inDialog=False), lambda: None, report=True, tree_at=None if tree['t'] == page.last['t'] else tree['t'], stop_if_silent=True, **placeholder_to_keep(node))
         self.read_from(page.last)
         if node['uid'] != page.focus_uid: page.focus_uid, page.focus_name = node['uid'], None      # so that the Tab that comes back to the element is a new stop
@@ -1887,6 +1904,29 @@ class Predictor:
         target = page.tab_target
         if target is not None and target['t'] == tab['t'] and page.focus_uid == page.root_uid: page.nvda_focus, page.tab_target = target['uid'], None
         return by_uid(tree).get(page.nvda_focus)
+
+    # ---- a stop whose focus the page dropped (A11-982)
+    def stop_the_page_may_drop(self, page, told, event):
+        """What `tell_focus_left` needs of the stop `told`, or None where no next key can change it: a stop no `focusin` told (`event`), one not of the Tab before it, a frame's document, the `body` element
+        itself (which a key then names as BODY while it keeps the focus), and any stop outside agreement mode, the only one that has a phrase to change."""
+        if not self.report_focus or event is None or event.get('frame') or event.get('tag') == 'body' or page.tab_at is None: return None
+        if not 0 <= event['t'] - page.tab_at <= LATE_FOCUS_MS: return None
+        return {'t': told['t'], 'doc': event.get('doc')}
+
+    def tell_focus_left(self, page, key):
+        """Where the next key after a Tab's stop says the document has the focus, the page took it away again: the fleet's probe presses NVDA+Tab after that and hears the document. What NVDA said as the element took
+        the focus stays, and a `focus-left` record says what NVDA+Tab says now, for the report to put in the stop's place (format.ts `describe`)."""
+        stop, page.tab_stop = page.tab_stop, None
+        if stop is None or of_another_document(key, page.last): return
+        tree = document_the_key_says(page.trees, stop, key)
+        if tree is None: return
+        self.document_for(page, tree)
+        self.give_the_document_the_focus_unheard()
+        repeated = self.repeat_focus()
+        self.read_from(page.last)
+        page.focus_uid, page.focus_name = tree['nodes'][0]['uid'], None      # so that the Tab that comes back to the element is a new stop
+        import shapes
+        self.emit({'kind': 'focus-left', 't': key['t'], 'page': page.uid, 'url': page.url, 'stopAt': stop['t'], 'repeatFocus': repeated, 'repeatFocusShape': list(shapes.shape_of(repeated))})
 
     # ---- Tab from NVDA's caret (A11-797)
     def tab_from_the_caret(self, page, event):

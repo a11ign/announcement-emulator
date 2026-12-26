@@ -2,12 +2,14 @@
 
 Step 1: a Tab that no `focusin` answered and no tree was read after is answered by the next key, which says where `document.activeElement` is; and a control that arrives in a shut box is off the screen.
 
+Step 2: a stop whose focus the page dropped before the next key is repeated (NVDA+Tab) as the document.
+
 No NVDA: the stand-ins of `test_a11_909_silent_tab.py`."""
 import unittest
 
 import predict
 from test_a11_909_silent_tab import Telling, field, tree
-from test_lost_events import key
+from test_lost_events import focus, key
 from test_node_loss import node
 
 
@@ -65,6 +67,65 @@ class TheNextKeyAnswers(Telling):
     def test_a_late_focusin_is_still_the_only_stop(self):
         self.assertEqual(self.told(of('one', 1), tab(10), dict(field(12), doc='one'), next_key(30), of('one', 40, focused=3))[1], 0)
         self.assertNotIn((10, 0, [], 'what NVDA+Tab says'), self.stops())
+
+
+class AStopThePageDropped(Telling):
+    """The stand-ins say nothing as a focus moves, and an element's stop is made only where NVDA says something: `said` has it say the element's name. NVDA+Tab answers with the node that has the focus."""
+    def setUp(self):
+        super().setUp()
+        self.predictor.repeat_focus = lambda *_: f"focus on {self.predictor.doc.s.snap['focusIx']}"
+        speak = self.predictor.speak
+        def said(cause, t, page, node, action, **rest):
+            if cause != 'focus' or node['uid'] != 3: return speak(cause, t, page, node, action, **rest)
+            return speak(cause, t, page, node, lambda: self.predictor.driver.SPY.sequences.append(['Search']), **rest)
+        self.predictor.speak = said
+        self.predictor.spoken_since = lambda start, *_: [' '.join(s) for s in self.predictor.driver.SPY.sequences[start:]]
+
+    def walk(self, *after, move=None, first=None):
+        self.run_page(of('one', 1), first or tab(10), move or dict(field(12), doc='one'), of('one', 20, focused=3), *after)
+        return [r for r in self.records if r['kind'] == 'focus-left']
+
+    def said_stops(self): return [(r['t'], r['utterances'], r['repeatFocus']) for r in self.records if r['kind'] == 'speech' and r['cause'] == 'focus']
+
+    def test_a_key_on_the_body_says_the_document_of_the_stop_and_leaves_what_was_said(self):
+        left = self.walk(next_key(30), of('one', 40))
+        self.assertEqual([(r['stopAt'], r['t'], r['repeatFocus']) for r in left], [(12, 30, 'focus on 0')])
+        self.assertEqual(self.said_stops()[0], (12, ['Search'], 'focus on 3'))
+
+    def test_a_tab_back_to_the_element_is_a_new_stop(self):
+        self.walk(next_key(30), dict(field(32), doc='one'), of('one', 40, focused=3))
+        self.assertEqual([t for t, *_ in self.said_stops()], [12, 32])
+
+    def test_outside_agreement_mode_nothing_is_sent(self):
+        self.predictor.report_focus = False
+        self.assertEqual(self.walk(next_key(30), of('one', 40)), [])
+
+    def test_a_key_that_is_not_on_the_body_of_the_stops_document_sends_nothing(self):
+        for key_ in (next_key(30, tag='INPUT'), tab(30), next_key(30, doc='two'), next_key(30, doc=None)):
+            with self.subTest(key_):
+                self.setUp()
+                self.assertEqual(self.walk(key_, of('one', 40)), [])
+
+    def test_only_the_first_key_after_the_stop_answers(self):
+        self.assertEqual(self.walk(next_key(25, tag='INPUT'), next_key(30), of('one', 40)), [])
+
+    def test_a_stop_no_tab_moved_to_is_not_changed(self):
+        self.assertEqual(self.walk(next_key(30), of('one', 40), first=key(10, name='Enter', doc='one')), [])
+
+    def test_a_move_long_after_the_tab_is_not_changed(self):
+        late = 10 + predict.LATE_FOCUS_MS + 1
+        self.assertEqual(self.walk(next_key(late + 100), of('one', late + 200), move=dict(field(late), doc='one')), [])
+
+    def test_a_later_move_that_nvda_says_nothing_on_ends_the_tabs_stop(self):
+        late = 10 + predict.LATE_FOCUS_MS + 1
+        silent = dict(focus(late, tag='button', names=['Save'], backendNodeId=1), doc='one')
+        self.assertEqual(self.walk(silent, of('one', late + 50, focused=1), next_key(late + 100), of('one', late + 200)), [])
+
+    def test_a_frames_document_is_not_changed(self):
+        self.assertEqual(self.walk(next_key(30), of('one', 40), move=dict(field(12), doc='one', frame=True)), [])
+
+    def test_the_body_element_itself_keeps_its_words(self):
+        self.assertEqual(self.walk(next_key(30), of('one', 40), move=dict(field(12), doc='one', tag='body')), [])
 
 
 class AShutBox(unittest.TestCase):
