@@ -36,7 +36,7 @@ done
 | file | runs | result |
 |---|---|---|
 | `main` at `b1611c0a`, 12 tests | 3 (stopped at the first failure) | runs 1 and 2 pass, run 3 fails |
-| this change, 15 tests | 20 | all 20 pass, none skipped, 42 to 73 s each |
+| this change, 17 tests | 20 | all 20 pass, none skipped, 43 to 52 s each |
 
 The old file's failure was `test_a_frame_that_runs_no_listener_is_said_once_and_not_cured`, on the extra stderr line about a reader process, not on either message the ticket reports. Those two come from the late order, which the new tests force: with the guard on `__aeCure` taken away, `1 != 0`; with the dispatch fix taken away, the "could not be listened on" line.
 
@@ -57,6 +57,8 @@ The whole file on a copy with one thing broken (limit lowered to 15 s):
 | nothing said when giving up | uncurable, no scripts (both) |
 | an error answer not let be | nothing is said of a page that has gone |
 | a second ask beside the first | a frame that is being asked is not asked beside |
+| a browser that does not start is a failure | a browser that is there and does not start is a failure |
+| a browser that is not there is a skip | a browser that is not there is a skip |
 
 ## Page 18104
 

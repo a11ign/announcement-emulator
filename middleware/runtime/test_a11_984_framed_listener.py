@@ -33,11 +33,11 @@ REPLACED = """<div id="holder"></div><script>{
 
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
-const [port, url, early] = process.argv.slice(1);
+const [port, url, early, executablePath] = process.argv.slice(1);
 const told = () => new Promise(done => process.stdin.once('data', done));
 (async () => {
   let browser;
-  try { browser = await chromium.launch({args: ['--remote-debugging-port=' + port, '--site-per-process']}); }
+  try { browser = await chromium.launch({executablePath: executablePath || undefined, args: ['--remote-debugging-port=' + port, '--site-per-process']}); }
   catch (error) {
     if (!/executable doesn't exist/i.test(error.message)) throw error;      // a browser that is there and does not start is a failure: a skip reads as a pass
     console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return;
@@ -140,13 +140,13 @@ class AFramedDocumentThatIsNotHeard(unittest.TestCase):
     @classmethod
     def tearDownClass(cls): cls.server.shutdown(); cls.server.server_close()
 
-    def heard(self, case, bare=False, early=False, frame_heard=True):
+    def heard(self, case, bare=False, early=False, frame_heard=True, browser=''):
         """The events of the walk, and what was written on stderr. `bare`: the script is not set to run in a new frame, so that a frame's document has none. `early`: the page is loaded before the runtime connects. `frame_heard`: the
-        focus moving into the frame is told, else only the key that moves it is."""
+        focus moving into the frame is told, else only the key that moves it is. `browser`: the file started as the browser, else Playwright's own."""
         if not (MIDDLEWARE / 'node_modules' / '@playwright' / 'test').exists(): self.skipTest('playwright is not installed: pnpm --dir middleware install')
         port, events, err = free_port(), [], io.StringIO()
         url = f'http://127.0.0.1:{self.server.server_port}/{case}'
-        node = subprocess.Popen([NODE, '-e', DRIVE, str(port), url, *(['early'] if early else [])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=MIDDLEWARE)
+        node = subprocess.Popen([NODE, '-e', DRIVE, str(port), url, 'early' if early else '', browser], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=MIDDLEWARE)
         self.addCleanup(node.wait); self.addCleanup(node.kill); self.addCleanup(node.stdout.close); self.addCleanup(node.stdin.close)
 
         def step():
@@ -230,6 +230,16 @@ class AFramedDocumentThatIsNotHeard(unittest.TestCase):
     def test_a_frame_that_runs_no_listener_is_said_once_and_not_cured(self): self.assert_said_mute_and_not_cured()
 
     def test_a_frame_that_runs_no_listener_and_was_there_first_is_said_once_and_not_cured(self): self.assert_said_mute_and_not_cured(early=True)
+
+    def test_a_browser_that_is_there_and_does_not_start_is_a_failure(self):
+        with self.assertRaisesRegex(AssertionError, 'the driver ended'):
+            try: self.heard('healthy', browser=shutil.which('false'))
+            except unittest.SkipTest as skipped:      # a skip would pass this test by: it is what is not to happen
+                if 'playwright is not installed' in str(skipped): raise
+                raise AssertionError(f'skipped: {skipped}')
+
+    def test_a_browser_that_is_not_there_is_a_skip(self):
+        with self.assertRaisesRegex(unittest.SkipTest, 'no Chromium|playwright is not installed'): self.heard('healthy', browser=str(MIDDLEWARE / 'no-browser-here'))
 
     def observed_in_the_frame(self): return sum(e['e'] == 'observe' and '/frame/' in e['url'] for e in self.all_events)
 
