@@ -676,12 +676,19 @@ def address_of(snap):
     return root.get('docUrl') or root.get('url') or snap['url']
 
 
-Quiet = collections.namedtuple('Quiet', 'listed nodes modal t ever dialog held')      # the tree a `load` was last swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, the state's time, and everything that any sweep of the load listed (A11-713), the dialog it was read from, by its uid, and the one that held the focus
+Quiet = collections.namedtuple('Quiet', 'listed nodes modal t ever dialog held depth rested below')      # the tree a `load` was last swept from when its state went quiet: what a sweep of it lists, its size, whether it was a modal dialog alone, the state's time, and everything that any sweep of the load listed (A11-713), the dialog it was read from, by its uid, and the one that held the focus, how far down the page was scrolled in it, the last tree since that was scrolled no further, and what the trees scrolled further down since have listed (`scrolled_on`)
 def quiet_of(state, dialog, before=None):
     """The `Quiet` of a state's swept tree. For a late sweep, `before` is the `Quiet` it follows: what the load was swept from stays whether it was a modal dialog alone, and everything listed so far is kept (A11-713)."""
     snap = state['snap']; listed = listed_signature(snap); held = focused_dialog_uid(snap)
-    if before is None: return Quiet(listed, len(snap['nodes']), behind_a_modal_dialog(snap), state['t'], listed, dialog, held)
-    return before._replace(listed=listed, nodes=len(snap['nodes']), ever=before.ever | listed, dialog=dialog, held=held)
+    if before is None: return Quiet(listed, len(snap['nodes']), behind_a_modal_dialog(snap), state['t'], listed, dialog, held, scrolled_to(snap), None, frozenset())
+    return before._replace(listed=listed, nodes=len(snap['nodes']), ever=before.ever | listed, dialog=dialog, held=held, depth=scrolled_to(snap), rested=None, below=frozenset())
+
+
+def scrolled_on(quiet, snap):
+    """Whether `snap` is of the page scrolled further down than it was as its `load` was last swept. What differs in it may only follow the scroll (a header that drops its menu), and is not the page's
+    own late loading: it opens no late sweep by itself (A11-971, 18631 and 18689, where the corpus walk scrolls to its start once the lists are read and stays there; the box swept first and was scrolled
+    after). Once the page is back where it was swept, what it showed further down counts (A11-909), and a tree there is compared as before (A11-609, A11-713)."""
+    return quiet is not None and scrolled_to(snap) > quiet.depth
 
 
 def tree_before_the_key(page, key):
@@ -978,8 +985,11 @@ def stays_off_screen(trees, node, event):
     A node that the same box clips away in both trees (`axtree.Dom.clipped_by`) and could not have shown between them (`stays_clipped`) is off the screen whatever the page scrolled (A11-627: a shut drawer or sub-menu
     that the Tab key still walks).
 
-    So is one that the page's own handlers moved out of such a box as it took the focus (`carriedAway`, cdp.py `LISTENER`; A11-931, 18633): the trees are read too late to show where it was then."""
+    So is one that the page's own handlers moved out of such a box as it took the focus (`carriedAway`, cdp.py `LISTENER`; A11-931, 18633): the trees are read too late to show where it was then.
+
+    And one that the page saw in the window as it took the focus, or saw its transitions bring there, is on the screen (`onScreen`, cdp.py `LISTENER`; A11-971), whatever a tree read later shows."""
     if event.get('carriedAway'): return True
+    if event.get('onScreen'): return False
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     if before is None: return False
     if after is None: return shut_in(node_of(before, node['uid']))      # no tree after the move (a click that ended the test): only a shut box is told without one (A11-791)
@@ -1376,7 +1386,7 @@ class Predictor:
             page.quiet = None      # a page that went quiet is not opened again by what the test does to it
         if loaded and not keyed: self.keep_scrolled_trees(page, snap)
         if page.state and keyed and page.state['trigger'] == 'load' and self.opened_by_the_keys(page, snap): page.state['acted'] = True
-        if page.state and loaded and not page.state.get('acted'):
+        if page.state and loaded and not page.state.get('acted') and not (page.state.get('late') and scrolled_on(page.quiet, snap)):
             if keyed and page.state['trigger'] == 'load' and page.state['trees'] and len(snap['nodes']) < len(page.state['last']['nodes']): page.state['acted'] = True      # nor is the load's tree a page after a key that took things away (the fields the test's own focus hides, A11-740): the page it is of is what it had loaded before
             else:
                 load_key_read = keyed and page.state['trigger'] == 'load'
@@ -1968,10 +1978,13 @@ class Predictor:
         """A tree of a page whose `load` went quiet and was swept: the page has changed since (A11-609). What the fleet's NVDA reads is the page some time after it loaded, and a widget that a page draws more than
         STATE_QUIET after its last change (a feedback form, a consent manager's panel, a late hydration) was in no sweep. A tree that lists something else than the swept one does, and is not a modal dialog that hides
         the page (one that opened more than NOTICE_BEFORE_THE_READ_MS after the `load`: within it the notice is the page the fleet reads, and opens the state again as any tree does, A11-686), opens the state again, once (LATE_SWEEPS), and then once more for each tree that lists something no sweep of the load listed, up to LATE_GROWTH_SWEEPS (A11-713): when it goes quiet in its turn, or the page is left, it is swept as the page's `load` again and says it is `late`. The first record has been told by then, and stays."""
-        quiet = page.quiet
         listed = listed_signature(snap)
-        if page.late_sweeps >= LATE_SWEEPS + LATE_GROWTH_SWEEPS or listed == quiet.listed: return
-        if page.late_sweeps >= LATE_SWEEPS and listed <= quiet.ever: return      # after the first, only a page that has grown is swept again: one that lists what a sweep of its load has listed has turned over what it shows, or changed back (A11-713)
+        if scrolled_on(page.quiet, snap):
+            page.quiet = page.quiet._replace(below=page.quiet.below | listed); return
+        quiet = page.quiet = page.quiet._replace(rested=snap)
+        found = listed | quiet.below
+        if page.late_sweeps >= LATE_SWEEPS + LATE_GROWTH_SWEEPS or (listed == quiet.listed and found <= quiet.ever): return
+        if page.late_sweeps >= LATE_SWEEPS and found <= quiet.ever: return      # after the first, only a page that has grown is swept again: one that lists what a sweep of its load has listed has turned over what it shows, or changed back (A11-713)
         if not_what_nvda_reads(snap, quiet): return      # (A11-606, A11-686, A11-935)
         page.state = self.late_state(snap, quiet)
 
@@ -1984,7 +1997,8 @@ class Predictor:
         other than the last sweep did, the late sweeps used up or not (A11-935: a slider that stops on its second slide after a round was reported on its fourth). Once a document: `quiet` is cleared by the key, and a load
         that ends after a key sets none (`end_state`, A11-968)."""
         quiet = page.quiet
-        if not quiet or listed_signature(snap) == quiet.listed or not_what_nvda_reads(snap, quiet): return      # a late state still open then ends as it would have
+        if scrolled_on(quiet, snap): snap = quiet.rested      # the page as it last was before it was scrolled
+        if not quiet or snap is None or listed_signature(snap) == quiet.listed or not_what_nvda_reads(snap, quiet): return      # a late state still open then ends as it would have
         page.state = None      # a late state still open: this tree is what it came to
         self.schedule_sweep(page, snap, quiet.t, 'load', self.late_state(snap, quiet), 'key', at_rest=True)
 
