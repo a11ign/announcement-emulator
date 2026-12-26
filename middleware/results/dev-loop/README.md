@@ -19,6 +19,23 @@ A pass that finds a port of these held does not fail at once. A server that answ
 * **A ticket's acceptance asks for its pages' before and after**, not for a new figure.
 * **The keep rule** (below) judges the batch's full pass, not each fix.
 
+## From a merged batch to the next tickets (A11-1015)
+
+`middleware/agreement/next_batch.py` takes a run from a merged batch of fixes to the next tickets. A run does it in this order:
+
+1. Fetch, and stand on `origin/main` with a clean tree. Run `python3 middleware/agreement/next_batch.py batch`. It starts nothing. Status 3 (nothing merged since the last full pass can move a figure) or 5 (a pass for this batch was already read) means there is nothing to do. 4: a full pass or an exam runs or waits, so ask again later. 2: what it says is in the way.
+2. Export the open tickets to a file through the tracker's connector: every ticket of the team that is not completed or canceled, with its description, as a JSON list of `{"key", "title", "text"}`.
+3. Start the pass so that it outlives the session, and outside any lease: `atomaut process start --name=next-batch --limit=3h -- python3 middleware/agreement/next_batch.py start <out dir> --tickets <file>`. Then write a `working` outcome whose `until` is the end that the pass says as it starts (`atomaut process log next-batch`). Never wrap it in `atomaut budget run` or `timeout`. It runs one `dev_loop.sh --full` and ends with the report.
+4. When it has ended, export the open tickets again and run the report again, into the same out dir, since the list is over an hour old by then: `python3 middleware/agreement/next_batch.py report <out dir> --before <the out dir of the pass before> --tickets <file>`. `report` also reads two passes that were made without `start`.
+5. File the texts of `next-batch.json` (`tickets`: `title`, `description`, `priority`, `repo`). A session that has `file_ticket` calls it once for each. A ticket run may not call the board's tools: it writes `writer-request.json` in its ticket's folder, at most 3 entries, each asking for the ticket to be filed as written, and names a fourth in its outcome.
+6. Quote no page text in a pull request or in anything public: `next-batch.md` and `next-batch.json` quote third parties' pages and stay on the host (ADR 0047).
+
+The command never files, publishes, touches a box, changes a pin or starts an exam.
+
+**One pass for one batch.** `start` records it in `~/.local/share/a11ign/dev-loop-batches/<commit of the last full pass>.json` before it starts, and `dev_loop.sh --since <commit>` ends before the build where another full pass has been named since. The record holds while its process lives or its loop home has a reading of that name. To read a batch a second time, remove the file the refusal names.
+
+**What a ticket text holds.** Text 1 is the units that agreed before and miss now; then come the largest groups of misses (`miss_groups.py`), without the units an open ticket covers. A ticket covers a unit that its title or text names, or a page whose port its title holds where it names no unit of that page. A text is at most 7000 letters: what does not fit is left out, whole pages first, and counted in the text and in the report. The pull request named beside a unit is a pointer, never its cause.
+
 ## Waiting for a reading's turn (A11-947)
 
 **At most two readings run at once on this host, with no more than 6 shards together** (below). **Call `dev_loop.sh` directly, with `--wait <seconds>` where another may be reading** (`dev_loop.sh <out> --only ... --wait 1800`). Never put it under `atomaut budget run`, and never write a `flock` of your own round it: a run that waits inside a lease holds the cores and memory that a running reading needs.

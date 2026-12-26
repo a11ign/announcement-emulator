@@ -9,5 +9,6 @@
 * `dev_loop.sh` and `replay_pass.sh` say as they start how long the pass should take and when it should end. Never wrap either in a `timeout`.
 * A ticket's acceptance asks for its pages' before and after, not for a new figure.
 * The keep rule (`dev_loop.py keep`) judges the batch's full pass, not each fix.
+* From a merged batch to the next tickets, one command: `middleware/agreement/next_batch.py` (how a run uses it is in the development loop's page, A11-1015).
 
 How the loop works: [middleware/results/dev-loop/README.md](middleware/results/dev-loop/README.md) and [replay.md](middleware/results/dev-loop/replay.md).

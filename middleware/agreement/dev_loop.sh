@@ -3,7 +3,7 @@
 # measure (measure_round.sh, round.py, round2_records.py: unchanged), and the pass prints its DEVELOPMENT figure, the class table and the top miss causes. Never the production figure: that is a fresh held-out round.
 #
 #     middleware/agreement/dev_loop.sh <out dir> --only <ports | worst:<n> | cause:<name>> [--before <out dir>] [--record] [--no-build] [--pass <n>] [--wait <seconds>]
-#     middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--tickets <file>] [--record] [--primary-only] [--no-build] [--pass <n>] [--wait <seconds>]
+#     middleware/agreement/dev_loop.sh <out dir> --full "<why>" [--tickets <file>] [--since <commit>] [--record] [--primary-only] [--no-build] [--pass <n>] [--wait <seconds>]
 #     middleware/agreement/dev_loop.sh <out dir> [--primary-only] --score-only <readings dir> <reading>
 #
 # A pass (--full, after a batch of fixes; the reason is written into pass.json): it builds the Linux bundle and the package from the working tree, installs them into one project for each build (each with its own @playwright/test and its own
@@ -11,6 +11,7 @@
 # --only (A11-876, after a fix) reads the saved pages asked for and the guard pages (guard-pages.txt) alone, and scores them BEFORE (the pass --before names, else the last full one on this host) and AFTER (only_pages.py:
 # these pages only, not the figure). It writes only-pages.txt, only-pages.json and pass.json, no dev-figure.json and no scored/, and the full scorer refuses its readings. With --record it keeps their recordings,
 # and leaves recordings/current where it is. A full pass that read and scored every build is named as the last one on this host.
+# --since <commit> (next_batch.py, A11-1015) is for --full: with the turn taken and before the build, the pass ends with 2 unless the last full pass is still the one read at that commit, so that no batch is read twice.
 # A full pass ends with its misses grouped by symptom (miss_groups.py, A11-1000): miss-groups.md and miss-groups.json in the out dir; --tickets <file> is the list of open tickets the groups are marked from.
 # --record also keeps what a reading is made of beside it (A11-646): each runtime's recording (AE_RECORD) and each batch's report.json, run.json and records-<i>.json, under readings/pass-<n>/<build>/batches/, and
 # readings/pass-<n>/recordings.json; $DEV_LOOP_HOME/recordings/current points at the pass. replay_pass.sh scores a pass that changes the predictor alone from them, in minutes (results/dev-loop/replay.md).
@@ -42,7 +43,7 @@ FORMS
   exit 2
 }
 # the arguments are read and checked before the run takes a scope, the lock or a build, so that a wrong command costs nothing. In a function: its `shift` leaves the script's own arguments for the run in the scope
-OUT=""; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""; BEFORE=""; FULL=""; FULL_ASKED=""; WAIT=""; TICKETS=""
+OUT=""; PASS=""; BUILD=1; SCORE_ONLY=""; READING=""; PRIMARY_ONLY=""; RECORD=""; ONLY=""; BEFORE=""; FULL=""; FULL_ASKED=""; WAIT=""; TICKETS=""; SINCE=""
 read_arguments() {
   OUT="${1:?the output directory}"; shift
   while [ $# -gt 0 ]; do
@@ -59,6 +60,7 @@ read_arguments() {
         case "$2" in --*) refused "--full takes the reason the whole set is read, and $2 is an option" ;; esac
         FULL="$2"; FULL_ASKED=1; shift 2 ;;
       --tickets) TICKETS="${2:?the file of open tickets}"; shift 2 ;;
+      --since) SINCE="${2:?the commit of the last full pass}"; shift 2 ;;
       --score-only) SCORE_ONLY="${2:?the readings directory}"; READING="${3:?the reading, e.g. devtools-macos}"; shift 3 ;;
       *) refused "unknown option $1" ;;
     esac
@@ -74,6 +76,7 @@ read_arguments "$@"
 [ -n "$ONLY$FULL_ASKED$SCORE_ONLY" ] || forms
 [ -z "$TICKETS" ] || [ -n "$FULL_ASKED" ] || refused "--tickets is for --full: the misses of the whole set are grouped"
 [ -z "$TICKETS" ] || [ -f "$TICKETS" ] || refused "--tickets: there is no file $TICKETS"
+[ -z "$SINCE" ] || [ -n "$FULL_ASKED" ] || refused "--since is for --full: it is the last full pass the batch is counted from"
 [ -n "$ONLY" ] || [ -z "$BEFORE" ] || refused "--before is for --only: the whole set is judged by dev_loop.py keep"
 [ -z "$RECORD" ] || [ -z "$SCORE_ONLY" ] || refused "--record is for a pass that reads (a score-only pass has no runtime to record)"
 [ -z "$WAIT" ] || [ -z "$SCORE_ONLY" ] || refused "--wait is for a pass that reads: a score-only pass takes no turn"
@@ -210,6 +213,11 @@ else
 fi
 # readings made elsewhere are scored beside the Linux pass that filled the out dir, from its tables: that pass's out dir is what this one starts from
 [ -z "$ELSEWHERE" ] || [ -f "$RESULTS/linux-readings.txt" ] || { echo "dev_loop.sh: score $READING into the out dir of a Linux pass over the same rounds" >&2; exit 2; }
+# A11-1015: looked at with the locks held, since another full pass may have ended while this one waited for its turn
+if [ -n "$SINCE" ]; then
+  last="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["commit"].partition("+")[0])' "$HOME/.local/share/a11ign/dev-loop-last-full.json" 2>/dev/null)" || last=""
+  [ "$last" = "$SINCE" ] || refused "--since $SINCE: the last full pass is now at ${last:-a commit that cannot be told}: the batch was read by another pass, nothing is read"
+fi
 # from here the run is not refused
 rm -rf "${OUT:?}"
 mkdir -p "$OUT"
