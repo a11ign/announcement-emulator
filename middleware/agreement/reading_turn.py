@@ -144,11 +144,11 @@ def holders(locks):
     return tuple(named.values()), ' and '.join(named)
 
 
-def read_alone(lock=None):
+def read_alone():
     """(the PID, the words) of the full pass or exam that holds slot 1, or None: what replays wait for (A11-1036). Only a holder whose command line says it is one counts, so that whatever a dead reading left with the lock
     holds nothing up. It never takes the lock, as `is_held` does for a moment: that could cost a reading its turn."""
     try:
-        pid = holder_pid(lock or os.path.expanduser(SHARED_LOCK))
+        pid = holder_pid(os.path.expanduser(SHARED_LOCK))
         if not pid: return None
         words = read(f'{PROC}/{pid}/cmdline').split('\0')
         names = {os.path.basename(word) for word in words}

@@ -62,9 +62,8 @@ read_arguments "$@"
 # Under no budget yet, run once more under one: the re-exec is marked (REPLAY_PASS_BUDGETED), so that a budget tool that does not hand on the variable this script reads can never make it run itself again without end (A11-740: it did, 1,078 processes).
 JOBS="${ATOMAUT_BUDGET_JOBS:-${AGENT_ORG_BUDGET_JOBS:-}}"
 if [ -z "$IN_SCOPE" ] && [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
-  # while a full pass or an exam is being read (A11-1036), and before the lease, which would hold cores the reading needs
-  # the recordings are those there as it starts: a pass that is waited for moves `current`, and tidies older passes, but none that a process holds open
-  # Recordings that are not there are not waited for: they are refused below
+  # While a full pass or an exam is being read (A11-1036), it waits before the lease, which would hold cores the reading needs. The recordings are those there as it starts: a pass that is waited for moves
+  # `current`, and tidies older passes, but none that a process holds open. Recordings that are not there are not waited for: they are refused below.
   if [ -d "$RECORDINGS" ]; then
     set -- "$@" --recordings "$(cd "$RECORDINGS" && pwd -P)"
     exec 6< "$RECORDINGS"
