@@ -7,6 +7,7 @@ import concurrent.futures, functools, os, shutil, subprocess, sys, time
 BETWEEN_ASKS = 5        # seconds: the board looks at the host no more often
 UNPROMPTED = 60         # seconds: while tasks wait to start, ask though none ended, so that a host that turned calm is noticed
 ASK_TIMEOUT = 30
+HELD_LOOK = 5      # seconds between looks while nothing may start
 
 
 def board(environ=os.environ):
@@ -29,14 +30,32 @@ def share(running, most, last):
     return answer
 
 
-def run(tasks, work, width, ask=None, afterwards=1, say=functools.partial(print, flush=True), clock=time.monotonic, wait=concurrent.futures.wait, sleep=time.sleep, executor=concurrent.futures.ThreadPoolExecutor):
+def run(tasks, work, width, ask=None, afterwards=1, hold=None, say=functools.partial(print, flush=True), clock=time.monotonic, wait=concurrent.futures.wait, sleep=time.sleep, executor=concurrent.futures.ThreadPoolExecutor):
     """`work(task)` for each of `tasks`, started in their order, `width` at a time until `ask(running, most, last)` says another number. It asks before the first start, after an end and, while tasks wait, every
     UNPROMPTED seconds, never twice within BETWEEN_ASKS: an ask that falls inside them is made late, not dropped. A task under way is never stopped. After the last one it asks for the `afterwards` jobs that the
-    caller goes on to use. A task that fails raises here: nothing more is started, and those under way are waited for."""
+    caller goes on to use. A task that fails raises here: nothing more is started, and those under way are waited for.
+
+    While `hold()` returns words (A11-1036: a full pass or an exam is being read) nothing is started, and the board is asked for no more than is under way; `heldSeconds` of the log is how long that was."""
     waiting, under_way, results = list(tasks), {}, {}
     log = {'width': width, 'asks': []}
     began = seen = clock()
     asked, due, busy = None, ask is not None, 0.0
+    held, held_since, held_for = None, began, 0.0
+
+    def look():
+        """Looks just before a task would be started and, once held, until the hold ends, whether or not a place is free."""
+        nonlocal held, held_since, held_for, due
+        words = hold() if hold and waiting and (held or len(under_way) < width) else None
+        if bool(words) != bool(held):
+            stamp = time.strftime('%H:%M:%S', time.gmtime())
+            if words:
+                held_since = clock()
+                say(f'== {stamp} nothing more is started until a full pass or an exam ends: {words}')
+            else:
+                held_for += clock() - held_since
+                say(f'== {stamp} it has ended: going on')
+            due = ask is not None
+        held = words
 
     def hear(running, most):
         nonlocal asked, width
@@ -51,18 +70,24 @@ def run(tasks, work, width, ask=None, afterwards=1, say=functools.partial(print,
 
     with executor(max_workers=max(1, len(waiting), width)) as pool:
         while waiting or under_way:
+            look()
             if due and not until_next_ask():
-                hear(len(under_way), len(under_way) + len(waiting)); due = False
-            while waiting and len(under_way) < width:
+                hear(len(under_way), max(1, len(under_way)) if held else len(under_way) + len(waiting)); due = False
+                look()      # a higher answer can free a place that was not looked at
+            while waiting and not held and len(under_way) < width:
                 task = waiting.pop(0)
                 under_way[pool.submit(work, task)] = task
             timeout = None
             if due: timeout = until_next_ask()
             elif ask and waiting: timeout = max(0.0, asked + UNPROMPTED - clock())
-            done, _ = wait(list(under_way), timeout=timeout, return_when=concurrent.futures.FIRST_COMPLETED)
+            if held: timeout = HELD_LOOK if timeout is None else min(timeout, HELD_LOOK)
+            done = set()
+            if under_way: done, _ = wait(list(under_way), timeout=timeout, return_when=concurrent.futures.FIRST_COMPLETED)
+            else: sleep(timeout)      # held with nothing under way: `wait` of nothing returns at once
             now = clock(); busy += len(under_way) * (now - seen); seen = now
             for future in done: results[under_way.pop(future)] = future.result()
             if ask and (done or (waiting and now - asked >= UNPROMPTED)): due = True
+    log['heldSeconds'] = round(held_for, 1)
     log['meanUnderWay'] = round(busy / (seen - began), 2) if seen > began else 0
     if ask:
         sleep(until_next_ask() or 0)

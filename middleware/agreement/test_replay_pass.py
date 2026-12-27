@@ -443,7 +443,7 @@ class TheReplayPoolSizeComesFromTheBudget(unittest.TestCase):
     def jobs_with(self, env):
         seen = {}
         with mock.patch.dict(os.environ, env, clear=False), \
-             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs, plans=None, only=None, ask=None: seen.setdefault('jobs', jobs)):
+             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs, plans=None, only=None, ask=None, hold=None: seen.setdefault('jobs', jobs)):
             for k in [k for k in os.environ if k.endswith('BUDGET_JOBS') and k not in env]: os.environ.pop(k)
             rp.main(['replay', 'readings', 'out'])
         return seen['jobs']
@@ -579,13 +579,27 @@ class TheReplaysReturnTheirOutputs(unittest.TestCase):
                 self.assertEqual(os.path.exists(os.path.join(work, rp.LEASE)), ask is not None)
 
 
+class AHeldReplay(unittest.TestCase):
+    """A11-1036: how long a replay was held is kept, with a board or without, so that its time is not recorded."""
+    def test_the_lease_file_says_how_long_and_one_without_the_key_counts_as_none(self):
+        looks = iter(['exam 8', None])
+        with tempfile.TemporaryDirectory() as out, mock.patch.object(rp, 'replay_one', lambda bundle, readings, recording, to, plans: to), mock.patch.object(rp.elastic_pool, 'HELD_LOOK', 0.2):
+            work = os.path.join(out, 'replay-work'); os.makedirs(work)
+            with contextlib.redirect_stdout(io.StringIO()):
+                rp.run_replays(1, work, [(top.A, '/readings/pages-000/', 0, 'recording.jsonl.gz')], {top.A: '/bundle'}, '/readings', hold=lambda: next(looks))
+            self.assertEqual(rp.held_seconds(out), 1)      # rounded up: any hold at all counts
+            write_json(os.path.join(work, rp.LEASE), {'width': 1, 'asks': [], 'meanUnderWay': 1})
+            self.assertEqual(rp.held_seconds(out), 0)
+
+
 class TheCommandAsksOnlyUnderALease(unittest.TestCase):
     def asked_with(self, env, *args):
         seen = {}
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(rp.elastic_pool.shutil, 'which', lambda name, path=None: '/bin/atomaut'), \
-             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs, plans=None, only=None, ask=None: seen.setdefault('ask', ask)):
+             mock.patch.object(rp, 'replay_command', lambda readings, out, jobs, plans=None, only=None, ask=None, hold=None: seen.setdefault('ask', (ask, hold))):
             rp.main(['replay', 'readings', 'out', *args])
-        return seen['ask']
+        ask, self.hold = seen['ask']
+        return ask
 
     def test_a_smaller_number_of_jobs_given_by_hand_is_kept_and_the_leases_own_is_followed(self):
         self.assertIsNone(self.asked_with({'ATOMAUT_BUDGET_JOBS': '8'}, '--jobs', '1'))
@@ -594,6 +608,11 @@ class TheCommandAsksOnlyUnderALease(unittest.TestCase):
     def test_under_a_lease_the_board_is_asked_and_outside_one_it_is_not(self):
         self.assertIs(self.asked_with({'ATOMAUT_BUDGET_JOBS': '3'}), rp.elastic_pool.share)
         self.assertIsNone(self.asked_with({}))
+
+    def test_the_replays_are_held_for_a_full_pass_or_an_exam_with_a_board_or_without(self):
+        for env in ({}, {'ATOMAUT_BUDGET_JOBS': '3'}):
+            self.asked_with(env)
+            self.assertIs(self.hold, rp.reading_turn.alone_words)
 
 
 class OnlyTheRecordingsThatHoldThePages(ARecordedPass):
@@ -794,11 +813,11 @@ class TheRecordedReadingIsNotMain(unittest.TestCase):
 
 class TheFormsOfTheScript(unittest.TestCase):
     """The script with a stand-in for every tool: python3 logs what it is asked, atomaut logs that a lease was asked for, and the scope the script starts itself again in is logged and does nothing. What runs in that scope is run here by its own form, `--in-scope` (A11-874)."""
-    def run_script(self, *args, few=None, budgeted=True, in_scope=False, size='', mean=None):
+    def run_script(self, *args, few=None, budgeted=True, in_scope=False, size='', mean=None, held='0'):
         with tempfile.TemporaryDirectory() as tmp:
             log, out = os.path.join(tmp, 'calls.log'), os.path.join(tmp, 'out')
             lease = 'mkdir -p "$3/replay-work"; echo "{}" > "$3/replay-work/lease.json"' if mean else ':'
-            stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "replay_pass.py replay") {lease} ;; "replay_pass.py mean-width") echo {mean or 0} ;; "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; "replay_pass.py size") echo {size} ;; "replay_pass.py still-held") echo "$3" ;; esac\n',
+            stubs = {'python3': f'case "$1" in -c|*/pass_scope.py) exec {sys.executable} "$@" ;; esac\nshift_path=$(basename "$1"); shift; echo "$shift_path $*" >> {log}\ncase "$shift_path $1" in "replay_pass.py replay") {lease} ;; "replay_pass.py mean-width") echo {mean or 0} ;; "replay_pass.py held-seconds") {held if held == "exit 1" else "echo " + held} ;; "only_pages.py select") echo 18527,18521 ;; "replay_pass.py only-recorded") echo 18001 ;; "replay_pass.py size") echo {size} ;; "replay_pass.py still-held") echo "$3" ;; esac\n',
                      'atomaut': f'echo lease >> {log}\n', 'systemd-run': f'case "$*" in *" true") exit 0 ;; esac\necho "scope $*" >> {log}\n',      # `true` is the script asking what systemd-run takes
                      # the scoring asks the kernel whether it is in the pass's scope, which it is not here: it and the table of units are logged and not run
                      'sh': f'case "$1" in */dev_loop.sh|*/units.sh) echo "$(basename "$1") $*" >> {log}; exit 0 ;; esac\nexec /bin/sh "$@"\n'}
@@ -831,7 +850,7 @@ class TheFormsOfTheScript(unittest.TestCase):
     def test_the_recordings_of_an_only_reading_refuse_full(self): self.assert_refused('not the whole set', '--full', 'why', few='18001\n')
 
     def test_a_lease_is_asked_for_once_the_form_is_right(self):
-        self.assertEqual(self.run_script('--only', '18001', budgeted=False)[1], ['lease'])
+        self.assertEqual(self.run_script('--only', '18001', budgeted=False)[1], ['reading_turn.py wait replay_pass.sh', 'lease'])
 
     def test_only_replays_and_scores_the_pages_and_the_full_scorer_is_not_run(self):
         code, calls, err, _ = self.run_script('--only', 'worst:2', in_scope=True)
@@ -853,6 +872,12 @@ class TheFormsOfTheScript(unittest.TestCase):
         said, replayed = (next(i for i, c in enumerate(calls) if c.startswith(start)) for start in ('pass_time.py say replay only --pages 20 --cores 1', 'replay_pass.py replay '))
         self.assertLess(said, replayed)
         self.assertTrue(any(c.startswith('pass_time.py record replay only --pages 20 --cores 1 --seconds ') for c in calls), calls)
+
+    def test_a_replay_that_was_held_or_may_have_been_keeps_no_time(self):
+        for held in ('3', 'exit 1'):
+            code, calls, err, _ = self.run_script('--only', '18001', in_scope=True, size='40 12', mean=7, held=held)
+            self.assertEqual(code, 0, err)
+            self.assertFalse(any(c.startswith('pass_time.py record ') for c in calls), calls)
 
     def test_a_size_that_cannot_be_read_is_said_and_the_replay_goes_on(self):
         code, calls, err, _ = self.run_script('--only', '18001', in_scope=True, size='why it could not >&2; exit 1')
