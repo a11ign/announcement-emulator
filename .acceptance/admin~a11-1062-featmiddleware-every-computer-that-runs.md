@@ -8,6 +8,6 @@ Acceptance:
 
 ```bash
 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_send.py'
-(cd middleware && npx rstest run agreement/monitor/progress.test.ts src/package-files.test.ts)
+pnpm --dir middleware exec rstest run agreement/monitor/progress.test.ts src/package-files.test.ts
 PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_pass.py' -v
 ```
