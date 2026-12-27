@@ -27,6 +27,7 @@ Short names used below:
 | `cache.cc` | `third_party/blink/renderer/modules/accessibility/ax_object_cache_impl.cc` |
 | `manager.cc` | `ui/accessibility/platform/browser_accessibility_manager.cc` |
 | `browser_acc.cc` | `ui/accessibility/platform/browser_accessibility.cc` |
+| `browser_accessibility_com_win.cc` | `ui/accessibility/platform/browser_accessibility_com_win.cc` |
 | `ax_tree.cc` | `ui/accessibility/ax_tree.cc` |
 
 ## Two things the sources say that decide many rows

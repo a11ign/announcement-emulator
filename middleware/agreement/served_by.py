@@ -64,8 +64,13 @@ def git(root, *args):
     return done.stdout.strip() if done.returncode == 0 else None
 
 
-def server_facts(root=ROOT):
+def server_facts(root=ROOT, also=()):
+    """`also` names files the server read that are no module of it (A11-1059: rounds.txt), so that the follower restarts it for a change of them. One outside the repository is left out."""
     files = loaded_files(root)
+    for path in also:
+        inside = os.path.relpath(os.path.realpath(path), os.path.realpath(root))
+        if inside.startswith('..') or not os.path.isfile(path): continue
+        with open(path, 'rb') as f: files[inside] = blob_hash(f.read())
     changed = git(root, 'status', '--porcelain', '--', *files)
     return {'commit': git(root, 'rev-parse', 'HEAD'), 'dirty': changed != '', 'startedAt': now().isoformat(), 'pid': os.getpid(), 'files': files}
 

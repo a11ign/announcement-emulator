@@ -123,7 +123,7 @@ def sweep_key(snap):
 
 
 CAPTURE_FIELDS = ('t', 'seq', 'ms', 'why', 'doc')      # of the capture of a tree, not of the tree: they differ between any two (`doc`: which document it was read of, which a reload with the same content changes)
-DIAGNOSTIC_FIELDS = ('viewport',)      # of a tree, for the table of units (A11-645): no walk reads them, so that two trees that differ in them alone are one tree to sweep
+DIAGNOSTIC_FIELDS = ('viewport', 'rooted')      # of a tree, for the table of units (A11-645) and for the sweep's record (A11-1064): no walk reads them, so that two trees that differ in them alone are one tree to sweep
 
 
 def tree_digest(snap):

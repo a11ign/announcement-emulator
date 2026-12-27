@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import frozen_pages as fp
 import page_ports
+import snapshot_homes
 import test_frozen_pages as fixtures
 
 BIND = '127.0.0.1'
@@ -332,6 +333,57 @@ class TheShellsOwnSteps(ShellSteps):
         while page_ports.is_held(BIND, self.port):
             self.assertLess(time.monotonic(), end, "the reading's server outlived every reading")
             time.sleep(0.1)
+
+
+class StandingServer(ShellSteps):
+    """A11-1059: the standing server, the real one over a home of its own and the homes a rounds file names."""
+    OTHER = 'production-exam-8'
+
+    def setUp(self):
+        super().setUp()
+        shared = os.path.dirname(self.home)
+        self.first, self.other = os.path.join(shared, 'frozen-pages'), os.path.join(shared, self.OTHER)
+        for home, name in ((self.first, 'first'), (self.other, 'other')):
+            archive = os.path.join(self.root, f'{name}.har'); fp.write_json(archive, fixtures.har())
+            fp.build(archive, os.path.join(home, 'snapshots', 'page-000'), f'{fixtures.PAGE}?home={name}')
+        self.other_port = free_block(1)
+        fp.write_json(os.path.join(self.other, 'serve.json'), {'bind': BIND, 'pages': [{'address': f'{fixtures.PAGE}?home=other', 'port': self.other_port}]})
+
+    def standing(self, patch=''):
+        rounds = os.path.join(self.root, 'rounds.txt')
+        with open(rounds, 'w') as f: f.write(f'results/a snapshots={FOLDER}\nresults/b snapshots={self.OTHER}\n')
+        code = (f'import sys; sys.path.insert(0, {HERE!r}); import frozen_pages as fp\n{patch}\n'
+                f'fp.serve({os.path.join(self.first, "snapshots")!r}, {BIND!r}, 0, {os.path.join(self.first, "serve.json")!r}, {rounds!r})')
+        process = subprocess.Popen([sys.executable, '-c', code], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, 'HOME': self.root})
+        self.addCleanup(self.end, process)
+        self.assertTrue(process.stdout.readline().startswith('ready 4 pages'))
+        return process
+
+    def test_a_reading_that_finds_every_home_up_starts_no_server(self):
+        server = self.standing()
+        listeners = lambda: [page_ports.listener_pid(BIND, port) for port in (self.port, self.port + 1, self.other_port)]
+        self.assertEqual(listeners(), [server.pid] * 3)
+        os.makedirs(os.path.join(self.root, 'out'))
+        result = self.shell('set -eu\nOUT="$ROOT/out"; HOME_DIR="$ROOT/loop"; PAGES="$ROOT/pages.json"\n' + self.function('give_way') + self.function('serve_extra_homes') + 'serve_extra_homes\necho served\n',
+                            EXTRA_HOMES=f'{FOLDER} {self.OTHER}')
+        self.assertEqual((result.returncode, result.stdout), (0, 'served\n'), result.stderr)
+        self.assertIn(f'{FOLDER} is borrowed, and left running', result.stderr)
+        self.assertEqual([name for home in (self.home, self.other) for name in ('serve.pid', page_ports.KEPT, 'serve.log') if os.path.exists(os.path.join(home, name))], [])
+        self.assertEqual(listeners(), [server.pid] * 3)
+
+    def test_the_standing_server_is_borrowed_though_it_answers_differently_and_the_path_is_named(self):
+        server = self.standing(patch="fp.CONTENT_SECURITY_POLICY = 'default-src *'")
+        began = time.monotonic()
+        state, identities = self.serve_home(wait=60)
+        self.assertEqual((state, {pid for pid, _ in identities.values()}), ('borrowed', {server.pid}))
+        self.assertLess(time.monotonic() - began, 30)
+        self.assertRegex(self.said.getvalue(), rf'it is the standing server, though port {self.port} answers GET /\S* differently from this working tree')
+
+    def test_a_server_is_not_taken_for_the_standing_one_by_a_serve_json_of_another_process(self):
+        self.serve(patch="fp.CONTENT_SECURITY_POLICY = 'default-src *'")
+        fp.write_json(os.path.join(self.home, 'serve.json'), {'bind': BIND, 'server': {'standing': True, 'pid': os.getpid()},
+                                                              'pages': [{'address': a, 'port': self.port + i} for i, a in enumerate(self.live)]})
+        with self.assertRaisesRegex(page_ports.Refused, 'differently'): self.serve_home()
 
 
 if __name__ == '__main__': unittest.main()

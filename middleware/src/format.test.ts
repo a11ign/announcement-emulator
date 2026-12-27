@@ -442,3 +442,10 @@ test("a sweep's row says how the reading of the page before it ended, and a reco
   assert.deepEqual(rows[0]!.readThrough, readThrough);
   assert.ok(!("readThrough" in rows[1]!));
 });
+
+test("what a load swept from a dialog says of the choice reaches its row (A11-1064)", () => {
+  const rooted = { seenBeforeKeys: false, outside: { headings: 2, landmarks: 1, links: 3, formFields: 0, lists: 1, graphics: 4 } };
+  const sweep: RuntimeRecord = { kind: "sweep", t: 1100, page: 1, url: "http://x/", trigger: "load", lists: {}, counts: {}, census: {}, keys: 0, notDelivered: 0, ms: 1, tree: { t: 1100, dialogOnly: true, rooted } };
+  const [row] = describe(w("t", 1000, 2000), [sweep], null).json.sweeps as { tree: unknown }[];
+  assert.deepEqual(row!.tree, { dialogOnly: true, rooted, atMs: 100 });
+});
