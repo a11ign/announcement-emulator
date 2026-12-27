@@ -31,7 +31,7 @@ def built(role, focusable=True, **fields):
 
 class TreeSource(unittest.TestCase):
     def test_an_element_that_takes_the_focus_carries_the_role_attribute_as_the_page_wrote_it(self):
-        for tag, role in (('button', 'button'), ('input', 'textField')):
+        for tag, role in (('button', 'button'), ('input', 'textField'), ('h1', 'heading')):
             tree = signup_with_role_on(tag, 'presentation')
             self.assertIn('presentation', [n.get('authorRole') for n in tree['nodes'] if n['role'] == role], tag)
 

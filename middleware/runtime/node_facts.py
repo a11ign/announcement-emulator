@@ -27,7 +27,8 @@ SET_LIKE = {'comboBoxSelect', 'descriptionList', 'docBibliography', 'feed', 'gro
 # the roles whose nodes carry the role attribute's words: those whose `xml-roles` the stand-in makes (emu/standin.py `XML_ROLES`), and those of the elements that can take the focus, which NVDA hides where the words
 # have `presentation` (emu/standin.py `PRESENTATION_ROLE`; a focusable <div> is a `genericContainer`)
 XML_ROLE_NODES = {'article', 'figure', 'region', 'switch', 'main', 'navigation', 'header', 'footer', 'banner', 'treeGrid', 'gridCell', 'complementary', 'contentInfo', 'form', 'search', 'tabPanel', 'dialog', 'alertDialog',
-                  'link', 'button', 'toggleButton', 'popUpButton', 'checkBox', 'radioButton', 'textField', 'searchBox', 'textFieldWithComboBox', 'comboBoxSelect', 'listBox', 'spinButton', 'slider', 'genericContainer'}
+                  'link', 'button', 'toggleButton', 'popUpButton', 'disclosureTriangle', 'disclosureTriangleGrouped', 'checkBox', 'radioButton', 'textField', 'searchBox', 'textFieldWithComboBox', 'comboBoxSelect', 'listBox', 'spinButton',
+                  'slider', 'date', 'dateTime', 'inputTime', 'colorWell', 'listBoxOption', 'menuItem', 'menuItemCheckBox', 'menuItemRadio', 'tab', 'treeItem', 'genericContainer', 'paragraph', 'heading', 'image', 'list', 'listItem'}
 ITEM_LIKE = {'article', 'comment', 'disclosureTriangle', 'disclosureTriangleGrouped', 'listItem', 'menuItem', 'menuItemRadio', 'tab', 'menuItemCheckBox', 'treeItem', 'listBoxOption', 'menuListOption', 'radioButton', 'term'}
 SET_TRANSPARENT = {'cell', 'details', 'labelText', 'layoutTableCell', 'layoutTableRow', 'listItem', 'genericContainer', 'gridCell', 'row', 'scrollView', 'unknown'}
 ITEMS_OF = {'feed': {'article'}, 'list': {'listItem'}, 'group': {'comment', 'listItem', 'menuItem', 'menuItemRadio', 'menuItemCheckBox', 'listBoxOption', 'treeItem'}, 'menu': {'menuItem', 'menuItemRadio', 'menuItemCheckBox'},
