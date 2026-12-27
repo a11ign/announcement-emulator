@@ -51,10 +51,14 @@ def stays_off_screen(trees, node, event):
 
     A frame's document is off the screen where its frame is (`in_a_frame_left_off_screen`, 18660), and a box right of a window that did not scroll sideways stays off whatever scrolled (`right_of_the_window`, 18539).
 
-    So is one that the page's own handlers moved out of such a box as it took the focus (`carriedAway`, page_script.py `LISTENER`; A11-931, 18633): the trees are read too late to show where it was then."""
+    So is one that the page's own handlers moved out of such a box as it took the focus (`carriedAway`, page_script.py `LISTENER`; A11-931, 18633): the trees are read too late to show where it was then.
+
+    A node that the page saw wholly outside the window at the frame after the focus (`outsideWindow`, page_script.py `LISTENER`; A11-1027) is off the screen where the tree before the move has it so, and the tree after it
+    where there is one, whatever else moved between them: a block that slid on beside it (18146), or a page that was scrolled as a tree was read (18705). Without the note the trees say as before."""
     if event.get('carriedAway'): return True
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
     if before is None: return False
+    if event.get('outsideWindow') and is_off(node_of(before, node['uid'])) and (after is None or is_off(node_of(after, node['uid']))): return True      # the page saw it outside (A11-1027), whatever else moved
     if event.get('shown') is False and node_of(before, node['uid']) is None:      # an element that arrived, and was not shown as it took the focus (A11-982, 18108)
         return shut_in(node) if after is None else arrived_off_screen(trees, after, node['uid'], event['t'])
     if after is None: return shut_in(node_of(before, node['uid']))      # no tree after the move (a click that ended the test): only a shut box is told without one (A11-791)
