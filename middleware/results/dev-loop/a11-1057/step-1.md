@@ -53,4 +53,4 @@ Units read, before (pass owner-12, `ce16e1a4af`) and after:
 * 18112: the same in 160 (346 of 347); 346 to 344 in 159, two form fields (one reading).
 * Guard page 18510: the same in 160; 130 to 105 in 159, 25 Tab stops out of order (one reading). Every other guard page was unchanged.
 
-The two differences are not the limit: nothing was killed. `main` took four prediction changes between the two readings (A11-1053 to A11-1056), and each side is one reading, so which of the two moved them was not determined.
+The two differences are not the limit: nothing was killed. The two readings are not of the same code: `main` merged many pull requests between them, prediction rules among them (A11-1053 to A11-1055), and each side is one reading. Whether those or the reading itself moved them was not determined.
