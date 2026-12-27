@@ -155,6 +155,41 @@ class BrowserThatFails(fixtures.Base):
         self.assertEqual([(p['address'], fj.local_problem(p)) for p in found], [(name, 'could not be read: no browser started') for name in 'ab'])
 
 
+@unittest.skipUnless(fixtures.NODE, 'no node on this machine')
+class PagesAtOnce(fixtures.Base):
+    """A11-1052: how many pages the checks run at once, and what a stopped run keeps."""
+    def node(self, program):
+        done = subprocess.run([fixtures.NODE, '--input-type=module', '-e', program, *('file://' + os.path.join(HERE, name) for name in ('frozen_join.mjs', 'page_answers.mjs'))], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def test_eight_pages_run_at_once_and_fewer_where_memory_is_short(self):
+        found = self.node('const { pagesAtOnce } = await import(process.argv[2]); console.log(JSON.stringify([64, 12, 4, 0].map((gib) => pagesAtOnce(gib * 1024 ** 3))));')
+        self.assertEqual(found, [8, 8, 2, 1])
+
+    def test_a_stopped_run_goes_on_and_a_walk_that_had_not_ended_is_read_once_more_alone(self):
+        found = self.node('''const { readPages } = await import(process.argv[1]);
+            const asked = [];
+            const late = { error: "the walk had not ended after 120 s (90 of 150 Tab stops)" };
+            const answers = { "u/slow": [late, { peakMb: 200 }], "u/stuck": [late, late], "u/new": [{ peakMb: 100 }] };
+            const saved = { done: { address: "done", url: "u/done", peakMb: 50 } };
+            let kept = 0;
+            const pages = ["done", "slow", "stuck", "new"].map((name) => ({ address: name, url: `u/${name}` }));
+            const found = await readPages(pages, saved, async (url) => { asked.push(url); return answers[url].shift(); }, () => { kept += 1; }, 2);
+            console.log(JSON.stringify({ asked, kept, found }));''')
+        self.assertEqual(found['asked'], ['u/slow', 'u/stuck', 'u/new', 'u/slow', 'u/stuck'])
+        self.assertEqual(found['kept'], 5)
+        self.assertEqual([(p['address'], p.get('peakMb'), 'error' in p) for p in found['found']], [('done', 50, False), ('slow', 200, False), ('stuck', None, True), ('new', 100, False)])
+
+    def test_answers_older_than_the_file_that_named_the_pages_are_not_used(self):
+        answers, source = self.write('answers.json', {'a': 1}), self.write('pages.json', {})
+        program = f'const {{ savedAnswers }} = await import(process.argv[2]); console.log(JSON.stringify(savedAnswers({json.dumps(answers)}, {json.dumps(source)})));'
+        os.utime(source, (1, 1))
+        self.assertEqual(self.node(program), {'a': 1})
+        os.utime(answers, (0, 0))
+        self.assertEqual(self.node(program), {})
+
+
 @unittest.skipUnless(fixtures.NODE and fixtures.playwright_project(), 'no project with @playwright/test on this machine (FROZEN_PROJECT names one)')
 class InABrowser(fixtures.Base):
     """frozen_join.mjs in a real Chromium, on pages that each do one thing the fleet loses a capture on."""

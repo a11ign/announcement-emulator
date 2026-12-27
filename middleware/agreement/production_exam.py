@@ -44,29 +44,36 @@ FIGURES_NOTE = 'A production exam\'s pages, not seen before it, saved once and s
 # What a browser shows of a password field: the inline script, so that it loads the Playwright of the directory it runs in, as frozen_record.mjs does.
 PASSWORD_FIELDS = r'''
 const { chromium } = require("@playwright/test");
-const [chrome, ...urls] = process.argv.slice(1);
+const fs = require("node:fs"), os = require("node:os");
+const [chrome, answers, ...urls] = process.argv.slice(1);
 (async () => {
   const browser = await chromium.launch({ executablePath: chrome });
-  const found = {};
+  const found = answers && fs.existsSync(answers) ? JSON.parse(fs.readFileSync(answers, "utf8")) : {};
+  const todo = urls.filter((url) => !(url in found));
   let next = 0;
   const worker = async () => {
-    for (let i = next++; i < urls.length; i = next++) {
+    for (let i = next++; i < todo.length; i = next++) {
       const context = await browser.newContext({ viewport: { width: __WIDTH__, height: __HEIGHT__ } });
       try {
         const page = await context.newPage();
-        await page.goto(urls[i], { waitUntil: "load", timeout: 45000 });
+        await page.goto(todo[i], { waitUntil: "load", timeout: 45000 });
         await page.waitForTimeout(3000);
-        found[urls[i]] = (await page.locator("input[type=password]:visible").count()) > 0;
+        found[todo[i]] = (await page.locator("input[type=password]:visible").count()) > 0;
       } catch (error) {
-        found[urls[i]] = null;
+        found[todo[i]] = null;
       } finally {
         await context.close();
       }
+      if (answers) {
+        fs.writeFileSync(`${answers}.partial`, JSON.stringify(found));
+        fs.renameSync(`${answers}.partial`, answers);
+      }
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  // it mostly waits for its page: 8 at once where memory allows, as page_answers.mjs gives the other checks
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(8, Math.floor(os.freemem() / (1.5 * 1024 ** 3)))) }, worker));
   await browser.close();
-  process.stdout.write(JSON.stringify(found));
+  process.stdout.write(JSON.stringify(Object.fromEntries(urls.map((url) => [url, found[url]]))));
 })();
 '''
 
@@ -134,8 +141,8 @@ def two_boxes(candidates, first, second):
 def answers(path): return {a['url']: a.get('final') for a in load(path)}
 
 
-def password_fields(addresses, chrome):
-    done = subprocess.run(['node', '-e', PASSWORD_FIELDS.replace('__WIDTH__', str(WINDOW[0])).replace('__HEIGHT__', str(WINDOW[1])), '--', chrome, *addresses], capture_output=True, text=True, timeout=900)
+def password_fields(addresses, chrome, answers=''):
+    done = subprocess.run(['node', '-e', PASSWORD_FIELDS.replace('__WIDTH__', str(WINDOW[0])).replace('__HEIGHT__', str(WINDOW[1])), '--', chrome, answers, *addresses], capture_output=True, text=True, timeout=900)
     if done.returncode: raise RuntimeError(done.stderr.strip()[-600:])
     return json.loads(done.stdout)
 
@@ -537,8 +544,11 @@ def candidates_command(a):
 
 def logins_command(a):
     addresses = [p['address'] for p in load(a.selection)['sample']]
-    found = password_fields(addresses, a.chrome)
+    answers = f'{a.out}.answers'
+    if os.path.exists(answers) and os.path.getmtime(answers) < os.path.getmtime(a.selection): os.remove(answers)      # of other pages
+    found = password_fields(addresses, a.chrome, answers)
     write_json(a.out, found)
+    if os.path.exists(answers): os.remove(answers)
     print(f'{sum(bool(v) for v in found.values())} of {len(addresses)} selected pages show a password field, {sum(v is None for v in found.values())} could not be loaded for the check')
 
 

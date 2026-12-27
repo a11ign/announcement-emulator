@@ -46,16 +46,20 @@ def local_problem(reading):
     return 'its memory could not be read' if peak is None else None
 
 
-def read_copies(pages):
-    """{address: what frozen_join.mjs saw} for each page given."""
+def read_copies(pages, answered, served_at):
+    """{address: what frozen_join.mjs saw} for each page given. `answered` is written as each page ends and holds what a stopped run had read, unless it is older than `served_at`, the server's file of these copies."""
+    if os.path.exists(answered) and os.path.getmtime(answered) < os.path.getmtime(served_at): os.remove(answered)
     with tempfile.TemporaryDirectory() as folder:
-        asked, answered = (os.path.join(folder, name) for name in ('pages.json', 'readings.json'))
+        asked = os.path.join(folder, 'pages.json')
         fp.write_json(asked, {'pages': pages})
+        os.utime(asked, (0, 0))                 # it is written anew by every run, so its age says nothing of the copies
         subprocess.run(['node', os.path.join(HERE, 'frozen_join.mjs'), asked, answered, '--memory-limit', str(LOCAL_LIMIT_MB)], check=True)
-        return {reading['address']: reading for reading in fp.load(answered)['pages']}
+    readings = {reading['address']: reading for reading in fp.load(answered)['pages']}
+    os.remove(answered)
+    return readings
 
 
-def local(served, checked=None, read=read_copies):
+def local(served, checked, read):
     """The verdict on every served copy, or on those `checked` kept."""
     pages = [p for p in served['pages'] if checked is None or p['address'] in checked['kept']]
     readings = read(pages)
@@ -133,7 +137,9 @@ def parser():
 
 def main(argv):
     a = parser().parse_args(argv)
-    if a.command == 'local': found = local(fp.load(a.served), fp.load(a.check) if a.check else None)
+    if a.command == 'local':
+        read = lambda pages: read_copies(pages, f'{a.out}.readings', a.served)
+        found = local(fp.load(a.served), fp.load(a.check) if a.check else None, read)
     else: found = fleet(a.records, fp.load(a.pages))
     fp.write_json(a.out, found)
     for page in found['dropped']: print(f'refused {page["address"]}: {page["reason"]}')

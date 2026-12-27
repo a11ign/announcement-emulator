@@ -2,10 +2,14 @@
 // locks scrolling or leaves fewer than ten tab stops outside it. A banner that leaves the page usable is not a wall. The rule is production-exam-5/rule.md; the lists are here.
 //
 //     node agreement/exam_page_check.mjs <chrome> <address>...                (the live pages, or the served copies: the same check on each)
-//     node agreement/exam_page_check.mjs --pages <pages.json> <chrome> [--field live|address]
+//     node agreement/exam_page_check.mjs --pages <pages.json> <chrome> [--field live|address] [--answers <file>]
+//
+// Pages run side by side, 8 where memory allows (page_answers.mjs). With --answers, each answer is written to that file as its page ends, and a page the file holds is not loaded again.
 //
 // Prints {address: {status, title, reasons: [...], ...}}. A page with no reasons passes. Only counts, a title and a verdict are written: no page text is kept (ADR 0047).
 import { readFileSync } from "node:fs";
+import { pooled } from "./frozen_record.mjs";
+import { pagesAtOnce, saveAnswers, savedAnswers } from "./page_answers.mjs";
 
 export const WINDOW = { width: 1920, height: 1009 };
 export const WALL_COVER = 0.5;       // the share of the window a consent layer covers
@@ -82,22 +86,24 @@ async function checkOne(browser, address) {
 
 async function main(argv) {
   const { chromium } = await import("@playwright/test");
-  let field = "address", file = null;
+  let field = "address", file = null, answers = null;
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--pages") file = argv[++i];
     else if (argv[i] === "--field") field = argv[++i];
+    else if (argv[i] === "--answers") answers = argv[++i];
     else rest.push(argv[i]);
   }
   const [chrome, ...given] = rest;
   const addresses = file ? JSON.parse(readFileSync(file, "utf8")).sample.map((p) => p[field]) : given;
   const browser = await chromium.launch({ executablePath: chrome });
-  const found = {};
-  let next = 0;
-  const worker = async () => { for (let i = next++; i < addresses.length; i = next++) found[addresses[i]] = await checkOne(browser, addresses[i]); };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  const found = savedAnswers(answers, file);
+  await pooled(addresses.filter((address) => !found[address]), pagesAtOnce(), async (address) => {
+    found[address] = await checkOne(browser, address);
+    saveAnswers(answers, found);
+  });
   await browser.close();
-  process.stdout.write(JSON.stringify(found, null, 1) + "\n");
+  process.stdout.write(JSON.stringify(Object.fromEntries(addresses.map((address) => [address, found[address]])), null, 1) + "\n");
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) await main(process.argv.slice(2));
