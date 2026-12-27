@@ -11,6 +11,8 @@ Both are Foresay's. Neither is the copy's or the scorer's.
 | 19133 | 6, Tab stops 21 to 26 | NVDA says `1 of 6` to `6 of 6`, Foresay no place | The page's six radios have no `name`, and Foresay grouped only named ones. Chromium compares form, tree scope, type and name, with no exception for an empty name |
 | 19110 | 6, links 0, 1, 2, 3, 6, 7 | Foresay says `same page`, NVDA does not | The links are in a dialog's buffer, whose root is the dialog and has no address |
 
+The trees of the `main` reading below (160) show the same: 19133's tree holds six radio buttons, none with a `posInSet`; 19110's dialog holds links to the document's address while the tree is still rooted at the document, which the sweep replaces with the dialog.
+
 19110 is not the frozen copy's address: on the same page NVDA and Foresay both say `same page` at Tab stops 1 and 21, outside the dialog. The markup (`href="#"`, radios with no `name`) and the NVDA and Chromium source lines were traced by the planning run; the worker read the units and did not read the markup again.
 
 ## Readings
@@ -33,4 +35,4 @@ Rule 2 alone on the development set: 18515, the one page of `owner-12` read from
 
 ## What the snapshot cannot say
 
-The plan keyed a radio's group on the nearest shadow root above it. A DOMSnapshot has no node for a shadow root: every node of a shadow tree carries `shadowRootType` and hangs on the host (read with Chromium 160.0.8195.19). So the scope is the first unmarked node above, the outermost host. Radios of shadow trees nested under one host are not told apart.
+The plan keyed a radio's group on the nearest shadow root above it. A DOMSnapshot has no node for a shadow root: every node of a shadow tree carries `shadowRootType` and hangs on the host (read with Chromium 160.0.8195.19). So the scope is the first unmarked node above, the outermost host. Radios of shadow trees nested under one host are not told apart, and no capture request is added for them (the ticket's Decisions, 2026-12-27). A page that shows such trees would be a ticket of its own.
