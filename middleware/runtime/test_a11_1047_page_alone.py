@@ -2,12 +2,14 @@
 
 The first class needs nothing but Python. The last makes a recording of two small pages, the first of which leaves what it can behind it (a language, a list level, a table cell, keys pressed), and replays it
 whole and page by page through NVDA's source, where it is installed: it fails when a page's answer depends on the page before it."""
-import json, os, pathlib, subprocess, sys, tempfile, unittest
+import json, os, pathlib, subprocess, sys, tempfile, types, unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import page_rows, replay
 from test_a11_1024_page_speech_state import SCRIPT as TREES
+from test_a11_970_cut_recording import Predictor as StandIn
 from test_replay import DOWNLOADS, HAVE, PYTHON
 
 
@@ -53,11 +55,47 @@ class Cutting(unittest.TestCase):
         one, _ = cuts(READY, snap(0, 18001), again, snap(0, 18002), closed(0))
         self.assertEqual(one.lines[-2:], [again, page_rows.DRAIN])
 
+    def test_what_a_closed_page_sends_once_the_next_has_begun_is_its_own(self):
+        late = snap(0, 18001, seq=3)
+        one, two, three = cuts(snap(0, 18001), closed(0), snap(1, 18002, seq=2), late, closed(1), snap(2, 18003, seq=4), closed(2))
+        self.assertEqual(one.lines[-2:], [late, page_rows.DRAIN])
+        self.assertNotIn(late, two.lines + three.lines)
+
+    def test_a_page_is_filed_under_its_own_address_and_not_a_frames(self):
+        frame = row('page', arrived=1, body={'e': 'focusin', 'url': 'http://frame:19999/', 'pageUrl': 'http://h:18001/a', 'page': 0})
+        self.assertEqual([cut.ports for cut in cuts(frame, closed(0))], [(18001,)])
+
+    def test_a_cut_whose_first_two_trees_came_the_other_way_round_says_the_lower_number(self):
+        swapped, ordered = cuts(snap(0, 18001, seq=6), snap(0, 18001, seq=5), closed(0), snap(1, 18002, seq=7), closed(1))
+        self.assertEqual(json.loads(swapped.lines[0]), {'k': 'meta', 'v': 2, 'firstSeq': 5})
+        self.assertEqual(ordered.lines[0], META)
+
     def test_a_recording_that_ends_early_has_no_cut_of_a_page_that_was_open(self):
         self.assertEqual([cut.pages for cut in cuts(snap(0, 18001), closed(0), snap(1, 18002))], [(0,)])
 
     def test_a_recording_without_the_runtimes_inputs_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'meta'): list(page_rows.cuts([snap(0, 18001)]))
+
+
+class Replaying(unittest.TestCase):
+    """`replay.py` over a cut, with A11-970's stand-in for the predictor."""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup); self.path = os.path.join(folder.name, 'r.jsonl')
+        fake = types.ModuleType('predictor.predictor'); fake.Predictor = StandIn
+        patch = mock.patch.dict(sys.modules, {'predictor.predictor': fake}); patch.start(); self.addCleanup(patch.stop)
+
+    def saw(self, number, *rows):
+        with open(self.path, 'wb') as f: f.write(b'\n'.join([META, *rows, DRAINED]) + b'\n')
+        return [(record['saw'], record.get('page')) for record in replay.replay_page(self.path, number, sweeps=False)[0]]
+
+    def test_a_page_alone_is_told_its_own_rows_and_no_others(self):
+        self.assertEqual(self.saw(1, snap(0, 18001), closed(0), snap(1, 18002, seq=2), closed(1)), [('snap', 1), ('closed', 1), ('finish', None)])
+
+    def test_two_trees_that_came_the_other_way_round_are_both_read(self):
+        self.assertEqual([what for what, _ in self.saw(0, snap(0, 18001, seq=6), snap(0, 18001, seq=5), closed(0))], ['snap', 'snap', 'closed', 'finish'])
+
+    def test_a_page_the_recording_does_not_hold_is_refused(self):
+        with self.assertRaisesRegex(ValueError, 'no whole page 7'): self.saw(7, snap(0, 18001), closed(0))
 
 
 # Two pages, each read, then focused on and typed on. The first leaves behind it what NVDA remembers: German, a list level and a table cell.

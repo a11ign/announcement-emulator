@@ -259,6 +259,13 @@ class Memory(Host):
             self.assertEqual(running.returncode, 0, out + err)
         self.assertEqual(len(self.replays()), 2)
 
+    def test_the_list_of_cuts_outlives_the_runs_tidying(self):
+        with mock.patch.dict(os.environ, self.environ(**{cr.BUDGETED: '1'}), clear=True), mock.patch.object(cr, 'tidy') as tidy, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cr.main([self.base, self.other, '--recordings', 'pass-1']), 0)
+        kept = {name.split('.')[0] for name in os.listdir(self.store) if name.endswith('.cuts')}
+        self.assertEqual(len(kept), 2)
+        self.assertLessEqual(kept, tidy.call_args.args[1])
+
     def test_the_page_with_the_most_rows_is_replayed_first(self):
         self.rows(self.recordings[18001], [{'k': 'meta'}, {'k': 'ready', 'body': {'t': 18001}}, {'k': 'snap', 'body': {'page': 0, 't': 18001, 'url': ADDRESS.format(18001), 'text': ''.join(map(str, range(999)))}}, {'k': 'drained', 'id': 1}])
         self.assertEnds(0, self.compare(env={cr.BUDGETED: '1', 'ATOMAUT_BUDGET_JOBS': '1', 'PATH': '/usr/bin:/bin'}))
@@ -399,6 +406,17 @@ class What(Host):
             self.assertEqual([r.ports for r in cr.recordings_of(['pass-1:18001'])], [(18001,)])
             self.assertEqual([r.ports for r in cr.recordings_of([self.pass_])], [(18002,), (18001,)])
 
+    def test_of_a_recording_with_several_pages_only_the_one_asked_for_is_replayed(self):
+        path = self.recordings[18001]
+        self.rows(path, [{'k': 'meta'}, {'k': 'ready', 'body': {'t': 18001}}, *({'k': kind, 'body': {'page': page, 't': 18001, 'url': ADDRESS.format(port), **more}}
+                  for page, port in ((0, 18001), (1, 18003)) for kind, more in (('snap', {}), ('page', {'e': 'closed'}))), {'k': 'drained', 'id': 1}])
+        walked = [{'title': rp.WALK + ADDRESS.format(port), 'tests': [{'results': [{'parallelIndex': 0}]}]} for port in (18001, 18003)]
+        rp.loop.write_json(os.path.join(os.path.dirname(path), 'report.json'), {'suites': [{'specs': walked}]})
+        done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001'], capture_output=True, text=True, env=self.environ())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('pages-18001 ports 18001: same', done.stdout)
+        self.assertIn('pages: 1; answers: 0 remembered, 1 replayed', done.stdout)
+
     def test_a_difference_names_the_units_by_port_with_no_address_and_no_page_text(self):
         self.behave(self.other, links=['one', 'inserted', 'two', 'three'], said=', and more', ends='tail')
         out = self.assertEnds(1, self.compare())
@@ -424,6 +442,20 @@ class What(Host):
         self.assertEqual(status, 2, out + err)
         self.assertIn('pages-18001 ports 18001', err)
         self.assertEqual(self.replays(), [])
+
+    def test_a_page_a_recording_did_not_read_to_its_end_is_named_and_a_run_with_no_whole_page_is_refused(self):
+        def killed(port): self.rows(self.recordings[port], [{'k': 'meta'}, {'k': 'ready', 'body': {'t': port}}, {'k': 'snap', 'body': {'page': 0, 't': port, 'url': ADDRESS.format(port)}}])      # no drain, and its page was open
+        killed(18001)
+        out = self.assertEnds(0, self.compare())
+        self.assertIn('left out, no whole page in the recording: 160.0.8195.19 pass-1 pages-18001 ports 18001\n', out)
+        self.assertIn('1 same, 0 different, 0 failed; pages: 1;', out)
+        killed(18002)
+        status, out, err = self.compare()
+        self.assertEqual(status, 2, out + err)
+        self.assertIn('there is no whole page to replay', err)
+        named = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001'], capture_output=True, text=True, env=self.environ())
+        self.assertEqual(named.returncode, 2, named.stdout + named.stderr)
+        self.assertIn('hold no whole page on port 18001', named.stderr)
 
     def test_a_page_no_recording_holds_and_a_side_that_is_neither_folder_nor_commit_are_refused(self):
         for args in (('--recordings', 'pass-1:18099'),):
