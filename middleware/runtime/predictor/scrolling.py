@@ -206,11 +206,33 @@ def elements_under(tree, banner):
     return {node['backendId'] for node in subtree_of(tree, banner['ix']) if node['role'] in roles and node['uid'] in read and 'backendId' in node}
 
 
+def banners_of(tree):
+    """The banners of a tree, by `backendId`."""
+    return {node['backendId']: node for node in tree['nodes'] if node['role'] == 'banner' and 'backendId' in node}
+
+
+def further_swapped(old, tree, than):
+    """Whether a banner of `tree` has been swapped further from `old`'s than the one of `than`: it keeps fewer of the elements (`elements_under`) of `old`'s, over the banners all three have (A11-1023, 18128). A tree read
+    in the middle of a swap has the old header still, or both, however far down it was read. A tree whose banners draw no element that `old`'s lack has swapped nothing, as one that has emptied its header has not, and
+    one with none of `old`'s banners neither."""
+    of_old, here, there = banners_of(old), banners_of(tree), banners_of(than)
+    if not any(elements_under(tree, here[number]) - elements_under(old, of_old[number]) for number in of_old.keys() & here.keys()): return False
+    if not of_old.keys() & there.keys(): return True
+    def kept(banners, of): return sum(len(elements_under(old, of_old[number]) & elements_under(of, banners[number])) for number in of_old.keys() & here.keys() & there.keys())
+    return kept(here, tree) < kept(there, than)
+
+
+def tree_of_the_redrawn_banner(snap, low, passed):
+    """The scrolled tree that `redrawn_banner` takes the banner of: `passed`, where it too was read further down `snap`'s document and its banner is swapped further than `low`'s (`further_swapped`), else `low`. A `low` with none of `snap`'s banners is taken too: the page has removed the header that far down."""
+    if passed is None or not banners_of(snap).keys() & banners_of(low).keys() or scrolled_to(passed) <= scrolled_to(snap) or passed['nodes'][0]['uid'] != snap['nodes'][0]['uid']: return low
+    return passed if further_swapped(snap, passed, low) else low
+
+
 def redrawn_in(snap, low, removed):
     """(the banner of `snap`, the same element of `low`) for the first banner in which the scroll both drops and draws an element (`elements_under`), else None. A banner that only gains elements is left to
     `with_what_scrolling_shows` (18627). Not one in which what `low` draws has been removed by the page since (`removed`, `removed_by_the_page`): `low` then holds the older banner, and no scroll redrew it. Nor one
     whose other holds an element `snap` has outside it, which would be listed twice."""
-    low_banners = {node['backendId']: node for node in low['nodes'] if node['role'] == 'banner' and 'backendId' in node}
+    low_banners = banners_of(low)
     for banner in snap['nodes']:
         there = low_banners.get(banner.get('backendId'))
         if there is None: continue
