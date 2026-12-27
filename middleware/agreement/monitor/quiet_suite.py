@@ -14,7 +14,7 @@ def main(options):
     with tempfile.TemporaryDirectory() as home:
         settings = os.path.join(home, '.config', 'a11ign', 'foresay-monitor.json')
         os.makedirs(os.path.dirname(settings))
-        with open(settings, 'w', encoding='utf-8') as f: json.dump(stand_in.config(), f)
+        with open(settings, 'w', encoding='utf-8') as f: json.dump(stand_in.config(address='http://127.0.0.1'), f)      # with no address a settings file sends nothing
         env = {k: v for k, v in os.environ.items() if not k.startswith('FORESAY_')}
         status = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', AGREEMENT, '-t', AGREEMENT, '-p', 'test_*.py', *options], env={**env, 'HOME': home}).returncode
     stand_in.close()

@@ -25,7 +25,7 @@ class Quiet(unittest.TestCase):
         with tempfile.TemporaryDirectory() as home:
             settings = os.path.join(home, '.config', 'a11ign', 'foresay-monitor.json')
             os.makedirs(os.path.dirname(settings))
-            with open(settings, 'w', encoding='utf-8') as f: json.dump(stand_in.config(), f)
+            with open(settings, 'w', encoding='utf-8') as f: json.dump(stand_in.config(address='http://127.0.0.1'), f)      # with no address a settings file sends nothing
             done = subprocess.run(['sh', '-c', f'HERE="{AGREEMENT}"; . "$HERE/pass_scope.sh"; monitor_pass; echo "events=$FORESAY_EVENTS"'], capture_output=True, text=True, timeout=60, env={**os.environ, 'HOME': home})
             self.assertEqual((done.returncode, done.stdout), (0, 'events=\n'), done.stderr)
             self.assertFalse(os.path.exists(os.path.join(home, '.local', 'share', 'a11ign')))

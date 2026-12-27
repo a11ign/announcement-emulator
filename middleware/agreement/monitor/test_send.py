@@ -334,6 +334,7 @@ class Reasons(Reading):
         write(os.path.join(self.home, 'state.json'), json.dumps({'lost': {'figure': 3, 'line': 2}, 'errors': {'page-failed': 4}}))
         self.rounds()
         self.assertEqual((self.lost(), self.latest('foresay_errors_total', kind='page-failed')), ({}, 4))
+        self.assertEqual(json.loads(read(os.path.join(self.home, 'state.json')))['lost'], {})
 
     def test_the_log_is_renamed_past_its_bound_and_one_that_cannot_be_written_is_ignored(self):
         path = os.path.join(self.home, 'sender.log')
