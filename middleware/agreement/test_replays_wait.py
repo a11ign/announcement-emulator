@@ -121,8 +121,9 @@ class ANewReplay(Held):
         self.assertNotEqual(subprocess.run(['flock', '-n', self.lock(), 'true']).returncode, 0)
         self.goes_on()
 
-    def replay_pass(self, *args):
-        write(os.path.join(self.d, 'bin', 'atomaut'), f'#!/bin/sh\necho "$*" >> "{self.asked}"\n')
+    def replay_pass(self, *args, atomaut=None):
+        # written before the script starts: one rewritten while it runs can be "Text file busy"
+        write(os.path.join(self.d, 'bin', 'atomaut'), atomaut or f'#!/bin/sh\necho "$*" >> "{self.asked}"\n')
         running = subprocess.Popen(['sh', os.path.join(HERE, 'replay_pass.sh'), os.path.join(self.d, 'out'), '--only', '18001', *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.environ())
         self.addCleanup(running.kill)
         return running
@@ -141,8 +142,8 @@ class ANewReplay(Held):
 
     def test_recordings_that_are_not_there_are_refused_without_waiting(self):
         self.reading('out', '--full', 'why')
-        running = self.replay_pass('--recordings', os.path.join(self.d, 'mistyped'))
-        write(os.path.join(self.d, 'bin', 'atomaut'), '#!/bin/sh\nshift 2; while [ "$1" != -- ]; do shift; done; shift; exec "$@"\n')
+        runs_it = '#!/bin/sh\nshift 2; while [ "$1" != -- ]; do shift; done; shift; exec "$@"\n'
+        running = self.replay_pass('--recordings', os.path.join(self.d, 'mistyped'), atomaut=runs_it)
         _, err = running.communicate(timeout=LONG)
         self.assertEqual(running.returncode, 2, err)
         self.assertIn('no recordings at', err)
