@@ -7,7 +7,7 @@ from NVDA's pinned commit (pins.env NVDA_REV) source/oleacc.py (ROLE_SYSTEM_*, S
 follows (PORTED) are those of the builds recorded there, it records the build under `builds`. Otherwise it writes nothing, prints what differs and exits 1.
 
 middleware/bundle/test_build_tables.py fails on a build that is listed or read and is not recorded."""
-import ast, base64, hashlib, json, pathlib, re, sys, tempfile, urllib.request
+import ast, base64, hashlib, json, pathlib, re, sys, urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TABLES = REPO / 'emu/tables.json'
@@ -127,25 +127,21 @@ def problems(doc, needed):
     current = sha(serialized(tables_of(doc)))
     out += [f'Chromium {b} was proven for other tables than tables.json holds (was it edited by hand?)' for b, e in sorted(builds.items()) if e['tables'] != current]
     for name in PORTED:
-        if len({e['ported'].get(name) for e in builds.values()}) > 1 or any(name not in e['ported'] for e in builds.values()):
-            out.append(f'the builds do not have one AXPlatformNodeWin::{name}(): {", ".join(f"{b} {str(e["ported"].get(name))[:8]}" for b, e in sorted(builds.items()))}')
+        hashes = {b: e['ported'].get(name, 'none') for b, e in sorted(builds.items())}
+        if len(set(hashes.values())) > 1 or 'none' in hashes.values():
+            out.append(f'the builds do not have one AXPlatformNodeWin::{name}(): ' + ', '.join(f'{b} {h[:8]}' for b, h in hashes.items()))
     return out
 
 
-def download(url, to):
-    with urllib.request.urlopen(url, timeout=60) as response: to.write_bytes(response.read())
-    return to
+def download(url):
+    with urllib.request.urlopen(url, timeout=60) as response: return response.read()
 
 
-def sources(build, folder):
-    """The text of the three sources of `build`, downloaded into `folder`."""
-    out = []
-    for p in CHROMIUM_SOURCES:
-        got = download(f'https://chromium.googlesource.com/chromium/src/+/refs/tags/{build}/{p}?format=TEXT', folder / pathlib.Path(p).name)
-        out.append(base64.b64decode(got.read_bytes()).decode())
+def sources(build):
+    """The text of the three sources of `build`: (ax_platform_node_win.cc, ia2_api_all.idl, oleacc.py)."""
+    chromium = [base64.b64decode(download(f'https://chromium.googlesource.com/chromium/src/+/refs/tags/{build}/{p}?format=TEXT')).decode() for p in CHROMIUM_SOURCES]
     rev = re.search(r'^NVDA_REV=(\w+)', (REPO / 'pins.env').read_text(), re.M).group(1)
-    out.append(download(f'https://raw.githubusercontent.com/nvaccess/nvda/{rev}/source/oleacc.py', folder / 'oleacc.py').read_text(encoding='utf-8-sig'))
-    return out
+    return (*chromium, download(f'https://raw.githubusercontent.com/nvaccess/nvda/{rev}/source/oleacc.py').decode('utf-8-sig'))
 
 
 def main(argv):
@@ -153,8 +149,7 @@ def main(argv):
         print('usage: python3 emu/gen_tables.py add <chromium build, such as 160.0.8195.19>', file=sys.stderr)
         return 2
     build = argv[1]
-    with tempfile.TemporaryDirectory() as folder:
-        differences = add(build, *sources(build, pathlib.Path(folder)))
+    differences = add(build, *sources(build))
     if differences:
         print(f'Chromium {build} is NOT added, and nothing was written:', *differences, sep='\n  ')
         return 1
