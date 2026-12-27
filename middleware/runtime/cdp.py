@@ -61,7 +61,7 @@ def browser_build(version):
     return found.group(1) if found else None
 
 
-FOCUS_NOTES = {'carried': 'carriedAway', 'outside': 'outsideWindow', 'nextOutside': 'nextOutside', 'cut': 'cutOff'}      # a note of the page's on an earlier `focusin` of it (LISTENER): the field it sets on that event, to the note's `names` where it has them, else True
+FOCUS_NOTES = {'carried': 'carriedAway', 'outside': 'outsideWindow', 'nextOutside': 'nextOutside', 'cut': 'cutOff', 'scrolled': 'scrolledTo'}      # a note of the page's on an earlier `focusin` of it (LISTENER): the field it sets on that event, to the note's `names` where it has them, else True
 
 class Cdp(FrameListening, Devtools):
     """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser that `finder` connects to (`own_browser.OwnBrowser`, or `devtools.AtPort`). Reconnects when the browser is launched again (a Playwright worker is restarted).
