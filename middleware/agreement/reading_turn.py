@@ -6,6 +6,7 @@ slots; the exam's readings take both, slot 1 first. Two readings never share a D
 
     python3 reading_turn.py holder <lock>...                                               who holds the locks, in words
     python3 reading_turn.py held <lock>...                                                 exit 0 when any of them is held
+    python3 reading_turn.py mine <lock>                                                    exit 0 when the process $DEV_LOOP_TURN_HELD names holds both slots (A11-1057)
     python3 reading_turn.py beside <lock>                                                  prints the shards left for a second reading; exit 1 when none may start beside slot 1's holder
     python3 reading_turn.py promote <pid> <shards>                                         (slot 2's reading) waits for slot 1 on descriptor 9, writes <pid> <shards> there and lets slot 2 (descriptor 8) go
     python3 reading_turn.py jobs                                                           the most jobs a reading takes (WORKERS, SHARDS)
@@ -32,10 +33,15 @@ HOME_LOCK = 'reading.lock'
 # set for every command started from here, so that dev_loop.sh never starts itself through this again (A11-740 was such a loop). WAITS: this script stays above the command, which ends with LOST_TURN; ONCE: nothing does
 STARTED = 'DEV_LOOP_TURN'
 WAITS, ONCE = 'waits', 'once'
+# A11-1057: the PID of a process that holds both slots and starts readings one after another inside that turn (capacity.py). Its readings neither wait for the slots nor take them
+TURN_HELD = 'DEV_LOOP_TURN_HELD'
 # what says that the caller holds a lease already (`atomaut budget run` sets the first two; the third is its older name's)
 IN_A_LEASE = ('ATOMAUT_BUDGET_RUN', 'ATOMAUT_BUDGET_JOBS', 'AGENT_ORG_BUDGET_JOBS')
 LEASE_NAME = 'foresay-reading'      # one for every ticket: the board learns what a command takes by its name
 MOST_JOBS = 8
+# A11-1057: DEV_LOOP_COPIES=<n> (dev_loop.sh) reads in more than that, to measure it. The lease then asks for what the 24 pages of the 2026-12-23 measurement held, not --copy-mib to each copy, which no idle host would
+# hold for 16: {copies: MiB}, from the largest peak each of the 8, 12 and 16 largest pages had (9.2, 13.0 and 16.7 GB)
+PEAKS_MIB = {8: 9421, 12: 13312, 16: 17101}
 UNKNOWN = 'a reading whose holder is unknown'
 COMMAND_LETTERS = 80
 PR_SET_PDEATHSIG = 1
@@ -72,6 +78,14 @@ def every_slot(lock):
         else: yield True
 
 
+def turn_held(lock):
+    """Whether the process DEV_LOOP_TURN_HELD names has both slots."""
+    pid = os.environ.get(TURN_HELD, '')
+    if not pid.isdigit(): return False
+    try: return all(holds(int(pid), (status.st_dev, status.st_ino)) for status in map(os.stat, (lock, second_of(lock))))
+    except OSError: return False      # no such process, or no lock file
+
+
 def room_beside(lock):
     """The shards a second reading may take beside slot 1's holder. 0 where none may start: the file does not hold the PID of a process that has the lock, and its shards."""
     if READINGS_AT_ONCE < 2 or (os.path.exists(wanted_of(lock)) and is_held(wanted_of(lock))): return 0
@@ -88,6 +102,7 @@ def in_the_way(lock, home, alone=False):
     """The held locks that keep a reading in `home` from starting now; none where it may start. `alone`: it may not read beside another."""
     home_lock = os.path.join(home, HOME_LOCK)
     held = [path for path in (home_lock, lock, second_of(lock)) if is_held(path)]
+    if turn_held(lock): return [path for path in held if path == home_lock]
     if alone or home_lock in held: return held
     if second_of(lock) not in held and (lock not in held or room_beside(lock)): return []
     return held      # slot 2 alone held: its reading is about to take slot 1 (`promote`), and is waited for
@@ -145,14 +160,14 @@ def holders(locks):
 
 
 def read_alone():
-    """(the PID, the words) of the full pass or exam that holds slot 1, or None: what replays wait for (A11-1036). Only a holder whose command line says it is one counts, so that whatever a dead reading left with the lock
+    """(the PID, the words) of the full pass, exam or measurement of copies that holds slot 1, or None: what replays wait for (A11-1036). Only a holder whose command line says it is one counts, so that whatever a dead reading left with the lock
     holds nothing up. It never takes the lock, as `is_held` does for a moment: that could cost a reading its turn."""
     try:
         pid = holder_pid(os.path.expanduser(SHARED_LOCK))
         if not pid: return None
         words = read(f'{PROC}/{pid}/cmdline').split('\0')
         names = {os.path.basename(word) for word in words}
-        if 'production_exam.sh' in names or ('dev_loop.sh' in names and '--full' in words): return pid, describe(pid)
+        if {'production_exam.sh', 'capacity.py'} & names or ('dev_loop.sh' in names and '--full' in words): return pid, describe(pid)
     except (OSError, ValueError, IndexError): pass      # no lock file, or a holder that ended while it was looked at
     return None
 
@@ -210,8 +225,20 @@ def wait_for_turn(lock, home, limit, waited, alone):
     return time.monotonic() - began
 
 
+def copies_asked():
+    """The copies DEV_LOOP_COPIES asks for, or 0. dev_loop.sh has checked what it says."""
+    return int(os.environ.get('DEV_LOOP_COPIES') or 0)
+
+
+def memory_to_ask(jobs, copy_mib):
+    """The MiB of the lease: a copy's to each job, or for DEV_LOOP_COPIES what the pages of the next measured size held, however many jobs the board is asked for."""
+    copies = copies_asked()
+    return next(mib for size, mib in PEAKS_MIB.items() if copies <= size) if copies else jobs * copy_mib
+
+
 def jobs_to_ask():
-    """8, or fewer where SHARDS, else WORKERS, takes fewer: as dev_loop.sh's choose_shards, where SHARDS overrides. SHARDS=1 names the batch path, not a number of jobs, and leaves it to WORKERS."""
+    """DEV_LOOP_COPIES where set, else 8, or fewer where SHARDS, else WORKERS, takes fewer: as dev_loop.sh's choose_shards, where SHARDS overrides. SHARDS=1 names the batch path, not a number of jobs, and leaves it to WORKERS."""
+    if copies_asked(): return copies_asked()
     shards = os.environ.get('SHARDS', '')
     asked = shards if shards not in ('', '1') else os.environ.get('WORKERS', '')
     return min(MOST_JOBS, int(asked)) if asked.isdigit() and int(asked) > 0 else MOST_JOBS
@@ -263,13 +290,13 @@ def start(lock, home, wait, min_jobs, copy_mib, pages, command, alone=False):
             return NOT_YOURS
         hand_over(command)
     atomaut = shutil.which('atomaut')
-    jobs = min(jobs_to_ask(), pages or MOST_JOBS)      # one job to a shard, and no shard without a page
+    jobs = min(jobs_to_ask(), pages or jobs_to_ask())      # one job to a shard, and no shard without a page
     waited = 0
     while True:
         with wanting_alone(lock, alone): waited = wait_for_turn(lock, home, wait, waited, alone)
         if not atomaut and not wait: hand_over(command)      # CI, another host: no lease, and no second wait to stay for
-        asked = min(jobs, room_beside(lock)) if is_held(lock) else jobs      # beside another reading, no more than it leaves
-        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={asked}', f'--min-jobs={min(min_jobs, asked)}', f'--memory={asked * copy_mib}M', '--'] if atomaut else []
+        asked = min(jobs, room_beside(lock)) if is_held(lock) and not turn_held(lock) else jobs      # beside another reading, no more than it leaves
+        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={asked}', f'--min-jobs={min(min_jobs, asked)}', f'--memory={memory_to_ask(asked, copy_mib)}M', '--'] if atomaut else []
         status = run_child([*lease, *command])
         if status not in (LOST_TURN, NEEDS_ALONE): return status
         alone = alone or status == NEEDS_ALONE
@@ -280,6 +307,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0]); sub = ap.add_subparsers(dest='verb', required=True)
     for verb in ('holder', 'held'): sub.add_parser(verb).add_argument('locks', nargs='+')
     sub.add_parser('beside').add_argument('lock')
+    sub.add_parser('mine').add_argument('lock')
     m = sub.add_parser('promote'); m.add_argument('pid', type=int); m.add_argument('shards', type=int)
     sub.add_parser('jobs')
     sub.add_parser('wait').add_argument('who')
@@ -289,6 +317,7 @@ def main(argv):
         print(holders(a.locks)[1])
         return 0
     if a.verb == 'held': return 0 if any(map(is_held, a.locks)) else 1
+    if a.verb == 'mine': return 0 if turn_held(a.lock) else 1
     if a.verb == 'beside':
         left = room_beside(a.lock)
         print(left)

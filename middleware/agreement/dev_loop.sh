@@ -80,6 +80,11 @@ read_arguments "$@"
 [ -n "$ONLY" ] || [ -z "$BEFORE" ] || refused "--before is for --only: the whole set is judged by dev_loop.py keep"
 [ -z "$RECORD" ] || [ -z "$SCORE_ONLY" ] || refused "--record is for a pass that reads (a score-only pass has no runtime to record)"
 [ -z "$WAIT" ] || [ -z "$SCORE_ONLY" ] || refused "--wait is for a pass that reads: a score-only pass takes no turn"
+# A11-1057: DEV_LOOP_COPIES=<8 to 16> reads in that many copies, whatever the lease and MemoryHigh would lower it to, to measure what more copies give (capacity.py). Each copy keeps its own limit.
+COPIES="${DEV_LOOP_COPIES:-}"
+case "$COPIES" in ''|8|9|1[0-6]) ;; *) refused "DEV_LOOP_COPIES is 8 to 16, not $COPIES" ;; esac
+[ -z "$COPIES" ] || [ -n "$ONLY" ] || refused "DEV_LOOP_COPIES is for --only: a full pass is read in at most 8"
+[ -z "$COPIES" ] || [ -z "${SHARDS:-}${WORKERS:-}" ] || refused "DEV_LOOP_COPIES says how many copies: give no SHARDS or WORKERS beside it"
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
 # The run always starts itself in a scope of its own: the caller's control group, however it is limited, is not the run's. Inside it (--in-scope) the kernel is asked whether it is held so, and a scope that is
@@ -98,6 +103,7 @@ held() {
 }
 # whether this reading may only run alone
 ALONE="$FULL_ASKED"
+[ -z "$COPIES" ] || ALONE=1
 [ -n "$SCORE_ONLY" ] || sh "$HERE/frozen_pages.sh" serving || ALONE=1
 # the turn comes before the lease (A11-947): reading_turn.py waits for the lock, then starts this script again under a lease (DEV_LOOP_TURN says it was)
 if [ -z "$IN_SCOPE" ] && [ -z "$SCORE_ONLY" ] && [ -z "${DEV_LOOP_TURN:-}" ]; then
@@ -174,6 +180,7 @@ done < "$MW/results/dev-loop/rounds.txt"
 SLOT=""; PROMOTER=""; ROOM=""
 # the most shards this reading takes: what WORKERS or SHARDS and the lease allow, and no more than the pages of --only
 most_shards() {
+  [ -z "$COPIES" ] || { echo "$COPIES"; return 0; }
   n="$(python3 "$HERE/reading_turn.py" jobs)" || return 1
   [ -z "${ATOMAUT_BUDGET_JOBS:-}" ] || [ "$ATOMAUT_BUDGET_JOBS" -ge "$n" ] || n="$ATOMAUT_BUDGET_JOBS"
   if [ -n "$ASKED" ]; then pages=$(echo "$ASKED${GUARD:+,$GUARD}" | tr ',' '\n' | sort -u | wc -l); [ "$pages" -ge "$n" ] || n="$pages"; fi
@@ -184,6 +191,7 @@ take_turn() {
   exec 7>> "$HOME_DIR/reading.lock"; flock -n 7 || return 1
   exec 9>> "$LOCK"      # appended to: opening it empties nothing that a holder wrote
   shards="$(most_shards)" || return 1
+  ! python3 "$HERE/reading_turn.py" mine "$LOCK" || return 0      # A11-1057: inside the turn capacity.py holds: no slot is taken, and SLOT stays empty
   if flock -n 9; then
     flock -n "$LOCK2" true || return 1      # slot 2's reading is about to take this one
     echo "$$ $shards" > "$LOCK"; SLOT=1; return 0
@@ -333,6 +341,10 @@ pick_workers() {
 # Unset with no budget: 1, the batch path. It sets SHARDS and SHARDS_FROM (what the opening line says).
 choose_shards() {
   SHORT_LEASE=""      # set where the default is under 8 because the lease is: the opening line then says how to ask for a full one
+  if [ -n "$COPIES" ]; then      # the board is still asked, so that nothing starts while it gives no job
+    jobs="$(budget_jobs)" || give_up
+    SHARDS="$COPIES"; SHARDS_FROM="DEV_LOOP_COPIES=$COPIES, on a lease of ${ATOMAUT_BUDGET_JOBS:-no} jobs"; return 0
+  fi
   if [ "$SHARDS_ASKED" = 1 ]; then SHARDS=1; SHARDS_FROM="SHARDS=1"; return 0; fi      # the batch path asks the board itself, before each batch
   jobs="$(budget_jobs)" || give_up
   if [ -n "$SHARDS_ASKED" ]; then
@@ -608,6 +620,7 @@ score() {
 
 # the passes before this one keep what tidy_passes.py says (A11-904), while this run holds both slots; a --score-only run holds none. A failure is told and ends nothing
 tidy_older_passes() {
+  [ -n "$SLOT" ] || return 0      # a reading inside another's turn holds no slot
   [ "$SLOT" != 1 ] || exec 8>> "$LOCK2"
   if ! { flock -n 8 && flock -n 9; }; then echo "dev_loop.sh: another reading runs: the older passes are left to the next pass"; return 0; fi
   python3 "$HERE/dev_loop.py" tidy --after-pass || echo "dev_loop.sh: the older passes were not tidied" >&2
@@ -623,7 +636,7 @@ read_and_score_pages() {
   python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
   wall=$(( $(date +%s) - START ))
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --seconds "$wall"
-  if [ "$read_status" -eq 0 ]; then record_time "$wall"; finish; fi
+  if [ "$read_status" -eq 0 ]; then [ -n "$COPIES" ] || record_time "$wall"; finish; fi      # A11-1057: a measurement's cores are not what the next pass should be timed by
   echo "wall time: $((wall / 60)) min $((wall % 60)) s"
   tidy_older_passes
   exit "$read_status"
