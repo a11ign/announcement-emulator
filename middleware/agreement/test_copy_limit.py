@@ -2,7 +2,8 @@
 
 A11-1057: a copy's limit, over real scopes and a stand-in for the run of the corpus (no browser: test_a11_1057_two_copies.py has one). The stand-in opens each page of its list as a test does: it leaves the note
 memory.ts leaves, and on the page that grows it allocates, in a child for a tab or in a process the test does not watch for anything else. They need a user service manager, as test_pass_scope.py's do."""
-import json, os, subprocess, sys, unittest
+import json, os, subprocess, sys, tempfile, unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -57,6 +58,20 @@ class Unaccounted(unittest.TestCase):
     def test_a_page_that_saw_only_a_kill_another_test_accounted_for_is_not_named(self):
         notes = [{'address': 'tab', 'from': 0, 'to': 1, 'over': True}, {'address': 'beside', 'from': 0, 'to': 1, 'over': False}]
         self.assertEqual(copy_limit.unaccounted(1, notes), (False, []))
+
+
+class ReadBack(unittest.TestCase):
+    """A scope that does not hold the limit it was asked for runs nothing."""
+
+    def test_a_scope_that_holds_another_limit_does_not_start_the_command(self):
+        for held, swap in (('max', '0'), (str(LIMIT_MIB * copy_limit.MIB), 'max')):
+            with self.subTest(held=held, swap=swap), tempfile.TemporaryDirectory() as group:
+                write(os.path.join(group, 'memory.max'), held + '\n'); write(os.path.join(group, 'memory.swap.max'), swap + '\n')
+                ran = os.path.join(group, 'ran')
+                with mock.patch.object(pass_scope, 'group_of', return_value=group), self.assertRaises(SystemExit) as refused:
+                    copy_limit.inside(LIMIT_MIB * copy_limit.MIB, os.path.join(group, 'status'), ['touch', ran])
+                self.assertIn('not started', str(refused.exception.code))
+                self.assertFalse(os.path.exists(ran))
 
 
 class Copy(Scoped):
