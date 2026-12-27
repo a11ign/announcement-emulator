@@ -5,12 +5,12 @@
 
 It downloads, from that build's tag, Chromium's ui/accessibility/platform/ax_platform_node_win.cc (MSAARole, ComputeIA2Role) and third_party/iaccessible2/ia2_api_all.idl (IA2_ROLE_*, IA2_STATE_* values), and
 from NVDA's pinned commit (pins.env NVDA_REV) source/oleacc.py (ROLE_SYSTEM_*, STATE_SYSTEM_* values). It also reads ui/accessibility/ax_enums.mojom, whose role numbers middleware/runtime/roles.json names (gen_roles.py).
-When the tables it generates are the ones in emu/tables.json, the Chromium functions the stand-in follows (PORTED) are those of the builds recorded there and the build's roles are those of roles.json, it records the
+When the tables it generates are the ones in emu/tables.json, the Chromium functions the stand-in follows (PORTED) are those of the builds recorded there and each of the build's role numbers has the same name in roles.json, it records the
 build under `builds`. Otherwise it writes nothing, prints what differs and exits 1.
 
 `remake` is for a change of this generator or of NVDA_REV: it writes that build's tables over the file's and records that build alone, so every other one has to be added again.
 
-middleware/bundle/test_build_tables.py fails on a build that is listed or read and is not recorded, was recorded with another NVDA_REV, or has other role numbers than roles.json."""
+middleware/bundle/test_build_tables.py fails on a build that is listed or read and is not recorded, was recorded with another NVDA_REV, or has a role number that roles.json names otherwise."""
 import ast, base64, hashlib, json, pathlib, re, sys, urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -118,17 +118,20 @@ def nvda_rev():
     return re.search(r'^NVDA_REV=(\w+)', (REPO / 'pins.env').read_text(), re.M).group(1)
 
 
-def roles_hash(roles):
-    """The hash of `roles`, the content of roles.json."""
-    return sha(gen_roles.serialized(roles))
+def roles_record(roles, last):
+    """What is recorded of a build whose highest role number is `last`: that number, and the hash of `roles` (the content of roles.json) up to it. Chromium adds roles at the end, so a later build's role is in
+    roles.json and in no earlier build."""
+    return {'last': last, 'sha': sha(gen_roles.serialized({number: name for number, name in roles.items() if int(number) <= last}))}
 
 
 def record(generated, ported, roles, rev):
-    return {'tables': sha(serialized(generated)), 'ported': ported, 'roles': roles_hash(roles), 'nvda': rev}
+    return {'tables': sha(serialized(generated)), 'ported': ported, 'roles': roles_record(roles, max(map(int, roles))), 'nvda': rev}
 
 
 def role_differences(committed, build):
-    return [f'role {number}: {committed.get(number)} in roles.json, {build.get(number)} in this build' for number in sorted({*committed, *build}, key=int) if committed.get(number) != build.get(number)]
+    last = max(map(int, build))
+    compared = sorted({*build, *(number for number in committed if int(number) <= last)}, key=int)      # past the build's last role, roles.json may hold a later build's
+    return [f'role {number}: {committed.get(number)} in roles.json, {build.get(number)} in this build' for number in compared if committed.get(number) != build.get(number)]
 
 
 def remake(build, cc, idl, mojom, oleacc, rev, path=TABLES):
@@ -160,7 +163,8 @@ def problems(doc, needed, rev, roles):
     current = sha(serialized(tables_of(doc)))
     out += [f'Chromium {b} was proven for other tables than tables.json holds (was it edited by hand?)' for b, e in sorted(builds.items()) if e['tables'] != current]
     out += [f'Chromium {b} was proven with another NVDA than pins.env NVDA_REV: run `python3 emu/gen_tables.py remake {b}`, then add the others' for b, e in sorted(builds.items()) if e.get('nvda') != rev]
-    out += [f'Chromium {b} has other role numbers than roles.json holds: make it again (middleware/runtime/gen_roles.py), then `python3 emu/gen_tables.py add {b}`' for b, e in sorted(builds.items()) if e.get('roles') != roles_hash(roles)]
+    out += [f'Chromium {b} has other role numbers than roles.json holds: make roles.json from the newest build\'s enum (middleware/runtime/gen_roles.py), then `python3 emu/gen_tables.py add {b}`'
+            for b, e in sorted(builds.items()) if 'roles' not in e or e['roles'] != roles_record(roles, e['roles']['last'])]
     for name in PORTED:
         hashes = {b: e['ported'].get(name, 'none') for b, e in sorted(builds.items())}
         if len(set(hashes.values())) > 1 or 'none' in hashes.values():

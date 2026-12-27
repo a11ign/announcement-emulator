@@ -10,7 +10,7 @@ import json, re, sys
 
 
 def roles_of(mojom):
-    """{number as text: name} of every role of the Role enum in the text `mojom`, by number: what roles.json holds. A role the pattern did not read is an error, not a gap."""
+    """{number as text: name} of every role of the Role enum in the text `mojom`, by number: what roles.json holds. A role the pattern did not read, or a number two roles have, is an error, not a gap."""
     body = re.search(r'^enum Role \{(.*?)^\};', mojom, flags=re.M | re.S)
     if not body: raise ValueError('ax_enums.mojom has no Role enum')
     code = re.sub(r'/\*.*?\*/|//[^\n]*', ' ', body.group(1), flags=re.S)
@@ -18,7 +18,9 @@ def roles_of(mojom):
     found = [re.fullmatch(r'(?:\[[^\]]*\]\s*)*k([A-Za-z0-9]+)\s*=\s*(\d+)', entry) for entry in entries]
     unread = [entry for entry, m in zip(entries, found) if not m]
     if unread: raise ValueError(f'the Role enum has entries that are not read: {unread}')
-    return {str(number): name[0].lower() + name[1:] for number, name in sorted((int(m.group(2)), m.group(1)) for m in found)}
+    numbered = sorted((int(m.group(2)), m.group(1)) for m in found)
+    if len({number for number, _ in numbered}) != len(numbered): raise ValueError('two roles of the Role enum have one number')
+    return {str(number): name[0].lower() + name[1:] for number, name in numbered}
 
 
 def serialized(roles):

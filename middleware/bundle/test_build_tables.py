@@ -137,6 +137,15 @@ class Add(unittest.TestCase):
         changed = MOJOM.replace('kSectionWithoutName = 2,', 'kRenamed = 2,\n  [MinVersion=5] kNew = 10,')
         self.assertEqual(self.refused(mojom=changed), ['role 2: sectionWithoutName in roles.json, renamed in this build', 'role 10: None in roles.json, new in this build'])
 
+    def test_a_later_build_that_adds_a_role_is_added_once_roles_json_names_it_and_the_earlier_one_still_is(self):
+        later = MOJOM.replace('kSectionWithoutName = 2,', 'kSectionWithoutName = 2,\n  kNew = 3,')
+        self.roles.write_text(json.dumps({**ROLES, '3': 'new'}))
+        self.assertEqual((self.add(NEW, mojom=later), self.add(OLD)), ([], []))
+        self.assertEqual(gt.problems(self.doc(), [OLD, NEW], REV, {**ROLES, '3': 'new'}), [])
+
+    def test_a_number_two_roles_have_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, 'one number'): self.add(NEW, mojom=MOJOM.replace('kNone = 0,', 'kNone = 0,\n  kOther = 0,'))
+
     def test_a_role_line_that_is_not_read_is_an_error_and_not_a_gap(self):
         with self.assertRaisesRegex(ValueError, 'kImplicit'): self.add(NEW, mojom=MOJOM.replace('kNone = 0,', 'kNone = 0,\n  kImplicit,'))
         with self.assertRaisesRegex(ValueError, 'no Role enum'): self.add(NEW, mojom='enum Other {\n};\n')
@@ -184,7 +193,7 @@ class CommandLine(unittest.TestCase):
 class Problems(unittest.TestCase):
     def record(self):
         doc = {'msaa': {'button': 'x'}}
-        entry = {'tables': gt.sha(gt.serialized(doc)), 'ported': {name: 'a' for name in gt.PORTED}, 'roles': gt.roles_hash(ROLES), 'nvda': REV}
+        entry = {'tables': gt.sha(gt.serialized(doc)), 'ported': {name: 'a' for name in gt.PORTED}, 'roles': gt.roles_record(ROLES, 2), 'nvda': REV}
         return {**doc, 'builds': {OLD: entry, NEW: json.loads(json.dumps(entry))}}
 
     def test_a_whole_record_has_none(self):
@@ -198,8 +207,15 @@ class Problems(unittest.TestCase):
         self.assertEqual([p.split(' was proven')[0] for p in found], [f'Chromium {OLD}', f'Chromium {NEW}'])
 
     def test_a_roles_file_that_is_not_the_builds_is_named(self):
-        for roles in ({**ROLES, '3': 'extra'}, {'0': 'none'}):
+        for roles in ({**ROLES, '2': 'renamed'}, {'0': 'none'}, {'1': 'unknown', '2': 'sectionWithoutName'}):
             self.assertEqual([p.split(':')[0] for p in gt.problems(self.record(), [], REV, roles)], [f'Chromium {b} has other role numbers than roles.json holds' for b in (OLD, NEW)])
+
+    def test_a_later_builds_role_in_roles_json_leaves_the_earlier_builds_proven(self):
+        self.assertEqual(gt.problems(self.record(), [OLD, NEW], REV, {**ROLES, '3': 'later'}), [])
+
+    def test_a_build_proven_before_the_roles_were_held_is_named(self):
+        doc = self.record(); del doc['builds'][OLD]['roles']
+        self.assertEqual([p.split(' has other')[0] for p in gt.problems(doc, [], REV, ROLES)], [f'Chromium {OLD}'])
 
     def test_a_build_proven_with_another_nvda_is_named(self):
         self.assertEqual([p.split(':')[0] for p in gt.problems(self.record(), [], 'def', ROLES)], [f'Chromium {b} was proven with another NVDA than pins.env NVDA_REV' for b in (OLD, NEW)])
