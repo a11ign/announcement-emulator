@@ -49,5 +49,5 @@ The 2026-12-24 counts are `served-by-a11-941/pages.tsv`: one count a page, of sp
 ## Causes
 
 * **The page's own** (its clock, its late frame, its content, a state it sets): 18112, 18114, 18129, 18139, 18519, 18537, 18657, 18663, 18679, 18685.
-* **`off screen` said in one reading and not the other:** 18146, 18501, 18516, 18688, 18710. The element and the other words are the same. Foresay says it from the tree it has, and the likely reason is the moment the tree was read during a scroll; that was not traced. Filed from this run (`found-on-path.json`).
+* **`off screen` said in one reading and not the other:** 18146, 18501, 18516, 18688, 18710. The element and the other words are the same. Foresay says it from the tree it has, and the likely reason is the moment the tree was read during a scroll; that was not traced. A11-1027 (merged after these readings) changes where Foresay takes `off screen` from for a focused element; whether it ends this difference is not checked. Filed from this run (`found-on-path.json`).
 * **Not known:** a landmark at one of two neighbouring stops (18516, 18537, 18540, 18678, 18688), and the focus on the document for a move (18149, 18515, 18522).
