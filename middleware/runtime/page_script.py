@@ -191,6 +191,7 @@ LISTENER = r"""(() => {
     if (now - w.changed >= STILL_MS) return take('still');
     frameWait(() => sample(w));
   };
+  window.__aeReading = () => waiting !== null;      // whether a reading is still to come: an agreement run's walk presses no Tab before it has ended (sample-suite `tests/corpus/walk.ts`)
   const read = (el, stop) => {
     try {
       const now = clock(), w = waiting = {el, stop, since: now, changed: now, place: placeOf(el), cost: 0, forward: byForwardTab()};

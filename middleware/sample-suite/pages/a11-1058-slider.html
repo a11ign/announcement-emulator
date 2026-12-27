@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A slider that ignores a focus while it slides</title>
+<style>
+  body { margin: 0; }
+  .window { width: 400px; overflow: clip; }
+  .track { display: flex; transition: transform 600ms linear; }
+  .track a { flex: 0 0 400px; }
+</style>
+</head>
+<body>
+<div class="window"><div class="track"><a href="#one">Slide one</a><a href="#two">Slide two</a><a href="#three">Slide three</a><a href="#four">Slide four</a></div></div>
+<a href="#after">After the slider</a>
+<script>
+  // It brings the focused slide into view, and does nothing with a focus that comes while it slides, as the slider of a real page did (A11-1058).
+  const track = document.querySelector(".track"), slides = [...track.children];
+  let sliding = false;
+  window.ignored = [];
+  slides.forEach((slide, at) => slide.addEventListener("focus", () => {
+    if (sliding) { window.ignored.push(slide.textContent); return; }
+    if (track.style.transform === `translateX(${-400 * at}px)` || (at === 0 && !track.style.transform)) return;
+    sliding = true;
+    track.style.transform = `translateX(${-400 * at}px)`;
+  }));
+  track.addEventListener("transitionend", () => { sliding = false; });
+</script>
+</body>
+</html>
