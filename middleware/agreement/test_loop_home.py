@@ -6,6 +6,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring  # noqa: E402,F401
 import loop_home
 
 NOBODY = '/srv/home'      # a HOME that names no ticket, wherever the suite runs

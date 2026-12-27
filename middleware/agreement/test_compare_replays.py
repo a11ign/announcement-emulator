@@ -5,6 +5,7 @@ import contextlib, gzip, io, json, os, shutil, subprocess, sys, tempfile, time, 
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quiet_monitoring  # noqa: E402,F401
 import compare_replays as cr
 import replay_pass as rp
 

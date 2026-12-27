@@ -6,6 +6,7 @@ import json, os, shutil, signal, subprocess, sys, tempfile, time, unittest, urll
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring  # noqa: E402,F401
 import frozen_pages as fp
 import test_frozen_pages as fixtures
 

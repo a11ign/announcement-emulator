@@ -7,6 +7,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring  # noqa: E402,F401
 import copy_limit                 # noqa: E402
 import pass_scope                 # noqa: E402
 from test_pass_scope import Scoped, lines, read, write      # noqa: E402

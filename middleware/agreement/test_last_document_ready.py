@@ -5,6 +5,7 @@ import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring  # noqa: E402,F401
 import measure            # noqa: E402
 import production_exam    # noqa: E402
 import sweep_plans        # noqa: E402

@@ -5,6 +5,7 @@ import contextlib, io, os, select, signal, subprocess, sys, time, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quiet_monitoring  # noqa: E402,F401
 import reading_turn
 import tidy_passes
 from test_compare_replays import Host, write

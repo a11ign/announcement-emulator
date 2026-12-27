@@ -1,6 +1,7 @@
 """A11-908: the seventh production exam. python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_production_exam_7.py'   (from the repository root)"""
 import unittest
 
+import quiet_monitoring  # noqa: F401
 import test_production_exam_5 as five
 
 
