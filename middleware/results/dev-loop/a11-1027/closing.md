@@ -49,6 +49,8 @@ At the frame after a focus move, the page tells of an element that stands wholly
 | 18705 stops 2 | agree | agree | step 2's note |
 | 18705 stops 3 | agree | agree | step 2's note |
 
+**Replay** of main against step 2 over pass owner-12, stopped by the ticket's Decision ("Stop step 2's compare_replays of pass-owner-12 now") with 5 of 14 recordings finished, all 5 the same on both sides, so no unit was lost in them. Finished: 160.0.8195.19 pages-003; 159.0.8154.6 pages-002, pages-003, pages-005 and pages-007. Of the 15 pages asked for, those compared are 18174 and 18180 (both builds) and 18137, 18139, 18141, 18146, 18538, 18540, 18679 and 18685 (159 only). Not replayed on either build: 18130, 18133, 18509, 18602 and 18705; all five are in the final reading. The next full pass (owner-13) is the proof for the rest. The replay ran the branch as it was before the review's two fixes, which are in the page listener; a replay does not run it.
+
 **Units that A11-1030 also lists:** the note settled 18705 `field` 0 and `stops` 2 (and `stops` 3, this ticket's). Its pages 18104, 18117, 18145, 18501, 18608 and 18660 and 18139 `stops` 37 were not judged here.
 
 **Outside these units:** on 18602 (159) `stops` 2 is missed with the same words on both sides (its class is `order`). Guard pages 18113, 18179, 18502 and 18609 gained no miss. `lists` 3 of 18141 is still missed, as in owner-12.
