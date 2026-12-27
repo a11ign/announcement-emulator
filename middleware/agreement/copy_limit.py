@@ -12,11 +12,13 @@ it is first run again with one worker. After REFUSE_AT such pages the reading is
     python3 copy_limit.py kills <log>      the processes killed in the copies that wrote to <log>
 
 $COPY_LIMIT_LOG, where set, gets one line of JSON for the copy: the processes killed, the group's peak, its limit and the pages over it."""
-import argparse, glob, json, os, subprocess, sys, tempfile
+import argparse, glob, json, os, subprocess, sys, tempfile, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pass_scope      # noqa: E402
+try: from monitor import events      # A11-1062: what a pass reports, where it does
+except ImportError: events = None
 
 MIB = 1024 * 1024
 REFUSE_AT = 3
@@ -117,6 +119,15 @@ def log(env, kills, peak, limit_mb, over):
         with open(env['COPY_LIMIT_LOG'], 'a', encoding='utf-8') as f: f.write(json.dumps({'kills': kills, 'peakMb': peak, 'limitMb': limit_mb, 'overLimit': over}) + '\n')
 
 
+def chromium_of(env):
+    """The build a copy reads with: both reading scripts name its cache folder after it."""
+    return os.path.basename(os.path.normpath(env.get('ANNOUNCEMENT_EMULATOR_PATH') or 'unknown'))
+
+
+def report(event, **fields):
+    if events: events.emit(event, **fields)
+
+
 def kills_in(path):
     """The processes killed in the copies whose lines `path` holds; 0 where no copy wrote one."""
     return sum(json.loads(line)['kills'] for line in read(path).splitlines()) if os.path.exists(path) else 0
@@ -125,26 +136,38 @@ def kills_in(path):
 def run(workers, each_mib, command, env):
     over, total, peak = [], 0, 0
     while True:
-        status, seen, notes = attempt(workers, each_mib, over, command, env)
+        # A11-1062: each run of the command has a number of its own, so that what a dropped one read is not counted
+        run_id = uuid.uuid4().hex[:12]
+        report('copy-start', run=run_id, pid=os.getpid(), born=events and events.born(os.getpid()), chromium=chromium_of(env))
+        status, seen, notes = attempt(workers, each_mib, over, command, {**env, 'FORESAY_RUN': run_id})
         if seen is None:
+            report('copy-end', run=run_id, kept=True, peakMb=None, killed=False)
             say('the copy did not start, or its own supervisor was killed')
-            return refuse('nothing says what the copy held') if status == 0 else status
+            if status: return status
+            report('discarded', reason='runtime-failed')
+            return refuse('nothing says what the copy held')
         total += seen['kills']; peak = max(peak, seen['peakMb'] or 0)
         killed, open_then = unaccounted(seen['kills'], notes)
         suspects = [address for address in open_then if address not in over]
+        ended = {'run': run_id, 'peakMb': seen['peakMb'], 'killed': killed}
         if not killed:
+            report('copy-end', kept=True, **ended)
             over_now = sorted({*over, *(note['address'] for note in notes if note.get('over'))})
             log(env, total, peak, each_mib * workers, over_now)
             return status
         forget(env)
         if workers > 1 and len(suspects) != 1:
             say(f'a process was killed at the memory limit with {len(suspects)} pages open: read again with one worker')
+            report('copy-end', kept=False, **ended)
             workers = 1
             continue
         over += suspects
         if not suspects or len(over) >= REFUSE_AT:
             log(env, total, peak, each_mib * workers, over)
+            report('copy-end', kept=True, **ended)
+            report('discarded', reason='memory-limit')
             return refuse(f'processes were killed at the memory limit on {", ".join(over)}' if suspects else 'a process was killed at the memory limit and no page that was open can be named for it')
+        report('copy-end', kept=False, **ended)
         say(f'a process was killed at the memory limit while {", ".join(suspects)} was open: read again without it')
 
 
