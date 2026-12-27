@@ -7,7 +7,7 @@ import gzip, json, os, pathlib, shutil, subprocess, sys, threading, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import axtree, cdp, page_script
 from page_dom import Dom, shown_by_children
-from predictor.cut_off import cut_off
+from predictor.off_screen import cut_off
 from test_a11_1007_focus import Voiced, snap, to
 from test_a11_909_silent_tab import tab
 from test_node_loss import node

@@ -30,6 +30,7 @@ import reading_turn                # noqa: E402
 import frozen_pages                # noqa: E402
 
 PREDICTOR_SIDE = ('predictor', 'sweeper.py', 'flags.py', 'replay.py', 'page_rows.py')      # of runtime/: what is decided from what the browser's side told. Everything else a reading runs is the capture side
+CAPTURE_IN_PREDICTOR = os.path.join('runtime', 'predictor', 'off_screen.py')      # page_dom.py, of the capture side, asks it of a page's boxes (A11-1048)
 SKIPPED_DIRS = {'__pycache__', 'node_modules', 'test-results', 'playwright-report', 'dist', 'fixtures'}
 RECORDINGS = 'recordings.json'
 LEASE = 'lease.json'      # in replay-work of a replay under an elastic lease (A11-989): what it asked the board and heard
@@ -58,9 +59,10 @@ def files_under(root, base):
 
 
 def capture_files(root=MW):
-    """The capture side of a working tree, as paths relative to `root`: what a reading runs that decides what the predictor is told. The runtime but its predictor (`PREDICTOR_SIDE`), the package, the sample suite, the
+    """The capture side of a working tree, as paths relative to `root`: what a reading runs that decides what the predictor is told. The runtime but its predictor (`PREDICTOR_SIDE`, of which `CAPTURE_IN_PREDICTOR` is run by the capture side too), the package, the sample suite, the
     bundle and its pins, and the rounds the loop reads. Anything in doubt is here: a pass called predictor-only wrongly would judge a fix on recordings that are stale."""
     runtime = [os.path.join('runtime', n) for n in sorted(os.listdir(os.path.join(root, 'runtime'))) if os.path.isfile(os.path.join(root, 'runtime', n)) and n not in PREDICTOR_SIDE and not is_test(n) and not n.endswith('.pyc')]
+    if os.path.exists(os.path.join(root, CAPTURE_IN_PREDICTOR)): runtime.append(CAPTURE_IN_PREDICTOR)
     rounds = []
     with open(os.path.join(root, 'results', 'dev-loop', 'rounds.txt'), encoding='utf-8') as f:
         for line in f:
