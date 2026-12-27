@@ -18,8 +18,8 @@ NVDA moves the first Tab of these pages itself, to the link after the skip link 
 |---|---|---|---|
 | 18117 stops 0 | agree | agree | the new note |
 | 18608 stops 0 | agree | agree | the new note |
-| 18145 stops 0 | miss | agree | no new note: in a probe the link was partly in the window when the skip link had the focus (its list is sliding). The replay gives the same on `main`, so 159's agreement is the page's variation |
-| 18145 stops 1 | miss | miss | the link has its own `focusin`, and A11-1027's `outsideWindow` note is not on it in this reading, so that rule does not act. Why the listener did not send it was not established |
+| 18145 stops 0 | miss | agree | no new note: the link is only partly outside the window in Foresay's browser (in a probe, y -47, height 92), and both notes ask for wholly outside. The replay gives the same on `main`, so 159's agreement is the page's variation |
+| 18145 stops 1 | miss | miss | the link has its own `focusin`, but stands only partly outside the window in Foresay's browser (in a probe, y -35, height 68), so A11-1027's `outsideWindow` is rightly not sent. The boxes' window has it off the screen. No rule: a link with 33 px in the window cannot be called off screen |
 | 18501 stops 71 | agree | agree | already on `main` (A11-1027); the replay gives the same |
 | 18705 field 0 | agree | agree | already on `main` (A11-1027) |
 | 18705 stops 2 | agree | agree | already on `main` (A11-1027) |
