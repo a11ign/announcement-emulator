@@ -54,9 +54,15 @@ def stays_off_screen(trees, node, event):
     So is one that the page's own handlers moved out of such a box as it took the focus (`carriedAway`, page_script.py `LISTENER`; A11-931, 18633): the trees are read too late to show where it was then.
 
     A node that the page saw wholly outside the window at the frame after the focus (`outsideWindow`, page_script.py `LISTENER`; A11-1027) is off the screen where the tree before the move has it so, and the tree after it
-    where there is one, whatever else moved between them: a block that slid on beside it (18146), or a page that was scrolled as a tree was read (18705). Without the note the trees say as before."""
+    where there is one, whatever else moved between them: a block that slid on beside it (18146), or a page that was scrolled as a tree was read (18705). Without the note the trees say as before.
+
+    A node NVDA's Tab focused that the page saw wholly outside the window before the browser reached it, with no style for the focus to move it (`nextOutside`, page_script.py `LISTENER`; A11-1030), is off the screen
+    unless the tree after the move, or a tree of the move, shows it on the screen. The tree before the move is not asked: it may be of another scroll place (18117)."""
     if event.get('carriedAway'): return True
     before, after = trees_around(trees, event['t'], SCROLL_SETTLED_MS)
+    if event.get('nextOutside'):
+        if after is not None and not is_off(node_of(after, node['uid'])): return False
+        return not seen_on_screen(trees, node['uid'], event['t'], float('inf') if after is None else after['t'])
     if before is None: return False
     if event.get('outsideWindow') and is_off(node_of(before, node['uid'])) and (after is None or is_off(node_of(after, node['uid']))): return True      # the page saw it outside (A11-1027), whatever else moved
     if event.get('shown') is False and node_of(before, node['uid']) is None:      # an element that arrived, and was not shown as it took the focus (A11-982, 18108)
