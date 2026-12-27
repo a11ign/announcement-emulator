@@ -38,7 +38,7 @@ class Snapshots:
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
             page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.tab_at = page.tab_stop = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None; page.at_top = None; page.scrolled_at = None
-            page.keys_since = t if replaced else 0; page.modal_dialogs = set()
+            page.keys_since = t if replaced else 0; page.modal_dialogs = set(); page.start_dialogs = set()
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
         if scrolled_to(snap): page.scrolled_at = page.scrolled_at or t
         elif page.scrolled_at is None: page.at_top = snap

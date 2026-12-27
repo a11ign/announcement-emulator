@@ -4,6 +4,8 @@ from .trees import swept_nodes, root_children
 
 NOTICE_BEFORE_THE_READ_MS = 10000      # a modal dialog that opens within this long of a state's start is what the fleet's NVDA reads, and replaces the page as the state's tree: its earliest structure sweep began 12.3 s after the page landed (100 records of rounds 2 and 4, results/round-2-causes/a11-686-notice-before-the-read.md; A11-686), and this keeps a margin under it
 DIALOG_ROLES = ('dialog', 'alertDialog')
+TYPING_ROLES = ('textField', 'searchBox', 'textFieldWithComboBox', 'comboBoxGrouping', 'comboBoxMenuButton', 'comboBoxSelect', 'spinButton', 'application')
+TEXT_ENTRY_TYPES = ('', 'text', 'search', 'email', 'url', 'tel', 'password', 'number')
 
 
 def behind_a_modal_dialog(snap):
@@ -40,6 +42,14 @@ def dialog_with_the_focus(snap):
         if nodes[ix]['role'] in DIALOG_ROLES: return nodes[ix]
         ix = parents.get(ix)
     return None
+
+
+def takes_typing(node):
+    """Whether a key pressed on the node with the focus would reach the page as text: what the fleet's worker asks before it holds its Escape (`focusTypesIntoPage`, screenreader-worker's browse-mode-guard.ts). `node` is None where the tree has no focus."""
+    if node is None: return False
+    if node.get('state', {}).get('editable') or node['role'] in TYPING_ROLES or node.get('htmlTag') in ('textarea', 'select'): return True
+    if node.get('htmlTag') == 'input': return node.get('inputType') in TEXT_ENTRY_TYPES
+    return node['role'] == 'slider'      # one the page made: the worker passes a key through by its authored role, and a native range input has none
 
 
 def left_the_dialog(snap, uid):

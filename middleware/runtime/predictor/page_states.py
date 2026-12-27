@@ -1,9 +1,9 @@
 """The predictor (predictor.py): a page's states: when one begins and ends, and which of its trees is swept."""
 import math
 from . import clock
-from .trees import scrolled_to, swept_nodes, sweep_key, listed_signature
+from .trees import focus_node, scrolled_to, swept_nodes, sweep_key, listed_signature
 from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up, unmet_from_the_top, redrawn_banner, tree_of_the_redrawn_banner, further_swapped
-from .modals import behind_a_modal_dialog, dialog_with_the_focus, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, NO_MODAL_REPORT
+from .modals import behind_a_modal_dialog, dialog_with_the_focus, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, takes_typing, NO_MODAL_REPORT
 from .quiet import quiet_of, taken_by_the_scroll, not_yet_back, scrolled_on, left_by_a_scroll
 from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus
 
@@ -37,15 +37,19 @@ class PageStates:
 
     def dialog_read_from(self, page, snap):
         """The uid of the dialog that a `load` is read from in `snap`, else None for the page. It is the one that holds the focus (`dialog_with_the_focus`), but for two:
-        one the test's keys may have put the focus in, after NVDA's reads: a key heard on the page before the tree. A tree's `why` does not tell it: a `keyup` is read where no key was pressed (18515).
-        one that is `aria-modal` over a page the tree still holds (18662). This is the fleet's Escape and not NVDA by itself: the worker presses Escape before it reads (`anchorToTop`), which closes such a notice, and the boxes'
-        records then hold the page. A dialog without `aria-modal` stays open after it (18515). A dialog once seen to be modal stays so after the page reports it closed, for the trees that still show it."""
+        one the focus came into after a key heard on the page, which the test's keys may have put it in after NVDA's reads. A tree's `why` does not tell it: a `keyup` is read where no key was pressed (18515). One that held the focus before the first key stays (`Page.start_dialogs`): NVDA had its buffer by then, whenever the key came.
+        one that is `aria-modal` over a page the tree still holds, with the focus in a field that takes typing (`takes_typing`). The worker holds its Escape for a dialog that was open when the capture began (`escapeHoldFor`), so NVDA reads that dialog,
+        but not with the focus in such a field: there the worker presses Escape, which closes such a notice, and the page is what is read. A dialog once seen to be modal stays so after the page reports it closed, for the trees that still show it."""
         dialog = dialog_with_the_focus(snap)
-        if dialog is None or self.key_heard_before(page, snap['t']): return None
+        if dialog is None: return None
+        uid = dialog['uid']
+        if self.key_heard_before(page, snap['t']): return uid if uid in page.start_dialogs else None
         if not behind_a_modal_dialog(snap):
-            if self.modal_reports.get(page.uid, NO_MODAL_REPORT).holds_focus: page.modal_dialogs.add(dialog['uid'])
-            if dialog['uid'] in page.modal_dialogs: return None
-        return dialog['uid']
+            if self.modal_reports.get(page.uid, NO_MODAL_REPORT).holds_focus: page.modal_dialogs.add(uid)
+            if uid in page.modal_dialogs and takes_typing(focus_node(snap)):
+                page.start_dialogs.discard(uid); return None
+        page.start_dialogs.add(uid)
+        return uid
 
     def key_heard_before(self, page, t):
         """Whether a key was pressed on the page's document before `t`; one of a recording of before, which numbers no page, is of any page."""
