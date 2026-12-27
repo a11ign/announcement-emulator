@@ -1,4 +1,4 @@
-# The missed units on the element lists, by cause (A11-1066, step 1 of 2)
+# The missed units on the element lists, by cause (A11-1066, step 1 of 3)
 
 A reading of `main` at `02fd68bc`, `dev_loop.sh --only` over the ticket's 32 pages and the guard pages, Chromium 160 and 159, on 2026-12-27. Every figure is a DEVELOPMENT figure on SEEN pages (exam 8's pages have been read since its figure was published). Counts, ports, kinds and causes only (ADR 0047). A unit is one position in one list of one page (headings, links, graphics, form fields, landmarks, lists), counted once however many builds miss it, and numbered from 0. Units before this reading that now agree are not listed.
 
@@ -9,8 +9,8 @@ A reading of `main` at `02fd68bc`, `dev_loop.sh --only` over the ticket's 32 pag
 | Cause | Seen: units / pages | Unseen: units / pages | All | What is next |
 | --- | ---: | ---: | ---: | --- |
 | not in our tree | 0 | 0 | 0 | |
-| **depth**: shown by the prototype below | 3 / 1 | 4 / 2 | 7 / 3 | step 2 of this ticket |
-| depth, suspected: the trees differ by depth and the prototype does not give the boxes' list | 1 / 1 | 0 | 1 / 1 | step 2 of this ticket |
+| **depth**: shown by the prototype below | 3 / 1 | 4 / 2 | 7 / 3 | steps 2 and 3 of this ticket |
+| depth, suspected: the trees differ by depth and the prototype does not give the boxes' list | 1 / 1 | 0 | 1 / 1 | steps 2 and 3 of this ticket |
 | NVDA's render | 0 | 0 | 0 | |
 | the key's filter | 0 | 0 | 0 | |
 | open: the element is in a tree and no cause is established | 4 / 4 | 0 | 4 / 4 | proposed ticket |
@@ -50,7 +50,7 @@ Its lists were compared with the fleet records' lists. The measure did not score
 | 18627, 18521 | the missed unit is still missed |
 | 18114, 18153, 18166, 18514, 18519 | **entries that agree today differ**: the replacement cannot ship in this form |
 
-What step 2 has to solve:
+What step 2 (the walk) has to solve:
 
 1. **Node numbers must be the same in every tree.** A tree numbers its nodes in order, and NVDA's buffer knows a field by that number. Unless one node has one number across the trees (by its `uid`), the caret is lost at each change of tree, and containers are announced again. With one numbering, 19090 and 18602 came out right.
 2. **The latest tree of a depth may be older than the page.** 18519: the tree at 936 px was read 3.5 s after the first, with 684 nodes, and the page had 2,103 from 4.6 s on. A walk that passes that depth reads a list of 8 items for one of 50. No rule in NVDA or Chromium says which recorded tree stands for a depth, so step 2 has to decide it and say what it cannot see.
