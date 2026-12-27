@@ -1,0 +1,60 @@
+{
+ "learning": {
+  "pages": 97,
+  "category": {
+   "app-like": 7,
+   "commerce": 10,
+   "education": 33,
+   "gov": 39,
+   "news": 8
+  },
+  "builder": {
+   "Adobe Experience Manager": 2,
+   "Drupal": 23,
+   "HubSpot": 1,
+   "Joomla": 1,
+   "Next.js": 8,
+   "Nuxt": 1,
+   "Sitecore": 2,
+   "TYPO3": 5,
+   "Umbraco": 1,
+   "Wix": 1,
+   "WordPress": 17,
+   "none recognised": 29,
+   "other generator": 6
+  }
+ },
+ "sealed": {
+  "pages": 24,
+  "category": {
+   "commerce": 5,
+   "education": 9,
+   "gov": 9,
+   "news": 1
+  },
+  "builder": {
+   "Adobe Experience Manager": 1,
+   "CivicPlus": 1,
+   "Drupal": 5,
+   "Next.js": 1,
+   "Salesforce Commerce": 1,
+   "Sitecore": 1,
+   "WordPress": 7,
+   "none recognised": 7
+  }
+ },
+ "refused": {
+  "DOM test: not opened": 8,
+  "DOM test: too few tab stops or no text field": 225,
+  "answered differently twice": 2,
+  "consent wall": 10,
+  "frozen gate": 57,
+  "login wall": 1,
+  "not resolved": 221,
+  "page check: did not load": 2,
+  "redirected away": 65,
+  "passed, after the most the set takes": 34
+ },
+ "learningListSha256": "478fba9e372d55f68d3811e7ecf0ee8d812d2643fc1cf68e6a0b797a65651947",
+ "sealedListSha256": "1a3df34d90a2fbb77f6ed1188c75a6c7c087e3d5e68030ef823306365f180e43"
+}
