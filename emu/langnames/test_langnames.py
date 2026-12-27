@@ -9,9 +9,10 @@ ROOT = HERE.parent.parent
 sys.path[:0] = [str(HERE), str(ROOT / 'emu'), str(ROOT / 'q2')]
 import check, check_archives, collect_codes, fixed_misses, gen_language_names as gen, kernel32_standin as k32
 from paths import DOWNLOADS
+from test_pinned_nvda import have_pinned_nvda
 
 VENV_PYTHON = DOWNLOADS / 'q2' / 'venv' / 'bin' / 'python'
-HAVE_NVDA = VENV_PYTHON.exists() and (DOWNLOADS / 'nvda-src' / 'source').is_dir()
+HAVE_NVDA = VENV_PYTHON.exists() and have_pinned_nvda(DOWNLOADS)
 TABLE = json.loads((HERE / gen.TABLE).read_text(encoding='utf-8'))
 STATIC = ROOT / 'q3' / 'results' / 'remeasure' / 'static'
 

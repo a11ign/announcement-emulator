@@ -36,6 +36,8 @@ These are downloaded or built locally by `setup.sh` into `$EMU_DOWNLOADS` (defau
 - the Chrome 155 build, and the libraries it needs, unpacked without root;
 - the Python toolchain and the virtualenv.
 
+The tests that boot NVDA skip, and say why, on a folder whose NVDA is not the release `pins.env` pins; running `setup.sh` again moves its NVDA and CLDR sources to the pins.
+
 The fleet's captures of the real pages are not here either (third-party pages): only what was derived from them, the agreement tables and each miss's two strings with its address.
 
 ## Licence and credit
