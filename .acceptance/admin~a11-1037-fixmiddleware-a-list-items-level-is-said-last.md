@@ -7,9 +7,6 @@ The block runs the check's own test, then makes the table again from the raw cap
 Acceptance:
 
 ```bash
-set -e
 python3 -m unittest discover -s middleware/results/dev-loop/a11-1037 -t middleware/results/dev-loop/a11-1037
-J="$(mktemp -d)"
-for j in fj-20261222T130235Z-32be47 fj-20261222T130755Z-01fa9a fj-20261222T130756Z-20bb62; do fleet job fetch "$j" --to "$J"; done
-python3 -I middleware/results/dev-loop/a11-1037/level_history.py "$J"
+bash -c 'set -e; J="$(mktemp -d)"; for j in fj-20261222T130235Z-32be47 fj-20261222T130755Z-01fa9a fj-20261222T130756Z-20bb62; do fleet job fetch "$j" --to "$J"; done; python3 -I middleware/results/dev-loop/a11-1037/level_history.py "$J"'
 ```
