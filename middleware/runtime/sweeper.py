@@ -82,7 +82,7 @@ WALK_LISTS = {'heading': 'headings', 'graphic': 'graphics', 'link': 'links', 'fo
 
 UNMET_BY = {'tail': 'unmetWalkingUp', 'fromTop': 'unmetFromTop'}      # by a sweep's mark (`forward`), the tree's key of what that walk does not meet
 
-# A link to the top that the page does not draw (no `location`, noaa.gov, or `visibility: hidden`; not epa.gov's, drawn and clear) is there only once the page has drawn it again, which a walk back from the end does not wait for
+# A link to the top that the page does not draw at all (no `location`, noaa.gov; not epa.gov's, drawn and clear) is there only once the page has drawn it again, which a walk back from the end does not wait for
 # (A11-1018, 18157). The walks whose lists show it, by kind and mark (`forward`): the links' walk that goes on from the top never hears it, and the graphics' walk that goes on from the end again (`tail`) hears it there, last.
 NOT_DRAWN_BY = {('link', 'fromTop'), ('graphic', 'tail')}
 
@@ -167,15 +167,13 @@ def read_through_of(snap, modules, time_for_the_reading):
 
 def with_top_links_shown(snap):
     """The tree with the links to the top of the page that the page shows once it is scrolled (`topLinks` of axtree.py `Converter.top_links`) in it, each under the node it was made for and before the sibling it goes before
-    (predictor/trees.py `with_parts`); the tree it is made from is not changed. `notDrawnTopLinks` has the uids of those the page does not draw (`NOT_DRAWN_BY`): no box on the link or on what it holds, or the link
-    hidden by `visibility`, which keeps its box (A11-1044)."""
+    (predictor/trees.py `with_parts`); the tree it is made from is not changed. `notDrawnTopLinks` has the uids of those the page does not draw (`NOT_DRAWN_BY`)."""
     parts = {}
     for found in snap['topLinks']:
         nodes = {node['ix']: node for node in found['nodes']}
         parts.setdefault(found['parentIx'], []).append((found['before'], nodes, found['nodes'][0]['ix']))
     shown = {k: v for k, v in with_parts(snap, parts).items() if k != 'topLinks'}
-    not_drawn = [found['nodes'][0]['uid'] for found in snap['topLinks']
-                 if found['nodes'][0]['state'].get('invisible') or not any('location' in node for node in found['nodes'])]
+    not_drawn = [found['nodes'][0]['uid'] for found in snap['topLinks'] if not any('location' in node for node in found['nodes'])]
     return dict(shown, notDrawnTopLinks=not_drawn) if not_drawn else shown
 
 
