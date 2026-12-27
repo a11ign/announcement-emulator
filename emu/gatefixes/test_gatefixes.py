@@ -12,9 +12,10 @@ ROOT = HERE.parent.parent
 sys.path[:0] = [str(ROOT / 'emu'), str(HERE)]
 import probe_live, standin
 from paths import DOWNLOADS
+from test_pinned_nvda import have_pinned_nvda
 
 VENV_PYTHON = DOWNLOADS / 'q2' / 'venv' / 'bin' / 'python'
-HAVE_EMULATOR = VENV_PYTHON.exists() and (DOWNLOADS / 'chrome155' / 'chrome-linux64' / 'chrome').exists() and (DOWNLOADS / 'nvda-src' / 'source').is_dir()
+HAVE_EMULATOR = VENV_PYTHON.exists() and (DOWNLOADS / 'chrome155' / 'chrome-linux64' / 'chrome').exists() and have_pinned_nvda(DOWNLOADS)
 needs_emulator = unittest.skipUnless(HAVE_EMULATOR, 'needs the emulator\'s virtualenv and Chrome (setup.sh)')
 GATE = ROOT / 'q3' / 'results' / 'gate'
 EVIDENCE = GATE / 'evidence'

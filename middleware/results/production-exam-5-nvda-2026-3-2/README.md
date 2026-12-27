@@ -51,3 +51,7 @@ None. `fleet-records.tar.gz` holds 76 records, two readings for each page.
 **A11-967 (2026-12-25):** A11-961's captures of 18706 are void (the page's load did not end). 18706 (both passes) was captured again on worker 0.30.7 (job `fj-20261225T135705Z-0b7d0c`), and `host-records.json` names these records on the agents host. See [the write-up](../dev-loop/a11-967/closing.md).
 
 **Records replaced by A11-992 (2026-12-26):** 18686 (both passes), a control captured again with NVDA's buffer rebuilt before the sweeps. On the agents host, in the folder `host-records.json` already names, and not in the archive. See [the write-up](../dev-loop/a11-992/closing.md).
+
+**Records replaced by A11-998 (2026-12-26):** 18663 (both passes), captured again with NVDA 2026.3.2, Edge 156.0.4314.42, Windows build 26300.9711, worker code `e0750baae1d7c498`, capture protocol 52 (job `fj-20261226T125219Z-2a8c9c`). On the agents host, in the folder `host-records.json` already names, and not in the archive. See [the write-up](../dev-loop/a11-998/closing.md).
+
+**Records replaced by A11-1027 (2026-12-27):** 18710 (both passes), captured again with NVDA 2026.3.2, Edge 156.0.4314.42, Windows build 26300.9711, worker code `e0750baae1d7c498`, NVDA's buffer rebuilt before the sweeps (job `fj-20261227T005145Z-2af2fb`). On the agents host, in the folder `host-records.json` already names, and not in the archive. See [the write-up](../dev-loop/a11-1027/step-1.md).

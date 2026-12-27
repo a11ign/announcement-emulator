@@ -8,14 +8,16 @@ are replayed, each one whole. With no --recordings it is all of recordings/curre
 Call it directly: it asks the board for its own lease, and only when there is something to replay. What the answers are kept by, and what is never kept, is in results/dev-loop/replay.md.
 Recordings and answers hold third parties' words: only ports, counts, kinds, field names and hashes are printed.
 """
-import argparse, collections, contextlib, difflib, fcntl, gzip, hashlib, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.parse, zlib
+import argparse, collections, contextlib, difflib, fcntl, gzip, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.parse, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+import bundle_store                # noqa: E402
 import dev_loop as loop            # noqa: E402
 import elastic_pool                # noqa: E402
 import replay_pass as rp           # noqa: E402
+from bundle_store import file_hash, hashes_under, private, tree_hash      # noqa: E402
 
 COUNTED = ('middleware/runtime', 'emu', 'q2', 'q3')      # every folder of the repository a replay loads from, as the runtime bundle lays it out: all their files are in the key, but the tests
 FORMAT = 1      # raised when what is stored, or what the key is made of, changes
@@ -31,15 +33,11 @@ NAMED_UNITS = 20      # for each page
 Side = collections.namedtuple('Side', 'tree hashes')
 Recording = collections.namedtuple('Recording', 'build readings batch worker path ports')
 Answer = collections.namedtuple('Answer', 'packed replayed note')      # `packed` is None for a replay that failed, and `note` then says how
-Planned = collections.namedtuple('Planned', 'recording keys plans inputs')      # `keys` is {side: key}, `plans` the copied plans file or None, `inputs` what was hashed where it lies
-Job = collections.namedtuple('Job', 'side recording plans inputs')      # one replay to be made
+Planned = collections.namedtuple('Planned', 'recording keys plans inputs bundle')      # `keys` is {side: key}, `plans` the copied plans file or None, `inputs` what was hashed, `bundle` its entry in bundle_store.py
+Job = collections.namedtuple('Job', 'side recording plans inputs bundle')      # one replay to be made
 
 
 class Refused(Exception): pass
-
-
-def file_hash(path):
-    with open(path, 'rb') as f: return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
 # ---- the two sides
@@ -83,31 +81,12 @@ def export(spec, into):
     return Side(into, hashes_under(into))
 
 
-def hashes_under(root):
-    """{path: hash} of every file under `root` but what Python compiled."""
-    found = {}
-    for folder, dirs, names in os.walk(root, followlinks=True):
-        dirs[:] = [d for d in dirs if d != '__pycache__']
-        for name in names:
-            path = os.path.join(folder, name)
-            if not name.endswith('.pyc'): found[os.path.relpath(path, root)] = file_hash(path)
-    return found
-
-
-def tree_hash(hashes): return rp.sha(json.dumps(sorted(hashes.items())).encode())
-
-
 def key_of(side, bundle, recording, plans, args=REPLAY_ARGS):
     """What an answer is remembered by: everything that can change it."""
     return rp.sha(json.dumps({'format': FORMAT, 'tree': tree_hash(side.hashes), 'bundle': bundle, 'recording': recording, 'args': list(args), 'plans': plans}, sort_keys=True).encode())
 
 
 # ---- the answers that are kept
-
-def private(folder):
-    os.makedirs(folder, mode=0o700, exist_ok=True); os.chmod(folder, 0o700)
-    return folder
-
 
 def answer_path(store, key): return os.path.join(store, f'{key}.answer')
 
@@ -153,15 +132,12 @@ def tidy(store, used, limit=STORE_LIMIT):
 
 # ---- one replay
 
-def environment(recording, plans, environ=None):
+def environment(recording, plans, bundle, environ=None):
     """The environment of a replay: nothing of the caller's that the runtime or the emulator reads, and what replay_pass.py sets."""
     clean = {name: value for name, value in (os.environ if environ is None else environ).items() if not name.startswith(CALLER_PREFIXES)}
-    env = rp.replay_env(bundle_of(recording), recording.readings, environ=clean, plans=plans)
+    env = rp.replay_env(bundle, recording.readings, environ=clean, plans=plans)
     if plans is None: env.pop('AE_SWEEP_PLANS', None)      # replay_env takes the recorded ones where it is given none
     return env
-
-
-def bundle_of(recording): return rp.bundle_of(os.path.dirname(os.path.dirname(recording.readings)), recording.build)
 
 
 def exception_of(stderr):
@@ -171,10 +147,10 @@ def exception_of(stderr):
     return found.group(1) if found else 'no exception named'
 
 
-def replay(side, recording, plans, out):
+def replay(side, recording, plans, bundle, out):
     """(the answer's bytes, None), or (None, what the replay said)."""
-    command = [os.path.join(bundle_of(recording), 'python', 'bin', 'python3'), '-I', os.path.join(side.tree, 'middleware', 'runtime', 'replay.py'), recording.path, *REPLAY_ARGS, '--out', out]
-    done = subprocess.run(command, capture_output=True, text=True, errors='replace', env=environment(recording, plans))
+    command = [os.path.join(bundle, 'python', 'bin', 'python3'), '-I', os.path.join(side.tree, 'middleware', 'runtime', 'replay.py'), recording.path, *REPLAY_ARGS, '--out', out]
+    done = subprocess.run(command, capture_output=True, text=True, errors='replace', env=environment(recording, plans, bundle))
     if done.returncode: return None, f'exit {done.returncode}, {exception_of(done.stderr)}\n{done.stderr}'
     with open(out, 'rb') as f: data = f.read()
     os.remove(out)
@@ -190,21 +166,21 @@ def unsteady(data):
     return 'a sweep failed' if lost else None
 
 
-def inputs_of(recording):
-    """(the bundle's hash, the recording's): what a replay reads where it lies, and not from a copy."""
-    return tree_hash(hashes_under(bundle_of(recording))), file_hash(recording.path)
+def inputs_of(recording, bundle):
+    """(the bundle's hash, the recording's): what a replay reads and could be changed under it."""
+    return tree_hash(hashes_under(bundle)), file_hash(recording.path)
 
 
 def answer(store, key, job):
     with locked(store, key):
         packed = recall(store, key)      # another run may have made it while this one waited
         if packed is not None: return Answer(packed, False, None)
-        data, said = replay(job.side, job.recording, job.plans, os.path.join(job.side.tree, f'{key}.json'))
+        data, said = replay(job.side, job.recording, job.plans, job.bundle, os.path.join(job.side.tree, f'{key}.json'))
         if data is None:
             error = os.path.join(store, f'{key}.error.txt')
             with open(error, 'w', encoding='utf-8') as f: f.write(said)
             return Answer(None, True, f'{said.splitlines()[0]}; in full: {error}')
-        if inputs_of(job.recording) != job.inputs: return Answer(None, True, 'the bundle or the recording changed while it was replayed')
+        if inputs_of(job.recording, job.bundle) != job.inputs: return Answer(None, True, 'the bundle or the recording changed while it was replayed')
         packed = zlib.compress(data, 1)
         why = unsteady(data)
         if why: return Answer(packed, True, f'not remembered: {why}')
@@ -319,20 +295,19 @@ def has_its_own_clock(path):
     return first is not None and json.loads(first).get('k') == 'meta'
 
 
-def plan_the_run(recordings, sides, use_plans, work):
+def plan_the_run(recordings, sides, use_plans, work, store):
     """A `Planned` for each recording, in their order. The plans files are copied, so that what was hashed is what is replayed."""
-    bundles, plans, planned = {}, {}, []
+    plans, planned = {}, []
     for recording in recordings:
-        folder = bundle_of(recording)
-        if folder not in bundles: bundles[folder] = tree_hash(hashes_under(folder))      # one hash for all its recordings
+        bundle, digest = store.take(os.path.dirname(os.path.dirname(recording.readings)), recording.build, rp.bundle_of)
         if recording.readings not in plans:
             source = os.path.join(recording.readings, rp.SWEEP_PLANS)
             copy = os.path.join(work, f'plans-{len(plans)}.json') if use_plans and os.path.exists(source) else None
             if copy: shutil.copyfile(source, copy)
             plans[recording.readings] = (copy, file_hash(copy) if copy else None)
         copy, plans_hash = plans[recording.readings]
-        inputs = bundles[folder], file_hash(recording.path)
-        planned.append(Planned(recording, {name: key_of(side, *inputs, plans_hash) for name, side in sides.items()}, copy, inputs))
+        inputs = digest, file_hash(recording.path)
+        planned.append(Planned(recording, {name: key_of(side, *inputs, plans_hash) for name, side in sides.items()}, copy, inputs, bundle))
     return planned
 
 
@@ -372,7 +347,7 @@ def look_up(store, planned, sides):
         for name, key in each.keys.items():
             if key in answers or key in missing: continue
             packed = recall(store, key)
-            if packed is None: missing[key] = Job(sides[name], each.recording, each.plans, each.inputs)
+            if packed is None: missing[key] = Job(sides[name], each.recording, each.plans, each.inputs, each.bundle)
             else: answers[key] = Answer(packed, False, None)
     return answers, missing
 
@@ -389,12 +364,13 @@ def compare(a, work, store, started):
     recordings = recordings_of(a.recordings)
     old = [name_of(r) for r in recordings if not has_its_own_clock(r.path)]
     if old: raise Refused('recorded without the runtime\'s own clock, so a replay is not twice the same: ' + '; '.join(old))
-    planned = plan_the_run(recordings, sides, not a.no_plans, work)
-    answers, missing = look_up(store, planned, sides)
-    if missing:
-        if lease_to_ask(os.environ): return None
-        print(f'== {len(missing)} answers to replay, {len(answers)} remembered', flush=True)
-        answers.update(replay_missing(store, missing))
+    with bundle_store.held() as bundles:      # until the last replay has ended
+        planned = plan_the_run(recordings, sides, not a.no_plans, work, bundles)
+        answers, missing = look_up(store, planned, sides)
+        if missing:
+            if lease_to_ask(os.environ): return None
+            print(f'== {len(missing)} answers to replay, {len(answers)} remembered', flush=True)
+            answers.update(replay_missing(store, missing))
     status = report(planned, answers, time.monotonic() - started)
     tidy(store, set(answers))
     return status

@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_compare_replays.py'   (from the repository root)
 
 A11-1006: the comparison that remembers its answers, with no NVDA and no browser. The bundle is made up: its `python3` is a small script that counts its calls and answers from the tree it was given."""
-import contextlib, gzip, io, json, os, shutil, subprocess, sys, tempfile, unittest
+import contextlib, gzip, io, json, os, shutil, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -195,6 +195,25 @@ class Memory(Host):
                     out = self.assertEnds(1, self.compare())
                     self.assertIn('other', [side for _, side in self.replays()])
                     self.assertIn('not remembered: a sweep failed', out)
+
+    def answers(self):
+        return {name: cr.zlib.decompress(cr.recall(self.store, name.removesuffix('.answer'))) for name in os.listdir(self.store) if name.endswith('.answer')}
+
+    def test_a_bundle_re_installed_while_a_replay_is_under_way_changes_nothing(self):
+        for root in (self.base, self.other): self.behave(root, sleep=2)
+        self.assertEnds(0, self.compare()); self.replays()
+        undisturbed = self.answers(); shutil.rmtree(self.store)
+        one_at_a_time = {cr.BUDGETED: '1', 'ATOMAUT_BUDGET_JOBS': '1', 'PATH': '/usr/bin:/bin'}
+        running = self.start(env=one_at_a_time)
+        deadline = time.monotonic() + 60
+        while not os.path.exists(self.log) and running.poll() is None and time.monotonic() < deadline: time.sleep(0.05)
+        # what dev_loop.sh does to its home as a reading starts, with another build of the bundle
+        shutil.rmtree(os.path.join(self.home, 'cache', BUILD))
+        os.chmod(write(os.path.join(self.bundle, 'python', 'bin', 'python3'), '#!/bin/sh\nexit 7\n'), 0o755)
+        out, err = running.communicate()
+        self.assertEqual(running.returncode, 0, out + err)
+        self.assertIn('2 same, 0 different, 0 failed; pages: 2; answers: 0 remembered, 2 replayed', out)
+        self.assertEqual(self.answers(), undisturbed)
 
     def test_an_answer_made_while_the_bundle_changed_is_neither_told_nor_remembered(self):
         for root in (self.base, self.other): self.behave(root, rewrite=True)

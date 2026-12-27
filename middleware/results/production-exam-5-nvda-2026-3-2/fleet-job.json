@@ -265,6 +265,29 @@
      }
     }
    }
+  },
+  {
+   "job": "fj-20261227T005145Z-2af2fb",
+   "label": "A11-1027",
+   "submittedAt": "2026-12-27T00:51:45.687Z",
+   "names": {
+    "http://capture-host:18710/": {
+     "1": "capture-host-18710-91aa7ece.f1.json",
+     "2": "capture-host-18710-91aa7ece.f2.json"
+    }
+   },
+   "servedBy": {
+    "http://capture-host:18710/": {
+     "1": {
+      "commit": "bfa3ef51546ff40f14a1df282a8719a6a65eb234",
+      "served": "e0f279376d0711c82ea305dc98f4c479e0c44479c79c3d395ffc358e4bf1b98d"
+     },
+     "2": {
+      "commit": "bfa3ef51546ff40f14a1df282a8719a6a65eb234",
+      "served": "e0f279376d0711c82ea305dc98f4c479e0c44479c79c3d395ffc358e4bf1b98d"
+     }
+    }
+   }
   }
  ]
 }

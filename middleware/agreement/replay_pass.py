@@ -22,6 +22,7 @@ import argparse, collections, concurrent.futures, datetime, glob, gzip, hashlib,
 HERE = os.path.dirname(os.path.abspath(__file__))
 MW = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import bundle_store                # noqa: E402
 import dev_loop as loop            # noqa: E402
 import elastic_pool                # noqa: E402
 import frozen_pages                # noqa: E402
@@ -414,9 +415,10 @@ def replay_command(readings, out_dir, jobs, plans=None, only=None, ask=None):
     work = os.path.join(out_dir, 'replay-work'); replayed = os.path.join(out_dir, 'replayed')
     pairs = chosen_recordings(readings, index, set(only)) if only else {build: {batch: pair(batch) for batch in batches_of(readings, build)} for build in index['builds']}
     pairs = {build: batches for build, batches in pairs.items() if batches}      # a build with no recording to replay has no replayed reading
-    bundles = {build: bundle_of(home, build) for build in pairs}
     tasks = [(build, batch, worker, recording) for build, batches in pairs.items() for batch, workers in batches.items() for worker, recording in workers.items()]
-    outputs = run_replays(jobs, work, longest_first(tasks), bundles, readings, plans, ask)
+    with bundle_store.held() as store:      # a reading in this home re-installs its bundle: the replays run from a copy
+        bundles = {build: store.take(home, build, bundle_of)[0] for build in pairs}
+        outputs = run_replays(jobs, work, longest_first(tasks), bundles, readings, plans, ask)
     left = {build: rebuild_build(build, batches, outputs, work, os.path.join(replayed, build), index, readings, partial=bool(only)) for build, batches in pairs.items()}
     cut_file = os.path.join(replayed, CUT)
     if os.path.exists(cut_file): os.remove(cut_file)

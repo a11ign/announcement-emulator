@@ -7,10 +7,11 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT / 'emu'))
 from paths import DOWNLOADS
+from test_pinned_nvda import have_pinned_nvda
 import axtree
 
 PYTHON = next((p for p in (DOWNLOADS / 'q2' / 'venv' / 'bin' / 'python', DOWNLOADS / 'python' / 'bin' / 'python3') if p.exists()), None)
-HAVE = PYTHON is not None and (DOWNLOADS / 'nvda-src' / 'source').is_dir()
+HAVE = PYTHON is not None and have_pinned_nvda(DOWNLOADS)
 _cache = {}
 
 
