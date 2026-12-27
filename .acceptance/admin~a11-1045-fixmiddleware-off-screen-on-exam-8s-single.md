@@ -1,6 +1,6 @@
 # A11-1045: `off screen` of what the Tab scrolled into view
 
-Chromium scrolls a focused element into view, and NVDA is told its state as the page then is. A tree was read only before the Tab and after the next one had scrolled back, so Foresay called such a link off the screen. The page now says at the frame after the focus that the window scrolled the element in (`scrolledTo`), and the predictor takes it as on the screen.
+Chromium scrolls a focused element into view, and NVDA is told its state as the page then is. A tree was read only before the Tab and after the next one had scrolled back, so Foresay called such a link off the screen. The page now says at the frame after the focus that the window scrolled the element in (`scrolledTo`), and the predictor takes it as on the screen. A box in a shadow tree now counts as cutting off what is slotted into it.
 
 The block runs the rule's tests and the listener in a real browser. The browser tests skip without Playwright and a Chromium; CI's sample-suite job runs them and fails on a skip.
 
