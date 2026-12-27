@@ -87,5 +87,8 @@ class AnyOrderOfArrival(unittest.TestCase):
         self.assertEqual(self.marked(tab(10), move(13), move(11)), [11])
         self.assertEqual(self.marked(tab(10), move(13), move(11), move(12)), [11, 12])
 
+    def test_the_next_key_ends_the_press_whenever_its_move_is_heard(self):
+        self.assertEqual(self.marked(tab(10), key(12, name='Escape', doc='one'), move(13), move(11)), [])
+
 
 if __name__ == '__main__': unittest.main()
