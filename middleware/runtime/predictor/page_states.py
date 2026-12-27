@@ -39,7 +39,8 @@ class PageStates:
         """The uid of the dialog that a `load` is read from in `snap`, else None for the page. It is the one that holds the focus (`dialog_with_the_focus`), but for two:
         one the test's keys may have put the focus in, after NVDA's reads: a key heard on the page before the tree. A tree's `why` does not tell it: a `keyup` is read where no key was pressed (18515). What was read before the first key stays (`keep_in_state`).
         one that is `aria-modal` over a page the tree still holds, with the focus in a field that takes typing (`takes_typing`). The worker holds its Escape for a dialog that was open when the capture began (`escapeHoldFor`), so NVDA reads that dialog,
-        but not with the focus in such a field: there the worker presses Escape, which closes such a notice, and the page is what is read. A dialog once seen to be modal stays so after the page reports it closed, for the trees that still show it."""
+        but not with the focus in such a field: there the worker presses Escape, which closes such a notice, and the page is what is read. A dialog once seen to be modal stays so after the page reports it closed, for the trees that still show it.
+        NVDA gives a dialog a buffer of its own, modal or not (`ia2Web.findExtraOverlayClasses` gives it `WebDialog`, whose `_get_shouldCreateTreeInterceptor` is true in a page that has one; `ia2Web.py:513-514`, `behaviors.py:1026-1029`, NVDA 2026.3.2)."""
         dialog = dialog_with_the_focus(snap)
         if dialog is None or self.key_heard_before(page, snap['t']): return None
         if not behind_a_modal_dialog(snap):
