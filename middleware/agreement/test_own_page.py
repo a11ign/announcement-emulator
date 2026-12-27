@@ -5,6 +5,7 @@ import base64, contextlib, inspect, io, json, os, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', 'runtime'))
+import quiet_monitoring  # noqa: E402,F401
 import dev_loop as dl
 import measure, own_page
 from test_a11_935_focused_dialog import QUIET

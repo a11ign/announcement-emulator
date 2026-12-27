@@ -6,6 +6,7 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import quiet_monitoring  # noqa: E402,F401
 from without_host_records import setUpModule, tearDownModule      # noqa: E402,F401  (unittest calls them: the rounds are not held to this host's fleet records)
 import dev_loop as loop
 import measure, own_page
