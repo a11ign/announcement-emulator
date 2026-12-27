@@ -17,7 +17,7 @@ fi
 git -C "$DIR" remote get-url origin >/dev/null 2>&1 || git -C "$DIR" remote add origin "$URL"
 BEFORE="$(git -C "$DIR" rev-parse -q --verify HEAD || true)"      # empty where nothing was ever checked out
 [ "$BEFORE" != "$REVISION" ] || exit 0
-# GIT_NO_LAZY_FETCH: in a partial clone, asking for a commit that is not there fetches it, with all of its history
-GIT_NO_LAZY_FETCH=1 git -C "$DIR" cat-file -e "$REVISION^{commit}" 2>/dev/null || git -C "$DIR" fetch --depth 1 origin "$REVISION"
+# GIT_ALLOW_PROTOCOL=none: in a partial clone, asking for a commit that is not there fetches it, with all of its history. So the question is allowed no transport (GIT_NO_LAZY_FETCH says that too, but older git ignores it)
+GIT_ALLOW_PROTOCOL=none git -C "$DIR" cat-file -e "$REVISION^{commit}" 2>/dev/null || git -C "$DIR" fetch --depth 1 origin "$REVISION"
 [ -z "$BEFORE" ] || git -C "$DIR" update-ref "refs/before-pin/$BEFORE" "$BEFORE"
 git -C "$DIR" checkout "$REVISION"
