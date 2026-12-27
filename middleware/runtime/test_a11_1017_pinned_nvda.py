@@ -58,6 +58,15 @@ class Flags(unittest.TestCase):
             self.assertRegex(done.stderr, r'OK \(skipped=\d+\)')
 
 
+class Said(unittest.TestCase):
+    def test_a_process_that_asks_again_is_told_why_only_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            downloads = downloads_with(d, OLD)
+            with contextlib.redirect_stderr(io.StringIO()) as said:
+                self.assertEqual([pinned.have_pinned_nvda(downloads) for _ in range(3)], [False] * 3)
+            self.assertEqual(said.getvalue().count('holds NVDA'), 1)
+
+
 class Remedy(unittest.TestCase):
     def test_setup_sh_is_named_for_a_checkout_and_not_for_a_layout_that_is_none(self):
         with tempfile.TemporaryDirectory() as d:
@@ -142,10 +151,19 @@ class PinnedCheckout(unittest.TestCase):
                 self.assertEqual(self.checkout(new).returncode, 0)
                 self.assertEqual((git(self.folder, 'rev-parse', 'HEAD'), self.history(new), self.history('origin/HEAD')), (new, 1, 2))
 
+    def test_a_revision_that_is_already_there_is_not_fetched_again_which_would_cut_its_history(self):
+        second = commit(self.upstream, 'second')
+        commit(self.upstream, 'third')
+        subprocess.run(['git', 'clone', '-q', self.upstream.as_uri(), str(self.folder)], check=True, capture_output=True)
+        self.assertEqual(self.checkout(second).returncode, 0)
+        self.assertEqual((git(self.folder, 'rev-parse', 'HEAD'), self.history(second)), (second, 2))
+
     def test_a_new_folder_gets_the_revision_without_its_history(self):
         commit(self.upstream, 'second')
         new = commit(self.upstream, 'third')
-        self.assertEqual(self.checkout(new).returncode, 0)
+        done = self.checkout(new)
+        self.assertEqual(done.returncode, 0)
+        self.assertNotIn('No such file', done.stderr)
         self.assertEqual(self.history(new), 1)
 
     def test_a_folder_of_files_that_is_no_checkout_is_left_as_it_is(self):
