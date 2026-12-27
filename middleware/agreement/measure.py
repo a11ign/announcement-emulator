@@ -97,8 +97,10 @@ sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'q3'))
 import banner_state      # noqa: E402
 import load_state      # noqa: E402
 import lost_pages      # noqa: E402
+import own_page      # noqa: E402
 import served_by      # noqa: E402
 import sweep_plans      # noqa: E402
+from own_page import chosen_sweep      # noqa: E402
 from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source from $EMU_DOWNLOADS)
 
 LISTS = ('headings', 'landmarks', 'formFields', 'graphics', 'links', 'lists', 'frames')
@@ -292,15 +294,6 @@ def blank_load(utterances):
     """Whether a load announced an empty document ("document, blank"). A page can answer with one first and load itself again (caselaw.nationalarchives.gov.uk's bot check, HTTP 202, A11-583): the page that was
     walked, and that the fleet's capture read, is the one after it."""
     return utterances[:2] == ['document', 'blank']
-
-
-def chosen_sweep(prediction):
-    """The sweep of a prediction whose lists are the page's: the first `load` sweep that counted something (an empty document's counts nothing), or the last of those made again after the page changed (`late`). None where there is none."""
-    swept = [s for s in prediction['sweeps'] if s['trigger'] == 'load']
-    counted = [s for s in swept if any((s.get('census') or {}).values())]
-    sweep = (counted or swept or [None])[0]
-    again = [s for s in counted if s.get('late') and sweep and (s.get('url'), s.get('atMs')) == (sweep.get('url'), sweep.get('atMs'))]      # the same load, swept again after the page changed (`late`)
-    return again[-1] if again else sweep
 
 
 def planned_lists(prediction, plan):
@@ -683,15 +676,15 @@ def served_status(address, captures, served):
     return {'state': state, 'captures': commits, 'reading': (reading or {}).get('commit')}
 
 
-def rows_over_memory(address, first, second):
-    """The rows of every unit of the fleet's first capture of a page that was over its memory limit: no unit of it is agreed or missed, and all of them count against coverage. A stop past the first lap or on the browser's
+def rows_not_read(address, first, second, kind):
+    """The rows of every unit of the fleet's first capture of a page that was not read (`kind` says why): no unit of it is agreed or missed, and all of them count against coverage. A stop past the first lap or on the browser's
     own toolbar keeps its own kind. `second` is the fleet's second capture, or None."""
     walk = FleetWalk(first['stops'])
     lists = {**first, 'stops': walk.phrases()}
     other = lists if second is None else {**second, 'stops': FleetWalk(second['stops']).phrases()}
     rows = rows_left_out(address, walk, True)
     for ch in CHANNELS:
-        units = [left_out_row(address, 'over-memory', lists[ch] == other[ch], ch, i, phrase) for i, phrase in enumerate(lists[ch])]
+        units = [left_out_row(address, kind, lists[ch] == other[ch], ch, i, phrase) for i, phrase in enumerate(lists[ch])]
         rows += walk.numbered_as_recorded(units) if ch == 'stops' else units
     return rows
 
@@ -712,12 +705,17 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         if c1 is None: status[address] = {'status': 'no fleet reading', 'bannerState': banner}; continue
         if address in (over_limit or {}):
             status[address] = {'status': lost_pages.OVER_MEMORY, 'limitMb': over_limit[address].get('mb'), 'bannerState': banner}
-            rows += rows_over_memory(address, c1, c2)
+            rows += rows_not_read(address, c1, c2, 'over-memory')
             continue
         if p1 is None: status[address] = {'status': 'no passive reading', 'bannerState': banner}; continue
         if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree', 'bannerState': banner}; continue
         identity = served_status(address, (f1, f2), served or {})
         if identity and identity['state'] == 'different': status[address] = {'status': SERVED_DIFFERENTLY, 'servedBy': identity, 'bannerState': banner}; continue
+        reasons = list(dict.fromkeys(reason for run in preds if run for reason in own_page.contradicts(run)))      # the reading's own page says so, whatever it would have scored (A11-1064)
+        if reasons:
+            status[address] = {'status': lost_pages.CONTRADICTS, 'reasons': reasons, 'bannerState': banner}
+            rows += rows_not_read(address, c1, c2, 'contradicts-itself')
+            continue
         problems = comparable(f1, c1, p1, census1)
         if problems and tolerate_census and set(problems) <= {'heading', 'link'}: problems = {}      # the counts differ by a few and the title is the page's: compared, and listed
         if problems: status[address] = {'status': 'not comparable', 'problems': {k: list(v) for k, v in problems.items()}, 'bannerState': banner}; continue
@@ -856,7 +854,7 @@ def report(rows, status, top=10, stable_only=True):
     for a, s in status.items():
         if s['status'] == banner_state.OTHER_PAGE_STATE: out(f"  {s['status']}: {a}: {s['reason']}: {not_compared(a)}")
         elif s['status'] == SERVED_DIFFERENTLY: out(f"  {s['status']}: {a}: {commits_text(s['servedBy'])}: no unit compared")
-        elif s['status'] != 'comparable': out(f"  {s['status']}: {a} {s.get('problems', '')}")
+        elif s['status'] != 'comparable': out(f"  {s['status']}: {a} {s.get('problems', '')}{'; '.join(s.get('reasons', []))}")
         else:
             if s.get('setAside'): out(f"  {', '.join(s['setAside'])} set aside on {a}: {s['reason']}: {not_compared(a)}")
             if s.get('movedSweeps'): out(f"  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on {a}: {', '.join(s['movedSweeps'])}")

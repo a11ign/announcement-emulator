@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import capture_viewport             # noqa: E402
 import lost_pages                   # noqa: E402
+from own_page import merge_runs, narrowed      # noqa: E402
 import round as scoring            # noqa: E402
 import round2_records as records   # noqa: E402
 import sweep_plans                 # noqa: E402
@@ -195,13 +196,7 @@ def split_report(report, addresses):
     """The report with only the page entries of `addresses`. A Playwright JSON report holds suites, specs and tests; a corpus test is titled `keyboard walk of <address>`, and its attachments name the page too, so the
     entries are kept by the address the test's title ends with."""
     wanted = set(addresses)
-    def keep(spec): return spec.get('title', '').removeprefix('keyboard walk of ') in wanted
-    def narrow(suite):
-        specs = [s for s in suite.get('specs', []) if keep(s)]
-        suites = [n for n in (narrow(s) for s in suite.get('suites', [])) if n]
-        return {**suite, 'specs': specs, 'suites': suites} if specs or suites else None
-    suites = [n for n in (narrow(s) for s in report.get('suites', [])) if n]
-    return {**report, 'suites': suites}
+    return narrowed(report, lambda spec: spec.get('title', '').removeprefix('keyboard walk of ') in wanted)
 
 
 # ---- the figure
@@ -269,18 +264,6 @@ def write_batches(pages_file, number, folder, split=sizes_of):
         with open(names[-1], 'w', encoding='utf-8') as f: json.dump([{**page, 'number': start + n + 1} for n, page in enumerate(pages[start:start + size])], f)
         start += size
     return names
-
-
-SUMMED = ('wallMs', 'drainMs', 'tests', 'flags', 'lostEvents', 'recordsOutsideAnyTest')      # of a run summary: what adds up over runs
-
-
-def merge_runs(reports, runs):
-    """The one report and run summary of several runs of the suite over different pages."""
-    report = {**reports[0], 'suites': [suite for each in reports for suite in each.get('suites', [])]}
-    run = {**runs[0], 'workers': [worker for each in runs for worker in each.get('workers', [])]}
-    for key in SUMMED:
-        if key in run: run[key] = sum(each.get(key) or 0 for each in runs)
-    return report, run
 
 
 def merge_folders(folders, results):

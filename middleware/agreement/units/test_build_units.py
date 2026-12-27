@@ -250,6 +250,16 @@ class APageOverItsMemoryLimit(Base):
         found = self.units(out, readings)
         self.assertEqual([(u['verdict'], u['in_figure'], u['foresay_text']) for u in found.values()], [('over-memory', False, None)] * 2)
 
+    def test_those_of_a_page_not_read_for_contradicting_itself_are_in_no_figure_though_foresay_said_something(self):
+        """A11-1064: the prediction is there, and no unit of it is paired."""
+        out, readings = os.path.join(self.root, 'out'), os.path.join(self.root, 'readings')
+        rows = [row(FROZEN, 'stops', i, text, None, kind='contradicts-itself', ok=False) for i, text in enumerate([HOME, FEES])]
+        make_round(os.path.join(out, 'scored', 'r'), os.path.join(out, 'work', 'r'), {FROZEN: [HOME, FEES]}, rows)
+        write(os.path.join(readings, BUILD, 'report.json'), report({}))
+        write(os.path.join(readings, BUILD, 'times.json'), {'reading': READING})
+        found = self.units(out, readings)
+        self.assertEqual([(u['verdict'], u['in_figure'], u['foresay_text']) for u in found.values()], [('contradicts-itself', False, None)] * 2)
+
 
 class TheModalDialogsOfTheTwoSides(Base):
     def made(self, fleet, foresay):

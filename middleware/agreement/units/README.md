@@ -48,7 +48,7 @@ The table is `units`; `columns.json` has the types. A column the reading did not
 | `key` | what was pressed or done: `Tab`, the digit typed, `h` `d` `f` `g` `k` `l` `m` for the lists, `load`, `click` |
 | `fleet_text_1`, `fleet_text_2`, `fleet_agrees` | what each fleet capture was told, and whether they were the same (empty with one capture) |
 | `foresay_text`, `same_control` | what Foresay said, and whether both name the same control (where a phrase has no name to read off it, whether they differ in states alone) |
-| `verdict`, `in_figure`, `stable` | `agree` or `miss` for a unit of the figure; else why it is in none (`page-state`, `fleet-differs`, `unfinished-sweep`, `second-lap`, `outside-page`, `not-reached`, `over-memory`) |
+| `verdict`, `in_figure`, `stable` | `agree` or `miss` for a unit of the figure; else why it is in none (`page-state`, `fleet-differs`, `unfinished-sweep`, `second-lap`, `outside-page`, `not-reached`, `over-memory`, `contradicts-itself`) |
 | `cause`, `class` | the measure's class of the unit, and, for a miss, the group `round2_records.py` counts it in: `round.py`'s cause and the channel |
 | `whose` | see below |
 | `dialog` | for a Tab stop of the fleet's lap that stands inside a modal dialog: `both` where the fleet's capture and Foresay's reading each recorded it, `fleet only` or `foresay only` where one did (see below). Empty otherwise, and for every unit of a capture that has no `dialogEvents` list |
