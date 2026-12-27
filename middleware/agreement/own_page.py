@@ -94,6 +94,38 @@ def pages_to_repeat(report, pages):
     return [page for page in listed if page.get('address', page.get('url')) in failed]
 
 
+# ---- several runs of the suite, joined (dev_loop.py `merge`, replay_pass.py)
+
+def narrowed(report, keep):
+    """The report with only the specs `keep` says yes to, and no suite that is left with none."""
+    def narrow(suite):
+        specs = [s for s in suite.get('specs', []) if keep(s)]
+        suites = [n for n in (narrow(s) for s in suite.get('suites', [])) if n]
+        return {**suite, 'specs': specs, 'suites': suites} if specs or suites else None
+    return {**report, 'suites': [n for n in (narrow(s) for s in report.get('suites', [])) if n]}
+
+
+SUMMED = ('wallMs', 'drainMs', 'tests', 'flags', 'lostEvents', 'recordsOutsideAnyTest')      # of a run summary: what adds up over runs
+
+
+def without_superseded(reports):
+    """`reports`, each without the tests of the pages that a later one has a prediction of: a page read again (A11-1064) has one test, its second, in a live reading and in a replay of it."""
+    later, kept = set(), []
+    for report in reversed(reports):
+        kept.append(narrowed(report, lambda spec: spec.get('title', '').removeprefix('keyboard walk of ') not in later) if later else report)
+        later |= {address for address, spec in specs(report) if prediction_in(spec)}
+    return kept[::-1]
+
+
+def merge_runs(reports, runs):
+    """The one report and run summary of several runs of the suite, a later run's reading of a page taking the place of an earlier one's."""
+    report = {**reports[0], 'suites': [suite for each in without_superseded(reports) for suite in each.get('suites', [])]}
+    run = {**runs[0], 'workers': [worker for each in runs for worker in each.get('workers', [])]}
+    for key in SUMMED:
+        if key in run: run[key] = sum(each.get(key) or 0 for each in runs)
+    return report, run
+
+
 def repeats(report, second):
     """[{address, reasons, valid}] of the pages of `report` that were to be read again, `second` being what the repeat read. A page it has no prediction of is not valid."""
     again = {address: prediction_in(spec) for address, spec in specs(second)}
@@ -124,16 +156,15 @@ def run_of(folder):
 
 
 def replace_command(joined, repeat):
-    """The joined reading with each page of the repeat in the place of its first (dev_loop.py `merge_runs`, as a replay joins them), and `repeated.json`, which is empty where nothing was to be read again. A repeat that
+    """The joined reading with each page of the repeat in the place of its first (`merge_runs`, as a replay joins them), and `repeated.json`, which is empty where nothing was to be read again. A repeat that
     was not kept leaves no folder, and its pages keep their first reading."""
-    import dev_loop      # here and not above: it imports what reads the fleet's records and scores, which the check does not (and which imports this module)
     report_file, run_file = os.path.join(joined, 'report.json'), run_of(joined)
     first = load(report_file)
     there = os.path.isfile(os.path.join(repeat, 'report.json'))
     second = load(os.path.join(repeat, 'report.json')) if there else {}
     write(os.path.join(joined, 'repeated.json'), repeats(first, second))
     if there:
-        report, run = dev_loop.merge_runs([first, second], [load(run_file), load(run_of(repeat))])
+        report, run = merge_runs([first, second], [load(run_file), load(run_of(repeat))])
         write(report_file, report); write(run_file, run)
 
 
