@@ -21,10 +21,11 @@ const STYLE = {fixed: '', outline: '#two:focus{outline:2px solid;color:red}', ot
   nested: '#box{& a:focus{top:0!important}}', nested_media: '#two{&:focus{@media (min-width:1px){top:0!important}}}', not_focused: '#two:not(:focus){clip-path:inset(50%)}', variable: '#two:focus{--shift:0}',
   animated: '#two:focus{animation:slide 1s forwards}', escaped: '.a\\:focus{top:-60px}', imported: '@import url("data:text/css,%23two:focus%7Btop:0%7D");',
   smooth: 'html{scroll-behavior:smooth}', right_to_left: 'html{direction:rtl}', scrolling_box: '#box{position:fixed;left:0;top:0;height:50px;width:200px;overflow:auto}', held: '#box{transform:translateX(0)}',
-  listed: '#box{position:absolute;top:-100px;height:30px;overflow:hidden}'};
+  listed: '#box{position:absolute;top:-100px;height:30px;overflow:hidden}',
+  sideways: '#box{position:absolute;left:-600px;width:100px;overflow:hidden}'};
 const TWO = {before_the_start: 'position:absolute;left:10px;top:-60px', left_of_the_start: 'position:absolute;left:-300px;top:10px', right_to_left: 'position:absolute;left:-3000px;top:10px',
   below_the_fold: 'position:absolute;left:10px;top:3000px', past_the_right: 'position:absolute;left:5000px;top:10px', scrolling_box: 'display:block;margin-top:2000px', held: 'position:fixed;left:10px;top:3000px',
-  listed: 'display:block;margin-top:50px', inside: '', no_size: ABOVE + ';width:0;height:0;overflow:hidden', hidden: ABOVE + ';visibility:hidden', disabled_between: ABOVE, inert_between: ABOVE, unfocusable_between: ABOVE};
+  listed: 'display:block;margin-top:50px', sideways: 'display:block;width:50px;margin-left:200px', fixed_below: 'position:fixed;left:10px;top:3000px', inside: '', no_size: ABOVE + ';width:0;height:0;overflow:hidden', hidden: ABOVE + ';visibility:hidden', disabled_between: ABOVE, inert_between: ABOVE, unfocusable_between: ABOVE};
 const BETWEEN = {disabled_between: '<button disabled>no</button>', inert_between: '<div inert><a href="#i">no</a></div>', unfocusable_between: '<a href="#i" tabindex="-1">no</a>'};
 const HOST = CASE === 'shadow' ? '<div id="host"></div>' : '<a href="#a" id="one">one</a>';
 const PAGE = `<body style="margin:0;height:5000px"><style>${STYLE[CASE] || ''}</style>${CASE === 'unreadable' ? '<link rel="stylesheet" href="http://other.test/a.css">' : ''}
@@ -91,11 +92,11 @@ class WhereTheNextElementStands(unittest.TestCase):
     def test_one_in_the_window_of_no_size_or_not_shown_is_not_told_of(self):
         self.not_told('inside', 'no_size', 'hidden')
 
-    def test_one_before_the_documents_start_is_told_of(self):
-        self.told('before_the_start', 'left_of_the_start')
+    def test_one_before_the_documents_start_or_fixed_outside_the_window_is_told_of(self):
+        self.told('before_the_start', 'left_of_the_start', 'fixed_below')
 
     def test_one_a_scroll_could_bring_in_is_not(self):
-        self.not_told('below_the_fold', 'past_the_right', 'right_to_left', 'scrolling_box', 'held', 'listed')
+        self.not_told('below_the_fold', 'past_the_right', 'right_to_left', 'scrolling_box', 'held', 'listed', 'sideways')
 
     def test_nothing_is_told_for_a_focus_inside_a_shadow_tree(self):
         self.not_told('shadow')
