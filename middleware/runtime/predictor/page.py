@@ -16,7 +16,7 @@ class Page:
         self.later_sweeps = 0      # the walks scheduled for states other than a load, against PAGE_SWEEP_LIMIT
         self.passed = None      # a tree of the same load read scrolled to another depth than `low`: what both have at one place in the window is fixed in it (`stays_in_the_window`)
         self.low = None      # the loaded tree of the document's `load` read furthest down the page before the test's first key: the sweep of the `load` adds what it shows (`with_what_scrolling_shows`)
-        self.keys_since = 0; self.modal_dialogs = set()      # the time from which a key is of this document (0 for the page's first: a test can be faster than the first tree), and the dialogs a load is not read from as they are `aria-modal` (`dialog_read_from`)
+        self.keys_since = 0; self.modal_dialogs = set()      # the time from which a key is of this document (0 for the page's first: a test can be faster than the first tree), and the dialogs seen to be `aria-modal` (`dialog_read_from`)
         self.quiet = None      # the tree the document's `load` was swept from when it went quiet, as `Quiet`: a tree after it that lists differently is swept again (`late_tree`)
         self.at_top = None; self.scrolled_at = None      # the last tree of the document read before the page was first scrolled, a loading one too, and the time of the first tree read scrolled (`unmet_walking_up`)
         self.late_sweeps = 0      # the times the load has been swept again, against LATE_SWEEPS and LATE_GROWTH_SWEEPS

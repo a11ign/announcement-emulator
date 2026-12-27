@@ -1,9 +1,9 @@
 """The predictor (predictor.py): a page's states: when one begins and ends, and which of its trees is swept."""
 import math
 from . import clock
-from .trees import scrolled_to, swept_nodes, sweep_key, listed_signature
+from .trees import focus_node, scrolled_to, swept_nodes, sweep_key, listed_signature
 from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up, unmet_from_the_top, redrawn_banner, tree_of_the_redrawn_banner, further_swapped
-from .modals import behind_a_modal_dialog, dialog_with_the_focus, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, NO_MODAL_REPORT
+from .modals import behind_a_modal_dialog, dialog_with_the_focus, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, takes_typing, still_shows, NO_MODAL_REPORT
 from .quiet import quiet_of, taken_by_the_scroll, not_yet_back, scrolled_on, left_by_a_scroll
 from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus
 
@@ -37,14 +37,15 @@ class PageStates:
 
     def dialog_read_from(self, page, snap):
         """The uid of the dialog that a `load` is read from in `snap`, else None for the page. It is the one that holds the focus (`dialog_with_the_focus`), but for two:
-        one the test's keys may have put the focus in, after NVDA's reads: a key heard on the page before the tree. A tree's `why` does not tell it: a `keyup` is read where no key was pressed (18515).
-        one that is `aria-modal` over a page the tree still holds (18662). This is the fleet's Escape and not NVDA by itself: the worker presses Escape before it reads (`anchorToTop`), which closes such a notice, and the boxes'
-        records then hold the page. A dialog without `aria-modal` stays open after it (18515). A dialog once seen to be modal stays so after the page reports it closed, for the trees that still show it."""
+        one the test's keys may have put the focus in, after NVDA's reads: a key heard on the page before the tree. A tree's `why` does not tell it: a `keyup` is read where no key was pressed (18515). What was read before the first key stays (`keep_in_state`).
+        one that is `aria-modal` over a page the tree still holds, with the focus in a field that takes typing (`takes_typing`). The worker holds its Escape for a dialog that was open when the capture began (`escapeHoldFor`), so NVDA reads that dialog,
+        but not with the focus in such a field: there the worker presses Escape, which closes such a notice, and the page is what is read. A dialog once seen to be modal stays so after the page reports it closed, for the trees that still show it.
+        NVDA gives a dialog a buffer of its own, modal or not (`ia2Web.findExtraOverlayClasses` gives it `WebDialog`, whose `_get_shouldCreateTreeInterceptor` is true in a page that has one; `ia2Web.py:513-514`, `behaviors.py:1026-1029`, NVDA 2026.3.2)."""
         dialog = dialog_with_the_focus(snap)
         if dialog is None or self.key_heard_before(page, snap['t']): return None
         if not behind_a_modal_dialog(snap):
             if self.modal_reports.get(page.uid, NO_MODAL_REPORT).holds_focus: page.modal_dialogs.add(dialog['uid'])
-            if dialog['uid'] in page.modal_dialogs: return None
+            if dialog['uid'] in page.modal_dialogs and takes_typing(focus_node(snap)): return None
         return dialog['uid']
 
     def key_heard_before(self, page, t):
@@ -84,7 +85,10 @@ class PageStates:
         if not KEY_READS.isdisjoint(snap.get('why') or ()): state['key_read'] = True
         if len(swept_nodes(snap)) >= len(swept_nodes(state['fullest'])): state['fullest'] = snap
         began = state['t'] if state['trigger'] == 'load' else float('-inf')      # the fleet's clock is of the page's load: a route's notice is held as A11-606 held it
-        if state['trigger'] == 'load' and not_the_dialog_s_reading(snap, self.dialog_read_from(page, state['snap']), focused_dialog_uid(state['snap']), began): return
+        if state['trigger'] == 'load':
+            read_from = self.dialog_read_from(page, state['snap'])
+            if read_from is not None and self.key_heard_before(page, snap['t']) and still_shows(snap, read_from): return      # NVDA had its buffer by then: wherever the key took the focus, the load is of that dialog for as long as it is open (A11-1042)
+            if not_the_dialog_s_reading(snap, read_from, focused_dialog_uid(state['snap']), began): return
         if hides_the_page(snap, state['snap'], began): return
         taken = taken_by_the_scroll(state['snap'], snap) if state['trigger'] == 'load' else frozenset()
         if taken: state['gone'] = state.get('gone', frozenset()) | taken
