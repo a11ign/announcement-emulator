@@ -75,3 +75,13 @@ Twenty pages (18104, 18115, 18130, 18144, 18146, 18160, 18501, 18509, 18516, 186
 18663 and 18130 were then read again on both sides. 18130's loss did not repeat. **18663's did: stops 23 and 55 are lost** (stop 23: both builds in the first reading, 160 in the second; stop 55: 159 in the first, both in the second). All are links in a slider of the page.
 
 In the first reading's recording (159), the slider moved for the stop before stop 23 and then held: the reading of stop 23, taken 249 ms after its focus, and every tree for 1.8 s after it have the link outside the window. The test pressed that Tab 0.3 s after the one before. That the page ignores a focus while it is still sliding is an inference, not checked in the page's script; so is that NVDA, which tabs more slowly, finds the slider free.
+
+## With the walk waiting for each reading (the Decision of 19:49Z)
+
+In an agreement run the next Tab now waits until this stop's reading has ended, still or at 1 s. 18663, 18539 and the six guard pages were read once on both sides (1,280 focus moves a build).
+
+* Readings that ended at the next key: 7 on 159 and 6 on 160. None on 18663. One on 18539 in each build, where the first reading had 11 and 9.
+* The whole reading took 7 min 54 s on `main` and 8 min 9 s on the branch, run beside each other.
+* **18663 stops 23 and 55 are still lost, on both builds. They are accepted by the Decision and counted.** Each was read after 256 ms with the slider not moving and the link outside the window. The stop before was read as still after 117 ms with the slider's track between two slides, and the track had moved on by the next reading. The inference, not checked in the page's script, is that the slider starts to move after the element has been still for 100 ms, so the next Tab still arrives while it slides. The fleet's scroll wait is the same 100 ms, but NVDA then speaks before the next Tab.
+* 18179 field 0 was lost once on 160 (not an `off screen` miss). Read again on both sides it was not.
+* No other unit that `main` agrees on was lost.
