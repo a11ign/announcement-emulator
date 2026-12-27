@@ -28,12 +28,12 @@ import select_round_pages       # noqa: E402
 
 LOGIN_PATH = re.compile(r'/(log-?in|sign-?in|signin|auth|account)(/|$|\?)', re.I)
 ROUND_NAME = os.environ.get('EXAM') or 'production-exam'
-# the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26; the fifth (A11-798) freezes 48, the 40 of the exam and 8 reserves, and at the least 44 (40 and 4 reserves); the sixth (A11-824) and the seventh (A11-908) freeze 56, with 16 reserves; the eighth (A11-1031) freezes 60, the 44 of the exam and 16 reserves
-MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22), 'production-exam-5': (48, 44), 'production-exam-6': (56, 44), 'production-exam-7': (56, 44), 'production-exam-8': (60, 48)}.get(ROUND_NAME, (30, 26))      # the fourth exam (A11-739) takes the default 30 and freezes with 26, so that 20 or more survive what drops pages after the capture
+# the pages an exam takes and the fewest it freezes with (A11-665: 24 pages, and 22 leaves room for the few a consent banner takes out after the capture); the first two exams took 30 and froze with 26; the fifth (A11-798) freezes 48, the 40 of the exam and 8 reserves, and at the least 44 (40 and 4 reserves); the sixth (A11-824) and the seventh (A11-908) freeze 56, with 16 reserves; the eighth (A11-1031) freezes 60, the 44 of the exam and 16 reserves; the wide set (A11-1052) takes 500, and fewer than 450 is short
+MOST, FEWEST_FROZEN = {'production-exam-3': (24, 22), 'production-exam-5': (48, 44), 'production-exam-6': (56, 44), 'production-exam-7': (56, 44), 'production-exam-8': (60, 48), 'wide-set-1': (500, 450)}.get(ROUND_NAME, (30, 26))      # the fourth exam (A11-739) takes the default 30 and freezes with 26, so that 20 or more survive what drops pages after the capture
 # the exams whose pages are taken one category after another in turn (A11-739: A11-665's category after category left out every app-like page); the earlier exams' selections stay as they were
-INTERLEAVED = ('production-exam-4', 'production-exam-5', 'production-exam-6', 'production-exam-7', 'production-exam-8')
+INTERLEAVED = ('production-exam-4', 'production-exam-5', 'production-exam-6', 'production-exam-7', 'production-exam-8', 'wide-set-1')
 # the window the login check looks at a page in: the window Foresay reads it in (the first two exams were read at 1008x729; A11-665's is the fleet's 1920x1009)
-WINDOW = {'production-exam-3': (1920, 1009), 'production-exam-4': (1920, 1009), 'production-exam-5': (1920, 1009), 'production-exam-6': (1920, 1009), 'production-exam-7': (1920, 1009), 'production-exam-8': (1920, 1009)}.get(ROUND_NAME, (1008, 729))
+WINDOW = {'production-exam-3': (1920, 1009), 'production-exam-4': (1920, 1009), 'production-exam-5': (1920, 1009), 'production-exam-6': (1920, 1009), 'production-exam-7': (1920, 1009), 'production-exam-8': (1920, 1009), 'wide-set-1': (1920, 1009)}.get(ROUND_NAME, (1008, 729))
 GIB = 1024 ** 3
 KEPT_FREE, BYTES_A_WORKER, MOST_WORKERS = 8 * GIB, 4 * GIB, 8
 BATCH = 25
@@ -44,29 +44,36 @@ FIGURES_NOTE = 'A production exam\'s pages, not seen before it, saved once and s
 # What a browser shows of a password field: the inline script, so that it loads the Playwright of the directory it runs in, as frozen_record.mjs does.
 PASSWORD_FIELDS = r'''
 const { chromium } = require("@playwright/test");
-const [chrome, ...urls] = process.argv.slice(1);
+const fs = require("node:fs"), os = require("node:os");
+const [chrome, answers, ...urls] = process.argv.slice(1);
 (async () => {
   const browser = await chromium.launch({ executablePath: chrome });
-  const found = {};
+  const found = answers && fs.existsSync(answers) ? JSON.parse(fs.readFileSync(answers, "utf8")) : {};
+  const todo = urls.filter((url) => typeof found[url] !== "boolean");      // null is a page not loaded, which a stopped run leaves behind: load it again
   let next = 0;
   const worker = async () => {
-    for (let i = next++; i < urls.length; i = next++) {
+    for (let i = next++; i < todo.length; i = next++) {
       const context = await browser.newContext({ viewport: { width: __WIDTH__, height: __HEIGHT__ } });
       try {
         const page = await context.newPage();
-        await page.goto(urls[i], { waitUntil: "load", timeout: 45000 });
+        await page.goto(todo[i], { waitUntil: "load", timeout: 45000 });
         await page.waitForTimeout(3000);
-        found[urls[i]] = (await page.locator("input[type=password]:visible").count()) > 0;
+        found[todo[i]] = (await page.locator("input[type=password]:visible").count()) > 0;
       } catch (error) {
-        found[urls[i]] = null;
+        found[todo[i]] = null;
       } finally {
         await context.close();
       }
+      if (answers) {
+        fs.writeFileSync(`${answers}.partial`, JSON.stringify(found));
+        fs.renameSync(`${answers}.partial`, answers);
+      }
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  // it mostly waits for its page: 8 at once where memory allows, as page_answers.mjs gives the other checks
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(8, Math.floor(os.freemem() / (1.5 * 1024 ** 3)))) }, worker));
   await browser.close();
-  process.stdout.write(JSON.stringify(found));
+  process.stdout.write(JSON.stringify(Object.fromEntries(urls.map((url) => [url, found[url]]))));
 })();
 '''
 
@@ -83,7 +90,7 @@ def write_json(path, value):
 # ---- what is committed quotes nothing a page said (A11-1031)
 
 # the exams whose committed files hold no page title, no quoted speech and no server address (ADR 0047); the earlier exams' committed theirs
-UNQUOTED = ('production-exam-8',)
+UNQUOTED = ('production-exam-8', 'wide-set-1')
 # a reason that quotes a page, as it starts -> what is committed of it
 QUOTING = (('differ between boxes: ', 'differ between boxes: the address or the title'),
            ('the frozen gate: the title is ', 'the frozen gate: the title is not the live one'),
@@ -134,8 +141,8 @@ def two_boxes(candidates, first, second):
 def answers(path): return {a['url']: a.get('final') for a in load(path)}
 
 
-def password_fields(addresses, chrome):
-    done = subprocess.run(['node', '-e', PASSWORD_FIELDS.replace('__WIDTH__', str(WINDOW[0])).replace('__HEIGHT__', str(WINDOW[1])), '--', chrome, *addresses], capture_output=True, text=True, timeout=900)
+def password_fields(addresses, chrome, answers=''):
+    done = subprocess.run(['node', '-e', PASSWORD_FIELDS.replace('__WIDTH__', str(WINDOW[0])).replace('__HEIGHT__', str(WINDOW[1])), '--', chrome, answers, *addresses], capture_output=True, text=True, timeout=900)
     if done.returncode: raise RuntimeError(done.stderr.strip()[-600:])
     return json.loads(done.stdout)
 
@@ -537,8 +544,11 @@ def candidates_command(a):
 
 def logins_command(a):
     addresses = [p['address'] for p in load(a.selection)['sample']]
-    found = password_fields(addresses, a.chrome)
+    answers = f'{a.out}.answers'
+    if os.path.exists(answers) and os.path.getmtime(answers) < os.path.getmtime(a.selection): os.remove(answers)      # of other pages
+    found = password_fields(addresses, a.chrome, answers)
     write_json(a.out, found)
+    if os.path.exists(answers): os.remove(answers)
     print(f'{sum(bool(v) for v in found.values())} of {len(addresses)} selected pages show a password field, {sum(v is None for v in found.values())} could not be loaded for the check')
 
 

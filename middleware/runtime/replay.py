@@ -1,6 +1,8 @@
 """Run the predictor over a session that was recorded (AE_RECORD=<file> when the runtime ran), without a browser:
 
-    python -I replay.py <recording.jsonl[.gz]> [--report-focus] [--no-sweeps] [--quiet] [--out <file>]
+    python -I replay.py <recording.jsonl[.gz]> [--page <n>] [--report-focus] [--no-sweeps] [--quiet] [--out <file>]
+
+`--page <n>` replays the rows of the page the runtime numbered <n> alone (A11-1047, page_rows.py).
 
 Prints the records as one JSON list (or writes them to `--out`). What the tests of the predictor are made from, and a way to see again what a run was told.
 
@@ -19,7 +21,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import import_trace; import_trace.install()      # first, so that an import that fails is in the trace; only when ANNOUNCEMENT_EMULATOR_IMPORT_TRACE is set: what the run read from the bundle (A11-231)
 import collections, itertools, json, time, urllib.parse, zlib
-import sweeper
+import page_rows, sweeper
 
 DRAINED = b'{"k":"drained"'      # how the row of a run's drain begins (main.py `Recording.step`)
 
@@ -41,19 +43,22 @@ def packed_lines(path, missing_end_is_the_end=False):
     if (started or any(parts)) and not missing_end_is_the_end: raise EOFError(f'{path} ends early')
 
 
+def raw_lines(path, missing_end_is_the_end=False):
+    """The rows of a recording as bytes, one at a time."""
+    if path.endswith('.gz'): yield from packed_lines(path, missing_end_is_the_end)
+    else:
+        with open(path, 'rb') as f:
+            for line in f: yield line.rstrip(b'\n')
+
+
 def read_rows(path, missing_end_is_the_end=False):
     """The rows of a recording, one at a time."""
-    if path.endswith('.gz'):
-        for line in packed_lines(path, missing_end_is_the_end): yield json.loads(line)
-    else:
-        with open(path) as f:
-            for line in f: yield json.loads(line)
+    for line in raw_lines(path, missing_end_is_the_end): yield json.loads(line)
 
 
 def drained(path):
     """Whether the recording holds its run's drain. No row is parsed: a row is large."""
-    if path.endswith('.gz'): return any(line.startswith(DRAINED) for line in packed_lines(path, True))
-    with open(path, 'rb') as f: return any(line.startswith(DRAINED) for line in f)
+    return any(line.startswith(DRAINED) for line in raw_lines(path, True))
 
 
 def whole_pages(rows):
@@ -117,6 +122,7 @@ def replay_recorded(meta, rows, sweeps=True, report_focus=False, drain_at_end=Fa
     try:
         predictor = Predictor(lambda rec: records.append(rec), sweeps=sweeps, report_focus=report_focus or meta.get('reportFocus', False), sweep_with=sweeping)
         feed = Feed(predictor, lambda message: records.append(message['rec']), loop.time)
+        feed.ordered.expected = meta.get('firstSeq')      # a page's cut whose first two trees arrived the other way round (page_rows.py); None, as `Ordered` starts, everywhere else
         for row in rows:
             loop.give(row.get('clock')); own.give(row.get('predict')); kind = row['k']
             if kind == 'tick': feed.tick(lambda answer=row.get('busy', False): answer)
@@ -158,6 +164,15 @@ def replay_old(rows, quiet=False, **options):
     return records, predictor.finish()
 
 
+def replay_page(path, number, **options):
+    """(records, totals) of the page the runtime numbered `number`, replayed from its own rows (page_rows.py), with those of any page that was open beside it."""
+    for cut in page_rows.cuts(raw_lines(os.path.abspath(path), True)):
+        if number not in cut.pages: continue
+        rows = (json.loads(line) for line in cut.lines)
+        return replay_recorded(next(rows), rows, **options)
+    raise ValueError(f'the recording holds no whole page {number}')
+
+
 def replay(path, quiet=False, **options):
     """The records and totals of the recording at `path`."""
     return replay_to_the_cut(path, quiet=quiet, **options)[:2]
@@ -180,7 +195,12 @@ def main(argv):
     if argv[-1:] == ['--out']: raise SystemExit('replay.py: --out needs a file')
     out = os.path.abspath(argv[argv.index('--out') + 1]) if '--out' in argv else None      # NVDA's boot changes the working directory
     if out: args = [a for a in args if os.path.abspath(a) != out]
-    records, stats, cut = replay_to_the_cut(args[0], quiet='--quiet' in argv, sweeps='--no-sweeps' not in argv, report_focus='--report-focus' in argv)
+    options = {'sweeps': '--no-sweeps' not in argv, 'report_focus': '--report-focus' in argv}
+    if '--page' in argv:
+        number = argv[argv.index('--page') + 1]
+        args = [a for a in args if a != number]
+        (records, stats), cut = replay_page(args[0], int(number), **options), None
+    else: records, stats, cut = replay_to_the_cut(args[0], quiet='--quiet' in argv, **options)
     text = json.dumps({'records': records, 'stats': stats, **({'cut': cut} if cut else {})})
     if out:
         with open(out, 'w', encoding='utf-8') as f: f.write(text)

@@ -71,7 +71,7 @@ class Picks(Host):
         if first is None: rows.insert(2, {'k': 'snap', 'body': {'page': 0, 'url': records[1]['url'], 't': number}})
         records[1]['t'] = next(row['body']['t'] for row in rows if row['k'] == 'snap')
         records[1]['url'] = next(row['body']['url'] for row in rows if row['k'] == 'snap')
-        self.rows(os.path.join(batch, f'recording-{number + 1}.jsonl.gz'), rows)
+        self.rows(os.path.join(batch, f'recording-{number + 1}.jsonl.gz'), [*rows, {'k': 'drained', 'id': 1}])
         rp.loop.write_json(os.path.join(batch, 'records-0.json'), records)
         rp.loop.write_json(os.path.join(batch, 'report.json'), {'suites': [{'specs': specs}]})
 
@@ -276,7 +276,7 @@ class Picks(Host):
         environ = self.environ(**{cr.BUDGETED: '1'})
         with mock.patch.dict(os.environ, environ, clear=True), mock.patch.object(cr.elastic_pool, 'run', wraps=cr.elastic_pool.run) as pool, contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(cr.main([self.base, self.other, '--changed', '--recordings', 'pass-1']), 0)
-        self.assertEqual([call.kwargs['hold'] for call in pool.call_args_list], [cr.reading_turn.alone_words] * 2)
+        self.assertEqual([call.kwargs['hold'] for call in pool.call_args_list], [cr.reading_turn.alone_words] * 3)      # the pages read, the recordings cut, the replays
 
     def test_what_a_run_read_is_not_tidied_away_by_it(self):
         self.function('read_again.py', 'keep_read_actions')
@@ -290,7 +290,7 @@ class Picks(Host):
     def test_a_port_that_no_test_of_the_recording_walked_is_no_page(self):
         self.one(0, {19010: PAGES[19010]})
         with gzip.open(os.path.join(self.pass_, BUILD, 'batches', 'pages-000', 'recording-1.jsonl.gz'), 'at') as f:
-            f.write(json.dumps({'k': 'snap', 'body': {'page': 7, 'url': ADDRESS.format(19999), **PAGES[19010][0][1]}}) + '\n')
+            f.write(json.dumps({'k': 'snap', 'body': {'page': 7, 'url': ADDRESS.format(19999), **PAGES[19010][0][1]}}, separators=(',', ':')) + '\n')
         self.function('read_again.py', 'keep_read_actions')
         self.assertEqual(self.taken(self.assertEnds(0, self.changed())), [19010])
 
