@@ -68,6 +68,18 @@ LISTENER = r"""(() => {
     if (!IN_SET_TAGS.includes(tag) && !IN_SET_ROLES.includes(role)) return {};
     try { return {ofKind: [...el.getRootNode().querySelectorAll(CSS.escape(tag))].filter(n => n.getAttribute('role') === role && shown(n)).length}; } catch (x) { return {}; }      // the move is told whatever the count does
   };
+  // Whether the element that took the focus stands wholly outside the window at the next frame, by when the browser has scrolled to it (A11-1027). Only the page can say so: a tree read later may show it after the
+  // focus has left, or the page scrolled on. An element the focus has left by then, one of no size (predictor/off_screen.py `is_point`) and one of a frame are not told of. The window's own `requestAnimationFrame`,
+  // taken before a page's script can replace it.
+  // A scroll that `scroll-behavior: smooth` draws out is still under way then, so nothing is told where the document or a box above the element asks for one.
+  const atNextFrame = window === window.top && typeof window.requestAnimationFrame === 'function' && window.requestAnimationFrame.bind(window);
+  const lookOutside = (el, seq) => atNextFrame && atNextFrame(() => {
+    try {
+      if (el.getRootNode().activeElement !== el || [document.documentElement, document.body, ...above(el)].some(n => n && getComputedStyle(n).scrollBehavior === 'smooth')) return;
+      const at = el.getBoundingClientRect();
+      if (at.width > 0 && at.height > 0 && (at.right <= 0 || at.bottom <= 0 || at.left >= innerWidth || at.top >= innerHeight)) send({e: 'outside', seq});
+    } catch (x) {}      // not known: the trees are left to say it
+  });
   const onFocus = e => {
     if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
@@ -78,6 +90,7 @@ LISTENER = r"""(() => {
     focused.set(++focusSeq, el); if (focused.size > 1024) focused.delete(focused.keys().next().value);
     send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el)});
     if (carriedAway(el)) send({e: 'carried', seq: focusSeq});
+    lookOutside(el, focusSeq);
   };
   // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
   // Tab often comes first, and moves the track again. So it is looked at here, in the page: the inline `transform` of what has one is noted as Tab is pressed, and compared as the element takes the focus, by when the

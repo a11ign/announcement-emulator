@@ -1,0 +1,217 @@
+tree source: devtools
+pages 44: comparable 44
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19041/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19041/: landmarks (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19087/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19087/: links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19107/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19107/: headings (budget/budget), landmarks (exhausted/budget), links (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19131/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19131/: graphics (budget/met), links (budget/budget)
+  unstable channels on http://capture-host:19131/: stops, graphics, links
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19042/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19042/: links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19065/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19065/: landmarks (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19088/: landmarks, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19088/: headings (budget/met), graphics (budget/met), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19109/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19109/: headings (budget/budget), landmarks (exhausted/budget), links (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19090/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19090/: graphics (budget/budget), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19133/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19133/: lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19044/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19044/: headings (budget/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19067/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19067/: headings (budget/met), landmarks (budget/budget), links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19092/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19092/: landmarks (budget/budget), links (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19112/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19112/: headings (budget/budget), landmarks (exhausted/budget), links (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19045/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19045/: headings (budget/met), landmarks (exhausted/budget), links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19069/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19069/: landmarks (budget/budget), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19093/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19093/: graphics (budget/met), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19136/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19136/: landmarks (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19046/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19046/: headings (budget/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19070/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19070/: headings (budget/met), landmarks (exhausted/budget), graphics (budget/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19094/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19094/: links (budget/budget), lists (exhausted/budget)
+  sweeps the fleet did not finish on http://capture-host:19094/: graphics (budget/deadline)
+  unstable channels on http://capture-host:19094/: graphics
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19138/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19138/: headings (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19048/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19048/: headings (budget/met), landmarks (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19071/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19071/: headings (budget/met), landmarks (exhausted/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19095/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19095/: links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19115/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19115/: headings (budget/budget), graphics (budget/met), links (budget/budget)
+  unstable channels on http://capture-host:19139/: graphics
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19049/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19049/: headings (budget/met), landmarks (budget/budget), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19072/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19072/: headings (budget/met), landmarks (exhausted/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19096/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19096/: links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19116/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19116/: headings (budget/budget), landmarks (budget/budget), formFields (budget/exhausted), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19050/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19050/: lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19074/: landmarks, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19074/: headings (budget/budget), links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19097/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19097/: links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19117/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19117/: headings (budget/budget), graphics (budget/met), links (budget/budget)
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     44 / 44    100.0% |    44 / 44    100.0% |    44 / 44    100.0%  title
+   3347 / 3405   98.3% |  3405 / 3405  100.0% |  4412 / 4412  100.0%  stops
+     35 / 36     97.2% |    36 / 36    100.0% |    42 / 42    100.0%  field
+    213 / 213   100.0% |   213 / 213   100.0% |   252 / 252   100.0%  typed
+    862 / 873    98.7% |   873 / 873   100.0% |   975 / 975   100.0%  headings
+    220 / 223    98.7% |   223 / 223   100.0% |   244 / 244   100.0%  landmarks
+    435 / 443    98.2% |   443 / 443   100.0% |   614 / 614   100.0%  formFields
+    414 / 421    98.3% |   421 / 421   100.0% |   452 / 452   100.0%  graphics
+   2432 / 2459   98.9% |  2459 / 2459  100.0% |  2725 / 2725  100.0%  links
+    151 / 156    96.8% |   156 / 156   100.0% |   182 / 182   100.0%  lists
+      7 / 7     100.0% |     7 / 7     100.0% |     7 / 7     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+   2487 / 2488  100.0% |  2488 / 2488  100.0% |  3164 / 3164  100.0%  NAME + ROLE + STATE + STATE
+   1482 / 1498   98.9% |  1498 / 1498  100.0% |  1636 / 1636  100.0%  NAME + ROLE
+    429 / 433    99.1% |   433 / 433   100.0% |   514 / 514   100.0%  NAME + ROLE + ROLE + LEVEL
+    266 / 268    99.3% |   268 / 268   100.0% |   378 / 378   100.0%  NAME + ROLE + STATE
+    262 / 264    99.2% |   264 / 264   100.0% |   292 / 292   100.0%  NAME + ROLE + LEVEL
+    258 / 258   100.0% |   258 / 258   100.0% |   295 / 295   100.0%  NAME
+    233 / 233   100.0% |   233 / 233   100.0% |   294 / 294   100.0%  NAME + ROLE + STATE + STATE + NAME
+    200 / 200   100.0% |   200 / 200   100.0% |   211 / 211   100.0%  NAME + ROLE + ROLE
+    147 / 150    98.0% |   150 / 150   100.0% |   170 / 170   100.0%  ROLE + COUNT + NAME + ROLE
+     91 / 133    68.4% |   133 / 133   100.0% |   142 / 142   100.0%  NAME + ROLE + STATE + STATE + STATE
+
+all channels: 8160 of 8280 units agreed = 98.6%
+with the 0 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 8160 of 8280 units agreed = 98.6%
+of those, 3088 units are of lists the fleet's sweep stopped on its step budget, compared with Foresay's walk made under the same plan (planned): 3057 agreed = 99.0%
+the 10 commonest shapes: 5855 of 5925 = 98.8%
+
+misses by cause (all channels): unexplained 98, no counterpart 19, history 2, order 1
+
+==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====
+pages 44: comparable 44
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19041/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19041/: landmarks (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19087/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19087/: links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19107/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19107/: headings (budget/budget), landmarks (exhausted/budget), links (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19131/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19131/: graphics (budget/met), links (budget/budget)
+  unstable channels on http://capture-host:19131/: stops, graphics, links
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19042/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19042/: links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19065/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19065/: landmarks (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19088/: landmarks, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19088/: headings (budget/met), graphics (budget/met), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19109/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19109/: headings (budget/budget), landmarks (exhausted/budget), links (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19090/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19090/: graphics (budget/budget), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19133/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19133/: lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19044/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19044/: headings (budget/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19067/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19067/: headings (budget/met), landmarks (budget/budget), links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19092/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19092/: landmarks (budget/budget), links (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19112/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19112/: headings (budget/budget), landmarks (exhausted/budget), links (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19045/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19045/: headings (budget/met), landmarks (exhausted/budget), links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19069/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19069/: landmarks (budget/budget), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19093/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19093/: graphics (budget/met), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19136/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19136/: landmarks (budget/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19046/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19046/: headings (budget/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19070/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19070/: headings (budget/met), landmarks (exhausted/budget), graphics (budget/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19094/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19094/: links (budget/budget), lists (exhausted/budget)
+  sweeps the fleet did not finish on http://capture-host:19094/: graphics (budget/deadline)
+  unstable channels on http://capture-host:19094/: graphics
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19138/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19138/: headings (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19048/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19048/: headings (budget/met), landmarks (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19071/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19071/: headings (budget/met), landmarks (exhausted/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19095/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19095/: links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19115/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19115/: headings (budget/budget), graphics (budget/met), links (budget/budget)
+  unstable channels on http://capture-host:19139/: graphics
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19049/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19049/: headings (budget/met), landmarks (budget/budget), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19072/: lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19072/: headings (budget/met), landmarks (exhausted/budget), links (budget/met)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19096/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19096/: links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19116/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19116/: headings (budget/budget), landmarks (budget/budget), formFields (budget/exhausted), links (budget/budget), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19050/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19050/: lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19074/: landmarks, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19074/: headings (budget/budget), links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19097/: frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19097/: links (budget/met), lists (exhausted/budget)
+  walked after an earlier sweep stopped on its step budget, and so compared with the walk made under the same plan, on http://capture-host:19117/: landmarks, lists, frames
+  sweeps the fleet stopped on its step budget, compared with the walk made under the same plan, on http://capture-host:19117/: headings (budget/budget), graphics (budget/met), links (budget/budget)
+
+agreement by channel: the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+     44 / 44    100.0% |    44 / 44    100.0% |    44 / 44    100.0%  title
+   3496 / 3554   98.4% |  3554 / 3555  100.0% |  4572 / 4572  100.0%  stops
+     35 / 36     97.2% |    36 / 36    100.0% |    42 / 42    100.0%  field
+    213 / 213   100.0% |   213 / 213   100.0% |   252 / 252   100.0%  typed
+    862 / 873    98.7% |   873 / 873   100.0% |   975 / 975   100.0%  headings
+    220 / 223    98.7% |   223 / 223   100.0% |   244 / 244   100.0%  landmarks
+    435 / 443    98.2% |   443 / 443   100.0% |   614 / 614   100.0%  formFields
+    466 / 473    98.5% |   473 / 475    99.6% |   506 / 506   100.0%  graphics
+   2538 / 2565   98.9% |  2565 / 2566  100.0% |  2832 / 2832  100.0%  links
+    151 / 156    96.8% |   156 / 156   100.0% |   182 / 182   100.0%  lists
+      7 / 7     100.0% |     7 / 7     100.0% |     7 / 7     100.0%  frames
+
+agreement by shape (the 10 commonest of the fleet's units): the passive predictions against the fleet / the fleet against itself / the passive runs against each other
+   2625 / 2626  100.0% |  2626 / 2626  100.0% |  3311 / 3311  100.0%  NAME + ROLE + STATE + STATE
+   1586 / 1602   99.0% |  1602 / 1602  100.0% |  1740 / 1740  100.0%  NAME + ROLE
+    429 / 433    99.1% |   433 / 433   100.0% |   514 / 514   100.0%  NAME + ROLE + ROLE + LEVEL
+    272 / 274    99.3% |   274 / 274   100.0% |   384 / 384   100.0%  NAME + ROLE + STATE
+    262 / 264    99.2% |   264 / 264   100.0% |   292 / 292   100.0%  NAME + ROLE + LEVEL
+    258 / 258   100.0% |   258 / 258   100.0% |   295 / 295   100.0%  NAME
+    233 / 233   100.0% |   233 / 233   100.0% |   294 / 294   100.0%  NAME + ROLE + STATE + STATE + NAME
+    232 / 232   100.0% |   232 / 232   100.0% |   243 / 243   100.0%  NAME + ROLE + ROLE
+    147 / 150    98.0% |   150 / 150   100.0% |   170 / 170   100.0%  ROLE + COUNT + NAME + ROLE
+     91 / 133    68.4% |   133 / 134    99.3% |   143 / 143   100.0%  NAME + ROLE + STATE + STATE + STATE
+
+all channels: 8467 of 8587 units agreed = 98.6%
+with the 4 units the fleet's two captures disagree on counted too (fleet-differs, in no figure): 8471 of 8591 units agreed = 98.6%
+  fleet-differs on http://capture-host:19131/: stops 1, graphics 1, links 1
+  fleet-differs on http://capture-host:19139/: graphics 1
+of those, 3230 units are of lists the fleet's sweep stopped on its step budget, compared with Foresay's walk made under the same plan (planned): 3199 agreed = 99.0%
+figure with the 52 units of lists the fleet's sweep did not finish (unfinished-sweep, in no figure) counted too: 8498 of 8639 units agreed = 98.4%
+  unfinished sweep on http://capture-host:19094/: graphics 52
+the 10 commonest shapes: 6135 of 6205 = 98.9%
+
+misses by cause (all channels): unexplained 98, no counterpart 19, history 2, order 1

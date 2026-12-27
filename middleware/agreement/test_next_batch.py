@@ -305,6 +305,7 @@ class Report(Host):
         self.assertEqual((first['priority'], first['repo']), ('high', 'announcement-emulator'))
         self.assertIn('2 units that agreed', first['title'])
         self.assertIn('Miss group: foresay-only/clickable', first['description'])
+        self.assertIn('`middleware/agreement/compare_replays.py <base> --recordings <pass>:18001`, and the ports where the change fires; never on a whole pass', first['description'])
         self.assertRegex(first['description'], r'18001 stops 1 [\s\S]*it may vary between readings')
         self.assertEqual(len(found['tickets']), 1)      # the group's unit is in the first text: none is left for another
 

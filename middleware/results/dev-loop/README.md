@@ -16,6 +16,7 @@ A pass that finds a port of these held does not fail at once. A server that answ
 
 * **Fix and test on the failing pages**, with `--only` (`dev_loop.sh` to read them, [`replay_pass.sh`](replay.md) where the change is the predictor's alone).
 * **One full pass after a batch of fixes**, made by the Owner or by a ticket that says so: `--full "<why>"`.
+* **Comparing two trees** (`compare_replays.py`, A11-1034): the ticket's pages, plus the pages where the change fires, then the pull request; the next full pass proves the rest. It refuses a whole pass unless `--whole "<why>"` says why.
 * **A ticket's acceptance asks for its pages' before and after**, not for a new figure.
 * **The keep rule** (below) judges the batch's full pass, not each fix.
 

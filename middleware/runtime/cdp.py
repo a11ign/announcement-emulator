@@ -61,6 +61,8 @@ def browser_build(version):
     return found.group(1) if found else None
 
 
+FOCUS_NOTES = {'carried': 'carriedAway', 'outside': 'outsideWindow'}      # a note of the page's on an earlier `focusin` of it (LISTENER): the field it sets on that event
+
 class Cdp(FrameListening, Devtools):
     """Calls `on_event(event)` for each trusted keydown and focusin in any page of the browser that `finder` connects to (`own_browser.OwnBrowser`, or `devtools.AtPort`). Reconnects when the browser is launched again (a Playwright worker is restarted).
 
@@ -145,7 +147,7 @@ class Cdp(FrameListening, Devtools):
             if event.get('e') == 'heard': self.heard_answers.add(event.get('n')); return      # an answer to `_check_heard`, not an event of the page's
             session = m.get('sessionId')
             if event.get('e') == 'tick': self._want(session, event.get('why', 'tick')); return      # a note for the tree reader, not an event for the predictor
-            if event.get('e') == 'carried': self._carried_away(session, event.get('seq')); return      # a note on the `focusin` before it
+            if event.get('e') in FOCUS_NOTES: self._note_on_focusin(session, event.get('seq'), FOCUS_NOTES[event['e']]); return      # a note on a `focusin` before it
             event = stamp_time(event, round(time.time() * 1000))      # before anything else is done with it: the page chose what `t` is
             frame = self.frames.get(session)      # told by the listener of a frame of another site: it is the page's event, from a frame
             target = self.target_of.get(frame['page'] if frame else session)
@@ -199,12 +201,11 @@ class Cdp(FrameListening, Devtools):
         with self.out: self.outbox.append(entry); self._flush()
         return entry
 
-    def _carried_away(self, session, seq):
-        """`carriedAway` on the `focusin` that waits for its `Resolution`: the page's own handlers moved the element out of the box that clips it as it took the focus (LISTENER). The page says so in the
-        same event, so it is heard before the browser answers what was asked of that element."""
+    def _note_on_focusin(self, session, seq, field):
+        """`field` (`FOCUS_NOTES`) on the `focusin` that waits for its `Resolution`. One that has been handed on already is left as it was: what the note says of it is not known, never the opposite."""
         with self.out:
             for entry in self.outbox:
-                if not entry['ready'] and entry.get('session') == session and entry['event'].get('seq') == seq: entry['event']['carriedAway'] = True
+                if not entry['ready'] and entry.get('session') == session and entry['event'].get('seq') == seq: entry['event'][field] = True
 
     def _release(self, entry):
         with self.out: entry['ready'] = True; self._flush()
