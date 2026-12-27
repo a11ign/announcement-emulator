@@ -21,21 +21,21 @@
 
 ## The load they ran under, and what points to it
 
-Seen at 04:23Z, during the build 160 reading: `compare_replays.py` runs of A11-1024 and A11-1034 and a hand-fault run, load 25 on 16 cores with 97% of the processors in use. Replays of A11-1018 and A11-1027 ran later. The host's one-minute load was 13.4 at 04:20Z, 13.0 at 04:30Z and 14.2 at 04:40Z (`sar -q`). A11-1036 is to make replays wait for an exam. The pages were not read again.
+The ticket's owner saw, at 04:23Z, during the build 160 reading: `compare_replays.py` runs of A11-1024 and A11-1034 and a hand-fault run, load 25 on 16 cores with 97% of the processors in use. Replays of A11-1018 and A11-1027 ran later. The host's one-minute load was 13.4 at 04:20Z, 13.0 at 04:30Z and 14.2 at 04:40Z (`sar -q`). A11-1036 is to make replays wait for an exam. The pages were not read again.
 
-**Nothing says a sweep was cut short or a page went silent.** In neither build did a sweep or a planned sweep stop on its deadline, report an error or go unmade, and `silent_readings.py` lists none of the 88 page readings. The two builds have the same counts of lost events (58) and flags (103), and their keyboard walks ended the same ways. The reports give no duration for a sweep, only the moment in the page's life it was taken, so a sweep that was merely late against a quiet host cannot be told from these.
+**Nothing says a sweep was cut short or a page went silent.** In neither build did a sweep or a planned sweep stop on its deadline, report an error or go unmade, and `silent_readings.py` lists none of the 88 page readings. The two builds have the same counts of lost events (58) and flags (103), and their keyboard walks ended the same ways. Each sweep's duration (`runtimeMs`) is alike in the two builds: median 9.9 s for 160 and 9.0 s for 159, longest 119 s and 134 s (port 19071, slow in both), with 3 sweeps over 60 s in each. The longest is far under the sweep's 900 s limit. No reading of these pages on a quiet host exists to say whether any of these durations is slower than usual.
 
 **Some of the difference between the builds does look like timing.** 23 units are missed by build 159 alone and 2 by build 160 alone (the net 21). The 8 headings and 8 links between them (870 against 862, 2546 against 2538) are all on three pages:
 
 | page (port) | units missed by 159 alone | what the two reports show | of that kind? |
 |---|---|---|---|
-| 19070 | 12: 6 headings, 6 links | 159's load sweep was taken 4.3 s into the page's life, 160's 1.8 s. By then a rotating part of the page had moved on, and 159 lists 46 headings and 89 links to 160's 41 and 83 | yes: the same page at a later moment |
+| 19070 | 12: 6 headings, 6 links | 159's load sweep was taken 4.3 s into the page's life, 160's 1.8 s. By then a rotating part of the page had moved on, and in the planned walks that are compared, 159 lists 46 headings and 89 links to 160's 41 and 83. The sweep itself took 21.6 s against 17.0 s | yes: the same page at a later moment |
 | 19071 | 5: 1 heading, 1 link, 2 form fields, 1 graphic | 159's load sweep was taken 0.6 s earlier than 160's. It has no `clickable` on these and two form fields fewer, as if the page had not finished setting itself up | likely |
-| 19088 | 5: 1 heading, 1 link, 1 form field, 1 graphic, 1 list | one carousel is named differently, in sweeps taken 0.2 s apart | cannot tell |
+| 19088 | 5: 1 heading, 1 link, 1 form field, 1 graphic, 1 list | one carousel is named differently and 159 lists one more form field (12 against 11), in sweeps taken 0.2 s apart | cannot tell |
 
 The other one is a Tab stop out of order (19116). The 2 units build 160 alone misses are one field on focus (19046) and one typed unit (19088).
 
-A sweep's moment differs by more than a second between the builds on 6 pages, in both directions (median 1.7 s for 160, 1.6 s for 159), and only 19070 of those has a unit that differs. One reading of each build cannot separate load from the build or from the page's own timing, which is why the scorer calls these `one reading`. All 23 together are 0.27 points. Whether load also cost units that both builds miss cannot be seen from these readings.
+The first sweep's moment differs by more than a second between the builds on 6 pages, in both directions (median 1.7 s for 160, 1.6 s for 159), and only 19070 of those has a unit that differs. One reading of each build cannot separate load from the build or from the page's own timing, which is why the scorer calls 22 of the 23 `one reading` (the other, on 19116, is `order`). All 23 together are 0.27 points. Whether load also cost units that both builds miss cannot be seen from these readings.
 
 ## Beside exam 7 and the seen pages
 
@@ -82,7 +82,7 @@ Exam 7's columns are its readings scored with this exam's scorer.
 | 9 | `unexplained`, lists | 3 | 0.03% | 3 | 0.03% | 3 |
 | 10 | `unexplained`, landmarks | 2 | 0.02% | 2 | 0.02% | 2 |
 
-The causes are the scorer's own (`measure.py`): `unexplained` is a unit said differently that no known cause covers; `no counterpart` is a unit of the fleet's that Foresay has none for; `one reading` is a unit one build's reading misses and the other's does not, where one run cannot tell the build from the run. Shares are of the 8,587 units compared. `unexplained, Tab stops` is concentrated: 41 of its 56 units are on one page (port 19090).
+The causes are the scorer's own (`measure.py`, and `one reading` from `compare_builds.py`): `unexplained` is a unit said differently that no known cause covers; `no counterpart` is a unit of the fleet's that Foresay has none for; `one reading` is a unit one build's reading misses and the other's does not, where one run cannot tell the build from the run. Shares are of the 8,587 units compared. `unexplained, Tab stops` is concentrated: 41 of its 56 units are on one page (port 19090).
 
 ## The units set aside
 
@@ -115,6 +115,14 @@ No Foresay reading was made of these pages in step 1.
 | `sweep-plans.json` | each page's step plan, from its record |
 | `fleet-share.json`, `fleet-share-exam-7.json` | how much of what the fleet said can be compared, and exam 7's beside it |
 | `fleet-records.sha256`, `fleet-job.json` | the hashes of the 88 records and the job that wrote them. **The records themselves are not committed** |
+
+## One change after the freeze
+
+`production_exam.py` differs from what `freeze.json` names: after the capture, from a review, `exam-pages` was made to write all three of its files unquoted (it did so for `substitutions.json` only, and the other two were unquoted by hand). A last commit of step 1 also added a bot check's quoted title to the reasons it shortens. The files it writes are byte-identical to the committed ones, and it is no part of a score. `make_freeze.py check freeze.json --head 9470d14534 --fleet <records>` passed in step 1.
+
+## Where the evidence is
+
+The snapshots, HARs, records, readings and scores are under `~/.local/share/a11ign/production-exam-8` on the agents host. The copies were served from ports 19040 to 19153 by the `atomaut` process `exam8-pages`, stopped after the reading. The record archive of step 1 is `pack/fleet-records.tar.gz` there. It holds what the pages and NVDA said and one public IP address (`boxes.md`): it is never committed.
 
 ## Step 2: the reading and the score
 

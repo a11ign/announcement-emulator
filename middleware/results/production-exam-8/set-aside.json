@@ -2,7 +2,7 @@
  "patterns": [
   {
    "id": "sweep-deadline",
-   "cause": "On one page the first pass's graphics sweep stopped on `budget` going back and `deadline` going forward, so its list is part of the page (52 units; the second pass listed 60).",
+   "cause": "On one page the first pass's graphics sweep stopped on `budget` going back and `deadline` going forward, so its list is part of the page (52 units). The second pass's sweep stopped on `budget` both ways, with 60 listed.",
    "match": [
     {
      "page": "http://capture-host:19094/",

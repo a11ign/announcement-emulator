@@ -8,8 +8,10 @@ Acceptance:
 ```bash
 set -e
 cd middleware
-for b in 160.0.8195.19 159.0.8154.6; do python3 -B agreement/exam_interval.py results/production-exam-8/held-out/$b/devtools-linux/page-counts.json --seed 20261227 | tail -1; done
+interval() { python3 -B agreement/exam_interval.py results/production-exam-8/held-out/$1/devtools-linux/page-counts.json --seed 20261227 | tail -1; }
+test "$(interval 160.0.8195.19)" = "98.8% of 8587 units on 44 pages, 95% interval 97.7% to 99.6%"
+test "$(interval 159.0.8154.6)" = "98.6% of 8587 units on 44 pages, 95% interval 97.4% to 99.4%"
 python3 -B agreement/set_aside.py check results/production-exam-8
-grep -c 'pages: 44 compared against 20: met' results/production-exam-8/bars.txt
+test "$(grep -c 'pages: 44 compared against 20: met' results/production-exam-8/bars.txt)" = 2
 python3 -B -m unittest discover -s agreement -t agreement -p 'test_production_exam*.py'
 ```
