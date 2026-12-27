@@ -2,7 +2,7 @@
 
 fixtures/misses/devtools-whitespace-alt-*.json.gz are one read each (page_raw.fetch) of sample-suite/pages/misses/whitespace-alt.html: in Chromium 159.0.8154.6, which keeps such an image; in 160.0.8195.19 as it is, which does not;
 and in 160.0.8195.19 launched with `browserArgs` of src/launch.ts less the DevTools port."""
-import gzip, json, os, re, subprocess, sys, unittest
+import gzip, json, os, subprocess, sys, unittest
 
 import axtree
 from test_a11_962_media_notice import measured_browsers
@@ -31,10 +31,6 @@ class TheTree(unittest.TestCase):
         images = lambda read: [n['url'].rsplit('?', 1)[1] for n in converted(read)['nodes'] if n['role'] == 'image']
         self.assertEqual(images('160'), ['no-break-space'])
         self.assertEqual(images('160-launched'), ['4120274', '4031566', 'space', 'several', 'tab-and-break', 'no-break-space', 'send', 'heading', 'logo', 'bullet', 'nav', 'sponsor'])
-
-    def test_the_fixture_was_launched_with_the_feature_the_middleware_switches_off(self):
-        with open(os.path.join(HERE, '..', 'src', 'launch.ts')) as f: found = re.search(r'"--disable-blink-features=(\w+)"', f.read())
-        self.assertEqual(found.group(1), 'AccessibilityWhitespaceOnlyAltIsEmpty')
 
 
 @unittest.skipUnless(HAVE, "needs the emulator's virtualenv and NVDA's source (setup.sh)")

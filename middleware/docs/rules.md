@@ -54,7 +54,7 @@ Short names used below:
 | field-unavailable | form fields | `unavailable` for a disabled control, `read only` for a read-only one and for the roles that are so by default | `states.py:13` | `win.cc:8190/8190`, `win.cc:8196/8196` | copies | `emu/standin.py:262` | 3 / 3 / 0 / 0 |
 | field-value | form fields | A field's value or content is said, and its placeholder where it is empty | `gecko.cpp:1284`, `speech.py:2276` | `win.cc:1979/1979` | approximates | NVDA's code runs over the value the tree had when it was read, which may not be the one at the focus (`middleware/runtime/predictor/as_at_focus.py:45`, `:58`) | 0 |
 | typed | form fields | Each typed character is said where the focus can be edited (NVDA's default echo setting) | `speech.py:1473` | none: the keys are the test's own | runs | The characters come from the page's key events | 0 / 0 / 1 / 0 |
-| graphic-kept | graphics | An image with `alt=""` is left out of the tree; one with no `alt` stays | `gecko.cpp:1257` | `node_object.cc:1241/1254` | approximates | Chromium's own choice, read over DevTools, and three cases written for pseudo-elements and images with no name in links (`emu/standin.py:90`) | 0 |
+| graphic-kept | graphics | An image with `alt=""` is left out of the tree; one with no `alt` stays. Chromium 160 also leaves out one whose `alt` is white space only, which the measured Edge keeps: that rule of 160 is switched off at launch (`middleware/src/launch.ts`) | `gecko.cpp:1257` | `node_object.cc:1241/1254` | approximates | Chromium's own choice, read over DevTools, and three cases written for pseudo-elements and images with no name in links (`emu/standin.py:90`) | 0 |
 | graphic-words | graphics | A graphic says its name; with `alt=""` nothing; with no name, in a link or focusable, a name made from the address | `gecko.cpp:1257` | `win.cc:1911/1911`, `win.cc:6856/6856` | copies | `emu/standin.py:911` | 0 |
 | graphic-listed | graphics | `g` stops at an object of role graphic | `gecko.py:491` | `win.cc:6856/6856` | copies | The search and the walk, written again (`emu/standin.py:686`, `q3/sweep.py:82`) | 13 / 11 / 1 / 1 |
 | landmark-kind | landmarks | Which element is which landmark: the first word of `xml-roles` that NVDA knows as a landmark (dropped where it is not the first word and the role is not already a landmark), and the roles Blink gives `main`, `nav`, `aside`, `header`, `footer`, `section` and `form` by where they stand | `gecko.py:179` | `node_object.cc:2413/2417`, `base.cc:1075/1074` | approximates | DevTools does not give `xml-roles`; it is rebuilt from the role and the `role` attribute (`emu/standin.py:322`) | 0 |
@@ -71,5 +71,7 @@ Short names used below:
 <!-- /rules -->
 
 ## The misses
+
+The misses on the `*-listed` rules that the element keys stop at (all but `frame-listed`) were split by cause (A11-1053): [causes.md](../results/dev-loop/a11-1053/causes.md).
 
 The last column is the misses on each rule as units: owner-12 on Chromium 160 / 159 / exam 8 on 160 / 159. A miss is placed by what differs between the two texts, which is its symptom and not an established cause. Pages, the method and what is counted as `no rule found` are in [misses.md](../results/dev-loop/a11-1048/misses.md).
