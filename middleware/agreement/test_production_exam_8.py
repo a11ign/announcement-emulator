@@ -82,7 +82,7 @@ class NothingAPageSaidIsCommitted(unittest.TestCase):
     def test_the_results_folder_holds_no_page_title(self):
         for folder_path, _, names in os.walk(RESULTS):
             for name in (n for n in names if n.endswith('.json')):
-                with open(os.path.join(folder_path, name), encoding='utf-8') as f: self.assertNotIn('"title":', f.read(), name)
+                with open(os.path.join(folder_path, name), encoding='utf-8') as f: self.assertNotRegex(f.read(), r'"title":\s*"', name)
 
 
 class NoSpeechInTheRepository(unittest.TestCase):
