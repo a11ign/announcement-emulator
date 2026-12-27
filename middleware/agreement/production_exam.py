@@ -10,6 +10,7 @@
     python3 production_exam.py alone      <round dir> <reading>                                             takes every other reading out of a scored round (a macOS one is scored beside Linux's)
     python3 production_exam.py keep       <score dir> <out dir>                                             what is committed of the scored sides, and the per-page table
     python3 production_exam.py exam-pages <frozen.json>    <records dir> <out dir>                          the exam's pages: the lost pages out, a reserve in each one's place (A11-798)
+    python3 production_exam.py unquoted   <file.json> <server's address> <out.json>                          a file as it is committed: no page title, no quoted reason, no server address (A11-1031)
     python3 production_exam.py verdict    <score dir>                                                        the first line of the write-up, and each class over 2% attributed
     python3 production_exam.py refuse-scored <score dir> <side> <build>                                      exits 1 where the score was made from a reading of that side and build (A11-926)
 
@@ -77,6 +78,25 @@ def load(path):
 def write_json(path, value):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f: json.dump(value, f, indent=1, ensure_ascii=False); f.write('\n')
+
+
+# ---- what is committed quotes nothing a page said (A11-1031)
+
+# the exams whose committed files hold no page title, no quoted speech and no server address (ADR 0047); the earlier exams' committed theirs
+UNQUOTED = ('production-exam-8',)
+# a reason that quotes a page, as it starts -> what is committed of it
+QUOTING = (('differ between boxes: ', 'differ between boxes: the address or the title'),
+           ('the frozen gate: the title is ', 'the frozen gate: the title is not the live one'),
+           ('the frozen gate: opened a dialog: ', 'the frozen gate: opened a dialog'))
+
+
+def unquoted(value, server):
+    """`value` with no `title`, no reason that quotes a page, and `capture-host` where the server's address was."""
+    if isinstance(value, dict): return {k: unquoted(v, server) for k, v in value.items() if k != 'title'}
+    if isinstance(value, list): return [unquoted(v, server) for v in value]
+    if not isinstance(value, str): return value
+    said = next((kept for start, kept in QUOTING if value.startswith(start)), value)
+    return said.replace(server, frozen_pages.fc.SERVER_NAME)
 
 
 # ---- the candidates
@@ -275,7 +295,7 @@ def exam_pages_command(a):
     final = {**selection, 'sample': [{k: v for k, v in p.items() if k != 'role'} for p in chosen]}
     write_json(os.path.join(a.out, 'held-out-pages.json'), final)
     write_json(os.path.join(a.out, 'frozen-pages.json'), final)
-    write_json(os.path.join(a.out, 'substitutions.json'), swaps)
+    write_json(os.path.join(a.out, 'substitutions.json'), [unquoted(s, frozen_pages.fc.SERVER_NAME) for s in swaps] if ROUND_NAME in UNQUOTED else swaps)
     print(f"{len(chosen)} pages in the exam, {len(swaps)} out or passed over: " + '; '.join(f"{s['out']} ({s['why']}) -> {s['in']}" for s in swaps))
     return 0 if chosen else 1
 
@@ -548,6 +568,7 @@ COMMANDS = {
     'keep': (lambda a: keep(a.score, a.out), ('score', 'out')),
     'verdict': (lambda a: print(verdict_text(a.score)), ('score',)),
     'exam-pages': (exam_pages_command, ('frozen', 'records', 'out')),
+    'unquoted': (lambda a: write_json(a.out, unquoted(load(a.file), a.server)), ('file', 'server', 'out')),
     'refuse-scored': (refuse_scored_command, ('score', 'side', 'build')),
 }
 

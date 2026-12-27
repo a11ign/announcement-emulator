@@ -54,6 +54,37 @@ class ALoadThatDidNotEnd(unittest.TestCase):
         self.assertEqual(pe.lost_pages(records_dir, [address]), {address: pe.NOT_CAPTURED})
 
 
+class NothingAPageSaidIsCommitted(unittest.TestCase):
+    def test_titles_quoting_reasons_and_the_servers_address_are_taken_out(self):
+        found = {'sample': [{'address': 'http://capture-host:19040/', 'title': 'Secret', 'order': 3}], 'rejected': [
+            {'why': 'the frozen gate: the title is \'Secret\', live \'Other secret\''},
+            {'why': 'differ between boxes: (\'http://capture-host:19040/\', \'Secret\') and (\'x\', \'y\')'},
+            {'why': 'the frozen gate: opened a dialog: alert \'Secret\' after 1 s'},
+            {'why': 'not opened: http://10.0.0.9:19040/ timed out'}]}
+        self.assertEqual(pe.unquoted(found, '10.0.0.9'), {'sample': [{'address': 'http://capture-host:19040/', 'order': 3}], 'rejected': [
+            {'why': 'the frozen gate: the title is not the live one'},
+            {'why': 'differ between boxes: the address or the title'},
+            {'why': 'the frozen gate: opened a dialog'},
+            {'why': 'not opened: http://capture-host:19040/ timed out'}]})
+
+    def test_exam_8s_substitutions_quote_no_title_and_exam_7s_still_do(self):
+        address = 'http://capture-host:19040/'
+        records_dir = folder(self, {address: [five.record(address, 'Secret'), five.record(address, 'Restore pages')]})
+        frozen = os.path.join(records_dir, 'frozen.json')
+        for exam, size, quoted in (('production-exam-8', 44, False), ('production-exam-7', 40, True)):
+            with self.subTest(exam):
+                others = [{'address': f'http://capture-host:{19100 + i}/', 'role': 'exam'} for i in range(size - 1)]
+                with open(frozen, 'w', encoding='utf-8') as f: json.dump({'sample': [{'address': address, 'role': 'exam'}, *others]}, f)
+                out = os.path.join(records_dir, exam)
+                five.in_exam(exam, f'import production_exam as pe; pe.main(["exam-pages", {frozen!r}, {records_dir!r}, {out!r}])')
+                with open(os.path.join(out, 'substitutions.json'), encoding='utf-8') as f: self.assertEqual('Secret' in f.read(), quoted)
+
+    def test_the_results_folder_holds_no_page_title(self):
+        for folder_path, _, names in os.walk(RESULTS):
+            for name in (n for n in names if n.endswith('.json')):
+                with open(os.path.join(folder_path, name), encoding='utf-8') as f: self.assertNotIn('"title":', f.read(), name)
+
+
 class NoSpeechInTheRepository(unittest.TestCase):
     def test_the_results_folder_holds_no_records_archive_misses_or_causes(self):
         names = [name for _, _, found in os.walk(RESULTS) for name in found]
