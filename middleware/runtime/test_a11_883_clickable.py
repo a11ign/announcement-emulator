@@ -93,7 +93,7 @@ class RenderedAgain(unittest.TestCase):
         self.assertFalse(self.after_a_change([text(2, 'a')], [node(2, 'staticText', node(3, 'inlineTextBox'), name='a')]))
 
     def test_by_a_property_or_a_state_that_raises_an_event(self):
-        for change in ({'name': 'n'}, {'description': 'd'}, {'value': 'v'}, {'restriction': 'disabled'}, {'state': {'collapsed': True}}):
+        for change in ({'name': 'n'}, {'value': 'v'}, {'restriction': 'disabled'}, {'state': {'collapsed': True}}):
             self.assertEqual(clicks(tree(box()), tree(box(verb=CLICK, **change))), {1}, change)
 
     def test_not_by_a_state_that_raises_none(self):

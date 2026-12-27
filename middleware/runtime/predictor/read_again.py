@@ -7,8 +7,11 @@ UPDATES_ITS_PARENT = ('rowGroup', 'caption')      # `requiresParentUpdate` (891-
 RENDERS_ITS_CHILDREN_AGAIN = (*UPDATES_ITS_PARENT, 'row', 'layoutTableRow')      # `alwaysRerenderChildren` (908-912)
 NOT_REUSED_AFTER_A_CHANGE_BEFORE_IT = (*RENDERS_ITS_CHILDREN_AGAIN, 'cell', 'layoutTableCell', 'gridCell', 'columnHeader', 'rowHeader')      # `denyReuseIfPreviousSiblingsChanged` (893-896)
 SELECTS_ITS_ITEMS = ('listBox', 'tree')      # NVDA renders the selected item alone, and its parent with it (`renderSelectedItemOnly`, 1215-1226)
-RAISES_AN_EVENT = ('role', 'name', 'value', 'description', 'checked', 'selected', 'restriction', 'invalidState', 'hierarchicalLevel', 'hasPopup', 'ariaCurrentState', 'sortDirection', 'roleDescription',
-                   'placeholder', 'autoComplete', 'liveStatus', 'liveAtomic', 'liveRelevant', 'liveBusy')      # what a node changes in for Chromium to send one of the events NVDA renders it again on (1406-1422)
+# What a node changes in for Chromium to send one of the events NVDA renders it again on (1406-1422), and what it changes in for none: `browser_accessibility_manager_win.cc` `FireGeneratedEvent`, 159.0.8154.6 and
+# 160.0.8195.19, over `ax_event_generator.cc` (A11-1055). Silent there is a change that raises a UI Automation event alone, which NVDA's buffer does not hear, or nothing. `aria-busy` raises a state change.
+RAISES_AN_EVENT = ('role', 'name', 'value', 'checked', 'selected', 'restriction', 'hasPopup', 'ariaCurrentState', 'sortDirection', 'liveBusy')      # `role`: NVDA does not hear `IA2_EVENT_ROLE_CHANGED`, but an old role kept breaks 18503 and 18689 (A11-920)
+KEPT_WORDS = ('description', 'descriptionFrom', 'placeholder', 'invalidState', 'hierarchicalLevel', 'roleDescription', 'autoComplete')      # the silent ones NVDA speaks from its buffer; `liveStatus`, `liveAtomic` and `liveRelevant` are silent too, and no list says them
+BUFFERED = 'buffered'      # on a node whose words in NVDA's buffer are not the browser's: {property: the buffer's value, None where it has none}
 BROUGHT_BY_THE_SCROLL = 'broughtByTheScroll'      # on a node whose listener a scroll of the loading page brought, so that a later tree of the loading page does not forget it (`keep_read_actions`)
 SILENT_STATES = ('offscreen', 'focused')      # the states that change with no such event, or one that renders nothing again (focus: 1446-1453)
 EXPANSION_STATES = ('expanded', 'collapsed')      # the two states a load takes from before the test's first key (`with_expansion_as_before`; A11-954)
@@ -56,6 +59,34 @@ def keep_read_actions(before, snap):
         mark = {BROUGHT_BY_THE_SCROLL: True} if brought(old[which]) else {}
         nodes[place] = {**nodes[place], 'defaultActionVerb': old[which]['defaultActionVerb'], **mark}
     snap['nodes'] = nodes
+
+
+def keep_read_words(before, snap):
+    """Have each node of `snap`, the tree read after `before` of the same document, hold beside its own words those NVDA's buffer still has, where no event told it of the change (`KEPT_WORDS`; A11-1055). The buffer reads
+    a node's properties when it renders the node (`gecko_ia2.cpp` `fillVBuf`), so a list says each as it was then, until something has NVDA render the node again (`rendered_again`). A focus reads the object, and says it
+    as it is: the node's own values are left as they are. A `before` read while the document was loading is no buffer: NVDA renders it when the document has loaded."""
+    if not before['nodes'][0].get('docLoaded', True): return
+    old = by_identity(before)
+    stale = {place: kept for place, node in enumerate(snap['nodes']) if identity(node) in old and (kept := unread_words(old[identity(node)], node))}
+    if not stale: return
+    fresh = rendered_again(before, snap)
+    nodes = list(snap['nodes'])
+    for place, kept in stale.items():
+        if identity(nodes[place]) not in fresh: nodes[place] = {**nodes[place], BUFFERED: kept}
+    snap['nodes'] = nodes
+
+
+def unread_words(was, node):
+    """{property: the buffer's value} where the buffer that read `was` has other words than `node`, the same node read now."""
+    held = as_buffered(was)
+    return {key: held.get(key) for key in KEPT_WORDS if held.get(key) != node.get(key)}
+
+
+def as_buffered(node):
+    """`node` as NVDA's buffer has it; `node` itself where that is as the browser has it."""
+    if BUFFERED not in node: return node
+    told = {key: value for key, value in node.items() if key != BUFFERED and key not in node[BUFFERED]}
+    return {**told, **{key: value for key, value in node[BUFFERED].items() if value is not None}}
 
 
 def window_bottom(snap): return scrolled_to(snap) + (snap.get('viewport') or {}).get('clientHeight', 0)
