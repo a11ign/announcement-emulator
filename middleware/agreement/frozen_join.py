@@ -6,7 +6,7 @@ inside the worker's limit. A page joins only when it passes both stages: 18143's
     python3 frozen_join.py records <records dir> <pages.json> <out.json>             reads the page's two fleet captures, collected by `frozen_pages.sh collect`. Exits 1 where a page is refused
 
 Both write {kept: [address], dropped: [{address, reason}]}, as frozen_pages.py check does, and print each refused page with its reason."""
-import argparse, os, subprocess, sys, tempfile, urllib.parse
+import argparse, functools, os, subprocess, sys, tempfile, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -138,7 +138,7 @@ def parser():
 def main(argv):
     a = parser().parse_args(argv)
     if a.command == 'local':
-        read = lambda pages: read_copies(pages, f'{a.out}.readings', a.served)
+        read = functools.partial(read_copies, answered=f'{a.out}.readings', served_at=a.served)
         found = local(fp.load(a.served), fp.load(a.check) if a.check else None, read)
     else: found = fleet(a.records, fp.load(a.pages))
     fp.write_json(a.out, found)
