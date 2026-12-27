@@ -30,3 +30,22 @@ No speech changes in this step: the tables are unchanged.
 ## Found beside it: 29 of the 214 roles are missing from `roles.json`, on every build
 
 `middleware/runtime/gen_roles.py` skips each enum line that starts with `[MinVersion=N]`, so `roles.json` ends at 184. An unnamed `<section>` (role 211) and `<sub>`/`<sup>` (185, 186) are read as `unknown`. That is step 2 of this ticket.
+
+## Step 2: the 29 roles are named, and what that changes on owner-12's pages
+
+The enum is read whole (214 roles). 209, 210 and 212 were already named by hand, so 26 roles change from `unknown`.
+
+A scan of owner-12's recordings (both builds) finds two of them: an unnamed `<section>` on 85 pages and a `<sup>` on 4, 88 pages in all. **`<sub>`, the 22 MathML roles and the menu separator occur on no page**: the unit tests on small generated pages alone prove them.
+
+### The replay
+
+A recording holds the tree as it was read with the old `roles.json`, so the same code was replayed twice over each page: as recorded, and with each `unknown` `<section>`, `<sup>` or `<sub>` renamed as it is loaded, and the list positions that follow from that made again (an unnamed section is not looked through, as `unknown` was). That renaming is a patch of the measurement alone and is not committed. It recomputes positions without the page's `aria-*` numbers, so it stands in for a new reading and is not one.
+
+| Pages | Build | Result |
+| --- | --- | --- |
+| 18170, 18602, 18712, 18657, 18146, 18705, 18710, 18157, 18685, 18662, 18123 | 159 and 160 | 22 of 22 the same |
+| 18515, 18179, 18527, 18174 | 160 | the same (5 of 5 page replays) |
+
+Chosen as the ticket's Decision says, at most 24: the 11 pages with the most misses of the 30 that have a miss and hold one of the two roles (ranked by the page's misses, not by the element a miss is in); and, on 160 alone, 18515 and 18179 (`<sup>`) and 18527 and 18174 (the most list items under an unnamed section).
+
+**No unit changed**, on these pages. The other 73 of the 88 are not replayed: the next full pass reads them.
