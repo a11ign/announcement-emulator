@@ -27,7 +27,7 @@ LISTENER = r"""(() => {
   const onScroll = () => { last.scroll = Date.now(); };
   const onKeydown = e => {
     if (!e.isTrusted) return;
-    last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; last.backward = e.shiftKey; noteTransforms(); }      // the trigger's guess for a dialog (`triggerAt`)
+    last.key = Date.now(); if (e.key === 'Tab') { last.tab = last.key; last.backward = e.shiftKey; noteTransforms(); noteScroll(); }      // the trigger's guess for a dialog (`triggerAt`)
     send({e: 'keydown', key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, at: where()});
   };
   // The single characters CSS draws of its own in the element as it takes the focus (`::before` and `::after` of what is shown and not `aria-hidden`, in its first 100 elements), from U+2100 up (predict.py
@@ -74,9 +74,10 @@ LISTENER = r"""(() => {
   // A scroll that `scroll-behavior: smooth` draws out is still under way then, so nothing is told where the document or a box above the element asks for one.
   const atNextFrame = window === window.top && typeof window.requestAnimationFrame === 'function' && window.requestAnimationFrame.bind(window);
   const scrollsSmoothly = el => [document.documentElement, document.body, ...above(el)].some(n => n && getComputedStyle(n).scrollBehavior === 'smooth');
+  const beyondWindow = (at, dx, dy) => at.right + dx <= 0 || at.bottom + dy <= 0 || at.left + dx >= innerWidth || at.top + dy >= innerHeight;      // moved by `dx`, `dy`
   const standsOutside = el => {
     const at = el.getBoundingClientRect();
-    return at.width > 0 && at.height > 0 && (at.right <= 0 || at.bottom <= 0 || at.left >= innerWidth || at.top >= innerHeight);
+    return at.width > 0 && at.height > 0 && beyondWindow(at, 0, 0);
   };
   const lookWhileFocused = (el, look) => atNextFrame && atNextFrame(() => {
     try { if (el.getRootNode().activeElement === el) look(); } catch (x) {}      // not known: the trees are left to say it
@@ -86,7 +87,18 @@ LISTENER = r"""(() => {
   // Nothing is told while it or a box above it glides (`getAnimations`, as for `carriedAway`): it may be on its way in.
   const glides = el => [el, ...above(el)].some(n => n.getAnimations().length);
   const lookCut = (el, seq) => lookWhileFocused(el, () => { if (!scrollsSmoothly(el) && !glides(el) && clippedAway(el, above(el))) send({e: 'cut', seq}); });
-  const byForwardTab = () => last.tab === last.key && !last.backward && Date.now() - last.tab <= TRIGGER_WINDOW;
+  const byTab = () => last.tab === last.key && Date.now() - last.tab <= TRIGGER_WINDOW;
+  const byForwardTab = () => byTab() && !last.backward;
+  // Whether the window scrolled the element in as the Tab gave it the focus: Chromium scrolls a focused element into view (element.cc `UpdateSelectionOnFocus`), and judges `offscreen` against the page as scrolled when
+  // NVDA asks (ax_tree.cc). No tree need be read before the next Tab has scrolled back (A11-1045). The place at the Tab is noted on `keydown`: by `focusin` the browser has scrolled already. It was wholly outside the
+  // window there and is inside it at the next frame. Nothing is told under smooth scroll, of one that glides, or of one a box above it cuts off.
+  let tabbedFrom = null;
+  const noteScroll = () => { tabbedFrom = {x: scrollX, y: scrollY}; };
+  const scrolledIn = el => {
+    const at = el.getBoundingClientRect();
+    return at.width > 0 && at.height > 0 && !beyondWindow(at, 0, 0) && beyondWindow(at, scrollX - tabbedFrom.x, scrollY - tabbedFrom.y);
+  };
+  const lookScrolled = (el, seq) => lookWhileFocused(el, () => { if (!scrollsSmoothly(el) && !glides(el) && scrolledIn(el) && !clippedAway(el, above(el))) send({e: 'scrolled', seq}); });
   // NVDA moves some Tabs itself, to the element after the one the browser focuses (predictor/tabs.py `tab_override`), which has no `focusin` of its own until a next Tab that may never come. So after a forward Tab the
   // next element the Tab key reaches in document order is looked at too (A11-1030), and told of, with its names, where it stands wholly outside the window, no scroll can bring it in and no style for the focus can move it. A sheet or a selector
   // that cannot be read throws, and then nothing is told: not known is never "outside".
@@ -137,13 +149,14 @@ LISTENER = r"""(() => {
     if (carriedAway(el)) send({e: 'carried', seq: focusSeq});
     lookOutside(el, focusSeq);
     lookCut(el, focusSeq);
+    if (byTab()) lookScrolled(el, focusSeq);
     if (byForwardTab()) lookAtTheNext(el, focusSeq);
   };
   // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
   // Tab often comes first, and moves the track again. So it is looked at here, in the page: the inline `transform` of what has one is noted as Tab is pressed, and compared as the element takes the focus, by when the
   // page's `focus` handlers have run (a `focusin` handler's move comes too late to be seen). A transform that glides (`getAnimations`) has not moved anything yet, and neither does a scroll of the browser's own, which
   // changes none. No listener of its own: the runtime's one for `focusin` is enough. (Two more once seemed to lose 18104's framed video its focus; the frame was lost without them too, having been made before this script was set to run in it: `_check_frames`, A11-984.)
-  const above = el => { const out = []; for (let n = el; (n = n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
+  const above = el => { const out = []; for (let n = el; (n = n.assignedSlot || n.parentElement || hostOf(n)) && n !== document.body && n !== document.documentElement;) out.push(n); return out; };
   let noted = null;      // element -> its inline transform at the last Tab
   const noteTransforms = () => { try { noted = new WeakMap([...document.querySelectorAll('[style*="transform"]')].map(n => [n, n.style.transform])); } catch (x) {} };
   // Whether a box above the element cuts it off wholly, on an axis it clips. `overflow` does nothing to a box of no layout of its own, and an absolute element passes a box that neither is positioned nor transformed
