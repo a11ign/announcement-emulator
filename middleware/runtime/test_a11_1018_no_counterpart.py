@@ -61,8 +61,24 @@ class WhichWalksMeetTheLink(unittest.TestCase):
         self.assertEqual(lists['graphics'], ['After', TOP])
         self.assertEqual(read, 2)
 
-    def test_the_graphics_walk_of_another_kind_is_left_as_it_was(self):
-        for forward in ('fromTop', 'fromHere'):
+    def test_a_graphic_said_with_its_containers_words_in_one_walk_only_is_listed_once(self):
+        back, found = ['footer, Seal, graphic', 'After, graphic'], ['footer, Back, graphic', 'Seal, graphic', 'After, graphic']
+        self.assertEqual(sweeper.without_the_heard(found, back), ['footer, Back, graphic'])
+        self.assertEqual(sweeper.without_the_heard(back, found[1:]), [])
+
+    def test_a_phrase_that_is_the_same_word_for_word_is_taken_before_one_that_ends_as_it_does(self):
+        self.assertEqual(sweeper.without_the_heard(['footer, Seal, graphic', 'Seal, graphic'], ['Seal, graphic']), ['footer, Seal, graphic'])
+
+    def test_of_two_graphics_that_say_the_same_one_heard_takes_one(self):
+        self.assertEqual(sweeper.without_the_heard(['Seal, graphic', 'Seal, graphic'], ['Seal, graphic']), ['Seal, graphic'])
+
+    def test_a_link_with_a_box_on_what_it_holds_is_drawn(self):
+        tree = converted('tree.json.gz')
+        tree['topLinks'][0]['nodes'][-1]['location'] = {'left': 0, 'top': 0, 'width': 1, 'height': 1}
+        self.assertNotIn('notDrawnTopLinks', sweeper.with_top_links_shown(tree))
+
+    def test_the_graphics_walk_of_another_mark_is_left_as_it_was(self):
+        for forward in ('fromTop', 'fromHere', None):
             self.assertEqual(walks(with_an_image_after_the_link(shown()), {'graphic': forward})[1], 0, forward)
 
     def test_a_link_that_is_drawn_is_met_by_every_walk(self):

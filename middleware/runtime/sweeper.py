@@ -82,8 +82,8 @@ WALK_LISTS = {'heading': 'headings', 'graphic': 'graphics', 'link': 'links', 'fo
 UNMET_BY = {'tail': 'unmetWalkingUp', 'fromTop': 'unmetFromTop'}      # by a sweep's mark (`forward`), the tree's key of what that walk does not meet
 
 # A link to the top that the page does not draw at all (no `location`, noaa.gov; not epa.gov's, drawn and clear) is there only once the page has drawn it again, which a walk back from the end does not wait for
-# (A11-1018, 18157). By kind, the walk whose list shows it: the links' walk that goes on from the top never hears it, and the graphics' walk that goes on from the end again (`tail`) hears it there, last.
-NOT_DRAWN_BY = {'link': 'fromTop', 'graphic': 'tail'}
+# (A11-1018, 18157). The walks whose lists show it, by kind and mark (`forward`): the links' walk that goes on from the top never hears it, and the graphics' walk that goes on from the end again (`tail`) hears it there, last.
+NOT_DRAWN_BY = {('link', 'fromTop'), ('graphic', 'tail')}
 
 
 def meets_redrawn_banner(banner, kind, forward):
@@ -113,7 +113,7 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
         kind, forward = mark['type'], mark.get('forward')
         unmet = set((snap.get(UNMET_BY.get(forward)) or {}).get(kind, ()))
         redrawn = meets_redrawn_banner(banner, kind, forward)
-        not_drawn = set(snap.get('notDrawnTopLinks', ())) if forward is not None and forward == NOT_DRAWN_BY.get(kind) else set()
+        not_drawn = set(snap.get('notDrawnTopLinks', ())) if (kind, forward) in NOT_DRAWN_BY else set()
         if not (unmet or redrawn or not_drawn): continue
         if forward == 'fromTop': unmet |= not_drawn
         met = without_elements(snap, unmet) if unmet else snap
@@ -121,9 +121,22 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
         found, again_marks[kind] = walk(met, kind)
         if not_drawn and forward == 'tail':
             back, _ = walk(without_elements(met, not_drawn), kind)
-            found = back + [said for said in found if said not in back]      # what the walk back did not hear, the tail hears
+            found = back + without_the_heard(found, back)      # what the walk back did not hear, the tail hears
         lists[WALK_LISTS[kind]] = found
     return lists, [again_marks.get(mark['type'], mark) for mark in marks], errors
+
+
+def without_the_heard(said, heard):
+    """The phrases of `said` that are none of `heard`, each of which takes one of them. A phrase with the words of the containers it is entered from said before it is the same one: a walk of a tree without an element
+    may say them on the element's neighbour (A11-1018). Every phrase that is the same word for word is taken first."""
+    rest, unmatched = list(said), []
+    for phrase in heard:
+        if phrase in rest: rest.remove(phrase)
+        else: unmatched.append(phrase)
+    for phrase in unmatched:
+        at = next((i for i, other in enumerate(rest) if other.endswith(f', {phrase}') or phrase.endswith(f', {other}')), None)
+        if at is not None: del rest[at]
+    return rest
 
 
 def with_banner_redrawn(snap, banner):
@@ -156,7 +169,7 @@ def with_top_links_shown(snap):
         nodes = {node['ix']: node for node in found['nodes']}
         parts.setdefault(found['parentIx'], []).append((found['before'], nodes, found['nodes'][0]['ix']))
     shown = {k: v for k, v in with_parts(snap, parts).items() if k != 'topLinks'}
-    not_drawn = [found['nodes'][0]['uid'] for found in snap['topLinks'] if 'location' not in found['nodes'][0]]
+    not_drawn = [found['nodes'][0]['uid'] for found in snap['topLinks'] if not any('location' in node for node in found['nodes'])]
     return dict(shown, notDrawnTopLinks=not_drawn) if not_drawn else shown
 
 
