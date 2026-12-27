@@ -30,6 +30,10 @@ class WhatTheClippersLeave(unittest.TestCase):
     def test_a_link_partly_inside_a_clipper_in_the_window_is_on_screen(self):
         self.assertFalse(self.off([90, 90, 52, 68], [0, 0, 100, 100]))
 
+    def test_a_box_with_both_sides_that_is_cut_off_is_not_one_cut_at_an_edge(self):
+        dom = clipped_link([200, 10, 50, 20], [0, 0, 100, 100])
+        self.assertEqual((dom.is_offscreen(3, WINDOW, True), dom.cut_at_edge(3, WINDOW)), (True, False))
+
     def test_a_link_in_a_shut_box_in_the_window_is_off_screen(self):
         self.assertTrue(self.off([90, 90, 52, 68], [100, 100, 200, 0]))
 
