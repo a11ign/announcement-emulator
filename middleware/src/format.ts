@@ -191,10 +191,23 @@ function withFocusLeft(records: RuntimeRecord[]): RuntimeRecord[] {
   });
 }
 
+/**
+ * The speech records with each focus the walk did not stop at marked `passed-focus`, which the agreement measure does not count as a stop (a `focus-passed` record, agreement mode only): a script passed it on within one Tab press, before the fleet can have asked
+ * (predictor/keys.py `passed_focus_moves`). Where the move the focus went on to has the same millisecond (`sameMs`), the last move told at that time is that one, and stays.
+ */
+function withFocusPassed(records: RuntimeRecord[], speech: RuntimeRecord[]): RuntimeRecord[] {
+  const passed = new Set<RuntimeRecord>();
+  for (const mark of records.filter((r) => r.kind === "focus-passed")) {
+    const told = speech.filter((r) => r.cause === "focus" && r.page === mark.page && r.t === mark.stopAt);
+    for (const r of mark.sameMs ? told.slice(0, -1) : told) passed.add(r);
+  }
+  return speech.map((r) => passed.has(r) ? { ...r, cause: "passed-focus" } : r);
+}
+
 /** The output for one test, from the records `assign` gave it. */
 export function describe(w: Window, records: RuntimeRecord[], emulator: BundleManifest | null, note: RunNote = {}): Output {
   const mine = [...records].sort((a, b) => a.t - b.t);
-  const speech = withFocusLeft(mine);
+  const speech = withFocusPassed(mine, withFocusLeft(mine));
   const sweeps = mine.filter((r) => r.kind === "sweep");
   const flags = mine.filter((r) => r.kind === "flag");
   const predicted = speech.map((r) => {
