@@ -5,7 +5,7 @@
 [A11-1031](https://linear.app/a11ign/issue/A11-1031/choreagreement-exam-8-foresay-on-pages-it-has-never-seen). One reading on each build, frozen copies, Linux. No Foresay, scorer or worker change was made, and no page left the exam after a reading started.
 
 * **Foresay and the scorer are both `5b8ba230`**, `origin/main` when step 2 started, which holds #361. It was written to `freeze-readings.json` and pushed before the first reading (04:20:28Z, `passive-runs.json`). A11-1031's Decisions of 2026-12-27 say step 2 does not wait for the rest of A11-1027.
-* The readings ran alone: build 160 from 04:20 to 04:30Z, build 159 from 04:30 to 04:41Z, six shards each. All 44 tests passed in both, each with its planned sweep, and `silent_readings.py` lists no page.
+* No other reading and no full pass ran beside them, **but replays did**, so the host was not quiet (below). Build 160 was read from 04:20 to 04:30Z and build 159 from 04:30 to 04:41Z, six shards each. All 44 tests passed in both, each with its planned sweep, and `silent_readings.py` lists no page.
 * **The pages are seen from now on.** Adding them to the development set is a later ticket.
 
 ## The figure
@@ -18,6 +18,24 @@
 | **coverage**: units in the figure of all the fleet's units | **99.4%** (8587 of 8643) | **99.4%** (8587 of 8643) |
 | with every unit left out counted as missed | 98.2% | 98.0% |
 | largest class of miss (bar: none above 2.0%) | `unexplained, stops`, 56 units, 0.7% | the same |
+
+## The load they ran under, and what points to it
+
+Seen at 04:23Z, during the build 160 reading: `compare_replays.py` runs of A11-1024 and A11-1034 and a hand-fault run, load 25 on 16 cores with 97% of the processors in use. Replays of A11-1018 and A11-1027 ran later. The host's one-minute load was 13.4 at 04:20Z, 13.0 at 04:30Z and 14.2 at 04:40Z (`sar -q`). A11-1036 is to make replays wait for an exam. The pages were not read again.
+
+**Nothing says a sweep was cut short or a page went silent.** In neither build did a sweep or a planned sweep stop on its deadline, report an error or go unmade, and `silent_readings.py` lists none of the 88 page readings. The two builds have the same counts of lost events (58) and flags (103), and their keyboard walks ended the same ways. The reports give no duration for a sweep, only the moment in the page's life it was taken, so a sweep that was merely late against a quiet host cannot be told from these.
+
+**Some of the difference between the builds does look like timing.** 23 units are missed by build 159 alone and 2 by build 160 alone (the net 21). The 8 headings and 8 links between them (870 against 862, 2546 against 2538) are all on three pages:
+
+| page (port) | units missed by 159 alone | what the two reports show | of that kind? |
+|---|---|---|---|
+| 19070 | 12: 6 headings, 6 links | 159's load sweep was taken 4.3 s into the page's life, 160's 1.8 s. By then a rotating part of the page had moved on, and 159 lists 46 headings and 89 links to 160's 41 and 83 | yes: the same page at a later moment |
+| 19071 | 5: 1 heading, 1 link, 2 form fields, 1 graphic | 159's load sweep was taken 0.6 s earlier than 160's. It has no `clickable` on these and two form fields fewer, as if the page had not finished setting itself up | likely |
+| 19088 | 5: 1 heading, 1 link, 1 form field, 1 graphic, 1 list | one carousel is named differently, in sweeps taken 0.2 s apart | cannot tell |
+
+The other one is a Tab stop out of order (19116). The 2 units build 160 alone misses are one field on focus (19046) and one typed unit (19088).
+
+A sweep's moment differs by more than a second between the builds on 6 pages, in both directions (median 1.7 s for 160, 1.6 s for 159), and only 19070 of those has a unit that differs. One reading of each build cannot separate load from the build or from the page's own timing, which is why the scorer calls these `one reading`. All 23 together are 0.27 points. Whether load also cost units that both builds miss cannot be seen from these readings.
 
 ## Beside exam 7 and the seen pages
 
