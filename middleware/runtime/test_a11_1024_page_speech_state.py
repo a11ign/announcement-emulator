@@ -93,7 +93,7 @@ def typed(between):
 def item_line(another_between):
     worker = Worker()
     worker.read(1, levelled('Top', 1))
-    if another_between: worker.read(2, levelled('Deep', 2)); worker.focus(2, levelled('Deep', 2, focus='Deep item'))
+    if another_between: worker.read(2, levelled('Other', 1)); worker.focus(2, levelled('Other', 1, focus='Other item'))
     worker.focus(1, levelled('Top', 1, focus='Top item'))
     return worker.said(1, 'focus')
 
@@ -203,7 +203,7 @@ class EachPageItsOwnSpeechState(unittest.TestCase):
         self.assertEqual(len(alone), 1)
         self.assertEqual(between, alone)
 
-    def test_a_list_item_says_its_level_where_a_new_nvda_would_after_a_page_of_another_level(self):
+    def test_a_list_item_says_its_level_where_a_new_nvda_would_after_a_page_with_a_list_of_the_same_level(self):
         alone, between = self.found['items']
         self.assertEqual(between, alone)
         self.assertIn('level 1, Top item', alone[0])
