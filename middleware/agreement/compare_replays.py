@@ -4,7 +4,7 @@
     python3 compare_replays.py <base> [<other>] --changed [--recordings <pass>]
 
 <base> and <other> are each a commit or the folder of a checkout; <other> is this script's checkout when it is not given. <pass> is a folder of $DEV_LOOP_HOME/readings, or a path; with ports, the recordings that hold those pages
-are replayed, each one whole. A whole pass, asked for or by no --recordings at all (recordings/current), is refused unless --whole "<why>" says why (A11-1034). --changed picks the pages the changed code can answer differently on
+are replayed, each from its own rows alone (A11-1047, runtime/page_rows.py), and each answer is kept by page. A whole pass, asked for or by no --recordings at all (recordings/current), is refused unless --whole "<why>" says why (A11-1034). --changed picks the pages the changed code can answer differently on
 (changed_pages.py). Exit status: 0 all the same, 1 some differ, 2 some failed or the command was refused.
 
 Call it directly: it asks the board for its own lease, and only when there is something to replay. While a full pass or an exam is being read it waits for that to end (A11-1036). What the answers are kept by, and what is never kept, is in results/dev-loop/replay.md.
@@ -15,16 +15,18 @@ import argparse, collections, contextlib, difflib, fcntl, glob, gzip, json, os, 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+sys.path.append(os.path.join(HERE, '..', 'runtime'))      # for page_rows alone: the replays load the runtime from their side's copy
 import bundle_store                # noqa: E402
 import changed_pages               # noqa: E402
 import dev_loop as loop            # noqa: E402
 import elastic_pool                # noqa: E402
+import page_rows                   # noqa: E402
 import reading_turn                # noqa: E402
 import replay_pass as rp           # noqa: E402
 from bundle_store import file_hash, hashes_under, private, tree_hash      # noqa: E402
 
 COUNTED = ('middleware/runtime', 'emu', 'q2', 'q3')      # every folder of the repository a replay loads from, as the runtime bundle lays it out: all their files are in the key, but the tests
-FORMAT = 1      # raised when what is stored, or what the key is made of, changes
+FORMAT = 2      # raised when what is stored, or what the key is made of, changes
 REPLAY_ARGS = ('--report-focus',)
 MEASURED = re.compile(rb'("(?:ms|speechMs)": )[0-9.]+|("sweepMs": )\[[^\]]*\]')      # the measured durations, which unchanged code does not give twice
 UNSTEADY = b'"deadline"'      # a walk that the real clock ended (sweeper.SWEEP_GUARD): the answer depends on the host's load
@@ -36,6 +38,7 @@ NAMED_UNITS = 20      # for each page
 
 Side = collections.namedtuple('Side', 'tree hashes')
 Recording = collections.namedtuple('Recording', 'build readings batch worker path ports')
+Page = collections.namedtuple('Page', 'pages ports digest size')      # one cut of a recording (page_rows.py): the hash and the bytes of its rows
 Answer = collections.namedtuple('Answer', 'packed replayed note')      # `packed` is None for a replay that failed, and `note` then says how
 Planned = collections.namedtuple('Planned', 'recording keys plans inputs bundle')      # `keys` is {side: key}, `plans` the copied plans file or None, `inputs` what was hashed, `bundle` its entry in bundle_store.py
 Job = collections.namedtuple('Job', 'side recording plans inputs bundle')      # one replay to be made
@@ -85,9 +88,50 @@ def export(spec, into):
     return Side(into, hashes_under(into))
 
 
-def key_of(side, bundle, recording, plans, args=REPLAY_ARGS):
-    """What an answer is remembered by: everything that can change it."""
-    return rp.sha(json.dumps({'format': FORMAT, 'tree': tree_hash(side.hashes), 'bundle': bundle, 'recording': recording, 'args': list(args), 'plans': plans}, sort_keys=True).encode())
+def key_of(side, bundle, rows, plans, args=REPLAY_ARGS):
+    """What a page's answer is remembered by: everything that can change it. `rows` is the hash of the page's cut rows, so a recording that gains or loses another page keeps this one's answer."""
+    return rp.sha(json.dumps({'format': FORMAT, 'tree': tree_hash(side.hashes), 'bundle': bundle, 'rows': rows, 'args': list(args), 'plans': plans}, sort_keys=True).encode())
+
+
+# ---- the pages of a recording
+
+def cuts_path(store, digest): return os.path.join(store, f'{digest}.{FORMAT}-{file_hash(page_rows.__file__)[:16]}.cuts')      # another way of cutting gives other rows
+
+
+def recall_cuts(store, digest):
+    """The `Page`s of the recording of hash `digest`, as they were kept when it was last cut, or None."""
+    try:
+        with open(cuts_path(store, digest), encoding='utf-8') as f: kept = [Page(tuple(pages), tuple(ports), rows, size) for pages, ports, rows, size in json.load(f)]
+        os.utime(cuts_path(store, digest))      # used now: the last to be removed
+    except (FileNotFoundError, ValueError, TypeError): return None
+    return kept
+
+
+def cut_path(folder, digest): return os.path.join(folder, f'{digest}.jsonl.gz')
+
+
+def cut_recording(store, recording, digest, into, wanted):
+    """The `Page`s of a recording, which are kept, and in `into` the rows of each that `wanted` says yes to."""
+    found = []
+    for cut in page_rows.cuts(changed_pages.runtime_replay().raw_lines(recording.path, True)):
+        data = b'\n'.join(cut.lines) + b'\n'
+        page = Page(cut.pages, cut.ports, rp.sha(data), len(data))
+        found.append(page)
+        if not wanted(page): continue
+        handle, temporary = tempfile.mkstemp(dir=into, suffix='.writing')
+        with os.fdopen(handle, 'wb') as f: f.write(gzip.compress(data, 1))
+        os.replace(temporary, cut_path(into, page.digest))
+    handle, temporary = tempfile.mkstemp(dir=store, suffix='.writing')
+    with os.fdopen(handle, 'w', encoding='utf-8') as f: json.dump(found, f)
+    os.replace(temporary, cuts_path(store, digest))
+    return found
+
+
+def cut_recordings(store, recordings, digests, into, wanted):
+    """{recording: its `Page`s} of `recordings`, read side by side."""
+    os.makedirs(into, exist_ok=True)
+    found, _ = elastic_pool.run(list(recordings), lambda r: cut_recording(store, r, digests[r], into, lambda page: wanted(r, page)), lease_width(), ask=elastic_pool.board(), hold=reading_turn.alone_words)
+    return found
 
 
 # ---- the answers that are kept
@@ -293,9 +337,12 @@ def current_pass(): return os.path.join(loop.loop_home(), 'recordings', 'current
 
 
 def recordings_of(specs):
-    found = {}
+    """The recordings to read, each once, the longest first. `ports` is those asked of it, or all of its worker's where its pass is named with no port."""
+    found, asked = {}, passes_asked_for(specs)
     for spec in specs or [current_pass()]:
-        for recording in recordings_named_by(spec): found.setdefault(os.path.realpath(recording.path), recording)
+        for recording in recordings_named_by(spec):
+            ports = asked[recording.readings]
+            found.setdefault(os.path.realpath(recording.path), recording if ports is None else recording._replace(ports=tuple(sorted(ports & set(recording.ports)))))
     if not found: raise Refused('there is no recording to replay')
     longest = rp.longest_first([(r.build, r.batch, r.worker, r.path) for r in found.values()])
     return [found[os.path.realpath(task[3])] for task in longest]
@@ -343,8 +390,7 @@ def how_much(specs, recordings):
     pages = sum(len(ports) for ports in asked.values() if ports)
     if not pages: return []
     every = sum(size_of_pass(readings)[1] for readings in asked)
-    said = f'{pages} pages asked for, in {len(recordings)} of the {every} recordings'
-    return [said + (': as long as a whole pass' if len(recordings) == every else '')]
+    return [f'{pages} pages asked for, in {len(recordings)} of the {every} recordings, each replayed from its own rows']
 
 
 def refuse_options(a):
@@ -374,20 +420,61 @@ def has_its_own_clock(path):
     return first is not None and json.loads(first).get('k') == 'meta'
 
 
-def plan_the_run(recordings, sides, use_plans, work, store):
-    """A `Planned` for each recording, in their order. The plans files are copied, so that what was hashed is what is replayed."""
-    plans, planned = {}, []
+def wanted_of(asked, recording, page):
+    """Whether `page` of `recording` is to be replayed: any port it names is asked for, or the run names none."""
+    ports = asked.get(recording)
+    return ports is None or not ports.isdisjoint(page.ports)
+
+
+def refuse_missing_pages(asked, cuts):
+    """Refuses a port that none of the recordings of its pass holds a whole page of, and says which recording lacks one that another holds."""
+    held = collections.defaultdict(set)
+    for recording, pages in cuts.items(): held[recording.readings].update(*(page.ports for page in pages))
+    for recording, ports in asked.items():
+        gone = sorted((ports or set()) - held[recording.readings])
+        if gone: raise Refused(f"the recordings of {recording.readings} hold no whole page on port {', '.join(map(str, gone))}")
+
+
+def plans_of(source, ports, into):
+    """(a file with the step plans of the pages on `ports`, its hash), from the plans file `source`; (None, None) where it has none of them. What was hashed is what is replayed."""
+    if not os.path.exists(source): return None, None
+    with open(source, encoding='utf-8') as f: every = json.load(f)
+    held = {address: plan for address, plan in every.items() if port_of({'url': address}) in ports}
+    if not held: return None, None
+    data = json.dumps(held, sort_keys=True).encode()
+    path = os.path.join(into, f'plans-{rp.sha(data)}.json')
+    with open(path, 'wb') as f: f.write(data)
+    return path, rp.sha(data)
+
+
+def plan_the_run(recordings, every_page, sides, use_plans, work, store, bundles):
+    """A `Planned` for each page asked for of `recordings` (each with the ports asked of it), the longest first, or None where there is a recording to read and no lease yet. Every page of a pass in `every_page` is asked for. A `Planned`'s `recording` is the page's: `path` is
+    its cut rows, which are written only where an answer is missing."""
+    digests = {recording: file_hash(recording.path) for recording in recordings}
+    asked = {recording: None if recording.readings in every_page else set(recording.ports) for recording in recordings}
+    into = os.path.join(work, 'cuts')
+    cuts = {recording: kept for recording in recordings if (kept := recall_cuts(store, digests[recording])) is not None}
+    unread = [recording for recording in recordings if recording not in cuts]
+    if unread:
+        if lease_to_ask(os.environ): return None
+        cuts.update(cut_recordings(store, unread, digests, into, lambda r, page: wanted_of(asked, r, page)))
+    refuse_missing_pages(asked, cuts)
+    planned = []
     for recording in recordings:
-        bundle, digest = store.take(os.path.dirname(os.path.dirname(recording.readings)), recording.build, rp.bundle_of)
-        if recording.readings not in plans:
-            source = os.path.join(recording.readings, rp.SWEEP_PLANS)
-            copy = os.path.join(work, f'plans-{len(plans)}.json') if use_plans and os.path.exists(source) else None
-            if copy: shutil.copyfile(source, copy)
-            plans[recording.readings] = (copy, file_hash(copy) if copy else None)
-        copy, plans_hash = plans[recording.readings]
-        inputs = digest, file_hash(recording.path)
-        planned.append(Planned(recording, {name: key_of(side, *inputs, plans_hash) for name, side in sides.items()}, copy, inputs, bundle))
-    return planned
+        bundle, digest = bundles.take(os.path.dirname(os.path.dirname(recording.readings)), recording.build, rp.bundle_of)
+        for page in cuts[recording]:
+            if not wanted_of(asked, recording, page): continue
+            plans, plans_hash = plans_of(os.path.join(recording.readings, rp.SWEEP_PLANS), set(page.ports), work) if use_plans else (None, None)
+            keys = {name: key_of(side, digest, page.digest, plans_hash) for name, side in sides.items()}
+            planned.append((page.size, recording, Planned(recording._replace(path=cut_path(into, page.digest), ports=page.ports), keys, plans, digest, bundle)))
+    missing = [(recording, each) for _, recording, each in planned if any(recall(store, key) is None for key in each.keys.values())]
+    unwritten = {recording for recording, each in missing if not os.path.exists(each.recording.path)}
+    if unwritten:
+        if lease_to_ask(os.environ): return None
+        paths = {each.recording.path for _, each in missing}
+        cut_recordings(store, [r for r in recordings if r in unwritten], digests, into, lambda r, page: cut_path(into, page.digest) in paths)
+        if not all(map(os.path.exists, paths)): raise Refused('a recording changed while it was read')
+    return [each for _, _, each in sorted(planned, key=lambda item: -item[0])]
 
 
 def name_of(recording):
@@ -409,7 +496,7 @@ def report(planned, answers, seconds, say=print):
         say(f"{name_of(recording)}: {'same' if one == two else 'DIFFERS'} ({how}){notes}")
         if one != two: say('\n'.join(differences(one, two)))
     replayed = sum(a.replayed for a in answers.values())
-    say(f"recordings: {counts['same']} same, {counts['different']} different, {counts['failed']} failed; pages: {pages}; answers: {len(answers) - replayed} remembered, {replayed} replayed; {seconds:.0f} seconds")
+    say(f"replays: {counts['same']} same, {counts['different']} different, {counts['failed']} failed; pages: {pages}; answers: {len(answers) - replayed} remembered, {replayed} replayed; {seconds:.0f} seconds")
     return 2 if counts['failed'] else 1 if counts['different'] else 0
 
 
@@ -426,7 +513,7 @@ def look_up(store, planned, sides):
         for name, key in each.keys.items():
             if key in answers or key in missing: continue
             packed = recall(store, key)
-            if packed is None: missing[key] = Job(sides[name], each.recording, each.plans, each.inputs, each.bundle)
+            if packed is None: missing[key] = Job(sides[name], each.recording, each.plans, (each.inputs, file_hash(each.recording.path)), each.bundle)
             else: answers[key] = Answer(packed, False, None)
     return answers, missing
 
@@ -467,7 +554,9 @@ def compare(a, work, store, started):
     old = [name_of(r) for r in recordings if not has_its_own_clock(r.path)]
     if old: raise Refused('recorded without the runtime\'s own clock, so a replay is not twice the same: ' + '; '.join(old))
     with bundle_store.held() as bundles:      # until the last replay has ended
-        planned = plan_the_run(recordings, sides, not a.no_plans, work, bundles)
+        every_page = set() if a.changed else {readings for readings, ports in passes_asked_for(a.recordings).items() if ports is None}
+        planned = plan_the_run(recordings, every_page, sides, not a.no_plans, work, store, bundles)
+        if planned is None: return None
         answers, missing = look_up(store, planned, sides)
         if missing and lease_to_ask(os.environ): return None
         for line in said_first: print(line, flush=True)
@@ -476,7 +565,7 @@ def compare(a, work, store, started):
             answers.update(replay_missing(store, missing))
     status = report(planned, answers, time.monotonic() - started)
     for line in whole: print(line)
-    tidy(store, set(answers) | used)
+    tidy(store, set(answers) | used | {file_hash(recording.path) for recording in recordings})
     return status
 
 

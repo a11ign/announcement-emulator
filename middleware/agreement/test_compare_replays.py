@@ -15,16 +15,17 @@ WORDS = 'a third party said this'
 
 # The made-up bundle's python3: `-I <tree>/middleware/runtime/replay.py <recording> --report-focus --out <out>`
 FAKE_PYTHON = r'''#!{python}
-import json, os, sys, time
+import gzip, json, os, sys, time
 replay, recording, out = sys.argv[2], sys.argv[3], sys.argv[-1]
 tree = os.path.dirname(os.path.dirname(os.path.dirname(replay)))
 def read(path):
     with open(os.path.join(tree, path), encoding='utf-8') as f: return f.read()
 told = json.loads(read('middleware/runtime/behaviour.json'))
-with open({log!r}, 'a') as f: f.write(json.dumps([os.path.basename(recording), os.path.basename(tree)]) + '\n')
+with gzip.open(recording, 'rt', encoding='utf-8') as f: rows = [json.loads(line) for line in f]
+port = next(int(url.split(':')[2].split('/')[0]) for row in rows if (url := (row.get('body') or {{}}).get('url')))
+with open({log!r}, 'a') as f: f.write(json.dumps([rows[0]['file'], os.path.basename(tree)]) + '\n')      # `file`: the recording the page was cut from
 time.sleep(told.get('sleep', 0))
 if told.get('fail'): sys.exit('Traceback (most recent call last):\nValueError: ' + {words!r})
-port = 18000 + int(os.path.basename(recording).split('-')[1].split('.')[0])
 url = {address!r}.format(port)
 if told.get('rewrite'):
     with open(os.path.join(os.environ['EMU_DOWNLOADS'], 'changed-under-us'), 'a') as f: f.write('x')
@@ -64,15 +65,16 @@ class Host(unittest.TestCase):
     def recording(self, port, worked):
         batch = os.path.join(self.pass_, BUILD, 'batches', f'pages-{port}')
         path = os.path.join(batch, f'recording-{port - 18000}.jsonl.gz'); url = ADDRESS.format(port)
-        self.rows(path, [{'k': 'meta'}, {'k': 'ready', 'body': {'t': port}}, {'k': 'snap', 'body': {'t': port, 'url': url}}])
+        self.rows(path, [{'k': 'meta'}, {'k': 'ready', 'body': {'t': port}}, {'k': 'snap', 'body': {'page': 0, 't': port, 'url': url}}, {'k': 'drained', 'id': 1}])
         rp.loop.write_json(os.path.join(batch, 'records-0.json'), [{'kind': 'start', 'what': 'tree-source', 't': port}, {'kind': 'observe', 'what': 'navigation', 't': port, 'url': url}])
         rp.loop.write_json(os.path.join(batch, 'report.json'), {'suites': [{'specs': [{'title': rp.WALK + url, 'tests': [{'results': [{'parallelIndex': 0}]}]}]}]})
         rp.loop.write_json(os.path.join(batch, 'run.json'), {'workers': [{'speechMs': worked, 'sweepMs': []}]})
         return path
 
     def rows(self, path, rows):
+        rows = [{**row, 'file': os.path.basename(path)} if row['k'] == 'meta' else row for row in rows]
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with gzip.open(path, 'wt', encoding='utf-8') as f: f.write(''.join(json.dumps(row) + '\n' for row in rows))
+        with gzip.open(path, 'wt', encoding='utf-8') as f: f.write(''.join(json.dumps(row, separators=(',', ':')) + '\n' for row in rows))      # as the runtime writes them
 
     def checkout(self, name):
         root = os.path.join(self.d, name)
@@ -81,6 +83,8 @@ class Host(unittest.TestCase):
             write(os.path.join(root, path), text)
         for args in (('init', '-q'), ('add', '.'), ('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 't')): subprocess.run(['git', '-C', root, *args], check=True)
         return root
+
+    def plans(self, *ports, **plan): write(os.path.join(self.pass_, rp.SWEEP_PLANS), json.dumps({ADDRESS.format(port): plan for port in ports}))
 
     def behave(self, root, **told): write(os.path.join(root, 'middleware', 'runtime', 'behaviour.json'), json.dumps(told))
 
@@ -143,18 +147,25 @@ class Memory(Host):
         self.assertEnds(0, self.compare()); self.replays()
         def bundle(): write(os.path.join(self.bundle, 'nvda-src', 'source', 'x.py'), 'changed in place')
         def recording():
-            with gzip.open(self.recordings[18001], 'at', encoding='utf-8') as f: f.write('{"k": "drained"}\n')
-        def plans(): write(os.path.join(self.pass_, rp.SWEEP_PLANS), '{}')
+            with gzip.open(self.recordings[18001], 'at', encoding='utf-8') as f: f.write('{"k":"tick"}\n')
+        def plans(): self.plans(18001, 18002)
         for change, expected in ((bundle, 2), (recording, 1), (plans, 2)):
             with self.subTest(change.__name__):
                 change(); self.assertEnds(0, self.compare())
                 self.assertEqual(len(self.replays()), expected)
         with self.subTest('--no-plans'):
-            write(os.path.join(self.pass_, rp.SWEEP_PLANS), '{"changed": 1}')
+            self.plans(18001, 18002, caps=1)
             self.assertEnds(0, self.compare('--no-plans'))
             self.assertEqual(self.replays(), [])      # the answers made before there was a plans file
             self.assertEnds(0, self.compare())
             self.assertEqual(len(self.replays()), 2)
+
+    def test_a_page_is_keyed_by_its_own_step_plan_and_not_by_another_pages(self):
+        self.plans(18001, 18002)
+        self.assertEnds(0, self.compare()); self.replays()
+        write(os.path.join(self.pass_, rp.SWEEP_PLANS), json.dumps({ADDRESS.format(18001): {'caps': 1}, ADDRESS.format(18002): {}}))
+        self.assertEnds(0, self.compare())
+        self.assertEqual({recording for recording, _ in self.replays()}, {'recording-1.jsonl.gz'})
 
     def test_the_callers_environment_changes_neither_the_answer_nor_the_key(self):
         self.assertEnds(0, self.compare(env={'AE_SWEEP_PLANS': '/nowhere', 'EMU_NVDA_INI': '/elsewhere'})); self.replays()
@@ -248,9 +259,10 @@ class Memory(Host):
             self.assertEqual(running.returncode, 0, out + err)
         self.assertEqual(len(self.replays()), 2)
 
-    def test_the_longest_recording_is_replayed_first(self):
+    def test_the_page_with_the_most_rows_is_replayed_first(self):
+        self.rows(self.recordings[18001], [{'k': 'meta'}, {'k': 'ready', 'body': {'t': 18001}}, {'k': 'snap', 'body': {'page': 0, 't': 18001, 'url': ADDRESS.format(18001), 'text': ''.join(map(str, range(999)))}}, {'k': 'drained', 'id': 1}])
         self.assertEnds(0, self.compare(env={cr.BUDGETED: '1', 'ATOMAUT_BUDGET_JOBS': '1', 'PATH': '/usr/bin:/bin'}))
-        self.assertEqual([recording for recording, _ in self.replays()], ['recording-2.jsonl.gz', 'recording-1.jsonl.gz'])
+        self.assertEqual([recording for recording, _ in self.replays()], ['recording-1.jsonl.gz', 'recording-2.jsonl.gz'])
 
     def test_the_store_is_readable_by_its_owner_alone(self):
         self.assertEnds(0, self.compare())
@@ -276,7 +288,7 @@ class Memory(Host):
         self.assertEqual(os.stat(self.store).st_mode & 0o777, 0o700)
 
     def test_no_plans_replays_with_none_though_the_pass_has_them(self):
-        write(os.path.join(self.pass_, rp.SWEEP_PLANS), '{}')
+        self.plans(18001, 18002)
         for args, given in ((('--no-plans',), False), ((), True)):
             with self.subTest(args):
                 shutil.rmtree(self.store, ignore_errors=True)
@@ -345,7 +357,7 @@ class WholePass(Host):
         os.remove(self.only)
         done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001'], capture_output=True, text=True, env=self.environ())
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn('1 pages asked for, in 1 of the 2 recordings\n', done.stdout)
+        self.assertIn('1 pages asked for, in 1 of the 2 recordings, each replayed from its own rows\n', done.stdout)
         self.assertNotIn('whole pass', done.stdout)
 
     def test_a_broken_batch_that_no_named_page_is_in_stops_nothing(self):
@@ -359,10 +371,10 @@ class WholePass(Host):
         other = self.recording(18003, 1)
         done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001,18002'], capture_output=True, text=True, env=self.environ())
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn('2 pages asked for, in 2 of the 3 recordings\n', done.stdout)
+        self.assertIn('2 pages asked for, in 2 of the 3 recordings, each replayed from its own rows\n', done.stdout)
         os.remove(other); shutil.rmtree(os.path.dirname(other))
         done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001,18002'], capture_output=True, text=True, env=self.environ())
-        self.assertIn('2 pages asked for, in 2 of the 2 recordings: as long as a whole pass\n', done.stdout)
+        self.assertIn('2 pages asked for, in 2 of the 2 recordings, each replayed from its own rows\n', done.stdout)
 
     def test_whole_with_a_reason_runs_and_says_it_before_the_replays_and_beside_the_counts(self):
         self.current(); os.remove(self.only)
