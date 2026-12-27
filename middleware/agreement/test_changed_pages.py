@@ -270,6 +270,14 @@ class Picks(Host):
         self.assertEnds(0, self.changed())
         self.assertIn('budget run', self.asks())
 
+    def test_the_pages_that_are_read_and_the_replays_are_both_held_for_a_full_pass_or_an_exam(self):
+        """A11-1036: under a caller's lease nothing has waited yet, so both pools must hold."""
+        self.function('read_again.py', 'keep_read_actions')
+        environ = self.environ(**{cr.BUDGETED: '1'})
+        with mock.patch.dict(os.environ, environ, clear=True), mock.patch.object(cr.elastic_pool, 'run', wraps=cr.elastic_pool.run) as pool, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cr.main([self.base, self.other, '--changed', '--recordings', 'pass-1']), 0)
+        self.assertEqual([call.kwargs['hold'] for call in pool.call_args_list], [cr.reading_turn.alone_words] * 2)
+
     def test_what_a_run_read_is_not_tidied_away_by_it(self):
         self.function('read_again.py', 'keep_read_actions')
         environ = self.environ(**{cr.BUDGETED: '1'})

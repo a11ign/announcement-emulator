@@ -7,7 +7,7 @@
 are replayed, each one whole. A whole pass, asked for or by no --recordings at all (recordings/current), is refused unless --whole "<why>" says why (A11-1034). --changed picks the pages the changed code can answer differently on
 (changed_pages.py). Exit status: 0 all the same, 1 some differ, 2 some failed or the command was refused.
 
-Call it directly: it asks the board for its own lease, and only when there is something to replay. What the answers are kept by, and what is never kept, is in results/dev-loop/replay.md.
+Call it directly: it asks the board for its own lease, and only when there is something to replay. While a full pass or an exam is being read it waits for that to end (A11-1036). What the answers are kept by, and what is never kept, is in results/dev-loop/replay.md.
 Recordings and answers hold third parties' words: only ports, counts, kinds, field names and hashes are printed.
 """
 import argparse, collections, contextlib, difflib, fcntl, glob, gzip, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.parse, zlib
@@ -19,6 +19,7 @@ import bundle_store                # noqa: E402
 import changed_pages               # noqa: E402
 import dev_loop as loop            # noqa: E402
 import elastic_pool                # noqa: E402
+import reading_turn                # noqa: E402
 import replay_pass as rp           # noqa: E402
 from bundle_store import file_hash, hashes_under, private, tree_hash      # noqa: E402
 
@@ -363,7 +364,7 @@ def changed_choice(spec, found, store):
     missing = [recording for recording in recordings if recording not in pages]
     if missing:
         if lease_to_ask(os.environ): return None
-        pages.update(changed_pages.read_missing(store, missing, hashes, lease_width()))
+        pages.update(changed_pages.read_missing(store, missing, hashes, lease_width(), hold=reading_turn.alone_words))
     return changed_pages.choose(found, needs, build, {recording: pages[recording] for recording in recordings}, name), set(hashes.values())
 
 
@@ -434,7 +435,7 @@ def lease_width(): return max(1, int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os
 
 
 def replay_missing(store, missing):
-    done, _ = elastic_pool.run(list(missing), lambda key: answer(store, key, missing[key]), lease_width(), ask=elastic_pool.board())
+    done, _ = elastic_pool.run(list(missing), lambda key: answer(store, key, missing[key]), lease_width(), ask=elastic_pool.board(), hold=reading_turn.alone_words)
     return done
 
 
@@ -489,6 +490,7 @@ def main(argv):
         return 2
     if status is None:      # outside the folder above, which an exec would leave behind
         atomaut = lease_to_ask(os.environ)
+        reading_turn.wait_while_alone('compare_replays')      # before the lease, which would hold cores the reading needs
         sys.stdout.flush()
         os.execve(atomaut, [atomaut, 'budget', 'run', '--elastic', '--name=compare-replays', '--', sys.executable, os.path.abspath(__file__), *argv], {**os.environ, BUDGETED: '1'})
     return status
