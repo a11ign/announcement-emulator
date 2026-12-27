@@ -44,8 +44,8 @@ class TheSweepOfADialogAlone(unittest.TestCase):
         self.assertEqual([(n['role'], n['depth']) for n in nodes], [('dialog', 0), ('heading', 1), ('link', 1), ('button', 1)])
         self.assertEqual(nodes[0]['name'], 'Cookie settings')
 
-    def test_the_dialog_has_the_address_of_the_document_which_a_link_is_same_page_by(self):
-        self.assertEqual(read_for_a_sweep(deepened(notice(1)))[0]['url'], 'http://x/')
+    def test_the_dialog_has_no_address_so_no_link_in_it_is_same_page(self):
+        self.assertEqual(read_for_a_sweep(deepened(notice(1)))[0]['url'], '')
 
     def test_what_is_in_a_dialog_keeps_its_order_and_its_depths_below_it(self):
         snap = snapshot([node(0, 'rootWebArea', 'Savings', childrenIx=[1]), node(1, 'dialog', 'Notice', childrenIx=[2, 5]), node(2, 'paragraph', 'We use cookies.', childrenIx=[3, 4]),

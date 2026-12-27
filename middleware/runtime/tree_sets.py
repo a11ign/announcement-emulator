@@ -152,14 +152,16 @@ class TreeSets:
 
     @staticmethod
     def radio_groups(nodes, roles, parent):
-        """A native radio button's group is the radios of its document and form (or of no form) with its name, in the order of the tree; it gives the numbers whatever set holds the button."""
+        """A native radio button's group is the native radios of its document, tree scope and form (or of no form) with its name, in the order of the tree; it gives the numbers whatever set holds the button. No name is a
+        name like any other: Chromium compares form, tree scope, type and name (`RadioInputType::NextRadioButtonInGroup`, radio_input_type.cc, read at 160.0.8195.19), so nameless radios of one form are one group (A11-1040)."""
         def document(i):
             while i is not None and roles[i] != 'rootWebArea': i = parent.get(i)
             return i
         groups = {}
         for i, nd in enumerate(nodes):
             dom = nd['_dom']
-            if roles[i] == 'radioButton' and dom['tag'] == 'input' and dom['attrs'].get('name'): groups.setdefault((document(i), dom['form'], dom['attrs']['name']), []).append(i)
+            if roles[i] != 'radioButton' or dom['tag'] != 'input' or (dom['attrs'].get('type') or '').lower() != 'radio': continue
+            groups.setdefault((document(i), dom.get('scope'), dom['form'], dom['attrs'].get('name') or ''), []).append(i)
         for group in groups.values():
             for k, i in enumerate(group): nodes[i]['posInSet'] = k + 1; nodes[i]['setSize'] = len(group)
 

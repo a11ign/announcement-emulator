@@ -365,7 +365,7 @@ class Converter(TreeSets):
         if props.get('relevant'): out['liveRelevant'] = props['relevant']
         if props.get('busy'): out['liveBusy'] = True
         out['_props'] = props
-        out['_dom'] = {'attrs': attrs, 'tag': d.get('tag'), 'form': d.get('form')}
+        out['_dom'] = {'attrs': attrs, 'tag': d.get('tag'), 'form': d.get('form'), 'scope': d.get('scope')}
         return out
 
     @staticmethod
