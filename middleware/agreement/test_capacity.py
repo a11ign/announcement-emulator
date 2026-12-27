@@ -82,6 +82,16 @@ class Host(unittest.TestCase):
             self.assertEqual(capacity.quiet_host(time.time() + 60), {'others': 1.0})
             self.assertIsNone(capacity.quiet_host(time.time() - 1))
 
+    def test_a_host_that_turns_quiet_after_the_time_starts_nothing(self):
+        clock = [0.0]
+
+        def watched():
+            clock[0] = 100.0
+            return {'others': 0.0}, None
+
+        with mock.patch.object(capacity, 'host_before', watched), mock.patch.object(capacity.time, 'time', lambda: clock[0]):
+            self.assertIsNone(capacity.quiet_host(50))
+
     def test_the_host_before_a_reading_is_watched_for_its_whole_time(self):
         samples = iter([one(0), one(20, busy=20), one(30, busy=30)])
         with mock.patch.object(capacity, 'sample', lambda: next(samples)), mock.patch.object(capacity, 'SAMPLE_SECONDS', 0):
@@ -123,7 +133,7 @@ class Reading(unittest.TestCase):
         start = capacity.seconds_of('2026-12-27T10:00:00Z')
         with mock.patch.dict(os.environ, {'DEV_LOOP_HOME': d}):
             got = capacity.kept(out, 'n', [one(start - 600, available=4), one(start - 5, available=20), one(start, busy=0, available=19), one(start + 240, busy=480, available=12)])
-            os.rename(out, f'{out}.unfinished')      # ended while it was scored: its pages were read
+            os.makedirs(f'{out}.unfinished'); os.rename(os.path.join(out, 'copies.log'), os.path.join(f'{out}.unfinished', 'copies.log'))      # ended while it was scored: `out` is there, empty
             unscored = capacity.kept(out, 'n', [one(start), one(start + 240)])
         self.assertEqual((got['seconds'], got['copies'], got['peaksGib'], got['over'], got['readings'], got['cores'], got['fallGib']), (240, 12, 1.5, ['a', 'b'], readings, 2.0, 8.0))
         self.assertEqual((unscored['seconds'], unscored['peaksGib']), (240, 1.5))
@@ -133,6 +143,9 @@ class Reading(unittest.TestCase):
         write(os.path.join(f'{out}.unfinished', 'copies.log'), json.dumps({'kills': 0, 'peakMb': 2048, 'limitMb': 2304, 'overLimit': []}) + '\n')
         with mock.patch.dict(os.environ, {'DEV_LOOP_HOME': d}): got = capacity.kept(out, 'n', [one(0, available=20), one(5, available=3)])
         self.assertEqual((got['readings'], got.get('seconds'), got['peaksGib'], got['over'], got['fallGib']), (None, None, None, None, 17.0))
+
+    def test_pages_read_with_no_line_of_any_copy_have_no_count_of_pages_over_the_limit(self):
+        self.assertEqual(capacity.copy_figures('/no/such/copies.log'), (None, None))
 
     def test_the_readings_are_in_the_home_dev_loop_sh_names(self):
         with mock.patch.dict(os.environ, {'DEV_LOOP_HOME': ''}):
@@ -163,6 +176,12 @@ class Reading(unittest.TestCase):
                 self.assertLess(time.monotonic() - began, 20)
                 self.assertIn(why, got['ended'])
                 self.ended(os.path.join(d, '12-1.child'))
+
+    def test_a_reading_that_waits_to_start_its_copies_is_ended_so_that_no_slot_is_held_and_is_not_counted(self):
+        with mock.patch.object(capacity, 'START_SECONDS', 0.2):
+            _, got = self.read_with('sleep 30')
+            _, started = self.read_with('echo "== 1 reading in 160"; sleep 1')
+        self.assertEqual((got['ended'], capacity.counted(got), started['ended']), (capacity.NOT_STARTED, False, None))
 
     def test_memory_that_is_short_before_the_copies_are_started_ends_nothing(self):
         d, got = self.read_with('sleep 1; exit 0', floor=10 ** 6)
@@ -263,7 +282,7 @@ class Order(unittest.TestCase):
 
     def test_a_reading_is_made_again_no_more_than_the_attempts(self):
         self.assertEqual(self.measured({8: 240}, loud=(0, 1, 2))[:4], [(8, 1), (8, 2), (8, 3), (12, 1)])
-        self.assertIn('8 copies not read: the others used more than 1.5 cores during each of 3 readings', self.table)
+        self.assertIn('8 copies not read: none of 3 readings was counted', self.table)
 
     def test_16_copies_are_not_read_where_12_were_no_faster_than_8(self):
         for seconds in ({8: 240, 12: 240}, {8: 240, 12: 300}, {8: 240}):

@@ -10,6 +10,7 @@ The host is quiet when what is not the measurement's uses at most QUIET_CORES co
 both slots as a full pass takes them, only where they are free at that moment, so that nobody waits behind a wait of this script. The same mark decides whether a reading is counted: one during which the others used more is made
 again, at most ATTEMPTS times. Each size is read once first, in ORDER's order, and table.md is written after every reading; that first round has TURN_WAIT_SECONDS. The second follows only inside LIMIT_SECONDS from the first reading,
 and a reading still running at the end of its time is ended.
+A reading whose copies are not started within START_SECONDS is ended too, so that no slot is held by one that waits, and it is not counted.
 
 table.md holds counts alone: the pages' words stay in the readings (ADR 0047). runs.json beside it holds what each reading gave."""
 import argparse, calendar, contextlib, json, math, os, signal, subprocess, sys, time
@@ -28,6 +29,7 @@ FLOOR_GIB = 4
 FLOOR_SECONDS = 15
 LIMIT_SECONDS = 45 * 60
 TURN_WAIT_SECONDS = 2 * 3600
+START_SECONDS = 5 * 60      # from taking the turn to starting the copies: a reading that waits for its lease or a server holds both slots
 FIRST_ROUND = 3
 BEFORE_SECONDS = 30
 ATTEMPTS = 3
@@ -161,7 +163,7 @@ def quiet_host(deadline):
     """The figures of the host once it was quiet for BEFORE_SECONDS, or None where the time is over first."""
     while time.time() < deadline:
         figures, _ = host_before()
-        if quiet(figures): return figures
+        if quiet(figures): return figures if time.time() < deadline else None
         print(f'capacity.py: waiting for a quiet host: others use {figures["others"]:.1f} cores', flush=True)
     return None
 
@@ -172,8 +174,8 @@ def seconds_of(stamp): return calendar.timegm(time.strptime(stamp, '%Y-%m-%dT%H:
 
 
 def copy_figures(log):
-    """(the sum of the copies' group peaks in GiB, the pages over their limit) from the lines copy_limit.py wrote; (None, []) where no copy wrote one."""
-    if not os.path.exists(log): return None, []
+    """(the sum of the copies' group peaks in GiB, the pages over their limit) from the lines copy_limit.py wrote; (None, None) where no copy wrote one."""
+    if not os.path.exists(log): return None, None
     copies = [json.loads(line) for line in read(log).splitlines()]
     return sum(copy['peakMb'] or 0 for copy in copies) / 1024, sorted({address for copy in copies for address in copy['overLimit']})
 
@@ -192,7 +194,8 @@ def kept(out, name, samples):
         return {'readings': None, 'peaksGib': None, 'over': None, **host_figures(samples, samples[0]['at'], samples[-1]['at'])}      # the whole of it, the wait and the start included
     told = load(times)
     started, finished = seconds_of(told['startedAt']), seconds_of(told['finishedAt'])
-    peaks, over = copy_figures(os.path.join(out if os.path.exists(out) else f'{out}.unfinished', 'copies.log'))
+    logs = [os.path.join(folder, 'copies.log') for folder in (out, f'{out}.unfinished')]      # dev_loop.sh makes `out` at once and works beside it until the pass is finished
+    peaks, over = copy_figures(next((log for log in logs if os.path.exists(log)), logs[0]))
     return {'readings': readings, 'peaksGib': peaks, 'over': over, 'copies': told['workers'], 'seconds': finished - started, **host_figures(samples, started, finished)}
 
 
@@ -204,11 +207,13 @@ def end(child):
 
 
 TIME_OVER = 'the time of the measurement was over'
+NOT_STARTED = 'its copies were not started in time'
 
 
 def watched(command, env, log, deadline):
     """Runs the command, sampling the host: (the samples, why it was ended or None, its exit status)."""
     samples, copies_from = [sample()], None
+    began = time.time()
     with open(log, 'w', encoding='utf-8') as out:
         child = subprocess.Popen(command, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         ended = None
@@ -219,6 +224,7 @@ def watched(command, env, log, deadline):
                 if copies_from is None and STARTED_LINE in read(log): copies_from = len(samples) - 1
                 if copies_from is not None and short_of_memory(samples[copies_from:]): ended = f'under {FLOOR_GIB} GB of memory available for {FLOOR_SECONDS} s'
                 elif time.time() >= deadline: ended = TIME_OVER
+                elif copies_from is None and time.time() - began >= START_SECONDS: ended = NOT_STARTED
         finally:
             if child.poll() is None: end(child)      # also where this script is being ended: the reading is in a process group of its own, which no signal to this one reaches
     return samples, ended, child.returncode
@@ -253,7 +259,7 @@ def the_turn():
 
 # ---- the readings, and which of them are made
 
-def counted(run): return quiet(run)
+def counted(run): return run.get('ended') != NOT_STARTED and quiet(run)
 
 
 def pages_an_hour(run, pages):
@@ -297,8 +303,9 @@ def run(folder, only, before, pages):
             keep()
             write_table(folder)
             if counted(runs[-1]): return None
-            print(f'capacity.py: others used {runs[-1]["others"]:.1f} cores: read again', flush=True)
-        return f'the others used more than {QUIET_CORES} cores during each of {ATTEMPTS} readings'
+            why = runs[-1]['ended'] if runs[-1]['ended'] == NOT_STARTED else f'others used {runs[-1]["others"]:.1f} cores'
+            print(f'capacity.py: {why}: read again', flush=True)
+        return f'none of {ATTEMPTS} readings was counted: the others used more than {QUIET_CORES} cores, or its copies were not started'
 
     keep()
     started = time.time()
@@ -352,7 +359,7 @@ def speech_cell(number, spoken, base):
 def row(one, speech, pages):
     minutes = one['seconds'] / 60 if one.get('seconds') else None
     ended = one['ended'] or ('' if one['readings'] else f'not kept (exit {one["status"]})')
-    if not counted(one): ended = f'others used more than {QUIET_CORES} cores: not counted'
+    if not quiet(one) and one['ended'] != NOT_STARTED: ended = f'others used more than {QUIET_CORES} cores: not counted'
     cells = [str(one['size']), cell(pages_an_hour(one, pages), '{:.0f}'), cell(minutes), cell(one.get('cores')), cell(one.get('cores95')), cell(one.get('others')), cell(one.get('fallGib')), cell(one.get('peaksGib')),
              cell(one.get('cpuWait'), '{:.0%}'), cell(one.get('ioWait'), '{:.0%}'), speech, '-' if one['over'] is None else str(len(one['over'])), ended]
     return f'| {" | ".join(cells)} |'
