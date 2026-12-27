@@ -58,22 +58,22 @@ def with_left_out(snap, top, breaks):
     return snap
 
 
-def is_inert(dom, backend):
-    """Whether an element, or one above it, has the `inert` attribute. Chromium ignores every inert node (`AXObject::ShouldIgnoreForHiddenOrInert`, `AXObject::ComputeIsInertViaStyle`, ax_object.cc), however far the page is scrolled."""
+def self_and_above(dom, backend):
+    """An element of the page and every one above it."""
     while backend is not None:
         element = dom.get(backend)
-        if 'inert' in element.get('attrs', {}): return True
+        yield element
         backend = element.get('up')
-    return False
+
+
+def is_inert(dom, backend):
+    """Whether an element, or one above it, has the `inert` attribute. Chromium ignores every inert node (`AXObject::ShouldIgnoreForHiddenOrInert`, `AXObject::ComputeIsInertViaStyle`, ax_object.cc), however far the page is scrolled."""
+    return any('inert' in element.get('attrs', {}) for element in self_and_above(dom, backend))
 
 
 def is_in_canvas(dom, backend):
     """Whether an element is inside a <canvas>: what is there is never rendered, and is not waiting to be."""
-    while backend is not None:
-        element = dom.get(backend)
-        if element.get('tag') == 'canvas': return True
-        backend = element.get('up')
-    return False
+    return any(element.get('tag') == 'canvas' for element in self_and_above(dom, backend))
 
 
 def element_name(dom, backend):
@@ -199,7 +199,6 @@ class Converter(TreeSets):
         landmark it goes to by its first line, before it moves there and the page renders it (`BrowseModeTreeInterceptor._quickNavScript`, browseMode.py). Each is `{'parent', 'before', 'node'}`: the uid of the node it goes under,
         and of the child of that one it goes before (None: last), and the text. The tree itself has none of them: `sweeper.py` puts them in for the walk of the landmarks."""
         if not blank: return []
-        linked = set(self.linked)
         parents, kinds = dict(parent_of), dict(enumerate(roles))
         found = []
         for child, parent, after in blank:
@@ -208,15 +207,21 @@ class Converter(TreeSets):
             if '\n' not in name or is_in_canvas(dom, backend): continue
             ix = len(nodes) + len(found)
             parents[ix], kinds[ix] = parent, 'staticText'
-            node = self.node(ix, child, nodes[parent]['depth'] + 1, parent, 'staticText', dom, page, viewport, ('backend', backend), parents, kinds, None, roles[parent])
-            for key in INTERNAL: node.pop(key, None)
+            node = self.node_outside_the_tree(ix, child, nodes[parent]['depth'] + 1, parent, 'staticText', dom, page, viewport, ('backend', backend), parents, kinds, None, roles[parent])
             starts, ends = word_bounds(name)
             node.update(wordStarts=starts, wordEnds=ends, sentenceStarts=sentence_starts(name), sentenceEnds=[], lineStartOffsets=[0], children=[])
             if nodes[parent]['state'].get('offscreen'): node['state']['offscreen'] = True
             before = nodes[after]['uid'] if after < len(nodes) and parent_of[after] == parent else None
             found.append({'parent': nodes[parent]['uid'], 'before': before, 'node': node})
-        self.linked = linked
         return found
+
+    def node_outside_the_tree(self, *made_from):
+        """`node` for one that is not in the tree: `linked` does not take it, and none of the passes over the tree takes away what `node` leaves for them."""
+        linked = set(self.linked)
+        node = self.node(*made_from)
+        self.linked = linked
+        for key in INTERNAL: node.pop(key, None)
+        return node
 
     def top_links(self, nodes, kids, parent_of, ix_of_backend, dom, page, viewport):
         """The links to the top of the page that the page has and the browser's tree leaves out: `<a href="#top">` with a graphic in it that is `aria-hidden` or not drawn (`display: none`) until the page is scrolled, as the "back to
@@ -252,17 +257,15 @@ class Converter(TreeSets):
         return address == page['url'].partition('#')[0] and (fragment.lower() in ('', 'top') or names_the_top)
 
     def top_link_nodes(self, ix, depth, backend, graphic, name, element, dom, page, viewport):
-        """The link and its graphic as `node` makes them from what the browser's tree would say of them. A node made here is not in the tree: `linked` does not take it."""
-        linked = set(self.linked)
+        """The link and its graphic as `node` makes them from what the browser's tree would say of them. A node made here is not in the tree (`node_outside_the_tree`)."""
         link = {'nodeId': f'top-link:{backend}', 'role': {'value': 'link'}, 'name': {'value': name, 'sources': [{'type': 'contents', 'value': {'value': name}}]}, 'backendDOMNodeId': backend,
                 'description': {'value': element['attrs']['title']} if element['attrs'].get('title') else {},
                 'properties': [{'name': 'url', 'value': {'value': urljoin(element.get('base') or page['url'], element['attrs']['href'])}}, {'name': 'focusable', 'value': {'value': True}}]}
         image = {'nodeId': f'top-link:{graphic}', 'role': {'value': 'image'}, 'name': {'value': element_name(dom, graphic) or name, 'sources': [{'type': 'relatedElement', 'value': {'value': name}}]}, 'backendDOMNodeId': graphic}
         parents = {ix: -1, ix + 1: ix}; roles = {ix: 'link', ix + 1: 'image'}
-        out = [self.node(ix, link, depth, -1, 'link', dom, page, viewport, ('backend', backend), parents, roles), self.node(ix + 1, image, depth + 1, ix, 'image', dom, page, viewport, ('backend', graphic), parents, roles, None, 'link')]
-        self.linked = linked
+        out = [self.node_outside_the_tree(ix, link, depth, -1, 'link', dom, page, viewport, ('backend', backend), parents, roles),
+               self.node_outside_the_tree(ix + 1, image, depth + 1, ix, 'image', dom, page, viewport, ('backend', graphic), parents, roles, None, 'link')]
         for node in out:
-            for key in INTERNAL: node.pop(key, None)
             node.update(wordStarts=[], wordEnds=[], sentenceStarts=[], sentenceEnds=[], lineStartOffsets=[])
         out[0]['childrenIx'] = [ix + 1]; out[1]['children'] = []; out[1]['depth'] = depth + 1
         return out

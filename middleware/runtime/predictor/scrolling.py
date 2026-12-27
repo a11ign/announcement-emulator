@@ -231,8 +231,9 @@ def tree_of_the_redrawn_banner(snap, low, passed):
 
 def redrawn_in(snap, low, removed, at_top=None):
     """(the banner of `snap`, the same element of `low`, whether the scroll only takes away) for the first banner in which the scroll drops an element (`elements_under`) and draws another, else for the first in which
-    it drops one and keeps one, else None. What is only dropped was there before the page was scrolled (`at_top`): else the page added it after `low` was read. A banner that only gains elements is left to `with_what_scrolling_shows` (18627), and one left with none has been put away, not redrawn. Not one in which what `low` draws has been removed by the page since (`removed`, `removed_by_the_page`): `low` then holds the older banner, and no scroll redrew it. Nor one
-    whose other holds an element `snap` has outside it, which would be listed twice."""
+    it drops one and keeps one, else None. What is only dropped was there before the page was scrolled (`at_top`): else the page added it after `low` was read. A banner that only gains elements is left to
+    `with_what_scrolling_shows` (18627), and one left with none has been put away, not redrawn. Not one in which what `low` draws has been removed by the page since (`removed`, `removed_by_the_page`): `low` then holds
+    the older banner, and no scroll redrew it. Nor one whose other holds an element `snap` has outside it, which would be listed twice."""
     low_banners = banners_of(low)
     had = None if at_top is None else {node.get('backendId') for node in at_top['nodes']}
     shrunk = None
