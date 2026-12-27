@@ -97,7 +97,9 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
     """`(structure, marks, errors)` of a sweep of `snap`, with each list whose walk does not meet the page as `snap` has it taken, with its mark, from a sweep of the tree as that walk meets it. Without some
     elements of its kind, by the walk the mark says (`forward`): those of `unmetWalkingUp` for one walk up from the end (`tail`, predictor/scrolling.py `unmet_walking_up`, A11-987: a walk that went on from the top
     meets them, as does one that goes back down) and those of `unmetFromTop` for one that went on down from the top (`fromTop`, A11-1004). And with the banner of `redrawnBanner` in place of its own for a walk that
-    meets it (`meets_redrawn_banner`, A11-1010). And without the links of `notDrawnTopLinks` for the walk back that `NOT_DRAWN_BY` tells of, whose `tail` still hears them. The other lists stay those of the whole tree. Each kind has a sweep of its own: a heading that is left out takes what it holds with it, and the links' walk may meet a
+    meets it (`meets_redrawn_banner`, A11-1010). And without the links of `notDrawnTopLinks` for a walk
+    `NOT_DRAWN_BY` names: the links' walk that goes on from the top never meets them, and of the graphics' `tail` walk only the walk back does not, so what the tail alone hears is told after it.
+    The other lists stay those of the whole tree. Each kind has a sweep of its own: a heading that is left out takes what it holds with it, and the links' walk may meet a
     link in it."""
     lists, again_marks, errors = dict(structure), {}, list(errors)
     banner = snap.get('redrawnBanner')
