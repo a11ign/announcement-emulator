@@ -23,10 +23,10 @@ def signup_with_role_on(tag, role):
     return axtree.Converter().convert(raw)
 
 
-def built(role, focusable=True, **fields):
+def platform_tree(role, focusable=True, **fields):
+    """A document with one node of `role` in it, as the stand-in makes it."""
     state = {'focusable': True} if focusable else {}
-    flat = [{'depth': 0, 'ix': 0, 'role': 'rootWebArea', 'state': {}}, {'depth': 1, 'ix': 1, 'role': role, 'state': state, **fields}]
-    return standin.build_platform_tree(flat).kids[0]
+    return standin.build_platform_tree([{'depth': 0, 'ix': 0, 'role': 'rootWebArea', 'state': {}}, {'depth': 1, 'ix': 1, 'role': role, 'state': state, **fields}])
 
 
 class TreeSource(unittest.TestCase):
@@ -38,9 +38,7 @@ class TreeSource(unittest.TestCase):
 
 class StandIn(unittest.TestCase):
     def hidden(self, role, focusable=True, **fields):
-        flat = [{'depth': 0, 'ix': 0, 'role': 'rootWebArea', 'state': {}}, {'depth': 1, 'ix': 1, 'role': role, 'state': {'focusable': True} if focusable else {}, **fields}]
-        builder = standin.Builder(standin.build_platform_tree(flat))
-        return builder.build().root.kids[0].is_hidden
+        return standin.Builder(platform_tree(role, focusable, **fields)).build().root.kids[0].is_hidden
 
     def test_a_focusable_element_the_page_called_presentation_is_hidden(self):
         for role in ('link', 'button', 'textField', 'genericContainer'):
@@ -56,8 +54,8 @@ class StandIn(unittest.TestCase):
         self.assertFalse(self.hidden('genericContainer', focusable=False, authorRole='presentation'))
 
     def test_only_the_word_reaches_the_stand_in_for_a_role_that_has_no_xml_roles_of_its_own(self):
-        self.assertEqual(built('link', authorRole='presentation').ia2_attrs()['xml-roles'], 'presentation')
-        self.assertNotIn('xml-roles', built('link', authorRole='doc-noteref').ia2_attrs())
+        self.assertEqual(platform_tree('link', authorRole='presentation').kids[0].ia2_attrs()['xml-roles'], 'presentation')
+        self.assertNotIn('xml-roles', platform_tree('link', authorRole='doc-noteref').kids[0].ia2_attrs())
 
 
 SWEEP = '''import json, sys
