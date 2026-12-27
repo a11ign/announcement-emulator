@@ -163,6 +163,12 @@ Where something else was ended (a runtime, the browser), what the copy read afte
 
 A script of your own that opens saved pages in a browser runs through it too: `middleware/agreement/copy_limit.sh 1 node probe.mjs <address>`.
 
+## More than 8 copies, measured (A11-1057)
+
+`DEV_LOOP_COPIES=<8 to 16> dev_loop.sh <out> --only ...` reads in that many shards, whatever the lease and the pass's `MemoryHigh` would lower them to. It waits to be the only reading, asks for a job to each copy and for the memory the measured pages held (9.2, 13.0 or 16.7 GB up to 8, 12 and 16 copies), and each copy keeps its own limit. It is for measuring: a reading is otherwise in at most 8.
+
+`python3 middleware/agreement/capacity.py run <out dir> --only <ports> --before <out dir of a pass>`, on a quiet host and with `DEV_LOOP_HOME` set to a home whose projects are built, reads the pages with 8, 12, 16, 16, 12 and 8 copies and writes `<out dir>/table.md`: counts alone, one row for each reading. It ends a reading under which less than 4 GB stays available for 15 s, leaves out 16 where 12 were no faster than 8, and stops at 45 minutes. What it recommends is written under the table by whoever ran it ([a11-1057/copies.md](a11-1057/copies.md)).
+
 ## A full pass
 
 ```sh

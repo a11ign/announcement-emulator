@@ -36,6 +36,9 @@ WAITS, ONCE = 'waits', 'once'
 IN_A_LEASE = ('ATOMAUT_BUDGET_RUN', 'ATOMAUT_BUDGET_JOBS', 'AGENT_ORG_BUDGET_JOBS')
 LEASE_NAME = 'foresay-reading'      # one for every ticket: the board learns what a command takes by its name
 MOST_JOBS = 8
+# A11-1057: DEV_LOOP_COPIES=<n> (dev_loop.sh) reads in more than that, to measure it. The lease then asks for what the 24 pages of the 2026-12-23 measurement held, not --copy-mib to each copy, which no idle host would
+# hold for 16: {copies: MiB}, from the largest peak each of the 8, 12 and 16 largest pages had (9.2, 13.0 and 16.7 GB)
+PEAKS_MIB = {8: 9421, 12: 13312, 16: 17101}
 UNKNOWN = 'a reading whose holder is unknown'
 COMMAND_LETTERS = 80
 PR_SET_PDEATHSIG = 1
@@ -210,8 +213,20 @@ def wait_for_turn(lock, home, limit, waited, alone):
     return time.monotonic() - began
 
 
+def copies_asked():
+    """The copies DEV_LOOP_COPIES asks for, or 0. dev_loop.sh has checked what it says."""
+    return int(os.environ.get('DEV_LOOP_COPIES') or 0)
+
+
+def memory_to_ask(jobs, copy_mib):
+    """The MiB of the lease: a copy's to each job, or for DEV_LOOP_COPIES what the pages of the next measured size held, however many jobs the board is asked for."""
+    copies = copies_asked()
+    return next(mib for size, mib in PEAKS_MIB.items() if copies <= size) if copies else jobs * copy_mib
+
+
 def jobs_to_ask():
-    """8, or fewer where SHARDS, else WORKERS, takes fewer: as dev_loop.sh's choose_shards, where SHARDS overrides. SHARDS=1 names the batch path, not a number of jobs, and leaves it to WORKERS."""
+    """DEV_LOOP_COPIES where set, else 8, or fewer where SHARDS, else WORKERS, takes fewer: as dev_loop.sh's choose_shards, where SHARDS overrides. SHARDS=1 names the batch path, not a number of jobs, and leaves it to WORKERS."""
+    if copies_asked(): return copies_asked()
     shards = os.environ.get('SHARDS', '')
     asked = shards if shards not in ('', '1') else os.environ.get('WORKERS', '')
     return min(MOST_JOBS, int(asked)) if asked.isdigit() and int(asked) > 0 else MOST_JOBS
@@ -263,13 +278,13 @@ def start(lock, home, wait, min_jobs, copy_mib, pages, command, alone=False):
             return NOT_YOURS
         hand_over(command)
     atomaut = shutil.which('atomaut')
-    jobs = min(jobs_to_ask(), pages or MOST_JOBS)      # one job to a shard, and no shard without a page
+    jobs = min(jobs_to_ask(), pages or jobs_to_ask())      # one job to a shard, and no shard without a page
     waited = 0
     while True:
         with wanting_alone(lock, alone): waited = wait_for_turn(lock, home, wait, waited, alone)
         if not atomaut and not wait: hand_over(command)      # CI, another host: no lease, and no second wait to stay for
         asked = min(jobs, room_beside(lock)) if is_held(lock) else jobs      # beside another reading, no more than it leaves
-        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={asked}', f'--min-jobs={min(min_jobs, asked)}', f'--memory={asked * copy_mib}M', '--'] if atomaut else []
+        lease = [atomaut, 'budget', 'run', f'--name={LEASE_NAME}', f'--jobs={asked}', f'--min-jobs={min(min_jobs, asked)}', f'--memory={memory_to_ask(asked, copy_mib)}M', '--'] if atomaut else []
         status = run_child([*lease, *command])
         if status not in (LOST_TURN, NEEDS_ALONE): return status
         alone = alone or status == NEEDS_ALONE

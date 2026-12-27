@@ -337,6 +337,24 @@ class OneReadingHeldBack(unittest.TestCase):
         self.assertEqual(saved['memoryKills'], 3)
         self.assertIn('processes killed at a memory limit: 3', done.stdout)
 
+    def test_dev_loop_copies_starts_that_many_shards_whatever_the_lease_and_memory_high_would_lower_them_to(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.a_before(d)
+            done = self.whole_pass(d, how=HOW, args=['--only', '18527'], batches=16, DEV_LOOP_COPIES='16', ATOMAUT_BUDGET_JOBS='5')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.said(d, 'batch-size').strip(), '16 --count')
+        self.assertEqual(self.opening(done)[0], f'reading in {A} with 16 shards (DEV_LOOP_COPIES=16, on a lease of 5 jobs)')
+
+    def test_dev_loop_copies_is_8_to_16_of_a_few_pages_and_the_only_count_given(self):
+        for args, env, why in ((['--only', '18527'], {'DEV_LOOP_COPIES': '7'}, 'is 8 to 16'), (['--only', '18527'], {'DEV_LOOP_COPIES': '17'}, 'is 8 to 16'), (['--only', '18527'], {'DEV_LOOP_COPIES': 'x'}, 'is 8 to 16'),
+                               (['--full', 'why'], {'DEV_LOOP_COPIES': '12'}, 'is for --only'), (['--only', '18527'], {'DEV_LOOP_COPIES': '12', 'SHARDS': '3'}, 'give no SHARDS or WORKERS'),
+                               (['--only', '18527'], {'DEV_LOOP_COPIES': '12', 'WORKERS': '3'}, 'give no SHARDS or WORKERS')):
+            with self.subTest(args=args, env=env), tempfile.TemporaryDirectory() as d:
+                done = subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *HOW, *args], capture_output=True, text=True, timeout=60, env={**kernel_says(d), **env})
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn(why, done.stderr)
+                self.assertFalse(os.path.exists(os.path.join(d, 'out')))
+
     def test_no_more_shards_are_started_than_copies_of_the_limit_fit_the_runs_memory_high(self):
         """A11-1057: each shard's scope is beside the pass's, so its MemoryHigh no longer covers them."""
         with tempfile.TemporaryDirectory() as d:
