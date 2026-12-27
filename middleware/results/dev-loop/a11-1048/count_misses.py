@@ -28,8 +28,8 @@ def parts(text):
 
 def rule_of(row):
     fleet, ours, channel = row['fleet_text_1'], row['foresay_text'], row['channel']
-    if fleet and ours and bool(row['fleet_says_off_screen']) != bool(row['foresay_says_off_screen']): return 'off-screen'
     if not fleet or not ours or row['same_control'] is False: return LISTED.get(channel, 'no rule found')
+    if bool(row['fleet_says_off_screen']) != bool(row['foresay_says_off_screen']): return 'off-screen'
     a, b = collections.Counter(parts(fleet)), collections.Counter(parts(ours))
     differ = list((a - b) + (b - a))
     if not differ: return 'stop-states' if parts(fleet) != parts(ours) else 'no rule found'

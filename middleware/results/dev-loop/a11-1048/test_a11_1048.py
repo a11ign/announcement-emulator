@@ -23,6 +23,7 @@ class RuleOfAMiss(unittest.TestCase):
         self.assertEqual(rule_of(unit('A, button, off screen', None, 'formFields')), 'field-listed')
         self.assertEqual(rule_of(unit(None, 'A, graphic', 'graphics')), 'graphic-listed')
         self.assertEqual(rule_of(unit('A, link', 'B, link', same_control=False)), 'stop-order')
+        self.assertEqual(rule_of(unit('A, link, off screen', 'B, link', same_control=False)), 'stop-order')
 
     def test_the_word_that_differs_picks_the_rule(self):
         self.assertEqual(rule_of(unit('A, button, unavailable', 'A, button')), 'field-unavailable')
