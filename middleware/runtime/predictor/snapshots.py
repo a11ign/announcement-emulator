@@ -1,6 +1,6 @@
 """The predictor (predictor.py): a tree that was read."""
 from .trees import scrolled_to, focus_node, index_children, without_fragment, address_of
-from .read_again import share_nodes, keep_read_actions, with_expansion_as_before, no_key_read_yet
+from .read_again import share_nodes, keep_read_actions, keep_read_words, with_expansion_as_before, no_key_read_yet
 from .quiet import scrolled_on, left_by_a_scroll
 from .keys import read_for_a_key
 from .names import named_while_focused
@@ -17,7 +17,9 @@ class Snapshots:
         known = self.pages.get(snap['page'])
         if known is not None: self.settle_before(known, arrived, snap.get('ms', 0))
         if known is not None and known.last is not None:      # both before `index_children`, whose lookups are of the node objects
-            if known.root_uid == snap['nodes'][0]['uid']: keep_read_actions(known.last, snap)      # another document is another buffer
+            if known.root_uid == snap['nodes'][0]['uid']:      # another document is another buffer
+                keep_read_actions(known.last, snap)
+                keep_read_words(known.last, snap)
             share_nodes(known.last, snap)
         index_children(snap)
         t = snap['t']
