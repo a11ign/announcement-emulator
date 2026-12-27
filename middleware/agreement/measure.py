@@ -96,6 +96,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'q3'))
 import banner_state      # noqa: E402
 import load_state      # noqa: E402
+import lost_pages      # noqa: E402
 import served_by      # noqa: E402
 import sweep_plans      # noqa: E402
 from shapes import shape_of      # noqa: E402  (q3/shapes.py reads NVDA's source from $EMU_DOWNLOADS)
@@ -374,23 +375,37 @@ def prediction_of(attachments):
     return prediction
 
 
+def corpus_tests(report):
+    """(address, test) of each corpus test of a Playwright JSON report."""
+    def walk(suite):
+        for inner in suite.get('suites', []): yield from walk(inner)
+        for spec in suite.get('specs', []):
+            m = re.match(r'keyboard walk of (\S+)$', spec['title'])
+            if m: yield from ((m.group(1), test) for test in spec['tests'])
+    yield from walk({'suites': report['suites']})
+
+
+def over_limit_pages(report):
+    """{address: the `overLimit` mark} of the corpus tests whose page was over its memory limit (sample-suite/tests/corpus/memory.ts, A11-1057), whatever speech the page left."""
+    found = {}
+    for address, test in corpus_tests(report):
+        att = {a['name']: a for a in (test['results'] or [{}])[-1].get('attachments', [])}
+        mark = attached(att['test-memory.json']).get('overLimit') if 'test-memory.json' in att else None
+        if mark: found[address] = mark
+    return found
+
+
 def passive_predictions(report):
     """{address: prediction} for the corpus tests of a Playwright JSON report. A walk that dismissed a consent banner first (sample-suite/tests/banner) says so in `bannerDismissed`, the button it pressed."""
     found = {}
-    def walk(suite):
-        for s in suite.get('suites', []): walk(s)
-        for spec in suite.get('specs', []):
-            m = re.match(r'keyboard walk of (\S+)$', spec['title'])
-            if not m: continue
-            for t in spec['tests']:
-                att = {a['name']: a for a in t['results'][-1]['attachments']}
-                if 'predicted-nvda-speech.json' not in att: continue
-                address, prediction = m.group(1), prediction_of(att)
-                if 'status' in t['results'][-1]: prediction['finished'] = t['results'][-1]['status'] == 'passed'      # as round.py's `unfinished` reads it; a report that does not say leaves it unsaid, which is finished
-                if address in found and ('bannerDismissed' in prediction) != ('bannerDismissed' in found[address]):
-                    raise ValueError(f'{address} is walked both with its banner dismissed and without: measure the report of one project')
-                found[address] = prediction
-    walk({'suites': report['suites']})
+    for address, t in corpus_tests(report):
+        att = {a['name']: a for a in t['results'][-1]['attachments']}
+        if 'predicted-nvda-speech.json' not in att: continue
+        prediction = prediction_of(att)
+        if 'status' in t['results'][-1]: prediction['finished'] = t['results'][-1]['status'] == 'passed'      # as round.py's `unfinished` reads it; a report that does not say leaves it unsaid, which is finished
+        if address in found and ('bannerDismissed' in prediction) != ('bannerDismissed' in found[address]):
+            raise ValueError(f'{address} is walked both with its banner dismissed and without: measure the report of one project')
+        found[address] = prediction
     return found
 
 
@@ -668,8 +683,22 @@ def served_status(address, captures, served):
     return {'state': state, 'captures': commits, 'reading': (reading or {}).get('commit')}
 
 
-def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False, served=None):
-    """rows, per-page status. `fleet[slug] = [f1, f2]` records; `passive_runs = [{address: prediction}, {address: prediction}]`; `served` what each side was served (`served_status`)."""
+def rows_over_memory(address, first, second):
+    """The rows of every unit of the fleet's first capture of a page that was over its memory limit: no unit of it is agreed or missed, and all of them count against coverage. A stop past the first lap or on the browser's
+    own toolbar keeps its own kind. `second` is the fleet's second capture, or None."""
+    walk = FleetWalk(first['stops'])
+    lists = {**first, 'stops': walk.phrases()}
+    other = lists if second is None else {**second, 'stops': FleetWalk(second['stops']).phrases()}
+    rows = rows_left_out(address, walk, True)
+    for ch in CHANNELS:
+        units = [left_out_row(address, 'over-memory', lists[ch] == other[ch], ch, i, phrase) for i, phrase in enumerate(lists[ch])]
+        rows += walk.numbered_as_recorded(units) if ch == 'stops' else units
+    return rows
+
+
+def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=False, served=None, over_limit=None):
+    """rows, per-page status. `fleet[slug] = [f1, f2]` records; `passive_runs = [{address: prediction}, {address: prediction}]`; `served` what each side was served (`served_status`); `over_limit` the pages that were
+    over their memory limit in any run (`over_limit_pages`)."""
     rows, status = [], {}
     for address in pages:
         key = slug(address)
@@ -681,6 +710,10 @@ def measure(pages, fleet, passive_runs, include_unstable=False, tolerate_census=
         p2 = passive[1][0] if len(passive) > 1 else None
         banner = banner_state.of_page(address, (c1, c2), [channels for channels, _ in passive], [(run or {}).get('bannerDismissed') for run in preds])      # recorded for every reading there is, compared or not
         if c1 is None: status[address] = {'status': 'no fleet reading', 'bannerState': banner}; continue
+        if address in (over_limit or {}):
+            status[address] = {'status': lost_pages.OVER_MEMORY, 'limitMb': over_limit[address].get('mb'), 'bannerState': banner}
+            rows += rows_over_memory(address, c1, c2)
+            continue
         if p1 is None: status[address] = {'status': 'no passive reading', 'bannerState': banner}; continue
         if not p1['title']: status[address] = {'status': 'no passive reading', 'why': 'nothing was predicted for the page: it was closed before the extension had read its tree', 'bannerState': banner}; continue
         identity = served_status(address, (f1, f2), served or {})
@@ -876,14 +909,16 @@ def main(argv):
         if not os.path.exists(path): return None
         with open(path) as f: return json.load(f)
     for address in pages: fleet[slug(address)] = [load(os.path.join(a.fleet, f'{slug(address)}.f{k}.json')) for k in (1, 2)]
-    runs = [passive_predictions(load(p)) for p in a.passive]
+    reports = [load(p) for p in a.passive]
+    runs = [passive_predictions(report) for report in reports]
+    over_limit = {address: mark for report in reports for address, mark in over_limit_pages(report).items()}
     try: source = tree_source_of(runs)
     except ValueError as e: sys.exit(f'measure.py: {e}')
     if a.second:
         if len(runs) < 2: sys.exit('measure.py: --second needs two passive runs')
         fleet, runs = second_reading(fleet, runs)
     served = {'captured': served_by.captured_identities(a.served_jobs), 'reading': served_by.load_if_there(a.served_reading, {}), 'equal': served_by.equal_pairs()}
-    rows, status = measure(pages, fleet, runs, a.include_unstable, a.tolerate_census, served)
+    rows, status = measure(pages, fleet, runs, a.include_unstable, a.tolerate_census, served, over_limit)
     text = f'tree source: {source or "none (no prediction)"}' + (', second fleet capture against second run' if a.second else '') + '\n' + report(rows, status, a.top)
     if a.include_unstable: text += '\n\n==== the same, with the channels that were not stable counted too (first fleet capture against first passive run) ====\n' + report(rows, status, a.top, stable_only=False)
     print(text)

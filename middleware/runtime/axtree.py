@@ -4,7 +4,7 @@ The browser's DevTools port says what the renderer's accessibility tree holds (`
 together into the node list the rest of the runtime (`predictor/`, and the emulator under it) reads, which is the node list `emu/ext2/tree.js` makes from chrome.automation for the spike's own emulator (`emu/session.py`).
 
 What the DevTools protocol does not say is worked out here from what it does:
-  * the roles are exact (`chromeRole` is Chromium's own number, roles.json names it; the two numbers Chromium 156 adds that matter are named in node_facts.py ADDED_ROLES);
+  * the roles are exact (`chromeRole` is Chromium's own number, roles.json names every one of them);
   * a text's line starts are those of its inline text boxes, which Chromium makes one for each line; its word and sentence starts are found with a regular expression and not with ICU's rules;
   * the table model (where a cell is, what it spans, `aria-rowindex` / `aria-colindex`, its header cells), the position in a set and the size of one are worked out from the tree and the page's attributes by Chromium's own rules
     (AXTableInfo; AXTree::ComputeSetSizePosInSet, AXNode::GetOrderedSet), and not read from the AXNode that Chromium holds. A11-229 held each to the tree the companion extension gave for the same pages, recorded before the extension was removed (fixtures/structure);
@@ -51,10 +51,29 @@ PATCHABLE = {'state', 'color', 'backgroundColor', 'fontFamily', 'fontSize', 'bol
 TEXTUAL = ('staticText', 'inlineTextBox', 'lineBreak')      # the name of these is the text of the page, and the text marks of every node above are made of it: a node of another role has a name that is no one's text
 
 
-def with_top_links(snap, top):
-    """`snap` with the links that `Converter.top_links` found under `topLinks`, where there are any: a tree that has none is the tree it was."""
+def with_left_out(snap, top, breaks):
+    """`snap` with what the converter found and kept out of it: the links of `Converter.top_links` under `topLinks`, and the line breaks of `Converter.hidden_line_breaks` under `hiddenLineBreaks`. A tree with neither is the tree it was."""
     if top: snap['topLinks'] = top
+    if breaks: snap['hiddenLineBreaks'] = breaks
     return snap
+
+
+def self_and_above(dom, backend):
+    """An element of the page and every one above it."""
+    while backend is not None:
+        element = dom.get(backend)
+        yield element
+        backend = element.get('up')
+
+
+def is_inert(dom, backend):
+    """Whether an element, or one above it, has the `inert` attribute. Chromium ignores every inert node (`AXObject::ShouldIgnoreForHiddenOrInert`, `AXObject::ComputeIsInertViaStyle`, ax_object.cc), however far the page is scrolled."""
+    return any('inert' in element.get('attrs', {}) for element in self_and_above(dom, backend))
+
+
+def is_in_canvas(dom, backend):
+    """Whether an element is inside a <canvas>: what is there is never rendered, and is not waiting to be."""
+    return any(element.get('tag') == 'canvas' for element in self_and_above(dom, backend))
 
 
 def element_name(dom, backend):
@@ -71,8 +90,9 @@ def element_name(dom, backend):
 
 
 def is_white_space_without_box(dom, backend):
-    """Whether a DOM node is a text of white space only that has no box (A11-1010, 18602): Chromium's `AXObject` hides such a node, "Hide nodes that are whitespace" (ax_object.cc 3966 to 3977, `kAXNotRendered`),
-    where the DevTools tree still lists it, and NVDA would keep it, as it holds a line feed (gecko_ia2.cpp 816 to 828), on a line the read-through never leaves. A part of a page (`Dom.partial`) says nothing of boxes."""
+    """Whether a DOM node is a text of white space only that has no box (A11-1010, 18602): it is kept out of the tree, as the read-through of a page has had the browser render it by then. Where the browser lists it,
+    it is in content not rendered yet (`content-visibility`), which `AXObject::ShouldIgnoreForHiddenOrInert` (ax_object.cc) exempts from "Hide nodes that are whitespace": `Converter.hidden_line_breaks` keeps what
+    NVDA would read of it. A part of a page (`Dom.partial`) says nothing of boxes."""
     element = dom.get(backend)
     if dom.partial or element.get('type') != 3 or 'bounds' in element or 'text' not in element: return False
     return not element['text'].strip(HTML_WHITE_SPACE)
@@ -86,6 +106,7 @@ class Retained:
         self.url = ''      # the page's address when it was made: a link to the top is one to the page's own
         self.restored = set()      # the failed videos and every node above one (`media_notice.restore`): `patch` does not take the browser's words for them
         self.top_links = []      # `Converter.top_links` of the page: the DOM does not change while a conversion is patched, and these hang on nodes that `patch` does not move
+        self.hidden_breaks = []      # `Converter.hidden_line_breaks` of the page, which name the nodes they hang on by uid
 
 
 class Converter(TreeSets):
@@ -111,7 +132,7 @@ class Converter(TreeSets):
         def unignored_children(n, group=None):
             for child_id in n.get('childIds', []):
                 child = ax.get(child_id)
-                if child is None or is_white_space_without_box(dom, child.get('backendDOMNodeId')): continue
+                if child is None: continue
                 is_group = role_of(child) == 'rowGroup' or (child.get('ignored') and dom.get(child.get('backendDOMNodeId')).get('tag') in ROW_GROUP_TAGS)
                 if child.get('ignored') or is_group: yield from unignored_children(child, child['nodeId'] if is_group else group)      # a row group is not in the tree chrome.automation gives: its rows are the table's
                 else:
@@ -121,9 +142,12 @@ class Converter(TreeSets):
             if held is not None: yield held
 
         order = []      # [(ax node, depth, parent index)] depth first, as emu/ext2/tree.js `walk` makes it
+        blank = []      # [(ax node, parent index, the index the node after it takes)] of the white space with no box, which is no node of the tree
         def visit(n, depth, parent):
             order.append((n, depth, parent)); here = len(order) - 1
-            for child in unignored_children(n): visit(child, depth + 1, here)
+            for child in unignored_children(n):
+                if is_white_space_without_box(dom, child.get('backendDOMNodeId')): blank.append((child, here, len(order)))
+                else: visit(child, depth + 1, here)
         visit(root, 0, -1)
 
         kids = {}; parent_of = {}
@@ -163,8 +187,41 @@ class Converter(TreeSets):
         focus = flagged[-1] if flagged else -1
         for i in flagged[:-1]: del nodes[i]['state']['focused']
         top = self.top_links(nodes, kids, parent_of, ix_of_backend, dom, page, viewport)
-        if retain: self.context = Retained(order, parent_of, roles, keys, ix_of, ix_of_backend, nodes, base, self.linked, viewport, focus, dom); self.context.top_links = top; self.context.url = page['url']; self.context.restored = restored
-        return with_top_links({'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'viewport': viewport, 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}, top)
+        breaks = self.hidden_line_breaks(blank, nodes, parent_of, roles, dom, page, viewport)
+        if retain:
+            self.context = Retained(order, parent_of, roles, keys, ix_of, ix_of_backend, nodes, base, self.linked, viewport, focus, dom)
+            self.context.top_links, self.context.hidden_breaks, self.context.url, self.context.restored = top, breaks, page['url'], restored
+        return with_left_out({'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'viewport': viewport, 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}, top, breaks)
+
+    def hidden_line_breaks(self, blank, nodes, parent_of, roles, dom, page, viewport):
+        """The line breaks of content the page has not rendered yet (`content-visibility`): Chromium keeps every text of it in its tree (`IsHiddenTextNodeRelevantForAccessibility`, ax_object_cache_impl.cc), white space
+        included, NVDA keeps white space that holds a line feed (`GeckoVBufBackend_t::fillVBuf`, gecko_ia2.cpp 816 to 828), and a line feed ends a line (`VBufStorage_buffer_t::getLineOffsets`, storage.cpp). NVDA reports a
+        landmark it goes to by its first line, before it moves there and the page renders it (`BrowseModeTreeInterceptor._quickNavScript`, browseMode.py). Each is `{'parent', 'before', 'node'}`: the uid of the node it goes under,
+        and of the child of that one it goes before (None: last), and the text. The tree itself has none of them: `sweeper.py` puts them in for the words of the landmarks."""
+        if not blank: return []
+        parents, kinds = dict(parent_of), dict(enumerate(roles))
+        found = []
+        for child, parent, after in blank:
+            backend = child.get('backendDOMNodeId')
+            name = child.get('name', {}).get('value', '')
+            if '\n' not in name or is_in_canvas(dom, backend): continue
+            ix = len(nodes) + len(found)
+            parents[ix], kinds[ix] = parent, 'staticText'
+            node = self.node_outside_the_tree(ix, child, nodes[parent]['depth'] + 1, parent, 'staticText', dom, page, viewport, ('backend', backend), parents, kinds, None, roles[parent])
+            starts, ends = word_bounds(name)
+            node.update(wordStarts=starts, wordEnds=ends, sentenceStarts=sentence_starts(name), sentenceEnds=[], lineStartOffsets=[0], children=[])
+            if nodes[parent]['state'].get('offscreen'): node['state']['offscreen'] = True
+            before = nodes[after]['uid'] if after < len(nodes) and parent_of[after] == parent else None
+            found.append({'parent': nodes[parent]['uid'], 'before': before, 'node': node})
+        return found
+
+    def node_outside_the_tree(self, *made_from):
+        """`node` for one that is not in the tree: `linked` does not take it, and none of the passes over the tree takes away what `node` leaves for them."""
+        linked = set(self.linked)
+        node = self.node(*made_from)
+        self.linked = linked
+        for key in INTERNAL: node.pop(key, None)
+        return node
 
     def top_links(self, nodes, kids, parent_of, ix_of_backend, dom, page, viewport):
         """The links to the top of the page that the page has and the browser's tree leaves out: `<a href="#top">` with a graphic in it that is `aria-hidden` or not drawn (`display: none`) until the page is scrolled, as the "back to
@@ -178,6 +235,7 @@ class Converter(TreeSets):
         for backend, element in dom.by_backend.items():
             if element.get('tag') != 'a' or 'seq' not in element or backend in ix_of_backend or element['attrs'].get('href') is None: continue
             if (dom.get(element.get('up')).get('style') or {}).get('display') in (None, 'none'): continue      # the container is what the page does not draw
+            if is_inert(dom, backend): continue
             if not self.goes_to_the_top(element, dom.by_id, first, page): continue
             graphic = next((k for k in element.get('children', []) if dom.get(k).get('tag') in ('svg', 'img') and not is_aria_hidden(dom.get(k))), None)
             name = element['attrs'].get('aria-label') or (graphic is not None and element_name(dom, graphic)) or element['attrs'].get('title') or ''
@@ -199,17 +257,15 @@ class Converter(TreeSets):
         return address == page['url'].partition('#')[0] and (fragment.lower() in ('', 'top') or names_the_top)
 
     def top_link_nodes(self, ix, depth, backend, graphic, name, element, dom, page, viewport):
-        """The link and its graphic as `node` makes them from what the browser's tree would say of them. A node made here is not in the tree: `linked` does not take it."""
-        linked = set(self.linked)
+        """The link and its graphic as `node` makes them from what the browser's tree would say of them. A node made here is not in the tree (`node_outside_the_tree`)."""
         link = {'nodeId': f'top-link:{backend}', 'role': {'value': 'link'}, 'name': {'value': name, 'sources': [{'type': 'contents', 'value': {'value': name}}]}, 'backendDOMNodeId': backend,
                 'description': {'value': element['attrs']['title']} if element['attrs'].get('title') else {},
                 'properties': [{'name': 'url', 'value': {'value': urljoin(element.get('base') or page['url'], element['attrs']['href'])}}, {'name': 'focusable', 'value': {'value': True}}]}
         image = {'nodeId': f'top-link:{graphic}', 'role': {'value': 'image'}, 'name': {'value': element_name(dom, graphic) or name, 'sources': [{'type': 'relatedElement', 'value': {'value': name}}]}, 'backendDOMNodeId': graphic}
         parents = {ix: -1, ix + 1: ix}; roles = {ix: 'link', ix + 1: 'image'}
-        out = [self.node(ix, link, depth, -1, 'link', dom, page, viewport, ('backend', backend), parents, roles), self.node(ix + 1, image, depth + 1, ix, 'image', dom, page, viewport, ('backend', graphic), parents, roles, None, 'link')]
-        self.linked = linked
+        out = [self.node_outside_the_tree(ix, link, depth, -1, 'link', dom, page, viewport, ('backend', backend), parents, roles),
+               self.node_outside_the_tree(ix + 1, image, depth + 1, ix, 'image', dom, page, viewport, ('backend', graphic), parents, roles, None, 'link')]
         for node in out:
-            for key in INTERNAL: node.pop(key, None)
             node.update(wordStarts=[], wordEnds=[], sentenceStarts=[], sentenceEnds=[], lineStartOffsets=[])
         out[0]['childrenIx'] = [ix + 1]; out[1]['children'] = []; out[1]['depth'] = depth + 1
         return out
@@ -231,7 +287,7 @@ class Converter(TreeSets):
         for i in flagged[:-1]: nodes[i]['state'].pop('focused')
         if viewport != c.viewport: self.scroll(c, nodes, ax, dom, viewport)
         c.nodes, c.base, c.linked, c.viewport, c.focus = nodes, base, self.linked, viewport, focus
-        return with_top_links({'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'viewport': viewport, 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}, c.top_links)
+        return with_left_out({'nodes': nodes, 'focusIx': focus, 'url': page['url'], 'title': page['title'], 'viewport': viewport, 'sel': {'anchorIx': -1, 'anchorOffset': 0, 'focusIx': -1, 'focusOffset': 0}}, c.top_links, c.hidden_breaks)
 
     def remake(self, c, i, nodes, kept, ax, dom, page, viewport):
         """Node `i` made again as `convert` makes it, taken into the list made before: the new node, and what `node` made of it (the next `kept`). Only what may change in a node is taken from the new one; the rest stays as the passes after
@@ -346,10 +402,8 @@ class Converter(TreeSets):
             if not out.get('selected'): state['invisible'] = True
         focusable = bool(state.get('focusable'))
         if dom.is_offscreen(backend, viewport, focusable): state['offscreen'] = True
-        if focusable and dom.cut_at_edge(backend): out['cutAtEdge'] = True      # read for a focus move alone (predictor/cut_off.py)
-        if dom.screen_box(backend, focusable) != b: out['boxFromContents'] = True      # its own box is a point, and a scroll still brings it onto the screen (predictor/off_screen.py `is_point`)
         clipper = dom.clipped_by(backend) if state.get('focusable') else None
-        if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predictor/off_screen.py `stays_off_screen`)
+        if clipper is not None: out['clippedBy'], out['clippedShut'] = clipper, dom.is_shut(clipper)      # read for a focus move alone (predictor/off_screen.py `out_of_view`)
         if role == 'link' and (props.get('url') or 'href' in attrs): self.linked.add(i); state['linked'] = True      # a link that goes somewhere (an anchor with no href, or a role=link, does not), and its text, and nothing else below it (measured against chrome.automation)
         elif role == 'staticText' and any(j in self.linked for j in self.ancestors(i, parent_of)): state['linked'] = True
         if role == 'link' and self.refers_to_its_own_document(d.get('tag'), attrs): state['visited'] = True

@@ -7,7 +7,8 @@ page's own randomness, which the fleet's self-agreement on the frozen page measu
     python3 frozen_pages.py set-clock <snapshots dir> <ISO>                         the clock of every snapshot under the folder, bodies untouched (A11-754)
     python3 frozen_pages.py set-clock-from-records <snapshots dir> <serve.json> <records dir>  each snapshot's clock: the earliest capturedAt of the fleet's records of its page (A11-765)
     python3 frozen_pages.py set-timers <snapshots dir> frozen|live                  whether the pages' own timers of 1 s or more run, for every snapshot under the folder but those ONE_STATE_PAGES sets itself, bodies untouched (A11-764)
-    python3 frozen_pages.py serve     <snapshots dir> --bind <address> --base-port <port> --out <serve.json>     one server for each page, page i on base port + i, until SIGINT or SIGTERM
+    python3 frozen_pages.py serve     <snapshots dir> --bind <address> --base-port <port> --out <serve.json> [--rounds <rounds.txt>]     one server for each page, page i on base port + i, until SIGINT or SIGTERM. With `--rounds`
+                                                                        (the standing server, A11-1059) the homes that file names with `snapshots=` too, each at the ports its own serve.json records; a home that cannot be served is named and tried again
     python3 frozen_pages.py check     <live census> <snapshot census> <out.json>    the fidelity gate: same title, heading and link counts within 20% of the live load
     python3 frozen_pages.py pages     <dev-pages.json> <serve.json> <out.json> [--real <file>] [--check <check.json>] [--records <records dir>]     the frozen pages file, its host written as `capture-host`; with the records of a capture, each page's `viewport` (capture_viewport.py)
     python3 frozen_pages.py live-pages <frozen-pages.json> <out.json>               the same pages at their live addresses
@@ -29,13 +30,15 @@ import fleet_capture as fc             # noqa: E402
 import measure                         # noqa: E402
 import round2_records as records       # noqa: E402
 import served_by                        # noqa: E402
+import snapshot_homes                   # noqa: E402
 
 PREFIX = '/__o/'                        # where another host's files are served from
 READING = 'devtools-linux'
 FIGURE_SIDES = ('live', 'frozen')
 WITHIN = 0.2                            # the fidelity gate: how far a heading or link count may be from the live load's
 MAX_REDIRECTS = 10
-SHUTDOWN_POLL_SECONDS = 0.05      # the servers are shut down one after the other, and each waits for its poll: short, so that a restart is (A11-941)
+SHUTDOWN_POLL_SECONDS = 0.5       # the standing server has hundreds of servers, each woken at this interval while idle; they are shut down side by side, so a restart waits for one poll (A11-1059)
+RETRY_SECONDS = 30                # how long the standing server leaves a home that did not start before it tries it again
 # Ours, and the only policy the served page has: nothing outside the snapshot's own origin is fetched, so neither side reads the live web where the page builds an address the rewriting did not see.
 CONTENT_SECURITY_POLICY = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:"
 # Video players whose media the snapshot never holds (A11-769): the player opens an error modal on a race with its own ad waterfall, and the modal can trap a Tab walk. The server answers these with an empty 204, so no pass has the player. Extend the list here.
@@ -710,32 +713,155 @@ def servers_for(root, bind, base_port):
     """[(server, {address, port, path, url})] for each snapshot under `root`, page i on base_port + i (0: an ephemeral port each)."""
     if bind in EVERY_INTERFACE: raise ValueError(f'--bind {bind!r} is every interface: name the one address the fleet reaches')
     found = []
-    for i, directory in enumerate(snapshot_dirs(root)):
-        index, repairs = loaded_snapshot(directory)
-        handler = functools.partial(SnapshotHandler, snapshot=directory, index=index, repairs=repairs)
-        server = SnapshotServer((bind, base_port + i if base_port else 0), handler)
-        port = server.server_address[1]
-        found.append((server, {'address': index['address'], 'port': port, 'path': index['path'], 'url': f'http://{bind}:{port}{index["path"]}'}))
+    try:
+        for i, directory in enumerate(snapshot_dirs(root)):
+            index, repairs = loaded_snapshot(directory)
+            handler = functools.partial(SnapshotHandler, snapshot=directory, index=index, repairs=repairs)
+            server = SnapshotServer((bind, base_port + i if base_port else 0), handler)
+            port = server.server_address[1]
+            found.append((server, {'address': index['address'], 'port': port, 'path': index['path'], 'url': f'http://{bind}:{port}{index["path"]}'}))
+    except BaseException:      # a home is served whole or not at all
+        for server, _ in found: server.server_close()
+        raise
     if not found: raise ValueError(f'no snapshot under {root}')
     return found
 
 
-def serve(root, bind, base_port, out):
+def recorded_pages(home):
+    """[(port, address)] of the home's serve.json, in port order; [] where there is none."""
+    return sorted((page['port'], page['address']) for page in snapshot_homes.serve_json(home).get('pages', []))
+
+
+def serve_in_background(servers):
+    for server in servers: threading.Thread(target=server.serve_forever, args=(SHUTDOWN_POLL_SECONDS,), daemon=True).start()
+
+
+def recorded_base_port(home, root):
+    """The first port of the home's recorded block. Raises ValueError where serve.json is missing, or where a server over `root` from that port would not give every address the port it records: no address may change."""
+    recorded = recorded_pages(home)
+    if not recorded: raise ValueError(f'no {home}/serve.json: the ports of its pages are not known')
+    first = recorded[0][0]
+    check_recorded(home, root, first, recorded)
+    return first
+
+
+def check_recorded(home, root, base_port, recorded):
+    now = [(base_port + i, load(os.path.join(directory, 'index.json'))['address']) for i, directory in enumerate(snapshot_dirs(root))]
+    if now != recorded: raise ValueError(f'{home}/serve.json records other pages or ports than its snapshots would be served on: it is left as it is')
+
+
+class Home:
+    """One home of saved pages. `base_port` is None for a home rounds.txt names: its own serve.json says it."""
+    def __init__(self, root, out, base_port=None):
+        self.root, self.out, self.base_port = root, out, base_port
+        self.folder = os.path.dirname(os.path.abspath(out))
+        self.name = os.path.basename(self.folder)
+        self.found, self.said = [], None
+
+    def bound(self, bind):
+        """The home's servers, bound and not yet serving. Raises where the home cannot be served whole."""
+        if self.base_port is None: return servers_for(self.root, bind, recorded_base_port(self.folder, self.root))
+        recorded = recorded_pages(self.folder)
+        # the home on the command line: with nothing recorded yet, or with ephemeral ports, there is no address to keep
+        if recorded and self.base_port: check_recorded(self.folder, self.root, self.base_port, recorded)
+        return servers_for(self.root, bind, self.base_port)
+
+    def start(self, bind):
+        """Whether the home is served. Why it is not is said once, until it changes."""
+        try:
+            if not os.path.isdir(self.root): raise ValueError(f'no folder {self.root}')
+            with snapshot_homes.starting(self.folder, wait=False):
+                self.found = self.bound(bind)
+        except BlockingIOError: self.say_why_not('a reading is starting a server of it')
+        except Exception as e: self.say_why_not(str(e) or type(e).__name__)      # whatever one home's files hold, it does not stop the others
+        else:
+            serve_in_background(server for server, _ in self.found)
+            return True
+        return False
+
+    def say_why_not(self, why):
+        if why != self.said: print(f'not serving {self.name}: {why}', file=sys.stderr, flush=True)
+        self.said = why
+
+    def published(self, bind, server_facts):
+        """Whether the home, its pages served, could be hashed and written down. Where it could not, its ports are let go: nothing says what they would serve."""
+        try: publish(self, bind, server_facts)
+        except Exception as e:
+            shut_down([server for server, _ in self.found])
+            self.found = []
+            self.say_why_not(str(e) or type(e).__name__)
+            return False
+        return True
+
+
+def publish(home, bind, server_facts):
+    """The home's serve.json and its line of the served log. Hashed once the pages are served: reading every page's snapshot takes seconds, which a restart must not add to the time no page answers."""
+    pages = [{**page, 'served': served_hash(*(server.RequestHandlerClass.keywords[k] for k in ('snapshot', 'index', 'repairs')))} for server, page in home.found]
+    write_json_atomically(home.out, {'bind': bind, 'server': server_facts, 'pages': pages})
+    served_by.log_start(home.folder, server_facts, pages)
+
+
+def shut_down(servers):
+    """Side by side: each waits for its own poll."""
+    stopping = [threading.Thread(target=server.shutdown) for server in servers]
+    for thread in stopping: thread.start()
+    for thread in stopping: thread.join()
+    for server in servers: server.server_close()
+
+
+def standing_homes(first, rounds_file):
+    """`first` and the homes `rounds_file` names. A rounds file that cannot be read is named, and `first` is served."""
+    try: folders = snapshot_homes.extra_homes(rounds_file, first.folder)
+    except (OSError, ValueError) as e:
+        print(f'no homes of {rounds_file}: {e}', file=sys.stderr, flush=True)
+        folders = []
+    return [first, *(Home(os.path.join(folder, 'snapshots'), os.path.join(folder, 'serve.json')) for folder in folders)]
+
+
+def ready_line(homes):
+    indexes = [server.RequestHandlerClass.keywords['index'] for home in homes for server, _ in home.found]
+    with_a_clock, with_frozen_timers = sum(1 for index in indexes if index.get('clock')), sum(1 for index in indexes if timers_of(index) == 'frozen')
+    return f'ready {len(indexes)} pages, {with_a_clock} with a clock, {with_frozen_timers} with frozen timers'
+
+
+def serve_one_home(home, bind, server_facts_of):
+    """One home, as a run serves it: whatever stops it ends the program."""
+    home.found = servers_for(home.root, bind, home.base_port)
+    serve_in_background(server for server, _ in home.found)
+    publish(home, bind, server_facts_of())
+    return [home], []
+
+
+def serve_standing_homes(first, bind, rounds_file, server_facts_of):
+    """(the homes served, those still to be tried) of `first` and the homes `rounds_file` names."""
+    homes = standing_homes(first, rounds_file)
+    started = [home for home in homes if home.start(bind)]
+    served = []
+    if started:
+        server_facts = server_facts_of()
+        served = [home for home in started if home.published(bind, server_facts)]
+    if not served: sys.exit('no home of saved pages can be served')
+    return served, [home for home in homes if home not in served]
+
+
+def serve(root, bind, base_port, out, rounds_file=None, retry_seconds=RETRY_SECONDS):
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM): signal.signal(name, lambda *_: stop.set())
-    found = servers_for(root, bind, base_port)
-    server_facts, home = served_by.server_facts(), os.path.dirname(os.path.abspath(out))
-    for server, _ in found: threading.Thread(target=server.serve_forever, args=(SHUTDOWN_POLL_SECONDS,), daemon=True).start()
-    # hashed once the pages are served: reading every page's snapshot takes seconds, which a restart must not add to the time no page answers
-    pages = [{**page, 'served': served_hash(*(server.RequestHandlerClass.keywords[k] for k in ('snapshot', 'index', 'repairs')))} for server, page in found]
-    write_json_atomically(out, {'bind': bind, 'server': server_facts, 'pages': pages})
-    served_by.log_start(home, server_facts, pages)
-    indexes = [load(os.path.join(directory, 'index.json')) for directory in snapshot_dirs(root)]
-    with_a_clock, with_frozen_timers = sum(1 for index in indexes if index.get('clock')), sum(1 for index in indexes if timers_of(index) == 'frozen')
-    print(f'ready {len(found)} pages, {with_a_clock} with a clock, {with_frozen_timers} with frozen timers', flush=True)
-    stop.wait()
-    for server, _ in found: server.shutdown(); server.server_close()
-    served_by.log_stop(home, server_facts)
+
+    @functools.cache      # asked once the first pages are served: it reads git, and each home says the same of this process
+    def server_facts_of():
+        if rounds_file is None: return served_by.server_facts()
+        return {**served_by.server_facts(also=(rounds_file,)), 'standing': True}
+
+    first = Home(root, out, base_port)
+    served, pending = serve_one_home(first, bind, server_facts_of) if rounds_file is None else serve_standing_homes(first, bind, rounds_file, server_facts_of)
+    print(ready_line(served), flush=True)
+    while not stop.wait(retry_seconds if pending else None):
+        for home in [home for home in pending if home.start(bind) and home.published(bind, server_facts_of())]:
+            print(f'now serving {home.name}: {len(home.found)} pages', flush=True)
+            pending.remove(home); served.append(home)
+    shut_down([server for home in served for server, _ in home.found])
+    for home in served: served_by.log_stop(home.folder, server_facts_of())
 
 
 # ---- the fidelity gate and the pages file
@@ -954,6 +1080,7 @@ def parser():
     command('set-clock-from-records', 'snapshots', 'serve', 'records')
     command('set-timers', 'snapshots', 'mode')
     s = command('serve', 'snapshots'); s.add_argument('--bind', required=True); s.add_argument('--base-port', type=int, required=True); s.add_argument('--out', required=True)
+    s.add_argument('--rounds'); s.add_argument('--retry-seconds', type=float, default=RETRY_SECONDS)
     command('check', 'live', 'snapshot', 'out')
     p = command('pages', 'dev', 'served', 'out'); p.add_argument('--real'); p.add_argument('--check'); p.add_argument('--records')
     command('live-pages', 'pages', 'out')
@@ -995,7 +1122,7 @@ def main(argv):
     elif a.command == 'build-all':
         for address, why in build_all(a.hars, a.out, a.clock): print(f'no snapshot of {address}: {why}')
         print(f'{len(snapshot_dirs(a.out))} snapshots')
-    elif a.command == 'serve': serve(a.snapshots, a.bind, a.base_port, a.out)
+    elif a.command == 'serve': serve(a.snapshots, a.bind, a.base_port, a.out, a.rounds, a.retry_seconds)
     elif a.command == 'check':
         result = check(load(a.live), load(a.snapshot)); write_json(a.out, result)
         for page in result['dropped']: print(f'dropped {page["address"]}: {page["reason"]}')

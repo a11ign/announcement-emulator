@@ -32,6 +32,7 @@ class PageEvents:
         """A trusted `focusin` or `keydown` from a page. It waits for the first tree at or after its time: the tree is what NVDA's answer is made from.
         `closed` is the runtime's own (cdp.py): the page is gone, and is let go at an idle moment (`release_closed`)."""
         if event.get('e') == 'closed': return self.closed.add(event.get('page'))
+        if event.get('e') == 'reading': return self.note_reading(event)
         if event.get('frame') and not self.report_focus: return      # the document of a frame that took the focus itself (cdp.py): NVDA says nothing as it gets there, and only the agreement measure's NVDA+Tab has words for it
         self.hear(event.get('page'), event.get('t'), event.get('pageUrl') or event.get('url'), event.get('e'))
         if not is_time(event.get('t')): return self.refuse_event(event)      # one event of a time that cannot be ordered would break every sort of `self.events` after it (A11-619): it never enters the list
@@ -50,9 +51,29 @@ class PageEvents:
                 if before is not None: self.sweep_at_rest(page, before)
                 page.quiet = None
 
+    def note_reading(self, event):
+        """The page's reading for a stop (page_script.py `LISTENER`), put on the `focusin` it is of where that still waits, which is then told where its tree is in. One that has been answered already is left as it was. In
+        agreement mode alone: a user's run tells a move as it did, whatever the page reads (`awaits_reading`)."""
+        if not self.report_focus: return
+        for waiting in self.events:
+            if waiting['e'] == 'focusin' and waiting.get('page') == event.get('page') and waiting.get('stop') == event.get('stop'):
+                waiting['reading'] = event
+                self.events_until(waiting['t'], early=True)
+                return
+
+    def awaits_reading(self, page, event):
+        """Whether the focus move `event` waits for its reading: in agreement mode alone, as NVDA says `off screen` for NVDA+Tab and no other question. The wait ends at the reading, at a later key or focus move of
+        the page's (the page sends the reading ahead of the key that ends it) and at the page's closing."""
+        if not self.report_focus or not event.get('stop') or 'reading' in event or page.uid in self.closed: return False
+        heard = [e for e in self.events if e['e'] in ('focusin', 'keydown') and e.get('page') == event.get('page')]
+        at = next((i for i, e in enumerate(heard) if e.get('stop') == event['stop']), None)
+        return at is not None and at == len(heard) - 1
+
     def hear_move(self, event):
         """Keep a key or focus move in `moves_heard`, and in agreement mode say which told focus was no stop (`passed_focus_moves`): the record names it by its time, and `sameMs` says the move the focus went on to has that time too."""
         self.moves_heard.append(event)
+        page = self.pages.get(event.get('page'))
+        if page is not None and page.last is not None: self.focus_moved_during(page, page.last)      # a move told after its tree (A11-1064)
         if not self.report_focus or event['e'] != 'focusin': return
         heard = [e for e in self.moves_heard if e.get('page') == event.get('page')]
         for passed, rest in passed_focus_moves(heard, event):
@@ -103,8 +124,9 @@ class PageEvents:
         page = self.pages.get(event.get('page'))
         return page if page and event['e'] == 'focusin' and held_before(page, event)[1] is not None else None
 
-    def events_until(self, t, final=False):
-        """Answer the page's events that happened by `t` (all of them at the end), each against the newest tree of its page. A focus the tree does not have yet is tried again with the next tree."""
+    def events_until(self, t, final=False, early=False):
+        """Answer the page's events that happened by `t` (all of them at the end), each against the newest tree of its page. A focus the tree does not have yet is tried again with the next tree.
+        `early`: asked as a reading came and not a tree, so a focus the tree does not have has had no new try."""
         waiting, stopped, behind = [], set(), set()      # `behind`: the pages with an event still waiting: a move is not told before what happened ahead of it
         for e in self.events:
             page = self.page_of(e) or self.page_left(e) or (self.page_typed_on(e) if final else None)
@@ -115,14 +137,22 @@ class PageEvents:
                 waiting.append(e); continue      # what happens after a focus move that waits for the browser's scroll waits too: NVDA is told a page's events in the order they happened (a key typed after the Tab is typed into the field the Tab came to)
             told = self.answer(page, e, final)
             if told is SCROLLING or told is NEXT_MOVE: waiting.append(dict(e, counted=True, **({'awaited': True} if told is NEXT_MOVE else {}))); stopped.add(page.uid)
-            elif not told: waiting.append(dict(e, tries=e.get('tries', 0) + 1))
+            elif not told: waiting.append(dict(e, tries=e.get('tries', 0) + (0 if early else 1)))
         self.events = waiting
+
+    def unread_since(self, now):
+        """A page -> the time of its focus move whose reading may still come: that move is not answered without it, nor is what happened after it. Not of a move older than LATE_FOCUS_MS."""
+        since = {}
+        for e in self.events:
+            page = self.page_of(e) if e['e'] == 'focusin' and e['t'] >= now * 1000 - LATE_FOCUS_MS else None
+            if page is not None and self.awaits_reading(page, e): since[e.get('page')] = e['t']
+        return since
 
     def settle_events(self, now):
         """Answer the events that have waited SETTLE_MS for a tree, with the newest one of their page."""
-        cutoff = now * 1000 - SETTLE_MS
-        keep = [e for e in self.events if e['t'] >= cutoff]
-        self.events = [e for e in self.events if e['t'] < cutoff]
+        cutoff, unread = now * 1000 - SETTLE_MS, self.unread_since(now)
+        kept = lambda e: e['t'] >= min(cutoff, unread.get(e.get('page'), cutoff))
+        keep, self.events = [e for e in self.events if kept(e)], [e for e in self.events if not kept(e)]
         self.events_until(float('inf'), final=True)
         self.events += keep; self.events.sort(key=lambda e: e['t'])
         for page in self.pages.values(): self.tell_held_focus(page, now * 1000)

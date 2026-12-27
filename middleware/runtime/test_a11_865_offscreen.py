@@ -43,8 +43,9 @@ class TheConvertedTree(unittest.TestCase):
     def test_a_link_of_no_size_around_an_image_in_the_viewport_is_not_off_screen(self):
         self.assertNotIn('offscreen', self.link(3407))
 
-    def test_one_around_an_image_below_the_viewport_is(self):
-        self.assertIn('offscreen', self.link(5000))
+    def test_one_around_an_image_below_the_viewport_is_placed_by_the_image_and_asked_nothing_more(self):
+        """Where the children give it both sides Chromium returns that box before it asks anything of it (`ax_tree.cc:1018-1021`)."""
+        self.assertNotIn('offscreen', self.link(5000))
 
 
 if __name__ == '__main__': unittest.main()

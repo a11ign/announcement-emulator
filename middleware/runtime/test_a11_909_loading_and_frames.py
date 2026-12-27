@@ -1,4 +1,4 @@
-"""A11-909, causes from exam 7's pages: NVDA reads a node's actions from a document that has loaded, and the browser scrolls a frame's document to the element in it that takes the focus. The trees are the tests' own."""
+"""A11-909, causes from exam 7's pages: NVDA reads a node's actions from a document that has loaded, and a stop with no reading in a frame's document is off the screen where one tree has it so. The trees are the tests' own."""
 import pathlib, sys, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -33,20 +33,10 @@ def read(t, link, frame_off=False):
 def off_screen(link, uid=3, size=(140, 20), **frame):
     trees = [read(FOCUSED_AT - 100, link, **frame), read(FOCUSED_AT + predictor_off_screen.SCROLL_SETTLED_MS + 100, link, **frame)]
     for made in trees: made['nodes'][3]['location'].update(width=size[0], height=size[1])
-    return predictor_off_screen.stays_off_screen(trees, trees[0]['nodes'][uid], {'t': FOCUSED_AT})
-
-
-def reached_in_nested_frames(link, outer_off=False):
-    """A link (uid 5) in a frame inside a frame: the inner frame is far down the outer frame's document."""
-    def made(uid, role, *kids, top=0, off=True): return {'uid': uid, 'ix': uid, 'role': role, 'state': {'offscreen': True} if off else {}, 'childrenIx': list(kids), 'location': {'left': 10, 'top': top, 'width': 300, 'height': 200}}
-    nodes = [made(0, 'rootWebArea', 1, off=False), made(1, 'iframe', 2, off=outer_off), made(2, 'rootWebArea', 3), made(3, 'iframe', 4, top=3000), made(4, 'rootWebArea', 5), made(5, 'link', top=link)]
-    return predictor_off_screen.scrolls_into_view_in_its_frame({'nodes': nodes}, 5)
+    return predictor_off_screen.off_screen_at_stop(trees, trees[0]['nodes'][uid], {'t': FOCUSED_AT})
 
 
 class AFocusedElementInAFrame(unittest.TestCase):
-    def test_one_further_down_the_frames_document_is_scrolled_into_view(self):
-        self.assertFalse(off_screen((40, 1100)))
-
     def test_one_left_of_the_frames_document_stays_off_screen(self):
         self.assertTrue(off_screen((-9999, 40)))
 
@@ -55,16 +45,6 @@ class AFocusedElementInAFrame(unittest.TestCase):
 
     def test_one_of_no_size_stays_off_screen(self):
         self.assertTrue(off_screen((40, 1100), size=(0, 0)))
-
-    def test_an_inner_frame_far_down_the_outer_one_is_scrolled_to(self):
-        self.assertTrue(reached_in_nested_frames(40))
-
-    def test_an_inner_frame_in_an_outer_frame_that_is_off_screen_is_not(self):
-        self.assertFalse(reached_in_nested_frames(40, outer_off=True))
-
-    def test_the_frames_own_document_is_judged_as_before(self):
-        self.assertTrue(off_screen((40, 1100), uid=2))
-
 
 if __name__ == '__main__':
     unittest.main()

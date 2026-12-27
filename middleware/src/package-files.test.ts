@@ -58,6 +58,16 @@ test("no packed file is a file of the runtime, by path or by content", () => {
   assert.deepEqual(packedFromDisk.filter((file) => runtimeDigests.has(createHash("sha256").update(readFileSync(join(PACKAGE, file))).digest("hex"))), []);
 });
 
+// A11-1062: the sender of figures is a reading tool of this repository, so the package has nothing to switch on: it sends nothing anywhere.
+test("no packed file is a file of the monitoring, by path or by content", () => {
+  const monitor = trackedFilesUnder(["middleware/agreement/monitor"]);
+  assert.ok(monitor.length > 5, "the monitoring's files were not found");
+  const files = packed().filter((file) => statSync(join(PACKAGE, file), { throwIfNoEntry: false })?.isFile());
+  assert.deepEqual(files.filter((file) => /monitor|progress|foresay\.dashboard/.test(file)), []);
+  const digests = new Set(monitor.filter((path) => statSync(join(REPOSITORY, path)).size > 0).map(digest));
+  assert.deepEqual(files.filter((file) => digests.has(createHash("sha256").update(readFileSync(join(PACKAGE, file))).digest("hex"))), []);
+});
+
 test("the package's LICENSE is Apache-2.0 and not the runtime's GPL text, and its NOTICE says where the runtime is", () => {
   const licence = readFileSync(join(PACKAGE, "LICENSE"), "utf8");
   assert.match(licence, /Apache License\s+Version 2\.0/);

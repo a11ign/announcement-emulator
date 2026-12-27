@@ -1,8 +1,8 @@
-"""A11-1023 (18115): a link in a drawer fixed right of the window is `off screen` whether the tree after the focus was read before the next Tab scrolled the page or after it (`right_of_the_window`). Its box keeps its
+"""A11-1023 (18115): a link in a drawer fixed right of the window is `off screen` whether the tree after the focus was read before the next Tab scrolled the page or after it. Its box keeps its
 place in the window, so its place in the document moves with the scroll. The trees are the tests' own."""
 import unittest
 
-from predictor.off_screen import stays_off_screen
+from predictor.off_screen import off_screen_at_stop
 
 WIDTH, TOP, SCROLLED = 1881, 889, 735
 
@@ -19,7 +19,7 @@ class ALinkFixedRightOfTheWindow(unittest.TestCase):
     def says_off_screen(self, *after):
         """By the trees read after the focus moved, at the `pageY` of each."""
         trees = [tree(0, 0), *(tree(300 + 100 * place, page_y) for place, page_y in enumerate(after))]
-        return stays_off_screen(trees, {'uid': 1}, {'t': 100})
+        return off_screen_at_stop(trees, {'uid': 1}, {'t': 100})
 
     def test_with_the_tree_read_after_the_next_scroll(self):
         self.assertTrue(self.says_off_screen(SCROLLED, SCROLLED))

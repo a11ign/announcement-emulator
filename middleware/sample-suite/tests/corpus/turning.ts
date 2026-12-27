@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 // A page that turns (a slider, a banner that rotates) is read where it comes to rest (A11-935). The fleet's sweeps begin some time after the page was served (the median of the boxes' first sweep is 61 s), by which a
 // slider that stops after a round has stopped (18153: every 6 s, at rest on its second slide from 30 s). A test walks it seconds after the load. So the walk waits, where the page has a timer that repeats: until
-// those timers are cleared, or until what the page shows has not changed for twice the longest period, and at most until TURNING_CAP_MS after the load. A page with no such timer is not waited for.
+// those timers are cleared, or until one document has shown the same thing for twice the longest period (a page that loads itself again is another document, however alike it looks: A11-1063), and at most until TURNING_CAP_MS after the load. A page with no such timer is not waited for.
 // A repeating timer is a `setInterval`, or a `setTimeout` whose callback arms one of the same delay: a chain is known from its first turn, so one that has not turned yet when the walk asks is not waited for.
 // Nothing here knows about a screen reader, a site or a slider library.
 export const MIN_PERIOD_MS = 1000;
@@ -61,17 +61,19 @@ export type Turning = { waitedMs: number; capped: boolean };
 export async function waitForTurning(page: Page, { capMs = TURNING_CAP_MS }: { capMs?: number } = {}): Promise<Turning> {
   const began = Date.now();
   let shown = "";
+  let origin: number | undefined;      // the document the last look met
   let changed = began;
   for (;;) {
     const now = await page.evaluate(look, TIMERS).catch((error: Error) => {
-      if (/context was destroyed/.test(error.message)) return { periods: [MIN_PERIOD_MS], parsing: false, sinceLoadMs: 0, shown: "" };      // the page is loading again
+      if (/context was destroyed/.test(error.message)) return { periods: [MIN_PERIOD_MS], parsing: false, origin: undefined, sinceLoadMs: 0, shown: "" };      // the page is loading again
       throw error;
     });
     const waitedMs = Date.now() - began;
     // a document still being parsed may have its timer yet to set (a page that has just loaded itself again): it is looked at again
     const noTimers = now.periods.length === 0;
     if (noTimers && !now.parsing) return { waitedMs, capped: false };
-    if (noTimers || now.shown !== shown) [shown, changed] = [now.shown, Date.now()];
+    const another = now.origin === undefined || now.origin !== origin;      // no document met is not the same one twice
+    if (noTimers || another || now.shown !== shown) [shown, origin, changed] = [now.shown, now.origin, Date.now()];
     else if (Date.now() - changed >= 2 * Math.max(...now.periods)) return { waitedMs, capped: false };
     if (now.sinceLoadMs >= capMs || waitedMs >= capMs) {
       console.warn(`waitForTurning: ${page.url()} was still turning ${capMs} ms after its load, and is read as it is`);
@@ -81,12 +83,13 @@ export async function waitForTurning(page: Page, { capMs = TURNING_CAP_MS }: { c
   }
 }
 
-/** In the page: its live repeating periods, how long since it was opened, and what it shows: each visible piece with text of its own, or picture, and where it is in the document. */
-function look(name: string): { periods: number[]; parsing: boolean; sinceLoadMs: number; shown: string } {
+/** In the page: its live repeating periods, which document it is (when it was opened) and how long ago that was, and what it shows: each visible piece with text of its own, or picture, and where it is in the document. */
+function look(name: string): { periods: number[]; parsing: boolean; origin: number | undefined; sinceLoadMs: number; shown: string } {
   const periods: number[] = (window as unknown as Noting)[Symbol.for(name)]?.() ?? [];
   const parsing = document.readyState === "loading";
+  const origin = performance.timeOrigin;      // another for each load, and the same after `history.pushState`
   const sinceLoadMs = performance.now();
-  if (periods.length === 0) return { periods, parsing, sinceLoadMs, shown: "" };
+  if (periods.length === 0) return { periods, parsing, origin, sinceLoadMs, shown: "" };
   const shown: string[] = [];
   for (const el of document.querySelectorAll("body *")) {
     const text = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent!.trim()).join("");
@@ -95,5 +98,5 @@ function look(name: string): { periods: number[]; parsing: boolean; sinceLoadMs:
     const at = el.getBoundingClientRect();
     shown.push(`${Math.round(at.left + window.scrollX)},${Math.round(at.top + window.scrollY)} ${text}${picture}`);
   }
-  return { periods, parsing, sinceLoadMs, shown: shown.join("\n") };
+  return { periods, parsing, origin, sinceLoadMs, shown: shown.join("\n") };
 }

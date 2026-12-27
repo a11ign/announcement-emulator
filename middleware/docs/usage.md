@@ -56,6 +56,8 @@ When Foresay never reached a worker's browser, each Chromium test there that ope
 
 ## Environment variables
 
+The package never sends anything by itself: no figure, no error and nothing of your pages or their speech, and no variable or option makes it. (This repository's own reading tools can report to a monitoring store: [agreement/monitor/README.md](../agreement/monitor/README.md). They are not part of the package.)
+
 | variable | |
 |---|---|
 | `ANNOUNCEMENT_EMULATOR_PATH` | Where the runtime is cached. Default: `~/.cache/announcement-emulator` on Linux (under `XDG_CACHE_HOME` if set), `~/Library/Caches/announcement-emulator` on macOS |

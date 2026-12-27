@@ -835,7 +835,10 @@ class Builder:
         unneeded_space = bool(text) and not is_editable and all(c not in ('\n', EMBED) and c.isspace() for c in text)
         if not text or is_editable: unneeded_space = False
         render_children = True
-        if unneeded_space or role == C['ROLE_SYSTEM_COMBOBOX'] or is_embedded_app or role == C['ROLE_SYSTEM_EQUATION'] or (name_is_content and name_explicit):
+        # gecko_ia2.cpp renders no child of an equation: NVDA says it from its MathML, through a math provider (speech.py, mathPres). No provider is ported, so a <math> element keeps its children, or a formula would be
+        # said as nothing (A11-1056). An element with role="math" is as the source has it.
+        childless_equation = role == C['ROLE_SYSTEM_EQUATION'] and pn.raw.get('htmlTag') != 'math'
+        if unneeded_space or role == C['ROLE_SYSTEM_COMBOBOX'] or is_embedded_app or childless_equation or (name_is_content and name_explicit):
             render_children = False
         # NOT PORTED: renderSelectedItemOnly for ROLE_SYSTEM_LIST (non-readonly) and ROLE_SYSTEM_OUTLINE
         # NOT PORTED: table information (IAccessibleTable2 / TableCell), presentational row/column attributes

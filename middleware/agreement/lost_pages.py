@@ -4,7 +4,8 @@
 `comparable` in another build. A page lost in every build, and a pass of one build, lose nothing by this rule: the figure's line says the pages expected beside the pages compared."""
 import urllib.parse
 
-LOST = ('not comparable', 'no passive reading')
+OVER_MEMORY = 'not read, over its memory limit'      # A11-1057: the page was over the limit its copy is held to (copy_limit.sh)
+LOST = ('not comparable', 'no passive reading', OVER_MEMORY)
 COMPARED = 'comparable'
 NO_FLEET_READING = 'no fleet reading'
 
@@ -32,6 +33,12 @@ def port_of(address):
 
 
 def count_of(lost): return len({(row['round'], row['address']) for row in lost})
+
+
+def over_memory_in_round(round_name, statuses):
+    """[{round, reading, build, address, status}] of the pages of one round that were over their memory limit, a row for each build's reading that had one."""
+    return [{'round': round_name, 'reading': reading, 'build': build, 'address': address, 'status': status}
+            for build, of_build in sorted(statuses.items()) for reading, pages in sorted(of_build.items()) for address, status in sorted(pages.items()) if status == OVER_MEMORY]
 
 
 def lines_of(lost):

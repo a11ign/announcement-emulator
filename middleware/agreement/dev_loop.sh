@@ -19,7 +19,7 @@
 # a Linux pass over the same rounds, whose measurement the figure's tables are read beside; DEV_LOOP_BUILDS limits it to the builds that were read elsewhere.
 #
 # A round of saved pages (a frozen-pages.json, A11-630) is read from frozen_pages.sh's snapshot server (the shared service where one runs, A11-722; else one a pass starts and stops): the snapshots are under $FROZEN_HOME (default ~/.local/share/a11ign/frozen-pages),
-# and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has. The homes of rounds.txt's `snapshots=` have servers of their own, shared or waited for where their ports are held (serve_extra_homes, A11-873).
+# and the server binds FROZEN_BIND, else the address $FROZEN_HOME/serve.json has. The service serves the homes of rounds.txt's `snapshots=` too (A11-1059); where it does not, a pass starts a server of each (serve_extra_homes, A11-873).
 #
 # Two readings run at once on this host, each in a loop home of its own (A11-947, reading_turn.py). Started outside a lease, the script waits for its turn FIRST (--wait <seconds>, default 0: refused at once) and only then asks the board for a lease of its own
 # (`foresay-reading`), so that a reading that waits holds nothing (reading_turn.py). Never start it under `atomaut budget run` or a `flock` of your own: inside a lease it does not wait, and ends at once while another reads.
@@ -80,6 +80,11 @@ read_arguments "$@"
 [ -n "$ONLY" ] || [ -z "$BEFORE" ] || refused "--before is for --only: the whole set is judged by dev_loop.py keep"
 [ -z "$RECORD" ] || [ -z "$SCORE_ONLY" ] || refused "--record is for a pass that reads (a score-only pass has no runtime to record)"
 [ -z "$WAIT" ] || [ -z "$SCORE_ONLY" ] || refused "--wait is for a pass that reads: a score-only pass takes no turn"
+# A11-1057: DEV_LOOP_COPIES=<8 to 16> reads in that many copies, whatever the lease and MemoryHigh would lower it to, to measure what more copies give (capacity.py). Each copy keeps its own limit.
+COPIES="${DEV_LOOP_COPIES:-}"
+case "$COPIES" in ''|8|9|1[0-6]) ;; *) refused "DEV_LOOP_COPIES is 8 to 16, not $COPIES" ;; esac
+[ -z "$COPIES" ] || [ -n "$ONLY" ] || refused "DEV_LOOP_COPIES is for --only: a full pass is read in at most 8"
+[ -z "$COPIES" ] || [ -z "${SHARDS:-}${WORKERS:-}" ] || refused "DEV_LOOP_COPIES says how many copies: give no SHARDS or WORKERS beside it"
 # the whole run, its browsers and servers included, in one control group that the kernel slows once it holds what was free as it started less 8 GB, left to everything else on the host (MemoryHigh). There is no
 # hard cap: a reading killed by its own cap is a reading wasted. One saved page grows its tab without end once it is tabbed through, so it is the reading that waits.
 # The run always starts itself in a scope of its own: the caller's control group, however it is limited, is not the run's. Inside it (--in-scope) the kernel is asked whether it is held so, and a scope that is
@@ -98,6 +103,7 @@ held() {
 }
 # whether this reading may only run alone
 ALONE="$FULL_ASKED"
+[ -z "$COPIES" ] || ALONE=1
 [ -n "$SCORE_ONLY" ] || sh "$HERE/frozen_pages.sh" serving || ALONE=1
 # the turn comes before the lease (A11-947): reading_turn.py waits for the lock, then starts this script again under a lease (DEV_LOOP_TURN says it was)
 if [ -z "$IN_SCOPE" ] && [ -z "$SCORE_ONLY" ] && [ -z "${DEV_LOOP_TURN:-}" ]; then
@@ -119,6 +125,7 @@ if [ -z "$IN_SCOPE" ]; then
 fi
 held || { echo "dev_loop.sh: the scope did not hold the run's memory back: not read" >&2; exit 1; }
 # Chromium asks systemd, over the session bus, for a scope of its own for itself and its children: out of this one and of its cap. With no bus it stays.
+export COPY_LIMIT_BUS="${DBUS_SESSION_BUS_ADDRESS:-}"      # for the one call that makes each copy's scope (copy_limit.py)
 export DBUS_SESSION_BUS_ADDRESS=disabled:
 . "$HERE/budget.sh"
 MW="$(cd "$HERE/.." && pwd)"
@@ -147,7 +154,7 @@ ROUND_DIRS=""
 PRIMARY_DIRS=""        # the rounds that judge a fix: their fleet records give the step plans a reading walks the budget lists under (A11-809)
 SECONDARY_ARGS=""      # a round whose line ends in `secondary` is reported apart, and never judges a fix
 SET_ARGS=""            # a round served from a home of its own (`snapshots=<folder>`, A11-761's retired exam) is also summed under that folder's name, beside the combined figure
-EXTRA_HOMES=""         # those homes, one folder under ~/.local/share/a11ign each: each has a server of its own, on the ports its serve.json names
+EXTRA_HOMES=""         # those homes, one folder under ~/.local/share/a11ign each, served on the ports its serve.json names
 ELSEWHERE=""; if [ -n "$SCORE_ONLY" ] && [ "$READING" != "$LINUX" ]; then ELSEWHERE=1; fi
 while read -r dir rest; do
   case "$dir" in ''|'#'*) continue ;; esac
@@ -173,6 +180,7 @@ done < "$MW/results/dev-loop/rounds.txt"
 SLOT=""; PROMOTER=""; ROOM=""
 # the most shards this reading takes: what WORKERS or SHARDS and the lease allow, and no more than the pages of --only
 most_shards() {
+  [ -z "$COPIES" ] || { echo "$COPIES"; return 0; }
   n="$(python3 "$HERE/reading_turn.py" jobs)" || return 1
   [ -z "${ATOMAUT_BUDGET_JOBS:-}" ] || [ "$ATOMAUT_BUDGET_JOBS" -ge "$n" ] || n="$ATOMAUT_BUDGET_JOBS"
   if [ -n "$ASKED" ]; then pages=$(echo "$ASKED${GUARD:+,$GUARD}" | tr ',' '\n' | sort -u | wc -l); [ "$pages" -ge "$n" ] || n="$pages"; fi
@@ -183,6 +191,7 @@ take_turn() {
   exec 7>> "$HOME_DIR/reading.lock"; flock -n 7 || return 1
   exec 9>> "$LOCK"      # appended to: opening it empties nothing that a holder wrote
   shards="$(most_shards)" || return 1
+  ! python3 "$HERE/reading_turn.py" mine "$LOCK" || return 0      # A11-1057: inside the turn capacity.py holds: no slot is taken, and SLOT stays empty
   if flock -n 9; then
     flock -n "$LOCK2" true || return 1      # slot 2's reading is about to take this one
     echo "$$ $shards" > "$LOCK"; SLOT=1; return 0
@@ -332,6 +341,10 @@ pick_workers() {
 # Unset with no budget: 1, the batch path. It sets SHARDS and SHARDS_FROM (what the opening line says).
 choose_shards() {
   SHORT_LEASE=""      # set where the default is under 8 because the lease is: the opening line then says how to ask for a full one
+  if [ -n "$COPIES" ]; then      # the board is still asked, so that nothing starts while it gives no job
+    jobs="$(budget_jobs)" || give_up
+    SHARDS="$COPIES"; SHARDS_FROM="DEV_LOOP_COPIES=$COPIES, on a lease of ${ATOMAUT_BUDGET_JOBS:-no} jobs"; return 0
+  fi
   if [ "$SHARDS_ASKED" = 1 ]; then SHARDS=1; SHARDS_FROM="SHARDS=1"; return 0; fi      # the batch path asks the board itself, before each batch
   jobs="$(budget_jobs)" || give_up
   if [ -n "$SHARDS_ASKED" ]; then
@@ -344,6 +357,9 @@ choose_shards() {
     SHARDS=1; SHARDS_FROM="default: no budget"
   fi
   [ "$SHARDS" -ge 1 ] || SHARDS=1
+  # A11-1057: each shard is a copy with a limit of its own, in a scope beside the pass's, so no more are started than the pass's MemoryHigh holds
+  fit=$(( $(cat "$CGROUP/memory.high") / (COPY_MIB * 1048576) )); [ "$fit" -ge 1 ] || fit=1
+  if [ "$SHARDS" -gt "$fit" ]; then SHARDS="$fit"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $fit copies of $COPY_MIB MiB the run may hold"; fi
   if [ -n "$ROOM" ] && [ "$SHARDS" -gt "$ROOM" ]; then SHARDS="$ROOM"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $ROOM shards the other reading leaves"; fi
 }
 
@@ -371,7 +387,7 @@ serve_frozen() {
 
 # A round with `snapshots=<folder>` (A11-761: the retired exam 4) is served from ~/.local/share/a11ign/<folder>, on the address of the first home and the ports that home's serve.json names, never the shared server's home or ports.
 # page_ports.py decides for each home (A11-873): where no port is held, a server is started in a scope of its own, which ends itself once no reading holds the home's `readers.lock` (A11-947: no reading stops a server that
-# another reads); where a server holds them and answers every recorded request of the pages this pass reads as this working tree would, that server. Anything else is waited for (DEV_LOOP_PORT_WAIT seconds, 600) with its
+# another reads); where a server holds them and answers every recorded request of the pages this pass reads as this working tree would, that server, and so is the standing service where it answers differently (A11-1059), the first difference named. Anything else is waited for (DEV_LOOP_PORT_WAIT seconds, 600) with its
 # process named, and then ends the pass; a server that a reading started is not waited for under the lease, which is given back (`give_way`). A borrowed server is noted in <out dir>/borrowed-servers.jsonl, and a reading during
 # which it was replaced or gone is not kept.
 BORROWED=""
@@ -413,7 +429,7 @@ served_identity() {
 run_corpus() {
   # no more workers than pages: the reporter starts a runtime for each worker it is told of, and one that gets no page starts no browser, by which the reading is taken for another build's
   have=$(grep -o '"address"' "$1" | wc -l); n="$3"; [ "$have" -ge "$n" ] || [ "$have" -eq 0 ] || n="$have"
-  (cd "$2" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$1" WORKERS="$n" npx playwright test --project=corpus)
+  (cd "$2" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$1" sh "$HERE/copy_limit.sh" "$n" npx playwright test --project=corpus)
 }
 
 # One batch: a run of the corpus over the pages of the file `$1` in the project `$2`, with `$3` workers, its output appended to the file `$4`, and what it left kept beside the file. A run writes test-results beside its config, so two runs at once (the
@@ -604,6 +620,7 @@ score() {
 
 # the passes before this one keep what tidy_passes.py says (A11-904), while this run holds both slots; a --score-only run holds none. A failure is told and ends nothing
 tidy_older_passes() {
+  [ -n "$SLOT" ] || return 0      # a reading inside another's turn holds no slot
   [ "$SLOT" != 1 ] || exec 8>> "$LOCK2"
   if ! { flock -n 8 && flock -n 9; }; then echo "dev_loop.sh: another reading runs: the older passes are left to the next pass"; return 0; fi
   python3 "$HERE/dev_loop.py" tidy --after-pass || echo "dev_loop.sh: the older passes were not tidied" >&2
@@ -619,7 +636,7 @@ read_and_score_pages() {
   python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
   wall=$(( $(date +%s) - START ))
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --seconds "$wall"
-  if [ "$read_status" -eq 0 ]; then record_time "$wall"; finish; fi
+  if [ "$read_status" -eq 0 ]; then [ -n "$COPIES" ] || record_time "$wall"; finish; fi      # A11-1057: a measurement's cores are not what the next pass should be timed by
   echo "wall time: $((wall / 60)) min $((wall % 60)) s"
   tidy_older_passes
   exit "$read_status"
@@ -628,11 +645,14 @@ read_and_score_pages() {
 if [ -z "$SCORE_ONLY" ]; then
   say_time
   [ -z "$BUILD" ] || build_and_install
+  export COPY_LIMIT_LOG="$OUT/copies.log"; rm -f "${COPY_LIMIT_LOG:?}"      # a line for each copy: what was killed in it, what it held and the pages over its limit
   [ -z "$ONLY" ] || read_and_score_pages
   read_status=0; read_pages || read_status=$?
   # said and kept, so that a pass in which the cap killed something is not judged as if it had not
   killed="$(cat "$CGROUP/memory.events" 2>/dev/null | awk '$1 == "oom_kill" {print $2}')"
-  echo "processes killed at the memory cap: ${killed:-unknown}"
+  # A11-1057: and those in the copies' own groups, where a page over the limit is ended
+  [ -z "$killed" ] || killed=$(( killed + $(python3 "$HERE/copy_limit.py" kills "$COPY_LIMIT_LOG") ))
+  echo "processes killed at a memory limit: ${killed:-unknown}"
   [ "$read_status" -eq 0 ] || { echo "dev_loop.sh: a reading was not kept, so the pass is not scored" >&2; exit "$read_status"; }
   name_reading
   printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"

@@ -1,9 +1,10 @@
 """The predictor (predictor.py): a tree that was read."""
 from .trees import scrolled_to, focus_node, index_children, without_fragment, address_of
-from .read_again import share_nodes, keep_read_actions, with_expansion_as_before, no_key_read_yet
+from .read_again import share_nodes, keep_read_actions, keep_read_words, with_expansion_as_before, no_key_read_yet
 from .quiet import scrolled_on, left_by_a_scroll
 from .keys import read_for_a_key
 from .names import named_while_focused
+from .modals import dialog_with_the_focus
 from .page import Page
 
 
@@ -17,7 +18,9 @@ class Snapshots:
         known = self.pages.get(snap['page'])
         if known is not None: self.settle_before(known, arrived, snap.get('ms', 0))
         if known is not None and known.last is not None:      # both before `index_children`, whose lookups are of the node objects
-            if known.root_uid == snap['nodes'][0]['uid']: keep_read_actions(known.last, snap)      # another document is another buffer
+            if known.root_uid == snap['nodes'][0]['uid']:      # another document is another buffer
+                keep_read_actions(known.last, snap)
+                keep_read_words(known.last, snap)
             share_nodes(known.last, snap)
         index_children(snap)
         t = snap['t']
@@ -38,8 +41,10 @@ class Snapshots:
             self.tell_dialogs(page)
             if self.doc_page == page.uid: self.doc = None; self.doc_page = None
             page.root_uid = root['uid']; page.spoke_load = False; page.focus_uid = None; page.focus_name = None; page.focus_sampled = None; page.observed = set(); page.last = None; page.trees = []; page.first_read_end = None; page.held = []; page.tab_target = None; page.stepped_over = None; page.nvda_focus = None; page.tab_at = page.tab_stop = None; page.reports_focus = False; page.heard_doc = None; page.focus_unknown = False; page.sweep_wanted = None; page.quiet = None; page.late_sweeps = 0; page.low = None; page.passed = None; page.at_top = None; page.scrolled_at = None
-            page.keys_since = t if replaced else 0; page.modal_dialogs = set()
+            page.keys_since = t if replaced else 0; page.modal_dialogs = set(); page.moved_during_read = {}; page.focused_dialogs = {}
             if len(snap['nodes']) > 1: self.emit({'kind': 'observe', 'what': 'navigation', 't': t, 'page': page.uid, 'url': snap['url'], 'node': None, 'text': snap['url']})
+        dialog = dialog_with_the_focus(snap)
+        if dialog is not None: page.focused_dialogs.setdefault(dialog['uid'], t + snap.get('ms', 0))
         if scrolled_to(snap): page.scrolled_at = page.scrolled_at or t
         elif page.scrolled_at is None: page.at_top = snap
         before = page.last      # the tree in force before this one
@@ -58,6 +63,7 @@ class Snapshots:
             self.document_for(page, snap)
             if route_change: self.begin_state(page, snap, t, 'route')
         page.last = snap
+        self.focus_moved_during(page, snap)
         if loaded:
             page.trees.append(snap)
             if page.silent_tab and page.silent_tab['tree'] is None and snap['t'] >= page.silent_tab['t']: page.silent_tab['tree'] = snap

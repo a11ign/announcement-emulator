@@ -3,9 +3,10 @@ import math
 from . import clock
 from .trees import focus_node, scrolled_to, swept_nodes, sweep_key, listed_signature
 from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up, unmet_from_the_top, redrawn_banner, tree_of_the_redrawn_banner, further_swapped
-from .modals import behind_a_modal_dialog, dialog_with_the_focus, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, takes_typing, still_shows, NO_MODAL_REPORT
+from .modals import behind_a_modal_dialog, dialog_with_the_focus, dom_nodes_under, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, takes_typing, still_shows, NO_MODAL_REPORT
 from .quiet import quiet_of, taken_by_the_scroll, not_yet_back, scrolled_on, left_by_a_scroll
-from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus
+from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus, move_shown
+from .walks import rooted_record
 
 STATE_QUIET = 1.5      # seconds without a new tree after which the state of a page is taken as complete and swept
 BUSY_HOLD = 10      # seconds a tree being read may hold a state open past its quiet (A11-875): a page that keeps a read wanted would otherwise be swept by the drain alone, and get no late sweep
@@ -37,27 +38,57 @@ class PageStates:
 
     def dialog_read_from(self, page, snap):
         """The uid of the dialog that a `load` is read from in `snap`, else None for the page. It is the one that holds the focus (`dialog_with_the_focus`), but for two:
-        one the test's keys may have put the focus in, after NVDA's reads: a key heard on the page before the tree. A tree's `why` does not tell it: a `keyup` is read where no key was pressed (18515). What was read before the first key stays (`keep_in_state`).
+        one the test's keys may have put the focus in, after NVDA's reads: a key heard on the page before the focus the tree shows (`key_before_the_focus`). A tree's `why` does not tell it: a `keyup` is read where no key was pressed (18515). What was read before the first key stays (`keep_in_state`).
         one that is `aria-modal` over a page the tree still holds, with the focus in a field that takes typing (`takes_typing`). The worker holds its Escape for a dialog that was open when the capture began (`escapeHoldFor`), so NVDA reads that dialog,
         but not with the focus in such a field: there the worker presses Escape, which closes such a notice, and the page is what is read. A dialog once seen to be modal stays so after the page reports it closed, for the trees that still show it.
         NVDA gives a dialog a buffer of its own, modal or not (`ia2Web.findExtraOverlayClasses` gives it `WebDialog`, whose `_get_shouldCreateTreeInterceptor` is true in a page that has one; `ia2Web.py:513-514`, `behaviors.py:1026-1029`, NVDA 2026.3.2)."""
         dialog = dialog_with_the_focus(snap)
-        if dialog is None or self.key_heard_before(page, snap['t']): return None
+        if dialog is None or self.key_before_the_focus(page, snap): return None
         if not behind_a_modal_dialog(snap):
             if self.modal_reports.get(page.uid, NO_MODAL_REPORT).holds_focus: page.modal_dialogs.add(dialog['uid'])
             if dialog['uid'] in page.modal_dialogs and takes_typing(focus_node(snap)): return None
         return dialog['uid']
 
     def key_heard_before(self, page, t):
-        """Whether a key was pressed on the page's document before `t`; one of a recording of before, which numbers no page, is of any page."""
-        return any(page.keys_since <= pressed < t for number in (None, page.uid) for pressed in self.key_times.get(number, ()))
+        """Whether a key was pressed on the page's document before `t`."""
+        return any(pressed < t for pressed in self.keys_of_the_document(page))
+
+    def keys_of_the_document(self, page):
+        """When the keys of the page's document were pressed; one of a recording of before, which numbers no page, is of any page."""
+        return [pressed for number in (None, page.uid) for pressed in self.key_times.get(number, ()) if page.keys_since <= pressed]
+
+    def focus_moved_during(self, page, snap):
+        """The time of the focus move `snap` shows that was made while it was read (`move_shown`), else None. It is kept on the page (`Page.moved_during_read`), as the tree arrives and as a move is heard after it: `moves_heard` holds only the newest moves, and a state may be swept after more of them."""
+        moved = move_shown(self.moves_heard, page.uid, snap)
+        if moved is not None: page.moved_during_read[snap['t']] = moved
+        return page.moved_during_read.get(snap['t'])
+
+    def key_before_the_focus(self, page, snap):
+        """Whether a key was pressed before the focus `snap` shows was where it is. A tree is dated by the start of its read, and its focus is of the move made during the read, where one was (A11-1064: a Tab that came as
+        a load was read put the focus in a cookie dialog, and the page was swept as that dialog). A key in the move's own millisecond came before it: a Tab's `focusin` has the key's time. A key that only moved the
+        focus on within a dialog that had it already did not put it there (`had_the_focus_first`)."""
+        moved = self.focus_moved_during(page, snap)
+        if moved is None: return self.key_heard_before(page, snap['t'])
+        pressed = self.keys_of_the_document(page)
+        return any(t <= moved for t in pressed) and not self.had_the_focus_first(page, snap, min(pressed))
+
+    def had_the_focus_first(self, page, snap, first_key):
+        """Whether the dialog that holds the focus of `snap` had it before the key at `first_key`: in a tree whose read had ended by then, or by a move into it that was made while `snap` was read."""
+        dialog = dialog_with_the_focus(snap)
+        if dialog is None: return False
+        seen = page.focused_dialogs.get(dialog['uid'])
+        if seen is not None and seen < first_key: return True
+        inside = dom_nodes_under(snap, dialog)
+        return any(e['e'] == 'focusin' and e.get('page') in (None, page.uid) and snap['t'] <= e['t'] < first_key and e.get('backendNodeId') in inside for e in self.moves_heard)
 
     def walked_for(self, page, snap, trigger):
         """The tree that is walked, and that `Page.swept` knows a sweep by, where `snap` is asked for by `trigger`: a `load` with what the tree read furthest down shows beside it (`with_what_scrolling_shows`), so that
         a state that lists something only once that is added is not one that was swept without it, and with a button the scroll swaps for another as that other one (`with_swapped_buttons`). The tree also names what a walk up (`unmet_walking_up`) and a walk down from the top (`unmet_from_the_top`) do not meet, and carries the banner the scroll redraws (`redrawn_banner`). A tree that is a modal dialog alone is read from the dialog, and nothing is added to it."""
         if trigger != 'load' or behind_a_modal_dialog(snap): return snap
         dialog = self.dialog_read_from(page, snap)
-        if dialog is not None: return dict(snap, rootedAt=dialog)
+        if dialog is not None: return dict(snap, rootedAt=dialog, rooted=rooted_record(snap, dialog, self.keys_of_the_document(page), page.focused_dialogs.get(dialog)))
+        if page.at_top is not None and scrolled_to(snap) and ('hiddenLineBreaks' in snap or 'hiddenLineBreaks' in page.at_top):      # NVDA reports a landmark before it scrolls there: what was not rendered is as the tree read at the top has it
+            snap = dict(snap, hiddenLineBreaks=page.at_top.get('hiddenLineBreaks', []))
         low = page.low
         if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
         walked = with_what_scrolling_shows(with_swapped_buttons(snap, low), low, page.passed, page.at_top)
