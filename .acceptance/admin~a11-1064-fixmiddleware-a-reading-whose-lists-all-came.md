@@ -1,9 +1,10 @@
-A reading whose lists contradict its own page is not scored: a load read from a dialog that no earlier tree vouches for, an empty list from a walk that did not finish on a page that holds that kind, next to nothing on a page with content, or a load that was never swept. `dev_loop.sh` and `production_exam.sh read` read such a page once more from a clean start, and a page that fails again is named as not read and counts against coverage, not as misses. Step 2 of 2 of A11-1064.
+A tree is dated by the start of its read, and its focus can be of a move made during the read. The keys are now compared with that move's time, so a Tab that puts the focus in a dialog while a page's `load` is read no longer makes the load be swept from the dialog. The record of a `load` swept from a dialog says what was left out (`tree.rooted`). Step 1 of 2 of A11-1064.
 
 Acceptance:
 ```bash
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_own_page*.py' -v
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_dev_loop.py
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_lost_pages.py
-python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p test_production_exam.py
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_1064_key_during_a_read.py -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_1042_start_dialog.py -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_946_focused_modal.py -v
+python3 -m unittest discover -s middleware/runtime -t middleware/runtime -p test_a11_935_focused_dialog.py -v
+pnpm --dir middleware exec rstest run src/format.test.ts
 ```
