@@ -121,6 +121,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:sample-suite
+      # Two copies of the corpus walk under a memory limit each, a page that grows without end in one (A11-1057): real scopes and a real Chromium, and a skip fails the step.
+      - name: The copy's memory limit, in a real Chromium
+        run: PASS_SCOPE_REQUIRED=1 python3 -m unittest discover -s agreement -t agreement -p 'test_a11_1057_two_copies.py' -v
       # A runtime test that drives a real browser through Playwright skips in `python` and `runtime-nvda`, which install neither. It runs here, where both are, and a skip fails the step (A11-902).
       - name: The runtime's srcdoc frame test, in a real Chromium
         run: |

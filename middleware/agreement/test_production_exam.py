@@ -348,6 +348,36 @@ class OneAtATime(unittest.TestCase):
         self.assertNotIn('MemoryMax', done.stdout)
 
 
+class RefusedReading(unittest.TestCase):
+    def test_a_reading_the_copys_limit_refused_is_not_kept_and_says_why(self):
+        with tempfile.TemporaryDirectory() as d:
+            project, bin_dir = os.path.join(d, 'project'), os.path.join(d, 'bin')
+            os.makedirs(project); os.makedirs(bin_dir)
+            with open(os.path.join(bin_dir, 'sh'), 'w') as f: f.write('#!/bin/sh\ncase "$1" in */copy_limit.sh) echo "copy_limit.py: the reading is refused: on a page"; exit 1 ;; esac\nexec /bin/sh "$@"\n')
+            os.chmod(os.path.join(bin_dir, 'sh'), 0o755)
+            done = subprocess.run(['/bin/sh', SCRIPT, 'read-one', project, '160', 'pages.json', os.path.join(d, 'run'), '1', os.path.join(d, 'log')], capture_output=True, text=True, timeout=60,
+                                  env={**os.environ, 'HOME': d, 'PATH': f'{bin_dir}:{os.environ["PATH"]}'})
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn('left no run summary: not kept: copy_limit.py: the reading is refused: on a page', done.stderr)
+            self.assertFalse(os.path.exists(os.path.join(d, 'run')))
+
+
+class CopiesThatFit(unittest.TestCase):
+    """A11-1057: each shard is held to a limit of its own beside the pass's scope, so no more are read at once than the pass's memory.high holds."""
+    def at_once(self, high, each, count):
+        with tempfile.TemporaryDirectory() as group:
+            with open(os.path.join(group, 'memory.high'), 'w') as f: f.write(f'{high}\n')
+            done = subprocess.run(['sh', SCRIPT, 'copies-that-fit', str(each), str(count)], capture_output=True, text=True, timeout=60, env={**os.environ, 'COPY_LIMIT_PASS_GROUP': group})
+        return done.stdout.strip()
+
+    def test_the_limits_of_the_shards_read_at_once_fit_the_passs_memory_high(self):
+        gib = 1024 ** 3
+        self.assertEqual([self.at_once(20 * gib, 1, 8), self.at_once(12 * gib, 1, 8), self.at_once(12 * gib, 2, 8), self.at_once(gib, 1, 8), self.at_once(64 * gib, 1, 8)], ['8', '5', '2', '1', '8'])
+
+    def test_a_pass_that_is_held_to_nothing_reads_all_its_shards_at_once(self):
+        self.assertEqual(self.at_once('max', 1, 8), '8')
+
+
 class ScoredSides(unittest.TestCase):
     """A score is made of the frozen side and of each other side read in every build, so that a reading the stop rule skipped does not lose the frozen figures."""
     def sides(self, exam=None, **read):

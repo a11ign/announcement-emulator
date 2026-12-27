@@ -457,8 +457,10 @@ def figure_command(out_dir, scored, secondary=(), set_of=None):
     readings, secondary_readings, text = figures_of([(name, with_pages_expected(with_all_units(records.bars(path), path), statuses[name])) for name, path in scored], secondary, set_of)
     judged, reported = lost_by_set(statuses, secondary)
     text = text_with_lost(text, judged, reported)
+    over = [row for name, found in statuses.items() if found for row in lost_pages.over_memory_in_round(name, found)]
+    if over: text = '\n'.join([text, '', f'Pages {lost_pages.OVER_MEMORY} (no unit of them is agreed or missed):', *lost_pages.lines_of(over)])
     os.makedirs(out_dir, exist_ok=True)
-    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings) and not judged, 'lostPages': judged, 'secondaryLostPages': reported})
+    write_json(os.path.join(out_dir, 'dev-figure.json'), {'note': HEADLINE, 'readings': readings, 'secondary': secondary_readings, 'met': met(readings) and not judged, 'lostPages': judged, 'secondaryLostPages': reported, 'overMemoryPages': over})
     with open(os.path.join(out_dir, 'dev-figure.txt'), 'w', encoding='utf-8') as f: f.write(text + '\n')
     return text
 

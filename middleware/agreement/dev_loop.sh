@@ -119,6 +119,7 @@ if [ -z "$IN_SCOPE" ]; then
 fi
 held || { echo "dev_loop.sh: the scope did not hold the run's memory back: not read" >&2; exit 1; }
 # Chromium asks systemd, over the session bus, for a scope of its own for itself and its children: out of this one and of its cap. With no bus it stays.
+export COPY_LIMIT_BUS="${DBUS_SESSION_BUS_ADDRESS:-}"      # for the one call that makes each copy's scope (copy_limit.py)
 export DBUS_SESSION_BUS_ADDRESS=disabled:
 . "$HERE/budget.sh"
 MW="$(cd "$HERE/.." && pwd)"
@@ -344,6 +345,9 @@ choose_shards() {
     SHARDS=1; SHARDS_FROM="default: no budget"
   fi
   [ "$SHARDS" -ge 1 ] || SHARDS=1
+  # A11-1057: each shard is a copy with a limit of its own, in a scope beside the pass's, so no more are started than the pass's MemoryHigh holds
+  fit=$(( $(cat "$CGROUP/memory.high") / (COPY_MIB * 1048576) )); [ "$fit" -ge 1 ] || fit=1
+  if [ "$SHARDS" -gt "$fit" ]; then SHARDS="$fit"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $fit copies of $COPY_MIB MiB the run may hold"; fi
   if [ -n "$ROOM" ] && [ "$SHARDS" -gt "$ROOM" ]; then SHARDS="$ROOM"; SHORT_LEASE=""; SHARDS_FROM="$SHARDS_FROM, lowered to the $ROOM shards the other reading leaves"; fi
 }
 
@@ -413,7 +417,7 @@ served_identity() {
 run_corpus() {
   # no more workers than pages: the reporter starts a runtime for each worker it is told of, and one that gets no page starts no browser, by which the reading is taken for another build's
   have=$(grep -o '"address"' "$1" | wc -l); n="$3"; [ "$have" -ge "$n" ] || [ "$have" -eq 0 ] || n="$have"
-  (cd "$2" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$1" WORKERS="$n" npx playwright test --project=corpus)
+  (cd "$2" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$build" CORPUS_PAGES="$1" sh "$HERE/copy_limit.sh" "$n" npx playwright test --project=corpus)
 }
 
 # One batch: a run of the corpus over the pages of the file `$1` in the project `$2`, with `$3` workers, its output appended to the file `$4`, and what it left kept beside the file. A run writes test-results beside its config, so two runs at once (the
@@ -628,11 +632,14 @@ read_and_score_pages() {
 if [ -z "$SCORE_ONLY" ]; then
   say_time
   [ -z "$BUILD" ] || build_and_install
+  export COPY_LIMIT_LOG="$OUT/copies.log"; rm -f "${COPY_LIMIT_LOG:?}"      # a line for each copy: what was killed in it, what it held and the pages over its limit
   [ -z "$ONLY" ] || read_and_score_pages
   read_status=0; read_pages || read_status=$?
   # said and kept, so that a pass in which the cap killed something is not judged as if it had not
   killed="$(cat "$CGROUP/memory.events" 2>/dev/null | awk '$1 == "oom_kill" {print $2}')"
-  echo "processes killed at the memory cap: ${killed:-unknown}"
+  # A11-1057: and those in the copies' own groups, where a page over the limit is ended
+  [ -z "$killed" ] || killed=$(( killed + $(python3 "$HERE/copy_limit.py" kills "$COPY_LIMIT_LOG") ))
+  echo "processes killed at a memory limit: ${killed:-unknown}"
   [ "$read_status" -eq 0 ] || { echo "dev_loop.sh: a reading was not kept, so the pass is not scored" >&2; exit "$read_status"; }
   name_reading
   printf '%s\n' "$READINGS" > "$OUT/linux-readings.txt"

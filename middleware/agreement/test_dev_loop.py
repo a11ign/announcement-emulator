@@ -273,7 +273,8 @@ class OneReadingHeldBack(unittest.TestCase):
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in range(batches))
         # the choice of the pages, the naming of the last full pass and the writing of pass.json are the real ones; the scoring of the two sides is test_only_pages.py's, and here only what it is asked is kept
         real = f'*/pass_time.py\\ *|*/reading_turn.py\\ jobs|*/pass_scope.py\\ promote|*/only_pages.py\\ select|*/only_pages.py\\ remember|*/replay_pass.py\\ note|*/miss_groups.py\\ previous|-c\\ *) exec "{sys.executable}" "$@" ;;'
-        stood_in = f'*/only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
+        # the copy's limit is test_copy_limit.py's and test_a11_1057_two_copies.py's: here the command is run as it is, and the kills of the copies are what the test says
+        stood_in = f'*/copy_limit.py\\ run) echo "$4" >> {d}/copies; WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo "${{COPY_KILLS:-0}}"; exit 0 ;; */only_pages.py\\ score) shift 2; printf "%s\\n" "$@" > {d}/scored-with; exit 0 ;; */replay_pass.py\\ commit) echo abc123; exit 0 ;;'
         figure = json.dumps({'readings': [{'reading': 'devtools-linux', 'build': build} for build in (A, B)]})
         # the grouping of the misses is test_miss_groups.py's: here only what it is asked is kept
         write_fake(d, 'python3', f'case "$1 $2" in {real} {stood_in} */miss_groups.py\\ build) shift 2; printf "%s\\n" "$@" > {d}/grouped-with; exit ${{GROUPING_EXIT:-0}} ;; esac\n'
@@ -334,7 +335,20 @@ class OneReadingHeldBack(unittest.TestCase):
             with open(os.path.join(d, 'out', 'pass.json')) as f: saved = json.load(f)
             with open(os.path.join(d, 'batch-size')) as f: self.assertEqual(f.read().strip(), '25')      # five pages to a worker's browser, without being asked
         self.assertEqual(saved['memoryKills'], 3)
-        self.assertIn('processes killed at the memory cap: 3', done.stdout)
+        self.assertIn('processes killed at a memory limit: 3', done.stdout)
+
+    def test_no_more_shards_are_started_than_copies_of_the_limit_fit_the_runs_memory_high(self):
+        """A11-1057: each shard's scope is beside the pass's, so its MemoryHigh no longer covers them."""
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='8', SHARDS='8')
+            self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.opening(done)[0], f'reading in {A} with 5 shards (SHARDS=8, lowered to the 5 copies of 2304 MiB the run may hold)')
+
+    def test_the_kills_in_the_copies_own_groups_are_counted_with_the_passs(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.whole_pass(d, killed=1, COPY_KILLS='4')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(os.path.join(d, 'out', 'pass.json')) as f: self.assertEqual(json.load(f)['memoryKills'], 5)
 
     def test_a_batch_is_read_by_no_more_workers_than_it_has_pages_and_its_runtime_logs_are_kept_and_its_pages_files_are_not(self):
         with tempfile.TemporaryDirectory() as d:
@@ -374,7 +388,7 @@ class OneReadingHeldBack(unittest.TestCase):
             write_fake(d, 'atomaut', 'echo \'{"jobs":1}\'')
             ran = os.path.join(d, 'ran')
             npx = ('echo "$WORKERS" >> ' + ran + '; mkdir -p test-results/announcement-emulator; echo {} > test-results/report.json; echo {} > test-results/announcement-emulator/run.json')
-            done = self.whole_pass(d, npx=npx, batches=8, ATOMAUT_BUDGET_JOBS='11')
+            done = self.whole_pass(d, npx=npx, batches=8, kernel={'high': str(20 * GIB)}, ATOMAUT_BUDGET_JOBS='11')
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(ran) as f: self.assertEqual(len(f.read().split()), 16)      # 8 shards, in each of the two builds
             with open(os.path.join(d, 'out', 'workers.txt')) as f: self.assertEqual(f.read().strip(), '8')
@@ -427,7 +441,7 @@ class OneReadingHeldBack(unittest.TestCase):
         """A11-868: it was read with 1 worker in batches, while the pass kept its 8 jobs."""
         with tempfile.TemporaryDirectory() as d:
             self.pressed(d, 0, 0, 3)
-            done = self.whole_pass(d, batches=8, ATOMAUT_BUDGET_JOBS='8')
+            done = self.whole_pass(d, batches=8, kernel={'high': str(20 * GIB)}, ATOMAUT_BUDGET_JOBS='8')      # 8 copies of 2304 MiB need 18 GiB (A11-1057)
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(os.path.join(d, 'out', 'workers.txt')) as f: self.assertEqual(f.read().strip(), '8')
             self.assertIn('waiting for the board', done.stderr)
@@ -786,7 +800,8 @@ class RecordedPass(unittest.TestCase):
                              'echo "[]" > test-results/announcement-emulator/records-0.json; [ -z "$AE_RECORD" ] || echo "{}" > "$(echo "$AE_RECORD" | sed s/%p/42/)"')
         listed = json.dumps([{'address': 'a'}])
         batches = '; '.join(f"printf '%s' '{listed}' > \"$5/pages-{n:03}.json\"; echo \"$5/pages-{n:03}.json\"" for n in (0, 1))
-        write_fake(d, 'python3', f'case "$2" in pages-file) echo /dev/null ;; batches) {batches} ;; meta) echo "{{\\"commit\\":\\"abc\\"}}" ;; index) echo "$3 $5 $6" > {d}/indexed; echo {{}} > "$3/recordings.json" ;; '
+        write_fake(d, 'python3', f'case "$1 $2" in */copy_limit.py\\ run) WORKERS="$4"; export WORKERS; shift 7; exec "$@" ;; */copy_limit.py\\ kills) echo 0; exit 0 ;; esac\n'
+                                 f'case "$2" in pages-file) echo /dev/null ;; batches) {batches} ;; meta) echo "{{\\"commit\\":\\"abc\\"}}" ;; index) echo "$3 $5 $6" > {d}/indexed; echo {{}} > "$3/recordings.json" ;; '
                                  'merge) mkdir -p "$3/announcement-emulator"; echo {} > "$3/announcement-emulator/run.json"; echo {} > "$3/report.json" ;; esac\n'
                                  'while [ $# -gt 1 ]; do [ "$1" != --out ] || mkdir -p "$2"; shift; done')
         for build in (A, B): os.makedirs(os.path.join(d, 'home', 'projects', build))
@@ -1038,7 +1053,7 @@ class Share(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.agreement(d, 'b', 'devtools-linux', [*dl.sweep_plans.UNIT_KINDS, 'fleet-vs-fleet', 'passive-vs-passive'])
             self.agreement(d, 'b', 'devtools-linux-second', ['fleet-vs-passive'] * 5)
-            self.assertEqual(dl.all_units(d), {'b': {'devtools-linux': 7}})
+            self.assertEqual(dl.all_units(d), {'b': {'devtools-linux': 8}})
 
     def scored(self, d, name, units, every):
         folder = os.path.join(d, name); os.makedirs(folder)

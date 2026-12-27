@@ -1,11 +1,12 @@
 // What each page of the corpus walk holds in memory, and a limit for its tab (A11-940). Once a second, on Linux, this reads from /proc the worker's own browser and the whole copy: the Playwright runner, which is the
 // worker's parent, and everything it started. The peaks are attached to the test as `test-memory.json`, which agreement/page_memory.py reads. A renderer over the limit has its page closed, and that test alone fails.
-// A sample that fails never fails a test. It is part of the development suite and not of the shipped package: a team's own test is not failed for the size of its page.
-import { readFileSync, readdirSync } from "node:fs";
+// A sample that fails never fails a test. In a copy the kernel holds to a limit (agreement/copy_limit.sh, A11-1057) the poll only measures: the kernel ends the tab that takes the copy over, and the test
+// of that page fails as not read. It is part of the development suite and not of the shipped package: a team's own test is not failed for the size of its page.
+import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { residentMb } from "./resident_mb.mjs";
-import type { Browser, BrowserContext, CDPSession, TestInfo } from "@playwright/test";
+import type { Browser, BrowserContext, CDPSession, Page, TestInfo } from "@playwright/test";
 
 /** A tab at this stays inside a copy's figure (budget.sh COPY_MIB): the rest of a copy beside its largest renderer was at most 1076 MB in the full pass owner-6, and the largest tab there held 910 MB resident. */
 export const TAB_LIMIT_MB = 1200;
@@ -90,11 +91,13 @@ export type Report = {
   tabWalk: { start: Sizes | null; end: Sizes | null };
   /** How many processes of each name the copy held at its peak, so that it can be seen that the runtime and its readers are in it. */
   copyProcesses: Record<string, number>;
-  /** The first tab found over the limit. */
+  /** The first tab found over the limit; in a limited copy, the copy's limit, where the kernel ended this page's tab at it. */
   overLimit?: { mb: number; atS: number; phase: Phase };
 };
 
-export type Watch = { browser: Browser; context: BrowserContext; info: TestInfo; address: string; limitMb?: number; root?: string; everyMs?: number };
+/** The limit the copy is held to: its size, the group's `memory.events`, the folder the open page of each test is noted in, and the pages that are not to be opened (agreement/copy_limit.py). */
+export type CopyLimit = { limitMb: number; events: string; notes: string; over: string[] };
+export type Watch = { browser: Browser; context: BrowserContext; info: TestInfo; address: string; limitMb?: number; root?: string; everyMs?: number; copy?: CopyLimit };
 export type MemoryProbe = { finish: () => Promise<void> };
 
 const phaseNow = (info: TestInfo): Phase => {
@@ -139,13 +142,59 @@ function endTabs(context: BrowserContext, pids: number[], reason: string): void 
   }
 }
 
+// ---- the copy's own limit, which the kernel holds
+
+export function copyLimitOf(env: NodeJS.ProcessEnv): CopyLimit | undefined {
+  const { COPY_LIMIT_MB: mb, COPY_LIMIT_EVENTS: events, COPY_LIMIT_NOTES: notes, COPY_LIMIT_OVER: over } = env;
+  return mb && events && notes ? { limitMb: Number(mb), events, notes, over: JSON.parse(over ?? "[]") as string[] } : undefined;
+}
+
+const notRead = (address: string, { limitMb }: CopyLimit) => `${address}: not read, over its memory limit of ${limitMb} MB`;
+const oomKills = ({ events }: CopyLimit): number => Number(/^oom_kill (\d+)/m.exec(readFileSync(events, "utf8"))?.[1] ?? 0);
+
+/**
+ * Notes the page of a test while it is open, and says at its end whether the kernel ended its tab: the count of kills rose and a page of this test crashed and was not opened again. Where the count rose and none did, something else was
+ * killed, and the note stays for copy_limit.py, as it does where the test never ends.
+ */
+function watchCopy(copy: CopyLimit, context: BrowserContext, info: TestInfo, address: string): () => boolean {
+  const note = join(copy.notes, `${info.testId}.json`);
+  const from = oomKills(copy);
+  writeFileSync(note, JSON.stringify({ address, from }));
+  const crashed: Page[] = [];
+  const listen = (page: Page) => page.on("crash", () => { crashed.push(page); });
+  context.pages().forEach(listen);
+  context.on("page", listen);
+  return () => {
+    const to = oomKills(copy);
+    // a page that crashed and was closed was opened again (open.ts): what crashed it is not why the count rose, or it is copy_limit.py's to find out
+    const over = to > from && crashed.some((page) => !page.isClosed());
+    if (to === from) rmSync(note, { force: true });
+    else writeFileSync(note, JSON.stringify({ address, from, to, over }));
+    return over;
+  };
+}
+
+/** The test of a page that an earlier run of this copy could not hold: it is reported as one over the limit, and the page is not opened. */
+async function refuseUnopened(copy: CopyLimit, info: TestInfo, address: string): Promise<never> {
+  await attach(info, { limitMb: copy.limitMb, peak: {}, overLimit: { mb: copy.limitMb, atS: 0, phase: "load" } });
+  throw new Error(notRead(address, copy));
+}
+
 /** Watches the memory of one test until `finish`, which attaches what was seen, and throws where a tab passed the limit. */
-export async function watchMemory({ browser, context, info, address, limitMb = TAB_LIMIT_MB, root = "/proc", everyMs = SAMPLE_MS }: Watch): Promise<MemoryProbe> {
+export async function watchMemory({ browser, context, info, address, limitMb = TAB_LIMIT_MB, root = "/proc", everyMs = SAMPLE_MS, copy = copyLimitOf(process.env) }: Watch): Promise<MemoryProbe> {
   tabWalk.state = "not begun";
-  const session = await openSession(browser, root);
-  if ("unavailable" in session) return { finish: () => attach(info, session) };
-  const report: Report = { workers: info.config.workers, limitMb, samples: 0, failedSamples: 0, peak: {}, tabWalk: { start: null, end: null }, copyProcesses: {} };
+  if (copy?.over.includes(address)) return refuseUnopened(copy, info, address);
   const startedAt = Date.now();
+  const endedByKernel = copy && watchCopy(copy, context, info, address);
+  /** Attaches `body`. Where the kernel ended this page's tab it is attached with the mark of a page over the copy's limit, and the test fails. */
+  const attachEnd = async (body: object) => {
+    if (!copy || !endedByKernel?.()) return attach(info, body);
+    await attach(info, { ...body, limitMb: copy.limitMb, overLimit: { mb: copy.limitMb, atS: Math.round((Date.now() - startedAt) / 1000), phase: phaseNow(info) } });
+    throw new Error(notRead(address, copy));
+  };
+  const session = await openSession(browser, root);
+  if ("unavailable" in session) return { finish: () => attachEnd(session) };
+  const report: Report = { workers: info.config.workers, limitMb, samples: 0, failedSamples: 0, peak: {}, tabWalk: { start: null, end: null }, copyProcesses: {} };
   let refusal: string | undefined, timer: NodeJS.Timeout | undefined, stopped = false;
   const ended = new Set<number>();      // one may still be listed while it exits
 
@@ -164,7 +213,7 @@ export async function watchMemory({ browser, context, info, address, limitMb = T
       const read = readSample(root, process.ppid, processInfo);
       const at = { atS: Math.round((Date.now() - startedAt) / 1000), phase: phaseNow(info) };
       addSample(report, read, at);
-      enforceLimit(read, at);
+      if (!copy) enforceLimit(read, at);
     } catch (error) {
       report.failedSamples += 1;
       report.lastFailure = String(error).split("\n")[0];
@@ -183,7 +232,7 @@ export async function watchMemory({ browser, context, info, address, limitMb = T
       await underWay;
       await sample();      // a test shorter than a second still has its last state
       await session.detach().catch(() => {});      // a browser that crashed has no session to leave
-      await attach(info, report);
+      await attachEnd(report);
       if (refusal) throw new Error(refusal);
     },
   };

@@ -8,6 +8,7 @@
 * One full pass (`--full "<why>"`) after a batch of fixes, made by the Owner or by a ticket that says so.
 * At most two readings run at once on the agents host, with no more than 6 shards together, each in a `DEV_LOOP_HOME` of its own: give `SHARDS=3` to an `--only` run so that another can read beside it. Call `dev_loop.sh <out> --only ... --wait 1800` directly: it waits for its turn, then asks the board for its own lease. Never put it under `atomaut budget run`, and never write a `flock` of your own round it (A11-947).
 * `dev_loop.sh` and `replay_pass.sh` say as they start how long the pass should take and when it should end. Never wrap either in a `timeout`.
+* A script that opens saved pages in a browser runs through `middleware/agreement/copy_limit.sh <workers> <command>...` (A11-1057): a browser otherwise leaves the board's group, and one page can take the host's memory.
 * A ticket's acceptance asks for its pages' before and after, not for a new figure.
 * The keep rule (`dev_loop.py keep`) judges the batch's full pass, not each fix.
 * From a merged batch to the next tickets, one command: `middleware/agreement/next_batch.py` (how a run uses it is in the development loop's page, A11-1015).

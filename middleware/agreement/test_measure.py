@@ -1,7 +1,7 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement   (from the repository root)
 
 The measure of question 5, on records made up for the purpose. Needs NVDA's source (shapes.py reads its vocabularies from it); skipped without it."""
-import base64, json, os, random, sys, tempfile, time, unittest
+import io, contextlib, base64, json, os, random, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'emu')); sys.path.insert(0, os.path.join(HERE, 'units'))
@@ -203,6 +203,40 @@ class Measure(unittest.TestCase):
         self.assertEqual(measure.measure(*args)[1][a]['status'], 'not comparable')
         rows, status = measure.measure(*args, tolerate_census=True)
         self.assertEqual(status[a]['status'], 'comparable'); self.assertTrue(rows)
+
+    def test_a_page_over_its_memory_limit_is_not_read_whatever_speech_it_left_and_every_unit_of_it_counts_against_coverage(self):
+        a = 'https://x.test/p'
+        fleet = {measure.slug(a): [fleet_record(), fleet_record()]}
+        read, _ = measure.measure([a], fleet, [{a: prediction()}, {a: prediction()}])
+        units = [(r['channel'], r['i']) for r in read if r['kind'] in measure.sweep_plans.UNIT_KINDS]
+        for runs in ([{a: prediction()}, {a: prediction()}], [{}, {}]):      # all of its speech, and none
+            rows, status = measure.measure([a], fleet, runs, over_limit={a: {'mb': 2304}})
+            self.assertEqual((status[a]['status'], status[a]['limitMb']), ('not read, over its memory limit', 2304))
+            self.assertEqual(sorted((r['channel'], r['i']) for r in rows), sorted(units))
+            self.assertEqual({(r['kind'], r['ok'], r['predicted']) for r in rows}, {('over-memory', False, None)})
+        self.assertEqual(measure.sweep_plans.figure({'rows': rows}, every_unit=True), (0, len(units)))
+
+    def test_the_command_reads_the_marks_from_the_reports_it_is_given(self):
+        a = 'https://x.test/p'
+        def attachment(name, value): return {'name': name, 'body': base64.b64encode(json.dumps(value).encode()).decode()}
+        report = {'suites': [{'specs': [{'title': f'keyboard walk of {a}', 'tests': [{'results': [{'status': 'failed', 'attachments': [
+            attachment('predicted-nvda-speech.json', prediction()), attachment('test-memory.json', {'overLimit': {'mb': 2304}})]}]}]}]}]}
+        with tempfile.TemporaryDirectory() as d:
+            def write(name, value):
+                with open(os.path.join(d, name), 'w') as f: json.dump(value, f)
+                return os.path.join(d, name)
+            for k in (1, 2): write(f'{measure.slug(a)}.f{k}.json', fleet_record())
+            args = ['--fleet', d, '--passive', write('report.json', report), '--pages', write('pages.json', {'sample': [{'url': a}]}), '--out', os.path.join(d, 'out')]
+            with contextlib.redirect_stdout(io.StringIO()): measure.main(args)
+            with open(os.path.join(d, 'out', 'agreement.json')) as f: self.assertEqual(json.load(f)['status'][a]['status'], 'not read, over its memory limit')
+
+    def test_the_pages_over_their_limit_are_read_from_the_memory_reports_of_a_playwright_report(self):
+        def spec(address, memory):
+            body = base64.b64encode(json.dumps(memory).encode()).decode()
+            return {'title': f'keyboard walk of {address}', 'tests': [{'results': [{'attachments': [{'name': 'test-memory.json', 'body': body}]}]}]}
+        report = {'suites': [{'suites': [{'specs': [spec('https://over/', {'overLimit': {'mb': 2304}}), spec('https://within/', {'peak': {}}),
+                                                    {'title': 'keyboard walk of https://never-ran/', 'tests': [{'results': []}]}]}]}]}
+        self.assertEqual(measure.over_limit_pages(report), {'https://over/': {'mb': 2304}})
 
     def test_a_page_with_no_fleet_reading_is_listed(self):
         a = 'https://x.test/p'

@@ -239,6 +239,18 @@ class ADevPass(Base):
         self.assertEqual(os.listdir(folder), [])
 
 
+class APageOverItsMemoryLimit(Base):
+    def test_each_of_its_units_is_a_row_in_no_figure_with_nothing_foresay_said(self):
+        """A11-1057: the page left no prediction, and its units are listed all the same."""
+        out, readings = os.path.join(self.root, 'out'), os.path.join(self.root, 'readings')
+        rows = [row(FROZEN, 'stops', i, text, None, kind='over-memory', ok=False) for i, text in enumerate([HOME, FEES])]
+        make_round(os.path.join(out, 'scored', 'r'), os.path.join(out, 'work', 'r'), {FROZEN: [HOME, FEES]}, rows)
+        write(os.path.join(readings, BUILD, 'report.json'), report({}))
+        write(os.path.join(readings, BUILD, 'times.json'), {'reading': READING})
+        found = self.units(out, readings)
+        self.assertEqual([(u['verdict'], u['in_figure'], u['foresay_text']) for u in found.values()], [('over-memory', False, None)] * 2)
+
+
 class TheModalDialogsOfTheTwoSides(Base):
     def made(self, fleet, foresay):
         out, readings = dialog_pass(self.root, fleet, foresay)

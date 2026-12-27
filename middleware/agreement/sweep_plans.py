@@ -71,7 +71,7 @@ def plans_for(pages, records_of):
 
 IN_FIGURE = 'fleet-vs-passive'
 # the kinds of row that are a unit of the fleet's first capture against the first passive run: the figure's own, and the ones kept out of it
-UNIT_KINDS = (IN_FIGURE, 'unfinished-sweep', 'fleet-differs', 'page-state', 'outside-page', 'second-lap', 'not-reached')
+UNIT_KINDS = (IN_FIGURE, 'unfinished-sweep', 'fleet-differs', 'page-state', 'outside-page', 'second-lap', 'not-reached', 'over-memory')
 
 
 def state_of(row):
