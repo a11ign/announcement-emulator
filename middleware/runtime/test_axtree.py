@@ -162,7 +162,7 @@ class StructureTrees(unittest.TestCase):
             self.assertEqual([(n['depth'], n['role'], n.get('name', '')) for n in dev['nodes']], [(n['depth'], n['role'], n.get('name', '')) for n in ext['nodes']], page)
 
     def test_a_native_select_and_a_grid_cell_are_the_roles_chromium_156_numbers_them(self):
-        """roles.json is Chromium 155's enum: 209 and 212 are in neither, and a node with a role of no name made the emulator speak a select as a list and read a grid cell as unknown."""
+        """A node with a role of no name made the emulator speak a select as a list and read a grid cell as unknown (A11-1056: roles.json now holds 209 and 212)."""
         for page in PAGES: self.assertEqual([n['role'] for n in devtools_tree(page)['nodes'] if n['role'] == 'unknown'], [], page)
         self.assertEqual(find(devtools_tree('tables'), 'gridCell', 'Ada')['role'], 'gridCell')
         self.assertEqual(find(devtools_tree('lists'), 'comboBoxSelect', 'Fruit')['role'], 'comboBoxSelect')
@@ -308,15 +308,13 @@ class SummariesInAList(unittest.TestCase):
 
 class Edges(unittest.TestCase):
     """Cases the recorded pages do not hold, found by reading the diff."""
-    def test_a_role_number_is_taken_for_a_role_only_where_the_protocol_names_the_node_as_it_did(self):
-        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 212}, 'role': {'value': 'gridcell'}}), 'gridCell')
-        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 212}, 'role': {'value': 'something else'}}), 'unknown')
-        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 13}, 'role': {'value': 'cell'}}), 'cell')
+    def test_a_role_number_is_that_role_whatever_the_protocol_calls_the_node(self):
+        for number, protocol, role in ((212, 'something else', 'gridCell'), (210, 'something else', 'disclosureTriangleGrouped'), (13, 'cell', 'cell'), (37, 'DisclosureTriangle', 'disclosureTriangle')):
+            self.assertEqual(node_facts.role_of({'chromeRole': {'value': number}, 'role': {'value': protocol}}), role)
 
-    def test_the_summary_of_a_named_details_is_a_grouped_disclosure_triangle(self):
-        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 210}, 'role': {'value': 'DisclosureTriangleGrouped'}}), 'disclosureTriangleGrouped')
-        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 210}, 'role': {'value': 'something else'}}), 'unknown')
-        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 37}, 'role': {'value': 'DisclosureTriangle'}}), 'disclosureTriangle')
+    def test_a_number_that_is_in_no_enum_is_unknown(self):
+        self.assertEqual(node_facts.role_of({'chromeRole': {'value': 9999}, 'role': {'value': 'gridcell'}}), 'unknown')
+        self.assertEqual(node_facts.role_of({}), 'unknown')
 
     def test_a_box_that_is_a_point_is_off_screen_wherever_it_stands(self):
         view = {'pageX': 0, 'pageY': 0, 'clientWidth': 1904, 'clientHeight': 1041}

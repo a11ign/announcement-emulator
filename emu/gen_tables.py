@@ -4,19 +4,24 @@
     python3 emu/gen_tables.py remake <chromium build>
 
 It downloads, from that build's tag, Chromium's ui/accessibility/platform/ax_platform_node_win.cc (MSAARole, ComputeIA2Role) and third_party/iaccessible2/ia2_api_all.idl (IA2_ROLE_*, IA2_STATE_* values), and
-from NVDA's pinned commit (pins.env NVDA_REV) source/oleacc.py (ROLE_SYSTEM_*, STATE_SYSTEM_* values). When the tables it generates are the ones in emu/tables.json, and the Chromium functions the stand-in
-follows (PORTED) are those of the builds recorded there, it records the build under `builds`. Otherwise it writes nothing, prints what differs and exits 1.
+from NVDA's pinned commit (pins.env NVDA_REV) source/oleacc.py (ROLE_SYSTEM_*, STATE_SYSTEM_* values). It also reads ui/accessibility/ax_enums.mojom, whose role numbers middleware/runtime/roles.json names (gen_roles.py).
+When the tables it generates are the ones in emu/tables.json, the Chromium functions the stand-in follows (PORTED) are those of the builds recorded there and the build's roles are those of roles.json, it records the
+build under `builds`. Otherwise it writes nothing, prints what differs and exits 1.
 
 `remake` is for a change of this generator or of NVDA_REV: it writes that build's tables over the file's and records that build alone, so every other one has to be added again.
 
-middleware/bundle/test_build_tables.py fails on a build that is listed or read and is not recorded, or was recorded with another NVDA_REV."""
+middleware/bundle/test_build_tables.py fails on a build that is listed or read and is not recorded, was recorded with another NVDA_REV, or has other role numbers than roles.json."""
 import ast, base64, hashlib, json, pathlib, re, sys, urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
+sys.path.append(str(REPO / 'middleware/runtime'))      # appended: a name there must not shadow one here
+import gen_roles      # noqa: E402
+
+ROLES = REPO / 'middleware/runtime/roles.json'
 TABLES = REPO / 'emu/tables.json'
 # MSAARole and ComputeIA2Role make the role tables; MSAAState and ComputeIA2State are not in the tables, and standin.py follows them by hand
 PORTED = ('MSAARole', 'ComputeIA2Role', 'MSAAState', 'ComputeIA2State')
-CHROMIUM_SOURCES = ('ui/accessibility/platform/ax_platform_node_win.cc', 'third_party/iaccessible2/ia2_api_all.idl')
+CHROMIUM_SOURCES = ('ui/accessibility/platform/ax_platform_node_win.cc', 'third_party/iaccessible2/ia2_api_all.idl', 'ui/accessibility/ax_enums.mojom')
 
 
 def func_range(cc, name):
@@ -113,37 +118,49 @@ def nvda_rev():
     return re.search(r'^NVDA_REV=(\w+)', (REPO / 'pins.env').read_text(), re.M).group(1)
 
 
-def record(generated, ported, rev):
-    return {'tables': sha(serialized(generated)), 'ported': ported, 'nvda': rev}
+def roles_hash(roles):
+    """The hash of `roles`, the content of roles.json."""
+    return sha(gen_roles.serialized(roles))
 
 
-def remake(build, cc, idl, oleacc, rev, path=TABLES):
+def record(generated, ported, roles, rev):
+    return {'tables': sha(serialized(generated)), 'ported': ported, 'roles': roles_hash(roles), 'nvda': rev}
+
+
+def role_differences(committed, build):
+    return [f'role {number}: {committed.get(number)} in roles.json, {build.get(number)} in this build' for number in sorted({*committed, *build}, key=int) if committed.get(number) != build.get(number)]
+
+
+def remake(build, cc, idl, mojom, oleacc, rev, path=TABLES):
     """Writes `build`'s tables to `path`, with that build as the only one recorded."""
     generated = generate(cc, idl, oleacc)
-    pathlib.Path(path).write_text(serialized({**generated, 'builds': {build: record(generated, ported_hashes(cc), rev)}}))
+    pathlib.Path(path).write_text(serialized({**generated, 'builds': {build: record(generated, ported_hashes(cc), gen_roles.roles_of(mojom), rev)}}))
 
 
-def add(build, cc, idl, oleacc, rev, path=TABLES):
-    """Records `build` in `path` and returns []; or, where its tables or a ported function differ, writes nothing and returns each difference."""
+def add(build, cc, idl, mojom, oleacc, rev, path=TABLES, roles_path=ROLES):
+    """Records `build` in `path` and returns []; or, where its tables, a ported function or a role number differ, writes nothing and returns each difference."""
     doc = json.loads(pathlib.Path(path).read_text())
     builds, generated, ported = doc.get('builds', {}), generate(cc, idl, oleacc), ported_hashes(cc)
     differences = table_differences(tables_of(doc), generated)
     for name in PORTED:
         others = sorted(other for other, entry in builds.items() if other != build and entry['ported'].get(name) != ported[name])
         if others: differences.append(f'function AXPlatformNodeWin::{name}() differs from that of {", ".join(others)}')
+    roles = gen_roles.roles_of(mojom)
+    differences += role_differences(json.loads(pathlib.Path(roles_path).read_text()), roles)
     if differences: return differences
-    builds[build] = record(generated, ported, rev)
+    builds[build] = record(generated, ported, roles, rev)
     pathlib.Path(path).write_text(serialized({**generated, 'builds': builds}))
     return []
 
 
-def problems(doc, needed, rev):
-    """What is wrong with the record of builds in `doc` (the content of tables.json), given the builds `needed` and the pinned NVDA commit `rev`: [] when every one has its proof."""
+def problems(doc, needed, rev, roles):
+    """What is wrong with the record of builds in `doc` (the content of tables.json), given the builds `needed`, the pinned NVDA commit `rev` and `roles`, the content of roles.json: [] when every one has its proof."""
     builds = doc.get('builds', {})
     out = [f'Chromium {b} has no tables proven for it: run `python3 emu/gen_tables.py add {b}`' for b in sorted(set(needed) - set(builds))]
     current = sha(serialized(tables_of(doc)))
     out += [f'Chromium {b} was proven for other tables than tables.json holds (was it edited by hand?)' for b, e in sorted(builds.items()) if e['tables'] != current]
     out += [f'Chromium {b} was proven with another NVDA than pins.env NVDA_REV: run `python3 emu/gen_tables.py remake {b}`, then add the others' for b, e in sorted(builds.items()) if e.get('nvda') != rev]
+    out += [f'Chromium {b} has other role numbers than roles.json holds: make it again (middleware/runtime/gen_roles.py), then `python3 emu/gen_tables.py add {b}`' for b, e in sorted(builds.items()) if e.get('roles') != roles_hash(roles)]
     for name in PORTED:
         hashes = {b: e['ported'].get(name, 'none') for b, e in sorted(builds.items())}
         if len(set(hashes.values())) > 1 or 'none' in hashes.values():
@@ -156,7 +173,7 @@ def download(url):
 
 
 def sources(build, rev):
-    """The text of the three sources of `build`: (ax_platform_node_win.cc, ia2_api_all.idl, oleacc.py)."""
+    """The text of the four sources of `build`: (ax_platform_node_win.cc, ia2_api_all.idl, ax_enums.mojom, oleacc.py)."""
     chromium = [base64.b64decode(download(f'https://chromium.googlesource.com/chromium/src/+/refs/tags/{build}/{p}?format=TEXT')).decode() for p in CHROMIUM_SOURCES]
     return (*chromium, download(f'https://raw.githubusercontent.com/nvaccess/nvda/{rev}/source/oleacc.py').decode('utf-8-sig'))
 

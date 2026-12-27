@@ -165,7 +165,7 @@ def update_list(path, figures, dates, playwright):
     # imported here: round.py imports this module, and the frozen-pages server runs from a checkout that need not hold emu/
     sys.path.append(os.path.join(HERE, '..', '..', 'emu'))      # appended: a name there must not shadow one here
     import gen_tables
-    unproven = gen_tables.problems(json.loads(gen_tables.TABLES.read_text()), figures, gen_tables.nvda_rev())
+    unproven = gen_tables.problems(json.loads(gen_tables.TABLES.read_text()), figures, gen_tables.nvda_rev(), json.loads(gen_tables.ROLES.read_text()))
     if unproven: sys.exit('\n'.join(['compare_builds.py: --list adds no build without its tables:', *unproven]))
     with open(path) as f: listing = json.load(f)
     with open(path, 'w') as f: json.dump(fill_list(listing, figures, dates, playwright), f, indent=2); f.write('\n')
