@@ -69,9 +69,11 @@ class Split(unittest.TestCase):
             self.assertEqual((len(learning), len(sealed)), (19, 4))
             self.assertFalse({p['live'] for p in learning} & {p['live'] for p in sealed})
             committed = ''.join(json.dumps(read(os.path.join(results, n))) for n in sorted(os.listdir(results)))
-            for p in sealed:
+            for p in [*sealed, *learning]:      # a learning address committed beside the candidates would show which pages are sealed
                 for named in (p['live'], p['address']): self.assertNotIn(named, committed + said)
-            self.assertEqual([p['url'] for p in read(os.path.join(results, 'learn-a.json'))['sample']], [p['live'] for p in learning])
+            self.assertEqual(os.listdir(results), ['split-a.json'])
+            self.assertEqual([p['url'] for p in read(os.path.join(home, 'learn-a.json'))['sample']], [p['live'] for p in learning])
+            with open(os.path.join(home, 'learn-a.json'), 'rb') as f: self.assertEqual(read(os.path.join(results, 'split-a.json'))['learningListSha256'], hashlib.sha256(f.read()).hexdigest())
             counted = read(os.path.join(results, 'split-a.json'))
             with open(os.path.join(sealed_dir, 'list.json'), 'rb') as f: self.assertEqual(counted['sealedListSha256'], hashlib.sha256(f.read()).hexdigest())
             self.assertEqual((counted['learning']['category'], counted['sealed']['builder']), ({'gov': 19}, {'none recognised': 4}))
@@ -90,15 +92,35 @@ class Split(unittest.TestCase):
             with self.assertRaises(SystemExit): run(*args)
             self.assertEqual(read(os.path.join(root, 'results', 'split-a.json')), before)
 
+    def test_a_seal_that_fails_names_no_page_leaves_no_folder_and_can_be_run_again(self):
+        with tempfile.TemporaryDirectory() as root:
+            home, sealed_dir = a_home(root, self.PAGES), os.path.join(root, 'sealed')
+            args = ('split', 'a', home, os.path.join(root, 'results'), sealed_dir)
+            last = wide_set.split(self.PAGES)[1][-1]
+            har = os.path.join(home, 'hars', f'page-{self.PAGES.index(last):03}.har')
+            os.rename(har, har + '.away')
+            with self.assertRaises(SystemExit) as failed: run(*args)
+            self.assertEqual(str(failed.exception), 'wide_set.py: sealing failed (FileNotFoundError): nothing was written')
+            self.assertTrue(failed.exception.__suppress_context__)
+            self.assertEqual(sorted(os.listdir(root)), ['home'])
+            os.rename(har + '.away', har)
+            run(*args)
+            self.assertTrue(os.path.exists(os.path.join(sealed_dir, 'list.json')))
+
     def test_the_most_in_all_counts_earlier_batches(self):
         with tempfile.TemporaryDirectory() as root:
             results = os.path.join(root, 'results')
-            write(os.path.join(results, 'split-a.json'), {'learning': {'pages': 390}, 'sealed': {'pages': 97}})
-            write(os.path.join(results, 'learn-a.json'), {'sample': []})
+            write(os.path.join(results, 'split-a.json'), {'learning': {'pages': 390, 'builder': {}}, 'sealed': {'pages': 97}})
             run('split', 'b', a_home(root, self.PAGES), results, os.path.join(root, 'sealed'))
             counted = read(os.path.join(results, 'split-b.json'))
             self.assertEqual(counted['learning']['pages'] + counted['sealed']['pages'], 13)
             self.assertEqual(counted['refused'], {'passed, after the most the set takes': 10})
+
+    def test_the_builders_of_earlier_batches_come_from_their_learning_counts(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(os.path.join(root, 'split-a.json'), {'learning': {'pages': 3, 'builder': {'Drupal': 2, 'Wix': 1}}, 'sealed': {'pages': 1}})
+            write(os.path.join(root, 'split-b.json'), {'learning': {'pages': 9, 'builder': {'Ghost': 9}}, 'sealed': {'pages': 2}})
+            self.assertEqual(wide_set.earlier_batches(root, 'b'), (4, ['Drupal', 'Drupal', 'Wix']))
 
     def test_the_rarest_builders_are_kept_first_then_the_listed_order(self):
         pages = [page(n) for n in range(5)]
@@ -186,7 +208,7 @@ class Parts(unittest.TestCase):
 class Committed(unittest.TestCase):
     def test_the_results_folder_holds_no_records_reading_or_sealed_list(self):
         names = [n for _, _, files in os.walk(RESULTS) for n in files]
-        for name in names: self.assertNotRegex(name, r'fleet-records\.tar|^misses\.json$|^causes\.txt$|^list\.json$|sealed')
+        for name in names: self.assertNotRegex(name, r'fleet-records\.tar|^misses\.json$|^causes\.txt$|^list\.json$|^learn-|sealed')
 
     def test_a_split_file_names_no_address(self):
         for name in os.listdir(RESULTS):

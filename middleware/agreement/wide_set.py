@@ -1,7 +1,7 @@
 """A11-1052: the wide set (results/wide-set-1/rule.md): what exam 8's tools do not do. Split a batch's passing pages into learning and sealed ones, name each page's builder, check that each capture started
 new, and deal the learning pages into fleet jobs. Nothing here prints an address: a sealed page is named nowhere but in its own folder.
 
-    python3 wide_set.py split  <batch> <batch home> <results dir> <sealed dir>                    learn-<batch>.json and split-<batch>.json; the sealed pages' list, snapshots and HARs to <sealed dir>; the home's frozen-pages-real.json keeps the learning pages
+    python3 wide_set.py split  <batch> <batch home> <results dir> <sealed dir>                    learn-<batch>.json to the home and its counts and SHA-256 to split-<batch>.json; the sealed pages' list, snapshots and HARs to <sealed dir>; the home's frozen-pages-real.json keeps the learning pages
     python3 wide_set.py parts  <frozen-pages-real.json> <sealed dir> <out dir> --size <n> [--first <n>]   part-<i>.json for `fleet capture submit --pages`, categories in turn
     python3 wide_set.py starts <records dir>...                                                    how many captures started with a new NVDA and browser; exits 1 unless all did
 """
@@ -154,24 +154,31 @@ def counts(pages, builders):
 
 
 def earlier_batches(results, batch):
-    """(the pages earlier batches kept, sealed included; their learning pages' builders). This batch's own files are not earlier."""
-    others = lambda kind: [exam.load(p) for p in glob.glob(os.path.join(results, f'{kind}-*.json')) if os.path.basename(p) != f'{kind}-{batch}.json']
-    kept = sum(s['learning']['pages'] + s['sealed']['pages'] for s in others('split'))
-    return kept, [p['builder'] for learned in others('learn') for p in learned['sample']]
+    """(the pages earlier batches kept, sealed included; their learning pages' builders). This batch's own file is not earlier."""
+    others = [exam.load(p) for p in glob.glob(os.path.join(results, 'split-*.json')) if os.path.basename(p) != f'split-{batch}.json']
+    kept = sum(s['learning']['pages'] + s['sealed']['pages'] for s in others)
+    return kept, [builder for s in others for builder in collections.Counter(s['learning']['builder']).elements()]
 
 
 def seal(home, folder, sealed, names):
-    """The sealed pages' list, snapshots and HARs, in a folder only its owner opens. Returns the list's SHA-256."""
-    os.makedirs(folder, mode=0o700)
-    os.chmod(folder, 0o700)
-    for page in sealed:
-        name = names[page['live']]
-        shutil.copytree(os.path.join(home, 'snapshots', name), os.path.join(folder, 'snapshots', name))
-        os.makedirs(os.path.join(folder, 'hars'), exist_ok=True)
-        shutil.copy2(os.path.join(home, 'hars', f'{name}.har'), os.path.join(folder, 'hars', f'{name}.har'))
-    path = os.path.join(folder, SEALED_LIST)
-    exam.write_json(path, {'sample': sealed})
-    with open(path, 'rb') as f: return hashlib.sha256(f.read()).hexdigest()
+    """The sealed pages' list, snapshots and HARs, in a folder only its owner opens. Returns the list's SHA-256. The folder is there only once it holds everything, and a failure names no page."""
+    partial = folder + '.partial'
+    shutil.rmtree(partial, ignore_errors=True)
+    try:
+        os.makedirs(partial, mode=0o700)
+        os.chmod(partial, 0o700)
+        os.makedirs(os.path.join(partial, 'hars'))
+        for page in sealed:
+            name = names[page['live']]
+            shutil.copytree(os.path.join(home, 'snapshots', name), os.path.join(partial, 'snapshots', name))
+            shutil.copy2(os.path.join(home, 'hars', f'{name}.har'), os.path.join(partial, 'hars', f'{name}.har'))
+        exam.write_json(os.path.join(partial, SEALED_LIST), {'sample': sealed})
+        with open(os.path.join(partial, SEALED_LIST), 'rb') as f: digest = hashlib.sha256(f.read()).hexdigest()
+        os.rename(partial, folder)
+    except (OSError, KeyError, shutil.Error) as e:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise SystemExit(f'wide_set.py: sealing failed ({type(e).__name__}): nothing was written') from None
+    return digest
 
 
 def split_command(a):
@@ -185,8 +192,12 @@ def split_command(a):
     learning, sealed = split(taken)
     digest = seal(a.home, a.sealed, sealed, names)
     listed = [{'url': p['live'], 'category': p['category'], 'builder': builders[p['live']]} for p in learning]
-    exam.write_json(os.path.join(a.results, f'learn-{a.batch}.json'), {'sample': listed})
-    exam.write_json(os.path.join(a.results, f'split-{a.batch}.json'), {'learning': counts(learning, builders), 'sealed': counts(sealed, builders), 'refused': refused, 'sealedListSha256': digest})
+    # the learning addresses stay on the host: beside the public candidates, they would show which pages are sealed
+    learn = os.path.join(a.home, f'learn-{a.batch}.json')
+    exam.write_json(learn, {'sample': listed})
+    with open(learn, 'rb') as f: learned = hashlib.sha256(f.read()).hexdigest()
+    exam.write_json(os.path.join(a.results, f'split-{a.batch}.json'),
+                    {'learning': counts(learning, builders), 'sealed': counts(sealed, builders), 'refused': refused, 'learningListSha256': learned, 'sealedListSha256': digest})
     path = os.path.join(a.home, 'frozen-pages-real.json')
     exam.write_json(path, {**exam.load(path), 'sample': learning})
     print(f'{len(learning)} learning pages, {len(sealed)} sealed')
