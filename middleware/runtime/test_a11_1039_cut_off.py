@@ -37,7 +37,7 @@ class BoxesOfOneSide(unittest.TestCase):
             with self.subTest(name): self.assertEqual((self.is_off(name), self.node(name).get('cutAtEdge')), (False, None))
 
     def test_one_in_the_middle_of_a_box_lower_on_the_page_than_it_is_tall_is_off_the_screen_as_chromium_compares_it(self):
-        self.assertTrue(self.is_off('In the middle, down the page'))
+        self.assertEqual((self.is_off('In the middle, down the page'), self.node('In the middle, down the page').get('cutAtEdge')), (True, True))
 
     def test_a_box_with_both_sides_is_not_cut_at_an_edge(self):
         sized = next(n for n in self.tree['nodes'] if n.get('name') == 'Of a width and a height' and n['state'].get('focusable'))
