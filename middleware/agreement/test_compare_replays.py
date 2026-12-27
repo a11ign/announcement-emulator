@@ -322,7 +322,8 @@ class WholePass(Host):
     def test_no_recordings_and_a_whole_pass_however_it_is_named_are_refused(self):
         self.current(); os.remove(self.only)
         for recordings in ((), ('--recordings', 'pass-1'), ('--recordings', self.pass_), ('--recordings', 'pass-1:18001,18002'), ('--recordings', 'pass-1:18002', '--recordings', 'pass-1:18001'),
-                           ('--recordings', 'pass-1:18001', '--recordings', 'pass-1')):
+                           ('--recordings', 'pass-1:18001', '--recordings', 'pass-1'),
+                           ('--recordings', 'pass-1', '--recordings', 'pass-1:18001')):
             with self.subTest(recordings):
                 err = self.refused(recordings=recordings)
                 self.assertIn('this is a whole pass (2 pages, 2 recordings)', err)
@@ -338,7 +339,9 @@ class WholePass(Host):
         self.assertIn(f'--recordings {moved}:<port>,<port>', self.refused(recordings=('--recordings', moved)))
 
     def test_a_reading_of_a_few_pages_and_some_of_a_passs_pages_run(self):
-        self.assertIn('pages: 2;', self.assertEnds(0, self.compare()))
+        out = self.assertEnds(0, self.compare())
+        self.assertIn('pages: 2;', out)
+        self.assertNotIn('pages asked for', out)
         os.remove(self.only)
         done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001'], capture_output=True, text=True, env=self.environ())
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

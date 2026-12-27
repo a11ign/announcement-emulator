@@ -331,7 +331,7 @@ def refuse_a_whole_pass(specs):
     for readings, ports in passes_asked_for(specs).items():
         if specs and os.path.exists(os.path.join(readings, rp.ONLY)): continue
         pages, recordings = size_of_pass(readings)
-        if specs and ports is not None and not pages <= ports: continue
+        if ports is not None and not pages <= ports: continue
         raise Refused(f'this is a whole pass ({len(pages)} pages, {recordings} recordings), which takes over an hour and holds the host for every other ticket.\n'
                       f'{name_the_pages(readings)}\nor let the tool pick them: --changed\nThe next full pass proves the rest. If all of it is needed: --whole "<why>"')
 
@@ -340,7 +340,7 @@ def how_much(specs, recordings):
     """What a run of named pages says before it starts, and nothing for one that names none."""
     asked = passes_asked_for(specs)
     pages = sum(len(ports) for ports in asked.values() if ports)
-    if not specs or not pages: return []
+    if not pages: return []
     every = sum(size_of_pass(readings)[1] for readings in asked)
     said = f'{pages} pages asked for, in {len(recordings)} of the {every} recordings'
     return [said + (': as long as a whole pass' if len(recordings) == every else '')]

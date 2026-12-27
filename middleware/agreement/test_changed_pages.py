@@ -1,7 +1,8 @@
 """python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_changed_pages.py'   (from the repository root)
 
 A11-1034: the pages `compare_replays.py --changed` picks, with the made-up bundle and checkouts of test_compare_replays.py."""
-import gzip, json, os, shutil, subprocess, sys, unittest
+import contextlib, gzip, io, json, os, shutil, subprocess, sys, unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -230,7 +231,7 @@ class Picks(Host):
     def test_pages_of_a_fifth_recording_are_left_out_and_a_lower_port_goes_first_between_equals(self):
         shutil.rmtree(os.path.join(self.pass_, BUILD))
         units = {19101: 9, 19102: 8, 19103: 7, 19104: 6, 19105: 5, 19106: 1, 19107: 5}
-        for number, ports in enumerate(([19101, 19106], [19102], [19103], [19104], [19105], [19107])):
+        for number, ports in enumerate(([19101, 19106], [19102], [19103], [19104], [19107], [19105])):
             self.one(number, {port: [('snap', SCROLLED)] for port in ports}, units=units)
         self.function('scrolling.py', 'needs_a_scroll')
         out = self.assertEnds(0, self.changed())
@@ -256,19 +257,49 @@ class Picks(Host):
         self.assertIn('budget run', self.asks())
         self.assertEqual(out.count('--changed: '), 1, out)
 
+    def test_pages_that_are_not_read_yet_are_read_under_a_lease_though_every_answer_is_kept(self):
+        self.function('read_again.py', 'keep_read_actions')
+        self.assertEnds(0, self.changed()); self.asks()
+        for name in os.listdir(self.store):
+            if name.endswith('.pages'): os.remove(os.path.join(self.store, name))
+        self.assertEnds(0, self.changed())
+        self.assertIn('budget run', self.asks())
+
+    def test_what_a_run_read_is_not_tidied_away_by_it(self):
+        self.function('read_again.py', 'keep_read_actions')
+        environ = self.environ(**{cr.BUDGETED: '1'})
+        with mock.patch.dict(os.environ, environ, clear=True), mock.patch.object(cr, 'tidy') as tidy, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cr.main([self.base, self.other, '--changed', '--recordings', 'pass-1']), 0)
+        kept = {name.split('.')[0] for name in os.listdir(self.store) if name.endswith('.pages')}
+        self.assertLessEqual(kept, tidy.call_args.args[1])
+        self.assertEqual(len(kept), 1)
+
+    def test_a_port_that_no_test_of_the_recording_walked_is_no_page(self):
+        self.one(0, {19010: PAGES[19010]})
+        with gzip.open(os.path.join(self.pass_, BUILD, 'batches', 'pages-000', 'recording-1.jsonl.gz'), 'at') as f:
+            f.write(json.dumps({'k': 'snap', 'body': {'page': 7, 'url': ADDRESS.format(19999), **PAGES[19010][0][1]}}) + '\n')
+        self.function('read_again.py', 'keep_read_actions')
+        self.assertEqual(self.taken(self.assertEnds(0, self.changed())), [19010])
+
+    def test_a_page_keeps_the_port_of_its_first_address(self):
+        rows = [b'{"k":"page","body":{"e":"live","url":"http://h:1/","page":0}}', b'{"k":"page","body":{"e":"alert","url":"http://h:2/","page":0}}']
+        self.assertEqual(dict(cp.held_in(rows)), {1: {'live-event', 'alert-event'}})
+
     def test_a_browser_reached_again_numbers_its_pages_from_the_start(self):
         rows = [b'{"k":"ready","body":{}}', b'{"k":"snap","body":{"page":0,"url":"http://h:1/","nodes":[{"role":"banner"}]}}',
                 b'{"k":"ready","body":{}}', b'{"k":"page","body":{"e":"live","url":"http://h:2/","page":0}}', b'{"k":"tick"}']
         self.assertEqual(dict(cp.held_in(rows)), {1: {'banner'}, 2: {'live-event'}})
 
     def test_options_that_contradict_are_refused(self):
-        for args, told in ((('--whole', 'why'), '--changed picks a few pages'), (('--recordings', 'pass-1:19001'), 'with no ports')):
+        for args, told in ((('--whole', 'why'), '--changed picks a few pages'),):
             with self.subTest(args):
                 status, out, err = self.changed(*args)
                 self.assertEqual(status, 2, out + err)
                 self.assertIn(told, err)
-        done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--changed', '--recordings', 'pass-1', '--recordings', 'pass-1'], capture_output=True, text=True, env=self.environ())
-        self.assertEqual(done.returncode, 2); self.assertIn('from one pass', done.stderr)
+        for recordings, told in ((('pass-1:19001',), 'with no ports'), (('pass-1', 'pass-1'), 'from one pass')):
+            with self.subTest(recordings):
+                done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--changed', *(part for name in recordings for part in ('--recordings', name))], capture_output=True, text=True, env=self.environ())
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr); self.assertIn(told, done.stderr)
 
     def test_with_no_recordings_the_current_pass_is_read(self):
         current = os.path.join(self.home, 'recordings', 'current'); os.makedirs(os.path.dirname(current)); os.symlink(self.pass_, current)
