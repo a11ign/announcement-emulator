@@ -27,7 +27,7 @@ def predictor(said):
 def told(said, placeholder):
     it, say = predictor(said)
     with mock.patch.dict(sys.modules, shapes=types.SimpleNamespace(shape_of=lambda text: ())):      # q3/shapes.py reads NVDA's source, which this needs none of
-        return it.speak('focus', 0, types.SimpleNamespace(uid=1, url='http://x/'), None, say, report=True, placeholder=placeholder)
+        return it.speak('focus', 0, types.SimpleNamespace(uid=1, url='http://x/', language=None), None, say, report=True, placeholder=placeholder)
 
 
 class APlaceholderOfWhiteSpace(unittest.TestCase):

@@ -1,7 +1,17 @@
 """The predictor (predictor.py): making NVDA speak, and recording what it said."""
+import contextlib
 from . import clock
 from .trees import by_uid, focus_node, address_of
 from .nvda import phrase, SnapshotSession
+from .language import start_from_language, last_said_language
+
+
+@contextlib.contextmanager
+def in_the_language_of(page):
+    """What NVDA says for `page` in here is said from the language it last said for that page, whatever it said for another, or swept, meanwhile."""
+    start_from_language(page.language)
+    try: yield
+    finally: page.language = last_said_language()
 
 
 class Speaking:
@@ -19,10 +29,11 @@ class Speaking:
         which is the phrase the fleet's focus probe records for a Tab (screenreader-worker `reportFocusedControl`). `tree_at` is the time of the tree it was said from, where that was not the newest of its page.
         `diagnostics` are further fields of the record, which nothing that is said reads. `stop_if_silent`: a move NVDA says nothing on is still a stop of the walk where NVDA+Tab has words for it (`repeatFocus`), and is recorded with none said."""
         start = len(self.driver.SPY.sequences); t0 = clock.time.perf_counter()
-        action(); self.driver._flush()
-        ms = (clock.time.perf_counter() - t0) * 1000; self.stats['speechMs'] += ms
-        utterances = self.spoken_since(start, placeholder)
-        repeated = self.repeat_focus(placeholder) if report and self.report_focus else None
+        with in_the_language_of(page):
+            action(); self.driver._flush()
+            ms = (clock.time.perf_counter() - t0) * 1000; self.stats['speechMs'] += ms
+            utterances = self.spoken_since(start, placeholder)
+        repeated = self.repeat_focus(page, placeholder) if report and self.report_focus else None      # after the block above: it starts from the language the action left
         if not utterances and not (stop_if_silent and repeated): return None
         text = utterances[0] if len(utterances) == 1 else ' | '.join(utterances)
         import shapes
@@ -32,32 +43,37 @@ class Speaking:
         self.emit(record)
         return record
 
-    def repeat_focus(self, placeholder=None):
+    def repeat_focus(self, page, placeholder=None):
         """NVDA+Tab on the focus, as the worker presses it; what it said is not part of the run's speech."""
         start = len(self.driver.SPY.sequences)
-        self.driver.press(self.doc.b, 'nvda+tab'); self.driver._flush()
+        with in_the_language_of(page):
+            self.driver.press(self.doc.b, 'nvda+tab'); self.driver._flush()
         phrases = self.spoken_since(start, placeholder)
         del self.driver.SPY.sequences[start:]
         return phrases[-1] if phrases else ''
 
     # ---- documents
     def muted(self, action):
-        """Run something NVDA would say and discard what it said: the state of a buffer that is being built again must be what it was, and nobody is to hear it."""
-        start = len(self.driver.SPY.sequences)
+        """Run something NVDA would say and discard what it said: the state of a buffer that is being built again must be what it was, and nobody is to hear it. What is not heard changes no language."""
+        start = len(self.driver.SPY.sequences); language = last_said_language()
         action(); self.driver._flush()
         del self.driver.SPY.sequences[start:]
+        start_from_language(language)
 
     def document_for(self, page, snap, at_root=False):
         """The NVDA document for this page's snapshot: the one in use when it is the same page, else a new one, built without a sound, with the focus where the page last had it
-        (the document itself for a page that has just loaded)."""
+        (the document itself for a page that has just loaded). Where the page's load was told and the focus is on the document, what NVDA has said of the elements round it is heard again, unheard: else the
+        first stop after it says what was said at the load."""
         if self.doc is not None and self.doc_page == page.uid:
             self.read_from(snap)
             return self.doc
         self.doc = self.live.LiveDoc(session=SnapshotSession(snap)); self.doc_page = page.uid
         self.doc.b._initialScrollObj = None
         f = (by_uid(snap).get(page.focus_uid) if page.focus_uid is not None else None) or focus_node(snap)
-        if not at_root and f is not None and f['role'] != 'rootWebArea':
+        if at_root: return self.doc
+        if f is not None and f['role'] != 'rootWebArea':
             self.muted(lambda: (self.doc.set_focus(self.doc.obj(f['ix'])), self.doc.b.event_gainFocus(self.doc.obj(f['ix']), lambda: None)))      # focus mode if the focus is in a field, as NVDA decides on the event
+        elif page.spoke_load: self.muted(lambda: self.load_speech(self.doc))
         return self.doc
 
     def read_from(self, snap):
