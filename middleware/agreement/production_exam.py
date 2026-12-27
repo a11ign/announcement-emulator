@@ -99,6 +99,11 @@ def unquoted(value, server):
     return said.replace(server, frozen_pages.fc.SERVER_NAME)
 
 
+def committed(value):
+    """`value` as this exam commits it: unquoted for the exams of `UNQUOTED`."""
+    return unquoted(value, frozen_pages.fc.SERVER_NAME) if ROUND_NAME in UNQUOTED else value
+
+
 # ---- the candidates
 
 def login_path(address):
@@ -293,9 +298,8 @@ def exam_pages_command(a):
     lost = lost_pages(a.records, [p['address'] for p in selection['sample']])
     chosen, swaps = choose_exam(selection, lost)
     final = {**selection, 'sample': [{k: v for k, v in p.items() if k != 'role'} for p in chosen]}
-    write_json(os.path.join(a.out, 'held-out-pages.json'), final)
-    write_json(os.path.join(a.out, 'frozen-pages.json'), final)
-    write_json(os.path.join(a.out, 'substitutions.json'), [unquoted(s, frozen_pages.fc.SERVER_NAME) for s in swaps] if ROUND_NAME in UNQUOTED else swaps)
+    for name, value in (('held-out-pages.json', final), ('frozen-pages.json', final), ('substitutions.json', swaps)):
+        write_json(os.path.join(a.out, name), committed(value))
     print(f"{len(chosen)} pages in the exam, {len(swaps)} out or passed over: " + '; '.join(f"{s['out']} ({s['why']}) -> {s['in']}" for s in swaps))
     return 0 if chosen else 1
 

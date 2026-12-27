@@ -67,17 +67,20 @@ class NothingAPageSaidIsCommitted(unittest.TestCase):
             {'why': 'the frozen gate: opened a dialog'},
             {'why': 'not opened: http://capture-host:19040/ timed out'}]})
 
-    def test_exam_8s_substitutions_quote_no_title_and_exam_7s_still_do(self):
+    def test_exam_8s_exam_pages_files_quote_no_title_and_exam_7s_still_do(self):
         address = 'http://capture-host:19040/'
-        records_dir = folder(self, {address: [five.record(address, 'Secret'), five.record(address, 'Restore pages')]})
+        reserve = 'http://capture-host:19200/'
+        others = [f'http://capture-host:{19100 + i}/' for i in range(43)]
+        records_dir = folder(self, {address: [five.record(address, 'Secret'), five.record(address, 'Restore pages')], **{a: [five.record(a), five.record(a)] for a in (reserve, *others)}})
         frozen = os.path.join(records_dir, 'frozen.json')
         for exam, size, quoted in (('production-exam-8', 44, False), ('production-exam-7', 40, True)):
             with self.subTest(exam):
-                others = [{'address': f'http://capture-host:{19100 + i}/', 'role': 'exam'} for i in range(size - 1)]
-                with open(frozen, 'w', encoding='utf-8') as f: json.dump({'sample': [{'address': address, 'role': 'exam'}, *others]}, f)
+                sample = [*({'address': a, 'role': 'exam'} for a in others[:size - 1]), {'address': address, 'role': 'exam'}, {'address': reserve, 'role': 'reserve', 'title': 'Secret'}]
+                with open(frozen, 'w', encoding='utf-8') as f: json.dump({'sample': sample}, f)
                 out = os.path.join(records_dir, exam)
                 five.in_exam(exam, f'import production_exam as pe; pe.main(["exam-pages", {frozen!r}, {records_dir!r}, {out!r}])')
-                with open(os.path.join(out, 'substitutions.json'), encoding='utf-8') as f: self.assertEqual('Secret' in f.read(), quoted)
+                for name in ('substitutions.json', 'held-out-pages.json', 'frozen-pages.json'):
+                    with open(os.path.join(out, name), encoding='utf-8') as f: self.assertEqual('Secret' in f.read(), quoted, name)
 
     def test_the_results_folder_holds_no_page_title(self):
         for folder_path, _, names in os.walk(RESULTS):
