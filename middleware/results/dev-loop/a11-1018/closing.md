@@ -28,10 +28,12 @@ All ten files match their SHA-256 in `host-records.json`, are of worker code `e0
 | `production-exam-4-nvda-2026-3-2` | 48 of 54 | 24 | 18500-18504, 18506, 18507, 18509-18513, 18515, 18516, 18518, 18519, 18521, 18522, 18527, 18535-18537, 18539, 18540 |
 | `production-exam-5-nvda-2026-3-2` | 68 of 76 | 34 | 18600, 18602-18604, 18606-18609, 18626-18628, 18630-18634, 18654, 18657, 18659, 18660, 18662, 18676, 18678, 18679, 18685, 18688, 18689, 18702, 18704, 18705, 18708-18710, 18712 |
 
+The secondary rounds `agreement-round-2`, `-3` and `-4` also hold records that do not show a rebuild: 13 of 50 (7 `not rebuilt`, 6 `not said`), 16 of 64 (12, 4) and 16 of 68 (4, 12).
+
 Comparing a page's two old passes does not find every affected page: 18706 (39, 39) and [A11-930](../a11-930/closing.md)'s 18653 (0, 0) agreed with themselves and were still wrong.
 
 A ticket to capture them again was asked for: no open one was found.
 
 ## Left open
 
-18114 `formFields` 1 and 18157 `links` 50 have no counterpart in Foresay. They are step 2 of this ticket.
+18114 `formFields` 1 and 18157 `links` 50 have no counterpart in Foresay. They are step 2 of this ticket. [A11-998](../a11-998/closing.md) also lists one graphic of 18157 with no counterpart.

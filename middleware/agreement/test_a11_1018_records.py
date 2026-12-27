@@ -31,11 +31,9 @@ def strings(value):
 def why_not_read():
     """Why the host's records cannot be checked here, or None. One of them there is enough to check: a single missing one then fails."""
     if os.environ.get(round2_records.COMMITTED_ONLY): return f'{round2_records.COMMITTED_ONLY} is set'
-    for round_name, pages in PAGES.items():
-        folder = held(round_name)['folder']
-        for port in pages:
-            if any(os.path.exists(round2_records.host_path(folder, name)) for name in names_of(held(round_name)['records'], port)): return None
-    return f"this is not the agents host: {round2_records.HOST_ROOT} holds none of them"
+    named = {round_name: held(round_name) for round_name in PAGES}
+    files = (round2_records.host_path(named[round_name]['folder'], name) for round_name, pages in PAGES.items() for port in pages for name in names_of(named[round_name]['records'], port))
+    return None if any(map(os.path.exists, files)) else f'this is not the agents host: {round2_records.HOST_ROOT} holds none of them'
 
 
 class TheReplacedRecordsAreNamed(unittest.TestCase):
@@ -46,25 +44,33 @@ class TheReplacedRecordsAreNamed(unittest.TestCase):
                     self.assertEqual([name.rsplit('.', 2)[1] for name in names_of(held(round_name)['records'], port)], ['f1', 'f2'])
 
 
+class TheReplacedRecordsAreNotTheArchives(unittest.TestCase):
+    def test_each_named_hash_differs_from_the_archived_one(self):
+        for round_name, pages in PAGES.items():
+            archived, named = round2_records.manifest_of(RESULTS / round_name), held(round_name)['records']
+            for port in pages:
+                for name in names_of(named, port):
+                    with self.subTest(name=name): self.assertNotEqual(named[name], archived[name])
+
+
 class TheReplacedRecordsOnTheHost(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         reason = why_not_read()
         if reason: raise unittest.SkipTest(f"the host's records are not checked: {reason}")
-        read = {round_name: round2_records.records_in(RESULTS / round_name) for round_name in PAGES}      # ends where a named file is missing or is not the one named
+        try: read = {round_name: round2_records.records_in(RESULTS / round_name) for round_name in PAGES}
+        except SystemExit as ended: raise AssertionError(str(ended)) from ended      # a named file missing or another one: unittest would end the whole run on the exit
         cls.pages = {port: [json.loads(records[name]) for name in names_of(held(round_name)['records'], port)]
                      for round_name, records in read.items() for port in PAGES[round_name]}
 
-    def each_record(self):
+    def assert_each_record(self, state_of, expected):
         for port, records in self.pages.items():
             for number, record in enumerate(records, 1):
-                with self.subTest(port=port, record=number): yield record
+                with self.subTest(port=port, record=number): self.assertEqual(state_of(record), expected)
 
-    def test_nvdas_buffer_was_rebuilt(self):
-        for record in self.each_record(): self.assertEqual(buffer_state.buffer_state(record), buffer_state.REBUILT)
+    def test_nvdas_buffer_was_rebuilt(self): self.assert_each_record(buffer_state.buffer_state, buffer_state.REBUILT)
 
-    def test_the_load_ended(self):
-        for record in self.each_record(): self.assertEqual(load_state.load_state(record), load_state.ENDED)
+    def test_the_load_ended(self): self.assert_each_record(load_state.load_state, load_state.ENDED)
 
     def test_they_say_clickable_as_often_as_todays_nvda(self):
         for pages in PAGES.values():
