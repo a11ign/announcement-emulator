@@ -7,7 +7,7 @@ reading: there is no walk and no prediction. Each load is named (`name_of`), and
 under it, and the install commands with their answers, in order, up to the page's close. A log holds no page text (ADR 0047): a message is kept as its name and
 the few fields of `logged`. A page that does not answer one request is left out, and nothing is asked of the server but its pages. The counts are printed at the end, by build and page.
 """
-import argparse, collections, itertools, json, os, socket, subprocess, sys, threading, time, traceback, urllib.parse, urllib.request
+import argparse, collections, itertools, json, os, re, socket, subprocess, sys, threading, time, traceback, urllib.parse, urllib.request
 
 MIDDLEWARE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(MIDDLEWARE, 'runtime'))
@@ -23,13 +23,16 @@ INSTALL_METHODS = {'Target.attachToTarget', 'Target.setAutoAttach', 'Runtime.ena
 PROGRESS_EVERY = 250
 TARGET_FIELDS = ('targetId', 'type', 'attached')
 
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'launch.ts'), encoding='utf-8') as _launch:      # the switch the middleware gives every browser it reads (A11-1053)
+    KEEPS_IMAGES = re.search(r'KEEPS_WHITESPACE_ALT_IMAGES = "([^"]+)"', _launch.read()).group(1)
+
 # The browser's side: one command on stdin at a time, one answer on stdout. `argv[1]`: a folder whose node_modules has the Playwright of the build to read in; `argv[2]`: the DevTools port; `argv[3]`: OPEN_LIMIT in ms.
 DRIVER = r"""
 const {createRequire} = require('module');
 const {chromium} = createRequire(process.argv[1] + '/package.json')('@playwright/test');
 const say = o => process.stdout.write(JSON.stringify(o) + '\n');
 (async () => {
-  const browser = await chromium.launch({args: ['--force-renderer-accessibility', `--remote-debugging-port=${process.argv[2]}`]});
+  const browser = await chromium.launch({args: ['--force-renderer-accessibility', `--remote-debugging-port=${process.argv[2]}`, '@KEEPS_IMAGES@']});
   say({ready: browser.version()});
   let context;
   const within = work => new Promise((resolve, reject) => {
@@ -52,7 +55,7 @@ const say = o => process.stdout.write(JSON.stringify(o) + '\n');
   await within(browser.close()).catch(() => {});
   process.exit(0);
 })();
-"""
+""".replace('@KEEPS_IMAGES@', KEEPS_IMAGES)
 
 
 def name_of(keys, trees):
