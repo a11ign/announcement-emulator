@@ -34,6 +34,7 @@ test("a list is found empty only where the same report shows the page has such e
   assert.deepEqual(emptyLists({ lists: { ...full, formFields: [] }, census }, false), []);
   assert.deepEqual(emptyLists({ lists: { ...full, lists: [], links: PHRASES.lists }, census }, true), ["lists"]);
   assert.deepEqual(emptyLists({ lists: { ...full, lists: [] }, census }, true), []);
+  assert.deepEqual(emptyLists({ lists: { ...full, links: PHRASES.lists, headings: PHRASES.frames }, census }, true), [], "a list that is not empty");
   assert.deepEqual(emptyLists({ lists: { ...full, frames: [], links: PHRASES.frames }, census }, true), ["frames"]);
   assert.deepEqual(emptyLists({ lists: { ...full, frames: [], links: ["a framework, link", "Time frame, link"] }, census }, true), []);
   assert.deepEqual(emptyLists({ lists: { ...full, lists: [], links: ["Our list, with love, link"] }, census }, true), []);
@@ -55,6 +56,12 @@ test("a reading writes its start, each page, the empty lists and its end, with n
   const env = { FORESAY_EVENTS: folder, FORESAY_RUN: "r1", CORPUS_PAGES: pages, ANNOUNCEMENT_EMULATOR_PATH: "/x/cache/160.0.8195.19" };
   const before = { ...process.env };
   Object.assign(process.env, env);
+  const unhurried = new ProgressReporter();      // the pace of a reading: no sign of life within this test
+  unhurried.onBegin();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  unhurried.onEnd();
+  assert.doesNotMatch(readFileSync(join(folder, `reporter-${process.pid}.jsonl`), "utf8"), /"alive"/);
+  writeFileSync(join(folder, `reporter-${process.pid}.jsonl`), "");
   const reporter = new ProgressReporter(5);      // a sign of life every 5 ms here, every minute in a reading
   reporter.onBegin();
   await new Promise((resolve) => setTimeout(resolve, 40));
@@ -67,9 +74,10 @@ test("a reading writes its start, each page, the empty lists and its end, with n
   const text = readdirSync(folder).filter((f) => f.startsWith("reporter-")).map((f) => readFileSync(join(folder, f), "utf8")).join("");
   const written = text.trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
   assert.deepEqual(written.map((e) => e.e).filter((e, n, all) => e !== "alive" || all[n - 1] !== "alive"), ["report-begin", "alive", "page", "list-empty", "report-end"]);
+  assert.equal(reporter.printsToStdio(), false, "Playwright's own output stays");
   const [found, empty] = ["page", "list-empty"].map((kind) => written.find((e) => e.e === kind)!);
   const { t: at, ...page } = found!;
-  assert.equal(typeof at, "number");
+  assert.ok(Math.abs(Number(at) - Date.now() / 1000) < 600, "in seconds");
   assert.deepEqual(page, { e: "page", run: "r1", chromium: "160.0.8195.19", page: 3, result: "failed", seconds: 1.5, copyMb: 900, errors: ["page-failed"] });
   assert.deepEqual([empty!.page, empty!.list], [3, "landmarks"]);
   assert.doesNotMatch(text, /example\.org|private words/);
@@ -83,4 +91,42 @@ test("the dashboard asks for every figure the sender sends and for no other", ()
   assert.ok(sent.length > 10);
   assert.deepEqual(asked, sent);
   assert.equal((JSON.parse(dashboard) as { title: string }).title, "Foresay");
+});
+
+// the sweep of a page whose list of form fields is empty, and what the test says it reached; the sweeps as a file, the rest as Playwright's `attach` keeps them
+function reading(reached: string | undefined, overLimit: boolean): Record<string, unknown>[] {
+  const folder = mkdtempSync(join(tmpdir(), "ae-progress-"));
+  const sweeps = join(folder, "sweeps.json");
+  writeFileSync(sweeps, JSON.stringify({ sweeps: [{ trigger: "focus", lists: { headings: [] }, census: { heading: 1 } }, { trigger: "load", lists: { formFields: [] } }] }));
+  const attachments = [{ name: "predicted-nvda-speech.json", contentType: "application/json", path: sweeps }, ...(reached ? [attachment("test-field.json", { reached })] : []),
+    ...(overLimit ? [attachment("test-memory.json", { overLimit: { mb: 2000 } })] : [])];
+  const held = process.env.FORESAY_EVENTS;
+  process.env.FORESAY_EVENTS = folder;
+  const reporter = new ProgressReporter();
+  reporter.onBegin();
+  reporter.onTestEnd({ title: "keyboard walk of http://10.0.0.1:18171/" }, { status: overLimit ? "failed" : "passed", duration: 1000, errors: [], attachments } as unknown as TestResult);
+  reporter.onEnd();
+  if (held === undefined) delete process.env.FORESAY_EVENTS; else process.env.FORESAY_EVENTS = held;
+  return readFileSync(join(folder, `reporter-${process.pid}.jsonl`), "utf8").trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+test("an empty list of form fields is told only where the test reached a field, from the load sweep alone", () => {
+  const lists = (events: Record<string, unknown>[]) => events.filter((e) => e.e === "list-empty").map((e) => e.list);
+  assert.deepEqual(lists(reading("clicked", false)), ["formFields"]);
+  assert.deepEqual(lists(reading("none", false)), []);
+  assert.deepEqual(lists(reading(undefined, false)), []);
+});
+
+test("a page over its memory limit is told as that", () => {
+  assert.deepEqual(reading(undefined, true).find((e) => e.e === "page")!.errors, ["memory-limit"]);
+});
+
+test("a corpus reading that reports lists the reporter of its progress", async () => {
+  const held = { events: process.env.FORESAY_EVENTS, port: process.env.SAMPLE_SUITE_PORT };
+  Object.assign(process.env, { FORESAY_EVENTS: tmpdir(), SAMPLE_SUITE_PORT: "1" });
+  const { config } = await import("../../sample-suite/base.config.ts");
+  for (const [key, value] of [["FORESAY_EVENTS", held.events], ["SAMPLE_SUITE_PORT", held.port]] as const) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+  const listed = (config.reporter as [string][]).map(([name]) => name);
+  assert.ok(listed.includes("./tests/corpus/progress.ts"), listed.join(", "));
+  assert.ok(listed.includes("json"), "the report is still written");
 });
