@@ -49,7 +49,7 @@ const [chrome, answers, ...urls] = process.argv.slice(1);
 (async () => {
   const browser = await chromium.launch({ executablePath: chrome });
   const found = answers && fs.existsSync(answers) ? JSON.parse(fs.readFileSync(answers, "utf8")) : {};
-  const todo = urls.filter((url) => !(url in found));
+  const todo = urls.filter((url) => typeof found[url] !== "boolean");      // null is a page not loaded, which a stopped run leaves behind: load it again
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < todo.length; i = next++) {

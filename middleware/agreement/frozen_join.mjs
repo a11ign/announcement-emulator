@@ -150,7 +150,11 @@ async function readAlone(chromium, url, memoryLimitMb) {
   }
 }
 
-const walkDidNotEnd = (reading) => /^the walk had not ended/.test(reading.error ?? "");
+const sawSomething = ({ dialogs, left }) => Boolean(dialogs?.length || left?.length);
+// a dialog seen refuses the page whatever else happened, so a second reading could only lose it
+const walkDidNotEnd = (reading) => /^the walk had not ended/.test(reading.error ?? "") && !sawSomething(reading);
+// an error with nothing seen may be the stop itself, which fails the pages then in flight: such a page is read again
+const isAnswer = (reading) => !reading.error || sawSomething(reading);
 
 /** A reading of each of `pages`, in their order. `saved` holds those an earlier run ended with, by address; `read(url)` reads one page, and `keep(saved)` is called as each ends. */
 export async function readPages(pages, saved, { read, keep }, atOnce = pagesAtOnce()) {
@@ -158,7 +162,7 @@ export async function readPages(pages, saved, { read, keep }, atOnce = pagesAtOn
     saved[address] = { address, url, ...again, ...await read(url) };
     keep(saved);
   };
-  const isRead = ({ address, url }) => saved[address]?.url === url;
+  const isRead = ({ address, url }) => saved[address]?.url === url && isAnswer(saved[address]);
   await pooled(pages.filter((page) => !isRead(page)), atOnce, (page) => take(page));
   for (const page of pages.filter(({ address }) => walkDidNotEnd(saved[address]) && !saved[address].alone)) await take(page, { alone: true });
   return pages.map(({ address }) => saved[address]);

@@ -4,10 +4,10 @@
 //     node agreement/exam_page_check.mjs <chrome> <address>...                (the live pages, or the served copies: the same check on each)
 //     node agreement/exam_page_check.mjs --pages <pages.json> <chrome> [--field live|address] [--answers <file>]
 //
-// Pages run side by side, 8 where memory allows (page_answers.mjs). With --answers, each answer is written to that file as its page ends, and a page the file holds is not loaded again.
+// Pages run side by side, 8 where memory allows (page_answers.mjs). With --answers, each answer is written to that file as its page ends, and a stopped run does not load the pages the file holds again. The file is removed when the run ends.
 //
 // Prints {address: {status, title, reasons: [...], ...}}. A page with no reasons passes. Only counts, a title and a verdict are written: no page text is kept (ADR 0047).
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { pooled } from "./frozen_record.mjs";
 import { pagesAtOnce, saveAnswers, savedAnswers } from "./page_answers.mjs";
 
@@ -64,6 +64,8 @@ export const PAGE_EXPRESSION = `(() => {
   return { layer: top ? { width: top.width, height: top.height } : null, locksScroll: locked, stopsOutside: top ? stops.filter((el) => !top.el.contains(el)).length : stops.length };
 })()`;
 
+const NOT_LOADED = "the page did not load";
+
 async function checkOne(browser, address) {
   const context = await browser.newContext({ viewport: WINDOW });
   const page = await context.newPage();
@@ -78,7 +80,7 @@ async function checkOne(browser, address) {
     const frames = [...seen.frames, ...page.frames().map((f) => f.url())];
     return { status: seen.status, title, consent, reasons: reasonsFor({ status: seen.status, title, frames, consent }) };
   } catch (error) {
-    return { status: seen.status, reasons: [`the page did not load: ${String(error.message).split("\n")[0].slice(0, 120)}`] };
+    return { status: seen.status, reasons: [`${NOT_LOADED}: ${String(error.message).split("\n")[0].slice(0, 120)}`] };
   } finally {
     await context.close();
   }
@@ -98,12 +100,14 @@ async function main(argv) {
   const addresses = file ? JSON.parse(readFileSync(file, "utf8")).sample.map((p) => p[field]) : given;
   const browser = await chromium.launch({ executablePath: chrome });
   const found = savedAnswers(answers, file);
-  await pooled(addresses.filter((address) => !found[address]), pagesAtOnce(), async (address) => {
+  // a page that did not load is loaded again: stopping a run fails the pages then in flight
+  await pooled(addresses.filter((address) => !found[address] || found[address].reasons.some((why) => why.startsWith(NOT_LOADED))), pagesAtOnce(), async (address) => {
     found[address] = await checkOne(browser, address);
     saveAnswers(answers, found);
   });
   await browser.close();
   process.stdout.write(JSON.stringify(Object.fromEntries(addresses.map((address) => [address, found[address]])), null, 1) + "\n");
+  if (answers) rmSync(answers, { force: true });      // the run is whole: the next one loads every page again
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) await main(process.argv.slice(2));

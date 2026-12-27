@@ -181,6 +181,18 @@ class PagesAtOnce(fixtures.Base):
         self.assertEqual(found['kept'], 5)
         self.assertEqual([(p['address'], p.get('peakMb'), 'error' in p) for p in found['found']], [('done', 50, False), ('slow', 200, False), ('stuck', None, True), ('new', 100, False)])
 
+    def test_a_stopped_runs_errors_are_read_again_and_a_dialog_is_never_read_away(self):
+        found = self.node('''const { readPages } = await import(process.argv[1]);
+            const asked = [];
+            const seen = { kind: "alert" };
+            const saved = { cut: { address: "cut", url: "u/cut", dialogs: [], left: [], error: "the load failed: closed" },
+                            spoke: { address: "spoke", url: "u/spoke", dialogs: [seen], left: [], error: "the walk had not ended after 120 s" } };
+            const pages = ["cut", "spoke", "late"].map((name) => ({ address: name, url: `u/${name}` }));
+            const read = async (url) => { asked.push(url); return url === "u/late" ? { dialogs: [seen], left: [], error: "the walk had not ended after 120 s" } : { dialogs: [], left: [] }; };
+            const found = await readPages(pages, saved, { read, keep: () => {} }, 1);
+            console.log(JSON.stringify({ asked, dialogs: found.map((r) => r.dialogs.length) }));''')
+        self.assertEqual(found, {'asked': ['u/cut', 'u/late'], 'dialogs': [0, 1, 1]})
+
     def test_answers_older_than_the_file_that_named_the_pages_are_not_used(self):
         answers, source = self.write('answers.json', {'a': 1}), self.write('pages.json', {})
         program = f'const {{ savedAnswers }} = await import(process.argv[2]); console.log(JSON.stringify(savedAnswers({json.dumps(answers)}, {json.dumps(source)})));'
