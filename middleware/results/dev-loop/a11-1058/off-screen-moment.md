@@ -71,3 +71,7 @@ Twenty pages (18104, 18115, 18130, 18144, 18146, 18160, 18501, 18509, 18516, 186
 
 * 4 units that `main` misses the branch agrees on (18115 stop 0 on 159, 18144 stop 0 on both, 18660 stop 12 on 160).
 * 4 that `main` agrees on the branch misses in the first reading: 18663 stop 23 (both builds) and stop 55 (159), and 18130 stop 13 (160, not an `off screen` miss).
+
+18663 and 18130 were then read again on both sides. 18130's loss did not repeat. **18663's did: stops 23 and 55 are lost** (stop 23: both builds in the first reading, 160 in the second; stop 55: 159 in the first, both in the second). All are links in a slider of the page.
+
+In the first reading's recording (159), the slider moved for the stop before stop 23 and then held: the reading of stop 23, taken 249 ms after its focus, and every tree for 1.8 s after it have the link outside the window. The test pressed that Tab 0.3 s after the one before. That the page ignores a focus while it is still sliding is an inference, not checked in the page's script; so is that NVDA, which tabs more slowly, finds the slider free.
