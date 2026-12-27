@@ -59,23 +59,32 @@ class Reading(unittest.TestCase):
         made = tempfile.TemporaryDirectory(); self.addCleanup(made.cleanup)
         return made.name
 
-    def finished(self, out, readings):
-        write(os.path.join(out, 'pass.json'), json.dumps({'readings': readings}))
+    def read_pages(self, d):
+        """A reading `n` of the loop home `d` whose pages were all read, with its out dir."""
+        out, readings = os.path.join(d, 'out'), os.path.join(d, 'readings', 'pass-n')
         write(os.path.join(readings, capacity.BUILD, 'times.json'), json.dumps({'startedAt': '2026-12-27T10:00:00Z', 'finishedAt': '2026-12-27T10:04:00Z', 'workers': 12}))
         write(os.path.join(out, 'copies.log'), ''.join(json.dumps({'kills': 0, 'peakMb': mb, 'limitMb': 2304, 'overLimit': over}) + '\n' for mb, over in ((1024, ['b']), (512, ['a', 'b']))))
+        return out, readings
 
-    def test_a_finished_reading_has_its_time_its_copies_their_peaks_added_and_the_pages_over_the_limit(self):
-        d = self.folder(); out, readings = os.path.join(d, 'out'), os.path.join(d, 'readings')
-        self.finished(out, readings)
+    def test_a_reading_has_its_time_its_copies_their_peaks_added_and_the_pages_over_the_limit(self):
+        d = self.folder(); out, readings = self.read_pages(d)
         start = capacity.seconds_of('2026-12-27T10:00:00Z')
-        got = capacity.kept(out, [one(start - 5), one(start, busy=0), one(start + 240, busy=480)])
-        self.assertEqual((got['seconds'], got['copies'], got['peaksGib'], got['over'], got['readings'], got['cores']), (240, 12, 1.5, ['a', 'b'], readings, 2.0))
+        with mock.patch.dict(os.environ, {'DEV_LOOP_HOME': d}):
+            got = capacity.kept(out, 'n', [one(start - 600, available=4), one(start - 5, available=20), one(start, busy=0, available=19), one(start + 240, busy=480, available=12)])
+            os.rename(out, f'{out}.unfinished')      # ended while it was scored: its pages were read
+            unscored = capacity.kept(out, 'n', [one(start), one(start + 240)])
+        self.assertEqual((got['seconds'], got['copies'], got['peaksGib'], got['over'], got['readings'], got['cores'], got['fallGib']), (240, 12, 1.5, ['a', 'b'], readings, 2.0, 8.0))
+        self.assertEqual((unscored['seconds'], unscored['peaksGib']), (240, 1.5))
 
-    def test_a_reading_that_was_not_finished_has_no_speed_and_its_copies_are_read_where_it_stopped(self):
+    def test_a_reading_whose_pages_were_not_all_read_has_no_speed_and_no_figure_of_some_of_its_copies(self):
         d = self.folder(); out = os.path.join(d, 'out')
         write(os.path.join(f'{out}.unfinished', 'copies.log'), json.dumps({'kills': 0, 'peakMb': 2048, 'limitMb': 2304, 'overLimit': []}) + '\n')
-        got = capacity.kept(out, [one(0, available=20), one(5, available=3)])
-        self.assertEqual((got['readings'], got.get('seconds'), got['peaksGib'], got['fallGib']), (None, None, 2.0, 17.0))
+        with mock.patch.dict(os.environ, {'DEV_LOOP_HOME': d}): got = capacity.kept(out, 'n', [one(0, available=20), one(5, available=3)])
+        self.assertEqual((got['readings'], got.get('seconds'), got['peaksGib'], got['over'], got['fallGib']), (None, None, None, None, 17.0))
+
+    def test_the_readings_are_in_the_home_dev_loop_sh_names(self):
+        with mock.patch.dict(os.environ, {'DEV_LOOP_HOME': ''}):
+            self.assertEqual(capacity.readings_of('n'), os.path.expanduser('~/.local/share/a11ign/dev-loop/readings/pass-n'))
 
     def read_with(self, body, sizes=None, only='18100', limit=None, floor=None):
         """One reading whose dev_loop.sh is the shell `body`."""
@@ -98,24 +107,55 @@ class Reading(unittest.TestCase):
         for name, asked, why in (('memory', {'floor': 10 ** 6}, 'GB of memory available for'), ('time', {'limit': 0.2}, 'minutes of the measurement were over')):
             with self.subTest(name):
                 began = time.monotonic()
-                d, got = self.read_with('sleep 30 & echo $! > "$1.child"; wait', **asked)
+                d, got = self.read_with('echo "== 1 reading in 160"; sleep 30 & echo $! > "$1.child"; wait', **asked)
                 self.assertLess(time.monotonic() - began, 20)
                 self.assertIn(why, got['ended'])
-                with open(os.path.join(d, '12-1.child')) as f: child = int(f.read())
-                for _ in range(100):
-                    if not os.path.exists(f'/proc/{child}') or ' Z ' in capacity.read(f'/proc/{child}/stat'): break
-                    time.sleep(0.05)
-                else: self.fail('what the reading started is still running')
+                self.ended(os.path.join(d, '12-1.child'))
+
+    def test_memory_that_is_short_before_the_copies_are_started_ends_nothing(self):
+        d, got = self.read_with('sleep 1; exit 0', floor=10 ** 6)
+        self.assertEqual((got['ended'], got['status']), (None, 0))
+
+    def test_a_signal_that_ends_the_measurement_ends_its_reading_too(self):
+        d = self.folder(); child = os.path.join(d, 'child')
+        samples = iter([one(0)])
+
+        def sampled():
+            try: return next(samples)
+            except StopIteration:
+                if not os.path.exists(child): return one(1)
+                raise SystemExit(143) from None
+
+        with mock.patch.object(capacity, 'sample', sampled), mock.patch.object(capacity, 'SAMPLE_SECONDS', 0.05), self.assertRaises(SystemExit):
+            capacity.watched(['sh', '-c', 'sleep 30 & echo $! > "$0.new"; mv "$0.new" "$0"; wait', child], dict(os.environ), os.path.join(d, 'log'), time.time() + 60)
+        self.ended(child)
+
+    def ended(self, note):
+        with open(note) as f: pid = int(f.read())
+        for _ in range(100):
+            if not os.path.exists(f'/proc/{pid}') or ' Z ' in capacity.read(f'/proc/{pid}/stat'): return
+            time.sleep(0.05)
+        self.fail('what the reading started is still running')
+
+    def test_a_reading_is_named_apart_from_one_of_an_earlier_measurement_in_a_folder_of_the_same_name(self):
+        d, _ = self.read_with('echo "$2"')
+        with open(os.path.join(d, '12-1.log')) as f: self.assertRegex(f.read(), rf'^{os.path.basename(d)}-12-1-\d+\n$')
+
+    def test_fewer_pages_than_the_most_copies_are_not_measured(self):
+        with mock.patch.object(capacity, 'page_count', lambda *_: 15), mock.patch.object(capacity, 'run') as ran, self.assertRaises(SystemExit) as refused:
+            capacity.main(['run', 'out', '--only', '1', '--before', 'b'])
+        self.assertIn('15 pages are fewer than 16 copies', str(refused.exception))
+        ran.assert_not_called()
 
 
 class Order(unittest.TestCase):
-    def measured(self, seconds, ended=None):
+    def measured(self, seconds):
         """`run` with a stand-in for each reading, which takes `seconds[size]` seconds."""
         made = []
 
         def reading(folder, size, number, only, before, deadline):
             made.append((size, number))
-            return {'size': size, 'number': number, 'ended': ended, 'status': 0, 'readings': None, 'over': [], 'peaksGib': None, 'seconds': seconds.get(size)}
+            return {'size': size, 'number': number, 'ended': None, 'status': 0, 'readings': None, 'over': [], 'peaksGib': None, 'seconds': seconds.get(size)}
 
         with tempfile.TemporaryDirectory() as d, mock.patch.object(capacity, 'one_reading', reading), contextlib.redirect_stdout(io.StringIO()):
             capacity.run(os.path.join(d, 'out'), '18100', 'before', 24)
@@ -128,11 +168,13 @@ class Order(unittest.TestCase):
         for seconds in ({8: 240, 12: 240}, {8: 240, 12: 300}, {8: 240}):
             with self.subTest(seconds): self.assertEqual(self.measured(seconds), [(8, 1), (12, 1), (12, 2), (8, 2)])
 
-    def test_a_stopped_measurement_reads_nothing_more(self):
-        self.assertEqual(self.measured({8: 240}, ended='stopped'), [(8, 1)])
-
     def test_nothing_is_started_once_the_time_is_over(self):
         with mock.patch.object(capacity, 'LIMIT_SECONDS', -1): self.assertEqual(self.measured({8: 240}), [])
+
+    def test_the_table_says_which_readings_were_not_made_and_why(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(capacity, 'LIMIT_SECONDS', -1), contextlib.redirect_stdout(io.StringIO()):
+            capacity.run(os.path.join(d, 'out'), '18100', 'before', 24)
+            self.assertIn('8 copies not read: the 0 minutes', capacity.read(os.path.join(d, 'out', 'table.md')).replace('-1 minutes', '0 minutes'))
 
 
 class Table(unittest.TestCase):
@@ -159,6 +201,12 @@ class Table(unittest.TestCase):
             sized = records(os.path.join(d, 'c'), ['link, away'])
             rows = capacity.table({'pages': 1, 'runs': [self.run_of(8, first), self.run_of(12, sized), self.run_of(8, second)]}).splitlines()
         self.assertEqual([row.split('|')[10].strip() for row in rows[2:5]], ['1', '0', '1'])
+
+    def test_a_reading_whose_records_are_gone_or_that_left_no_count_is_told_nothing_of(self):
+        with tempfile.TemporaryDirectory() as d:
+            gone = os.path.join(d, 'gone')
+            rows = capacity.table({'pages': 1, 'runs': [self.run_of(8, gone), self.run_of(8, gone, over=None)]}).splitlines()
+        self.assertEqual([[cell.strip() for cell in row.split('|')[10:12]] for row in rows[2:4]], [['-', '0'], ['-', '-']])
 
     def test_with_one_8_copy_reading_nothing_is_told_against_it_that_it_is_itself(self):
         with tempfile.TemporaryDirectory() as d:

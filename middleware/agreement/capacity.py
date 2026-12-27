@@ -4,11 +4,11 @@
     python3 capacity.py table <out dir>                                              writes table.md again from what `run` kept
 
 Each reading is `dev_loop.sh --record --no-build` with DEV_LOOP_COPIES, in one Chromium build (160), in the loop home DEV_LOOP_HOME names, whose projects a build made before. The host is sampled every
-SAMPLE_SECONDS while it runs, and the figures of a row are of the pages' reading alone (times.json), not of the wait for a turn or of the scoring. A reading during which less than FLOOR_GIB of memory is available for
-FLOOR_SECONDS is ended, and that is written down. Where the first reading with 12 copies is no faster than the first with 8, 16 are not read. Nothing is started after LIMIT_SECONDS, and what still runs then is ended.
+SAMPLE_SECONDS while it runs, and the figures of a row are of the pages' reading alone (times.json), not of the wait for a turn or of the scoring. Once its copies are started, a reading during which less than FLOOR_GIB of
+memory is available for FLOOR_SECONDS is ended, and that is written down. Where the first reading with 12 copies is no faster than the first with 8, 16 are not read. Nothing is started after LIMIT_SECONDS, and what still runs then is ended.
 
 table.md holds counts alone: the pages' words stay in the readings (ADR 0047). runs.json beside it holds what each reading gave."""
-import argparse, calendar, json, math, os, signal, subprocess, sys, threading, time
+import argparse, calendar, json, math, os, signal, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -16,6 +16,7 @@ import reading_diff      # noqa: E402
 
 BUILD = '160.0.8195.19'
 BUILD_SPEC = f'{BUILD}=1.66.0'
+STARTED_LINE = ' reading in '      # dev_loop.sh's opening line of a build's reading: the copies are started after it
 ORDER = (8, 12, 16, 16, 12, 8)
 SAMPLE_SECONDS = 5
 FLOOR_GIB = 4
@@ -70,13 +71,14 @@ def percentile(values, percent):
 
 
 def host_figures(samples, started, finished):
-    """What the host did from `started` to `finished`. The fall in available memory is from the first sample of all, taken before the reading was started."""
+    """What the host did from `started` to `finished`. The fall in available memory is from the last sample before them, so that what another reading held while this one waited is not in it."""
     window = [one for one in samples if started <= one['at'] <= finished]
     if len(window) < 2: return {}
     first, last = window[0], window[-1]
+    before = next((one for one in reversed(samples) if one['at'] < started), first)
     seconds = last['at'] - first['at']
     cores = [(b['busy'] - a['busy']) / (b['at'] - a['at']) for a, b in zip(window, window[1:])]
-    return {'cores': (last['busy'] - first['busy']) / seconds, 'cores95': percentile(cores, 95), 'fallGib': (samples[0]['availableKib'] - min(one['availableKib'] for one in window)) / KIB_PER_GIB,
+    return {'cores': (last['busy'] - first['busy']) / seconds, 'cores95': percentile(cores, 95), 'fallGib': (before['availableKib'] - min(one['availableKib'] for one in window)) / KIB_PER_GIB,
             'cpuWait': (last['cpuWait'] - first['cpuWait']) / seconds, 'ioWait': (last['ioWait'] - first['ioWait']) / seconds}
 
 
@@ -92,24 +94,22 @@ def copy_figures(log):
     return sum(copy['peakMb'] or 0 for copy in copies) / 1024, sorted({address for copy in copies for address in copy['overLimit']})
 
 
-def reading_of(out):
-    """The readings folder a finished dev_loop.sh out dir names, or None for a reading that was not finished."""
-    path = os.path.join(out, 'pass.json')
-    return load(path)['readings'] if os.path.exists(path) else None
+def readings_of(name):
+    """The readings folder of the pass `name` in the loop home, which dev_loop.sh gives that name once every page was read, before it scores them."""
+    home = os.environ.get('DEV_LOOP_HOME') or os.path.expanduser(os.path.join('~', '.local', 'share', 'a11ign', 'dev-loop'))
+    return os.path.join(home, 'readings', f'pass-{name}')
 
 
-def kept(out, samples):
-    """What one reading gave: its figures, and no speed for one that did not end with its pages read."""
-    finished_out = reading_of(out)
-    copies_out = out if finished_out else f'{out}.unfinished'
-    peaks, over = copy_figures(os.path.join(copies_out, 'copies.log'))
-    result = {'readings': finished_out, 'peaksGib': peaks, 'over': over}
-    times = os.path.join(finished_out, BUILD, 'times.json') if finished_out else None
-    if times and os.path.exists(times):
-        told = load(times)
-        started, finished = seconds_of(told['startedAt']), seconds_of(told['finishedAt'])
-        return {**result, 'copies': told['workers'], 'seconds': finished - started, **host_figures(samples, started, finished)}
-    return {**result, 'readings': None, **host_figures(samples, samples[0]['at'], samples[-1]['at'])}      # ended: the whole of it, the wait and the start included
+def kept(out, name, samples):
+    """What one reading gave. Where its pages were not all read there is no speed, and no count of peaks or of pages over the limit: a copy writes those as it ends, so they would be of some copies only."""
+    readings = readings_of(name)
+    times = os.path.join(readings, BUILD, 'times.json')
+    if not os.path.exists(times):
+        return {'readings': None, 'peaksGib': None, 'over': None, **host_figures(samples, samples[0]['at'], samples[-1]['at'])}      # the whole of it, the wait and the start included
+    told = load(times)
+    started, finished = seconds_of(told['startedAt']), seconds_of(told['finishedAt'])
+    peaks, over = copy_figures(os.path.join(out if os.path.exists(out) else f'{out}.unfinished', 'copies.log'))
+    return {'readings': readings, 'peaksGib': peaks, 'over': over, 'copies': told['workers'], 'seconds': finished - started, **host_figures(samples, started, finished)}
 
 
 def end(child):
@@ -121,22 +121,19 @@ def end(child):
 
 def watched(command, env, log, deadline):
     """Runs the command, sampling the host: (the samples, why it was ended or None, its exit status)."""
-    samples = [sample()]
+    samples, copies_from = [sample()], None
     with open(log, 'w', encoding='utf-8') as out:
         child = subprocess.Popen(command, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
-        stop = threading.Event()
-        previous = signal.signal(signal.SIGTERM, lambda *_: stop.set())
         ended = None
         try:
             while child.poll() is None and not ended:
-                stop.wait(SAMPLE_SECONDS)
+                time.sleep(SAMPLE_SECONDS)
                 samples.append(sample())
-                if stop.is_set(): ended = 'stopped'
-                elif short_of_memory(samples): ended = f'under {FLOOR_GIB} GB of memory available for {FLOOR_SECONDS} s'
+                if copies_from is None and STARTED_LINE in read(log): copies_from = len(samples) - 1
+                if copies_from is not None and short_of_memory(samples[copies_from:]): ended = f'under {FLOOR_GIB} GB of memory available for {FLOOR_SECONDS} s'
                 elif time.time() >= deadline: ended = f'the {LIMIT_SECONDS // 60} minutes of the measurement were over'
         finally:
-            if child.poll() is None: end(child)
-            signal.signal(signal.SIGTERM, previous)
+            if child.poll() is None: end(child)      # also where this script is being ended: the reading is in a process group of its own, which no signal to this one reaches
     return samples, ended, child.returncode
 
 
@@ -145,13 +142,13 @@ def command_of(out, name, only, before):
 
 
 def one_reading(folder, size, number, only, before, deadline):
-    name = f'{os.path.basename(folder)}-{size}-{number}'
+    name = f'{os.path.basename(folder)}-{size}-{number}-{int(time.time())}'      # a loop home reads a pass of one name once
     out = os.path.join(folder, f'{size}-{number}')
     env = {**os.environ, 'DEV_LOOP_COPIES': str(size), 'DEV_LOOP_BUILDS': BUILD_SPEC}
     for set_by_the_caller in ('SHARDS', 'WORKERS'): env.pop(set_by_the_caller, None)
     print(f'capacity.py: {size} copies, reading {number}', flush=True)
     samples, ended, status = watched(command_of(out, name, only, before), env, os.path.join(folder, f'{size}-{number}.log'), deadline)
-    return {'size': size, 'number': number, 'ended': ended, 'status': status, **kept(out, samples)}
+    return {'size': size, 'number': number, 'ended': ended, 'status': status, **kept(out, name, samples)}
 
 
 # ---- the readings, and which of them are made
@@ -171,22 +168,23 @@ def left_out(size, runs, pages):
 def run(folder, only, before, pages):
     os.makedirs(folder)
     deadline = time.time() + LIMIT_SECONDS
-    runs, numbers = [], {}
+    runs, numbers, not_read = [], {}, []
 
     def keep():
-        with open(os.path.join(folder, 'runs.json'), 'w', encoding='utf-8') as f: json.dump({'pages': pages, 'runs': runs}, f, indent=1)
+        with open(os.path.join(folder, 'runs.json'), 'w', encoding='utf-8') as f: json.dump({'pages': pages, 'runs': runs, 'notRead': not_read}, f, indent=1)
 
     keep()
     for size in ORDER:
         why = left_out(size, runs, pages)
+        if not why and time.time() >= deadline: why = f'the {LIMIT_SECONDS // 60} minutes of the measurement were over'
         if why:
-            print(f'capacity.py: {size} copies not read: {why}', flush=True)
+            not_read.append(f'{size} copies not read: {why}')
+            print(f'capacity.py: {not_read[-1]}', flush=True)
             continue
-        if time.time() >= deadline: break
         numbers[size] = numbers.get(size, 0) + 1
         runs.append(one_reading(folder, size, numbers[size], only, before, deadline))
         keep()
-        if runs[-1]['ended'] == 'stopped': break
+    keep()
     write_table(folder)
 
 
@@ -195,7 +193,7 @@ def run(folder, only, before, pages):
 def spoken_of(run):
     """{port: the lines told} of a run's reading, or None where it was not finished."""
     if not run['readings']: return None
-    return reading_diff.read_records(run['readings'], BUILD)
+    return reading_diff.read_records(run['readings'], BUILD) or None      # none left: tidy removes the records of old passes, and nothing is told of them
 
 
 def unlike(records, others):
@@ -219,11 +217,19 @@ def judged(base, sized):
 def cell(value, form='{:.1f}'): return '-' if value is None else form.format(value)
 
 
-def speech_cell(run, spoken, base):
-    """For an 8-copy run, the pages it told otherwise than the other 8-copy run; for another, than both."""
+def speech_cell(number, spoken, base):
+    """For an 8-copy reading, the pages it told otherwise than the other 8-copy reading; for another, than both."""
     if spoken is None: return '-'
-    others = [other for index, other in base if index != run]
+    others = [other for index, other in base if index != number]
     return f'{len(unlike(spoken, others))}' if others else '-'
+
+
+def row(one, speech, pages):
+    minutes = one['seconds'] / 60 if one.get('seconds') else None
+    ended = one['ended'] or ('' if one['readings'] else f'not kept (exit {one["status"]})')
+    cells = [str(one['size']), cell(pages_an_hour(one, pages), '{:.0f}'), cell(minutes), cell(one.get('cores')), cell(one.get('cores95')), cell(one.get('fallGib')), cell(one.get('peaksGib')),
+             cell(one.get('cpuWait'), '{:.0%}'), cell(one.get('ioWait'), '{:.0%}'), speech, '-' if one['over'] is None else str(len(one['over'])), ended]
+    return f'| {" | ".join(cells)} |'
 
 
 def table(told):
@@ -232,16 +238,13 @@ def table(told):
     base = [(index, spoken[index]) for index, one in enumerate(runs) if one['size'] == 8 and spoken[index] is not None]
     lines = [f'| copies | pages an hour | minutes | cores, average | cores, 95th percentile | memory fall, GB | copies\' peaks added, GB | waited for the processor | waited for the disk | pages told otherwise than at 8 | pages over the limit | ended early |',
              '|---' * 12 + '|']
-    for index, one in enumerate(runs):
-        minutes = one['seconds'] / 60 if one.get('seconds') else None
-        ended = one['ended'] or (f'not kept (exit {one["status"]})' if not one['readings'] else '')
-        lines.append(f'| {one["size"]} | {cell(pages_an_hour(one, pages), "{:.0f}")} | {cell(minutes)} | {cell(one.get("cores"))} | {cell(one.get("cores95"))} | {cell(one.get("fallGib"))} | {cell(one.get("peaksGib"))} | '
-                     f'{cell(one.get("cpuWait"), "{:.0%}")} | {cell(one.get("ioWait"), "{:.0%}")} | {speech_cell(index, spoken[index], base)} | {len(one["over"])} | {ended} |')
+    lines += [row(one, speech_cell(index, spoken[index], base), pages) for index, one in enumerate(runs)]
     for size in (12, 16):
         sized = [spoken[index] for index, one in enumerate(runs) if one['size'] == size and spoken[index] is not None]
         if not sized or len(base) < 2: continue
         verdicts = judged([reading for _, reading in base], sized if len(sized) > 1 else sized * 2)
         lines += ['', f'{size} copies against the two 8-copy readings, {len(sized)} reading(s), {pages} pages: ' + ', '.join(f'{verdicts.get(name, 0)} {name}' for name in reading_diff.VERDICTS)]
+    for why in told.get('notRead', []): lines += ['', why]
     return '\n'.join(lines) + '\n'
 
 
@@ -261,8 +264,13 @@ def main(argv):
     r = sub.add_parser('run'); r.add_argument('out'); r.add_argument('--only', required=True); r.add_argument('--before', required=True)
     sub.add_parser('table').add_argument('out')
     a = ap.parse_args(argv)
-    if a.command == 'run': run(os.path.abspath(a.out), a.only, a.before, page_count(a.only, a.before))
-    else: write_table(a.out)
+    for number in (signal.SIGTERM, signal.SIGHUP): signal.signal(number, lambda number, _: sys.exit(128 + number))      # so that `watched` ends its reading
+    if a.command == 'table':
+        write_table(a.out)
+        return 0
+    pages = page_count(a.only, a.before)
+    if pages < max(ORDER): sys.exit(f'capacity.py: {pages} pages are fewer than {max(ORDER)} copies: no more copies are started than there are pages')
+    run(os.path.abspath(a.out), a.only, a.before, pages)
     return 0
 
 

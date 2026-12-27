@@ -343,6 +343,7 @@ class OneReadingHeldBack(unittest.TestCase):
             done = self.whole_pass(d, how=HOW, args=['--only', '18527'], batches=16, DEV_LOOP_COPIES='16', ATOMAUT_BUDGET_JOBS='5')
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(self.said(d, 'batch-size').strip(), '16 --count')
+            self.assertFalse(os.path.exists(os.path.join(d, '.local', 'share', 'a11ign', 'dev-loop-pass-times.json')))      # 16 cores are not what the next pass is timed by
         self.assertEqual(self.opening(done)[0], f'reading in {A} with 16 shards (DEV_LOOP_COPIES=16, on a lease of 5 jobs)')
 
     def test_dev_loop_copies_is_8_to_16_of_a_few_pages_and_the_only_count_given(self):

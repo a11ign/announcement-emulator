@@ -634,7 +634,7 @@ read_and_score_pages() {
   python3 "$HERE/only_pages.py" score "$OUT" --readings "$READINGS" --only "$ASKED" --before "$BEFORE"
   wall=$(( $(date +%s) - START ))
   python3 "$HERE/replay_pass.py" note "$OUT/pass.json" --commit "$COMMIT" --seconds "$wall"
-  if [ "$read_status" -eq 0 ]; then record_time "$wall"; finish; fi
+  if [ "$read_status" -eq 0 ]; then [ -n "$COPIES" ] || record_time "$wall"; finish; fi      # A11-1057: a measurement's cores are not what the next pass should be timed by
   echo "wall time: $((wall / 60)) min $((wall % 60)) s"
   tidy_older_passes
   exit "$read_status"
