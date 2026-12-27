@@ -57,6 +57,10 @@ class CaptureSide(unittest.TestCase):
                      'sample-suite__package-lock.json', 'bundle__test_bundle.py', 'agreement__measure.py'):
             with self.subTest(path): self.assertEqual(self.fingerprint(**{path: 'changed'})['capture'], base)
 
+    def test_the_off_screen_rule_is_of_the_capture_side_too(self):
+        base = self.fingerprint()['capture']
+        self.assertNotEqual(self.fingerprint(**{'runtime__predictor__off_screen.py': 'changed'})['capture'], base)      # page_dom.py asks it of a page's boxes (A11-1048)
+
     def test_a_round_is_read_from_its_frozen_pages_where_it_has_them_and_from_its_held_out_pages_else(self):
         files = self.fingerprint()['files']
         self.assertIn('results/round-b/frozen-pages.json', files); self.assertNotIn('results/round-b/held-out-pages.json', files)
