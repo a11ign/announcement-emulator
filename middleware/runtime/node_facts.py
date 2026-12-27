@@ -24,8 +24,10 @@ CHECKABLE = {'checkBox', 'menuItemCheckBox', 'menuItemRadio', 'radioButton', 'sw
 CLICK_INPUTS = {'color', 'date', 'datetime-local', 'month', 'week', 'time'}      # <input> types that Chromium gives a verb of their own kind: the default, `click`
 # Which roles are ordered sets and which are their items, and which a set looks through to find them (ui/accessibility/ax_role_properties.cc IsSetLike, IsItemLike; AXNode::IsIgnoredContainerForOrderedSet, SetRoleMatchesItemRole in ax_node.cc).
 SET_LIKE = {'comboBoxSelect', 'descriptionList', 'docBibliography', 'feed', 'group', 'list', 'listBox', 'listGrid', 'menu', 'menuBar', 'menuListPopup', 'popUpButton', 'radioGroup', 'tabList', 'tree', 'treeGrid'}
-# the roles whose `xml-roles` the stand-in makes (emu/standin.py `XML_ROLES`); only these nodes carry the attribute's words
-XML_ROLE_NODES = {'article', 'figure', 'region', 'switch', 'main', 'navigation', 'header', 'footer', 'banner', 'treeGrid', 'gridCell', 'complementary', 'contentInfo', 'form', 'search', 'tabPanel', 'dialog', 'alertDialog'}
+# the roles whose nodes carry the role attribute's words. NVDA hides any node that takes the focus and has the word `presentation` there (gecko_ia2.cpp:709-712), whatever its role, and Chromium leaves such an element the
+# role of its own tag, so that is every role but the live regions', which the attribute itself gives (an <output> is a `status` by its tag, and is the one element this leaves out). The stand-in sends the words of a role it
+# makes no `xml-roles` for only where they have that word (emu/standin.py `ia2_attrs`)
+XML_ROLE_NODES = (frozenset(ROLES.values()) | frozenset(ADDED_ROLES.values()) | {'unknown'}) - {'alert', 'log', 'marquee', 'status', 'timer'}
 ITEM_LIKE = {'article', 'comment', 'disclosureTriangle', 'disclosureTriangleGrouped', 'listItem', 'menuItem', 'menuItemRadio', 'tab', 'menuItemCheckBox', 'treeItem', 'listBoxOption', 'menuListOption', 'radioButton', 'term'}
 SET_TRANSPARENT = {'cell', 'details', 'labelText', 'layoutTableCell', 'layoutTableRow', 'listItem', 'genericContainer', 'gridCell', 'row', 'scrollView', 'unknown'}
 ITEMS_OF = {'feed': {'article'}, 'list': {'listItem'}, 'group': {'comment', 'listItem', 'menuItem', 'menuItemRadio', 'menuItemCheckBox', 'listBoxOption', 'treeItem'}, 'menu': {'menuItem', 'menuItemRadio', 'menuItemCheckBox'},
