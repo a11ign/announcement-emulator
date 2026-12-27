@@ -30,6 +30,7 @@ const TITLE = "keyboard walk of ";
 let memory: MemoryProbe | undefined;
 test.beforeEach(async ({ browser, context }, info) => {
   const limitMb = Number(process.env.CORPUS_TAB_LIMIT_MB) || TAB_LIMIT_MB;
+  memory = undefined;      // a watch that refuses its page leaves none of the test before to be finished
   memory = await watchMemory({ browser, context, info, address: info.title.slice(TITLE.length), limitMb });
 });
 test.afterEach(() => memory?.finish());

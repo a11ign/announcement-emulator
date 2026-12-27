@@ -17,6 +17,7 @@ set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MW="$(cd "$HERE/.." && pwd)"
 . "$HERE/pass_scope.sh"
+. "$HERE/budget.sh"      # COPY_MIB, the memory each copy is held to (copy_limit.sh)
 export EXAM="${EXAM:-production-exam}"
 export FROZEN_HOME="${FROZEN_HOME:-$HOME/.local/share/a11ign/$EXAM}"
 # The corpus walk before #103 (it stopped once the focus came round): the commit it is read from, and the blob it must be.
@@ -142,7 +143,7 @@ read_one() {
   project="$1"; name="$2"; pages_file="$3"; run="$4"; workers="$5"; log="$6"
   (cd "$project" && rm -rf test-results playwright-report)
   started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$name" CORPUS_PAGES="$pages_file" WORKERS="$workers" npx playwright test --project=corpus) > "$log" 2>&1 || true      # a test that fails is a reading too
+  (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$name" CORPUS_PAGES="$pages_file" sh "$HERE/copy_limit.sh" "$workers" npx playwright test --project=corpus) > "$log" 2>&1 || true      # a test that fails is a reading too
   finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$name") || die "the reading in $name ran in another Chromium build (or none): not kept"
   python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2 || die "the reading in $name is spoiled: not kept"
@@ -167,10 +168,19 @@ read_shard() {
   stamp "shard $shard of $count read"
 }
 
+# A11-1057: how many of `$2` shards of `$1` workers each are read at once: their limits together are at most the pass's memory.high, and all of them where the pass is held to none
+copies_that_fit() {
+  high="$(cat "${COPY_LIMIT_PASS_GROUP:-/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)}/memory.high" 2>/dev/null || true)"
+  case "$high" in ''|*[!0-9]*) echo "$2"; return 0 ;; esac
+  fit=$(( high / (COPY_MIB * $1 * 1048576) )); [ "$fit" -ge 1 ] || fit=1; [ "$fit" -le "$2" ] || fit="$2"
+  echo "$fit"
+}
+
 # the readings of every batch or shard, one after the other for batches of 25 pages (SHARDS 1) and side by side for shards
 read_batches() {
   side="$1"; name="$2"; workers="$3"; walk="${4:-}"
   # Chromium asks systemd, over the session bus, for a scope of its own: out of this one. With no bus it stays.
+  export COPY_LIMIT_BUS="${DBUS_SESSION_BUS_ADDRESS:-}"      # for the one call that makes each copy's scope (copy_limit.py)
   export DBUS_SESSION_BUS_ADDRESS=disabled:
   export ANNOUNCEMENT_EMULATOR_TREE=devtools ANNOUNCEMENT_EMULATOR_REPORT_FOCUS=1
   python3 "$HERE/production_exam.py" refuse-scored "$HOME_DIR/score$walk" "$side" "$name"      # before anything is written or removed (A11-926)
@@ -185,13 +195,16 @@ read_batches() {
     [ "$(python3 -c 'import json, sys; print(max(len(json.load(open(sys.argv[1] + "/shard-%d.json" % n))["sample"]) for n in range(1, int(sys.argv[2]) + 1)))' "$work/pages" "$count")" -le "$BATCH_PAGES" ] || die "a shard of more than $BATCH_PAGES pages: deal them into more shards"
     # the sized workers are the reading's; each shard has its share, and no more than the budget grants it
     each=$((workers / count)); [ "$each" -ge 1 ] || each=1
-    pids=""; n=1
+    at_once="$(copies_that_fit "$each" "$count")"
+    failed=0; n=1
     while [ "$n" -le "$count" ]; do
-      read_shard "$project" "$name" "$n" "$work" "$each" "$side" "$count" &
-      pids="$pids $!"; n=$((n + 1))
+      pids=""; last=$((n + at_once - 1))
+      while [ "$n" -le "$count" ] && [ "$n" -le "$last" ]; do
+        read_shard "$project" "$name" "$n" "$work" "$each" "$side" "$count" &
+        pids="$pids $!"; n=$((n + 1))
+      done
+      for pid in $pids; do wait "$pid" || failed=$((failed + 1)); done
     done
-    failed=0
-    for pid in $pids; do wait "$pid" || failed=$((failed + 1)); done
     [ "$failed" -eq 0 ] || die "$failed of $count shards of the reading in $name failed: not kept (logs under $work)"
   else
     count="$(python3 "$HERE/production_exam.py" batches "$pages" "$work/pages")"
@@ -290,6 +303,7 @@ case "$command" in
   read-one) read_one "$@" ;;
   pages-of-side) pages_of_side "$@" ;;
   old-walk-project) old_walk_project "$@" ;;
+  copies-that-fit) copies_that_fit "$@" ;;
   scored-sides) scored_sides "$@" ;;
   scope-args) answer="$(sized)"; scope_args "${answer% *}" ;;
   score) exec_in_pass_scope "" sh "$0" in-scope-score "$@" ;;

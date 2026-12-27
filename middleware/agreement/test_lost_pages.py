@@ -79,6 +79,19 @@ class LostPages(unittest.TestCase):
         status, _, _ = figure(self.root, [('r', scored_round(self.root, 'r', {A: ALL, B: ['comparable', 'other page state', 'served by different code']}))])
         self.assertEqual(status, 0)
 
+    def test_a_page_over_its_memory_limit_in_one_build_alone_is_a_lost_page_and_is_printed_by_name_for_each_build(self):
+        over = ['comparable', dl.lost_pages.OVER_MEMORY, 'comparable']
+        status, text, saved = figure(self.root, [('r', scored_round(self.root, 'r', {A: ALL, B: over}))])
+        self.assertEqual((status, saved['met'], [row['address'] for row in saved['lostPages']]), (dl.LOST_PAGE_EXIT, False, [PAGES[1]]))
+        self.assertIn(f'Pages not read, over its memory limit (no unit of them is agreed or missed):\n  {B} {READING}: 18609 (not read, over its memory limit)', text)
+        self.assertEqual([(row['build'], row['address']) for row in saved['overMemoryPages']], [(B, PAGES[1])])
+
+    def test_a_page_over_its_memory_limit_in_every_build_is_still_printed(self):
+        over = ['comparable', dl.lost_pages.OVER_MEMORY, 'comparable']
+        status, text, saved = figure(self.root, [('r', scored_round(self.root, 'r', {A: over, B: over}))])
+        self.assertEqual((status, saved['lostPages'], len(saved['overMemoryPages'])), (0, [], 2))
+        self.assertIn(f'  {A} {READING}: 18609 (not read, over its memory limit)', text)
+
     def test_a_round_without_the_file_reads_as_before(self):
         scored = scored_round(self.root, 'r', {A: ALL, B: ONE_LOST})
         os.remove(os.path.join(scored, STATUS_FILE))

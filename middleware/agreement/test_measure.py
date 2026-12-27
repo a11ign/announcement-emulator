@@ -204,6 +204,26 @@ class Measure(unittest.TestCase):
         rows, status = measure.measure(*args, tolerate_census=True)
         self.assertEqual(status[a]['status'], 'comparable'); self.assertTrue(rows)
 
+    def test_a_page_over_its_memory_limit_is_not_read_whatever_speech_it_left_and_every_unit_of_it_counts_against_coverage(self):
+        a = 'https://x.test/p'
+        fleet = {measure.slug(a): [fleet_record(), fleet_record()]}
+        read, _ = measure.measure([a], fleet, [{a: prediction()}, {a: prediction()}])
+        units = [(r['channel'], r['i']) for r in read if r['kind'] in measure.sweep_plans.UNIT_KINDS]
+        for runs in ([{a: prediction()}, {a: prediction()}], [{}, {}]):      # all of its speech, and none
+            rows, status = measure.measure([a], fleet, runs, over_limit={a: {'mb': 2304}})
+            self.assertEqual((status[a]['status'], status[a]['limitMb']), ('not read, over its memory limit', 2304))
+            self.assertEqual(sorted((r['channel'], r['i']) for r in rows), sorted(units))
+            self.assertEqual({(r['kind'], r['ok'], r['predicted']) for r in rows}, {('over-memory', False, None)})
+        self.assertEqual(measure.sweep_plans.figure({'rows': rows}, every_unit=True), (0, len(units)))
+
+    def test_the_pages_over_their_limit_are_read_from_the_memory_reports_of_a_playwright_report(self):
+        def spec(address, memory):
+            body = base64.b64encode(json.dumps(memory).encode()).decode()
+            return {'title': f'keyboard walk of {address}', 'tests': [{'results': [{'attachments': [{'name': 'test-memory.json', 'body': body}]}]}]}
+        report = {'suites': [{'suites': [{'specs': [spec('https://over/', {'overLimit': {'mb': 2304}}), spec('https://within/', {'peak': {}}),
+                                                    {'title': 'keyboard walk of https://never-ran/', 'tests': [{'results': []}]}]}]}]}
+        self.assertEqual(measure.over_limit_pages(report), {'https://over/': {'mb': 2304}})
+
     def test_a_page_with_no_fleet_reading_is_listed(self):
         a = 'https://x.test/p'
         self.assertEqual(measure.measure([a], {}, [{a: prediction()}])[1][a]['status'], 'no fleet reading')
