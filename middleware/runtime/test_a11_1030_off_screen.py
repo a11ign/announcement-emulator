@@ -217,7 +217,9 @@ const PAGES = JSON.parse(require('fs').readFileSync(0, 'utf8')), STYLES = JSON.p
     const session = await context.newCDPSession(page);
     const ax = await session.send('Accessibility.getFullAXTree'), dom = await session.send('DOMSnapshot.captureSnapshot', {computedStyles: STYLES}), metrics = await session.send('Page.getLayoutMetrics');
     const state = await session.send('Runtime.evaluate', {expression: PAGE_JS, returnByValue: true});
-    out[name] = {dump: await tree.first().textContent(), ax: ax.nodes, dom, viewport: metrics.cssVisualViewport, page: JSON.parse(state.result.value)};
+    const frames = {}, under = async each => { for (const child of each.childFrames || []) { frames[child.frame.id] = (await session.send('Accessibility.getFullAXTree', {frameId: child.frame.id})).nodes; await under(child); } };
+    await under((await session.send('Page.getFrameTree')).frameTree);
+    out[name] = {frames, dump: await tree.first().textContent(), ax: ax.nodes, dom, viewport: metrics.cssVisualViewport, page: JSON.parse(state.result.value)};
   }
   await browser.close();
   console.log(JSON.stringify(out));
@@ -245,7 +247,7 @@ def chromiums(dump):
 
 
 def foresays(page):
-    tree = axtree.Converter().convert({'ax': page['ax'], 'dom': page['dom'], 'viewport': page['viewport'], 'page': page['page'], 'frames': {}, 'listeners': []})
+    tree = axtree.Converter().convert({'ax': page['ax'], 'dom': page['dom'], 'viewport': page['viewport'], 'page': page['page'], 'frames': page['frames'], 'listeners': []})
     return {n['name']: bool(n['state'].get('offscreen')) for n in tree['nodes'] if n['role'] in ('link', 'button') and n.get('name')}
 
 
@@ -279,12 +281,19 @@ RULE_PAGES = {
     'carousel': BARE + SLIDES,
     'nosize': BARE + anchor('none', 'display:block;width:0;height:0;overflow:hidden') + anchor('emptyinline', inner='') + anchor('flat', 'display:block;width:100px;height:0') + anchor('thin', 'display:block;width:0;height:20px')
               + anchor('around', 'display:block;width:0;height:0', IMAGE) + anchor('aroundout', 'display:block;width:0;height:0;position:absolute;left:-500px;top:10px', IMAGE)
+              + anchor('contentswrap', 'display:block;width:0;height:0', f'<span style="display:contents">{IMAGE}</span>') + anchor('picturewrap', 'display:block;width:0;height:0', f'<picture>{IMAGE}</picture>')
+              + anchor('hiddenchild', 'display:block;width:0;height:0', '<img style="visibility:hidden;width:30px;height:30px">') + anchor('ariachild', 'display:block;width:0;height:0', '<span aria-hidden="true" style="display:block;width:30px;height:30px">x</span>')
               + held_in('flatpast', 'left:200px;top:0;height:0') + held_in('flattop', 'left:10px;top:0;height:0') + held_in('flatmiddle', 'left:10px;top:10px;height:0'),
     'points': '<body style="margin:0;height:3000px">' + ''.join(dot(name, style) for name, style in [('leftedge', 'left:0;top:100px'), ('pointinside', 'left:10px;top:100px'), ('topedge', 'left:100px;top:0'),
                                                                                                        ('corner', 'left:0;top:0'), ('pointbelow', 'left:10px;top:900px')])
               + div('position:relative;height:0;top:200px', dot('inrow', 'position:static')),
     'floats': '<body style="margin:0;height:3000px">' + div('position:absolute;top:2000px;left:0;width:800px',
               '<a href="#f" aria-label="roundfloats"><div><figure style="float:right;width:200px;height:100px;margin:0"></figure><h2 style="float:left;margin:0">x</h2></div></a>'),
+    'frames': '<body style="margin:0;height:3000px">' + ''.join(f'<iframe style="position:absolute;border:0;width:300px;height:100px;{style}" srcdoc="<body style=\'margin:0;height:600px\'>'
+              f'<a href=#a style=\'display:block;height:20px\' aria-label={name}>x</a><a href=#b style=\'position:absolute;top:300px\' aria-label={name}-below>y</a>"></iframe>'
+              for name, style in [('framein', 'top:10px;left:10px'), ('frameoutside', 'top:2000px;left:10px'), ('frameleft', 'top:200px;left:-400px')]),
+    'framedslide': BARE + '<iframe style="border:0;width:600px;height:200px" srcdoc="<body style=\'margin:0\'><div style=\'overflow:hidden;width:300px;height:100px\'><a href=#s style=\'display:block;width:300px;height:0\' aria-label=framedflat></a></div>"></iframe>',
+    'smooth': '<body style="margin:0;height:3000px"><style>html{scroll-behavior:smooth}</style>' + placed('absolute', [('smoothin', 'top:10px;left:10px'), ('smoothbelow', 'top:2000px;left:10px')]),
     'nested': BARE + div('position:relative;overflow:hidden;width:200px;height:100px', div('position:absolute;left:300px;top:0;width:100px;height:50px;overflow:hidden', anchor('nestout', 'display:block')))
               + div('position:relative;overflow:hidden;width:200px;height:100px', div('position:absolute;left:100px;top:0;width:300px;height:50px',
                     anchor('nestpast', SIZED + 'position:absolute;left:150px;top:0') + anchor('nestin', SIZED + 'position:absolute;left:0;top:0')))
@@ -313,6 +322,8 @@ class ChromiumSaysTheSame(unittest.TestCase):
     def test_a_box_with_no_width_or_height(self): self.assertFalse(all(self.same('nosize').values()))
     def test_a_point_at_and_off_the_edges(self): self.assertFalse(all(self.same('points').values()))
     def test_a_link_round_floats(self): self.same('floats')
+    def test_a_frame_in_the_window_and_outside_it(self): self.assertFalse(all(self.same('frames').values()))
+    def test_a_page_that_scrolls_smoothly(self): self.assertFalse(all(self.same('smooth').values()))
     def test_boxes_in_boxes(self): self.assertFalse(all(self.same('nested').values()))
 
 

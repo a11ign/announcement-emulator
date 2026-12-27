@@ -106,6 +106,7 @@ class Dom:
         self.by_backend = {}; self.frame_of_owner = {}      # frame_of_owner: the backend id of an iframe element -> the id of the frame it holds
         self.elements = []      # the backend ids of the main document's elements in document order, as the page's `querySelectorAll('*')` lists them: not the pseudo-elements, and none in a shadow tree (the numbers cdp.py's probe gives)
         self.shadowed = False      # whether the page has a shadow tree (the numbers above do not hold for it)
+        owners = {}      # the number of a frame's document -> the backend id of the element that holds it
         for number, doc in enumerate(snapshot['documents']):
             nodes = doc['nodes']
             layout = {}
@@ -126,7 +127,10 @@ class Dom:
                         'clickable': i in clickable and (tag not in NATIVE_CLICK_TAGS or backend in listeners)}      # the page's own click listener, which is what makes a node `click`
                 if number == 0: info['seq'] = i      # where the node is in the main document, which the snapshot lists in document order: what a node the browser's tree leaves out is placed by (`Converter.top_links`)
                 if kinds[i] == 3 and i < len(node_values): info['text'] = s(node_values[i]) or ''
-                if i in contents: self.frame_of_owner[backend] = snapshot['documents'][contents[i]].get('frameId') and strings[snapshot['documents'][contents[i]]['frameId']]
+                if i in contents:
+                    self.frame_of_owner[backend] = snapshot['documents'][contents[i]].get('frameId') and strings[snapshot['documents'][contents[i]]['frameId']]
+                    owners[contents[i]] = backend
+                if number in owners: info['frame'] = (owners[number], doc.get('scrollOffsetX', 0), doc.get('scrollOffsetY', 0))      # the frame element it is in, and how far that frame's document is scrolled
                 row = layout.get(i)
                 if row is not None:
                     values = [s(x) for x in doc['layout']['styles'][row]]
