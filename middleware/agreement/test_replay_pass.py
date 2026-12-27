@@ -2,15 +2,23 @@
 
 A11-646: the parts of a replay pass that are not NVDA and not a browser: what the capture side is and when a replay is refused, which recording is which worker's, how a replayed pass is built from its replays, and the
 equality check that says whether a replay is the same measure as a reading. The report that is made again from records is tested where it is written (replay_report.test.ts)."""
-import contextlib, gzip, io, json, os, subprocess, sys, tempfile, unittest
+import contextlib, gzip, io, json, os, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bundle_store
 import replay_pass as rp
 import only_pages as op
 import test_only_pages as top
 
 BUILD = '160.0.8195.19'
+BUNDLE_OF_ONE = bundle_store.tree_hash({'VERSION': bundle_store.hashlib.sha256(b'one').hexdigest()})
+
+
+def setUpModule():
+    """`replay_command` takes each bundle into the store of bundle_store.py: not into this host's."""
+    home = tempfile.TemporaryDirectory(); unittest.addModuleCleanup(home.cleanup)
+    env = mock.patch.dict(os.environ, {'HOME': home.name}); env.start(); unittest.addModuleCleanup(env.stop)
 
 
 def write(path, text=''):
@@ -270,7 +278,7 @@ class Replayed(unittest.TestCase):
         recording(f'{batch}/recording-11.jsonl.gz', 5000); records_of(f'{batch}/records-0.json', 5000)
         write_json(os.path.join(readings, BUILD, 'times.json'), {'reading': 'devtools-linux', 'startedAt': 'then'})
         write_json(os.path.join(readings, rp.RECORDINGS), {'commit': 'abc', 'capture': 'c', 'captureFiles': {}, 'bind': bind, 'builds': {BUILD: {'playwright': '1.66.0', 'batches': ['pages-000']}}})
-        os.makedirs(os.path.join(d, 'home', 'cache', BUILD, '0.0.0-linux-x64'))
+        write(os.path.join(d, 'home', 'cache', BUILD, '0.0.0-linux-x64', 'VERSION'), 'one')
         return readings
 
     def run_replay(self, d, bind):
@@ -287,8 +295,28 @@ class Replayed(unittest.TestCase):
 
     def test_each_recording_is_replayed_with_the_bundle_of_its_build_and_its_records_and_totals_are_laid_beside_the_live_ones(self):
         with tempfile.TemporaryDirectory() as d: out, calls = self.run_replay(d, '')
-        self.assertIn(('0.0.0-linux-x64', 'recording-11.jsonl.gz'), calls)
+        self.assertIn((BUNDLE_OF_ONE, 'recording-11.jsonl.gz'), calls)      # the entry of bundle_store.py, named by the bundle's hash
         self.assertIn(('rebuilt', ['records-0.json', 'replay-0.json', 'stats-0.json']), calls)
+
+    def test_a_bundle_re_installed_after_the_first_replay_started_is_not_what_the_rest_run_with(self):
+        with tempfile.TemporaryDirectory() as d:
+            readings = self.recorded(d, ''); batch = os.path.join(readings, BUILD, 'batches', 'pages-000')
+            recording(f'{batch}/recording-12.jsonl.gz', 6000); records_of(f'{batch}/records-1.json', 6000)
+            bundle = os.path.join(d, 'home', 'cache', BUILD, '0.0.0-linux-x64')
+            def install(said):
+                shutil.rmtree(bundle, ignore_errors=True)
+                python = write(os.path.join(bundle, 'python', 'bin', 'python3'), f'#!{sys.executable}\nimport json, sys\nwith open(sys.argv[-1], "w") as f: json.dump({{"records": [], "stats": {{"bundle": "{said}"}}}}, f)\n')
+                os.chmod(python, 0o755)
+            install('first')
+            real, started, told = rp.replay_one, [], []
+            def replay_one(*args):
+                if started: install('second')
+                started.append(args); return real(*args)
+            def rebuild_batch(batch, folder, to):
+                told.extend(rp.loop.load(os.path.join(folder, f'stats-{worker}.json'))['bundle'] for worker in (0, 1))
+                write_json(os.path.join(to, 'report.json'), {'suites': []}); write_json(os.path.join(to, 'run.json'), {'workers': []})
+            with mock.patch.object(rp, 'replay_one', replay_one), mock.patch.object(rp, 'rebuild_batch', rebuild_batch): rp.replay_command(readings, os.path.join(d, 'out'), 1)
+        self.assertEqual(told, ['first', 'first'])
 
     def test_the_replayed_reading_has_a_report_a_run_and_the_times_of_the_live_one(self):
         with tempfile.TemporaryDirectory() as d:
@@ -447,7 +475,7 @@ class ARecordedPass(top.Made):
         self.predicted = predicted or {}
         self.workers_of = {}
         for build in (top.A, top.B):
-            os.makedirs(os.path.join(self.root, 'dev-home', 'cache', build, '0.0.0-linux-x64'))
+            write(os.path.join(self.root, 'dev-home', 'cache', build, '0.0.0-linux-x64', 'VERSION'), build)
             said = {}
             for n, workers in enumerate((per_build or {}).get(build, layout)):
                 batch = os.path.join(readings, build, 'batches', f'pages-{n:03}')

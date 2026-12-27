@@ -20,7 +20,7 @@ A recording used to hold what the browser's side told the runtime. That is not a
 
 1. refuses when the capture side is not the recordings';
 2. pairs each recording with the worker whose `records-<i>.json` has the `start` record of the tree source at the time the recording was first told the browser was reached (one to one, or it stops);
-3. replays each recording with the bundle's own Python and NVDA (`$DEV_LOOP_HOME/cache/<build>`) and this working tree's `runtime/replay.py`, in parallel (A11-989). They start in the order of the work the recording's own run did (`speechMs` plus its `sweepMs`, from the batch's `run.json`), the most first; one with no such figure goes first, the larger file before the smaller. It runs under `agent-org budget run`, `$ATOMAUT_BUDGET_JOBS` at a time, or where there is no `agent-org` under `atomaut budget run --elastic`: it then asks `atomaut budget share` how many may be under way (before the first, after each ends, and each minute while some wait), so that cores come back as recordings run out, and keeps 2 for the scoring. `<out>/replay-work/lease.json` keeps the width it started with, each ask (seconds since the start, under way, left, answer) and the mean number under way, which is what its time is kept against. Outside a lease the width stays what it started with;
+3. replays each recording with the bundle's own Python and NVDA (the bundle of `$DEV_LOOP_HOME/cache/<build>`, run from its copy in the store of bundles, below) and this working tree's `runtime/replay.py`, in parallel (A11-989). They start in the order of the work the recording's own run did (`speechMs` plus its `sweepMs`, from the batch's `run.json`), the most first; one with no such figure goes first, the larger file before the smaller. It runs under `agent-org budget run`, `$ATOMAUT_BUDGET_JOBS` at a time, or where there is no `agent-org` under `atomaut budget run --elastic`: it then asks `atomaut budget share` how many may be under way (before the first, after each ends, and each minute while some wait), so that cores come back as recordings run out, and keeps 2 for the scoring. `<out>/replay-work/lease.json` keeps the width it started with, each ask (seconds since the start, under way, left, answer) and the mean number under way, which is what its time is kept against. Outside a lease the width stays what it started with;
 4. makes each batch's `report.json` and `run.json` again with `replay_report.mjs`, which takes the windows of the tests from the live batch report and the output of each test from the replayed records with the package's own `src/format.ts` (`assign`, `describe`, `attachments`), so the reading is written by the code a live reading is written by; joins the batches (`dev_loop.py merge`);
 5. scores that reading as any is scored, `dev_loop.sh <out> --score-only <readings> devtools-linux`, and marks `pass.json` as a replay (`"replay": true`, the recordings, the seconds of the replay and of the scoring).
 
@@ -62,13 +62,30 @@ This is how a base is compared with a change over recordings. No worker writes a
 
 **What an answer is kept by**: every file of `middleware/runtime/`, `emu/`, `q2/` and `q3/` but `test_*.py` and what Python compiled; every file of the build's bundle; the recording; the options of `replay.py`; the sweep plans file; and a format number in the script. The replay runs from a copy of exactly those files of the tree, so a folder left out of the key fails the replay instead of giving an old answer. The caller's `AE_*`, `EMU_*` and `ANNOUNCEMENT_EMULATOR_*` variables are removed. Measured durations (`ms`, `speechMs`, `sweepMs`) are zeroed.
 
-**Never remembered**: a replay that failed, one where a walk was ended by the real clock (`"deadline"`), one that lost a sweep (`stats.failedSweeps`, a sweeper `error` record or a planned sweep's `error`), and one whose bundle or recording changed while it was replayed (that one counts as failed). A `same` on a line that says a sweep failed does not cover that sweep. A recording without the runtime's own clock (no `meta` row) is refused: it does not replay twice the same.
+**Never remembered**: a replay that failed, one where a walk was ended by the real clock (`"deadline"`), one that lost a sweep (`stats.failedSweeps`, a sweeper `error` record or a planned sweep's `error`), and one whose stored bundle or recording changed while it was replayed (that one counts as failed). A reading in the home changes neither: the bundle a replay runs with is in the store of bundles (below). A `same` on a line that says a sweep failed does not cover that sweep. A recording without the runtime's own clock (no `meta` row) is refused: it does not replay twice the same.
 
-**Where**: `~/.local/share/a11ign/replay-answers/`, readable by its owner alone, never committed (the answers hold third parties' words). Above 2 GB the least recently used are removed. A failed replay's full text is in `<key>.error.txt` there.
+**Where**: `~/.local/share/a11ign/replay-answers/`, readable by its owner alone, never committed (the answers hold third parties' words). Above 2 GB the least recently used are removed. A failed replay's full text is in `<key>.error.txt` there. The bundles are beside it (below).
 
 **What `same` does not say**: nothing about the browser's side (`cdp.py`, `axtree.py` and the rest of the capture side), which a replay does not run.
 
 **The second server is not used.** As checked on `agents` on 2026-12-26, this host has no way to run a command on `ai-server`: the name does not resolve, it is not in the host's tailnet list, there is no `~/.ssh/config`, and the only private key is the fleet's. What is missing is a login from `agents` to `ai-server` limited to one command (a replay under that host's `atomaut budget`), and a place there for the bundles and the recordings. Access is a person's decision, and nothing was added.
+
+## A replay runs from a bundle of its own (A11-1032)
+
+`dev_loop.sh` deletes and re-installs the bundle of its home as a reading starts, and other runs replay from that home. So `compare_replays.py` and `replay_pass.py` take each build's bundle, as they start, into a store that all runs share, and use that copy to the end (`agreement/bundle_store.py`).
+
+* **Where**: `~/.local/share/a11ign/replay-bundles/<hash>/`, a plain copy, readable by its owner alone. `<hash>` is the bundle's hash, the one an answer's key already had, so remembered answers stay valid. A build under way (`build.unfinished` in the home) is waited for, up to 120 seconds, where the bundle is missing or changing.
+* **Size**: at the end of each run of either tool, the least recently used entries are removed until the store holds no more than 2 GB (about 36 bundles). An entry that a run is using is never removed, even if the store then stays above the limit: each run holds a shared `flock` on `locks/<hash>`, which the kernel lets go however the run ends.
+* An entry that no longer matches its name is copied again, or, while another run holds it, refused by name.
+
+## Which home a ticket may read in (A11-1032)
+
+From a ticket's worktree (a checkout under a folder named `A11-<n>` or `run-t-A11-<n>`), `dev_loop.sh` refuses, by name, a home of another ticket and a home of the Owner, before it waits for a turn, asks for a lease or builds, and says which home to use (`agreement/loop_home.py`).
+
+* **Another ticket's**: a folder in the home's real path names another ticket (`dev-loop-a11-<m>`, `a11-<m>`, `run-t-a11-<m>`).
+* **The Owner's**: `~/.local/share/a11ign/dev-loop` (also the default when `DEV_LOOP_HOME` is unset) and `~/.local/share/a11ign/dev-loop-<anything that names no ticket>`. `--no-build` is refused there too.
+* Any other home is read, as is every home from a checkout that is no ticket's. `--score-only` installs nothing and is not checked.
+* `next_batch.py start` runs `dev_loop.sh`, so from a ticket's worktree it is refused the same way: the ticket names its own `DEV_LOOP_HOME`, or the Owner runs it from the Owner's clone.
 
 ## The proof
 
