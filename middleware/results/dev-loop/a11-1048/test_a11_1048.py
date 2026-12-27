@@ -4,7 +4,7 @@ import pathlib, sys, unittest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from check_rules import faults
-from count_misses import rule_of
+from count_misses import rule_of, table
 
 TABLE = (HERE.parents[2] / 'docs' / 'rules.md').read_text(encoding='utf-8')
 
@@ -33,6 +33,13 @@ class RuleOfAMiss(unittest.TestCase):
     def test_the_same_words(self):
         self.assertEqual(rule_of(unit('A, link, focused', 'A, focused, link')), 'stop-states')
         self.assertEqual(rule_of(unit('A, link', 'A, link')), 'no rule found')
+
+
+class TableOfCounts(unittest.TestCase):
+    def test_units_and_pages_of_each_rule_most_units_first_and_every_miss(self):
+        a, b = ('owner', '160'), ('exam', '160')
+        counts = {'name': {a: [(1, 'stops')]}, 'off-screen': {a: [(2, 'stops'), (2, 'links')], b: [(3, 'stops')]}}
+        self.assertEqual(table(counts, [a, b]).splitlines()[2:], ['| off-screen | 2 on 1 | 1 on 1 |', '| name | 1 on 1 | 0 |', '| all | 3 on 2 | 1 on 1 |'])
 
 
 class CheckOfTheTable(unittest.TestCase):

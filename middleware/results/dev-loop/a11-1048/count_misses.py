@@ -17,7 +17,7 @@ WORDS = (      # the rule that decides a word of NVDA's, first match first; a pa
     ('list-count', r'(list )?with \d+ items?|list'),
     ('heading-level', r'heading|level \d+'),
     ('stop-told', r'document|frame'),
-    ('stop-states', r'focused|collapsed|expanded|(not )?(checked|pressed|selected)|half checked|has pop up|sub ?menu|required|invalid entry|selected|multi line|busy|current( \w+)?|sorted( \w+)?'),
+    ('stop-states', r'focused|collapsed|expanded|(not )?(checked|pressed|selected)|half checked|has pop up|sub ?menu|required|invalid entry|multi line|busy|current( \w+)?|sorted( \w+)?'),
     ('role', r'link|button|toggle button|menu button|graphic|edit|combo box|check box|radio button|tab|tab control|menu item|menu|grouping|table|article|figure|slider|switch|search'),
 )
 
@@ -45,24 +45,28 @@ def misses(path):
             if row['in_figure'] and row['verdict'] != 'agree': yield row
 
 
-def main(args):
-    counts, columns = collections.defaultdict(lambda: collections.defaultdict(list)), []
+def tally(args):
+    """The missed units by rule and column (a pass and a Chromium build), and the columns."""
+    counts = collections.defaultdict(lambda: collections.defaultdict(list))
     for arg in args:
         name, path = arg.split('=', 1)
-        for row in misses(path):
-            column = (name, row['build'].split('.')[0])
-            if column not in columns: columns.append(column)
-            counts[rule_of(row)][column].append((row['port'], row['channel']))
-    columns.sort()
-    print('| Rule | ' + ' | '.join(f'{name}, Chromium {build}' for name, build in columns) + ' |')
-    print('| --- |' + ' --- |' * len(columns))
-    total = lambda rule: sum(len(units) for units in counts[rule].values())
-    for rule in sorted(counts, key=lambda rule: (-total(rule), rule)):
-        cells = [counts[rule].get(column, []) for column in columns]
-        print(f'| {rule} | ' + ' | '.join(f'{len(units)} on {len({port for port, _ in units})}' if units else '0' for units in cells) + ' |')
-    print('| all | ' + ' | '.join(f'{sum(len(counts[r].get(c, [])) for r in counts)} on {len({p for r in counts for p, _ in counts[r].get(c, [])})}' for c in columns) + ' |')
+        for row in misses(path): counts[rule_of(row)][name, row['build'].split('.')[0]].append((row['port'], row['channel']))
+    return counts, sorted({column for by_column in counts.values() for column in by_column})
+
+
+def cell(units):
+    return f'{len(units)} on {len({port for port, _ in units})}' if units else '0'
+
+
+def table(counts, columns):
+    """The rules with most missed units first, then every miss of each column."""
+    def line(label, units_by_column): return f'| {label} | ' + ' | '.join(cell(units_by_column.get(column, [])) for column in columns) + ' |'
+    ordered = sorted(counts, key=lambda rule: (-sum(map(len, counts[rule].values())), rule))
+    every = {column: [unit for rule in counts for unit in counts[rule].get(column, [])] for column in columns}
+    head = ['| Rule | ' + ' | '.join(f'{name}, Chromium {build}' for name, build in columns) + ' |', '| --- |' + ' --- |' * len(columns)]
+    return '\n'.join(head + [line(rule, counts[rule]) for rule in ordered] + [line('all', every)])
 
 
 if __name__ == '__main__':
     if len(sys.argv) < 2: sys.exit(__doc__)
-    main(sys.argv[1:])
+    print(table(*tally(sys.argv[1:])))
