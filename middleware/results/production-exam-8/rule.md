@@ -13,8 +13,8 @@ tuning of any kind is made on these pages, and no Foresay, scorer or worker chan
    `freeze-readings.json` with the time and pushed before the first reading. That commit is Foresay and the scorer, for both builds, and does not change afterwards.
 3. **The pages stay unseen until step 2 is published.** Nobody opens Foresay's output on them, tunes to them or adds them to the development set.
 4. **60 frozen pages: the first 44 are the exam and the next 16 are the reserves**, used in their listed order.
-5. **Capture:** one job, all 60 pages, two passes, on boxes `a11y-worker-6` to `a11y-worker-13` and `a11y-worker-15` by name (boxes 2 to 5 stay off; 14 and 16 are left out from the start, by A11-1031's Decision of 2026-12-27, since other tickets'
-   checks put a trial release of the worker on them; this line was changed after the rule's first push and before the first capture), labelled `A11-1031-no-worker-or-Edge-change`: nobody changes the boxes' worker or Edge while it runs. A box that
+5. **Capture:** one job, all 60 pages, two passes, on boxes `a11y-worker-6`, `a11y-worker-8` to `a11y-worker-13` and `a11y-worker-15` by name (boxes 2 to 5 stay off; 7, 14 and 16 are left out from the start, by A11-1031's Decisions of 2026-12-27, since other
+   tickets' checks have other software on them; this line was changed after the rule's first push and before the first capture), labelled `A11-1031-no-worker-or-Edge-change`: nobody changes the boxes' worker or Edge while it runs. A box that
    differs from control's manifest, or is on another ticket's trial, is left out, and `boxes.md` says so. Every record of both passes and both jobs carries one worker code and one Edge version, reads `guidepup`, NVDA 2026.3.2, window 1920x1080 and
    `devicePixelRatio` 1. A capture that differs is treated as a failed one. A box found on another worker version than
    production has all its captures thrown away and made again on the exam's other boxes: they are never counted, and this does not use up a page's one second attempt.
