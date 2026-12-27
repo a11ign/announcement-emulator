@@ -58,6 +58,8 @@ class PageStates:
         if trigger != 'load' or behind_a_modal_dialog(snap): return snap
         dialog = self.dialog_read_from(page, snap)
         if dialog is not None: return dict(snap, rootedAt=dialog)
+        if page.at_top is not None and scrolled_to(snap) and ('hiddenLineBreaks' in snap or 'hiddenLineBreaks' in page.at_top):      # NVDA reports a landmark before it scrolls there: what was not rendered is as the tree read at the top has it
+            snap = dict(snap, hiddenLineBreaks=page.at_top.get('hiddenLineBreaks', []))
         low = page.low
         if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
         walked = with_what_scrolling_shows(with_swapped_buttons(snap, low), low, page.passed, page.at_top)
