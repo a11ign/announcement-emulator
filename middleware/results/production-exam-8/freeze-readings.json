@@ -1,0 +1,17 @@
+{
+ "foresayCommit": "5b8ba230ed70ee50fd9c4b0bf138a4ec9f1a3823",
+ "namedBy": "A11-1031's Decisions of 2026-12-27 (read on origin/main as it is when step 2 starts; it must hold #361): https://linear.app/a11ign/issue/A11-1031/choreagreement-exam-8-foresay-on-pages-it-has-never-seen",
+ "originMainAtNaming": "5b8ba230ed70ee50fd9c4b0bf138a4ec9f1a3823",
+ "holds": "#361 (A11-1027 step 1) and #362 (this exam's step 1)",
+ "readThrough": "this branch's worktree at the commit above: emu/, q3/, pins.env and middleware/{runtime,src,bundle,sample-suite} are identical to it",
+ "scorerCommit": "5b8ba230ed70ee50fd9c4b0bf138a4ec9f1a3823",
+ "freezeObjectsThatDiffer": [
+  "emu (tests and pinned_checkout.sh: A11-1017, merged after the freeze)",
+  "middleware/runtime (Foresay: predictor/read_again.py of A11-1027's #361, and tests of A11-1017, A11-1026 and A11-1027)",
+  "middleware/agreement/production_exam.py (exam-pages' writing after the capture; README.md, 'One change after the freeze')"
+ ],
+ "nvdaTag": "release-2026.3.2",
+ "namedAt": "2026-12-27T04:09:22Z",
+ "captureFinishedBefore": "2026-12-27T03:28:54Z (jobs fj-20261227T014317Z-319f7c and fj-20261227T032055Z-1ca68e)",
+ "firstReadingStartsAfter": "2026-12-27T04:09:22Z"
+}
