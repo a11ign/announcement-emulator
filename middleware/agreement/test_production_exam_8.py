@@ -60,11 +60,13 @@ class NothingAPageSaidIsCommitted(unittest.TestCase):
             {'why': 'the frozen gate: the title is \'Secret\', live \'Other secret\''},
             {'why': 'differ between boxes: (\'http://capture-host:19040/\', \'Secret\') and (\'x\', \'y\')'},
             {'why': 'the frozen gate: opened a dialog: alert \'Secret\' after 1 s'},
+            {'why': 'a bot check: the title is "Secret"'},
             {'why': 'not opened: http://10.0.0.9:19040/ timed out'}]}
         self.assertEqual(pe.unquoted(found, '10.0.0.9'), {'sample': [{'address': 'http://capture-host:19040/', 'order': 3}], 'rejected': [
             {'why': 'the frozen gate: the title is not the live one'},
             {'why': 'differ between boxes: the address or the title'},
             {'why': 'the frozen gate: opened a dialog'},
+            {'why': 'a bot check: its title'},
             {'why': 'not opened: http://capture-host:19040/ timed out'}]})
 
     def test_exam_8s_exam_pages_files_quote_no_title_and_exam_7s_still_do(self):

@@ -87,7 +87,8 @@ UNQUOTED = ('production-exam-8',)
 # a reason that quotes a page, as it starts -> what is committed of it
 QUOTING = (('differ between boxes: ', 'differ between boxes: the address or the title'),
            ('the frozen gate: the title is ', 'the frozen gate: the title is not the live one'),
-           ('the frozen gate: opened a dialog: ', 'the frozen gate: opened a dialog'))
+           ('the frozen gate: opened a dialog: ', 'the frozen gate: opened a dialog'),
+           ('a bot check: the title is ', 'a bot check: its title'))
 
 
 def unquoted(value, server):
