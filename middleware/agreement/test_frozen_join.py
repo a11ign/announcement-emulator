@@ -175,7 +175,7 @@ class PagesAtOnce(fixtures.Base):
             const saved = { done: { address: "done", url: "u/done", peakMb: 50 } };
             let kept = 0;
             const pages = ["done", "slow", "stuck", "new"].map((name) => ({ address: name, url: `u/${name}` }));
-            const found = await readPages(pages, saved, async (url) => { asked.push(url); return answers[url].shift(); }, () => { kept += 1; }, 2);
+            const found = await readPages(pages, saved, { read: async (url) => { asked.push(url); return answers[url].shift(); }, keep: () => { kept += 1; } }, 2);
             console.log(JSON.stringify({ asked, kept, found }));''')
         self.assertEqual(found['asked'], ['u/slow', 'u/stuck', 'u/new', 'u/slow', 'u/stuck'])
         self.assertEqual(found['kept'], 5)

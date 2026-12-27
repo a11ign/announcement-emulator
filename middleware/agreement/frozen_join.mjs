@@ -152,8 +152,8 @@ async function readAlone(chromium, url, memoryLimitMb) {
 
 const walkDidNotEnd = (reading) => /^the walk had not ended/.test(reading.error ?? "");
 
-/** A reading of each of `pages`, in their order. `saved` holds those an earlier run ended with, by address; `read(url)` reads one, and `keep(saved)` is called as each ends. */
-export async function readPages(pages, saved, read, keep, atOnce = pagesAtOnce()) {
+/** A reading of each of `pages`, in their order. `saved` holds those an earlier run ended with, by address; `read(url)` reads one page, and `keep(saved)` is called as each ends. */
+export async function readPages(pages, saved, { read, keep }, atOnce = pagesAtOnce()) {
   const take = async ({ address, url }, again = {}) => {
     saved[address] = { address, url, ...again, ...await read(url) };
     keep(saved);
@@ -169,7 +169,7 @@ async function main([input, out, flag, limit]) {
   const { chromium } = createRequire(path.join(process.cwd(), "/"))("@playwright/test");
   const saved = Object.fromEntries((savedAnswers(out, input).pages ?? []).map((reading) => [reading.address, reading]));
   const keep = (answers) => saveAnswers(out, { pages: Object.values(answers) });
-  const pages = await readPages(JSON.parse(readFileSync(input, "utf8")).pages, saved, (url) => readAlone(chromium, url, Number(limit)), keep);
+  const pages = await readPages(JSON.parse(readFileSync(input, "utf8")).pages, saved, { read: (url) => readAlone(chromium, url, Number(limit)), keep });
   saveAnswers(out, { pages });
 }
 
