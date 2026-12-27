@@ -151,6 +151,12 @@ class Turn(Holders):
             with self.subTest(copies=copies, pages=pages):
                 self.assertEqual(self.sizes(self.turn('true', pages=pages, DEV_LOOP_COPIES=copies)), asked)
 
+    def test_a_reading_inside_the_turn_its_caller_holds_leases_all_it_asks_for_and_waits_for_nothing(self):
+        for lock in (self.lock, self.second()):
+            f = open(lock, 'a'); self.addCleanup(f.close)
+            fcntl.flock(f, fcntl.LOCK_EX)
+        self.assertEqual(self.sizes(self.only(DEV_LOOP_COPIES='12', DEV_LOOP_TURN_HELD=str(os.getpid()))), ('7', '13312M'))
+
     def test_a_reading_with_dev_loop_copies_waits_to_be_alone(self):
         self.holding(how='written', shards=2)      # another reading would start beside this one
         done = self.run_it(self.only(DEV_LOOP_COPIES='8'))

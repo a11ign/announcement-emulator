@@ -1,10 +1,11 @@
 """A11-1057: the measurement of 8, 12 and 16 copies (capacity.py). The readings are stand-ins: no browser is started."""
-import contextlib, io, json, os, signal, sys, tempfile, time, unittest
+import contextlib, fcntl, io, json, os, signal, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import capacity      # noqa: E402
+import reading_turn      # noqa: E402
 
 GIB_KIB = 1024 * 1024
 TICKS = os.sysconf('SC_CLK_TCK')
@@ -15,8 +16,17 @@ def write(path, text):
     with open(path, 'w', encoding='utf-8') as f: f.write(text)
 
 
-def one(at, busy=0.0, available=20, cpu=0.0, io_wait=0.0):
-    return {'at': at, 'busy': busy, 'availableKib': int(available * GIB_KIB), 'cpuWait': cpu, 'ioWait': io_wait}
+def one(at, busy=0.0, available=20, cpu=0.0, io_wait=0.0, **more):
+    return {'at': at, 'busy': busy, 'availableKib': int(available * GIB_KIB), 'cpuWait': cpu, 'ioWait': io_wait, **more}
+
+
+def process(proc, pid, parent, words, ticks=0):
+    write(os.path.join(proc, str(pid), 'stat'), f'{pid} (a b) S {parent} ' + '0 ' * 9 + f'{ticks} 0 0 0 0 0\n')
+    write(os.path.join(proc, str(pid), 'cmdline'), words.replace(' ', '\0') + '\0')
+
+
+@contextlib.contextmanager
+def no_turn(): yield
 
 
 def records(folder, texts, port=18100):
@@ -27,14 +37,58 @@ def records(folder, texts, port=18100):
 
 
 class Host(unittest.TestCase):
-    def test_a_sample_is_the_busy_processor_time_the_memory_available_and_the_waits(self):
+    def test_a_sample_is_the_processor_the_memory_the_waits_the_load_and_the_drives_counts(self):
         with tempfile.TemporaryDirectory() as proc:
             write(os.path.join(proc, 'stat'), f'cpu  {TICKS} {TICKS} {TICKS} {90 * TICKS} {80 * TICKS} {TICKS} {TICKS} {TICKS} {70 * TICKS} 0\ncpu0 1 1 1 1 1 1 1 1 1 1\n')
             write(os.path.join(proc, 'meminfo'), 'MemTotal: 100 kB\nMemAvailable: 42 kB\n')
+            write(os.path.join(proc, 'loadavg'), '3.50 1.00 1.00 1/2 3\n')
+            write(os.path.join(proc, 'diskstats'), '   8 0 sda 1 2 3 4 5 6 7 8 9 10 11\n 252 0 dm-0 1 0 2 3 40 0 4096 500 0 600 700\n')
             write(os.path.join(proc, 'pressure', 'cpu'), 'some avg10=1.00 avg60=0.00 avg300=0.00 total=2500000\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=9000000\n')
-            write(os.path.join(proc, 'pressure', 'io'), 'some avg10=0.00 avg60=0.00 avg300=0.00 total=500000\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=9000000\n')
-            read = capacity.sample(proc)
-        self.assertEqual({k: v for k, v in read.items() if k != 'at'}, {'busy': 6.0, 'availableKib': 42, 'cpuWait': 2.5, 'ioWait': 0.5})
+            write(os.path.join(proc, 'pressure', 'io'), 'some avg10=0.00 avg60=0.00 avg300=0.00 total=500000\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=250000\n')
+            read = capacity.sample(proc, (252, 0))
+            no_drive = capacity.sample(proc, (1, 1))
+        self.assertEqual({k: v for k, v in read.items() if k != 'at'}, {'busy': 6.0, 'availableKib': 42, 'cpuWait': 2.5, 'ioWait': 0.5, 'ioFull': 0.25, 'load': 3.5, 'others': {}, 'writes': 40, 'writeMs': 500, 'writtenMib': 2.0, 'diskMs': 600})
+        self.assertNotIn('writes', no_drive)
+
+    def test_the_drive_figures_are_the_time_a_write_took_over_the_window_and_at_the_95th_percentile(self):
+        window = [one(0, load=2, ioFull=0, writes=0, writeMs=0, writtenMib=0, diskMs=0), one(5, load=4, ioFull=1, writes=10, writeMs=50, writtenMib=10, diskMs=2500),
+                  one(10, load=6, ioFull=2, writes=20, writeMs=2050, writtenMib=40, diskMs=5000), one(15, load=8, ioFull=3, writes=20, writeMs=2050, writtenMib=60, diskMs=7500)]
+        self.assertEqual(capacity.drive_figures(window), {'load': 5.0, 'ioFull': 0.2, 'writeMs': 102.5, 'writeMs95': 200.0, 'writeMibS': 4.0, 'diskBusy': 0.5})
+        self.assertEqual(capacity.drive_figures([one(0), one(5)]), {})
+        self.assertNotIn('writeMs', capacity.drive_figures(window[2:]))
+
+    def test_the_suites_and_readings_of_others_are_found_and_this_measurements_own_are_not(self):
+        with tempfile.TemporaryDirectory() as proc:
+            process(proc, 1, 0, '/sbin/init')
+            process(proc, 10, 1, 'zsh -c atomaut')
+            process(proc, 11, 10, 'python3 capacity.py run', ticks=900)
+            process(proc, 12, 11, 'sh /x/dev_loop.sh --in-scope', ticks=900)
+            process(proc, 20, 1, 'python3 -m unittest test_x', ticks=TICKS)
+            process(proc, 21, 20, 'chromium', ticks=2 * TICKS)
+            process(proc, 30, 1, '/usr/bin/node /y/node_modules/playwright/cli.js test', ticks=0)
+            process(proc, 31, 1, 'sh /z/dev_loop.sh out --only 1', ticks=0)
+            process(proc, 32, 1, 'python3 /z/reading_turn.py start x -- sh /z/dev_loop.sh out', ticks=0)
+            process(proc, 33, 1, '/usr/bin/claude Run python3 -m unittest', ticks=0)
+            process(proc, 34, 1, 'python3 frozen_pages.py serve', ticks=0)
+            found = capacity.others(proc, 11)
+        self.assertEqual(found, {'20': ['-m unittest', 3.0], '30': ['cli.js test', 0.0], '31': ['dev_loop.sh', 0.0]})
+
+    def test_what_overlapped_is_what_used_the_processor_between_two_samples(self):
+        samples = [one(0, others={'1': ['rstest', 50.0], '2': ['dev_loop.sh', 7.0]}), one(5, others={'1': ['rstest', 50.5], '2': ['dev_loop.sh', 7.0], '3': ['-m unittest', 2.0]})]
+        self.assertEqual(capacity.overlapping(samples), ['-m unittest'])
+        self.assertEqual(capacity.overlapping(samples[:1] + [one(5, others={'1': ['rstest', 51.0]})]), ['rstest'])
+
+    def test_the_host_is_waited_for_until_nothing_overlaps_it_and_not_past_the_time(self):
+        told = iter([({'overlapped': ['rstest']}, None), ({'overlapped': [], 'load': 1}, None)])
+        with mock.patch.object(capacity, 'host_before', lambda: next(told)), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(capacity.quiet_host(time.time() + 60), {'overlapped': [], 'load': 1})
+            self.assertIsNone(capacity.quiet_host(time.time() - 1))
+
+    def test_the_host_before_a_reading_is_watched_for_its_whole_time(self):
+        samples = iter([one(0), one(20, busy=20), one(30, busy=30)])
+        with mock.patch.object(capacity, 'sample', lambda: next(samples)), mock.patch.object(capacity, 'SAMPLE_SECONDS', 0):
+            figures, last = capacity.host_before()
+        self.assertEqual((figures['cores'], last['at']), (1.0, 30))
 
     def test_memory_is_short_once_it_has_been_under_the_floor_for_the_whole_time(self):
         for samples, short in (([one(0, available=3), one(10, available=3)], False),
@@ -47,7 +101,7 @@ class Host(unittest.TestCase):
         samples = [one(0, busy=0, available=20),      # before the reading: only the memory's start is taken from it
                    one(100, busy=100, available=18, cpu=10, io_wait=1), one(105, busy=110, available=12, cpu=11, io_wait=1), one(110, busy=150, available=15, cpu=12, io_wait=3),
                    one(200, busy=900, available=1, cpu=99, io_wait=99)]      # the scoring after it
-        self.assertEqual(capacity.host_figures(samples, 100, 110), {'cores': 5.0, 'cores95': 8.0, 'fallGib': 8.0, 'cpuWait': 0.2, 'ioWait': 0.2})
+        self.assertEqual(capacity.host_figures(samples, 100, 110), {'cores': 5.0, 'cores95': 8.0, 'fallGib': 8.0, 'cpuWait': 0.2, 'ioWait': 0.2, 'overlapped': []})
         self.assertEqual(capacity.host_figures(samples, 100, 100), {})
 
     def test_the_95th_percentile_is_the_nearest_rank(self):
@@ -101,7 +155,7 @@ class Reading(unittest.TestCase):
 
     def test_the_reading_is_dev_loops_only_run_recorded_without_a_build_waiting_its_turn(self):
         self.assertEqual(capacity.command_of('/o', 'n', '18100,18106', '/b'),
-                         ['sh', os.path.join(HERE, 'dev_loop.sh'), '/o', '--only', '18100,18106', '--before', '/b', '--record', '--no-build', '--pass', 'n', '--wait', '600'])
+                         ['sh', os.path.join(HERE, 'dev_loop.sh'), '/o', '--only', '18100,18106', '--before', '/b', '--record', '--no-build', '--pass', 'n', '--wait', '7200'])
 
     def test_a_reading_is_ended_with_what_it_started_when_memory_stays_short_or_the_time_is_over(self):
         for name, asked, why in (('memory', {'floor': 10 ** 6}, 'GB of memory available for'), ('time', {'limit': 0.2}, 'minutes of the measurement were over')):
@@ -161,32 +215,72 @@ class Reading(unittest.TestCase):
 
 
 class Order(unittest.TestCase):
-    def measured(self, seconds):
-        """`run` with a stand-in for each reading, which takes `seconds[size]` seconds."""
+    def measured(self, seconds, overlapped=(), limit=None):
+        """`run` with a stand-in for the turn, the host and each reading, which takes `seconds[size]` seconds; `overlapped` are the places in the order made that something overlapped."""
         made = []
 
         def reading(folder, size, number, only, before, deadline):
             made.append((size, number))
-            return {'size': size, 'number': number, 'ended': None, 'status': 0, 'readings': None, 'over': [], 'peaksGib': None, 'seconds': seconds.get(size)}
+            return {'size': size, 'number': number, 'ended': None, 'status': 0, 'readings': None, 'over': [], 'peaksGib': None, 'seconds': seconds.get(size), 'overlapped': ['rstest'] if len(made) - 1 in overlapped else []}
 
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(capacity, 'one_reading', reading), contextlib.redirect_stdout(io.StringIO()):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(capacity, 'one_reading', reading), mock.patch.object(capacity, 'the_turn', no_turn), \
+                mock.patch.object(capacity, 'quiet_host', lambda deadline: None if time.time() >= deadline else {'load': 1}), \
+                mock.patch.object(capacity, 'LIMIT_SECONDS', capacity.LIMIT_SECONDS if limit is None else limit), contextlib.redirect_stdout(io.StringIO()):
             capacity.run(os.path.join(d, 'out'), '18100', 'before', 24)
+            self.table = capacity.read(os.path.join(d, 'out', 'table.md'))
         return made
 
     def test_each_size_is_read_twice_in_an_order_that_turns_back(self):
         self.assertEqual(self.measured({8: 240, 12: 200, 16: 180}), [(8, 1), (12, 1), (16, 1), (16, 2), (12, 2), (8, 2)])
 
+    def test_a_reading_that_was_overlapped_is_made_again_and_is_not_what_the_others_are_judged_by(self):
+        self.assertEqual(self.measured({8: 240, 12: 300}, overlapped=(0,)), [(8, 1), (8, 2), (12, 1), (12, 2), (8, 3)])
+        self.assertIn('overlapped by rstest: not counted', self.table)
+
+    def test_a_reading_is_made_again_no_more_than_the_attempts(self):
+        self.assertEqual(self.measured({8: 240}, overlapped=(0, 1, 2))[:4], [(8, 1), (8, 2), (8, 3), (12, 1)])
+        self.assertIn('8 copies not read: each of 3 readings was overlapped', self.table)
+
     def test_16_copies_are_not_read_where_12_were_no_faster_than_8(self):
         for seconds in ({8: 240, 12: 240}, {8: 240, 12: 300}, {8: 240}):
             with self.subTest(seconds): self.assertEqual(self.measured(seconds), [(8, 1), (12, 1), (12, 2), (8, 2)])
 
-    def test_nothing_is_started_once_the_time_is_over(self):
-        with mock.patch.object(capacity, 'LIMIT_SECONDS', -1): self.assertEqual(self.measured({8: 240}), [])
+    def test_nothing_is_started_once_the_time_is_over_and_the_table_says_why(self):
+        self.assertEqual(self.measured({8: 240}, limit=-60), [])
+        self.assertIn('8 copies not read: the -1 minutes of the measurement were over', self.table)
 
-    def test_the_table_says_which_readings_were_not_made_and_why(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(capacity, 'LIMIT_SECONDS', -1), contextlib.redirect_stdout(io.StringIO()):
-            capacity.run(os.path.join(d, 'out'), '18100', 'before', 24)
-            self.assertIn('8 copies not read: the 0 minutes', capacity.read(os.path.join(d, 'out', 'table.md')).replace('-1 minutes', '0 minutes'))
+
+class Turn(unittest.TestCase):
+    def test_both_slots_are_held_while_the_readings_are_made_and_they_are_told_so(self):
+        with tempfile.TemporaryDirectory() as d:
+            lock = os.path.join(d, 'reading.lock')
+            with mock.patch.object(reading_turn, 'SHARED_LOCK', lock), mock.patch.dict(os.environ, {'DEV_LOOP_HOME': os.path.join(d, 'home')}):
+                with capacity.the_turn():
+                    self.assertEqual(os.environ[reading_turn.TURN_HELD], str(os.getpid()))
+                    self.assertTrue(reading_turn.turn_held(lock))
+                    self.assertEqual(reading_turn.in_the_way(lock, os.path.join(d, 'home'), alone=True), [])
+                    mine = subprocess.run([sys.executable, os.path.join(HERE, 'reading_turn.py'), 'mine', lock]).returncode
+                self.assertNotIn(reading_turn.TURN_HELD, os.environ)
+                self.assertFalse(reading_turn.is_held(lock))
+            self.assertEqual(mine, 0)
+
+    def test_a_process_that_holds_one_slot_or_none_has_no_turn(self):
+        with tempfile.TemporaryDirectory() as d:
+            lock = os.path.join(d, 'reading.lock'); second = reading_turn.second_of(lock)
+            with open(lock, 'a') as first, open(second, 'a'), mock.patch.dict(os.environ, {reading_turn.TURN_HELD: str(os.getpid())}):
+                fcntl.flock(first, fcntl.LOCK_EX)
+                self.assertFalse(reading_turn.turn_held(lock))
+                self.assertEqual(reading_turn.in_the_way(lock, os.path.join(d, 'home'), alone=True), [lock])
+            for named in ('', '999999999', str(os.getpid())):
+                with self.subTest(named), mock.patch.dict(os.environ, {reading_turn.TURN_HELD: named}):
+                    self.assertFalse(reading_turn.turn_held(os.path.join(d, 'none.lock')))
+
+    def test_a_replay_waits_for_a_measurement_as_for_a_full_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            lock = os.path.join(d, 'reading.lock')
+            with mock.patch.object(reading_turn, 'SHARED_LOCK', lock), mock.patch.object(reading_turn, 'holder_pid', lambda _: os.getpid()), mock.patch.object(reading_turn, 'describe', lambda pid: 'it'):
+                with mock.patch.object(reading_turn, 'read', lambda _: 'python3\0/x/capacity.py\0run\0'):
+                    self.assertEqual(reading_turn.read_alone(), (os.getpid(), 'it'))
 
 
 class Table(unittest.TestCase):

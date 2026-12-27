@@ -191,6 +191,7 @@ take_turn() {
   exec 7>> "$HOME_DIR/reading.lock"; flock -n 7 || return 1
   exec 9>> "$LOCK"      # appended to: opening it empties nothing that a holder wrote
   shards="$(most_shards)" || return 1
+  ! python3 "$HERE/reading_turn.py" mine "$LOCK" || return 0      # A11-1057: inside the turn capacity.py holds: no slot is taken, and SLOT stays empty
   if flock -n 9; then
     flock -n "$LOCK2" true || return 1      # slot 2's reading is about to take this one
     echo "$$ $shards" > "$LOCK"; SLOT=1; return 0
@@ -619,6 +620,7 @@ score() {
 
 # the passes before this one keep what tidy_passes.py says (A11-904), while this run holds both slots; a --score-only run holds none. A failure is told and ends nothing
 tidy_older_passes() {
+  [ -n "$SLOT" ] || return 0      # a reading inside another's turn holds no slot
   [ "$SLOT" != 1 ] || exec 8>> "$LOCK2"
   if ! { flock -n 8 && flock -n 9; }; then echo "dev_loop.sh: another reading runs: the older passes are left to the next pass"; return 0; fi
   python3 "$HERE/dev_loop.py" tidy --after-pass || echo "dev_loop.sh: the older passes were not tidied" >&2
