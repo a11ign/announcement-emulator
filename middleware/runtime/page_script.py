@@ -78,15 +78,13 @@ LISTENER = r"""(() => {
     const at = el.getBoundingClientRect();
     return at.width > 0 && at.height > 0 && (at.right <= 0 || at.bottom <= 0 || at.left >= innerWidth || at.top >= innerHeight);
   };
-  const lookOutside = (el, seq, byTab) => atNextFrame && atNextFrame(() => {
-    try {
-      if (el.getRootNode().activeElement !== el) return;
-      if (!scrollsSmoothly(el) && standsOutside(el)) send({e: 'outside', seq});
-      if (byTab) lookAtTheNext(el, seq);
-    } catch (x) {}      // not known: the trees are left to say it
+  const lookWhileFocused = (el, look) => atNextFrame && atNextFrame(() => {
+    try { if (el.getRootNode().activeElement === el) look(); } catch (x) {}      // not known: the trees are left to say it
   });
+  const lookOutside = (el, seq) => lookWhileFocused(el, () => { if (!scrollsSmoothly(el) && standsOutside(el)) send({e: 'outside', seq}); });
+  const byForwardTab = () => last.tab === last.key && !last.backward && Date.now() - last.tab <= TRIGGER_WINDOW;
   // NVDA moves some Tabs itself, to the element after the one the browser focuses (predictor/tabs.py `tab_override`), which has no `focusin` of its own until a next Tab that may never come. So after a forward Tab the
-  // next element the Tab key reaches in document order is looked at too (A11-1030), and told of, with its names, where it stands wholly outside the window and no style for the focus can move it. A sheet or a selector
+  // next element the Tab key reaches in document order is looked at too (A11-1030), and told of, with its names, where it stands wholly outside the window, no scroll can bring it in and no style for the focus can move it. A sheet or a selector
   // that cannot be read throws, and then nothing is told: not known is never "outside".
   const TABBABLE = 'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]';
   const nextTabbable = el => [...document.querySelectorAll(TABBABLE)].find(n => el.compareDocumentPosition(n) === Node.DOCUMENT_POSITION_FOLLOWING && n.tabIndex >= 0 && !n.disabled && !n.closest('[inert]') && visible(n) && n.getClientRects().length);
@@ -95,24 +93,34 @@ LISTENER = r"""(() => {
   // The selector as it would match were its pseudo-classes of the focus true. `:not(:focus)` hides what the focus then shows, so it is true of the element before it has it.
   const onceFocused = selector => selector.replace(/(?<!\\):not\(\s*:focus(-visible|-within)?\s*\)/g, ':is(*)').replace(FOCUS, ':is(*)');
   // Whether a rule among `rules`, or among those they hold (`@media`, `@supports`, `@layer`, `@import`, nested rules), is for the focus, moves or sizes a box, and matches one of `boxes`.
-  const focusMoves = (rules, boxes, outer) => [...rules].some(rule => {
+  const focusStyleCanMove = (rules, boxes, outer) => [...rules].some(rule => {
     const own = rule.selectorText, selector = own === undefined ? outer : outer === null ? own : own.replaceAll('&', `:is(${outer})`);
     if (selector !== null && rule.style && selector.search(FOCUS) >= 0 && [...rule.style].some(name => MOVES.test(name))) {
       const matched = onceFocused(selector);
       if (boxes.some(box => box.matches(matched))) return true;
     }
-    if (rule.styleSheet) return focusMoves(rule.styleSheet.cssRules, boxes, outer);
-    return !!rule.cssRules && focusMoves(rule.cssRules, boxes, selector);
+    if (rule.styleSheet) return focusStyleCanMove(rule.styleSheet.cssRules, boxes, outer);
+    return !!rule.cssRules && focusStyleCanMove(rule.cssRules, boxes, selector);
   });
-  const lookAtTheNext = (el, seq) => {
-    if (el.getRootNode() !== document) return;
+  // Whether no scroll can bring `el`, the first of `boxes` (it and the elements round it), on screen: it is in a box fixed to the window, or it ends before the document begins, and no box between scrolls. One
+  // below the fold, or further down a list, is only not scrolled to yet. In a right-to-left document a scroll does go left of the start.
+  const scrolls = n => { const style = getComputedStyle(n); return (style.overflowX !== 'visible' && n.scrollWidth > n.clientWidth) || (style.overflowY !== 'visible' && n.scrollHeight > n.clientHeight); };
+  const outOfReach = (el, boxes) => {
+    const fixed = boxes.findIndex(n => getComputedStyle(n).position === 'fixed' && n.offsetParent === null);      // one a transformed box holds goes with the page
+    const between = boxes.slice(1, fixed < 0 ? boxes.length : fixed + 1).filter(n => n !== document.body && n !== document.documentElement);
+    if (between.some(scrolls)) return false;
+    const at = el.getBoundingClientRect();
+    return fixed >= 0 || at.bottom + scrollY <= 0 || (at.right + scrollX <= 0 && getComputedStyle(document.documentElement).direction === 'ltr');
+  };
+  const lookAtTheNext = (el, seq) => lookWhileFocused(el, () => {
     const next = nextTabbable(el);
     if (!next || scrollsSmoothly(next) || !standsOutside(next)) return;      // the sheets are read only for one that is outside
     const boxes = [next];
     while (boxes[boxes.length - 1].parentElement) boxes.push(boxes[boxes.length - 1].parentElement);
-    if ([...document.styleSheets, ...document.adoptedStyleSheets].some(sheet => focusMoves(sheet.cssRules, boxes, null))) return;
+    if (!outOfReach(next, boxes)) return;
+    if ([...document.styleSheets, ...document.adoptedStyleSheets].some(sheet => focusStyleCanMove(sheet.cssRules, boxes, null))) return;
     send({e: 'nextOutside', seq, names: names(next)});
-  };
+  });
   const onFocus = e => {
     if (heard.has(e)) return; heard.add(e);
     const el = e.composedPath()[0];
@@ -123,7 +131,8 @@ LISTENER = r"""(() => {
     focused.set(++focusSeq, el); if (focused.size > 1024) focused.delete(focused.keys().next().value);
     send({e: 'focusin', seq: focusSeq, tag: el.tagName.toLowerCase(), id: el.id || null, role: el.getAttribute('role'), names: names(el), pictured: pictured(el), drawn: drawn(el), shown: shown(el), inDialog: inDialog(el), ...ofKind(el)});
     if (carriedAway(el)) send({e: 'carried', seq: focusSeq});
-    lookOutside(el, focusSeq, last.tab === last.key && !last.backward && Date.now() - last.tab <= TRIGGER_WINDOW);
+    lookOutside(el, focusSeq);
+    if (byForwardTab()) lookAtTheNext(el, focusSeq);
   };
   // A page that moves its track in its own focus handler can carry the element out of the box that clips it before NVDA reads it (A11-931, 18633's carousel of links). The tree is read too late to say so: a test's next
   // Tab often comes first, and moves the track again. So it is looked at here, in the page: the inline `transform` of what has one is noted as Tab is pressed, and compared as the element takes the focus, by when the

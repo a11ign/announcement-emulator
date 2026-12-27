@@ -21,7 +21,7 @@ def seen_as_next(snap, node, wanted, e):
     after = snap['nodes'][next(i for i, n in enumerate(snap['nodes']) if n['uid'] == node['uid']) + 1:]
     reached = next((n for n in after if n.get('state', {}).get('focusable')), None)
     if reached is None or reached['uid'] != wanted['uid'] or normal(wanted.get('name')) not in {normal(name) for name in names}: return {}
-    return {'nextOutside': names}
+    return {'targetOutside': True}      # a key of its own: the note on `e` is not of `e`'s element
 
 
 def with_no_focus(snap, uid):

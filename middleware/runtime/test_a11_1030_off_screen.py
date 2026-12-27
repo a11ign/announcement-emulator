@@ -11,7 +11,7 @@ from test_round3_tab_stops import button, tree_of
 NODE = shutil.which('node')
 MIDDLEWARE = pathlib.Path(__file__).resolve().parent.parent
 
-# The second argument is the case. One Tab reaches `#one`, and `#two`, the next, is fixed above the window unless the case says otherwise.
+# The second argument is the case. One Tab reaches `#one`, and `#two`, the next, is fixed above the window unless the case says otherwise. The page scrolls both ways.
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
 const LISTENER = process.argv[1], CASE = process.argv[2];
@@ -20,11 +20,15 @@ const STYLE = {fixed: '', outline: '#two:focus{outline:2px solid;color:red}', ot
   parent: '#box:focus-within{position:static}', media: '@media (min-width:1px){#two:focus{top:0!important}}', supports: '@supports (display:block){#two:focus{left:0}}', layer: '@layer a{#two:focus{margin-top:90px}}',
   nested: '#box{& a:focus{top:0!important}}', nested_media: '#two{&:focus{@media (min-width:1px){top:0!important}}}', not_focused: '#two:not(:focus){clip-path:inset(50%)}', variable: '#two:focus{--shift:0}',
   animated: '#two:focus{animation:slide 1s forwards}', escaped: '.a\\:focus{top:-60px}', imported: '@import url("data:text/css,%23two:focus%7Btop:0%7D");',
-  smooth: 'html{scroll-behavior:smooth}'};
-const TWO = {inside: '', no_size: ABOVE + ';width:0;height:0;overflow:hidden', hidden: ABOVE + ';visibility:hidden', disabled_between: ABOVE, inert_between: ABOVE, unfocusable_between: ABOVE};
+  smooth: 'html{scroll-behavior:smooth}', right_to_left: 'html{direction:rtl}', scrolling_box: '#box{position:fixed;left:0;top:0;height:50px;width:200px;overflow:auto}', held: '#box{transform:translateX(0)}',
+  listed: '#box{position:absolute;top:-100px;height:30px;overflow:hidden}'};
+const TWO = {before_the_start: 'position:absolute;left:10px;top:-60px', left_of_the_start: 'position:absolute;left:-300px;top:10px', right_to_left: 'position:absolute;left:-3000px;top:10px',
+  below_the_fold: 'position:absolute;left:10px;top:3000px', past_the_right: 'position:absolute;left:5000px;top:10px', scrolling_box: 'display:block;margin-top:2000px', held: 'position:fixed;left:10px;top:3000px',
+  listed: 'display:block;margin-top:50px', inside: '', no_size: ABOVE + ';width:0;height:0;overflow:hidden', hidden: ABOVE + ';visibility:hidden', disabled_between: ABOVE, inert_between: ABOVE, unfocusable_between: ABOVE};
 const BETWEEN = {disabled_between: '<button disabled>no</button>', inert_between: '<div inert><a href="#i">no</a></div>', unfocusable_between: '<a href="#i" tabindex="-1">no</a>'};
-const PAGE = `<body style="margin:0"><style>${STYLE[CASE] || ''}</style>${CASE === 'unreadable' ? '<link rel="stylesheet" href="http://other.test/a.css">' : ''}
-  <a href="#a" id="one">one</a>${BETWEEN[CASE] || ''}<div id="box"><a href="#b" id="two" class="a:focus" title="Second" style="${CASE in TWO ? TWO[CASE] : ABOVE}">two</a></div><a href="#c" id="three">three</a></body>`;
+const HOST = CASE === 'shadow' ? '<div id="host"></div>' : '<a href="#a" id="one">one</a>';
+const PAGE = `<body style="margin:0;height:5000px"><style>${STYLE[CASE] || ''}</style>${CASE === 'unreadable' ? '<link rel="stylesheet" href="http://other.test/a.css">' : ''}
+  ${HOST}${BETWEEN[CASE] || ''}<div id="box"><a href="#b" id="two" class="a:focus" title="Second" style="${CASE in TWO ? TWO[CASE] : ABOVE}">two</a></div><a href="#c" id="three">three</a></body>`;
 (async () => {
   let browser;
   try { browser = await chromium.launch(); } catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
@@ -35,10 +39,14 @@ const PAGE = `<body style="margin:0"><style>${STYLE[CASE] || ''}</style>${CASE =
   await page.route('http://site.test/', route => route.fulfill({contentType: 'text/html', body: PAGE}));
   await page.route('http://other.test/a.css', route => route.fulfill({contentType: 'text/css', body: 'p{color:red}'}));
   await page.goto('http://site.test/');
+  if (CASE === 'shadow') await page.evaluate(() => { document.getElementById('host').attachShadow({mode: 'open'}).innerHTML = '<a href="#a">one</a>'; });
   if (CASE === 'adopted') await page.evaluate(() => { const sheet = new CSSStyleSheet(); sheet.replaceSync('#two:focus{top:0!important}'); document.adoptedStyleSheets = [sheet]; });
   if (CASE === 'clicked') await page.click('#one');
   else if (CASE === 'backward') { await page.locator('#two').focus(); told.length = 0; await page.keyboard.press('Shift+Tab'); }      // lands on `#one`, with `#two` next
-  else await page.keyboard.press('Tab');
+  else if (CASE === 'other_key') {      // a key that moves the focus, hard upon a Tab
+    await page.evaluate(() => addEventListener('keydown', e => { if (e.key === 'x') { document.activeElement.blur(); document.getElementById('one').focus(); } }));
+    await page.keyboard.press('Tab'); told.length = 0; await page.keyboard.press('x');
+  } else await page.keyboard.press('Tab');
   await page.waitForTimeout(200);
   const move = told.filter(n => n.e === 'focusin').pop(), note = told.find(n => n.e === 'nextOutside' && n.seq === move.seq);
   await browser.close();
@@ -83,8 +91,17 @@ class WhereTheNextElementStands(unittest.TestCase):
     def test_one_in_the_window_of_no_size_or_not_shown_is_not_told_of(self):
         self.not_told('inside', 'no_size', 'hidden')
 
-    def test_nothing_is_told_after_a_click_or_a_backward_tab(self):
-        self.not_told('clicked', 'backward')
+    def test_one_before_the_documents_start_is_told_of(self):
+        self.told('before_the_start', 'left_of_the_start')
+
+    def test_one_a_scroll_could_bring_in_is_not(self):
+        self.not_told('below_the_fold', 'past_the_right', 'right_to_left', 'scrolling_box', 'held', 'listed')
+
+    def test_nothing_is_told_for_a_focus_inside_a_shadow_tree(self):
+        self.not_told('shadow')
+
+    def test_nothing_is_told_after_a_click_another_key_or_a_backward_tab(self):
+        self.not_told('clicked', 'backward', 'other_key')
 
 
 class TheNote(unittest.TestCase):
@@ -115,7 +132,7 @@ class TheNoteIsOfTheTargetOnly(unittest.TestCase):
         return tabs.seen_as_next(snap, by[1], by[wanted], {'nextOutside': names} if names else {})
 
     def test_the_next_focusable_node_under_a_name_the_page_gave_has_the_note(self):
-        self.assertEqual(self.note(['title', ' Home ']), {'nextOutside': ['title', ' Home ']})
+        self.assertEqual(self.note(['title', ' Home ']), {'targetOutside': True})
 
     def test_another_node_another_name_or_no_note_has_none(self):
         self.assertEqual(self.note(['About'], wanted=4), {})
@@ -129,11 +146,11 @@ class TheNoteIsOfTheTargetOnly(unittest.TestCase):
         part.node_info = lambda node: {}
         part.move_focus = lambda *_, judged_at, **__: judged.append(judged_at)
         part.tab_override(type('Page', (), {})(), snap, snap['nodes'][1], {'t': 10, 'nextOutside': ['Home']})
-        self.assertEqual(judged, [{'t': 10, 'nextOutside': ['Home']}])
+        self.assertEqual(judged, [{'t': 10, 'targetOutside': True}])
 
 
 def told(*trees, note=True):
-    return off_screen.stays_off_screen(list(trees), target(trees[0]), {'t': 10, **({'nextOutside': ['Home']} if note else {})})
+    return off_screen.stays_off_screen(list(trees), target(trees[0]), {'t': 10, **({'targetOutside': True} if note else {})})
 
 
 class TheRule(unittest.TestCase):
@@ -156,6 +173,10 @@ class TheRule(unittest.TestCase):
     def test_a_tree_of_the_move_that_shows_it_wins(self):
         self.assertFalse(told(page(), page(off=False, t=20), page(t=200)))
         self.assertFalse(told(page(), page(off=False, t=20)))
+
+    def test_the_pages_note_on_the_browsers_own_move_says_nothing_of_that_element(self):
+        snap = page(off=False)
+        self.assertFalse(off_screen.stays_off_screen([snap], target(snap), {'t': 10, 'nextOutside': ['Next']}))
 
     def test_one_the_tree_after_no_longer_has_is_not_off_the_screen(self):
         self.assertFalse(told(page(), dict(page(t=200), nodes=page()['nodes'][:1])))
