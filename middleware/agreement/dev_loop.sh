@@ -88,6 +88,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/pass_scope.sh"
 LOCK="$HOME/.local/share/a11ign/dev-loop-reading.lock"; LOCK2="${LOCK%.lock}-2.lock"      # the two slots
 HOME_DIR="${DEV_LOOP_HOME:-$HOME/.local/share/a11ign/dev-loop}"
+# A11-1032: before anything is waited for, leased or built. A pass that only scores installs no bundle
+[ -n "$SCORE_ONLY" ] || python3 "$HERE/loop_home.py" "$HERE" "$HOME_DIR" || exit 2
 CGROUP="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)"
 held() {
   high="$(cat "$CGROUP/memory.high" 2>/dev/null || true)"; max="$(cat "$CGROUP/memory.max" 2>/dev/null || true)"

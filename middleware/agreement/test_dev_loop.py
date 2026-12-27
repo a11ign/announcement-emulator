@@ -258,7 +258,7 @@ class OneReadingHeldBack(unittest.TestCase):
     def test_inside_the_scope_there_is_no_session_bus_through_which_chromium_could_leave_it(self):
         with tempfile.TemporaryDirectory() as d:
             seen = os.path.join(d, 'seen')      # python3 is the first thing a run starts
-            write_fake(d, 'python3', f'printf "%s" "$DBUS_SESSION_BUS_ADDRESS" > "{seen}"\nexit 1')
+            write_fake(d, 'python3', f'case "$1" in */loop_home.py) exit 0 ;; esac      # the check of the home, before the lines of the scope (A11-1032)\nprintf "%s" "$DBUS_SESSION_BUS_ADDRESS" > "{seen}"\nexit 1')
             subprocess.run(['sh', SCRIPT, '--in-scope', os.path.join(d, 'out'), *A_PASS], capture_output=True, text=True, timeout=60, env={**kernel_says(d), 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/a-bus'})
             with open(seen) as f: self.assertEqual(f.read(), 'disabled:')
 
