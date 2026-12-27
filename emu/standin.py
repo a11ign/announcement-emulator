@@ -20,6 +20,7 @@ XML_ROLES = {'article': 'article', 'figure': 'figure', 'region': 'region', 'swit
              'header': 'banner', 'footer': 'contentinfo',      # Q3 (a11y-worker oracle, 2026-10-20): NVDA says "banner landmark" and "content info landmark" for a page-level <header> and <footer> with no role attribute, which chrome.automation reports as 'header' and 'footer'; a nested <header> is 'sectionHeader'. Inferred from the dev split's fleet transcripts, not read in Chromium's source.
              'banner': 'banner', 'treeGrid': 'treegrid', 'gridCell': 'gridcell', 'complementary': 'complementary', 'contentInfo': 'contentinfo', 'form': 'form', 'search': 'search',
              'tabPanel': 'tabpanel', 'dialog': 'dialog', 'alertDialog': 'alertdialog'}      # NVDA takes its `Dialog` class, which describes an object by the text of its children, from one whose words are `tabpanel` or `dialog` (ia2Web.py `findExtraOverlayClasses`)
+PRESENTATION_ROLE = re.compile(r'\bpresentation\b')      # REGEX_PRESENTATION_ROLE (gecko_ia2.cpp:445), over the words of `xml-roles`
 EMBED = '￼'
 EMPTY_TEXT = ' '
 NO_ACCESSIBLE_TEXT = ('canvas', 'docCover', 'graphicsSymbol', 'image', 'svgRoot', 'video')      # the roles whose platform node has no IAccessibleText (IsImageOrVideo, ax_role_properties.cc)
@@ -326,7 +327,7 @@ class PN:
         xr = XML_ROLES.get(self.role)
         if self.role == 'article' and not raw.get('authorRole'): xr = None      # a native <article> has no role attribute, so Chromium sets no kRole and NVDA speaks the document (A11-781: the fleet's record of a focused feed item says `document, focused, read only`); only role="article" is an article to NVDA
         if self.role == 'dialog' and not raw.get('authorRole') and raw.get('htmlTag') in (None, 'dialog'): xr = None      # a native <dialog> has no kRole either, and NVDA describes it by its text
-        if xr and raw.get('authorRole'): xr = raw['authorRole']      # the role attribute as the page wrote it (a tree read with the DOM has it): `role="secondary-navigation"` is a landmark of no kind to NVDA, which reads the words of this string (gecko_ia2.py:179-185), and `role="social navigation"` is a navigation
+        if raw.get('authorRole') and (xr or PRESENTATION_ROLE.search(raw['authorRole'])): xr = raw['authorRole']      # the role attribute as the page wrote it (a tree read with the DOM has it): `role="secondary-navigation"` is a landmark of no kind to NVDA, which reads the words of this string (gecko_ia2.py:179-185), and `role="social navigation"` is a navigation
         if xr: a['xml-roles'] = xr
         if self.role == 'layoutTable': a['layout-guess'] = 'true'      # ax_platform_node_base.cc:1342
         if raw.get('display'): a['display'] = raw['display']
@@ -792,6 +793,8 @@ class Builder:
             if states & (1 << i): a[f'IAccessible::state_{1 << i}'] = '1'
         for i in range(32):
             if ia2states & (1 << i): a[f'IAccessible2::state_{1 << i}'] = '1'
+        # gecko_ia2.cpp:709-712: a node that takes the focus and whose author called it presentation is hidden (Gecko does not hide it itself). Quick navigation passes over it, and it is never interactive
+        if states & C['STATE_SYSTEM_FOCUSABLE'] and PRESENTATION_ROLE.search(a.get('IAccessible2::attribute_xml-roles', '')): node.is_hidden = True
         a['keyboardShortcut'] = pn.keyboard_shortcut() or ''      # gecko_ia2.cpp:681-688: IAccessible::accKeyboardShortcut
         # block element? (gecko_ia2.cpp:669-707)
         disp = a.get('IAccessible2::attribute_display')
