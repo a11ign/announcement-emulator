@@ -1,0 +1,1048 @@
+{
+ "rule": "Development pages, SEEN, saved once and served identically to the fleet and Foresay (A11-630). Never the production figure.",
+ "sample": [
+  {
+   "url": "http://capture-host:19041/",
+   "address": "http://capture-host:19041/",
+   "candidate": "https://brantford.ca/",
+   "category": "gov",
+   "order": 2,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 46,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.brantford.ca/"
+  },
+  {
+   "url": "http://capture-host:19064/",
+   "address": "http://capture-host:19064/",
+   "candidate": "https://kzoo.edu/",
+   "category": "education",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 59,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.kzoo.edu/"
+  },
+  {
+   "url": "http://capture-host:19087/",
+   "address": "http://capture-host:19087/",
+   "candidate": "https://objectsofuse.com/",
+   "category": "commerce",
+   "order": 1,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 103,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.objectsofuse.com/"
+  },
+  {
+   "url": "http://capture-host:19107/",
+   "address": "http://capture-host:19107/",
+   "candidate": "https://thelocal.it/",
+   "category": "news",
+   "order": 3,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 205,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.thelocal.it:443/"
+  },
+  {
+   "url": "http://capture-host:19131/",
+   "address": "http://capture-host:19131/",
+   "candidate": "https://onecompiler.com/",
+   "category": "app-like",
+   "order": 2,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 226,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://onecompiler.com/"
+  },
+  {
+   "url": "http://capture-host:19042/",
+   "address": "http://capture-host:19042/",
+   "candidate": "https://stalbert.ca/",
+   "category": "gov",
+   "order": 3,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 111,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://stalbert.ca/"
+  },
+  {
+   "url": "http://capture-host:19065/",
+   "address": "http://capture-host:19065/",
+   "candidate": "https://oxy.edu/",
+   "category": "education",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 92,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.oxy.edu/"
+  },
+  {
+   "url": "http://capture-host:19088/",
+   "address": "http://capture-host:19088/",
+   "candidate": "https://prima-coffee.com/",
+   "category": "commerce",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 117,
+   "textFields": 3,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://prima-coffee.com/"
+  },
+  {
+   "url": "http://capture-host:19109/",
+   "address": "http://capture-host:19109/",
+   "candidate": "https://thelocal.ch/",
+   "category": "news",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 133,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.thelocal.ch:443/"
+  },
+  {
+   "url": "http://capture-host:19132/",
+   "address": "http://capture-host:19132/",
+   "candidate": "https://who.is/",
+   "category": "app-like",
+   "order": 4,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 34,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://who.is/"
+  },
+  {
+   "url": "http://capture-host:19043/",
+   "address": "http://capture-host:19043/",
+   "candidate": "https://dundeecity.gov.uk/",
+   "category": "gov",
+   "order": 4,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 119,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://dundeecity.gov.uk/"
+  },
+  {
+   "url": "http://capture-host:19066/",
+   "address": "http://capture-host:19066/",
+   "candidate": "https://maryvillecollege.edu/",
+   "category": "education",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 104,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.maryvillecollege.edu/"
+  },
+  {
+   "url": "http://capture-host:19090/",
+   "address": "http://capture-host:19090/",
+   "candidate": "https://waschbaer.de/",
+   "category": "commerce",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 123,
+   "textFields": 3,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.waschbaer.de/"
+  },
+  {
+   "url": "http://capture-host:19110/",
+   "address": "http://capture-host:19110/",
+   "candidate": "https://nd-aktuell.de/",
+   "category": "news",
+   "order": 8,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 161,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.nd-aktuell.de/"
+  },
+  {
+   "url": "http://capture-host:19133/",
+   "address": "http://capture-host:19133/",
+   "candidate": "https://eatthismuch.com/",
+   "category": "app-like",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 48,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.eatthismuch.com/"
+  },
+  {
+   "url": "http://capture-host:19044/",
+   "address": "http://capture-host:19044/",
+   "candidate": "https://saultstemarie.ca/",
+   "category": "gov",
+   "order": 5,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 384,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://saultstemarie.ca/"
+  },
+  {
+   "url": "http://capture-host:19067/",
+   "address": "http://capture-host:19067/",
+   "candidate": "https://bournemouth.ac.uk/",
+   "category": "education",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 83,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://bournemouth.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:19092/",
+   "address": "http://capture-host:19092/",
+   "candidate": "https://misterart.com/",
+   "category": "commerce",
+   "order": 11,
+   "reason": "quota",
+   "features": [
+    "tables"
+   ],
+   "consent": false,
+   "tabStops": 139,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.misterart.com/"
+  },
+  {
+   "url": "http://capture-host:19112/",
+   "address": "http://capture-host:19112/",
+   "candidate": "https://thelocal.es/",
+   "category": "news",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 214,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.thelocal.es:443/"
+  },
+  {
+   "url": "http://capture-host:19135/",
+   "address": "http://capture-host:19135/",
+   "candidate": "https://geoguessr.com/",
+   "category": "app-like",
+   "order": 9,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 37,
+   "textFields": 5,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.geoguessr.com/"
+  },
+  {
+   "url": "http://capture-host:19045/",
+   "address": "http://capture-host:19045/",
+   "candidate": "https://portsmouthnh.gov/",
+   "category": "gov",
+   "order": 6,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 73,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.portsmouthnh.gov/"
+  },
+  {
+   "url": "http://capture-host:19069/",
+   "address": "http://capture-host:19069/",
+   "candidate": "https://uni-wuerzburg.de/",
+   "category": "education",
+   "order": 12,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 132,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.uni-wuerzburg.de/"
+  },
+  {
+   "url": "http://capture-host:19093/",
+   "address": "http://capture-host:19093/",
+   "candidate": "https://biketiresdirect.com/",
+   "category": "commerce",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 93,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.biketiresdirect.com/"
+  },
+  {
+   "url": "http://capture-host:19113/",
+   "address": "http://capture-host:19113/",
+   "candidate": "https://bendsource.com/",
+   "category": "news",
+   "order": 14,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 180,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.bendsource.com/"
+  },
+  {
+   "url": "http://capture-host:19136/",
+   "address": "http://capture-host:19136/",
+   "candidate": "https://onthegomap.com/",
+   "category": "app-like",
+   "order": 12,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 20,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://onthegomap.com/"
+  },
+  {
+   "url": "http://capture-host:19046/",
+   "address": "http://capture-host:19046/",
+   "candidate": "https://hastingsdc.govt.nz/",
+   "category": "gov",
+   "order": 7,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 97,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.hastingsdc.govt.nz/"
+  },
+  {
+   "url": "http://capture-host:19070/",
+   "address": "http://capture-host:19070/",
+   "candidate": "https://sarahlawrence.edu/",
+   "category": "education",
+   "order": 13,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 115,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.sarahlawrence.edu/"
+  },
+  {
+   "url": "http://capture-host:19094/",
+   "address": "http://capture-host:19094/",
+   "candidate": "https://universalcycles.com/",
+   "category": "commerce",
+   "order": 14,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs"
+   ],
+   "consent": false,
+   "tabStops": 410,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.universalcycles.com/"
+  },
+  {
+   "url": "http://capture-host:19114/",
+   "address": "http://capture-host:19114/",
+   "candidate": "https://taz.de/",
+   "category": "news",
+   "order": 20,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 262,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://taz.de/"
+  },
+  {
+   "url": "http://capture-host:19138/",
+   "address": "http://capture-host:19138/",
+   "candidate": "https://happyhues.co/",
+   "category": "app-like",
+   "order": 17,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 36,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.happyhues.co/"
+  },
+  {
+   "url": "http://capture-host:19048/",
+   "address": "http://capture-host:19048/",
+   "candidate": "https://woking.gov.uk/",
+   "category": "gov",
+   "order": 10,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 61,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.woking.gov.uk:443/"
+  },
+  {
+   "url": "http://capture-host:19071/",
+   "address": "http://capture-host:19071/",
+   "candidate": "https://houghton.edu/",
+   "category": "education",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 99,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.houghton.edu/"
+  },
+  {
+   "url": "http://capture-host:19095/",
+   "address": "http://capture-host:19095/",
+   "candidate": "https://kinesis-ergo.com/",
+   "category": "commerce",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 67,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://kinesis-ergo.com/"
+  },
+  {
+   "url": "http://capture-host:19115/",
+   "address": "http://capture-host:19115/",
+   "candidate": "https://nbmediacoop.org/",
+   "category": "news",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 233,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://nbmediacoop.org/"
+  },
+  {
+   "url": "http://capture-host:19139/",
+   "address": "http://capture-host:19139/",
+   "candidate": "https://protondb.com/",
+   "category": "app-like",
+   "order": 21,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 29,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.protondb.com/"
+  },
+  {
+   "url": "http://capture-host:19049/",
+   "address": "http://capture-host:19049/",
+   "candidate": "https://hobokennj.gov/",
+   "category": "gov",
+   "order": 14,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 111,
+   "textFields": 3,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://hobokennj.gov/"
+  },
+  {
+   "url": "http://capture-host:19072/",
+   "address": "http://capture-host:19072/",
+   "candidate": "https://uwe.ac.uk/",
+   "category": "education",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 67,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.uwe.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:19096/",
+   "address": "http://capture-host:19096/",
+   "candidate": "https://wearpact.com/",
+   "category": "commerce",
+   "order": 19,
+   "reason": "quota",
+   "features": [
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 85,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://wearpact.com/"
+  },
+  {
+   "url": "http://capture-host:19116/",
+   "address": "http://capture-host:19116/",
+   "candidate": "https://newbedfordlight.org/",
+   "category": "news",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 180,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://newbedfordlight.org/"
+  },
+  {
+   "url": "http://capture-host:19140/",
+   "address": "http://capture-host:19140/",
+   "candidate": "https://openrailwaymap.org/",
+   "category": "app-like",
+   "order": 22,
+   "reason": "quota",
+   "features": [
+    "forms"
+   ],
+   "consent": false,
+   "tabStops": 21,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://openrailwaymap.org/"
+  },
+  {
+   "url": "http://capture-host:19050/",
+   "address": "http://capture-host:19050/",
+   "candidate": "https://stirling.gov.uk/",
+   "category": "gov",
+   "order": 15,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 63,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.stirling.gov.uk/"
+  },
+  {
+   "url": "http://capture-host:19074/",
+   "address": "http://capture-host:19074/",
+   "candidate": "https://lclark.edu/",
+   "category": "education",
+   "order": 21,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 64,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.lclark.edu:443/"
+  },
+  {
+   "url": "http://capture-host:19097/",
+   "address": "http://capture-host:19097/",
+   "candidate": "https://nrs.com/",
+   "category": "commerce",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 95,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.nrs.com/"
+  },
+  {
+   "url": "http://capture-host:19117/",
+   "address": "http://capture-host:19117/",
+   "candidate": "https://sheffieldtribune.co.uk/",
+   "category": "news",
+   "order": 27,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 132,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "exam",
+   "live": "https://www.sheffieldtribune.co.uk/"
+  },
+  {
+   "url": "http://capture-host:19142/",
+   "address": "http://capture-host:19142/",
+   "candidate": "https://ray.so/",
+   "category": "app-like",
+   "order": 25,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 12,
+   "textFields": 4,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://ray.so/"
+  },
+  {
+   "url": "http://capture-host:19051/",
+   "address": "http://capture-host:19051/",
+   "candidate": "https://marburg.de/",
+   "category": "gov",
+   "order": 16,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 116,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.marburg.de/"
+  },
+  {
+   "url": "http://capture-host:19077/",
+   "address": "http://capture-host:19077/",
+   "candidate": "https://napier.ac.uk/",
+   "category": "education",
+   "order": 30,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 42,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.napier.ac.uk/"
+  },
+  {
+   "url": "http://capture-host:19099/",
+   "address": "http://capture-host:19099/",
+   "candidate": "https://long-mcquade.com/",
+   "category": "commerce",
+   "order": 27,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 139,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "http://www.long-mcquade.com/"
+  },
+  {
+   "url": "http://capture-host:19118/",
+   "address": "http://capture-host:19118/",
+   "candidate": "https://vicnews.com/",
+   "category": "news",
+   "order": 28,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs"
+   ],
+   "consent": true,
+   "tabStops": 178,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://vicnews.com/"
+  },
+  {
+   "url": "http://capture-host:19143/",
+   "address": "http://capture-host:19143/",
+   "candidate": "https://wappalyzer.com/",
+   "category": "app-like",
+   "order": 28,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 67,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.wappalyzer.com/"
+  },
+  {
+   "url": "http://capture-host:19052/",
+   "address": "http://capture-host:19052/",
+   "candidate": "https://argyll-bute.gov.uk/",
+   "category": "gov",
+   "order": 17,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 103,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.argyll-bute.gov.uk:443/"
+  },
+  {
+   "url": "http://capture-host:19078/",
+   "address": "http://capture-host:19078/",
+   "candidate": "https://uca.es/",
+   "category": "education",
+   "order": 34,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 75,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.uca.es/"
+  },
+  {
+   "url": "http://capture-host:19100/",
+   "address": "http://capture-host:19100/",
+   "candidate": "https://manufactum.de/",
+   "category": "commerce",
+   "order": 30,
+   "reason": "quota",
+   "features": [
+    "forms",
+    "long lists",
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 165,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.manufactum.de/"
+  },
+  {
+   "url": "http://capture-host:19119/",
+   "address": "http://capture-host:19119/",
+   "candidate": "https://praguemorning.cz/",
+   "category": "news",
+   "order": 29,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 99,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://praguemorning.cz/"
+  },
+  {
+   "url": "http://capture-host:19144/",
+   "address": "http://capture-host:19144/",
+   "candidate": "https://logicalincrements.com/",
+   "category": "app-like",
+   "order": 30,
+   "reason": "quota",
+   "features": [
+    "tables",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 387,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.logicalincrements.com/"
+  },
+  {
+   "url": "http://capture-host:19053/",
+   "address": "http://capture-host:19053/",
+   "candidate": "https://amersfoort.nl/",
+   "category": "gov",
+   "order": 18,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 58,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.amersfoort.nl/"
+  },
+  {
+   "url": "http://capture-host:19079/",
+   "address": "http://capture-host:19079/",
+   "candidate": "https://ubi.pt/",
+   "category": "education",
+   "order": 35,
+   "reason": "quota",
+   "features": [],
+   "consent": true,
+   "tabStops": 145,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.ubi.pt/"
+  },
+  {
+   "url": "http://capture-host:19101/",
+   "address": "http://capture-host:19101/",
+   "candidate": "https://adagio.com/",
+   "category": "commerce",
+   "order": 31,
+   "reason": "quota",
+   "features": [
+    "dialogs",
+    "live regions"
+   ],
+   "consent": true,
+   "tabStops": 128,
+   "textFields": 1,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.adagio.com/"
+  },
+  {
+   "url": "http://capture-host:19120/",
+   "address": "http://capture-host:19120/",
+   "candidate": "https://correctiv.org/",
+   "category": "news",
+   "order": 32,
+   "reason": "quota",
+   "features": [
+    "live regions"
+   ],
+   "consent": false,
+   "tabStops": 133,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://correctiv.org/"
+  },
+  {
+   "url": "http://capture-host:19146/",
+   "address": "http://capture-host:19146/",
+   "candidate": "https://whois.com/",
+   "category": "app-like",
+   "order": 34,
+   "reason": "quota",
+   "features": [],
+   "consent": false,
+   "tabStops": 53,
+   "textFields": 2,
+   "round": "production-exam-8",
+   "role": "reserve",
+   "live": "https://www.whois.com/"
+  }
+ ]
+}

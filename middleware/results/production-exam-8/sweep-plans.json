@@ -1,0 +1,872 @@
+{
+ "http://capture-host:19041/": {
+  "caps": {
+   "formField": 42,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 150,
+   "list": 7
+  },
+  "forward": {
+   "landmark": "fromHere"
+  }
+ },
+ "http://capture-host:19042/": {
+  "caps": {
+   "formField": 39,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 53,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 103
+  }
+ },
+ "http://capture-host:19043/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {},
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 110
+  }
+ },
+ "http://capture-host:19044/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 25,
+   "heading": 23,
+   "landmark": 150,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 48,
+   "link": 90
+  }
+ },
+ "http://capture-host:19045/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 33,
+   "link": 57
+  }
+ },
+ "http://capture-host:19046/": {
+  "caps": {
+   "formField": 38,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 23,
+   "landmark": 150,
+   "link": 50,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 60,
+   "link": 85
+  }
+ },
+ "http://capture-host:19048/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop"
+  },
+  "head": {
+   "heading": true
+  },
+  "meet": {
+   "heading": 31
+  }
+ },
+ "http://capture-host:19049/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 37,
+   "link": 90
+  }
+ },
+ "http://capture-host:19050/": {
+  "caps": {
+   "formField": 42,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 7
+  },
+  "forward": {}
+ },
+ "http://capture-host:19064/": {
+  "caps": {
+   "formField": 39,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 6
+  },
+  "forward": {}
+ },
+ "http://capture-host:19065/": {
+  "caps": {
+   "formField": 46,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 150,
+   "list": 7
+  },
+  "forward": {
+   "landmark": "fromHere"
+  }
+ },
+ "http://capture-host:19066/": {
+  "caps": {
+   "formField": 37,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 150,
+   "landmark": 6,
+   "link": 50,
+   "list": 6
+  },
+  "forward": {},
+  "head": {
+   "graphic": true
+  },
+  "meet": {
+   "graphic": 36
+  }
+ },
+ "http://capture-host:19067/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 26,
+   "link": 76
+  }
+ },
+ "http://capture-host:19069/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 136
+  }
+ },
+ "http://capture-host:19070/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 57,
+   "heading": 41,
+   "link": 83
+  }
+ },
+ "http://capture-host:19071/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 24,
+   "link": 55
+  }
+ },
+ "http://capture-host:19072/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 26,
+   "link": 56
+  }
+ },
+ "http://capture-host:19074/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 150,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 59,
+   "link": 135
+  }
+ },
+ "http://capture-host:19087/": {
+  "caps": {
+   "formField": 42,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 56,
+   "list": 7
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 95
+  }
+ },
+ "http://capture-host:19088/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 37,
+   "heading": 39,
+   "link": 112
+  }
+ },
+ "http://capture-host:19090/": {
+  "caps": {
+   "formField": 40,
+   "frame": 6,
+   "graphic": 28,
+   "heading": 150,
+   "landmark": 150,
+   "link": 53,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 75,
+   "link": 105
+  }
+ },
+ "http://capture-host:19092/": {
+  "caps": {
+   "formField": 41,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 54,
+   "list": 6
+  },
+  "forward": {
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 139
+  }
+ },
+ "http://capture-host:19093/": {
+  "caps": {
+   "formField": 39,
+   "frame": 6,
+   "graphic": 28,
+   "heading": 150,
+   "landmark": 150,
+   "link": 53,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 48,
+   "link": 85
+  }
+ },
+ "http://capture-host:19094/": {
+  "caps": {
+   "formField": 42,
+   "frame": 7,
+   "graphic": 30,
+   "heading": 150,
+   "landmark": 150,
+   "link": 56,
+   "list": 7
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 162,
+   "link": 410
+  }
+ },
+ "http://capture-host:19095/": {
+  "caps": {
+   "formField": 39,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 51,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 57
+  }
+ },
+ "http://capture-host:19096/": {
+  "caps": {
+   "formField": 37,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 150,
+   "landmark": 6,
+   "link": 50,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 59
+  }
+ },
+ "http://capture-host:19097/": {
+  "caps": {
+   "formField": 40,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 54,
+   "list": 6
+  },
+  "forward": {
+   "link": "fromTop"
+  },
+  "head": {
+   "link": true
+  },
+  "meet": {
+   "link": 85
+  }
+ },
+ "http://capture-host:19107/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 65,
+   "link": 196
+  }
+ },
+ "http://capture-host:19109/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 43,
+   "link": 132
+  }
+ },
+ "http://capture-host:19110/": {
+  "caps": {
+   "formField": 42,
+   "frame": 7,
+   "graphic": 28,
+   "heading": 150,
+   "landmark": 150,
+   "link": 55,
+   "list": 7
+  },
+  "forward": {},
+  "head": {
+   "heading": true
+  },
+  "meet": {
+   "heading": 1
+  }
+ },
+ "http://capture-host:19112/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 70,
+   "link": 206
+  }
+ },
+ "http://capture-host:19113/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {},
+  "head": {
+   "graphic": true,
+   "heading": true
+  },
+  "meet": {
+   "graphic": 5,
+   "heading": 64
+  }
+ },
+ "http://capture-host:19115/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 24,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 26,
+   "heading": 92,
+   "link": 257
+  }
+ },
+ "http://capture-host:19116/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 5,
+   "link": 48,
+   "list": 6
+  },
+  "forward": {
+   "formField": "fromHere",
+   "heading": "fromTop",
+   "landmark": "fromHere",
+   "link": "fromTop"
+  },
+  "head": {
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "heading": 65,
+   "link": 141
+  }
+ },
+ "http://capture-host:19117/": {
+  "caps": {
+   "formField": 36,
+   "frame": 6,
+   "graphic": 26,
+   "heading": 23,
+   "landmark": 150,
+   "link": 49,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "heading": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "heading": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 61,
+   "heading": 45,
+   "link": 127
+  }
+ },
+ "http://capture-host:19131/": {
+  "caps": {
+   "formField": 41,
+   "frame": 7,
+   "graphic": 28,
+   "heading": 150,
+   "landmark": 150,
+   "link": 54,
+   "list": 6
+  },
+  "forward": {
+   "graphic": "fromTop",
+   "link": "fromTop"
+  },
+  "head": {
+   "graphic": true,
+   "link": true
+  },
+  "meet": {
+   "graphic": 38,
+   "link": 215
+  }
+ },
+ "http://capture-host:19132/": {
+  "caps": {
+   "formField": 150,
+   "frame": 7,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 7
+  },
+  "forward": {}
+ },
+ "http://capture-host:19133/": {
+  "caps": {
+   "formField": 150,
+   "frame": 8,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 8
+  },
+  "forward": {}
+ },
+ "http://capture-host:19135/": {
+  "caps": {
+   "formField": 150,
+   "frame": 11,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 11
+  },
+  "forward": {}
+ },
+ "http://capture-host:19136/": {
+  "caps": {
+   "formField": 150,
+   "frame": 13,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 6,
+   "link": 150,
+   "list": 13
+  },
+  "forward": {
+   "landmark": "fromHere"
+  }
+ },
+ "http://capture-host:19138/": {
+  "caps": {
+   "formField": 150,
+   "frame": 9,
+   "graphic": 150,
+   "heading": 23,
+   "landmark": 150,
+   "link": 150,
+   "list": 9
+  },
+  "forward": {
+   "heading": "fromTop"
+  },
+  "head": {
+   "heading": true
+  },
+  "meet": {
+   "heading": 35
+  }
+ },
+ "http://capture-host:19139/": {
+  "caps": {
+   "formField": 150,
+   "frame": 9,
+   "graphic": 38,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 9
+  },
+  "forward": {}
+ },
+ "http://capture-host:19140/": {
+  "caps": {
+   "formField": 150,
+   "frame": 16,
+   "graphic": 67,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 16
+  },
+  "forward": {}
+ },
+ "http://capture-host:19142/": {
+  "caps": {
+   "formField": 150,
+   "frame": 18,
+   "graphic": 150,
+   "heading": 150,
+   "landmark": 150,
+   "link": 150,
+   "list": 18
+  },
+  "forward": {}
+ }
+}

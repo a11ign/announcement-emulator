@@ -2,7 +2,7 @@
 import math
 from . import clock
 from .trees import scrolled_to, swept_nodes, sweep_key, listed_signature
-from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up, unmet_from_the_top, redrawn_banner
+from .scrolling import with_what_scrolling_shows, with_swapped_buttons, unmet_walking_up, unmet_from_the_top, redrawn_banner, tree_of_the_redrawn_banner, further_swapped
 from .modals import behind_a_modal_dialog, dialog_with_the_focus, focused_dialog_uid, not_the_dialog_s_reading, not_what_nvda_reads, hides_the_page, NO_MODAL_REPORT
 from .quiet import quiet_of, taken_by_the_scroll, not_yet_back, scrolled_on, left_by_a_scroll
 from .keys import KEY_READS, keys_pressed, two_keys_pressed, opened_at_the_focus
@@ -23,15 +23,17 @@ class PageStates:
         page.state = {'trigger': trigger, 'snap': snap, 't': t, 'seen': self.seen_now(), 'trees': 0, 'fullest': snap, 'last': snap}
 
     def keep_scrolled_trees(self, page, snap):
-        """Keep, of the trees of the page's `load` read scrolled before the test's first key, the one furthest down (`Page.low`) and one of another depth (`Page.passed`) (A11-909)."""
+        """Keep, of the trees of the page's `load` read scrolled before the test's first key, the one furthest down (`Page.low`) and one of another depth (`Page.passed`) (A11-909). `passed` is the one whose banner is
+        swapped furthest from the one the page had at its top (`Page.at_top`, `further_swapped`), where that is further than `low`'s (A11-1023)."""
         state = page.state
         loading = state and state['trigger'] == 'load' and not state.get('acted') and not keys_pressed(self.moves_heard, page.uid, state['t'], snap['t'])
         depth = scrolled_to(snap)
         if not ((loading or page.quiet) and depth > 0) or behind_a_modal_dialog(snap): return
+        def further(tree, than): return page.at_top is not None and further_swapped(page.at_top, tree, than)
         if page.low is None or depth >= scrolled_to(page.low):      # of two at one place the later: it has what the page drew on getting there
-            if page.low is not None and depth != scrolled_to(page.low): page.passed = page.low
+            if page.low is not None and depth != scrolled_to(page.low) and not (page.passed and further(page.passed, page.low)): page.passed = page.low
             page.low = snap
-        elif page.passed is None: page.passed = snap
+        elif page.passed is None or (further(snap, page.passed) and further(snap, page.low)): page.passed = snap
 
     def dialog_read_from(self, page, snap):
         """The uid of the dialog that a `load` is read from in `snap`, else None for the page. It is the one that holds the focus (`dialog_with_the_focus`), but for two:
@@ -58,7 +60,7 @@ class PageStates:
         low = page.low
         if low is None or low['nodes'][0]['uid'] != snap['nodes'][0]['uid'] or scrolled_to(low) <= scrolled_to(snap): return snap
         walked = with_what_scrolling_shows(with_swapped_buttons(snap, low), low, page.passed, page.at_top)
-        banner = redrawn_banner(snap, low, page.at_top)
+        banner = redrawn_banner(snap, tree_of_the_redrawn_banner(snap, low, page.passed), page.at_top)
         if banner: walked = dict(walked, redrawnBanner=banner)
         drawn_again = page.at_top is not None and snap['t'] > page.scrolled_at
         walking_up = unmet_walking_up(snap, low, page.at_top) if drawn_again else {}
