@@ -35,11 +35,11 @@ def union(boxes):
 
 
 def shown_by_children(node, element, children, viewport, pinned=False):
-    """Whether a box of neither width nor height is on the screen through what it holds: Blink places a node with an empty box where its children are (`AXTree::RelativeToTreeBoundsInternal`, the union of their boxes, Chromium
+    """Whether a box of no width or no height is on the screen through what it holds: Blink places a node with an empty box where its children are (`AXTree::RelativeToTreeBoundsInternal`, the union of their boxes, Chromium
     159 and 160), so a link of 0x0 around an image is where the image is, and is not off screen. A node whose children have no box either is left as `is_offscreen` says of it, and so is one whose own element
     (`element`, of DOMSnapshot) cuts off what it holds: the visually hidden button of 0x0 with its overflow hidden (A11-740). A `pinned` node's children are judged as it is (`is_offscreen`)."""
     box = node.get('location')
-    if not box or box['width'] > 0 or box['height'] > 0 or clips(element): return False
+    if not box or (box['width'] > 0 and box['height'] > 0) or clips(element): return False
     boxes = [b for b in (child.get('location') for child in children) if b and b['width'] > 0 and b['height'] > 0]
     if not boxes: return False
     left, top = min(b['left'] for b in boxes), min(b['top'] for b in boxes)
@@ -264,8 +264,8 @@ class Dom:
 
     def is_offscreen(self, backend, viewport, focusable):
         """Whether the element of a node is off the screen (`is_offscreen`, of the box and the pinning it has). A point that a box above it gives a side to (`widened_by_clipper`) is judged by where it stands.
-        So is a node the focus can reach whose clipping boxes leave nothing of it in the window (`left_outside`)."""
-        if focusable and self.left_outside(backend, viewport): return True
+        So is a node the focus can reach whose clipping boxes leave nothing of it in the window (`left_outside`), and one whose box has one side and stands at an edge of a box that clips it (`cut_at_edge`)."""
+        if focusable and (self.left_outside(backend, viewport) or self.cut_at_edge(backend)): return True
         box = self.screen_box(backend, focusable)
         if focusable and box and is_point_box(box) and self.widened_by_clipper(backend): focusable = False
         return is_offscreen(box, viewport, focusable, self.is_pinned(backend))
@@ -284,10 +284,23 @@ class Dom:
         return None
 
     def widened_by_clipper(self, backend):
-        """Whether Chromium gives a side to the box of an element that has neither width nor height, so that it does not call it off screen for having no size (`AXTree::RelativeToTreeBoundsInternal`, Chromium
-        159 and 160). For each box above that clips what it holds, a position at or past one of its edges is given 1 pixel there, and a box with one side is not a point (18116's links at the top of a
-        carousel, 18659's radios past the height of their section). With both sides given, the box lies outside the clipping box and is off screen. The position is compared as Chromium compares it:
-        measured from where that box is measured from, against the box's own size. The document's own edges are left out: its width holds a scroll bar that the snapshot does not give (18608)."""
+        """Whether Chromium gives a side to the box of an element that has neither width nor height, so that it does not call it off screen for having no size (`sides_given`): a box with one side is not a point
+        (18116's links at the top of a carousel, 18659's radios past the height of their section). With both sides given, the box lies outside the clipping box and is off screen."""
+        across, down = self.sides_given(backend)
+        return across != down
+
+    def cut_at_edge(self, backend):
+        """Whether Chromium gives an element's box the one side it lacks (`sides_given`): it is then not empty and still meets no part of the box that clips it, so it is off screen wherever the page is scrolled
+        (19090's links of 1080x0, flush with the top of their slide's track)."""
+        box = self.get(backend).get('bounds')
+        if not box or (box[2] > 0) == (box[3] > 0): return False
+        across, down = self.sides_given(backend)
+        return down if box[2] > 0 else across
+
+    def sides_given(self, backend):
+        """For the width and the height, whether Chromium would give the side to an empty box of this element (`AXTree::RelativeToTreeBoundsInternal`, Chromium 159 and 160): for each box above that clips what it
+        holds, a position at or past one of its edges is given 1 pixel there. The position is compared as Chromium compares it: measured from where that box is measured from, against the box's own size. The
+        document's own edges are left out: its width holds a scroll bar that the snapshot does not give (18608)."""
         x, y = self.get(backend)['bounds'][:2]
         across = down = False
         number = self.offset_container(backend)
@@ -299,7 +312,7 @@ class Dom:
                 across = across or not 0 < x - left < width
                 down = down or not 0 < y - top < height
             number = outer
-        return across != down
+        return across, down
 
     def clipped_by(self, backend):
         """The box that wholly cuts off the element's, or None: one of the boxes that contain it and clip what they hold, such as a drawer of no height or a sub-menu that is shut. Chromium calls such an object off screen

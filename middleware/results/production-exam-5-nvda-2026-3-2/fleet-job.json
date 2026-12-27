@@ -290,6 +290,57 @@
    }
   },
   {
+   "job": "fj-20261227T061038Z-1814c6",
+   "label": "A11-1028",
+   "submittedAt": "2026-12-27T06:10:38.385Z",
+   "names": {
+    "http://capture-host:18602/": {
+     "1": "capture-host-18602-31ded1be.f1.json",
+     "2": "capture-host-18602-31ded1be.f2.json"
+    },
+    "http://capture-host:18606/": {
+     "1": "capture-host-18606-ce15cff2.f1.json",
+     "2": "capture-host-18606-ce15cff2.f2.json"
+    },
+    "http://capture-host:18657/": {
+     "1": "capture-host-18657-ab1d4e6e.f1.json",
+     "2": "capture-host-18657-ab1d4e6e.f2.json"
+    }
+   },
+   "servedBy": {
+    "http://capture-host:18602/": {
+     "1": {
+      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
+      "served": "d05274244dbb4a96a988738119becfa353c38397338d47ce33eaadcef1e76f9f"
+     },
+     "2": {
+      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
+      "served": "d05274244dbb4a96a988738119becfa353c38397338d47ce33eaadcef1e76f9f"
+     }
+    },
+    "http://capture-host:18606/": {
+     "1": {
+      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
+      "served": "e032e62dbd13bea137a42f14cdcf2ba41b9df83ae2b6f761ccf2d1b638957e2c"
+     },
+     "2": {
+      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
+      "served": "e032e62dbd13bea137a42f14cdcf2ba41b9df83ae2b6f761ccf2d1b638957e2c"
+     }
+    },
+    "http://capture-host:18657/": {
+     "1": {
+      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
+      "served": "32cc0dbad4301fb92f1253eb626c94da938151a0dd67729f31e0186dfbfc14ae"
+     },
+     "2": {
+      "commit": "e3730fd16581f215208d54dd8d09ecf19b8ad77d",
+      "served": "32cc0dbad4301fb92f1253eb626c94da938151a0dd67729f31e0186dfbfc14ae"
+     }
+    }
+   }
+  },
+  {
    "job": "fj-20261227T075724Z-060948",
    "label": "A11-1042",
    "submittedAt": "2026-12-27T07:57:24.096Z",

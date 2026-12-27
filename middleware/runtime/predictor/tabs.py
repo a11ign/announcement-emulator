@@ -1,7 +1,7 @@
 """The predictor (predictor.py): the Tab key."""
 from .trees import by_uid, focus_node, tree_in_force
 from .nvda import placeholder_to_keep
-from .names import named_while_focused
+from .names import named_while_focused, normal
 from .matching import says_the_focus, document_the_key_says, of_another_document, past_the_last_stop
 from .page import LATE_FOCUS_MS
 
@@ -11,6 +11,17 @@ def takes_no_focus(node):
     fleet's NVDA+Tab then names the element before, whether the image is named, has no `alt`, `alt=""` or `role="img"` (A11-1007's probe, fleet job fj-20261226T181348Z-152e0a; 18125). Not asked of the buffer's leaf
     rule (`PN.is_leaf`): with `alt=""` the tree has no image above the area. NVDA drops the focus of an object that neither has nor is under the state focused (NVDAObjects/IAccessible/__init__.py:874 of release-2026.3.2)."""
     return node is not None and node.get('htmlTag') == 'area'
+
+
+def seen_as_next(snap, node, wanted, e):
+    """The page's `nextOutside` note of the browser's focus move `e`, where it is of `wanted`: the first focusable node of `snap` after the browser's `node`, under one of the names the page gave (A11-1030). Else
+    nothing: what the page saw outside the window is then not known to be the node NVDA's Tab focused."""
+    names = e.get('nextOutside')
+    if not names: return {}
+    after = snap['nodes'][next(i for i, n in enumerate(snap['nodes']) if n['uid'] == node['uid']) + 1:]
+    reached = next((n for n in after if n.get('state', {}).get('focusable')), None)
+    if reached is None or reached['uid'] != wanted['uid'] or normal(wanted.get('name')) not in {normal(name) for name in names}: return {}
+    return {'targetOutside': True}      # a key of its own: the note on `e` is not of `e`'s element
 
 
 def with_no_focus(snap, uid):
@@ -160,7 +171,7 @@ class Tabs:
         if wanted is None: return node, False
         order = [n['uid'] for n in snap['nodes']]
         before = order.index(node['uid']) < order.index(wanted['uid'])
-        if self.move_focus(page, snap, wanted, e['t'], in_dialog=bool(e.get('inDialog')), diagnostics={'tabOverride': {'steppedOver': self.node_info(node)}}, judged_at={'t': e['t']}) is None: return node, False
+        if self.move_focus(page, snap, wanted, e['t'], in_dialog=bool(e.get('inDialog')), diagnostics={'tabOverride': {'steppedOver': self.node_info(node)}}, judged_at={'t': e['t'], **seen_as_next(snap, node, wanted, e)}) is None: return node, False
         if takes_no_focus(node): return wanted, True      # NVDA does not take the focus the browser gave: the target is the one stop, and nothing is stepped over
         if not before: return node, False
         page.focus_sampled = 'told'; page.stepped_over = (snap, node, e)
