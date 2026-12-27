@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Boxes of one side</title>
+<style>
+  body { margin: 0; min-height: 1400px; font: 16px/20px sans-serif }
+  a { display: block; margin: 0; padding: 0; border: 0 }
+  img { display: block }
+  .wide { width: 300px; height: 0 }
+  .tall { width: 0; height: 30px }
+  .clip { position: relative; overflow: hidden; width: 600px; height: 100px; margin: 0 0 20px 40px }
+  .at { position: absolute }
+</style>
+</head>
+<body>
+<!-- on screen: in the middle of a clipping box near the top of the page (Chromium compares a position measured from the document with the box's own size, so only such a box has a middle) -->
+<div class="clip" style="height: 200px; margin-top: 0"><a class="wide at" style="left: 50px; top: 80px" href="/middle" aria-label="In the middle"></a></div>
+<!-- 19090: a slide's empty link, flush with the top of the box that clips it; then one past its bottom, and one of no width at its left edge -->
+<div class="clip"><a class="wide at" style="left: 50px; top: 0" href="/top" aria-label="Flush with the top"></a></div>
+<div class="clip"><a class="wide at" style="left: 50px; top: 120px" href="/past" aria-label="Past the bottom"></a></div>
+<div class="clip" style="margin-left: 0"><a class="tall at" style="left: 0; top: 30px" href="/left" aria-label="At the left edge"></a></div>
+<!-- and at the edge of a box that does not clip, or at the edge but holding an image of a size -->
+<div class="clip" style="overflow: visible"><a class="wide at" style="left: 50px; top: 0" href="/visible" aria-label="Nothing clips it"></a></div>
+<div class="clip"><a class="wide at" style="left: 50px; top: 0" href="/image" aria-label="Holds an image"><img alt="Logo" width="80" height="40" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></a></div>
+<!-- at the document's left edge only -->
+<a class="tall at" style="left: 0; top: 700px" href="/edge" aria-label="At the edge of the document"></a>
+</body>
+</html>
