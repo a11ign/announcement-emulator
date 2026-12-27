@@ -19,6 +19,11 @@ def post(url, body, headers):
     with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers, method='POST'), timeout=REQUEST_SECONDS): pass
 
 
+def error_name(error):
+    """The class of what stopped a request: urllib wraps a refused or unmade connection in a URLError, whose reason says which."""
+    return type(error.reason if type(error) is urllib.error.URLError else error).__name__
+
+
 def fresh_state():
     return {'pages': {}, 'seconds': {}, 'errors': {}, 'lost': {}, 'chromiums': [], 'longest': 0, 'memory': 0, 'open': False, 'passes': {}}
 
@@ -285,7 +290,7 @@ class Sender:
         try: post(url, body, headers)
         except (OSError, ValueError, http.client.HTTPException) as e:
             status = {'status': e.code} if isinstance(e, urllib.error.HTTPError) else {}
-            self.lose(what, 'not-sent', count, error=type(getattr(e, 'reason', e) if type(e) is urllib.error.URLError else e).__name__, **status)
+            self.lose(what, 'not-sent', count, error=error_name(e), **status)
 
     def round(self):
         self.gather()
