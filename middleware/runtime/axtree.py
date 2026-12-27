@@ -197,7 +197,7 @@ class Converter(TreeSets):
         """The line breaks of content the page has not rendered yet (`content-visibility`): Chromium keeps every text of it in its tree (`IsHiddenTextNodeRelevantForAccessibility`, ax_object_cache_impl.cc), white space
         included, NVDA keeps white space that holds a line feed (`GeckoVBufBackend_t::fillVBuf`, gecko_ia2.cpp 816 to 828), and a line feed ends a line (`VBufStorage_buffer_t::getLineOffsets`, storage.cpp). NVDA reports a
         landmark it goes to by its first line, before it moves there and the page renders it (`BrowseModeTreeInterceptor._quickNavScript`, browseMode.py). Each is `{'parent', 'before', 'node'}`: the uid of the node it goes under,
-        and of the child of that one it goes before (None: last), and the text. The tree itself has none of them: `sweeper.py` puts them in for the walk of the landmarks."""
+        and of the child of that one it goes before (None: last), and the text. The tree itself has none of them: `sweeper.py` puts them in for the words of the landmarks."""
         if not blank: return []
         parents, kinds = dict(parent_of), dict(enumerate(roles))
         found = []

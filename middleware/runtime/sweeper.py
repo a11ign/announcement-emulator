@@ -43,7 +43,7 @@ def sweep_snapshot(snap, modules):
     Nothing is delivered to the test's browser; the sweep skips the lazy-content scroll and the activation of `collapsed` controls (docs/playwright-middleware-spike.md).
     A page that the read-through ended at its bottom (`repeatBottom`) and that has a link to its top that the page shows only once it is scrolled (`topLinks`, axtree.py) is read again with that link in the tree:
     on the fleet NVDA's reading scrolled the page to its end, the page showed the link, and it is the last of what the sweeps began from (A11-689).
-    Elements that a walk does not meet are not in a list that was walked that way, a walk up meets the banner as a scroll redrew it, and the landmarks are walked with the line breaks of content not rendered yet (`as_walked`).
+    Elements that a walk does not meet are not in a list that was walked that way, a walk up meets the banner as a scroll redrew it, and a landmark is said as before the page renders it, with the line breaks of its content (`as_walked`).
     Every walk here ends on its step limit; all of them share one clock limit (`SWEEP_GUARD`), and `readThrough` says how the reading that the sweeps began from ended."""
     started = time.perf_counter()
     deadline = time.time() + SWEEP_GUARD
@@ -127,7 +127,8 @@ def as_walked(snap, modules, deadline, structure, marks, errors, plan=None):
             found = back + without_the_heard(found, back)      # what the walk back did not hear, the tail hears
         lists[WALK_LISTS[kind]] = found
     if snap.get('hiddenLineBreaks'):
-        lists['landmarks'], again_marks['landmark'] = walk(with_hidden_line_breaks(snap), 'landmark', read=at_the_end_of)
+        unrendered, _ = walk(with_hidden_line_breaks(snap), 'landmark', read=at_the_end_of)
+        lists['landmarks'] = as_first_reported(lists.get('landmarks', []), unrendered)
     return lists, [again_marks.get(mark['type'], mark) for mark in marks], errors
 
 
@@ -177,6 +178,17 @@ def with_top_links_shown(snap):
     shown = {k: v for k, v in with_parts(snap, parts).items() if k != 'topLinks'}
     not_drawn = [found['nodes'][0]['uid'] for found in snap['topLinks'] if not any('location' in node for node in found['nodes'])]
     return dict(shown, notDrawnTopLinks=not_drawn) if not_drawn else shown
+
+
+def as_first_reported(walked, unrendered):
+    """The landmarks `walked`, each in the words of the walk of the tree with its line breaks (`unrendered`) where those are the beginning of its own. NVDA says a landmark before it moves there and the page renders it,
+    and looks for the next in the rendered buffer: the words are of the one tree, and which landmarks the walk stops at are of the other, where one that begins with the one that holds it is no stop of its own (19071)."""
+    said, at = [], 0
+    for phrase in walked:
+        found = next((k for k in range(at, len(unrendered)) if phrase == unrendered[k] or phrase.startswith(f'{unrendered[k]}, ')), None)
+        if found is not None: phrase, at = unrendered[found], found + 1
+        said.append(phrase)
+    return said
 
 
 def at_the_end_of(snap, modules, time_for_the_reading):

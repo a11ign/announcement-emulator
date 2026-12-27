@@ -155,6 +155,23 @@ class TheTreeThatIsWalked(StandInNvda):
         self.assertEqual(walked['hiddenLineBreaks'], [])
 
 
+class TheWords(unittest.TestCase):
+    """Which landmarks the walk stops at is the rendered tree's; what one says is what it said before it was rendered."""
+    def test_a_landmark_is_said_as_it_was_unrendered_and_what_it_holds_is_no_stop_of_its_own(self):
+        walked = ['banner landmark, Home, link', 'content info landmark, navigation landmark, Footer', 'complementary landmark, Back, link']
+        unrendered = ['banner landmark, Home, link', 'content info landmark', 'navigation landmark, Footer', 'complementary landmark, Back, link']
+        self.assertEqual(sweeper.as_first_reported(walked, unrendered), ['banner landmark, Home, link', 'content info landmark', 'complementary landmark, Back, link'])
+
+    def test_one_that_is_said_in_other_words_keeps_its_own(self):
+        self.assertEqual(sweeper.as_first_reported(['main landmark, Title', 'search landmark, Find'], ['region', 'search landmark, Find']), ['main landmark, Title', 'search landmark, Find'])
+
+    def test_a_word_that_only_begins_as_the_other_does_is_not_it(self):
+        self.assertEqual(sweeper.as_first_reported(['region, Newsletter'], ['region, News']), ['region, Newsletter'])
+
+    def test_each_is_taken_once_in_the_order_of_the_walk(self):
+        self.assertEqual(sweeper.as_first_reported(['navigation landmark, A', 'navigation landmark, B'], ['navigation landmark', 'navigation landmark, B']), ['navigation landmark', 'navigation landmark, B'])
+
+
 class TheReading(unittest.TestCase):
     def test_the_tree_with_the_breaks_is_not_read_through(self):
         read, walked = [], []
@@ -195,6 +212,11 @@ class WithNvda(unittest.TestCase):
 
     def test_one_that_begins_with_its_first_link_goes_on_with_it(self):
         self.assertIn('About', self.footer_said(self.swept(MAIN, unrendered(link('About'), text(BREAK, box=None)))))
+
+    def test_a_landmark_inside_one_that_is_unrendered_is_no_stop_where_both_begin_together_once_rendered(self):
+        navigation = element('navigation', 'nav', link('About'), name='Footer', box=None)
+        lists = self.swept(MAIN, unrendered(text(BREAK, box=None), navigation))
+        self.assertEqual([said for said in lists['landmarks'] if 'main' not in said], ['content info landmark'])
 
     def test_a_rendered_one_goes_on_with_its_first_link(self):
         self.assertIn('About', self.footer_said(self.swept(MAIN, unrendered(link('About', box=BOX)))))
