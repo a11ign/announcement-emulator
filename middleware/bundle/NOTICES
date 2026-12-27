@@ -44,8 +44,9 @@ This repository's runtime, tables and tests (emu/, q1/, q2/, q3/, middleware/run
     GPL-3.0-or-later (section 1). LICENSE.
 
 Tables derived from Chromium's Windows accessibility mapping (emu/tables.json)
-    BSD-3-Clause. The notice, from the LICENSE file of Chromium at the tag named
-    by pins.env CHROME, is reproduced in section 4.
+    BSD-3-Clause. The tables are those of each Chromium build that file records
+    under `builds`, which bundle.json lists. The notice, from the LICENSE file of
+    Chromium at the tag named by pins.env CHROME, is reproduced in section 4.
 
 CLDR names (the pinned nvaccess/nvda-cldr locale/en/cldr.dic, put over NVDA's file)
     The names are Unicode CLDR data, under the Unicode License v3. nvaccess/nvda-cldr
