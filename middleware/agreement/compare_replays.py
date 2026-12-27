@@ -1,9 +1,11 @@
 """A11-1006: two trees over the same recordings, by replay, with every answer remembered. It is what compares a base with a change: never write a script of your own for it.
 
-    python3 compare_replays.py <base> [<other>] [--recordings <pass>[:<port>,<port>...]]... [--no-plans]
+    python3 compare_replays.py <base> [<other>] --recordings <pass>[:<port>,<port>...]... [--no-plans]
+    python3 compare_replays.py <base> [<other>] --changed [--recordings <pass>]
 
 <base> and <other> are each a commit or the folder of a checkout; <other> is this script's checkout when it is not given. <pass> is a folder of $DEV_LOOP_HOME/readings, or a path; with ports, the recordings that hold those pages
-are replayed, each one whole. With no --recordings it is all of recordings/current. Exit status: 0 all the same, 1 some differ, 2 some failed or the command was refused.
+are replayed, each one whole. A whole pass, asked for or by no --recordings at all (recordings/current), is refused unless --whole "<why>" says why (A11-1034). --changed picks the pages the changed code can answer differently on
+(changed_pages.py). Exit status: 0 all the same, 1 some differ, 2 some failed or the command was refused.
 
 Call it directly: it asks the board for its own lease, and only when there is something to replay. What the answers are kept by, and what is never kept, is in results/dev-loop/replay.md.
 Recordings and answers hold third parties' words: only ports, counts, kinds, field names and hashes are printed.
@@ -14,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import bundle_store                # noqa: E402
+import changed_pages               # noqa: E402
 import dev_loop as loop            # noqa: E402
 import elastic_pool                # noqa: E402
 import replay_pass as rp           # noqa: E402
@@ -263,13 +266,18 @@ def differences(base, other):
 
 # ---- the run
 
-def recordings_named_by(spec):
-    """The recordings of one `--recordings`: <pass>[:<port>,<port>...]."""
+def named(spec):
+    """(the pass's folder, the ports named) of one `--recordings`: <pass>[:<port>,<port>...]."""
     name, ports = spec, set()
     with_ports = re.fullmatch(r'(.*):(\d+(?:,\d+)*)', spec)
     if with_ports: name, ports = with_ports.group(1), {int(port) for port in with_ports.group(2).split(',')}
     kept = os.path.join(loop.loop_home(), 'readings', name)
-    readings = os.path.realpath(kept if os.sep not in name and os.path.isdir(kept) else name)
+    return os.path.realpath(kept if os.sep not in name and os.path.isdir(kept) else name), ports
+
+
+def recordings_named_by(spec):
+    """The recordings of one `--recordings`."""
+    readings, ports = named(spec)
     index = rp.read_index(readings)
     batches = rp.chosen_recordings(readings, index, ports) if ports else {build: {batch: rp.pair(batch) for batch in rp.batches_of(readings, build)} for build in index['builds']}
     found = []
@@ -280,13 +288,80 @@ def recordings_named_by(spec):
     return found
 
 
+def current_pass(): return os.path.join(loop.loop_home(), 'recordings', 'current')
+
+
 def recordings_of(specs):
     found = {}
-    for spec in specs or [os.path.join(loop.loop_home(), 'recordings', 'current')]:
+    for spec in specs or [current_pass()]:
         for recording in recordings_named_by(spec): found.setdefault(os.path.realpath(recording.path), recording)
     if not found: raise Refused('there is no recording to replay')
     longest = rp.longest_first([(r.build, r.batch, r.worker, r.path) for r in found.values()])
     return [found[os.path.realpath(task[3])] for task in longest]
+
+
+# ---- how much is asked for (A11-1034)
+
+def pages_of(recordings): return {port for recording in recordings for port in recording.ports}
+
+
+def name_the_pages(readings):
+    kept = os.path.realpath(os.path.join(loop.loop_home(), 'readings'))
+    name = os.path.basename(readings) if os.path.dirname(readings) == kept else readings      # as `--recordings` finds it again
+    return f"Name the pages: --recordings {name}:<port>,<port>  (the ticket's pages, and those where the change fires)"
+
+
+def passes_asked_for(specs):
+    """{pass folder: the ports named of it, None where one spec names the pass and no port}."""
+    asked = {}
+    for spec in specs or [current_pass()]:
+        readings, ports = named(spec)
+        before = asked.get(readings, set())
+        asked[readings] = before | ports if ports and before is not None else None
+    return asked
+
+
+def refuse_a_whole_pass(specs):
+    """Refuses no `--recordings`, and a pass whose every page is asked for, unless it is a reading of a few pages (only.txt, A11-876). Before a tree is copied, a file hashed or a lease asked for."""
+    for readings, ports in passes_asked_for(specs).items():
+        if specs and os.path.exists(os.path.join(readings, rp.ONLY)): continue
+        recordings = recordings_named_by(readings)
+        pages = pages_of(recordings)
+        if specs and ports is not None and not pages <= ports: continue
+        raise Refused(f'this is a whole pass ({len(pages)} pages, {len(recordings)} recordings), which takes over an hour and holds the host for every other ticket.\n'
+                      f'{name_the_pages(readings)}\nor let the tool pick them: --changed\nThe next full pass proves the rest. If all of it is needed: --whole "<why>"')
+
+
+def how_much(specs, recordings):
+    """What a run of named pages says before it starts, and nothing for one that names none."""
+    asked = passes_asked_for(specs)
+    pages = sum(len(ports) for ports in asked.values() if ports)
+    if not specs or not pages: return []
+    every = sum(len(recordings_named_by(readings)) for readings in asked)
+    said = f'{pages} pages asked for, in {len(recordings)} of the {every} recordings'
+    return [said + (': as long as a whole pass' if len(recordings) == every else '')]
+
+
+def refuse_options(a):
+    if a.whole is not None and not a.whole.strip(): raise Refused('--whole needs the reason: --whole "<why>"')
+    if not a.changed: return
+    if a.whole is not None: raise Refused('--changed picks a few pages and --whole asks for all of them: give one')
+    if len(a.recordings or []) > 1 or any(named(spec)[1] for spec in a.recordings or []): raise Refused('--changed picks the pages itself, from one pass: give --recordings <pass>, with no ports')
+
+
+def changed_choice(a, sides, store):
+    """(the `Choice` of `--changed`, the hashes of the recordings read), None where no code that runs differs, or False where there is something to read and no lease yet."""
+    found = changed_pages.changes(sides['base'], sides['other'])
+    if not found: return None
+    readings = named(a.recordings[0] if a.recordings else current_pass())[0]
+    needs = changed_pages.needs_of(found, name_the_pages(readings))
+    build, recordings = changed_pages.newest_build(recordings_named_by(readings))
+    pages, hashes = changed_pages.look_up(store, recordings)
+    missing = [recording for recording in recordings if recording not in pages]
+    if missing:
+        if lease_to_ask(os.environ): return False
+        pages.update(changed_pages.read_missing(store, missing, hashes, lease_width()))
+    return changed_pages.choose(found, needs, build, {recording: pages[recording] for recording in recordings}), set(hashes.values())
 
 
 def has_its_own_clock(path):
@@ -352,33 +427,51 @@ def look_up(store, planned, sides):
     return answers, missing
 
 
+def lease_width(): return max(1, int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2))
+
+
 def replay_missing(store, missing):
-    width = int(os.environ.get('ATOMAUT_BUDGET_JOBS') or os.cpu_count() or 2)
-    done, _ = elastic_pool.run(list(missing), lambda key: answer(store, key, missing[key]), max(1, width), ask=elastic_pool.board())
+    done, _ = elastic_pool.run(list(missing), lambda key: answer(store, key, missing[key]), lease_width(), ask=elastic_pool.board())
     return done
 
 
 def compare(a, work, store, started):
     """The exit status, or None where there is something to replay and no lease yet."""
+    refuse_options(a)
+    if a.whole is None and not a.changed: refuse_a_whole_pass(a.recordings)
     sides = {name: export(spec, os.path.join(work, name)) for name, spec in (('base', a.base), ('other', a.other or REPO))}
-    recordings = recordings_of(a.recordings)
+    used, whole = set(), [] if a.whole is None else [f'whole pass: {a.whole.strip()}']
+    if a.changed:
+        chosen = changed_choice(a, sides, store)
+        if chosen is None:
+            print('--changed: nothing that runs differs (comments, docstrings and import lines are not counted): nothing to replay')
+            return 0
+        if chosen is False: return None
+        choice, used = chosen
+        recordings, before = choice.recordings, choice.lines
+    else:
+        recordings = recordings_of(a.recordings)
+        before = whole + how_much(a.recordings, recordings)
     old = [name_of(r) for r in recordings if not has_its_own_clock(r.path)]
     if old: raise Refused('recorded without the runtime\'s own clock, so a replay is not twice the same: ' + '; '.join(old))
     with bundle_store.held() as bundles:      # until the last replay has ended
         planned = plan_the_run(recordings, sides, not a.no_plans, work, bundles)
         answers, missing = look_up(store, planned, sides)
+        if missing and lease_to_ask(os.environ): return None
+        for line in before: print(line, flush=True)
         if missing:
-            if lease_to_ask(os.environ): return None
             print(f'== {len(missing)} answers to replay, {len(answers)} remembered', flush=True)
             answers.update(replay_missing(store, missing))
     status = report(planned, answers, time.monotonic() - started)
-    tidy(store, set(answers))
+    for line in whole: print(line)
+    tidy(store, set(answers) | used)
     return status
 
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('base'); ap.add_argument('other', nargs='?'); ap.add_argument('--recordings', action='append'); ap.add_argument('--no-plans', action='store_true')
+    ap.add_argument('--changed', action='store_true'); ap.add_argument('--whole', metavar='<why>')
     a = ap.parse_args(argv)
     started = time.monotonic()
     try:

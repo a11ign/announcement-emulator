@@ -55,6 +55,7 @@ class Host(unittest.TestCase):
         os.chmod(python, 0o755)
         self.recordings = {port: self.recording(port, worked) for port, worked in ((18001, 10), (18002, 1000))}
         rp.loop.write_json(os.path.join(self.pass_, rp.RECORDINGS), {'commit': 'abc', 'bind': '127.0.0.1', 'builds': {BUILD: {}}})
+        self.only = write(os.path.join(self.pass_, rp.ONLY), '18001,18002\n')      # a reading of a few pages, which `--recordings pass-1` alone runs (A11-1034)
         self.base, self.other = self.checkout('base'), self.checkout('other')
         atomaut = write(os.path.join(self.d, 'bin', 'atomaut'), f'#!{sys.executable}\nimport os, sys\nopen({self.asked!r}, "a").write(" ".join(sys.argv[1:3]) + "\\n")\n'
                         'rest = sys.argv[sys.argv.index("--") + 1:]\nos.execv(rest[0], rest)\n')
@@ -304,6 +305,69 @@ class Memory(Host):
         for name in (cr.BUDGETED, 'ATOMAUT_BUDGET_JOBS'):
             with self.subTest(name): self.assertIsNone(cr.lease_to_ask({'PATH': path, name: '1'}))
         self.assertIsNone(cr.lease_to_ask({'PATH': self.home}))
+
+
+class WholePass(Host):
+    """A11-1034: a whole pass is refused before anything is read or asked for."""
+    def refused(self, *args, recordings=('--recordings', 'pass-1')):
+        done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, *recordings, *args], capture_output=True, text=True, env=self.environ())
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual((done.stdout, self.replays(), self.asks()), ('', [], []))
+        self.assertFalse(os.path.exists(os.path.join(self.d, '.local', 'share', 'a11ign', 'replay-bundles')))
+        return done.stderr
+
+    def current(self):
+        current = os.path.join(self.home, 'recordings', 'current'); os.makedirs(os.path.dirname(current)); os.symlink(self.pass_, current)
+
+    def test_no_recordings_and_a_whole_pass_however_it_is_named_are_refused(self):
+        self.current(); os.remove(self.only)
+        for recordings in ((), ('--recordings', 'pass-1'), ('--recordings', self.pass_), ('--recordings', 'pass-1:18001,18002'), ('--recordings', 'pass-1:18002', '--recordings', 'pass-1:18001'),
+                           ('--recordings', 'pass-1:18001', '--recordings', 'pass-1')):
+            with self.subTest(recordings):
+                err = self.refused(recordings=recordings)
+                self.assertIn('this is a whole pass (2 pages, 2 recordings)', err)
+                for told in ('Name the pages: --recordings pass-1:<port>,<port>', '--changed', '--whole "<why>"'): self.assertIn(told, err)
+
+    def test_no_recordings_is_refused_though_current_is_a_reading_of_a_few_pages(self):
+        self.current()
+        self.assertIn('this is a whole pass', self.refused(recordings=()))
+
+    def test_a_pass_that_is_not_among_the_readings_is_named_by_its_path(self):
+        os.remove(self.only)
+        moved = os.path.join(self.d, 'elsewhere'); os.rename(self.pass_, moved)
+        self.assertIn(f'--recordings {moved}:<port>,<port>', self.refused(recordings=('--recordings', moved)))
+
+    def test_a_reading_of_a_few_pages_and_some_of_a_passs_pages_run(self):
+        self.assertIn('pages: 2;', self.assertEnds(0, self.compare()))
+        os.remove(self.only)
+        done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001'], capture_output=True, text=True, env=self.environ())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('1 pages asked for, in 1 of the 2 recordings\n', done.stdout)
+        self.assertNotIn('whole pass', done.stdout)
+
+    def test_named_pages_that_are_in_every_recording_are_told_and_not_refused(self):
+        other = self.recording(18003, 1)
+        done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001,18002'], capture_output=True, text=True, env=self.environ())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('2 pages asked for, in 2 of the 3 recordings\n', done.stdout)
+        os.remove(other); shutil.rmtree(os.path.dirname(other))
+        done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--recordings', 'pass-1:18001,18002'], capture_output=True, text=True, env=self.environ())
+        self.assertIn('2 pages asked for, in 2 of the 2 recordings: as long as a whole pass\n', done.stdout)
+
+    def test_whole_with_a_reason_runs_and_says_it_before_the_replays_and_beside_the_counts(self):
+        self.current(); os.remove(self.only)
+        done = subprocess.run([sys.executable, SCRIPT, self.base, self.other, '--whole', ' the batch of 12-27 '], capture_output=True, text=True, env=self.environ())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('budget run', self.asks())      # it started itself again under a lease, with the reason
+        lines = done.stdout.splitlines()
+        self.assertEqual([n for n, line in enumerate(lines) if line == 'whole pass: the batch of 12-27'], [0, len(lines) - 1])
+        self.assertIn('pages: 2;', lines[-2])
+        self.assertIn('answers to replay', lines[1])
+
+    def test_whole_with_no_reason_is_refused(self):
+        for args in (('--whole', ''), ('--whole', '  ')):
+            with self.subTest(args): self.assertIn('--whole needs the reason', self.refused(*args))
+        self.assertIn('expected one argument', self.refused('--whole'))
 
 
 class What(Host):
