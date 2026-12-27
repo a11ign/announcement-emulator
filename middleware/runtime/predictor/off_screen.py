@@ -28,12 +28,10 @@ def box_off_screen(dom, backend, viewport):
     box = dom.screen_box(backend, True)      # Blink's box of an inline element covers what it holds, where the snapshot's is a point (`Dom.screen_box`)
     if not box: return False, False
     window, frame = window_of(dom, backend, viewport)
-    if not sized(box):
-        held = [clipped_up(dom, child, dom.get(child)['bounds'], window, frame is None)[0] for child in held_children(dom, backend)]
-        held = [each for each in held if sized(each)]
-        if held:
-            if frame is None: return False, False      # where the children give it both sides it is returned before anything is asked of it (`ax_tree.cc:1018-1021`)
-            box = united(held)
+    held = None if sized(box) else box_of_children(dom, backend, window, frame is None)
+    if held:
+        if frame is None: return False, False      # where the children give it both sides it is returned before anything is asked of it (`ax_tree.cc:1018-1021`)
+        box = held      # in a frame, the box its children give is still composed out of it
     offscreen = by_a_box = False
     one_side = (box[2] > 0) != (box[3] > 0)
     at = backend
@@ -48,6 +46,13 @@ def box_off_screen(dom, backend, viewport):
         if not holder: return offscreen, False
         ends, at = (holder[0] + ends[0] - scroll_x, holder[1] + ends[1] - scroll_y, ends[2], ends[3]), owner
         box, (window, frame) = ends, window_of(dom, owner, viewport)
+
+
+def box_of_children(dom, backend, window, top):
+    """The box round what the element's children leave after clipping, of those left with both sides (`ax_tree.cc:1006-1022`), or None."""
+    held = [clipped_up(dom, child, dom.get(child)['bounds'], window, top)[0] for child in held_children(dom, backend)]
+    held = [each for each in held if sized(each)]
+    return united(held) if held else None
 
 
 def held_children(dom, backend):
@@ -82,7 +87,7 @@ def sized(box): return box[2] > 0 and box[3] > 0
 
 
 def clipped_up(dom, backend, box, window, top):
-    """The box (left, top, width, height) after each box it is measured from has clipped it, whether that made it off screen, and whether a box below the window did (`ax_tree.cc:1029-1103`). `top`: `window` is the browser's window, not a frame's document."""
+    """The box (left, top, width, height) after each box it is measured from has clipped it, whether that made it off screen, and whether a box other than the window did (`ax_tree.cc:1029-1103`). `top`: `window` is the browser's window, not a frame's document."""
     offscreen = by_a_box = False
     number = dom.offset_container(backend)
     while True:
@@ -95,12 +100,16 @@ def clipped_up(dom, backend, box, window, top):
             shared = shared_area(box, holder)
             if shared: box = shared
             else:
-                x, width = strip(box[0], box[2], origin[0], holder[0], holder[2], number is None and top)
-                y, height = strip(box[1], box[3], origin[1], holder[1], holder[3], number is None and top)
-                box = (x, y, width, height)
+                box = stripped(box, origin, holder, number is None and top)
                 if sized(box): offscreen, by_a_box = True, by_a_box or number is not None
         if number is None: return box, offscreen, by_a_box
         number = outer
+
+
+def stripped(box, origin, holder, of_the_window):
+    x, width = strip(box[0], box[2], origin[0], holder[0], holder[2], of_the_window)
+    y, height = strip(box[1], box[3], origin[1], holder[1], holder[3], of_the_window)
+    return x, y, width, height
 
 
 def strip(at, size, origin, holder_at, holder_size, of_the_window):
