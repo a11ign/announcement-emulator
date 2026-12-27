@@ -203,10 +203,10 @@ class EachPageItsOwnSpeechState(unittest.TestCase):
         self.assertEqual(len(alone), 1)
         self.assertEqual(between, alone)
 
-    def test_a_list_item_says_its_level_in_the_same_place_after_a_page_of_another_level(self):
+    def test_a_list_item_says_its_level_where_a_new_nvda_would_after_a_page_of_another_level(self):
         alone, between = self.found['items']
         self.assertEqual(between, alone)
-        self.assertTrue(alone[0].endswith('level 1'), alone[0])
+        self.assertIn('level 1, Top item', alone[0])
 
     def test_keys_told_after_the_next_pages_load_leave_its_first_stop_as_it_was(self):
         before, after = self.found['stops']

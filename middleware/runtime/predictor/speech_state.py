@@ -7,10 +7,10 @@ REMEMBERED = ('lastReportedLanguage', 'oldTreeLevel', 'oldTableID', 'oldRowNumbe
 
 
 def of_a_new_page():
-    """What the fleet's boxes start a page from: NVDA's own language, and level 1, so that a first list item of level 1 says its level last, as theirs do on 18506, 18514 and 18662."""
+    """What a NVDA that has just started goes on from: its own language, which the fleet's boxes start a page from too, and no list level or table cell said yet."""
     import languageHandler
     from speech.languageHandling import getLangToReport
-    return {**dict.fromkeys(REMEMBERED), 'lastReportedLanguage': getLangToReport(languageHandler.getLanguage()), 'oldTreeLevel': 1}
+    return {**dict.fromkeys(REMEMBERED), 'lastReportedLanguage': getLangToReport(languageHandler.getLanguage())}
 
 
 def start_from(remembered=None):
