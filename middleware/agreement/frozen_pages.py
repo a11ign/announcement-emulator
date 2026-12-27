@@ -763,14 +763,26 @@ class Home:
             if not os.path.isdir(self.root): raise ValueError(f'no folder {self.root}')
             with snapshot_homes.starting(self.folder, wait=False):
                 self.found = self.bound(bind)
-        except BlockingIOError: why = 'a reading is starting a server of it'
-        except Exception as e: why = str(e) or type(e).__name__      # whatever one home's files hold, it does not stop the others
+        except BlockingIOError: self.say_why_not('a reading is starting a server of it')
+        except Exception as e: self.say_why_not(str(e) or type(e).__name__)      # whatever one home's files hold, it does not stop the others
         else:
             for server, _ in self.found: threading.Thread(target=server.serve_forever, args=(SHUTDOWN_POLL_SECONDS,), daemon=True).start()
             return True
+        return False
+
+    def say_why_not(self, why):
         if why != self.said: print(f'not serving {self.name}: {why}', file=sys.stderr, flush=True)
         self.said = why
-        return False
+
+    def published(self, bind, server_facts):
+        """Whether the home, its pages served, could be hashed and written down. Where it could not, its ports are let go: nothing says what they would serve."""
+        try: publish(self, bind, server_facts)
+        except Exception as e:
+            shut_down([server for server, _ in self.found])
+            self.found = []
+            self.say_why_not(str(e) or type(e).__name__)
+            return False
+        return True
 
 
 def publish(home, bind, server_facts):
@@ -818,12 +830,13 @@ def serve(root, bind, base_port, out, rounds_file=None, retry_seconds=RETRY_SECO
         if not served: sys.exit('no home of saved pages can be served')
     server_facts = served_by.server_facts(also=() if rounds_file is None else (rounds_file,))
     if rounds_file is not None: server_facts['standing'] = True
-    for home in served: publish(home, bind, server_facts)
+    if rounds_file is None: publish(first, bind, server_facts)
+    else: served = [home for home in served if home.published(bind, server_facts)]
+    if not served: sys.exit('no home of saved pages can be served')
     print(ready_line(served), flush=True)
     pending = [home for home in homes if home not in served]
     while not stop.wait(retry_seconds if pending else None):
-        for home in [home for home in pending if home.start(bind)]:
-            publish(home, bind, server_facts)
+        for home in [home for home in pending if home.start(bind) and home.published(bind, server_facts)]:
             print(f'now serving {home.name}: {len(home.found)} pages', flush=True)
             pending.remove(home); served.append(home)
     shut_down([server for home in served for server, _ in home.found])

@@ -84,12 +84,20 @@ def service_env(o):
     with open(o.env_file, encoding='utf-8') as f: return dict(line.rstrip('\n').split('=', 1) for line in f if '=' in line)
 
 
+def rounds_file(checkout): return os.path.join(checkout, 'middleware', 'results', 'dev-loop', 'rounds.txt')
+
+
 def homes(o):
-    """The service's own home, then those the checkout's rounds.txt names beside it (A11-1059)."""
+    """The service's own home, then those the checkout's rounds.txt names beside it (A11-1059). A rounds file that is missing or cannot be read names none, and does not stop a move to one that can."""
     first = service_env(o)['FROZEN_HOME']
-    try: extra = snapshot_homes.extra_homes(os.path.join(o.checkout, 'middleware', 'results', 'dev-loop', 'rounds.txt'), first)
-    except FileNotFoundError: extra = []
+    try: extra = snapshot_homes.extra_homes(rounds_file(o.checkout), first)
+    except (FileNotFoundError, ValueError): extra = []
     return [first, *extra]
+
+
+def homes_of_the_unit(o):
+    """The homes the unit as it is written asks the server for: a unit from before A11-1059 passes no rounds file, and serves the service's own home alone."""
+    return homes(o) if '--rounds ' in (read_or_none(o.unit) or '') else homes(o)[:1]
 
 
 def served_in(home): return served_by.load_if_there(os.path.join(home, 'serve.json'), {})
@@ -101,7 +109,7 @@ def is_running(data): return bool(data.get('server')) and served_by.is_alive(dat
 def served_now(o):
     """What the running server says, in the first home it serves; where none runs, what the service's own home last said."""
     said = [served_in(home) for home in homes(o)]
-    return next((data for data in said if is_running(data)), said[0])
+    return next((data for data in said if is_running(data) and data['server'].get('standing')), said[0])      # not a server a reading started
 
 
 def homes_up(o):
@@ -195,6 +203,9 @@ def why_refused(o, target):
     with tempfile.TemporaryDirectory() as copy:
         run('git', 'clone', '--quiet', '--shared', '--no-checkout', o.checkout, copy)
         run('git', '-C', copy, 'checkout', '--quiet', '--detach', target)
+        try: snapshot_homes.rounds(rounds_file(copy))
+        except FileNotFoundError: pass
+        except ValueError as e: return f'its rounds.txt cannot be read: {e}'
         try:
             for home in checked: run(sys.executable, os.path.join(copy, 'middleware', 'agreement', 'frozen_pages.py'), 'check-served', os.path.join(home, 'snapshots'), env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
         except Failed as e: return str(e)
@@ -223,13 +234,13 @@ def wait_until_serving(o, commit, started_before, expected):
 
 
 def restart_on(o, commit, up_before):
-    """The checkout at `commit`, its unit, and the server restarted and answering from every home of `up_before` that the commit still names."""
+    """The checkout at `commit`, its unit, and the server restarted and answering from every home of `up_before` that the commit still names and its unit still asks for."""
     started_before = (served_now(o).get('server') or {}).get('startedAt')
     git(o, 'checkout', '--quiet', '--detach', commit)
     write_units(o, os.path.join(o.checkout, os.path.relpath(HERE, CHECKOUT)))
     systemctl('daemon-reload')
     systemctl('restart', os.path.basename(o.unit))
-    named = homes(o)
+    named = homes_of_the_unit(o)
     wait_until_serving(o, commit, started_before, [home for home in up_before if home in named] or named[:1])
 
 

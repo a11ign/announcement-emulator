@@ -93,7 +93,7 @@ serve_start() {
   echo $! > "$HOME_DIR/serve.pid"
   for _ in $(seq 1 "$SERVE_WAIT_SECONDS"); do
     if grep -q '^ready ' "$HOME_DIR/serve.log"; then cat "$HOME_DIR/serve.log"; return 0; fi
-    serve_running || break
+    pid_running || break      # this server, and not the service's, which may serve the home too
     sleep 1
   done
   cat "$HOME_DIR/serve.requests" >&2; stop_own_server; die "the server did not come up"
@@ -269,6 +269,7 @@ service_install() {
   bind="${1:?the address to bind}"; port="${2:-18100}"
   update_service_checkout
   write_service_files "$bind" "$port"
+  rm -f "${HOME_DIR:?}/serve.json.ports"; [ ! -f "$HOME_DIR/serve.json" ] || mv "$HOME_DIR/serve.json" "$HOME_DIR/serve.json.ports"      # an install by hand names the ports: the recorded ones do not hold it back (kept beside, A11-1059)
   stop_own_server > /dev/null      # the migration from a server a run started with serve-start: it holds the port, and the service takes over
   systemctl --user daemon-reload
   systemctl --user enable --quiet "$SERVICE"; systemctl --user restart "$SERVICE"

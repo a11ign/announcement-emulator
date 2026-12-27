@@ -129,6 +129,13 @@ class AHomeTheServiceStandsIn(Hosted):
             self.served_by_a_server(pid, **facts); self.systemd(active)
             self.assertEqual(self.run_script('serving').returncode, 1, (active, pid, facts))
 
+    def test_a_run_of_its_own_whose_server_dies_is_not_waited_for_though_the_service_serves_the_home(self):
+        self.served_by_a_server(os.getpid(), standing=True); self.systemd(True)
+        fp.write_json(os.path.join(self.home, 'snapshots', 'page-000', 'index.json'), {'address': 'broken'})
+        began = time.monotonic()
+        self.assertEqual(self.run_script('serve-start', '--own', '127.0.0.1', OWN_PORT).returncode, 1)
+        self.assertLess(time.monotonic() - began, 20)
+
     def test_record_leaves_no_recorded_ports_of_the_old_snapshots(self):
         self.served_by_a_server(os.getpid()); self.systemd(False)
         self.run_script('record', self.pages)      # fails past the deletion: the temp home has no project to record with

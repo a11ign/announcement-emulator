@@ -119,6 +119,17 @@ class EveryHome(Homes):
         self.assertFalse(page_ports.is_held(BIND, listed['pages'][0]['port']))
         self.assertEqual(self.status(self.recorded(self.four)[0]), 200)
 
+    def test_a_home_whose_pages_cannot_be_hashed_lets_its_ports_go_and_the_others_are_served(self):
+        document = fp.load(os.path.join(self.five, 'snapshots', 'page-001', 'index.json'))['entries']['GET https://www.example.test/guide/?lang=en']['file']
+        os.remove(os.path.join(self.five, 'snapshots', 'page-001', document))
+        process = self.serve()
+        self.assertIn('not serving exam-5: ', self.said())
+        self.assertFalse(any(page_ports.is_held(BIND, port) for port in self.recorded(self.five)))
+        self.assertTrue(self.ready.startswith('ready 4 pages, '), self.ready)
+        self.assertEqual((self.status(self.recorded(self.four)[0]), process.poll()), (200, None))
+        time.sleep(1)
+        self.assertEqual(self.said().count('not serving exam-5: '), 1)
+
     def test_a_recorded_address_that_is_no_longer_at_its_port_is_refused(self):
         with open(os.path.join(self.five, 'serve.json')) as f: listed = json.load(f)
         for page, address in zip(listed['pages'], [p['address'] for p in listed['pages']][::-1]): page['address'] = address

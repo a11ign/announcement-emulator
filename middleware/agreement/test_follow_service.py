@@ -305,6 +305,32 @@ class MovingEveryHome(Following):
         with mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()
         self.assertEqual((code, self.restarts(), self.head()), (0, 1, target), said)
 
+    def test_a_commit_from_before_the_homes_were_served_can_still_be_moved_to(self):
+        target = edit(self.source, 'frozen-pages.service.in', ' --rounds ../results/dev-loop/rounds.txt', '')
+        self.SERVE_OPTIONS = ''      # what the unit of that commit starts
+        self.stand_ins()
+        with mock.patch.object(follow, 'START_SECONDS', 10): code, said = self.call()
+        self.assertEqual((code, self.head()), (0, target), said)
+
+    def test_a_rounds_file_that_cannot_be_read_stops_nothing_and_the_next_commit_is_moved_to(self):
+        self.edit_rounds('results/exam snapshots=a/b\n')
+        code, said = self.call()
+        self.assertEqual(code, 1, said)
+        self.assertIn('its rounds.txt cannot be read', said)
+        self.assert_nothing_moved()
+        fixed = self.edit_rounds('# fixed\nresults/exam snapshots=exam\n')
+        code, said = self.call()
+        self.assertEqual((code, self.head()), (0, fixed), said)
+
+    def test_a_checkout_left_on_a_rounds_file_that_cannot_be_read_is_still_moved_from(self):
+        with open(os.path.join(self.checkout, 'middleware', 'results', 'dev-loop', 'rounds.txt'), 'w') as f: f.write('results/exam snapshots=a/b\n')
+        self.assertEqual(follow.homes(mock.Mock(checkout=self.checkout, env_file=self.options['env_file'])), [self.home])
+
+    def test_the_server_a_reading_started_on_another_home_is_not_taken_for_the_services(self):
+        service.fp.write_json(os.path.join(self.home, 'serve.json'), {'server': {'pid': 0}})
+        service.fp.write_json(os.path.join(self.exam, 'serve.json'), {'server': {'pid': os.getpid(), 'commit': 'a readings'}})
+        self.assertEqual(follow.served_now(mock.Mock(checkout=self.checkout, env_file=self.options['env_file'])), {'server': {'pid': 0}})
+
     def test_code_that_would_lose_another_home_stops_nothing(self):
         edit(self.source, 'frozen_pages.py', 'ONE_STATE_PAGES = {', self.BREAKS_THE_EXAM)
         code, said = self.call()
@@ -355,6 +381,13 @@ class Installed(service.Hosted):
         with open(os.path.join(self.units, 'stub-follow.service')) as f: self.assertIn('\nSuccessExitStatus=SIGTERM\n', f.read(), 'a follower stopped on purpose is no failed unit')
         self.assertEqual(self.run_script('service-uninstall', env=self.env).returncode, 0)
         self.assertEqual(self.written(), [])
+
+    def test_an_install_on_other_ports_is_not_held_back_by_the_recorded_ones(self):
+        recorded = os.path.join(self.home, 'serve.json')
+        service.fp.write_json(recorded, {'pages': [{'address': 'https://one.example.test/', 'port': 18100}]})
+        self.install()
+        self.assertFalse(os.path.exists(recorded))
+        with open(recorded + '.ports') as f: self.assertEqual(json.load(f)['pages'][0]['port'], 18100)
 
     def test_where_nothing_would_start_the_follower_the_server_is_installed_and_it_says_so(self):
         said = self.install()      # a service under a test's name follows nothing unless it is told what after
