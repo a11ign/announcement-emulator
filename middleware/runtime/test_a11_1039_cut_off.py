@@ -6,7 +6,7 @@ import gzip, json, os, pathlib, shutil, subprocess, sys, threading, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import axtree, cdp, page_script
-from page_dom import shown_by_children
+from page_dom import Dom, shown_by_children
 from predictor.cut_off import cut_off
 from test_a11_1007_focus import Voiced, snap, to
 from test_a11_909_silent_tab import tab
@@ -35,6 +35,18 @@ class BoxesOfOneSide(unittest.TestCase):
     def test_one_in_the_middle_of_it_or_at_the_edge_of_a_box_that_does_not_clip_or_of_the_document_is_on_the_screen(self):
         for name in ('In the middle', 'Nothing clips it', 'At the edge of the document'):
             with self.subTest(name): self.assertEqual((self.is_off(name), self.node(name).get('cutAtEdge')), (False, None))
+
+    def test_one_in_the_middle_of_a_box_lower_on_the_page_than_it_is_tall_is_off_the_screen_as_chromium_compares_it(self):
+        self.assertTrue(self.is_off('In the middle, down the page'))
+
+    def test_a_box_with_both_sides_is_not_cut_at_an_edge(self):
+        sized = next(n for n in self.tree['nodes'] if n.get('name') == 'Of a width and a height' and n['state'].get('focusable'))
+        self.assertEqual((bool(sized['state'].get('offscreen')), sized.get('cutAtEdge')), (False, None))
+
+    def test_one_the_focus_cannot_reach_is_left_as_its_box_stands(self):
+        with gzip.open(SNAPSHOT, 'rt') as f: raw = json.load(f)
+        dom, backend = Dom.of(raw), self.node('Flush with the top')['backendId']
+        self.assertEqual([dom.is_offscreen(backend, raw['viewport'], focusable) for focusable in (True, False)], [True, False])
 
     def test_one_that_holds_an_image_of_a_size_is_on_the_screen(self):
         self.assertFalse(self.is_off('Holds an image'))
@@ -111,9 +123,10 @@ MIDDLEWARE = pathlib.Path(__file__).resolve().parent.parent
 DRIVE = r"""
 const {chromium} = require('@playwright/test');
 const LISTENER = process.argv[1], CASE = process.argv[2];
-const LEFT = {outside: -300, unclipped: -300, smooth: -300, partly: -200, inside: 0};
-const PAGE = `<body style="margin:0"><style>${CASE === 'smooth' ? 'html{scroll-behavior:smooth}' : ''}</style><a href="#a">one</a>
-  <div style="position:relative;margin-left:400px;width:400px;height:100px;overflow:${CASE === 'unclipped' ? 'visible' : 'hidden'}"><a href="#b" id="two" style="position:absolute;left:${LEFT[CASE]}px;top:0;width:300px;height:50px">two</a></div>`;
+const LEFT = {outside: -300, unclipped: -300, smooth: -300, gliding: -310, sliding: -310, partly: -200, inside: 0};
+const STYLE = {smooth: 'html{scroll-behavior:smooth}', gliding: '#track{transition:margin-left 5s}#track:focus-within{margin-left:10px}', sliding: '#two{transition:margin-left 5s}#two:focus{margin-left:10px}'};
+const PAGE = `<body style="margin:0"><style>${STYLE[CASE] || ''}</style><a href="#a">one</a>
+  <div style="position:relative;margin-left:400px;width:400px;height:100px;overflow:${CASE === 'unclipped' ? 'visible' : 'hidden'}"><div id="track"><a href="#b" id="two" style="position:absolute;left:${LEFT[CASE]}px;top:0;width:300px;height:50px">two</a></div></div>`;
 (async () => {
   let browser;
   try { browser = await chromium.launch(); } catch (error) { console.log(JSON.stringify({skip: 'no Chromium: ' + String(error.message).split('\n')[0]})); return; }
@@ -155,6 +168,10 @@ class WhatABoxAboveCutsOff(unittest.TestCase):
 
     def test_nor_one_the_browser_may_still_be_scrolling_to(self):
         self.assertFalse(self.cut('smooth'))
+
+    def test_nor_one_that_is_still_gliding_itself_or_with_a_box_above(self):
+        for case in ('gliding', 'sliding'):
+            with self.subTest(case): self.assertFalse(self.cut(case))
 
 
 if __name__ == '__main__': unittest.main()
