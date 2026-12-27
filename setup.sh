@@ -15,9 +15,9 @@ mkdir -p "$D" && cd "$D"
 UV_REL=https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz
 
 # 1. NVDA's own source, unmodified
-if [ ! -d nvda-src/.git ]; then git clone --filter=blob:none https://github.com/nvaccess/nvda nvda-src; git -C nvda-src checkout "$NVDA_REV"; fi
+sh "$HERE/emu/pinned_checkout.sh" nvda-src https://github.com/nvaccess/nvda "$NVDA_REV"
 # 2. the CLDR names, and the overlay of NVDA's source/ whose locale/en/cldr.dic is the pinned one (the file scons builds)
-if [ ! -d cldr-src/.git ]; then git clone --filter=blob:none https://github.com/nvaccess/nvda-cldr cldr-src; git -C cldr-src checkout "$CLDR_REV"; fi
+sh "$HERE/emu/pinned_checkout.sh" cldr-src https://github.com/nvaccess/nvda-cldr "$CLDR_REV"
 rm -rf nvda-appdir && mkdir nvda-appdir
 for f in nvda-src/source/*; do ln -s "$D/$f" "nvda-appdir/$(basename "$f")"; done
 rm nvda-appdir/locale && mkdir nvda-appdir/locale
