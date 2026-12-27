@@ -61,12 +61,12 @@ No rule: no tree that holds the page as it is swept holds the button. On Linux 1
 
 ### Reach
 
-`compare_replays.py origin/main` over the `owner-12` recordings that hold the nine pages with a link to the top in their Linux 160 recordings (18153, 18157, 18176, 18515, 18527, 18627, 18663, 18676, 18686): 10 recordings, 80 pages on each build, the Linux 159 ones not searched for further such pages. Two pages differ on both builds:
+`compare_replays.py origin/main` over every `owner-12` recording that holds a page with a link to the top, on either build (18153, 18157, 18163, 18176, 18515, 18527, 18603, 18627, 18663, 18676, 18686; the rule acts on no other page): 10 recordings, 80 pages on each build. Two pages differ on both builds:
 
 * 18157, in `links` and `graphics`, as above.
 * 18515, two entries of its `graphics` list. Both of the fleet's records of 18515 list no graphics, so no unit of it can be lost or gained.
 
-No other replayed page differs. The replay was made before review narrowed two things (below); REPLAY2
+No other replayed page differs. That replay was made before review narrowed two things (below). The reading above ran the narrowed code, and a second replay of 18157's and 18515's recordings (64 page replays, both builds) gave the same as before the narrowing.
 
 Found in review, both fixed and held by a test: a graphic said with its containers' words in one of the two walks and without them in the other was listed twice, and a link whose box is on what it holds (`display: contents`) counted as not drawn.
 
