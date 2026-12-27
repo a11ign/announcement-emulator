@@ -196,14 +196,27 @@ class Picks(Host):
     def test_an_added_or_removed_function_whose_name_was_in_use_counts(self):
         for before, after in (('x = helper\n', 'x = helper\n' + source('helper')), ('x = helper\n' + source('helper'), 'x = helper\n')):
             with self.subTest(before):
-                self.change('emu/standin.py', before, after)
-                self.assertIn('emu/standin.py helper', self.refused())
+                self.change('middleware/runtime/sweeper.py', before, after)      # not a stand-in, where every function counts
+                self.assertIn('middleware/runtime/sweeper.py helper', self.refused())
 
     def test_a_function_that_nvda_or_python_calls_by_itself_counts_though_no_line_names_it(self):
         for name in ('Obj._get_states', 'Obj._set_states', 'Obj.event_gain', 'Obj.script_next', 'Obj.__len__'):
             with self.subTest(name):
-                self.change('emu/standin.py', 'class Obj:\n    pass\n', source(name))
-                self.assertIn(f'emu/standin.py {name}', self.refused())
+                self.change('middleware/runtime/sweeper.py', 'class Obj:\n    pass\n', source(name))
+                self.assertIn(f'middleware/runtime/sweeper.py {name}', self.refused())
+
+    def test_a_name_in_a_file_that_is_not_python_is_no_use_of_it(self):
+        self.change('middleware/runtime/notes.json', '["helper"]', '["helper"]')
+        self.change('middleware/runtime/sweeper.py', 'x = 1\n', 'x = 1\n' + source('helper'))
+        self.assertIn('nothing that runs differs', self.assertEnds(0, self.changed()))
+
+    def test_an_async_function_is_named_as_a_function(self):
+        self.change('middleware/runtime/sweeper.py', 'async def f(): return 1\n', 'async def f(): return 2\n')
+        self.assertIn('these reach: middleware/runtime/sweeper.py f\n', self.refused())
+
+    def test_an_import_in_a_class_is_not_the_module_s_of_the_same_name(self):
+        self.change('middleware/runtime/sweeper.py', 'from .a import f\nclass C:\n    from .b import f\n', 'from .b import f\nclass C:\n    from .a import f\n')
+        self.assertIn('an import gives a name another source', self.refused())
 
     def test_no_page_that_holds_the_thing_is_said_and_refused(self):
         shutil.rmtree(os.path.join(self.pass_, BUILD))
@@ -255,6 +268,20 @@ class Picks(Host):
         out = self.assertEnds(0, self.changed())
         self.assertEqual(self.taken(out), [19010])
         self.assertEqual(self.asks(), [])
+
+    def test_a_kept_reading_that_is_damaged_is_read_again_and_one_that_is_used_is_marked_so(self):
+        self.function('read_again.py', 'keep_read_actions')
+        self.assertEnds(0, self.changed())
+        [path] = [os.path.join(self.store, n) for n in os.listdir(self.store) if n.endswith('.pages')]
+        write(path, 'not JSON')
+        self.assertEqual(self.taken(self.assertEnds(0, self.changed())), [19010])
+        os.utime(path, (1, 1))
+        self.assertEnds(0, self.changed())
+        self.assertGreater(os.stat(path).st_mtime, 1)
+
+    def test_things_a_page_must_hold_together_are_said_with_and(self):
+        self.function('scrolling.py', 'redrawn_banner')
+        self.assertIn('have a banner in a tree and a tree read scrolled down\n', self.assertEnds(0, self.changed()))
 
     def test_a_reading_that_is_not_kept_asks_for_the_lease_and_says_the_choice_once(self):
         self.function('read_again.py', 'keep_read_actions')
