@@ -3,16 +3,12 @@ import json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROLES = {int(k): v for k, v in json.load(open(os.path.join(HERE, 'roles.json'))).items()}      # Chromium's Role enum: number -> chrome.automation's name
-# Roles that Chromium 156 numbers beyond roles.json (made from 155's ax_enums.mojom), as the companion extension names them for the same elements in Playwright 1.64.1's Chromium (156.0.8078.4): a native <select> and a grid cell.
-# A number is taken for the role only where the protocol's own name for the node is the one it had there, so that a build that numbers something else 209 or 212 is not misread.
-# 210: the <summary> of a <details name=...> (an exclusive accordion), which Chromium 159 and 160 number beyond roles.json too and which the protocol names `DisclosureTriangleGrouped` (A11-740).
-ADDED_ROLES = {(209, 'combobox'): 'comboBoxSelect', (210, 'DisclosureTriangleGrouped'): 'disclosureTriangleGrouped', (212, 'gridcell'): 'gridCell'}
 
 
 def role_of(ax):
-    """chrome.automation's name for the role of a DevTools AX node: its `chromeRole` number in roles.json, else one of ADDED_ROLES, else `unknown`."""
-    number = (ax.get('chromeRole') or {}).get('value')
-    return ROLES.get(number) or ADDED_ROLES.get((number, (ax.get('role') or {}).get('value')), 'unknown')
+    """chrome.automation's name for the role of a DevTools AX node: its `chromeRole` number in roles.json, else `unknown`. The number alone says it, whatever the protocol calls the node: the Role enum is the same in every
+    build emu/tables.json records, and roles.json is held to it (`emu/gen_tables.py`, A11-1056)."""
+    return ROLES.get((ax.get('chromeRole') or {}).get('value'), 'unknown')
 
 
 # The default action verb Chromium gives a node (AXObject::Action, ax_object.cc): a text field activates, a checkable control checks (or unchecks), and the roles below have their own verb. Anything else is `click` when
@@ -27,7 +23,7 @@ SET_LIKE = {'comboBoxSelect', 'descriptionList', 'docBibliography', 'feed', 'gro
 # the roles whose nodes carry the role attribute's words. NVDA hides any node that takes the focus and has the word `presentation` there (gecko_ia2.cpp:709-712), whatever its role, and Chromium leaves such an element the
 # role of its own tag, so that is every role but the live regions', which the attribute itself gives (an <output> is a `status` by its tag, and is the one element this leaves out). The stand-in sends the words of a role it
 # makes no `xml-roles` for only where they have that word (emu/standin.py `ia2_attrs`)
-XML_ROLE_NODES = (frozenset(ROLES.values()) | frozenset(ADDED_ROLES.values()) | {'unknown'}) - {'alert', 'log', 'marquee', 'status', 'timer'}
+XML_ROLE_NODES = (frozenset(ROLES.values()) | {'unknown'}) - {'alert', 'log', 'marquee', 'status', 'timer'}
 ITEM_LIKE = {'article', 'comment', 'disclosureTriangle', 'disclosureTriangleGrouped', 'listItem', 'menuItem', 'menuItemRadio', 'tab', 'menuItemCheckBox', 'treeItem', 'listBoxOption', 'menuListOption', 'radioButton', 'term'}
 SET_TRANSPARENT = {'cell', 'details', 'labelText', 'layoutTableCell', 'layoutTableRow', 'listItem', 'genericContainer', 'gridCell', 'row', 'scrollView', 'unknown'}
 ITEMS_OF = {'feed': {'article'}, 'list': {'listItem'}, 'group': {'comment', 'listItem', 'menuItem', 'menuItemRadio', 'menuItemCheckBox', 'listBoxOption', 'treeItem'}, 'menu': {'menuItem', 'menuItemRadio', 'menuItemCheckBox'},
