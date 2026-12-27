@@ -93,8 +93,8 @@ def is_aria_hidden(element):
 
 # ------------------------------------------------------------------------------------------------ the page's elements
 
-def in_shadow_tree(nodes):
-    """The numbers, in one document of a DOMSnapshot, of the nodes that are in a shadow tree (`shadowRootType` is of the tree a node is in)."""
+def shadow_marked(nodes):
+    """The numbers, in one document of a DOMSnapshot, of the nodes it marks as in a shadow tree (`shadowRootType` is of the tree a node is in)."""
     marks = nodes.get('shadowRootType', {})
     return {i for i, kind in zip(marks.get('index', []), marks.get('value', [])) if kind >= 0}
 
@@ -163,18 +163,21 @@ class Dom:
                 if nodes['parentIndex'][i] >= 0: self.by_backend[nodes['backendNodeId'][nodes['parentIndex'][i]]]['children'].append(backend)
             for backend in nodes['backendNodeId']: self.keep_icon_glyph(backend)
             if number == 0: self.list_elements(nodes)
-            shadowed = in_shadow_tree(nodes)
-            def nearest_above(i, found):
-                i = nodes['parentIndex'][i]
-                while i >= 0:
-                    if found(i): return index_of[i]
-                    i = nodes['parentIndex'][i]
-                return None
-            for i, backend in enumerate(nodes['backendNodeId']):
-                if self.by_backend[backend]['tag'] != 'input': continue
-                # `form` and `scope` bound a radio button's group: the nearest <form> above, and for an element of a shadow tree the host it is under. The snapshot marks every node of a shadow tree and has none for its root, and hangs what is in it on the host, so the first unmarked node above is the outermost host: trees nested under it are not told apart
-                self.by_backend[backend]['form'] = nearest_above(i, lambda j: self.by_backend[index_of[j]]['tag'] == 'form')
-                self.by_backend[backend]['scope'] = nearest_above(i, lambda j: j not in shadowed) if i in shadowed else None
+            self.record_radio_group_bounds(nodes)
+
+    def record_radio_group_bounds(self, nodes):
+        """`form` and `scope` of each `input` of one document of a DOMSnapshot, which bound a radio button's group: the nearest <form> above it, and for one in a shadow tree the host it is under. The snapshot marks
+        every node of a shadow tree, has none for its root and hangs what the tree holds on the host, so the first unmarked node above is the outermost host: trees nested under it are not told apart."""
+        backends, parents, marked = nodes['backendNodeId'], nodes['parentIndex'], shadow_marked(nodes)
+        def nearest_above(i, found):
+            i = parents[i]
+            while i >= 0 and not found(i): i = parents[i]
+            return backends[i] if i >= 0 else None
+        for i, backend in enumerate(backends):
+            element = self.by_backend[backend]
+            if element['tag'] != 'input': continue
+            element['form'] = nearest_above(i, lambda j: self.by_backend[backends[j]]['tag'] == 'form')
+            element['scope'] = nearest_above(i, lambda j: j not in marked) if i in marked else None
 
     def keep_icon_glyph(self, backend):
         """`glyph` of a `::before` or `::after` that draws one icon glyph (a private-use character, in one box) in a link that has words: what NVDA reads in the page there, where the browser's tree has the content's
@@ -196,15 +199,15 @@ class Dom:
         return False
 
     def list_elements(self, nodes):
-        roots = in_shadow_tree(nodes)
+        marked = shadow_marked(nodes)
         pseudo = set(nodes.get('pseudoType', {}).get('index', [])); parents = nodes['parentIndex']; inside = {}
-        def under_a_shadow_tree(i):
+        def in_shadow_tree(i):
             if i < 0: return False
-            if i not in inside: inside[i] = i in roots or under_a_shadow_tree(parents[i])
+            if i not in inside: inside[i] = i in marked or in_shadow_tree(parents[i])
             return inside[i]
-        self.shadowed = bool(roots)
+        self.shadowed = bool(marked)
         for i, backend in enumerate(nodes['backendNodeId']):
-            if nodes['nodeType'][i] == 1 and i not in pseudo and not under_a_shadow_tree(i): self.elements.append(backend)
+            if nodes['nodeType'][i] == 1 and i not in pseudo and not in_shadow_tree(i): self.elements.append(backend)
 
     def get(self, backend): return self.by_backend.get(backend) or {}
 

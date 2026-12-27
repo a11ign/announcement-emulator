@@ -160,8 +160,8 @@ class TreeSets:
         groups = {}
         for i, nd in enumerate(nodes):
             dom = nd['_dom']
-            if roles[i] != 'radioButton' or dom['tag'] != 'input' or dom['attrs'].get('type', '').lower() != 'radio': continue
-            groups.setdefault((document(i), dom.get('scope'), dom['form'], dom['attrs'].get('name', '')), []).append(i)
+            if roles[i] != 'radioButton' or dom['tag'] != 'input' or (dom['attrs'].get('type') or '').lower() != 'radio': continue
+            groups.setdefault((document(i), dom.get('scope'), dom['form'], dom['attrs'].get('name') or ''), []).append(i)
         for group in groups.values():
             for k, i in enumerate(group): nodes[i]['posInSet'] = k + 1; nodes[i]['setSize'] = len(group)
 

@@ -6,7 +6,7 @@ import json, os, subprocess, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import axtree, page_dom, node_facts
+import axtree, page_dom, node_facts, focus_tree
 from test_a11_935_focused_dialog import window
 from test_empty_load_sweep import notice
 from test_modal_at_load import deepened, read_for_a_sweep
@@ -43,7 +43,7 @@ def converted(*tree):
             for kid in kids: add(kid, above, tag == '#shadow')
             return
         number = len(elements['backendNodeId']); backend = number + 1
-        for column, value in (('backendNodeId', backend), ('parentIndex', above), ('nodeName', s(tag.upper())), ('nodeType', 1), ('attributes', [s(part) for pair in attrs.items() for part in pair])): elements[column].append(value)
+        for column, value in (('backendNodeId', backend), ('parentIndex', above), ('nodeName', s(tag.upper())), ('nodeType', 1), ('attributes', [s(part) if part else -1 for pair in attrs.items() for part in pair])): elements[column].append(value)      # -1: how a snapshot gives an empty value
         if shadowed: elements['shadowRootType']['index'].append(number); elements['shadowRootType']['value'].append(s('open'))
         kind = 'radioButton' if attrs.get('type', '').lower() == 'radio' or attrs.get('role') == 'radio' else 'listItem' if tag == 'li' else 'genericContainer'
         ax.append({'nodeId': str(backend), 'parentId': str(above + 1), 'chromeRole': role(kind), 'childIds': [], 'backendDOMNodeId': backend})
@@ -80,6 +80,18 @@ class NamelessRadios(unittest.TestCase):
 
     def test_an_element_that_is_no_input_joins_no_group(self):
         self.assertEqual(places(radio(), ('div', {'type': 'radio'}), radio()), [(1, 2), (None, None), (2, 2)])
+
+
+    def test_an_empty_type_is_no_radio_and_stops_nothing(self):
+        self.assertEqual(places(radio(), ('input', {'type': '', 'role': 'radio'}), radio()), [(1, 2), (None, None), (2, 2)])
+
+
+class RadiosOfAFocusTree(unittest.TestCase):
+    def test_nameless_radios_of_two_forms_under_the_focus_are_two_groups(self):
+        """`focus_tree.Described` reads the elements of a menu that took the focus, not a DOMSnapshot."""
+        def element(backend, tag, *children, **attrs): return {'backendNodeId': backend, 'nodeName': tag.upper(), 'nodeType': 1, 'attributes': [part for pair in attrs.items() for part in pair], 'children': list(children)}
+        dom = focus_tree.Described(element(1, 'div', element(2, 'form', element(3, 'div', element(4, 'input', type='radio'))), element(5, 'form', element(6, 'input', type='radio')), element(7, 'input', type='radio')))
+        self.assertEqual([dom.get(backend)['form'] for backend in (4, 6, 7)], [2, 5, None])
 
 
 class RadiosInShadowTrees(unittest.TestCase):
