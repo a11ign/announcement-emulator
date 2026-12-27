@@ -1,12 +1,9 @@
-# `off screen` is decided in one module (A11-1048, step 2 of 2)
+# A table of NVDA's rules, and the misses laid over it (A11-1048, step 1 of 2)
 
-The rule that decides `off screen` is now in `middleware/runtime/predictor/off_screen.py`, with each case's source line. The commands fail where a generated page differs from what Chromium's own tree says other than in the places the test names (it needs Playwright's Chromium), where another module of the predictor reads the tree's `offscreen`, `clippedBy` or one of the focus notes the grep names (`tabs.py` turns the page's `nextOutside` into `targetOutside`, and asks the rule), or on a row of the table without a source location.
+`middleware/docs/rules.md` has one row for each rule, with a file and line in NVDA 2026.3.2 and in Chromium 159 and 160, and what Foresay does there. `middleware/results/dev-loop/a11-1048/misses.md` counts the misses of owner-12 and exam 8 on each. The command fails on a row without a source location, or on a change to how a miss is placed.
 
 Acceptance:
 
 ```bash
-python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1030_off_screen.py' \
-  && python3 -B -m unittest discover -s middleware/runtime -t middleware/runtime -p 'test_a11_1039_cut_off.py' \
-  && ! git grep -nE "(get\(|\[)'(offscreen|clippedBy|carriedAway|outsideWindow|targetOutside|cutOff|cutAtEdge|scrolledTo)'\]?\)?" -- 'middleware/runtime/predictor/*.py' ':!middleware/runtime/predictor/off_screen.py' \
-  && python3 -B middleware/results/dev-loop/a11-1048/check_rules.py
+python3 -B middleware/results/dev-loop/a11-1048/check_rules.py && python3 -B -m unittest discover -s middleware/results/dev-loop/a11-1048 -t middleware/results/dev-loop/a11-1048
 ```
