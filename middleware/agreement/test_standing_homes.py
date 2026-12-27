@@ -2,6 +2,7 @@
 
 A11-1059: the standing page server serves every home rounds.txt names. The real program over generated pages, a HOME of the test's own, on 127.0.0.1 and free ports: never the real homes or the recorded ports."""
 import fcntl, json, os, socket, subprocess, sys, tempfile, time, unittest, urllib.request
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -190,9 +191,13 @@ class EveryHome(Homes):
 
     def test_a_home_whose_later_port_cannot_be_bound_has_closed_the_earlier_ones(self):
         low, high = self.recorded(self.five)
-        with socket.create_server((BIND, high)):
-            with self.assertRaises(OSError) as caught: fp.servers_for(os.path.join(self.five, 'snapshots'), BIND, low)      # the traceback is kept, and with it the servers made so far
-            self.assertFalse(page_ports.is_held(BIND, low), caught.exception)
+        closed, real = [], fp.SnapshotServer.server_close
+        def close(server):
+            if server.socket.fileno() >= 0 and server.socket.getsockname()[1]: closed.append(server.socket.getsockname()[1])
+            real(server)
+        with socket.create_server((BIND, high)), mock.patch.object(fp.SnapshotServer, 'server_close', close):      # closed by the call, not left to the collector
+            with self.assertRaises(OSError): fp.servers_for(os.path.join(self.five, 'snapshots'), BIND, low)
+        self.assertIn(low, closed)
 
     def test_a_server_over_a_home_of_its_own_takes_none_of_the_shared_ones(self):
         mine = os.path.join(self.root, 'mine')
