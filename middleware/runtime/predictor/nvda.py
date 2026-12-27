@@ -1,6 +1,7 @@
 """The predictor (predictor.py): NVDA's boot, the sessions it reads a tree through and the form of its speech. Importing it puts NVDA's side on the path."""
 import os, re, sys, types
 from .trees import without_aria_hidden, address_of
+from .read_again import as_buffered
 from .modals import behind_a_modal_dialog, rooted_at_the_dialog
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # middleware/runtime
@@ -53,13 +54,13 @@ class SnapshotSession:
 
 class SweepSession(SnapshotSession):
     """The session a sweep reads a tree through: a tree that is a modal dialog alone is read from the dialog (`rooted_at_the_dialog`), as NVDA's buffer of it is, and what the page marks `aria-hidden` is left out
-    (`without_aria_hidden`). The speech of a page is made from `SnapshotSession`, from the document."""
+    (`without_aria_hidden`). A list says what NVDA's buffer holds, which can be older words than the browser's (`keep_read_words`). The speech of a page is made from `SnapshotSession`, from the document."""
     def dump(self):
         nodes, focus_ix = super().dump()
         nodes = without_aria_hidden(nodes, focus_ix)      # first: what is hidden beside a dialog leaves the dialog alone in the tree, as the page's was
         if self.snap.get('rootedAt') is not None: nodes = rooted_at_the_dialog(nodes, self.snap['rootedAt'])      # the dialog that holds the focus, by its uid (`walked_for`)
         elif behind_a_modal_dialog({'nodes': nodes, 'focusIx': focus_ix}): nodes = rooted_at_the_dialog(nodes)
-        return nodes, focus_ix
+        return [as_buffered(node) for node in nodes], focus_ix
 
 
 def boot_nvda():
