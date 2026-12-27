@@ -1,9 +1,9 @@
-"""A11-1054: one Tab press is one stop. The fleet asks NVDA+Tab after each Tab, so a stop is where the focus rests: a focus a script passes on at once within the press is none.
+"""A11-1054: one Tab press is one stop. The fleet asks NVDA+Tab after each Tab, so a stop is where the focus rests: a focus a script passes on within the press, before the fleet can have asked, is none.
 
 No NVDA: the stand-ins of `test_a11_909_silent_tab.py`."""
 import unittest
 
-from predictor import keys, page
+from predictor import keys
 from predictor.keys import passed_focus_moves
 from test_a11_909_silent_tab import Telling, tree
 from test_lost_events import focus, key
@@ -29,16 +29,14 @@ class OneStopATab(Telling):
     def test_each_tab_has_its_own_stop(self):
         self.assertEqual(self.passed(tab(10), move(11), tab(400), move(401), move(402), tab(800), move(801)), [(401, False)])
 
-    def test_a_move_the_script_makes_later_is_a_stop_of_its_own(self):
-        self.assertEqual(self.passed(tab(10), move(11), move(11 + keys.PASSED_ON_MS + 1)), [])
-        self.records.clear(); self.setUp()
-        self.assertEqual(self.passed(tab(10), move(11), move(11 + keys.PASSED_ON_MS)), [(11, False)])
+    def test_a_focus_passed_on_before_the_fleet_can_have_asked_is_no_stop(self):
+        self.assertEqual(self.passed(tab(10), move(11), move(10 + keys.ASKED_AFTER_MS)), [(11, False)])
 
-    def test_a_move_long_after_the_tab_is_not_the_presss(self):
-        late = 10 + page.LATE_FOCUS_MS
-        self.assertEqual(self.passed(tab(10), move(late), move(late + 1)), [])
-        self.records.clear(); self.setUp()
-        self.assertEqual(self.passed(tab(10), move(late - 1), move(late)), [(late - 1, False)])
+    def test_a_focus_passed_on_later_is_a_stop_of_its_own(self):
+        self.assertEqual(self.passed(tab(10), move(11), move(10 + keys.ASKED_AFTER_MS + 1)), [])
+
+    def test_the_time_is_counted_from_the_tab_and_not_from_the_move_before(self):
+        self.assertEqual(self.passed(tab(10), move(11), move(60), move(150)), [(11, False)])
 
     def test_the_focus_before_the_first_tab_is_left_as_it_is(self):
         self.assertEqual(self.passed(move(2), move(5), tab(10), move(11)), [])

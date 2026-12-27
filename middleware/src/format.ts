@@ -192,7 +192,7 @@ function withFocusLeft(records: RuntimeRecord[]): RuntimeRecord[] {
 }
 
 /**
- * The speech records with each focus the walk did not stop at marked `passed-focus`, which the agreement measure does not count as a stop (a `focus-passed` record, agreement mode only): a script passed it on at once within one Tab press
+ * The speech records with each focus the walk did not stop at marked `passed-focus`, which the agreement measure does not count as a stop (a `focus-passed` record, agreement mode only): a script passed it on within one Tab press, before the fleet can have asked
  * (predictor/keys.py `passed_focus_moves`). Where the move the focus went on to has the same millisecond (`sameMs`), the last move told at that time is that one, and stays.
  */
 function withFocusPassed(records: RuntimeRecord[], speech: RuntimeRecord[]): RuntimeRecord[] {

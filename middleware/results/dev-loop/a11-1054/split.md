@@ -16,14 +16,35 @@ The `stop-order` units of owner-12 and exam 8, with A11-1029's, have seven cause
 
 A11-1029's other units: 18170's six were excluded there; 18630 `field` 0 is where the edit-field key starts from in our own walk; 18514 `landmarks` 0 is unexplained and is no Tab stop.
 
-## The rule, from the source
+## Each `stop-order` unit: its cause and who holds it
+
+The 12 of owner-12 on Chromium 160, and exam 8's three. Build 159 has the same, with 18151 `stops` 0 in the place of 18685 74. "Read again" is this ticket's reading of 2026-12-27; a unit not read again is as its holder or the planning run left it.
+
+| Unit | Cause | Who holds it | State |
+|---|---|---|---|
+| 18112 `stops` 6 | E, the page draws itself again in mid-walk | nobody: the page's timing, no rule in the source | misses |
+| 18139 `stops` 37 | D | A11-1039 | fixed on `main`, not read again here |
+| 18160 `stops` 24 | C, a list level kept from the capture before | A11-1037 (Done) | not read again here |
+| 18170 `stops` 13 | B, a slide strip on a timer | nobody: the boxes differ among themselves (A11-1003) | misses |
+| 18180 `stops` 0 | A | no one needed | read again: no longer a miss on `main` |
+| 18606 `stops` 12 | B, Play or Pause | nobody: page state | misses |
+| 18634 `stops` 22 | B, a counter that runs up | nobody: page state | misses |
+| 18657 `stops` 137, 138, 139 | D | A11-1028 | fixed on `main`, not read again here |
+| 18679 `stops` 38 | F, a nameless button is not in Foresay's tree | nobody yet: filed from this ticket | missed in owner-12, not read again |
+| 18685 `stops` 74 | B, media | nobody: page state | misses |
+| 18151 `stops` 0 (159) | A | no one needed | read again: no longer a miss on `main` |
+| 19142 `stops` 11 (exam 8) | A | this ticket | the rule marks the passed focus; not scored again |
+| 19071 `stops` 8 (exam 8) | C | A11-1037 (Done) | not read again here |
+| 19048 `stops` 41 (exam 8) | G, a role word | nobody: not order | misses in exam 8 |
+
+## The rule
 
 1. Tab moves the focus to the next focusable element: `FocusController::AdvanceFocus` (`third_party/blink/renderer/core/page/focus_controller.cc:2109` at 159, `:2124` at 160).
 2. In browse mode, where the caret has left the focus, NVDA's `_tabOverride` focuses from the caret (`source/browseMode.py:2121`). Foresay runs that already (`runtime/predictor/tabs.py`), unchanged here.
-3. A page's script may move the focus on. NVDA passes on the newest focus event of a pump (`source/IAccessibleHandler/__init__.py`, `pumpAll`).
-4. The fleet presses Tab, then NVDA+Tab, and records that one phrase. So a stop is where the focus rests, one for each press.
+3. **This part is a rule of how the fleet asks, not one of NVDA's.** A focus event asks for its pump at once (`source/IAccessibleHandler/internalWinEventHandler.py:193`, `immediate=`), so two focus moves some ms apart can well be two pumps, and NVDA may speak both. The fleet records only what NVDA+Tab says, asked once for each Tab, so a stop is where the focus rests then.
+4. When that is: the walk presses Tab, waits until the scroll and the focused element's box have held still for 100 ms (screenreader-worker `SCROLL_STABLE_MS`, `clean-capture.ts`; `pressTabAndObserve`, `capture-probes.ts`), and then presses NVDA+Tab. So NVDA+Tab comes at least 100 ms after the Tab. No record holds when it came: they keep only when each Tab was sent (`walkPresses`).
 
-`runtime/predictor/keys.py` `passed_focus_moves` is the fourth part. In the top document, within one press, a focus the page passes on within 20 ms is no stop, and `src/format.ts` gives its speech record the cause `passed-focus`, which `agreement/measure.py` does not count. Outside agreement mode nothing changes.
+It is a rule of the measure: it changes what is counted as a stop, not what Foresay says, and it applies in agreement mode only. `runtime/predictor/keys.py` `passed_focus_moves` marks, in the top document and within one press, a focus passed on no more than 100 ms (`ASKED_AFTER_MS`) after the Tab. `src/format.ts` gives its speech record the cause `passed-focus`, which `agreement/measure.py` does not count.
 
 ## What was tried and measured worse
 
@@ -45,18 +66,19 @@ The runtime's own page listener, one Tab each (Playwright's Chromium, 2026-12-27
 | `focus()` in a `focusin` handler | the group (1), the radio button (1) | the group |
 | 19142's saved page, 16 Tabs | 16 and one more | one: at Tab 12 a group, passed on 7 ms later |
 
-The first four were probed under the wider rule; the narrow rule's marks of the same shapes are held by `runtime/test_a11_1054_one_stop_a_tab.py`.
+The first four were probed under the wider rule; the rule's marks of the same shapes are held by `runtime/test_a11_1054_one_stop_a_tab.py`.
 
 ## Before and after
 
-One reading of 26 pages of owner-12 in both builds (2026-12-27, recordings kept), scored twice from identical records: without the marks, and with them. The 26 are every page where the wider rule fired over owner-12's recordings, and 18142; the narrow rule fires only within those.
+One reading of 26 pages of owner-12 in both builds (2026-12-27, recordings kept), scored twice from identical records: without the marks, and with them. The 26 are every page where the wider rule fired over owner-12's recordings, and 18142; the rule as it is fires only within those.
 
 | Page | 160 agreed, before and after | 159 agreed, before and after | Marks |
 |---|---|---|---|
 | 18115 | 302/302, 302/302 | 302/302, 302/302 | one in each build |
 | 18654 | 105/105, 105/105 | 105/105, 105/105 | one in each build |
+| 18182 | 297/297, 297/297 | 297/297, 297/297 | six over the two builds |
 | 18142 (guard) | 139/139, 139/139 | 139/139, 139/139 | none |
-| the other 23 | no unit differs | no unit differs | none |
+| the other 22 | no unit differs | no unit differs | none |
 
 No agreed unit is lost and none is gained. 18149 has no fleet reading and is not scored.
 

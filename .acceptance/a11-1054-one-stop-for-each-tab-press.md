@@ -1,6 +1,6 @@
 # A11-1054: one Tab press is one stop
 
-The fleet presses Tab, then NVDA+Tab, and records where the focus rests. A page whose script passes the focus on at once was counted as two stops in the agreement measure. The predictor now marks the passed focus, and the report gives it the cause `passed-focus`. Outside agreement mode nothing changes.
+The fleet presses Tab, then NVDA+Tab, and records where the focus rests. A page whose script passes the focus on before the fleet can have asked was counted as two stops in the agreement measure. The predictor now marks the passed focus, and the report gives it the cause `passed-focus`. Outside agreement mode nothing changes.
 
 Acceptance:
 
