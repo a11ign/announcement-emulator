@@ -288,9 +288,15 @@ def exam_figure(path, coverage_of_build):
     except (OSError, ValueError, KeyError, TypeError): return None
 
 
+def exam_home(name): return os.path.join(os.path.expanduser('~'), EXAM_HOMES, name)
+
+
+def units_of_exam(units, exam): return [u for u in units if exam and u['source'] == exam.name]
+
+
 def exam_table(name, seen):
     """(the exam's table of units, its round renamed to the exam, without the pages of the pass in `seen`; None), or (None, why it cannot be read)."""
-    folder = os.path.join(os.path.expanduser('~'), EXAM_HOMES, name)
+    folder = exam_home(name)
     try: units, builds = mg.read_table(folder)
     except (OSError, ValueError, KeyError) as e: return None, f'the table of units of {name} cannot be read on this host ({mg.table_of(folder)}: {type(e).__name__}): the counts are of the pass alone'
     renamed = {(name, *key[1:]): {build: {**row, 'round': name} for build, row in rows.items()} for key, rows in units.items() if key[1] not in seen}
@@ -308,9 +314,9 @@ class Exam(typing.NamedTuple):
 def read_exam(name, seen):
     if not name: return None
     covered = only_pages.load_if_there(results_of(name, 'coverage.json')).get('readings', {})
-    commit = only_pages.load_if_there(results_of(name, 'freeze-readings.json')).get('foresayCommit') or 'a commit that is not told'
+    commit = only_pages.load_if_there(results_of(name, 'freeze-readings.json')).get('foresayCommit')
     figures = {build: exam_figure(path, covered.get(build, {})) for build, path in rates_of(name).items()}
-    return Exam(name, commit[:10] if re.fullmatch(r'[0-9a-f]{40}', commit) else commit, figures, *exam_table(name, seen))
+    return Exam(name, commit[:10] if commit else 'a commit that is not told', figures, *exam_table(name, seen))
 
 
 def as_foresay_was(exam): return f"The units of {exam.name} are as Foresay was at `{exam.commit}`; a unit may be fixed since."
@@ -384,7 +390,10 @@ def rules_missed(sources, tickets, earlier, lost):
     return sorted((rule_entry(rule, units, tickets, earlier, lost) for rule, units in by_rule.items()), key=rule_order)
 
 
-def counted(units): return f'{len(units)} on {len({page_of(u) for u in units})}' if units else '0'
+def pages_of(units): return len({page_of(u) for u in units})
+
+
+def counted(units): return f'{len(units)} on {pages_of(units)}' if units else '0'
 
 
 def counts_of(units, columns):
@@ -456,7 +465,7 @@ class Told(typing.NamedTuple):
 
 def rule_lines(rule, told):
     if rule == rules.NO_RULE:
-        return ['## The rule', '', f"No row of `middleware/docs/rules.md` decides these units. Find the function in NVDA's or Chromium's source that does, add its row to that table, and make Foresay follow it.", '']
+        return ['## The rule', '', "No row of `middleware/docs/rules.md` decides these units. Find the function in NVDA's or Chromium's source that does, add its row to that table, and make Foresay follow it.", '']
     row = told.rules[rule]
     return ['## The rule', '', row.words, '', f'- NVDA: {row.nvda}', f'- Chromium (159/160): {row.chromium}', f'- Foresay ({row.foresay}): {row.where}', '']
 
@@ -472,15 +481,14 @@ def problem_lines(entry, told):
     units, exam = entry['units'], told.exam
     columns = dict.fromkeys((u['source'], build) for u in units for build in u['builds'])
     counts = '; '.join(f'{source}, {build}: {counted(found)}' for (source, build), found in counts_of(units, columns).items())
-    of_the_exam = exam and any(u['source'] == exam.name for u in units)
-    return ['## Problem', '', f"{distinct(units)} units on {len({page_of(u) for u in units})} pages miss. Units on pages: {counts}.",
+    return ['## Problem', '', f"{distinct(units)} units on {pages_of(units)} pages miss. Units on pages: {counts}.",
             'A unit is placed by its symptom, what differs between the two texts, and not by an established cause: first confirm in the source that this rule decides it. '
             'A unit it does not decide is named in the closing note and gets no special case.',
-            *([as_foresay_was(exam)] if of_the_exam else []), '']
+            *([as_foresay_was(exam)] if units_of_exam(units, exam) else []), '']
 
 
 def test_lines(units, exam):
-    of_exam = [u for u in units if exam and u['source'] == exam.name]
+    of_exam = units_of_exam(units, exam)
     ports = ','.join(str(port) for port in sorted({u['port'] for u in units if u['port'] and u not in of_exam}))
     without = sum(not u['port'] for u in units)
     lines = [f'- Read only the failing pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`.', mg.COMPARE_ON_PAGES.format(ports=ports)] if ports else []
@@ -492,11 +500,11 @@ def test_lines(units, exam):
 
 def capture_section(units, with_words, told):
     exam, now = told.exam, told.passes['now']
-    of_exam = exam and any(u['source'] == exam.name for u in units)
-    lines = ['## Raw captures to read first', '', *captures_lines([u for u in with_words if not (exam and u['source'] == exam.name)]),
+    of_the_pass = [u for u in with_words if u not in units_of_exam(with_words, exam)]
+    lines = ['## Raw captures to read first', '', *captures_lines(of_the_pass),
              f"- Foresay's own reading of the pass: {now['readings'] or 'not named in pass.json'}", f"- the table of units: {mg.table_of(now['out'])}"]
-    if of_exam:
-        home = os.path.join(os.path.expanduser('~'), EXAM_HOMES, exam.name)
+    if units_of_exam(units, exam):
+        home = exam_home(exam.name)
         lines.append(f"- of {exam.name}, its records and readings under {home}/ and its table of units {mg.table_of(home)}")
     return [*lines, '']
 
@@ -530,7 +538,7 @@ def fitted(entry, told):
 
 
 def title_of(entry):
-    units = f"{distinct(entry['units'])} units on {len({page_of(u) for u in entry['units']})} pages"
+    units = f"{distinct(entry['units'])} units on {pages_of(entry['units'])} pages"
     if entry['id'] == rules.NO_RULE: return f'fix(middleware): find the rule of {units} that no rule is known for'
     if entry['earlier']: return f"fix(middleware): replace what Foresay does for rule {entry['id']}, which misses {units}"
     return f"fix(middleware): make Foresay follow rule {entry['id']}, which misses {units}"
@@ -626,8 +634,15 @@ def report_text(found, table_lines):
 
 
 def rule_json(entry, columns):
-    counts = {f'{source}, {build}': {'units': len(found), 'pages': len({page_of(u) for u in found})} for (source, build), found in counts_of(entry['units'], columns).items()}
+    counts = {f'{source}, {build}': {'units': len(found), 'pages': pages_of(found)} for (source, build), found in counts_of(entry['units'], columns).items()}
     return {**entry, 'counts': counts}
+
+
+def sources_of(passes, before, now, exam):
+    """(table, name, the table before it) of the pass, and of the exam where its units could be read."""
+    found = [(now, passes['now']['pass'], before)]
+    if exam and exam.table: found.append((exam.table, exam.name, None))
+    return found
 
 
 def report(out_dir, before_dir, tickets_file, to=None, exam_named=None):
@@ -644,8 +659,7 @@ def report(out_dir, before_dir, tickets_file, to=None, exam_named=None):
     lost, won, apart = changes(before, now)
     lost = [{**u, 'coveredBy': covered_by(tickets, u)} for u in changed_units(lost, now, before, batch)]
     won = changed_units(won, before, None, batch)
-    sources = [(now, passes['now']['pass'], before)]
-    if exam and exam.table: sources.append((exam.table, exam.name, None))
+    sources = sources_of(passes, before, now, exam)
     columns = [(source, build) for (_, builds), source, _ in sources for build in builds]
     entries = rules_missed(sources, tickets, rules.fixed_before(REPOSITORY), {(mg.key_of(u), u['rule']): u['pull'] for u in lost})
     told = Told(rules.read_rules(), passes, exam)
