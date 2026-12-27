@@ -153,20 +153,21 @@ const notRead = (address: string, { limitMb }: CopyLimit) => `${address}: not re
 const oomKills = ({ events }: CopyLimit): number => Number(/^oom_kill (\d+)/m.exec(readFileSync(events, "utf8"))?.[1] ?? 0);
 
 /**
- * Notes the page of a test while it is open, and says at its end whether the kernel ended its tab: the count of kills rose and a page of this test crashed. Where the count rose and none did, something else was
+ * Notes the page of a test while it is open, and says at its end whether the kernel ended its tab: the count of kills rose and a page of this test crashed and was not opened again. Where the count rose and none did, something else was
  * killed, and the note stays for copy_limit.py, as it does where the test never ends.
  */
 function watchCopy(copy: CopyLimit, context: BrowserContext, info: TestInfo, address: string): () => boolean {
   const note = join(copy.notes, `${info.testId}.json`);
   const from = oomKills(copy);
   writeFileSync(note, JSON.stringify({ address, from }));
-  let crashed = false;
-  const listen = (page: Page) => page.on("crash", () => { crashed = true; });
+  const crashed: Page[] = [];
+  const listen = (page: Page) => page.on("crash", () => { crashed.push(page); });
   context.pages().forEach(listen);
   context.on("page", listen);
   return () => {
     const to = oomKills(copy);
-    const over = to > from && crashed;
+    // a page that crashed and was closed was opened again (open.ts): what crashed it is not why the count rose, or it is copy_limit.py's to find out
+    const over = to > from && crashed.some((page) => !page.isClosed());
     if (to === from) rmSync(note, { force: true });
     else writeFileSync(note, JSON.stringify({ address, from, to, over }));
     return over;
@@ -185,7 +186,7 @@ export async function watchMemory({ browser, context, info, address, limitMb = T
   if (copy?.over.includes(address)) return refuseUnopened(copy, info, address);
   const startedAt = Date.now();
   const endedByKernel = copy && watchCopy(copy, context, info, address);
-  /** Attaches `body`, with the mark of a page over the copy's limit where its tab was what the kernel ended. */
+  /** Attaches `body`. Where the kernel ended this page's tab it is attached with the mark of a page over the copy's limit, and the test fails. */
   const attachEnd = async (body: object) => {
     if (!copy || !endedByKernel?.()) return attach(info, body);
     await attach(info, { ...body, limitMb: copy.limitMb, overLimit: { mb: copy.limitMb, atS: Math.round((Date.now() - startedAt) / 1000), phase: phaseNow(info) } });

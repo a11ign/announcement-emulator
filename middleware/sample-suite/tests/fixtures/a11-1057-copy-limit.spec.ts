@@ -70,6 +70,18 @@ test("where something else was ended the test passes, and its note stays for cop
   expect(attached().overLimit).toBeUndefined();
 });
 
+test("a crashed page that was closed and opened again is not what a kill is laid to", async ({ context, page }) => {
+  const held = copy();
+  const watch = await watched(page, held);
+  held.kill();
+  await crash(page);
+  await page.close();
+  await context.newPage();
+  await watch.finish();
+  expect(attached().overLimit).toBeUndefined();
+  expect(held.note()).toEqual({ address: "a page", from: 2, to: 3, over: false });
+});
+
 test("a tab that crashed with nothing killed is not over the limit", async ({ page }) => {
   const held = copy();
   const watch = await watched(page, held);

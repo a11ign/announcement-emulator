@@ -145,6 +145,7 @@ read_one() {
   started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   (cd "$project" && ANNOUNCEMENT_EMULATOR_PATH="$HOME_DIR/cache/$name" CORPUS_PAGES="$pages_file" sh "$HERE/copy_limit.sh" "$workers" npx playwright test --project=corpus) > "$log" 2>&1 || true      # a test that fails is a reading too
   finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  [ -f "$project/test-results/announcement-emulator/run.json" ] || die "the reading in $name left no run summary: not kept: $(grep 'copy_limit.py' "$log" | tail -1)"      # copy_limit.py removes it from a reading it refuses
   (cd "$project" && node -e 'const w = JSON.parse(require("fs").readFileSync("test-results/announcement-emulator/run.json", "utf8")).workers; process.exit(w.length && w.every((x) => x.startup?.chromium === process.argv[1]) ? 0 : 1)' "$name") || die "the reading in $name ran in another Chromium build (or none): not kept"
   python3 "$HERE/dev_loop.py" whole "$project/test-results/announcement-emulator/run.json" >&2 || die "the reading in $name is spoiled: not kept"
   mkdir -p "$run"

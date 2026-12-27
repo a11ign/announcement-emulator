@@ -375,39 +375,37 @@ def prediction_of(attachments):
     return prediction
 
 
-def over_limit_pages(report):
-    """{address: the `overLimit` mark} of the corpus tests of a Playwright JSON report whose page was over its memory limit (sample-suite/tests/corpus/memory.ts, A11-1057), whatever speech the page left."""
-    found = {}
+def corpus_tests(report):
+    """(address, test) of each corpus test of a Playwright JSON report."""
     def walk(suite):
-        for s in suite.get('suites', []): walk(s)
+        for inner in suite.get('suites', []): yield from walk(inner)
         for spec in suite.get('specs', []):
             m = re.match(r'keyboard walk of (\S+)$', spec['title'])
-            if not m: continue
-            for t in spec['tests']:
-                att = {a['name']: a for a in (t['results'] or [{}])[-1].get('attachments', [])}
-                mark = attached(att['test-memory.json']).get('overLimit') if 'test-memory.json' in att else None
-                if mark: found[m.group(1)] = mark
-    walk({'suites': report['suites']})
+            if m: yield from ((m.group(1), test) for test in spec['tests'])
+    yield from walk({'suites': report['suites']})
+
+
+def over_limit_pages(report):
+    """{address: the `overLimit` mark} of the corpus tests whose page was over its memory limit (sample-suite/tests/corpus/memory.ts, A11-1057), whatever speech the page left."""
+    found = {}
+    for address, test in corpus_tests(report):
+        att = {a['name']: a for a in (test['results'] or [{}])[-1].get('attachments', [])}
+        mark = attached(att['test-memory.json']).get('overLimit') if 'test-memory.json' in att else None
+        if mark: found[address] = mark
     return found
 
 
 def passive_predictions(report):
     """{address: prediction} for the corpus tests of a Playwright JSON report. A walk that dismissed a consent banner first (sample-suite/tests/banner) says so in `bannerDismissed`, the button it pressed."""
     found = {}
-    def walk(suite):
-        for s in suite.get('suites', []): walk(s)
-        for spec in suite.get('specs', []):
-            m = re.match(r'keyboard walk of (\S+)$', spec['title'])
-            if not m: continue
-            for t in spec['tests']:
-                att = {a['name']: a for a in t['results'][-1]['attachments']}
-                if 'predicted-nvda-speech.json' not in att: continue
-                address, prediction = m.group(1), prediction_of(att)
-                if 'status' in t['results'][-1]: prediction['finished'] = t['results'][-1]['status'] == 'passed'      # as round.py's `unfinished` reads it; a report that does not say leaves it unsaid, which is finished
-                if address in found and ('bannerDismissed' in prediction) != ('bannerDismissed' in found[address]):
-                    raise ValueError(f'{address} is walked both with its banner dismissed and without: measure the report of one project')
-                found[address] = prediction
-    walk({'suites': report['suites']})
+    for address, t in corpus_tests(report):
+        att = {a['name']: a for a in t['results'][-1]['attachments']}
+        if 'predicted-nvda-speech.json' not in att: continue
+        prediction = prediction_of(att)
+        if 'status' in t['results'][-1]: prediction['finished'] = t['results'][-1]['status'] == 'passed'      # as round.py's `unfinished` reads it; a report that does not say leaves it unsaid, which is finished
+        if address in found and ('bannerDismissed' in prediction) != ('bannerDismissed' in found[address]):
+            raise ValueError(f'{address} is walked both with its banner dismissed and without: measure the report of one project')
+        found[address] = prediction
     return found
 
 
@@ -690,10 +688,10 @@ def rows_over_memory(address, first, second):
     own toolbar keeps its own kind. `second` is the fleet's second capture, or None."""
     walk = FleetWalk(first['stops'])
     lists = {**first, 'stops': walk.phrases()}
-    again = lists if second is None else {**second, 'stops': FleetWalk(second['stops']).phrases()}
+    other = lists if second is None else {**second, 'stops': FleetWalk(second['stops']).phrases()}
     rows = rows_left_out(address, walk, True)
     for ch in CHANNELS:
-        units = [left_out_row(address, 'over-memory', lists[ch] == again[ch], ch, i, phrase) for i, phrase in enumerate(lists[ch])]
+        units = [left_out_row(address, 'over-memory', lists[ch] == other[ch], ch, i, phrase) for i, phrase in enumerate(lists[ch])]
         rows += walk.numbered_as_recorded(units) if ch == 'stops' else units
     return rows
 

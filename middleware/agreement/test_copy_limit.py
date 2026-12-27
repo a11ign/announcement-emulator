@@ -131,6 +131,14 @@ subprocess.run([sys.executable, '-c', {HOG!r}])
         self.assertIn('no page that was open can be named', self.output())
         self.assertIsNone(self.report())
 
+    def test_killing_a_copy_that_no_pass_holds_leaves_nothing_of_it(self):
+        ready = os.path.join(self.home, 'ready')
+        body = write(os.path.join(self.home, 'body.sh'), f'{self.leave}touch "{ready}"; sleep 300\n')
+        done = self.start(['sh', os.path.join(HERE, 'copy_limit.sh'), '1', '/bin/sh', body], {'PASS_SCOPE_MAIN': '', 'COPY_LIMIT_MIB': str(LIMIT_MIB), 'DBUS_SESSION_BUS_ADDRESS': 'disabled:', 'COPY_LIMIT_BUS': ''})
+        self.wait_for('the copy', lambda: os.path.exists(ready))
+        done.terminate(); done.wait(30)
+        self.assert_nothing_is_left()
+
     def test_killing_the_pass_leaves_nothing_of_the_copy(self):
         ready = os.path.join(self.home, 'ready')
         copy = f'sh "{HERE}/copy_limit.sh" 1 /bin/sh -c \'{self.leave.replace(chr(39), chr(34))} touch "{ready}"; sleep 300\''
