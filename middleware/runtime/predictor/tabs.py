@@ -121,7 +121,7 @@ class Tabs:
         if tree is None: return
         self.document_for(page, tree)
         self.give_the_document_the_focus_unheard()
-        repeated = self.repeat_focus()
+        repeated = self.repeat_focus(page)
         self.read_from(page.last)
         page.focus_uid, page.focus_name = tree['nodes'][0]['uid'], None      # so that the Tab that comes back to the element is a new stop
         import shapes

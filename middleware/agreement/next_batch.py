@@ -342,7 +342,7 @@ def description(draft, units, too_long, passes):
     without = sum(not u['port'] for u in units)
     pages = dict.fromkeys(page_of(u) for u in units)
     ids = sorted({u['group'] for u in units})
-    rules = [f'- Read only the failing pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`. No full pass.'] if ports else []
+    rules = [f'- Read only the failing pages and the guard pages: `middleware/agreement/dev_loop.sh <out> --only {ports}`. No full pass.', mg.COMPARE_ON_PAGES.format(ports=ports)] if ports else []
     if without: rules.append(f'- {without} of the units are on pages with no port of the saved set, which `--only` does not take: read only them. No full pass.')
     now = passes['now']
     return '\n'.join([

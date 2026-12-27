@@ -291,7 +291,8 @@ class Output(unittest.TestCase):
         group, = saved['groups']
         self.assertEqual(saved['version'], 1)
         self.assertIn(group['body'], said)
-        for part in ('Miss group: both/other-control', 'no cause is established', 'units/units.jsonl', '--only 18001', 'No full pass', '## Done when'):
+        for part in ('Miss group: both/other-control', 'no cause is established', 'units/units.jsonl', '--only 18001', 'No full pass', '## Done when',
+                     '`middleware/agreement/compare_replays.py <base> --recordings <pass>:18001`, and the ports where the change fires; never on a whole pass'):
             self.assertIn(part, group['body'])
 
 

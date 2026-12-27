@@ -1,0 +1,8 @@
+[
+ {
+  "out": "http://capture-host:19114/",
+  "role": "exam",
+  "why": "a capture of it failed twice or is missing",
+  "in": "http://capture-host:19142/"
+ }
+]
