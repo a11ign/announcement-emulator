@@ -277,7 +277,7 @@ def serve_home(home, pages_file, bind, log, wait=WAIT_SECONDS, look=LOOK_SECONDS
             return 'borrowed', identities
         found = f'{name}: {holder_of(bind, held[0])}: {why}'
         # A11-1059: the standing server is read as it is, as the first home's always was (A11-722): no wait would free its ports
-        standing = holder.answered_differently(why) and holder.standing(home)
+        standing = holder.standing(home)
         if standing:
             say(bind, f'{name} is borrowed, and left running: it is the standing server, though {why}, and {holder_of(bind, min(needed))}')
             return 'borrowed', standing

@@ -834,7 +834,6 @@ def serve_one_home(home, bind, server_facts_of):
 
 def serve_standing_homes(first, bind, rounds_file, server_facts_of):
     """(the homes served, those still to be tried) of `first` and the homes `rounds_file` names."""
-    if bind in EVERY_INTERFACE: raise ValueError(f'--bind {bind!r} is every interface: name the one address the fleet reaches')
     homes = standing_homes(first, rounds_file)
     started = [home for home in homes if home.start(bind)]
     served = []

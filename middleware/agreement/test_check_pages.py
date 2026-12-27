@@ -73,6 +73,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertRegex(said, r'moved\.example\.test/  \S+/moved  302\n')
         self.assertRegex(said, r'gone\.example\.test/  \S+/gone  404\n')
+        self.assertTrue(said.endswith('1 of 3 development pages answer\n'), said)
 
     def test_the_address_is_the_one_the_services_serve_json_has_where_none_is_given(self):
         fp.write_json(os.path.join(self.root, 'serve.json'), {'bind': BIND})

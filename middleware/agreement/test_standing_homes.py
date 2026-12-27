@@ -182,6 +182,18 @@ class EveryHome(Homes):
         self.assertIn(f'no homes of {self.rounds}: ', self.said())
         self.assertTrue(self.ready.startswith('ready 2 pages, '), self.ready)
 
+    def test_a_rounds_file_that_names_the_services_own_home_does_not_serve_it_twice(self):
+        self.name_rounds('frozen-pages', 'exam-4')
+        self.serve()
+        self.assertTrue(self.ready.startswith('ready 4 pages, '), self.ready)
+        self.assertNotIn('not serving', self.said())
+
+    def test_a_home_whose_later_port_cannot_be_bound_has_closed_the_earlier_ones(self):
+        low, high = self.recorded(self.five)
+        with socket.create_server((BIND, high)):
+            with self.assertRaises(OSError) as caught: fp.servers_for(os.path.join(self.five, 'snapshots'), BIND, low)      # the traceback is kept, and with it the servers made so far
+            self.assertFalse(page_ports.is_held(BIND, low), caught.exception)
+
     def test_a_server_over_a_home_of_its_own_takes_none_of_the_shared_ones(self):
         mine = os.path.join(self.root, 'mine')
         os.makedirs(mine); os.rename(os.path.join(self.first, 'snapshots'), os.path.join(mine, 'snapshots'))
@@ -206,6 +218,11 @@ class SharedRules(unittest.TestCase):
         named = snapshot_homes.rounds(COMMITTED_ROUNDS)
         self.assertEqual(named, [(folder, dev_loop.snapshot_home(COMMITTED_ROUNDS, folder)) for folder, _ in named])
         self.assertGreaterEqual(len([folder for _, folder in named if folder]), 2)
+
+    def test_a_comment_names_no_home_and_a_line_without_snapshots_has_none(self):
+        with tempfile.NamedTemporaryFile('w', suffix='.txt') as f:
+            f.write('# a comment snapshots=no\n\nresults/x secondary\nresults/y snapshots=z\n'); f.flush()
+            self.assertEqual(snapshot_homes.rounds(f.name), [('results/x', None), ('results/y', 'z')])
 
     def test_a_folder_that_is_a_path_is_refused(self):
         with tempfile.NamedTemporaryFile('w', suffix='.txt') as f:

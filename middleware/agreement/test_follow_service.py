@@ -331,6 +331,19 @@ class MovingEveryHome(Following):
         service.fp.write_json(os.path.join(self.exam, 'serve.json'), {'server': {'pid': os.getpid(), 'commit': 'a readings'}})
         self.assertEqual(follow.served_now(mock.Mock(checkout=self.checkout, env_file=self.options['env_file'])), {'server': {'pid': 0}})
 
+    def follower(self): return mock.Mock(checkout=self.checkout, env_file=self.options['env_file'])
+
+    def test_a_home_served_by_another_process_is_not_among_the_servers_homes(self):
+        self.assertEqual(follow.homes_up(self.follower()), [self.home, self.exam])
+        service.fp.write_json(os.path.join(self.exam, 'serve.json'), {'server': {'pid': os.getpid()}})
+        self.assertEqual(follow.homes_up(self.follower()), [self.home])
+
+    def test_a_home_whose_server_is_gone_is_not_served_though_its_address_answers(self):
+        ended = subprocess.Popen(['true']); ended.wait()
+        for pid, served in ((os.getpid(), True), (ended.pid, False)):
+            service.fp.write_json(os.path.join(self.exam, 'serve.json'), {'server': {'pid': pid, 'commit': 'c', 'startedAt': 'now'}, 'pages': [{'url': 'http://127.0.0.1:1/'}]})
+            with mock.patch.object(follow, 'answers', lambda url: True): self.assertEqual(follow.serves(self.exam, 'c', 'before'), served, pid)
+
     def test_code_that_would_lose_another_home_stops_nothing(self):
         edit(self.source, 'frozen_pages.py', 'ONE_STATE_PAGES = {', self.BREAKS_THE_EXAM)
         code, said = self.call()
