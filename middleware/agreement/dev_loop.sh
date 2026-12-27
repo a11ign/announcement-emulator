@@ -528,9 +528,9 @@ plan_sweeps() {
 
 # the pages of this build's reading that were read again (own_page.py), into the file `$1`, without this host's address
 keep_repeated() {
-  [ -f "$batches/joined/repeated.json" ] || return 0
-  if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$batches/joined/repeated.json" "$BIND" "$1"
-  else cp "$batches/joined/repeated.json" "$1"; fi
+  [ -f "$HOME_DIR/batches/joined/repeated.json" ] || return 0
+  if [ -n "$BIND" ]; then python3 "$HERE/frozen_pages.py" name-report "$HOME_DIR/batches/joined/repeated.json" "$BIND" "$1"
+  else cp "$HOME_DIR/batches/joined/repeated.json" "$1"; fi
 }
 
 # what each build's reading says of its repeats, added to the file `$1` of the out dir
