@@ -1,15 +1,10 @@
-# The units the boxes say and Foresay does not: the closing note (step 2 of A11-1028)
+# The pages of A11-1028 and A11-1029 captured again (step 1 of A11-1028)
 
-No rule was found for any of the ticket's units, so no code changes. The closing note has a row for each of the 14 units: `middleware/results/dev-loop/a11-1028/closing.md`.
+The new capture pairs of 18521, 18602, 18606 and 18657 are stored on the agents host and named in their rounds' `host-records.json`. No runtime code changes. The captures, verdicts and reading are in `middleware/results/dev-loop/a11-1028/step-1.md`. The second command reads the host's files, so it runs on the agents host.
 
 Acceptance:
 
 ```bash
-python3 - <<'PY'
-import re
-note = open('middleware/results/dev-loop/a11-1028/closing.md').read()
-rows = [line for line in note.splitlines() if re.match(r'\| (18\d{3} `|`(graphics|links|stops)` \d)', line)]
-assert len(rows) == 14, len(rows)
-PY
-git diff --quiet origin/main...HEAD -- middleware/runtime q3 emu middleware/src
+python3 -m unittest discover -s middleware/agreement -t middleware/agreement -p 'test_a11_1018_records.py'
+python3 -c "import sys; sys.path.insert(0, 'middleware/agreement'); import round2_records as rr; rounds = ['middleware/results/production-exam-%s-nvda-2026-3-2' % n for n in (4, 5)]; [rr.records_in(r) for r in rounds]; names = [n for r in rounds for n in rr.load(r + '/host-records.json')['records']]; assert all(sum(n.startswith('capture-host-%d-' % p) for n in names) == 2 for p in (18521, 18602, 18606, 18657))"
 ```
