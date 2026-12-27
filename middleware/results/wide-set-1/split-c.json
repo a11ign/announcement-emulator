@@ -1,0 +1,58 @@
+{
+ "learning": {
+  "pages": 113,
+  "category": {
+   "app-like": 24,
+   "commerce": 17,
+   "education": 28,
+   "gov": 15,
+   "news": 29
+  },
+  "builder": {
+   "Adobe Experience Manager": 1,
+   "Astro": 1,
+   "Docusaurus": 1,
+   "Drupal": 12,
+   "HubSpot": 3,
+   "Next.js": 12,
+   "Nuxt": 3,
+   "Sitecore": 1,
+   "Sitefinity": 1,
+   "TYPO3": 4,
+   "WordPress": 26,
+   "none recognised": 43,
+   "other generator": 5
+  }
+ },
+ "sealed": {
+  "pages": 28,
+  "category": {
+   "app-like": 5,
+   "commerce": 8,
+   "education": 5,
+   "gov": 6,
+   "news": 4
+  },
+  "builder": {
+   "BigCommerce": 1,
+   "Drupal": 3,
+   "Next.js": 1,
+   "Nuxt": 2,
+   "WordPress": 4,
+   "none recognised": 15,
+   "other generator": 2
+  }
+ },
+ "refused": {
+  "DOM test: not opened": 5,
+  "DOM test: too few tab stops or no text field": 222,
+  "answered differently twice": 2,
+  "consent wall": 9,
+  "frozen gate": 104,
+  "login wall": 2,
+  "not resolved": 294,
+  "redirected away": 71
+ },
+ "learningListSha256": "bccbc95bfa8480092bf087127bbb614a74ea9118f927b1c9150f38f085895798",
+ "sealedListSha256": "d6827531cca61a8d1272320a0ddedb10f44b4faf36175ba59c99b6aed37bb6aa"
+}
