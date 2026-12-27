@@ -291,6 +291,8 @@ score() {
   for folder in "$results" "$out"; do python3 "$HERE/frozen_pages.py" refuse-address "$folder" "$host"; done      # what is moved in, and what is there already
   python3 "$HERE/pass_scope.py" promote "$results" "$out" --last bars.txt
   stamp "scored: $sides"
+  # A11-1062: the score is whole, so the monitoring is told its totals, where this pass reports. An old walk's score is not the tree's
+  [ -n "$walk" ] || [ -z "${FORESAY_EVENTS:-}" ] || python3 "$HERE/dev_loop.py" exam-figure "$SCORE" "$EXAM" || echo "production_exam.sh: the score was not reported" >&2
   # the table of units and its pages (units/README.md) of the tree's own walk; the old walk's scores are not in the folder the builder reads
   [ -n "$walk" ] || sh "$HERE/units/units.sh" build "$HOME_DIR" "$READINGS" || echo "production_exam.sh: the table of units was not built" >&2
 }
