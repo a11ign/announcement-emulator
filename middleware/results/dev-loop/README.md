@@ -161,8 +161,6 @@ Over the limit the kernel ends one process, normally the page's tab. That page i
 
 Where something else was ended (a runtime, the browser), what the copy read after it is not to be trusted: the copy is read again, and the page that was open is reported as over the limit without being opened. With several workers it is first read again with one. After 3 such pages the reading is refused, with their names. `<out dir>/copies.log` holds a line for each copy (processes killed, the group's peak, its limit, the pages over it), and `memoryKills` in `pass.json` counts the kills in the copies' groups.
 
-A copy is not given `ATOMAUT_MEMORY_FOLDER`. Where it is set (a ticket worker's shell), the board's Node preload makes Playwright's browser profile there, the runtime looks for its browser under the temporary folder alone, and no page gets any speech.
-
 A script of your own that opens saved pages in a browser runs through it too: `middleware/agreement/copy_limit.sh 1 node probe.mjs <address>`.
 
 ## More than 8 copies, measured (A11-1057)

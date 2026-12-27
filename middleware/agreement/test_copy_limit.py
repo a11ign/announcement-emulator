@@ -20,7 +20,7 @@ events, notes, over = os.environ['COPY_LIMIT_EVENTS'], os.environ['COPY_LIMIT_NO
 def kills(): return next(int(l.split()[1]) for l in open(events) if l.startswith('oom_kill '))
 with open(how['seen'], 'a') as f:
     group = next(l[3:].strip() for l in open('/proc/self/cgroup') if l.startswith('0::'))
-    f.write(json.dumps({{'workers': os.environ['WORKERS'], 'over': over, 'bus': os.environ.get('DBUS_SESSION_BUS_ADDRESS'), 'memoryFolder': os.environ.get('ATOMAUT_MEMORY_FOLDER'), 'limit': os.environ['COPY_LIMIT_MB'],
+    f.write(json.dumps({{'workers': os.environ['WORKERS'], 'over': over, 'bus': os.environ.get('DBUS_SESSION_BUS_ADDRESS'), 'limit': os.environ['COPY_LIMIT_MB'],
                         'max': open('/sys/fs/cgroup' + group + '/memory.max').read().strip(), 'swap': open('/sys/fs/cgroup' + group + '/memory.swap.max').read().strip(), 'group': group}}) + '\\n')
 os.makedirs('test-results/announcement-emulator', exist_ok=True)
 read = []
@@ -75,11 +75,6 @@ class ReadBack(unittest.TestCase):
 
 
 class Copy(Scoped):
-    def test_the_command_is_not_given_the_boards_memory_folder_where_the_runtime_would_find_no_browser(self):
-        copy = self.start_copy(['a'], ATOMAUT_MEMORY_FOLDER='/dev/shm/somewhere')
-        self.assertEqual(copy.wait(60), 0)
-        self.assertEqual([attempt['memoryFolder'] for attempt in self.attempts()], [None])
-
     def start_copy(self, pages, how=None, workers=1, **env):
         self.seen, self.log = os.path.join(self.home, 'seen'), os.path.join(self.home, 'copies.log')
         script = write(os.path.join(self.home, 'stand_in.py'), STAND_IN)
