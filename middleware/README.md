@@ -8,6 +8,8 @@ Foresay attaches to the Playwright tests you already have and adds to each test'
 
 **The speech is a prediction. It is advisory and never evidence** of what NVDA says, and it does not replace testing with NVDA.
 
+**Foresay never sends anything by itself:** no figure, no error and nothing of your pages or their speech, and it has no setting that would make it. The one request of its own is `install`'s download of the runtime.
+
 ## Requirements
 
 - **Node.js 20 or later.** Ubuntu 24.04's own `nodejs` package is older (18): install a current one from [nodejs.org](https://nodejs.org/en/download) (on a minimal image it also needs `libatomic1`).
