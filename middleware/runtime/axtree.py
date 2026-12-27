@@ -205,7 +205,7 @@ class Converter(TreeSets):
         for child, parent, after in blank:
             backend = child.get('backendDOMNodeId')
             name = child.get('name', {}).get('value', '')
-            if child.get('ignored') or '\n' not in name or is_in_canvas(dom, backend): continue
+            if '\n' not in name or is_in_canvas(dom, backend): continue
             ix = len(nodes) + len(found)
             parents[ix], kinds[ix] = parent, 'staticText'
             node = self.node(ix, child, nodes[parent]['depth'] + 1, parent, 'staticText', dom, page, viewport, ('backend', backend), parents, kinds, None, roles[parent])

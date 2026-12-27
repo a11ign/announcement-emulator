@@ -1,7 +1,8 @@
 """A11-1043: a landmark in content the page has not rendered (`content-visibility`) is said alone. Chromium keeps the white space of such content in its tree, NVDA keeps the white space that holds a line feed and
 reports a landmark it goes to by its first line, before it moves there and the page renders it. The tree stays without those texts (A11-1010); `hiddenLineBreaks` has them for the walk of the landmarks.
 The pages are the tests' own."""
-import json, os, subprocess, sys, unittest
+import json, os, subprocess, sys, types, unittest
+from unittest import mock
 
 from test_replay import ROOT
 
@@ -88,6 +89,13 @@ class TheRecord(unittest.TestCase):
         """NVDA drops it itself (`IA2TextIsUnneededSpace`)."""
         self.assertEqual(self.breaks(unrendered(text(' \t\f\r', box=None), link('About'))), [])
 
+    def test_a_break_off_the_screen_is_marked_as_what_holds_it(self):
+        record = self.breaks(MAIN, element('contentInfo', 'footer', text(BREAK, box=None), box=[0, 5000, 100, 20]))
+        self.assertTrue(record[0]['node']['state']['offscreen'])
+
+    def test_the_last_break_of_an_element_goes_before_nothing(self):
+        self.assertEqual(self.placed(converted(unrendered(text(BREAK, box=None)), MAIN)), [('contentInfo', None, BREAK)])
+
     def test_white_space_the_browser_ignores_is_not_kept(self):
         self.assertEqual(self.breaks(unrendered(text(BREAK, box=None, ignored=True), link('About'))), [])
 
@@ -123,10 +131,10 @@ class TheTreeWithTheBreaks(unittest.TestCase):
 
 class TheTreeThatIsWalked(StandInNvda):
     """The predictor's tree of a `load` that was read scrolled takes the record of the tree read at the top: NVDA reports a landmark before it has scrolled there."""
-    def walked(self, at_top, scrolled):
+    def walked(self, at_top, scrolled, *back_at_top):
         converter = axtree.Converter()
         predictor = Predictor(lambda record: None)
-        for t, (body, depth) in enumerate(((at_top, 0), (scrolled, 900)), 1):
+        for t, (body, depth) in enumerate(((at_top, 0), (scrolled, 900), *((body, 0) for body in back_at_top)), 1):
             predictor.on_snapshot(dict(converter.convert(raw(*body, depth=depth)), t=t * 1000, page=1, seq=t, why=['mutation']))
         page = predictor.pages[1]
         return predictor.walked_for(page, page.last, 'load')
@@ -136,11 +144,28 @@ class TheTreeThatIsWalked(StandInNvda):
         walked = self.walked((MAIN, FOOTER), (MAIN, rendered))
         self.assertEqual(len(walked['hiddenLineBreaks']), 3)
 
+    def test_a_tree_read_back_at_the_top_keeps_its_own(self):
+        rendered = unrendered(link('About', box=BOX))
+        self.assertNotIn('hiddenLineBreaks', self.walked((MAIN, FOOTER), (MAIN, rendered), (MAIN, rendered)))
+
     def test_what_is_unrendered_only_once_scrolled_is_not_the_walk_s(self):
         rendered = element('banner', 'header', link('Home', box=BOX))
         gone = element('banner', 'header', text(BREAK, box=None), link('Home'))
         walked = self.walked((rendered, MAIN), (gone, MAIN))
         self.assertEqual(walked['hiddenLineBreaks'], [])
+
+
+class TheReading(unittest.TestCase):
+    def test_the_tree_with_the_breaks_is_not_read_through(self):
+        read, walked = [], []
+        walker = lambda doc, driver: types.SimpleNamespace(perform=walked.append, actions=0, errors=[])
+        def read_through(walker, deadline): read.append(True); return [], 'repeatBottom'
+        sweep = types.SimpleNamespace(Walker=walker, anchor_to_top=lambda walker: None, read_through=read_through,
+                                      structure_sweep=lambda walker, deadline, leaf_walks=False, plan=None: ({'landmarks': []}, [{'type': 'landmark', 'forward': 'fromHere', 'prevStop': 'end', 'nextStop': 'end'}]))
+        modules = types.SimpleNamespace(driver=None, sweep=sweep, livepage=types.SimpleNamespace(LivePage=lambda session: types.SimpleNamespace(b=types.SimpleNamespace(), census=dict)))
+        with mock.patch.object(sweeper, 'SweepSession', lambda snap: types.SimpleNamespace(snap=snap, refused=[])):
+            sweeper.sweep_snapshot(dict(converted(MAIN, FOOTER), t=0), modules)
+        self.assertEqual((len(read), walked), (1, ['control+end']))
 
 
 SWEEP = """import json, sys, time
