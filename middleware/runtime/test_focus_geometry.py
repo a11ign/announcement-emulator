@@ -74,17 +74,7 @@ class AMoveOfOtherKinds(Geometry):
         self.see(200, top=300, scrolled=0, offscreen=False, clippedBy=3, clippedShut=True)
         geometry = self.told[0]['diagnostics']['focusGeometry']
         self.assertEqual([(side['clippedBy'], side['clippedShut']) for side in (geometry['before'], geometry['after'])], [(3, True), (3, True)])
-        self.assertIs(geometry['staysOffScreen'], True)
-
-    def test_a_point_that_is_off_screen_in_both_trees_stays_so_whatever_the_page_scrolled(self):
-        for width, height, stays in ((0, 0, True), (0, 19, False), (20, 0, False)):
-            with self.subTest(width=width, height=height):
-                self.told.clear(); self.setUp()
-                self.see(1, top=300, scrolled=0, offscreen=True, other=True, location={'left': 10, 'top': 300, 'width': width, 'height': height})
-                self.moved()
-                self.see(200, top=300, scrolled=435, offscreen=True, other=False, location={'left': 10, 'top': 300, 'width': width, 'height': height})
-                self.see(300, top=300, scrolled=435, offscreen=True, other=False, location={'left': 10, 'top': 300, 'width': width, 'height': height})
-                self.assertIs(self.told[0]['diagnostics']['focusGeometry']['staysOffScreen'], stays)
+        self.assertIs(geometry['staysOffScreen'], False)      # a tree says it is on the screen, and with no reading one tree answers
 
     def test_a_page_still_scrolling_is_waited_for_and_what_it_comes_to_decides(self):
         """18111 scrolls smoothly toward the element: a tree read half way shows it off the screen and one read at rest shows it on. Which of them the move was told from was the host's load (A11-740)."""

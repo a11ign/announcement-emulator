@@ -14,14 +14,16 @@ def takes_no_focus(node):
 
 
 def seen_as_next(snap, node, wanted, e):
-    """The page's `nextOutside` note of the browser's focus move `e`, where it is of `wanted`: the first focusable node of `snap` after the browser's `node`, under one of the names the page gave (A11-1030). Else
-    nothing: what the page saw outside the window is then not known to be the node NVDA's Tab focused."""
-    names = e.get('nextOutside')
-    if not names: return {}
+    """The page's reading of the next element the Tab key reaches (the reading's `next`, page_script.py `LISTENER`), taken at the browser's focus move `e`, where it is of `wanted`: the first focusable node of
+    `snap` after the browser's `node`, under one of the names the page gave (A11-1030). Else, where the page did read, `unreached`: it found nothing of the node NVDA's Tab focused to be out of reach, and no tree
+    can show what the browser would do on a focus it never gave (`off_screen_at_stop`). Where the page read nothing, nothing."""
+    if not e.get('reading'): return {}
+    found, unreached = e['reading'].get('next'), {'unreached': True}
+    if not found: return unreached
     after = snap['nodes'][next(i for i, n in enumerate(snap['nodes']) if n['uid'] == node['uid']) + 1:]
     reached = next((n for n in after if n.get('state', {}).get('focusable')), None)
-    if reached is None or reached['uid'] != wanted['uid'] or normal(wanted.get('name')) not in {normal(name) for name in names}: return {}
-    return {'targetOutside': True}      # a key of its own: the note on `e` is not of `e`'s element
+    if reached is None or reached['uid'] != wanted['uid'] or normal(wanted.get('name')) not in {normal(name) for name in found['names']}: return unreached
+    return {'reading': {**e['reading'], 'elements': found['elements'], 'frame': None, 'next': None}}      # that element's boxes, at the same moment
 
 
 def with_no_focus(snap, uid):

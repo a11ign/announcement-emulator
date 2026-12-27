@@ -146,6 +146,22 @@ class Turn(Holders):
                 self.assertEqual(self.sizes((argv, env)), asked)
         self.assertEqual(self.sizes(self.full()), ('8', '18432M'))
 
+    def test_with_dev_loop_copies_the_lease_asks_for_a_job_to_each_copy_and_for_what_the_measured_pages_held(self):
+        for copies, pages, asked in (('8', 24, ('8', '9421M')), ('9', 24, ('9', '13312M')), ('12', 24, ('12', '13312M')), ('16', 24, ('16', '17101M')), ('16', 7, ('7', '17101M')), ('12', None, ('12', '13312M'))):
+            with self.subTest(copies=copies, pages=pages):
+                self.assertEqual(self.sizes(self.turn('true', pages=pages, DEV_LOOP_COPIES=copies)), asked)
+
+    def test_a_reading_inside_the_turn_its_caller_holds_leases_all_it_asks_for_and_waits_for_nothing(self):
+        for lock in (self.lock, self.second()):
+            f = open(lock, 'a'); self.addCleanup(f.close)
+            fcntl.flock(f, fcntl.LOCK_EX)
+        self.assertEqual(self.sizes(self.only(DEV_LOOP_COPIES='12', DEV_LOOP_TURN_HELD=str(os.getpid()))), ('7', '13312M'))
+
+    def test_a_reading_with_dev_loop_copies_waits_to_be_alone(self):
+        self.holding(how='written', shards=2)      # another reading would start beside this one
+        done = self.run_it(self.only(DEV_LOOP_COPIES='8'))
+        self.assertEqual((done.returncode, self.asked()), (2, []), done.stderr)
+
     def test_the_memory_of_a_copy_is_the_one_budget_sh_names(self):
         """A tree of this one with another figure in budget.sh."""
         middleware = os.path.join(self.home, 'tree', 'middleware'); agreement = os.path.join(middleware, 'agreement')
