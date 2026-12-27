@@ -32,3 +32,7 @@ This is not a coverage figure: that is known only once Foresay has read.
 
 * The snapshots, HARs and records are under `~/.local/share/a11ign/production-exam-8` on the agents host. The copies are served from ports 19040 to 19153 by the `atomaut` process `exam8-pages`, whose limit ends 2026-12-27 13:10Z. Step 2 serves the same snapshots on the same ports.
 * The record archive is `pack/fleet-records.tar.gz` there. It holds what the pages and NVDA said and one public IP address (`boxes.md`): it is never committed.
+
+## One change after the freeze
+
+`production_exam.py` differs from what `freeze.json` names: after the capture, from a review, `exam-pages` was made to write all three of its files unquoted (it did so for `substitutions.json` only, and the other two were unquoted by hand). The files it writes are byte-identical to the committed ones, and it is no part of a score. `make_freeze.py check freeze.json --head 9470d14534 --fleet <records>` passes.
