@@ -1,0 +1,609 @@
+{
+ "candidates": [
+  {
+   "url": "https://marburg.de/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://argyll-bute.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://amersfoort.nl/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://milton.ca/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://tarragona.cat/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://wakeforestnc.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://ipswich.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://devon.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://cumberland.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://stroud.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://somerset.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://cheltenham.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://wuerzburg.de/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://abbotsford.ca/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://villach.at/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://mechelen.be/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://jyvaskyla.fi/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://herefordshire.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://waterloo.ca/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://winterpark.org/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://wexfordcoco.ie/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://bouldercounty.gov/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://gloucester.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://guildford.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://pickering.ca/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://caen.fr/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://cotswold.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://kassel.de/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://langleycity.ca/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://rutland.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://brandon.ca/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://winchester.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://darmstadt.de/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://reading.gov.uk/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://gwynedd.llyw.cymru/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://kerrycoco.ie/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://kildarecoco.ie/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://haarlem.nl/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://coimbra.pt/",
+   "category": "gov",
+   "why": "a public-service or government home or service page with search and navigation"
+  },
+  {
+   "url": "https://napier.ac.uk/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://uca.es/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://ubi.pt/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://morningside.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://ozarks.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://hi.is/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://uni-bamberg.de/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://aru.ac.uk/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://husson.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://westminsteru.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://ufv.ca/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://royalholloway.ac.uk/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://wur.nl/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://rhodes.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://central.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://au.dk/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://presby.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://unizar.es/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://wittenberg.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://csbsju.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://wagner.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://champlain.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://mcdaniel.edu/",
+   "category": "education",
+   "why": "a university or college home page with navigation and search"
+  },
+  {
+   "url": "https://long-mcquade.com/",
+   "category": "commerce",
+   "why": "a shop home page with a catalogue, menus and a search field"
+  },
+  {
+   "url": "https://manufactum.de/",
+   "category": "commerce",
+   "why": "a shop home page with a catalogue, menus and a search field"
+  },
+  {
+   "url": "https://adagio.com/",
+   "category": "commerce",
+   "why": "a shop home page with a catalogue, menus and a search field"
+  },
+  {
+   "url": "https://elliottbaybook.com/",
+   "category": "commerce",
+   "why": "a shop home page with a catalogue, menus and a search field"
+  },
+  {
+   "url": "https://vicnews.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://praguemorning.cz/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://correctiv.org/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://publicola.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://thelocal.no/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://grapevine.is/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://kelownacapnews.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://vilaweb.cat/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://theferret.scot/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://themainewire.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://thebristolcable.org/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://boulderreportinglab.org/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://bklyner.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://elpasomatters.org/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://rochesterbeacon.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://isthmus.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://elsaltodiario.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://thestranger.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://southsideweekly.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://southleedslife.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://sanantonioreport.org/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://onlondon.co.uk/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://apache.be/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://ithacavoice.org/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://shetnews.co.uk/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://portlandmercury.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://caravanmagazine.in/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://bellacaledonia.org.uk/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://austinmonitor.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://northcoastjournal.com/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://thewire.in/",
+   "category": "news",
+   "why": "a news or broadcaster front page with many links and headings"
+  },
+  {
+   "url": "https://wappalyzer.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://logicalincrements.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://whois.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://privatebin.net/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://cssgradient.io/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://linguee.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://ourworldindata.org/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://semanticscholar.org/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://crab.fit/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://seat61.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://tvmaze.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://mentimeter.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://lipsum.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://carbon.now.sh/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://realfavicongenerator.net/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://wordcounttools.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://ultimate-guitar.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://builtwith.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://colorhunt.co/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://geojson.io/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://zbib.org/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://gtmetrix.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://godbolt.org/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  },
+  {
+   "url": "https://metronomeonline.com/",
+   "category": "app-like",
+   "why": "a web product or tool page with menus, controls and forms"
+  }
+ ]
+}

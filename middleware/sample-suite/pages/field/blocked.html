@@ -10,8 +10,9 @@
   #covered { top: 20px; }
   #ordinary { top: 120px; }
   #off-window { position: fixed; left: 1100px; top: 200px; }
-  #moving { top: 280px; animation: slide 0.4s linear infinite alternate; }
-  @keyframes slide { from { left: 20px; } to { left: 300px; } }
+  /* One way and once, for longer than any test here: a field that came back would stand at one place in two frames, and Playwright's click takes that for a field at rest. */
+  #moving { top: 280px; animation: slide 60s linear forwards; }
+  @keyframes slide { from { left: 20px; } to { left: 700px; } }
 </style>
 </head>
 <body>

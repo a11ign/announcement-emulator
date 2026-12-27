@@ -19,6 +19,16 @@ test("a focus-left record replaces what NVDA+Tab says of the stop it names, keep
   assert.equal(describe(w("t", 1000, 2000), [...stops, left(1, 1100)], null).text, describe(w("t", 1000, 2000), stops, null).text);
 });
 
+test("a focus the walk did not stop at is marked passed-focus, and no other", () => {
+  const passed = (stopAt: number, page: number, sameMs?: boolean): RuntimeRecord => ({ kind: "focus-passed", t: 1500, page, stopAt, ...(sameMs ? { sameMs } : {}) });
+  const causes = (records: RuntimeRecord[]) => (describe(w("t", 1000, 2000), records, null).json.predictedSpeech as Record<string, unknown>[]).map((r) => [r.text, r.cause]);
+  const stops = [speech(1100, 1, "Group"), speech(1101, 1, "Radio"), { ...speech(1100, 1, "Loaded"), cause: "load" }];
+  assert.deepEqual(causes([...stops, passed(1100, 1)]), [["Group", "passed-focus"], ["Loaded", "load"], ["Radio", "focus"]]);
+  assert.deepEqual(causes([...stops, passed(1100, 2), passed(999, 1)]), causes(stops));
+  const together = [speech(1100, 1, "Group"), speech(1100, 1, "Radio")];
+  assert.deepEqual(causes([...together, passed(1100, 1, true)]), [["Group", "passed-focus"], ["Radio", "focus"]]);
+});
+
 test("a record that arrives after its test ended is that test's, and not the next one's", () => {
   const first = w("first", 1000, 2000), second = w("second", 2100, 3000);
   const late = speech(2050, 1, "late tail of the first");

@@ -17,7 +17,7 @@ import replay_pass as rp           # noqa: E402
 from bundle_store import file_hash      # noqa: E402
 
 PAGES_AT_MOST = 24
-RECORDINGS_AT_MOST = 4      # a recording is replayed whole, so 24 scattered pages could cost as much as a whole pass
+RECORDINGS_AT_MOST = 4      # each recording taken from is read and cut, and its worker's session is scanned
 FORMAT = 2      # raised when what is kept of a recording changes
 RUNTIME = 'middleware/runtime/'
 PREDICTOR = f'{RUNTIME}predictor/'
@@ -302,7 +302,7 @@ def choose(found, needs, build, pages, name_the_pages):
              f"{len(taken)} taken, most units first, in {len(recordings)} recordings: {', '.join(f'{port} ({held[port][0]})' for port in taken)}"]
     for limit, left in ((f'over the {PAGES_AT_MOST} pages', over), ('in a fifth recording', fifth)):
         if left: lines.append(f"left out, {limit}: {', '.join(map(str, left))}")
-    return Choice(recordings, [*lines, 'The next full pass proves the rest.'])
+    return Choice([recording._replace(ports=tuple(port for port in recording.ports if port in taken)) for recording in recordings], [*lines, 'The next full pass proves the rest.'])
 
 
 if __name__ == '__main__': print(json.dumps(scan(*sys.argv[1:])))

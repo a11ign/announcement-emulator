@@ -3,7 +3,7 @@ from . import clock
 from .clock import is_time
 from .trees import without_fragment, trees_since
 from .modals import ModalReport, NO_MODAL_REPORT
-from .keys import MODIFIER_KEYS, tree_has_come, tree_before_the_key, note_typed, is_typing
+from .keys import MODIFIER_KEYS, tree_has_come, tree_before_the_key, note_typed, is_typing, passed_focus_moves
 from .matching import held_before
 from .page import SETTLE_MS, LATE_FOCUS_MS, NEXT_MOVE, SCROLLING
 
@@ -40,7 +40,7 @@ class PageEvents:
         if event.get('e') == 'observe': self.note_modal(event)
         self.events.append(event); self.events.sort(key=lambda e: e['t'])
         note_typed(self.typed, event)
-        if event['e'] in ('focusin', 'keydown'): self.moves_heard.append(event)
+        if event['e'] in ('focusin', 'keydown'): self.hear_move(event)
         if event['e'] == 'keydown' and event.get('key') not in MODIFIER_KEYS: self.key_times.setdefault(event.get('page'), []).append(event['t'])
         if event['e'] == 'keydown':      # the test has begun to act on the page: what it draws from here may be of the test's own making, and is not the page as it loaded (A11-609)
             page = self.page_of(event)
@@ -49,6 +49,15 @@ class PageEvents:
                 before = tree_before_the_key(page, event)
                 if before is not None: self.sweep_at_rest(page, before)
                 page.quiet = None
+
+    def hear_move(self, event):
+        """Keep a key or focus move in `moves_heard`, and in agreement mode say which told focus was no stop (`passed_focus_moves`): the record names it by its time, and `sameMs` says the move the focus went on to has that time too."""
+        self.moves_heard.append(event)
+        if not self.report_focus or event['e'] != 'focusin': return
+        heard = [e for e in self.moves_heard if e.get('page') == event.get('page')]
+        for passed, rest in passed_focus_moves(heard, event):
+            same_ms = {'sameMs': True} if rest['t'] == passed['t'] else {}
+            self.emit({'kind': 'focus-passed', 't': event['t'], 'page': event.get('page'), 'url': passed.get('pageUrl') or passed.get('url'), 'stopAt': passed['t'], **same_ms})
 
     def note_modal(self, event):
         """Noted as the report arrives, and not as it is answered: a tree read after it must already be judged by it. A frame's report has no `shared`."""

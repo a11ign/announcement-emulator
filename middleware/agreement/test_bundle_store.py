@@ -50,9 +50,9 @@ class Stored(unittest.TestCase):
         tree = os.path.join(self.d, 'tree'); write(os.path.join(tree, 'a.txt'), 'one'); write(os.path.join(tree, 'sub', 'b'), 'two')
         write(os.path.join(tree, '__pycache__', 'x.pyc'), 'compiled')
         hashes = bs.hashes_under(tree)
-        # both worked out with compare_replays.py of fe18dd0b, before the store
+        # the tree's hash worked out with compare_replays.py of fe18dd0b, before the store; the key with FORMAT 2, whose answers are a page's (A11-1047)
         self.assertEqual(bs.tree_hash(hashes), 'ec2dbb380cfa8791dfed2db701b2f9054a82a0468449dcd47844457ed6087ea0')
-        self.assertEqual(cr.key_of(cr.Side(None, hashes), 'B', 'R', 'P'), 'e108060fa12fca6aa190b8222fc708d1308387d519abfe7bcad800f100a51c58')
+        self.assertEqual(cr.key_of(cr.Side(None, hashes), 'B', 'R', 'P'), '975e21beacec065e9cd96690f8e7c698d02d596d4d401c8502d54952f8c4da92')
 
     def test_an_entry_is_a_copy_named_by_the_hash_with_links_times_and_compiled_files(self):
         home = self.home('a'); source = self.bundle(home); python = os.path.join(source, 'python', 'bin', 'python3.13')
