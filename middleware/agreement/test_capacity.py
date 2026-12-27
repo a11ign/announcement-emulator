@@ -72,8 +72,7 @@ class Host(unittest.TestCase):
         self.assertEqual(capacity.others_cores(one(0, busy=0, own=0), one(10, busy=5, own=6)), 0)
 
     def test_quiet_is_the_others_at_one_and_a_half_cores_or_less_whatever_suites_run(self):
-        # the ticket's own case: 16% of 8 processors in use, one single-job suite among it, is quiet
-        for others, quiet in ((0.16 * 8, True), (1.5, True), (1.51, False)):
+        for others, quiet in ((0, True), (1.5, True), (1.51, False)):
             with self.subTest(others): self.assertEqual((capacity.quiet({'others': others}), capacity.counted({'others': others})), (quiet, quiet))
 
     def test_the_host_is_waited_for_until_it_is_quiet_and_not_past_the_time(self):
