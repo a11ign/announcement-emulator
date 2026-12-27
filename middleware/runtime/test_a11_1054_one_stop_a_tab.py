@@ -35,6 +35,9 @@ class OneStopATab(Telling):
     def test_a_focus_passed_on_later_is_a_stop_of_its_own(self):
         self.assertEqual(self.passed(tab(10), move(11), move(10 + keys.ASKED_AFTER_MS + 1)), [])
 
+    def test_the_limit_is_the_walks_hundred_milliseconds_after_the_tab(self):
+        self.assertEqual(self.passed(tab(10), move(11), move(110)), [(11, False)])
+
     def test_the_time_is_counted_from_the_tab_and_not_from_the_move_before(self):
         self.assertEqual(self.passed(tab(10), move(11), move(60), move(150)), [(11, False)])
 
