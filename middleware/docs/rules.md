@@ -5,7 +5,7 @@ One row for each rule that decides what NVDA says, written from NVDA's and Chrom
 **Versions read.** A bump of either means the rows are read again.
 
 * NVDA **release-2026.3.2** (`4bdd1e4c`, `pins.env`). Paths under `source/` and `nvdaHelper/`.
-* Chromium **159.0.8154.6** and **160.0.8195.19**, the builds the bundles run. A line is written `159/160`. These are not the tag `pins.env` downloads for `setup.sh` (`CHROME`, 155), from which `emu/tables.json` was generated.
+* Chromium **159.0.8154.6** and **160.0.8195.19**, the builds the bundles run. A line is written `159/160`. These are not the tag `pins.env` downloads for `setup.sh` (`CHROME`, 155); `emu/tables.json` is proven to be the same for both builds the bundles run (A11-1056, `emu/gen_tables.py`).
 * Foresay paths are this repository's, at the commit that added the file.
 
 **What Foresay does** is one of three words. **runs**: NVDA's own code (or the browser's own behaviour) over our tree. **copies**: the same rule written again. **approximates**: something else that usually agrees; the last column says where the two part. A row whose two halves differ is named for the weaker one.
@@ -50,11 +50,11 @@ Short names used below:
 | link-listed | links | `k` stops at an object of role link with state linked | `gecko.py:404`, `storage.cpp:973` | `win.cc:8248/8248` | copies | NVDA's search and the fleet worker's walk, written again (`emu/standin.py:686`, `q3/sweep.py:82`) | 16 / 11 / 18 / 24 |
 | link-words | links | `same page` for an address in this document, `visited` for a visited link, and a link that goes nowhere is no link | `gecko.py:175` | `win.cc:8156/8156` | approximates | NVDA's code runs; the tree does not say visited, which is guessed from the address (`middleware/runtime/axtree.py:355`) | 2 / 2 / 0 / 0 |
 | field-listed | form fields | `f` stops at a button, check box, combo box, list, tree, radio button, tab or toggle button that is not read only, and at editable text | `gecko.py:420` | `win.cc:6643/6643` | copies | The search and the walk, written again (`emu/standin.py:686`, `q3/sweep.py:82`) | 5 / 6 / 4 / 5 |
-| role | every kind | The role said is NVDA's for the IA2 role, else the MSAA role, with the author's role words read on top | `gecko.py:101`, `speech.py:2276` | `win.cc:7245/7245` | copies | NVDA's code runs; the roles are written again from tables generated at Chromium 155 (`emu/standin.py:237`) | 0 / 0 / 2 / 2 |
+| role | every kind | The role said is NVDA's for the IA2 role, else the MSAA role, with the author's role words read on top | `gecko.py:101`, `speech.py:2276` | `win.cc:7245/7245` | copies | NVDA's code runs; the roles are written again from the tables of `emu/tables.json` (`emu/standin.py:237`) | 0 / 0 / 2 / 2 |
 | field-unavailable | form fields | `unavailable` for a disabled control, `read only` for a read-only one and for the roles that are so by default | `states.py:13` | `win.cc:8190/8190`, `win.cc:8196/8196` | copies | `emu/standin.py:262` | 3 / 3 / 0 / 0 |
 | field-value | form fields | A field's value or content is said, and its placeholder where it is empty | `gecko.cpp:1284`, `speech.py:2276` | `win.cc:1979/1979` | approximates | NVDA's code runs over the value the tree had when it was read, which may not be the one at the focus (`middleware/runtime/predictor/as_at_focus.py:45`, `:58`) | 0 |
 | typed | form fields | Each typed character is said where the focus can be edited (NVDA's default echo setting) | `speech.py:1473` | none: the keys are the test's own | runs | The characters come from the page's key events | 0 / 0 / 1 / 0 |
-| graphic-kept | graphics | An image with `alt=""` is left out of the tree; one with no `alt` stays | `gecko.cpp:1257` | `node_object.cc:1241/1254` | approximates | Chromium's own choice, read over DevTools, and three cases written for pseudo-elements and images with no name in links (`emu/standin.py:90`) | 0 |
+| graphic-kept | graphics | An image with `alt=""` is left out of the tree; one with no `alt` stays. Chromium 160 also leaves out one whose `alt` is white space only, which the measured Edge keeps: that rule of 160 is switched off at launch (`middleware/src/launch.ts`) | `gecko.cpp:1257` | `node_object.cc:1241/1254` | approximates | Chromium's own choice, read over DevTools, and three cases written for pseudo-elements and images with no name in links (`emu/standin.py:90`) | 0 |
 | graphic-words | graphics | A graphic says its name; with `alt=""` nothing; with no name, in a link or focusable, a name made from the address | `gecko.cpp:1257` | `win.cc:1911/1911`, `win.cc:6856/6856` | copies | `emu/standin.py:911` | 0 |
 | graphic-listed | graphics | `g` stops at an object of role graphic | `gecko.py:491` | `win.cc:6856/6856` | copies | The search and the walk, written again (`emu/standin.py:686`, `q3/sweep.py:82`) | 13 / 11 / 1 / 1 |
 | landmark-kind | landmarks | Which element is which landmark: the first word of `xml-roles` that NVDA knows as a landmark (dropped where it is not the first word and the role is not already a landmark), and the roles Blink gives `main`, `nav`, `aside`, `header`, `footer`, `section` and `form` by where they stand | `gecko.py:179` | `node_object.cc:2413/2417`, `base.cc:1075/1074` | approximates | DevTools does not give `xml-roles`; it is rebuilt from the role and the `role` attribute (`emu/standin.py:322`) | 0 |
@@ -71,5 +71,7 @@ Short names used below:
 <!-- /rules -->
 
 ## The misses
+
+The misses on the `*-listed` rules that the element keys stop at (all but `frame-listed`) were split by cause (A11-1053): [causes.md](../results/dev-loop/a11-1053/causes.md).
 
 The last column is the misses on each rule as units: owner-12 on Chromium 160 / 159 / exam 8 on 160 / 159. A miss is placed by what differs between the two texts, which is its symptom and not an established cause. Pages, the method and what is counted as `no rule found` are in [misses.md](../results/dev-loop/a11-1048/misses.md).

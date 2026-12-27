@@ -205,6 +205,17 @@ class FillList(unittest.TestCase):
         self.assertNotIn('earlier', cb.fill_list({'builds': []}, {NEW: {'devtools-linux': (1, 2, 'p/')}}, {NEW: 'd'}, {NEW: ['1']})['builds'][0])
 
 
+class Proven(unittest.TestCase):
+    """A11-1056: --list is the step that adds a build, and a build whose tables are not proven is not added."""
+    def test_a_build_with_no_proof_of_its_tables_is_not_listed_and_the_command_is_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            listing = os.path.join(d, 'supported-versions.json')
+            with open(listing, 'w') as f: json.dump({'builds': []}, f)
+            with self.assertRaisesRegex(SystemExit, r'python3 emu/gen_tables\.py add 999\.0\.0\.1'):
+                cb.update_list(listing, {'999.0.0.1': {'devtools-linux': (1, 2, 'p/')}}, ['999.0.0.1=2026-12-27'], ['999.0.0.1=1.70.0'])
+            with open(listing) as f: self.assertEqual(json.load(f), {'builds': []})
+
+
 class Main(unittest.TestCase):
     def test_the_figures_the_list_and_the_comparison_are_written(self):
         with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as out:

@@ -135,6 +135,13 @@ jobs:
           python3 -m unittest discover -s runtime -t runtime -p 'test_a11_945_two_runs.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
           cat "$log"
           if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
+      # The browser as a run launches it, with a team's own `--disable-blink-features` beside the middleware's (A11-1053): the same rule for a skip.
+      - name: The runtime's launched-browser test, in a real Chromium
+        run: |
+          log="$(mktemp)"
+          python3 -m unittest discover -s runtime -t runtime -p 'test_a11_1053_launched_browser.py' -v > "$log" 2>&1 || { cat "$log"; exit 1; }
+          cat "$log"
+          if grep -qF 'skipped' "$log"; then echo "::error::a browser test skipped where Playwright and Chromium are installed"; exit 1; fi
       # The page's note that a focused element stood outside the window, told by the listener in a real browser (A11-1027): the same rule for a skip.
       - name: The runtime's outside-window test, in a real Chromium
         run: |

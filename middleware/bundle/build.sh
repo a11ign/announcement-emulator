@@ -56,7 +56,7 @@ git clone -q --filter=blob:none --no-checkout https://github.com/nvaccess/nvda-c
 git -C "$W/cldr" checkout -q "$CLDR_REV"
 mkdir -p "$B/cldr-src/locale/en"; cp "$W/cldr/locale/en/cldr.dic" "$B/cldr-src/locale/en/cldr.dic"
 [ -z "$FULL_DIR" ] || { cp -R "$B/nvda-src/source" "$B/nvda-appdir"; cp "$B/cldr-src/locale/en/cldr.dic" "$B/nvda-appdir/locale/en/cldr.dic"; }
-# 3. Chromium's Windows accessibility mapping, as read (full layout only, so a build that makes only the lean bundle does not fetch it): the source files of milestone $CHROME, which emu/tables.json was generated from. Nothing reads them at run time, and the lean bundle ships the tables and not these
+# 3. Chromium's Windows accessibility mapping, as read (full layout only, so a build that makes only the lean bundle does not fetch it): the source files of milestone $CHROME, one of the builds emu/tables.json is proven for. Nothing reads them at run time, and the lean bundle ships the tables and not these
 if [ -n "$FULL_DIR" ]; then
   mkdir -p "$B/chromium-src"
   for p in $CHROMIUM_FILES; do
@@ -90,13 +90,15 @@ git ls-files --cached --others --exclude-standard -- 'emu/*.py' emu/tables.json 
 find "$B" -name __pycache__ -type d -prune -exec rm -rf {} +
 # the notices the runtime needs (A11-353): the GPL text is LICENSE, above; the source offer and the other components' notices are NOTICES
 cp "$HERE/NOTICES" "$B/NOTICES"
+# the builds the tables are proven for (emu/gen_tables.py, A11-1056)
+TABLE_BUILDS="$(python3 -I -c 'import json, sys; print(", ".join(sorted(json.load(open(sys.argv[1]))["builds"], key=lambda b: [int(x) for x in b.split(".")])))' "$B/emu/tables.json")"
 cat > "$B/bundle.json" <<JSON
 {
   "name": "announcement-emulator-bundle-$PLATFORM",
   "platform": "$PLATFORM",
   "license": "GPL-3.0-or-later",
   "nvda": { "release": "$NVDA_TAG", "commit": "$NVDA_REV" },
-  "chromiumTables": "$CHROME",
+  "chromiumTables": "$TABLE_BUILDS",
   "python": "$PYTHON",
   "pythonBuild": "python-build-standalone $PBS_RELEASE",
   "commit": "$(git rev-parse HEAD)"

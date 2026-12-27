@@ -6,7 +6,7 @@
 `<dir>/<build>/<reading>/agreement.json` is what `measure.py --include-unstable --tolerate-census --out` wrote for the reading of that build (`ext-linux`, `devtools-linux`, `devtools-macos`, and the control
 `devtools-ubuntu-ci`), and `<dir>/<build>/<reading>-second/agreement.json` the same with `--second` (agreement/measure_readings.sh makes both). The attribution is compare_sources.py's, unchanged, with one cause added:
 `chromium build` (`one reading` where there was one run). This script writes, under `--out`: `<build>/<source>-<os>/agreement.txt` and `misses.json` for every reading, `comparison.txt` and `comparison.json`. With `--list` it also writes the figures into the
-supported-versions list, which is the only thing that fills it. Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
+supported-versions list, which is the only thing that fills it; it refuses a build whose tables are not proven (`python3 emu/gen_tables.py add <build>`, A11-1056). Nothing here writes an a11ign evidence field: the output is a measurement of a prediction (ADR 0047)."""
 import argparse, collections, json, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -162,6 +162,11 @@ def update_list(path, figures, dates, playwright):
     dates = dict(x.split('=', 1) for x in dates); playwright = {k: v.split(',') for k, v in (x.split('=', 1) for x in playwright)}
     missing = [b for b in figures if b not in dates or b not in playwright]
     if missing: sys.exit(f'compare_builds.py: --list needs --dates and --playwright for {missing}')
+    # imported here: round.py imports this module, and the frozen-pages server runs from a checkout that need not hold emu/
+    sys.path.append(os.path.join(HERE, '..', '..', 'emu'))      # appended: a name there must not shadow one here
+    import gen_tables
+    unproven = gen_tables.problems(json.loads(gen_tables.TABLES.read_text()), figures, gen_tables.nvda_rev())
+    if unproven: sys.exit('\n'.join(['compare_builds.py: --list adds no build without its tables:', *unproven]))
     with open(path) as f: listing = json.load(f)
     with open(path, 'w') as f: json.dump(fill_list(listing, figures, dates, playwright), f, indent=2); f.write('\n')
 
