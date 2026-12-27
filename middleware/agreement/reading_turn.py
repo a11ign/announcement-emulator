@@ -298,6 +298,7 @@ def main(argv):
         return promote(a.pid, a.shards)
     if a.verb == 'wait':
         signal.signal(signal.SIGINT, signal.SIG_DFL)
+        end_with_parent()      # a kill of the script that waits leaves no wait behind
         return wait_while_alone(a.who)
     if a.verb == 'jobs':
         print(jobs_to_ask())

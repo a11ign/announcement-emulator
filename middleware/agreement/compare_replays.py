@@ -439,9 +439,16 @@ def replay_missing(store, missing):
     return done
 
 
+def stay_in_use(specs):
+    """Holds each pass's folder open until this process ends. A full pass tidies older passes as it ends (tidy_passes.py), and a run that waits or is held for it (A11-1036) has no replay under way that names one."""
+    for spec in specs or [current_pass()]:
+        with contextlib.suppress(OSError): os.open(named(spec)[0], os.O_RDONLY)      # one that is not there is refused where it is read
+
+
 def compare(a, work, store, started):
     """The exit status, or None where there is something to replay and no lease yet."""
     refuse_options(a)
+    stay_in_use(a.recordings)
     if a.whole is None and not a.changed: refuse_a_whole_pass(a.recordings)
     sides = {name: export(spec, os.path.join(work, name)) for name, spec in (('base', a.base), ('other', a.other or REPO))}
     used, whole = set(), [] if a.whole is None else [f'whole pass: {a.whole.strip()}']
@@ -490,9 +497,10 @@ def main(argv):
         return 2
     if status is None:      # outside the folder above, which an exec would leave behind
         atomaut = lease_to_ask(os.environ)
+        pinned = [] if a.recordings else ['--recordings', os.path.realpath(current_pass())]      # a pass that is waited for moves `current`
         reading_turn.wait_while_alone('compare_replays')      # before the lease, which would hold cores the reading needs
         sys.stdout.flush()
-        os.execve(atomaut, [atomaut, 'budget', 'run', '--elastic', '--name=compare-replays', '--', sys.executable, os.path.abspath(__file__), *argv], {**os.environ, BUDGETED: '1'})
+        os.execve(atomaut, [atomaut, 'budget', 'run', '--elastic', '--name=compare-replays', '--', sys.executable, os.path.abspath(__file__), *argv, *pinned], {**os.environ, BUDGETED: '1'})
     return status
 
 

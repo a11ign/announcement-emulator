@@ -63,7 +63,13 @@ read_arguments "$@"
 JOBS="${ATOMAUT_BUDGET_JOBS:-${AGENT_ORG_BUDGET_JOBS:-}}"
 if [ -z "$IN_SCOPE" ] && [ -z "$JOBS" ] && [ -z "${REPLAY_PASS_BUDGETED:-}" ]; then
   # while a full pass or an exam is being read (A11-1036), and before the lease, which would hold cores the reading needs
-  python3 "$HERE/reading_turn.py" wait replay_pass.sh
+  # the recordings are those there as it starts: a pass that is waited for moves `current`, and tidies older passes, but none that a process holds open
+  # Recordings that are not there are not waited for: they are refused below
+  if [ -d "$RECORDINGS" ]; then
+    set -- "$@" --recordings "$(cd "$RECORDINGS" && pwd -P)"
+    exec 6< "$RECORDINGS"
+    python3 "$HERE/reading_turn.py" wait replay_pass.sh
+  fi
   for tool in agent-org atomaut; do
     # atomaut's lease is elastic (A11-989): the replay asks how many recordings may be under way and gives cores back as they run out. The older tool may not know the flag
     elastic=""; [ "$tool" != atomaut ] || elastic=--elastic

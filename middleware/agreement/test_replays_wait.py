@@ -4,6 +4,7 @@ A11-1036: replays wait while a full pass or an exam is being read. The readings 
 import os, select, signal, subprocess, sys, time, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tidy_passes
 from test_compare_replays import Host, write
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,6 +48,17 @@ class Held(Host):
             if time.monotonic() > ends: self.fail(says)
             time.sleep(0.02)
 
+    def holds_the_pass(self, running): return os.path.realpath(self.pass_) in tidy_passes.process_at(f'/proc/{running.pid}').paths
+
+    def current_is_the_pass(self):
+        link = os.path.join(self.home, 'recordings', 'current')
+        os.makedirs(os.path.dirname(link), exist_ok=True); os.symlink(self.pass_, link)
+        return link
+
+    def move(self, link):
+        """As a `--full --record` pass does at its end."""
+        os.remove(link); os.symlink(os.path.join(self.d, 'a-later-pass'), link)
+
     def line(self, pipe):
         if not select.select([pipe], [], [], LONG)[0]: self.fail('nothing was said')
         return pipe.readline()
@@ -67,6 +79,7 @@ class ANewReplay(Held):
         self.assertIn(command, said)
         time.sleep(0.5)
         self.assertEqual((running.poll(), self.asks(), self.replays()), (None, [], []))
+        self.assertTrue(self.holds_the_pass(running), 'the pass it waits for may tidy the recordings away')
         self.end(holder)      # SIGKILL: a reading that died
         out, err = self.finished(running)
         self.assertIn(f'compare_replays: {ENDED}', err)
@@ -78,6 +91,14 @@ class ANewReplay(Held):
 
     def test_it_waits_for_an_exam_whose_script_is_not_the_first_word(self):
         self.waits_for(self.exam(), 'agreement/production_exam.sh in-scope')
+
+    def test_it_replays_the_pass_that_was_current_as_it_started(self):
+        holder = self.reading('out', '--full', 'why'); link = self.current_is_the_pass()
+        running = subprocess.Popen([sys.executable, os.path.join(HERE, 'compare_replays.py'), self.base, self.other, '--whole', 'why'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.environ())
+        self.addCleanup(running.kill)
+        self.assertIn(WAITING, self.line(running.stderr))
+        self.move(link); self.end(holder)
+        self.assertIn('2 same, 0 different, 0 failed', self.finished(running)[0])
 
     def goes_on(self):
         out, err = self.finished(self.start())
@@ -98,18 +119,40 @@ class ANewReplay(Held):
         self.assertNotEqual(subprocess.run(['flock', '-n', self.lock(), 'true']).returncode, 0)
         self.goes_on()
 
-    def test_replay_pass_sh_waits_before_it_asks_for_a_lease(self):
-        holder = self.reading('out', '--full', 'why')
-        env = self.environ()
-        running = subprocess.Popen(['sh', os.path.join(HERE, 'replay_pass.sh'), os.path.join(self.d, 'out'), '--only', '18001'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+    def replay_pass(self, *args):
+        write(os.path.join(self.d, 'bin', 'atomaut'), f'#!/bin/sh\necho "$*" >> "{self.asked}"\n')
+        running = subprocess.Popen(['sh', os.path.join(HERE, 'replay_pass.sh'), os.path.join(self.d, 'out'), '--only', '18001', *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.environ())
         self.addCleanup(running.kill)
-        write(os.path.join(self.d, 'bin', 'atomaut'), f'#!/bin/sh\necho "$1 $2" >> "{self.asked}"\n')
+        return running
+
+    def test_replay_pass_sh_waits_before_it_asks_for_a_lease_for_the_recordings_current_as_it_started(self):
+        holder = self.reading('out', '--full', 'why'); link = self.current_is_the_pass()
+        running = self.replay_pass()
         self.assertIn(f'replay_pass.sh: {WAITING}', self.line(running.stderr))
         time.sleep(0.5)
         self.assertEqual((running.poll(), self.asks()), (None, []))
-        self.end(holder)
+        self.assertTrue(self.holds_the_pass(running))
+        self.move(link); self.end(holder)
         self.assertIn(f'replay_pass.sh: {ENDED}', self.finished(running)[1])
-        self.assertEqual(self.asks(), ['budget run'])
+        [asked] = self.asks()
+        self.assertTrue(asked.startswith('budget run ') and asked.endswith(f'--recordings {os.path.realpath(self.pass_)}'), asked)
+
+    def test_recordings_that_are_not_there_are_refused_without_waiting(self):
+        self.reading('out', '--full', 'why')
+        running = self.replay_pass('--recordings', os.path.join(self.d, 'mistyped'))
+        write(os.path.join(self.d, 'bin', 'atomaut'), '#!/bin/sh\nshift 2; while [ "$1" != -- ]; do shift; done; shift; exec "$@"\n')
+        _, err = running.communicate(timeout=LONG)
+        self.assertEqual(running.returncode, 2, err)
+        self.assertIn('no recordings at', err)
+        self.assertNotIn(WAITING, err)
+
+    def test_a_kill_of_replay_pass_sh_ends_its_wait(self):
+        self.reading('out', '--full', 'why'); self.current_is_the_pass()
+        running = self.replay_pass()
+        self.line(running.stderr)
+        running.kill(); running.wait()
+        self.assertTrue(select.select([running.stderr], [], [], LONG)[0], 'the wait lives on')
+        self.assertEqual(running.stderr.read(), '')      # the end of the pipe: nothing holds it
 
 
 class AReplayUnderWay(Held):
@@ -124,6 +167,7 @@ class AReplayUnderWay(Held):
         self.until(lambda: answers(), 'the replay under way was not kept')
         time.sleep(1)
         self.assertEqual((running.poll(), len(self.replays()), len(answers())), (None, 1, 1))
+        self.assertTrue(self.holds_the_pass(running))
         self.end(holder)
         out, _ = self.finished(running)
         self.assertEqual(len(self.replays()), 1)
