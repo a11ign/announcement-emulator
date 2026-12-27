@@ -4,27 +4,29 @@ Development figures on seen pages (ADR 0047). Counts, kinds, places and the shor
 
 **No rule. None of the 14 units agrees, and no runtime code changes.** For 18170's five the owner rules a rule out. For the other nine, no cause was found that could be tied to a function of NVDA or Chromium and said without naming the page. For several the cause is not established; each row says what was seen and what was ruled out.
 
-## The reading
+## The readings
 
-`dev_loop.sh --only 18164,18166,18170,18519,18521,18602,18627,18679,18712 --record`, both builds, `main` at `214c8a86` with the records step 1 stored. There is no second reading: nothing that reads a page changed, so before and after are the same code.
+`dev_loop.sh --only 18164,18166,18170,18519,18521,18602,18627,18679,18712 --record`, both builds, with the records step 1 stored: once on `214c8a86`, and again on `7ba73696` after `main` had merged A11-1048, A11-1044 and A11-1045. No runtime code of this ticket is in either. Agreed of units:
 
-| page | 160.0.8195.19 | 159.0.8154.6 |
-|---|---|---|
-| 18164 | 188 of 189 | 188 of 189 |
-| 18166 | 358 of 359 | 358 of 359 |
-| 18170 | 68 of 81 | 67 of 81 |
-| 18519 | 322 of 323 | 322 of 323 |
-| 18521 | 154 of 155 | 154 of 155 |
-| 18602 | 202 of 207 | 203 of 207 |
-| 18627 | 204 of 205 | 204 of 205 |
-| 18679 | 359 of 360 | 357 of 360 |
-| 18712 | 159 of 162 | 159 of 162 |
+| page | 160, `214c8a86` | 160, `7ba73696` | 159, `214c8a86` | 159, `7ba73696` |
+|---|---|---|---|---|
+| 18164 | 188 of 189 | 188 of 189 | 188 of 189 | 188 of 189 |
+| 18166 | 358 of 359 | 358 of 359 | 358 of 359 | 358 of 359 |
+| 18170 | 68 of 81 | 68 of 81 | 67 of 81 | 64 of 81 |
+| 18519 | 322 of 323 | 322 of 323 | 322 of 323 | 322 of 323 |
+| 18521 | 154 of 155 | 154 of 155 | 154 of 155 | 154 of 155 |
+| 18602 | 202 of 207 | 203 of 207 | 203 of 207 | 203 of 207 |
+| 18627 | 204 of 205 | 204 of 205 | 204 of 205 | 204 of 205 |
+| 18679 | 359 of 360 | 357 of 360 | 357 of 360 | 357 of 360 |
+| 18712 | 159 of 162 | 159 of 162 | 159 of 162 | 159 of 162 |
 
-On 160 the guard pages 18113 and 18179 missed 21 and 23 Tab stops by `order`, with the same words on both sides; on 159 they missed none. One reading on a loaded host, with no runtime change of this ticket.
+Every unit below is missed on both builds in both readings. On `7ba73696`, 160, 18679 also misses `links` 84 and 85, which it did not on `214c8a86` (A11-1027's note has the same two missed on 159 before). That is outside this ticket's units and is filed on its own. 18170's other movements are units of its moving strip.
+
+The guard pages gained no miss on `7ba73696`. On `214c8a86`, 160, the guard pages 18113 and 18179 missed 21 and 23 Tab stops by `order`, with the same words on both sides; on 159 they missed none.
 
 ## The units
 
-Indices count from 0. "Boxes" is the stored record, and "Foresay" this reading.
+Indices count from 0. "Boxes" is the stored record, and "Foresay" the readings above; the trees were read from the recordings of the first.
 
 | unit | what was seen | why there is no rule |
 |---|---|---|
