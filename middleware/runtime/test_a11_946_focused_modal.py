@@ -1,5 +1,5 @@
 """A11-946: a notice that is `aria-modal` and holds the focus gives the same lists whenever the load is read. 18662's country notice opens by a timer and takes the focus; the load was swept from the notice where
-the page went quiet before the walk's first Tab, and from the page where a key came first. The fleet's Escape closes the notice before NVDA reads, and the boxes' records list the page. The trees are the tests' own."""
+the page went quiet before the walk's first Tab, and from the page where a key came first. Since the fleet's worker holds its Escape for such a notice (A11-1042), both are the notice. The trees are the tests' own."""
 import os, sys, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +22,12 @@ def report(t, modal=True, inside=True):
 def key(t, name='Tab'): return {'e': 'keydown', 't': t, 'key': name, 'url': 'http://x/', 'pageUrl': 'http://x/', 'page': 1}
 
 
+def typing_in(snap):
+    """The same tree with the control that has the focus made a field that takes typing."""
+    next(n for n in snap['nodes'] if n['ix'] == snap['focusIx'])['state'] = {'editable': True}
+    return snap
+
+
 def alone(t):
     """What is left of the page once a `showModal()` dialog is open: the dialog, with the focus in it."""
     snap = window(t)
@@ -29,7 +35,7 @@ def alone(t):
     return dict(snap, nodes=nodes)
 
 
-class TheLoadOfAPageWithAFocusedModal(StandInNvda):
+class APageWithAFocusedModal(StandInNvda):
     def setUp(self):
         super().setUp()
         sys.modules['livepage'].LivePage = lambda session: types.SimpleNamespace(b=types.SimpleNamespace(), census=dict, snap={'nodes': session.dump()[0]})
@@ -47,21 +53,23 @@ class TheLoadOfAPageWithAFocusedModal(StandInNvda):
         self.predictor.finish()
         return [r['lists']['links'] for r in self.records if r['kind'] == 'sweep' and r['trigger'] == 'load']
 
-    def test_quiet_before_the_first_key_lists_the_page(self):
+
+class TheLoadOfAPageWithAFocusedModal(APageWithAFocusedModal):
+    def test_quiet_before_the_first_key_lists_the_notice(self):
         self.see(window(1, focus=0, dialog=False), report(2), window(3), QUIET)
-        self.assertEqual(self.loads(), [PAGE])
+        self.assertEqual(self.loads(), [['Leave']])
 
     def test_a_key_before_the_quiet_lists_the_same(self):
         self.see(window(1, focus=0, dialog=False), report(2), window(3), key(4), window(5, why=['keydown']), QUIET)
-        self.assertEqual(self.loads(), [PAGE])
+        self.assertEqual(self.loads(), [['Leave']])
 
     def test_the_report_may_come_after_its_tree(self):
         self.see(window(1), report(2), QUIET)
-        self.assertEqual(self.loads(), [PAGE])
+        self.assertEqual(self.loads(), [['Leave']])
 
-    def test_a_notice_closed_before_the_load_is_swept_still_lists_the_page(self):
+    def test_a_notice_reported_closed_that_the_tree_still_shows_is_listed(self):
         self.see(report(1), window(2), report(3, modal=False), QUIET)
-        self.assertEqual(self.loads(), [PAGE])
+        self.assertEqual(self.loads(), [['Leave']])
 
     def test_a_window_opened_after_the_notice_closed_is_listed(self):
         second = window(5, extra='New offers'); second['nodes'][3]['uid'] = 160
@@ -78,12 +86,12 @@ class TheLoadOfAPageWithAFocusedModal(StandInNvda):
 
     def test_a_new_document_does_not_keep_the_notice_of_the_one_before(self):
         reloaded = window(5, extra='New offers'); reloaded['nodes'][0]['uid'] = 500
-        self.see(report(1), window(2), QUIET, report(3, modal=False), reloaded, QUIET)
+        self.see(report(1), typing_in(window(2)), QUIET, report(3, modal=False), typing_in(reloaded), QUIET)
         self.assertEqual(self.loads(), [PAGE, ['Leave']])      # the second has no report: its window is listed
 
     def test_a_report_of_the_document_before_says_nothing_of_the_next(self):
         reloaded = window(5, extra='New offers'); reloaded['nodes'][0]['uid'] = 500
-        self.see(report(1), window(2), QUIET, reloaded, QUIET)
+        self.see(report(1), typing_in(window(2)), QUIET, typing_in(reloaded), QUIET)
         self.assertEqual(self.loads(), [PAGE, ['Leave']])
 
     def test_a_notice_that_comes_after_the_fleet_reads_is_not_listed(self):
