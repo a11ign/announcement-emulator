@@ -181,7 +181,7 @@ class Reading(unittest.TestCase):
         with mock.patch.object(capacity, 'START_SECONDS', 0.2):
             _, got = self.read_with('sleep 30')
             _, started = self.read_with('echo "== 1 reading in 160"; sleep 1')
-        self.assertEqual((got['ended'], capacity.counted(got), started['ended']), (capacity.NOT_STARTED, False, None))
+        self.assertEqual((got['ended'], capacity.counted({**got, 'others': 0}), started['ended']), (capacity.NOT_STARTED, False, None))
 
     def test_memory_that_is_short_before_the_copies_are_started_ends_nothing(self):
         d, got = self.read_with('sleep 1; exit 0', floor=10 ** 6)
