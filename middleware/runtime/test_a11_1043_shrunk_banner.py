@@ -30,6 +30,20 @@ class TheShrunkBanner(unittest.TestCase):
     def test_a_banner_that_only_gains_elements_is_not_swapped(self):
         self.assertIsNone(redrawn((SMALL, *PAGE), (HEADER, *PAGE)))
 
+    def test_a_button_the_page_added_after_the_scrolled_read_is_not_taken_by_the_scroll(self):
+        at_top, low = page(0, SMALL, *PAGE, t=100), page(DEPTH, SMALL, *PAGE, t=500)
+        self.assertIsNone(redrawn_banner(page(0, HEADER, *PAGE, t=900), low, at_top))
+
+    def test_what_the_page_had_at_its_top_is_taken_by_the_scroll_however_late_it_is_read_again(self):
+        at_top, low = page(0, HEADER, *PAGE, t=100), page(DEPTH, SMALL, *PAGE, t=500)
+        self.assertEqual(redrawn_banner(page(0, HEADER, *PAGE, t=900), low, at_top)['kinds'], ['formField', 'list'])
+
+    def test_a_banner_that_is_redrawn_is_taken_before_an_earlier_one_that_only_shrinks(self):
+        first = el(8, 'banner', 0, el(40, 'button', 10, window=True), el(41, 'button', 10, window=True))
+        less = el(8, 'banner', 0, el(40, 'button', 10, window=True))
+        found = redrawn((first, el(10, 'banner', 0, LOGO, ENGLISH), *PAGE), (less, el(10, 'banner', 0, LOGO, MORE), *PAGE))
+        self.assertEqual(found['uid'], 10)
+
     def test_a_banner_that_is_redrawn_is_not_met_by_the_list_walk(self):
         self.assertEqual(sorted(redrawn((el(10, 'banner', 0, LOGO, ENGLISH), *PAGE), (el(10, 'banner', 0, LOGO, MORE), *PAGE))['kinds']), ['formField', 'graphic'])
 

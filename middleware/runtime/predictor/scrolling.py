@@ -229,20 +229,25 @@ def tree_of_the_redrawn_banner(snap, low, passed):
     return passed if further_swapped(snap, passed, low) else low
 
 
-def redrawn_in(snap, low, removed):
-    """(the banner of `snap`, the same element of `low`, whether the scroll only takes away) for the first banner in which the scroll drops an element (`elements_under`) and either draws another or keeps one, else
-    None. A banner that only gains elements is left to `with_what_scrolling_shows` (18627), and one left with none has been put away, not redrawn. Not one in which what `low` draws has been removed by the page since (`removed`, `removed_by_the_page`): `low` then holds the older banner, and no scroll redrew it. Nor one
+def redrawn_in(snap, low, removed, at_top=None):
+    """(the banner of `snap`, the same element of `low`, whether the scroll only takes away) for the first banner in which the scroll drops an element (`elements_under`) and draws another, else for the first in which
+    it drops one and keeps one, else None. What is only dropped was there before the page was scrolled (`at_top`): else the page added it after `low` was read. A banner that only gains elements is left to `with_what_scrolling_shows` (18627), and one left with none has been put away, not redrawn. Not one in which what `low` draws has been removed by the page since (`removed`, `removed_by_the_page`): `low` then holds the older banner, and no scroll redrew it. Nor one
     whose other holds an element `snap` has outside it, which would be listed twice."""
     low_banners = banners_of(low)
+    had = None if at_top is None else {node.get('backendId') for node in at_top['nodes']}
+    shrunk = None
     for banner in snap['nodes']:
         there = low_banners.get(banner.get('backendId'))
         if there is None: continue
         old, new = elements_under(snap, banner), elements_under(low, there)
-        if not (old - new and new) or (new - old) & removed: continue
+        only_takes = not new - old
+        if not (old - new and new) or (new - old) & removed or only_takes and had is not None and old - new - had: continue
         own = {node.get('backendId') for node in subtree_of(snap, banner['ix'])}
         elsewhere = {node.get('backendId') for node in snap['nodes']} - own - {None}
-        if not any(node.get('backendId') in elsewhere for node in subtree_of(low, there['ix'])): return banner, there, not new - old
-    return None
+        if any(node.get('backendId') in elsewhere for node in subtree_of(low, there['ix'])): continue
+        if not only_takes: return banner, there, False
+        shrunk = shrunk or (banner, there, True)
+    return shrunk
 
 
 def kinds_meeting_redrawn(snap, low, banner, sweeps):
@@ -264,7 +269,7 @@ def redrawn_banner(snap, low, at_top=None):
     up. Where it needs none, or there is none, the page is back at its top by then, and the banner is the one `snap` has. A banner the scroll only takes elements out of is met so by the walks of the form fields and
     of the lists alone (`SWEEPS_OF_SHRUNK`, A11-1043): NVDA counts a list's items among those its buffer holds then (`childControlCount`, storage.cpp; `getControlFieldSpeech`, speech.py), and the walks of the headings,
     links and graphics leave out what is gone by `unmet_walking_up`."""
-    found = redrawn_in(snap, low, removed_by_the_page(low, snap, at_top))
+    found = redrawn_in(snap, low, removed_by_the_page(low, snap, at_top), at_top)
     if found is None: return None
     banner, there, only_takes = found
     kinds = kinds_meeting_redrawn(snap, low, banner, SWEEPS_OF_SHRUNK if only_takes else ROLES_OF_SWEEP)
