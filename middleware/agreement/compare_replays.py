@@ -10,7 +10,7 @@ are replayed, each from its own rows alone (A11-1047, runtime/page_rows.py), and
 Call it directly: it asks the board for its own lease, and only when there is something to replay. While a full pass or an exam is being read it waits for that to end (A11-1036). What the answers are kept by, and what is never kept, is in results/dev-loop/replay.md.
 Recordings and answers hold third parties' words: only ports, counts, kinds, field names and hashes are printed.
 """
-import argparse, collections, contextlib, difflib, fcntl, glob, gzip, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.parse, zlib
+import argparse, collections, contextlib, difflib, fcntl, glob, gzip, hashlib, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.parse, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -107,11 +107,21 @@ def recall_cuts(store, digest):
     return kept
 
 
-def write_at_once(path, data):
-    """`data` at `path`, which holds all of it or is not there."""
+@contextlib.contextmanager
+def written_at_once(path):
+    """A file to write, which is at `path` with all that was written to it, or not at all."""
     handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path), suffix='.writing')
-    with os.fdopen(handle, 'wb') as f: f.write(data)
+    with os.fdopen(handle, 'wb') as f: yield f
     os.replace(temporary, path)
+
+
+def page_of(cut):
+    """The `Page` of a cut. Its rows are read one at a time: a page's are over 100 MB, and no copy of them all is made."""
+    digest, size = hashlib.sha256(), 0
+    for line in cut.lines:
+        digest.update(line); digest.update(b'\n')
+        size += len(line) + 1
+    return Page(cut.pages, cut.ports, digest.hexdigest(), size)
 
 
 def cut_path(folder, digest): return os.path.join(folder, f'{digest}.jsonl.gz')
@@ -121,11 +131,12 @@ def cut_recording(store, recording, digest, into, wanted):
     """The `Page`s of a recording, which are kept, and in `into` the rows of each that `wanted` says yes to."""
     found = []
     for cut in page_rows.cuts(changed_pages.runtime_replay().raw_lines(recording.path, True)):
-        data = b'\n'.join(cut.lines) + b'\n'
-        page = Page(cut.pages, cut.ports, rp.sha(data), len(data))
+        page = page_of(cut)
         found.append(page)
-        if wanted(page): write_at_once(cut_path(into, page.digest), gzip.compress(data, 1))
-    write_at_once(cuts_path(store, digest), json.dumps(found).encode())
+        if not wanted(page): continue
+        with written_at_once(cut_path(into, page.digest)) as f, gzip.GzipFile(fileobj=f, mode='wb', compresslevel=1) as packed:
+            for line in cut.lines: packed.write(line); packed.write(b'\n')
+    with written_at_once(cuts_path(store, digest)) as f: f.write(json.dumps(found).encode())
     return found
 
 
@@ -152,7 +163,8 @@ def recall(store, key):
     return packed
 
 
-def remember(store, key, packed): write_at_once(answer_path(store, key), rp.sha(packed).encode() + b'\n' + packed)
+def remember(store, key, packed):
+    with written_at_once(answer_path(store, key)) as f: f.write(rp.sha(packed).encode() + b'\n' + packed)
 
 
 @contextlib.contextmanager
