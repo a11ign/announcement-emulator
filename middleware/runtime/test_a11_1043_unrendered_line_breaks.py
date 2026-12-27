@@ -168,6 +168,10 @@ class TheWords(unittest.TestCase):
     def test_a_word_that_only_begins_as_the_other_does_is_not_it(self):
         self.assertEqual(sweeper.as_first_reported(['region, Newsletter'], ['region, News']), ['region, Newsletter'])
 
+    def test_one_said_the_same_in_both_is_taken_and_not_the_next_one_that_begins_as_it_does(self):
+        walked = ['navigation landmark', 'navigation landmark, Home, link']
+        self.assertEqual(sweeper.as_first_reported(walked, walked), walked)
+
     def test_each_is_taken_once_in_the_order_of_the_walk(self):
         self.assertEqual(sweeper.as_first_reported(['navigation landmark, A', 'navigation landmark, B'], ['navigation landmark', 'navigation landmark, B']), ['navigation landmark', 'navigation landmark, B'])
 
