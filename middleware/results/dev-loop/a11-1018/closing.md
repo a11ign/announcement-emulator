@@ -34,6 +34,40 @@ Comparing a page's two old passes does not find every affected page: 18706 (39, 
 
 A ticket to capture them again was asked for: no open one was found.
 
-## Left open
+## Step 2: the units with no counterpart
 
-18114 `formFields` 1 and 18157 `links` 50 have no counterpart in Foresay. They are step 2 of this ticket. [A11-998](../a11-998/closing.md) also lists one graphic of 18157 with no counterpart.
+Both were still missed in `owner-12` (commit `ce16e1a4`), on both builds, with 18157's `graphics` 6 (`Back to top, graphic, same page, link`).
+
+One `--only 18114,18157` reading, 2026-12-27, against `owner-12`, units matched out of the page's:
+
+| page | unit with no counterpart | Linux 160 before -> after | Linux 159 before -> after |
+|---|---|---|---|
+| 18157 | `links` 50 = `Education, link`, and `graphics` 6 | 166 -> 168 / 168 | 166 -> 168 / 168 |
+| 18114 | `formFields` 1 = `Previous, button` | 320 -> 320 / 321, **still missed** | 320 -> 320 / 321, **still missed** |
+
+The guard pages (18113, 18137, 18179, 18502, 18510, 18609) gained no miss and hold the same units in the figure, one reading each side.
+
+### 18157: a link the page does not draw (**kept**)
+
+The page's `Back to top` link has no box, on it or on what it holds. It is one of the links A11-689 adds to the tree (`topLinks`). The fleet's current records do not hear it in the links' walk, which goes on from the top: they list 63 links, `Education` at index 50. Their sweep's diagnostics count one link fewer while the heading sweep runs than after it. Foresay listed 64, `Back to top` first: it took one of the walk back's budget steps, so the walk back stopped one link early and `Education` was told at index 63. The graphics' walk of the same records hears the link last, and Foresay told it first. One cause explains both units.
+
+The rule (`sweeper.py` `NOT_DRAWN_BY`): for a link to the top that the page does not draw, the links' walk that goes on from the top does not meet it, and the graphics' walk that goes on from the end again meets it only in that `tail`. A link with a box (18153) is met by every walk.
+
+**It depends on the timing of the page.** Older records of 18157 differ: that of 2026-12-19, whose links' walk went on from the end, lists the link first, those of 12-15 and 12-17 (old protocol) list it last, and those of 12-22 and 12-25 have it in neither list. The rule follows the current records, and leaves a `tail` links walk as it was.
+
+### 18114: ruled out, stays missed
+
+No rule: no tree that holds the page as it is swept holds the button. On Linux 160 the button is in no tree up to the one the load sweep reads; it first appears after the Tab walk's focus has scrolled the carousel. On 159 it is in one early tree, taken while the page loads, and gone from the next, so a rule that read it would hold on one build only. A second `Previous` button, which appears later and lower on the page, is not the one the fleet lists. NVDA scrolls to what it reads, as on [A11-1008](../a11-1008/closing.md)'s carousel.
+
+### Reach
+
+`compare_replays.py origin/main` over the `owner-12` recordings that hold the nine pages with a link to the top in their Linux 160 recordings (18153, 18157, 18176, 18515, 18527, 18627, 18663, 18676, 18686): 10 recordings, 80 pages on each build, the Linux 159 ones not searched for further such pages. Two pages differ on both builds:
+
+* 18157, in `links` and `graphics`, as above.
+* 18515, two entries of its `graphics` list. Both of the fleet's records of 18515 list no graphics, so no unit of it can be lost or gained.
+
+No other replayed page differs. The replay was made before review narrowed two things (below); REPLAY2
+
+Found in review, both fixed and held by a test: a graphic said with its containers' words in one of the two walks and without them in the other was listed twice, and a link whose box is on what it holds (`display: contents`) counted as not drawn.
+
+One limit is left: a links' walk that stops on `budget` or `cap` only because the link takes a step ends, without it, by reaching every link, and is then told as a walk that went on from the end, without the link. No recorded page does this among those replayed.
